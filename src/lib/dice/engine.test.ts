@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import {
+  rollGenericDice,
+  rollOrdemCheck,
+  rollV5Pool,
+  rollV5RouseCheck,
+} from "./engine";
+
+function seqRng(values: number[]) {
+  let i = 0;
+  return () => {
+    const val = values[i % values.length];
+    i += 1;
+    return val;
+  };
+}
+
+describe("Multi-system Dice Engine", () => {
+  it("detects V5 Messy Critical when a pair of 10s includes a Hunger die", () => {
+    // Pool 4, Hunger 2 -> 2 normal + 2 hunger.
+    // Normal rolls: 10 (0.99), 6 (0.55) | Hunger rolls: 10 (0.99), 3 (0.25)
+    const res = rollV5Pool(4, 2, 2, seqRng([0.99, 0.55, 0.99, 0.25]));
+    expect(res.normalDice).toEqual([10, 6]);
+    expect(res.hungerDice).toEqual([10, 3]);
+    expect(res.successes).toBe(5); // 3 base successes + 2 bonus from pair of 10s
+    expect(res.outcome).toBe("messy_critical");
+  });
+
+  it("detects V5 Bestial Failure when failing with a 1 on a Hunger die", () => {
+    const res = rollV5Pool(3, 2, 2, seqRng([0.3, 0.01, 0.4]));
+    expect(res.normalDice).toEqual([4]);
+    expect(res.hungerDice).toEqual([1, 5]);
+    expect(res.successes).toBe(0);
+    expect(res.outcome).toBe("bestial_failure");
+  });
+
+  it("evaluates V5 Rouse Check accurately", () => {
+    expect(rollV5RouseCheck(() => 0.55).passed).toBe(true); // 6
+    expect(rollV5RouseCheck(() => 0.45).passed).toBe(false); // 5
+  });
+
+  it("rolls Ordem Paranormal highest-of-N and 0-attribute lowest-of-2", () => {
+    const pos = rollOrdemCheck(3, 5, seqRng([0.1, 0.85, 0.4])); // 3, 18, 9 -> 18 + 5 = 23
+    expect(pos.chosen).toBe(18);
+    expect(pos.total).toBe(23);
+    expect(pos.disadvantage).toBe(false);
+
+    const zeroAttr = rollOrdemCheck(0, 10, seqRng([0.95, 0.15])); // 20, 4 -> min 4 + 10 = 14
+    expect(zeroAttr.chosen).toBe(4);
+    expect(zeroAttr.total).toBe(14);
+    expect(zeroAttr.disadvantage).toBe(true);
+  });
+
+  it("rolls generic dice with modifier", () => {
+    const res = rollGenericDice(2, 6, 3, seqRng([0.5, 0.85])); // 4 + 6 + 3 = 13
+    expect(res.dice).toEqual([4, 6]);
+    expect(res.total).toBe(13);
+  });
+});

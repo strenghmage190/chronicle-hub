@@ -97,7 +97,7 @@ export default function CampaignLayout({ children }: { children: ReactNode }) {
 
   return (
     <CampaignContext.Provider value={{ campaign, member }}>
-      <AppShell campaign={campaign} role={member.role}>
+      <AppShell campaign={campaign} member={member}>
         {children}
       </AppShell>
     </CampaignContext.Provider>

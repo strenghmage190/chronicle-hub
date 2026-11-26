@@ -195,7 +195,13 @@ export interface CampaignMember {
   joinedAt?: unknown;
 }
 
-export type SecretEntityType = "character" | "npc" | "location" | "faction" | "session";
+export type SecretEntityType =
+  | "campaign"
+  | "character"
+  | "npc"
+  | "location"
+  | "faction"
+  | "session";
 
 export interface StorytellerSecret {
   id: string;
@@ -204,4 +210,97 @@ export interface StorytellerSecret {
   content: string;
   updatedBy: string;
   updatedAt?: unknown;
+}
+
+export type NpcVisibilityState = "hidden" | "partial" | "revealed";
+export type NpcLifeStatus = "alive" | "dead" | "missing" | "torpor";
+export type NpcRelationship = "ally" | "neutral" | "hostile" | "unknown";
+
+export interface NpcPublic {
+  id: string;
+  campaignId: string;
+  name: string;
+  avatarUrl: string | null;
+  visibilityState: NpcVisibilityState;
+  status: NpcLifeStatus;
+  relationship: NpcRelationship;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface NpcDetail {
+  campaignId: string;
+  npcId: string;
+  roleTitle: string;
+  affiliation: string;
+  factionId: string | null;
+  locationId: string | null;
+  publicBio: string;
+  updatedAt?: unknown;
+}
+
+export interface NpcComposite extends NpcPublic {
+  details: NpcDetail | null;
+}
+
+export interface CampaignFaction {
+  id: string;
+  campaignId: string;
+  name: string;
+  crestUrl: string | null;
+  philosophy: string;
+  leaderName: string;
+  territories: string;
+  isVisible: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CampaignLocation {
+  id: string;
+  campaignId: string;
+  name: string;
+  district: string;
+  imageUrl: string | null;
+  factionId: string | null;
+  controllerNpcId: string | null;
+  rules: string;
+  description: string;
+  isVisible: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface SessionQuest {
+  id: string;
+  text: string;
+  completed: boolean;
+}
+
+export interface SessionEntry {
+  id: string;
+  campaignId: string;
+  sessionNumber: number;
+  title: string;
+  realDate: string;
+  inGameDate: string;
+  summary: string;
+  activeQuests: SessionQuest[];
+  isPublished: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface DiceLogEntry {
+  id: string;
+  campaignId: string;
+  rollerUid: string;
+  rollerName: string;
+  system: CampaignSystem;
+  rollType: string;
+  label: string;
+  summary: string;
+  details: Record<string, unknown>;
+  outcome: string;
+  createdAt?: unknown;
 }

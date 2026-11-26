@@ -104,7 +104,7 @@ export function CharacterList() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#8a0303] px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-red-800"
+          className="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg"
         >
           <Plus className="h-4 w-4" />
           Nova Ficha
@@ -404,7 +404,7 @@ export function CharacterList() {
             <button
               type="submit"
               disabled={creating || !name.trim()}
-              className="rounded-xl bg-[#8a0303] px-5 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
             >
               {creating ? "Criando..." : "Criar Ficha"}
             </button>

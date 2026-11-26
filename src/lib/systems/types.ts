@@ -12,6 +12,11 @@ export interface SystemCatalogEntry {
   tagline: string;
   defaultTheme: CampaignTheme;
   accentLabel: string;
+  invitePrefix: string;
+  campaignNoun: string;
+  factionLabel: string;
+  affiliationLabel: string;
+  incapacitatedLabel: string;
 }
 
 export interface ThemeCatalogEntry {

@@ -5,9 +5,10 @@
   --surface-card: #161618;
   --surface-elevated: #1c1c20;
   --border-subtle: #2a2a2e;
-  --accent-primary: #8a0303;
-  --accent-secondary: #6d28d9;
-  --accent-soft: rgba(138, 3, 3, 0.22);
+  --accent-primary: #4f46e5;
+  --accent-hover: #6366f1;
+  --accent-secondary: #a5b4fc;
+  --accent-soft: rgba(79, 70, 229, 0.16);
   --blood-primary: #8a0303;
   --blood-bright: #dc2626;
   --occult-purple: #6d28d9;
@@ -16,21 +17,24 @@
 }
 
 [data-theme="obsidian_neutral"] {
-  --accent-primary: #52525b;
-  --accent-secondary: #a1a1aa;
-  --accent-soft: rgba(161, 161, 170, 0.14);
+  --accent-primary: #4f46e5;
+  --accent-hover: #6366f1;
+  --accent-secondary: #a5b4fc;
+  --accent-soft: rgba(79, 70, 229, 0.18);
 }
 
 [data-theme="gothic_crimson"] {
   --accent-primary: #8a0303;
-  --accent-secondary: #6d28d9;
+  --accent-hover: #b91c1c;
+  --accent-secondary: #f87171;
   --accent-soft: rgba(138, 3, 3, 0.24);
 }
 
 [data-theme="ecdise_terminal"] {
   --accent-primary: #0e7490;
-  --accent-secondary: #d97706;
-  --accent-soft: rgba(14, 116, 144, 0.22);
+  --accent-hover: #0891b2;
+  --accent-secondary: #22d3ee;
+  --accent-soft: rgba(14, 116, 144, 0.24);
 }
 
 @layer base {
@@ -44,19 +48,40 @@
 }
 
 .font-display {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+[data-theme="gothic_crimson"] .font-display {
   font-family: var(--font-cinzel), Georgia, serif;
+  letter-spacing: 0.02em;
+}
+
+[data-theme="ecdise_terminal"] .font-display {
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.03em;
 }
 
 .font-mono-num {
   font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
+.btn-accent {
+  background-color: var(--accent-primary);
+  color: #ffffff;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
 /* Subtle procedural atmospheric background: grain + dynamic theme vignette */
 .gothic-backdrop {
   background-color: #0d0d0d;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -15%, var(--accent-soft, rgba(138, 3, 3, 0.2)), transparent 70%),
-    radial-gradient(ellipse 60% 45% at 95% 15%, rgba(109, 40, 217, 0.1), transparent 65%),
+    radial-gradient(ellipse 80% 50% at 50% -15%, var(--accent-soft, rgba(79, 70, 229, 0.16)), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 95% 15%, rgba(109, 40, 217, 0.08), transparent 65%),
     radial-gradient(ellipse 55% 40% at 5% 95%, rgba(63, 63, 70, 0.14), transparent 65%),
     url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
 }

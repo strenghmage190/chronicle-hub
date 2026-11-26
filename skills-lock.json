@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "reverse-engineer-anything": {
+      "source": "morluto/rea",
+      "commit": "0d67095295c2704ef4d92929578e3c209e5b9f05",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/reverse-engineer-anything/SKILL.md",
+      "computedHash": "10fde0531dc46d67bfd76eac890ec31971a3b44386b91521efee5a43b75dcf82"
+    },
+    "reverse-engineering-saas": {
+      "source": "alextnetto/res",
+      "commit": "1d05d9c4a9f96d3cd94e9fa49609f98d7e4b4563",
+      "sourceType": "github",
+      "skillPath": "skills/reverse-engineering-saas/SKILL.md",
+      "computedHash": "0aabbe3a42cf61be673e7304ad6e16e70635cf5d186118bef1c3743b7d9d6234"
+    }
+  }
+}

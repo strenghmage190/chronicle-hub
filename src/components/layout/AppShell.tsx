@@ -20,6 +20,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
@@ -28,15 +29,15 @@ import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import { CAMPAIGN_THEMES, getSystemMeta } from "@/lib/systems/catalog";
 import type { CampaignTheme } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
-import type { Campaign, CampaignRole } from "@/lib/v5/types";
+import type { Campaign, CampaignMember } from "@/lib/v5/types";
 
 interface AppShellProps {
   campaign: Campaign;
-  role: CampaignRole;
+  member: CampaignMember;
   children: ReactNode;
 }
 
-export function AppShell({ campaign, role, children }: AppShellProps) {
+export function AppShell({ campaign, member, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { pushToast } = useToast();
@@ -50,7 +51,7 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
   const [editEcdiseUrl, setEditEcdiseUrl] = useState(campaign.ecdiseCaseUrl ?? "");
   const [savingSettings, setSavingSettings] = useState(false);
 
-  const isStoryteller = role === "storyteller";
+  const isStoryteller = member.role === "storyteller";
   const base = `/c/${campaign.id}`;
   const activeTheme: CampaignTheme = campaign.theme ?? "gothic_crimson";
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
@@ -63,7 +64,6 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
             label: "Escudo do Mestre",
             mobileLabel: "Sessão",
             icon: Shield,
-            phaseBadge: null,
           },
         ]
       : []),
@@ -72,49 +72,42 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
       label: isStoryteller ? "Fichas da Mesa" : "Minha Ficha",
       mobileLabel: "Fichas",
       icon: FileText,
-      phaseBadge: null,
     },
     {
       href: `${base}/documents`,
       label: "Documentos & Pistas",
       mobileLabel: "Docs",
       icon: FolderArchive,
-      phaseBadge: null,
     },
     {
       href: `${base}/board`,
       label: "Quadro Ecdise",
       mobileLabel: "Quadro",
       icon: FileSearch,
-      phaseBadge: null,
     },
     {
       href: `${base}/npcs`,
       label: "Acervo de NPCs",
       mobileLabel: "NPCs",
       icon: Users,
-      phaseBadge: "Fase 2",
     },
     {
       href: `${base}/factions`,
-      label: "Facções",
-      mobileLabel: "Facções",
+      label: sysMeta.factionLabel,
+      mobileLabel: "Grupos",
       icon: Building2,
-      phaseBadge: "Fase 2",
     },
     {
       href: `${base}/locations`,
       label: "Locais Importantes",
       mobileLabel: "Locais",
       icon: MapPin,
-      phaseBadge: "Fase 2",
     },
     {
       href: `${base}/diary`,
       label: "Diário de Sessões",
       mobileLabel: "Diário",
       icon: BookOpen,
-      phaseBadge: "Fase 3",
     },
   ];
 
@@ -157,7 +150,7 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
         theme: editTheme,
         ecdiseCaseUrl: editEcdiseUrl.trim() || null,
       });
-      pushToast({ title: "Crônica atualizada!", variant: "success" });
+      pushToast({ title: `${sysMeta.campaignNoun} atualizada!`, variant: "success" });
       setSettingsOpen(false);
     } catch (err) {
       pushToast({
@@ -189,13 +182,13 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
               className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Trocar Crônica
+              Trocar {sysMeta.campaignNoun}
             </Link>
             {isStoryteller ? (
               <button
                 type="button"
                 onClick={handleOpenSettings}
-                title="Configurar crônica, tema e link Ecdise"
+                title={`Configurar ${sysMeta.campaignNoun.toLowerCase()}, tema e link Ecdise`}
                 className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
               >
                 <Settings className="h-3.5 w-3.5" />
@@ -242,7 +235,7 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
           ) : null}
         </div>
 
-        <nav className="flex-1 space-y-1 p-3" aria-label="Navegação da crônica">
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Navegação da mesa">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -251,26 +244,19 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                  "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition",
                   active
                     ? "border border-[var(--accent-primary)] bg-[var(--accent-soft)] text-white shadow-inner"
                     : "border border-transparent text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
                 )}
               >
-                <span className="flex items-center gap-2.5">
-                  <Icon
-                    className={cn(
-                      "h-4 w-4",
-                      active ? "text-zinc-100" : "text-zinc-500"
-                    )}
-                  />
-                  {item.label}
-                </span>
-                {item.phaseBadge ? (
-                  <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-500">
-                    {item.phaseBadge}
-                  </span>
-                ) : null}
+                <Icon
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    active ? "text-zinc-100" : "text-zinc-500"
+                  )}
+                />
+                <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
@@ -311,7 +297,7 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
           <Link
             href="/campaigns"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#2a2a2e] bg-zinc-950 text-zinc-300"
-            aria-label="Voltar para crônicas"
+            aria-label="Voltar para campanhas"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -339,7 +325,7 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
               <button
                 type="button"
                 onClick={handleOpenSettings}
-                aria-label="Configurar crônica"
+                aria-label="Configurar campanha"
                 className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#2a2a2e] bg-zinc-950 text-zinc-300"
               >
                 <Settings className="h-4 w-4" />
@@ -360,12 +346,15 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
       {/* Main Content */}
       <main className="min-w-0 flex-1 pb-24 md:pb-10">{children}</main>
 
+      {/* Global Multi-System Realtime Dice Roller & Feed */}
+      <DiceDrawer campaign={campaign} member={member} />
+
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Menu rápido mobile"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#2a2a2e] bg-[#121214]/95 px-1 py-1.5 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around overflow-x-auto border-t border-[#2a2a2e] bg-[#121214]/95 px-1 py-1.5 backdrop-blur-md md:hidden"
       >
-        {navItems.slice(0, 5).map((item) => {
+        {navItems.slice(0, 6).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
@@ -389,12 +378,12 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
       <Modal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        title="Configurações da Crônica"
+        title={`Configurações da ${sysMeta.campaignNoun}`}
         subtitle="Ajuste o nome, tema visual e o vínculo com o Arquivo-Ecdise."
       >
         <form onSubmit={handleSaveSettings} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-300">Nome da Crônica</label>
+            <label className="text-xs font-medium text-zinc-300">Nome</label>
             <input
               type="text"
               required
@@ -456,7 +445,7 @@ export function AppShell({ campaign, role, children }: AppShellProps) {
             <button
               type="submit"
               disabled={savingSettings}
-              className="rounded-xl bg-[#8a0303] px-5 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
             >
               {savingSettings ? "Salvando..." : "Salvar"}
             </button>

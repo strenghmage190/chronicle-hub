@@ -94,7 +94,7 @@ rules_version = '2';
 // Subcollection: campaigns/{campaignId}/secrets
 // Document ID: {secretKey}
 // Fields:
-//   - entityType: string (required, 'character' | 'npc' | 'location' | 'faction' | 'session')
+//   - entityType: string (required, 'campaign' | 'character' | 'npc' | 'location' | 'faction' | 'session')
 //   - entityId: string (required, 1..128 chars)
 //   - content: string (required, 0..20000 chars)
 //   - updatedAt: timestamp (required)
@@ -115,6 +115,86 @@ rules_version = '2';
 //   - isVisible: bool (required)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/npcs
+// Document ID: {npcId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - name: string (required, 1..120 chars)
+//   - avatarUrl: string | null (optional, max 1500 chars if string)
+//   - visibilityState: string (required, 'hidden' | 'partial' | 'revealed')
+//   - status: string (required, 'alive' | 'dead' | 'missing' | 'torpor')
+//   - relationship: string (required, 'ally' | 'neutral' | 'hostile' | 'unknown')
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/npcDetails
+// Document ID: {npcId} (mirrors parent npcs/{npcId}; readable by players only when parent visibilityState == 'revealed')
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - npcId: string (required, must match {npcId}, immutable on update)
+//   - roleTitle: string (required, 0..120 chars)
+//   - affiliation: string (required, 0..120 chars)
+//   - factionId: string | null (optional, max 128 chars if string)
+//   - locationId: string | null (optional, max 128 chars if string)
+//   - publicBio: string (required, 0..10000 chars)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/factions
+// Document ID: {factionId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - name: string (required, 1..120 chars)
+//   - crestUrl: string | null (optional, max 1500 chars if string)
+//   - philosophy: string (required, 0..5000 chars)
+//   - leaderName: string (required, 0..120 chars)
+//   - territories: string (required, 0..1000 chars)
+//   - isVisible: bool (required)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/locations
+// Document ID: {locationId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - name: string (required, 1..120 chars)
+//   - district: string (required, 0..120 chars)
+//   - imageUrl: string | null (optional, max 1500 chars if string)
+//   - factionId: string | null (optional, max 128 chars if string)
+//   - controllerNpcId: string | null (optional, max 128 chars if string)
+//   - rules: string (required, 0..3000 chars)
+//   - description: string (required, 0..10000 chars)
+//   - isVisible: bool (required)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/sessions
+// Document ID: {sessionId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - sessionNumber: int (required, 1..9999)
+//   - title: string (required, 1..160 chars)
+//   - realDate: string (required, 0..32 chars)
+//   - inGameDate: string (required, 0..120 chars)
+//   - summary: string (required, 0..20000 chars)
+//   - activeQuests: list (required, max 50 items)
+//   - isPublished: bool (required)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/diceLogs
+// Document ID: {rollId} (append-only for members; delete by storyteller only)
+// Fields:
+//   - campaignId: string (required, must match {campaignId})
+//   - rollerUid: string (required, 1..128 chars, must equal request.auth.uid on create)
+//   - rollerName: string (required, 1..80 chars)
+//   - system: string (required, 'vtm_v5' | 'ordem_paranormal' | 'generic')
+//   - rollType: string (required, 1..40 chars)
+//   - label: string (required, 1..160 chars)
+//   - summary: string (required, 1..300 chars)
+//   - details: map (required, max 20 keys)
+//   - outcome: string (required, 1..40 chars)
+//   - createdAt: timestamp (required)
 //
 // ===============================================================
 
@@ -388,7 +468,8 @@ service cloud.firestore {
       let fields = ['entityType', 'entityId', 'content', 'updatedAt', 'updatedBy'];
       return hasOnlyAllowedFields(data, fields) &&
         hasRequiredFields(data, fields) &&
-        data.entityType in ['character', 'npc', 'location', 'faction', 'session'] &&
+        data.entityType is string &&
+        data.entityType in ['campaign', 'character', 'npc', 'location', 'faction', 'session'] &&
         isValidString(data.entityId, 1, 128) &&
         isValidString(data.content, 0, 20000) &&
         data.updatedAt is timestamp &&
@@ -440,6 +521,210 @@ service cloud.firestore {
         data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidNpc(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'name',
+        'avatarUrl',
+        'visibilityState',
+        'status',
+        'relationship',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'name',
+        'visibilityState',
+        'status',
+        'relationship',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.name, 1, 120) &&
+        isValidOptionalNullableString(data, 'avatarUrl', 1500) &&
+        data.visibilityState is string &&
+        data.visibilityState in ['hidden', 'partial', 'revealed'] &&
+        data.status is string &&
+        data.status in ['alive', 'dead', 'missing', 'torpor'] &&
+        data.relationship is string &&
+        data.relationship in ['ally', 'neutral', 'hostile', 'unknown'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNpcDetail(data, expectedCampaignId, expectedNpcId) {
+      let allowed = [
+        'campaignId',
+        'npcId',
+        'roleTitle',
+        'affiliation',
+        'factionId',
+        'locationId',
+        'publicBio',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'npcId',
+        'roleTitle',
+        'affiliation',
+        'publicBio',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        data.npcId is string &&
+        data.npcId == expectedNpcId &&
+        isValidString(data.roleTitle, 0, 120) &&
+        isValidString(data.affiliation, 0, 120) &&
+        isValidOptionalNullableString(data, 'factionId', 128) &&
+        isValidOptionalNullableString(data, 'locationId', 128) &&
+        isValidString(data.publicBio, 0, 10000) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFaction(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'name',
+        'crestUrl',
+        'philosophy',
+        'leaderName',
+        'territories',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'name',
+        'philosophy',
+        'leaderName',
+        'territories',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.name, 1, 120) &&
+        isValidOptionalNullableString(data, 'crestUrl', 1500) &&
+        isValidString(data.philosophy, 0, 5000) &&
+        isValidString(data.leaderName, 0, 120) &&
+        isValidString(data.territories, 0, 1000) &&
+        data.isVisible is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLocation(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'name',
+        'district',
+        'imageUrl',
+        'factionId',
+        'controllerNpcId',
+        'rules',
+        'description',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'name',
+        'district',
+        'rules',
+        'description',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.district, 0, 120) &&
+        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        isValidOptionalNullableString(data, 'factionId', 128) &&
+        isValidOptionalNullableString(data, 'controllerNpcId', 128) &&
+        isValidString(data.rules, 0, 3000) &&
+        isValidString(data.description, 0, 10000) &&
+        data.isVisible is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSessionEntry(data, expectedCampaignId) {
+      let fields = [
+        'campaignId',
+        'sessionNumber',
+        'title',
+        'realDate',
+        'inGameDate',
+        'summary',
+        'activeQuests',
+        'isPublished',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidIntRange(data.sessionNumber, 1, 9999) &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.realDate, 0, 32) &&
+        isValidString(data.inGameDate, 0, 120) &&
+        isValidString(data.summary, 0, 20000) &&
+        data.activeQuests is list &&
+        data.activeQuests.size() <= 50 &&
+        data.isPublished is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDiceLog(data, expectedCampaignId) {
+      let fields = [
+        'campaignId',
+        'rollerUid',
+        'rollerName',
+        'system',
+        'rollType',
+        'label',
+        'summary',
+        'details',
+        'outcome',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.rollerUid, 1, 128) &&
+        isValidString(data.rollerName, 1, 80) &&
+        data.system is string &&
+        data.system in ['vtm_v5', 'ordem_paranormal', 'generic'] &&
+        isValidString(data.rollType, 1, 40) &&
+        isValidString(data.label, 1, 160) &&
+        isValidString(data.summary, 1, 300) &&
+        data.details is map &&
+        data.details.keys().size() <= 20 &&
+        isValidString(data.outcome, 1, 40) &&
+        data.createdAt is timestamp;
     }
 
     // ===============================================================
@@ -590,9 +875,102 @@ service cloud.firestore {
         allow delete: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.submittedBy == request.auth.uid);
       }
+
+      // 8. Campaign NPCs (Public/Partial Metadata - 3-state Fog of War)
+      match /npcs/{npcId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) &&
+            resource.data.visibilityState in ['partial', 'revealed']);
+
+        allow create: if isStoryteller(campaignId) &&
+          request.resource.data.campaignId == campaignId &&
+          isValidNpc(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidNpc(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 9. Campaign NPC Details (Database-enforced 3-state Fog of War)
+      match /npcDetails/{npcId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) &&
+            exists(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)) &&
+            get(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)).data.visibilityState == 'revealed');
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidNpcDetail(request.resource.data, campaignId, npcId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'npcId']) &&
+          isValidNpcDetail(request.resource.data, campaignId, npcId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 10. Campaign Factions
+      match /factions/{factionId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidFaction(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidFaction(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 11. Campaign Locations
+      match /locations/{locationId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidLocation(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidLocation(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 12. Campaign Session Diary
+      match /sessions/{sessionId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isPublished == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidSessionEntry(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidSessionEntry(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 13. Realtime Dice Logs (append-only for campaign members; storyteller can delete)
+      match /diceLogs/{rollId} {
+        allow read: if isCampaignMember(campaignId);
+
+        allow create: if isCampaignMember(campaignId) &&
+          request.resource.data.campaignId == campaignId &&
+          request.resource.data.rollerUid == request.auth.uid &&
+          isValidDiceLog(request.resource.data, campaignId);
+
+        allow update: if false;
+
+        allow delete: if isStoryteller(campaignId);
+      }
     }
 
-    // 8. Default deny all other paths
+    // 14. Default deny all other paths
     match /{document=**} {
       allow read, write: if false;
     }

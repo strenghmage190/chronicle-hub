@@ -12,6 +12,7 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import { getSystemMeta } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { generateInviteCode } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember } from "@/lib/v5/types";
@@ -49,12 +50,14 @@ export async function createCampaign(
     throw new Error("Informe o nome da crônica.");
   }
 
-  // Pick an unused invite code
-  let inviteCode = generateInviteCode();
+  const sysMeta = getSystemMeta(options.system ?? "vtm_v5");
+
+  // Pick an unused invite code using system-appropriate prefix
+  let inviteCode = generateInviteCode(sysMeta.invitePrefix);
   for (let attempt = 0; attempt < 5; attempt++) {
     const existing = await getDoc(doc(db, "inviteCodes", inviteCode));
     if (!existing.exists()) break;
-    inviteCode = generateInviteCode();
+    inviteCode = generateInviteCode(sysMeta.invitePrefix);
   }
 
   const campaignRef = doc(collection(db, "campaigns"));

@@ -2,7 +2,11 @@
 
 import {
   AlertOctagon,
+  BookOpen,
   Brain,
+  ChevronDown,
+  ChevronUp,
+  Crown,
   Droplet,
   ExternalLink,
   Flame,
@@ -12,20 +16,25 @@ import {
   Plus,
   Shield,
   Sparkles,
+  UserPlus,
+  Users,
   Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useCampaign } from "@/app/c/[campaignId]/layout";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   adjustCharacterTracker,
   adjustGenericResource,
   adjustOrdemResource,
+  createCharacter,
   grantBulkXp,
   subscribeCampaignCharacters,
 } from "@/lib/firebase/characters";
@@ -33,11 +42,13 @@ import { getSystemMeta } from "@/lib/systems/catalog";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
+import { V5_CLANS } from "@/lib/v5/constants";
 import { isTrackerImpaired } from "@/lib/v5/rules";
-import type { CharacterData, TrackerField } from "@/lib/v5/types";
+import type { CampaignMember, CharacterData, TrackerField } from "@/lib/v5/types";
 
 export function SessionDashboard() {
   const { campaign, member } = useCampaign();
+  const { user } = useAuth();
   const router = useRouter();
   const { pushToast } = useToast();
 
@@ -45,15 +56,32 @@ export function SessionDashboard() {
   const sysMeta = getSystemMeta(campaignSystem);
 
   const [characters, setCharacters] = useState<CharacterData[]>([]);
+  const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [shieldNotesOpen, setShieldNotesOpen] = useState(false);
+
   const [damageMode, setDamageMode] = useState<
-    Record<string, { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }>
+    Record<
+      string,
+      { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }
+    >
   >({});
 
+  // Bulk XP Modal
   const [xpModalOpen, setXpModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [xpAmount, setXpAmount] = useState(3);
   const [grantingXp, setGrantingXp] = useState(false);
+
+  // Quick Create Character Modal
+  const [createCharOpen, setCreateCharOpen] = useState(false);
+  const [newCharName, setNewCharName] = useState("");
+  const [newPlayerName, setNewPlayerName] = useState("");
+  const [newClan, setNewClan] = useState("Brujah");
+  const [newConcept, setNewConcept] = useState("");
+  const [creatingChar, setCreatingChar] = useState(false);
+
+  // Quick Secret Modal
   const [secretTarget, setSecretTarget] = useState<CharacterData | null>(null);
 
   useEffect(() => {
@@ -64,7 +92,7 @@ export function SessionDashboard() {
 
   useEffect(() => {
     setLoading(true);
-    const unsub = subscribeCampaignCharacters(
+    const unsubChars = subscribeCampaignCharacters(
       campaign.id,
       (list) => {
         setCharacters(list);
@@ -79,7 +107,11 @@ export function SessionDashboard() {
         });
       }
     );
-    return () => unsub();
+    const unsubMembers = subscribeCampaignMembers(campaign.id, setMembers);
+    return () => {
+      unsubChars();
+      unsubMembers();
+    };
   }, [campaign.id, pushToast]);
 
   const getMode = (charId: string) =>
@@ -140,6 +172,36 @@ export function SessionDashboard() {
     }
   };
 
+  const handleCreateQuickChar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setCreatingChar(true);
+    try {
+      await createCharacter({
+        campaignId: campaign.id,
+        userId: user.uid,
+        name: newCharName,
+        playerName: newPlayerName || member.displayName,
+        clan: campaignSystem === "vtm_v5" ? newClan : "Agente",
+        concept: newConcept,
+        system: campaignSystem,
+      });
+      pushToast({ title: "Ficha criada na mesa!", variant: "success" });
+      setCreateCharOpen(false);
+      setNewCharName("");
+      setNewPlayerName("");
+      setNewConcept("");
+    } catch (err) {
+      pushToast({
+        title: "Erro ao criar ficha",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setCreatingChar(false);
+    }
+  };
+
   const openBulkXpModal = () => {
     setSelectedIds(characters.map((c) => c.id));
     setXpAmount(3);
@@ -172,30 +234,104 @@ export function SessionDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:px-6 sm:py-6">
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#2a2a2e] bg-[#161618]/95 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-            Escudo do Mestre · {sysMeta.shortName}
-          </span>
-          <h1 className="font-display text-2xl font-bold text-zinc-100">
-            Controle Rápido da Mesa
-          </h1>
-          <p className="text-xs text-zinc-400">
-            Botões de 1 toque para alterar status dos jogadores em tempo real pelo celular.
-          </p>
+      {/* Header + Quick Storyteller Actions */}
+      <div className="space-y-4 rounded-2xl border border-[#2a2a2e] bg-[#161618]/95 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+              Escudo do Mestre · {sysMeta.shortName}
+            </span>
+            <h1 className="font-display text-2xl font-bold text-zinc-100">
+              Controle Rápido da Mesa
+            </h1>
+            <p className="text-xs text-zinc-400">
+              Gerencie fichas, anotações secretas, NPCs e sessões em tempo real.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCreateCharOpen(true)}
+              className="btn-accent inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+            >
+              <UserPlus className="h-4 w-4" />
+              Nova Ficha
+            </button>
+            <Link
+              href={`/c/${campaign.id}/npcs`}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-zinc-500"
+            >
+              <Users className="h-4 w-4" />
+              NPCs
+            </Link>
+            <Link
+              href={`/c/${campaign.id}/diary`}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-zinc-500"
+            >
+              <BookOpen className="h-4 w-4" />
+              Diário
+            </Link>
+            <button
+              type="button"
+              disabled={characters.length === 0}
+              onClick={openBulkXpModal}
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-amber-600/90 px-3.5 py-2 text-xs font-bold text-zinc-950 shadow-lg transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Sparkles className="h-4 w-4" />
+              Dar XP
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          disabled={characters.length === 0}
-          onClick={openBulkXpModal}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600/90 px-4 py-2.5 text-sm font-bold text-zinc-950 shadow-lg transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Sparkles className="h-4 w-4" />
-          Fim de Sessão: Dar XP
-        </button>
+        {/* Participantes da Mesa Strip + Scratchpad Toggle */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2a2a2e] pt-3 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-zinc-500">Participantes ({members.length}):</span>
+            {members.map((m) => (
+              <span
+                key={m.uid}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px]",
+                  m.role === "storyteller"
+                    ? "border-amber-700/50 bg-amber-950/40 text-amber-200"
+                    : "border-[#2a2a2e] bg-[#0d0d0d] text-zinc-300"
+                )}
+              >
+                {m.role === "storyteller" ? <Crown className="h-3 w-3 text-amber-400" /> : null}
+                {m.displayName}
+              </span>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShieldNotesOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-violet-800/50 bg-violet-950/40 px-3 py-1.5 text-xs font-semibold text-violet-200 hover:bg-violet-900/50"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Notas do Escudo do Mestre
+            {shieldNotesOpen ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
+
+        {shieldNotesOpen ? (
+          <div className="pt-1">
+            <SecretNotesPanel
+              campaignId={campaign.id}
+              entityType="campaign"
+              entityId="shield"
+              entityTitle="Rascunho da Sessão"
+            />
+          </div>
+        ) : null}
       </div>
 
+      {/* Cards Grid */}
       {loading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
@@ -208,16 +344,20 @@ export function SessionDashboard() {
       ) : characters.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#2a2a2e] bg-[#161618]/60 p-8 text-center">
           <p className="font-display text-lg text-zinc-200">
-            Nenhum jogador criou ficha ainda
+            Nenhum personagem criado nesta {sysMeta.campaignNoun.toLowerCase()} ainda
           </p>
           <p className="mt-1 text-sm text-zinc-400">
             Compartilhe o código{" "}
             <strong className="font-mono-num text-zinc-100">{campaign.inviteCode}</strong>{" "}
-            com sua mesa ou crie uma ficha em{" "}
-            <Link href={`/c/${campaign.id}/characters`} className="underline">
-              Fichas da Mesa
-            </Link>
-            .
+            com sua mesa ou clique em{" "}
+            <button
+              type="button"
+              onClick={() => setCreateCharOpen(true)}
+              className="font-semibold text-zinc-100 underline"
+            >
+              Nova Ficha
+            </button>{" "}
+            para criar um personagem ou ficha de teste agora mesmo.
           </p>
         </div>
       ) : (
@@ -261,7 +401,6 @@ export function SessionDashboard() {
                     : "border-[#2a2a2e]"
                 )}
               >
-                {/* Card Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     {char.avatarUrl ? (
@@ -322,7 +461,6 @@ export function SessionDashboard() {
                   </div>
                 </div>
 
-                {/* System-specific 1-Tap Controls */}
                 {charSystem === "vtm_v5" ? (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
@@ -533,7 +671,6 @@ export function SessionDashboard() {
                   </div>
                 )}
 
-                {/* XP Rápido (Comum a todos os sistemas) */}
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
                   <div>
                     <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
@@ -570,6 +707,84 @@ export function SessionDashboard() {
         </div>
       )}
 
+      {/* Quick Create Character Modal */}
+      <Modal
+        open={createCharOpen}
+        onClose={() => setCreateCharOpen(false)}
+        title={`Nova Ficha (${sysMeta.shortName})`}
+        subtitle="Crie uma ficha diretamente do Escudo do Mestre."
+      >
+        <form onSubmit={handleCreateQuickChar} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Nome do Personagem</label>
+              <input
+                type="text"
+                required
+                value={newCharName}
+                onChange={(e) => setNewCharName(e.target.value)}
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Jogador</label>
+              <input
+                type="text"
+                value={newPlayerName}
+                onChange={(e) => setNewPlayerName(e.target.value)}
+                placeholder={member.displayName}
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              />
+            </div>
+          </div>
+
+          {campaignSystem === "vtm_v5" ? (
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Clã</label>
+              <select
+                value={newClan}
+                onChange={(e) => setNewClan(e.target.value)}
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              >
+                {V5_CLANS.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">Conceito</label>
+            <input
+              type="text"
+              value={newConcept}
+              onChange={(e) => setNewConcept(e.target.value)}
+              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCreateCharOpen(false)}
+              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={creatingChar || !newCharName.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {creatingChar ? "Criando..." : "Criar Ficha"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Bulk XP Modal */}
       <Modal
         open={xpModalOpen}
         onClose={() => setXpModalOpen(false)}
@@ -620,7 +835,7 @@ export function SessionDashboard() {
                       : characters.map((c) => c.id)
                   )
                 }
-                className="text-xs text-red-400 hover:text-red-300"
+                className="text-xs text-zinc-300 underline"
               >
                 {selectedIds.length === characters.length
                   ? "Desmarcar todos"
@@ -646,7 +861,7 @@ export function SessionDashboard() {
                               : prev.filter((id) => id !== c.id)
                           )
                         }
-                        className="h-4 w-4 accent-[#8a0303]"
+                        className="h-4 w-4"
                       />
                       {c.name}
                     </span>
@@ -681,6 +896,7 @@ export function SessionDashboard() {
         </div>
       </Modal>
 
+      {/* Quick Secret Modal */}
       <Modal
         open={Boolean(secretTarget)}
         onClose={() => setSecretTarget(null)}

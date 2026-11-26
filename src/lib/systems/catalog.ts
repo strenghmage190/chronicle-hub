@@ -8,6 +8,11 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     tagline: "Fome 0–5, Vitalidade/FdV em 3 estados, Disciplinas, Humanidade e Potência do Sangue.",
     defaultTheme: "gothic_crimson",
     accentLabel: "Horror Pessoal",
+    invitePrefix: "NOITE",
+    campaignNoun: "Crônica",
+    factionLabel: "Facções / Seitas",
+    affiliationLabel: "Clã",
+    incapacitatedLabel: "Torpor",
   },
   {
     id: "ordem_paranormal",
@@ -16,6 +21,11 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     tagline: "PV, Sanidade, PE, NEX, 5 Atributos, 28 Perícias, Rituais & Elementos do Outro Lado.",
     defaultTheme: "ecdise_terminal",
     accentLabel: "Investigação Paranormal",
+    invitePrefix: "ORDO",
+    campaignNoun: "Operação",
+    factionLabel: "Organizações",
+    affiliationLabel: "Origem / Divisão",
+    incapacitatedLabel: "Enlouquecido / Morrendo",
   },
   {
     id: "generic",
@@ -24,6 +34,11 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     tagline: "Crie suas próprias barras de status, atributos, perícias e poderes para qualquer RPG.",
     defaultTheme: "obsidian_neutral",
     accentLabel: "Universal",
+    invitePrefix: "MESA",
+    campaignNoun: "Campanha",
+    factionLabel: "Facções",
+    affiliationLabel: "Grupo / Linhagem",
+    incapacitatedLabel: "Incapacitado",
   },
 ];
 
@@ -32,8 +47,8 @@ export const CAMPAIGN_THEMES: ThemeCatalogEntry[] = [
     id: "obsidian_neutral",
     name: "Obsidiana Neutro",
     description: "Visual escuro elegante e neutro, ideal para qualquer cenário de RPG.",
-    swatchPrimary: "#3f3f46",
-    swatchSecondary: "#a1a1aa",
+    swatchPrimary: "#4f46e5",
+    swatchSecondary: "#a5b4fc",
   },
   {
     id: "gothic_crimson",
