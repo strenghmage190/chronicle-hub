@@ -1,0 +1,243 @@
+import { ATTRIBUTES, BLOOD_POTENCY_TABLE, SKILLS, type BloodPotencyLevel } from "./constants";
+import type { AttributesMap, CharacterData, SkillsMap, TrackerField } from "./types";
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+export function calcDerivedHealthMax(stamina: number): number {
+  return clamp(Math.trunc(stamina) + 3, 1, 20);
+}
+
+export function calcDerivedWillpowerMax(composure: number, resolve: number): number {
+  return clamp(Math.trunc(composure) + Math.trunc(resolve), 1, 15);
+}
+
+export function isTrackerImpaired(superficial: number, aggravated: number, max: number): boolean {
+  return superficial + aggravated >= max;
+}
+
+/**
+ * Applies a delta to a V5 3-state tracker (Health or Willpower) with official
+ * superficial-to-aggravated overflow when superficial damage exceeds empty boxes.
+ */
+export function applyTrackerDelta(
+  superficial: number,
+  aggravated: number,
+  max: number,
+  delta: number,
+  kind: "superficial" | "aggravated"
+): { superficial: number; aggravated: number } {
+  const safeMax = Math.max(1, max);
+  let sup = clamp(superficial, 0, safeMax);
+  let agg = clamp(aggravated, 0, safeMax);
+
+  if (sup + agg > safeMax) {
+    sup = Math.max(0, safeMax - agg);
+  }
+
+  if (delta === 0) {
+    return { superficial: sup, aggravated: agg };
+  }
+
+  if (kind === "superficial") {
+    if (delta > 0) {
+      let remaining = delta;
+      const freeBoxes = Math.max(0, safeMax - sup - agg);
+      const fillFree = Math.min(freeBoxes, remaining);
+      sup += fillFree;
+      remaining -= fillFree;
+
+      // V5 rule: excess Superficial damage upgrades existing Superficial boxes into Aggravated
+      if (remaining > 0) {
+        const upgradeable = Math.min(sup, remaining);
+        sup -= upgradeable;
+        agg += upgradeable;
+        remaining -= upgradeable;
+
+        if (remaining > 0) {
+          const extraAgg = Math.min(Math.max(0, safeMax - agg), remaining);
+          agg += extraAgg;
+        }
+      }
+    } else {
+      sup = Math.max(0, sup + delta);
+    }
+  } else {
+    if (delta > 0) {
+      const nextAgg = clamp(agg + delta, 0, safeMax);
+      agg = nextAgg;
+      if (sup + agg > safeMax) {
+        sup = Math.max(0, safeMax - agg);
+      }
+    } else {
+      agg = Math.max(0, agg + delta);
+    }
+  }
+
+  return { superficial: sup, aggravated: agg };
+}
+
+export function applyCharacterTrackerField(
+  character: Pick<
+    CharacterData,
+    | "healthMax"
+    | "healthSuperficial"
+    | "healthAggravated"
+    | "willpowerMax"
+    | "willpowerSuperficial"
+    | "willpowerAggravated"
+    | "hunger"
+    | "humanity"
+    | "stains"
+    | "xpCurrent"
+    | "xpTotal"
+  >,
+  field: TrackerField,
+  delta: number
+): Partial<CharacterData> {
+  switch (field) {
+    case "hunger":
+      return { hunger: clamp(character.hunger + delta, 0, 5) };
+
+    case "health_superficial": {
+      const next = applyTrackerDelta(
+        character.healthSuperficial,
+        character.healthAggravated,
+        character.healthMax,
+        delta,
+        "superficial"
+      );
+      return { healthSuperficial: next.superficial, healthAggravated: next.aggravated };
+    }
+
+    case "health_aggravated": {
+      const next = applyTrackerDelta(
+        character.healthSuperficial,
+        character.healthAggravated,
+        character.healthMax,
+        delta,
+        "aggravated"
+      );
+      return { healthSuperficial: next.superficial, healthAggravated: next.aggravated };
+    }
+
+    case "willpower_superficial": {
+      const next = applyTrackerDelta(
+        character.willpowerSuperficial,
+        character.willpowerAggravated,
+        character.willpowerMax,
+        delta,
+        "superficial"
+      );
+      return { willpowerSuperficial: next.superficial, willpowerAggravated: next.aggravated };
+    }
+
+    case "willpower_aggravated": {
+      const next = applyTrackerDelta(
+        character.willpowerSuperficial,
+        character.willpowerAggravated,
+        character.willpowerMax,
+        delta,
+        "aggravated"
+      );
+      return { willpowerSuperficial: next.superficial, willpowerAggravated: next.aggravated };
+    }
+
+    case "humanity": {
+      const nextHumanity = clamp(character.humanity + delta, 0, 10);
+      const nextStains = Math.min(character.stains, 10 - nextHumanity);
+      return { humanity: nextHumanity, stains: nextStains };
+    }
+
+    case "stains": {
+      const maxStains = Math.max(0, 10 - character.humanity);
+      return { stains: clamp(character.stains + delta, 0, maxStains) };
+    }
+
+    case "xp": {
+      const nextCurrent = Math.max(0, character.xpCurrent + delta);
+      const nextTotal = delta > 0 ? character.xpTotal + delta : character.xpTotal;
+      return { xpCurrent: nextCurrent, xpTotal: nextTotal };
+    }
+  }
+}
+
+export function getBloodPotencyInfo(bp: number): BloodPotencyLevel {
+  const idx = clamp(Math.trunc(bp), 0, BLOOD_POTENCY_TABLE.length - 1);
+  return BLOOD_POTENCY_TABLE[idx];
+}
+
+export function createDefaultAttributes(): AttributesMap {
+  return ATTRIBUTES.reduce((acc, attr) => {
+    acc[attr.key] = 2;
+    return acc;
+  }, {} as AttributesMap);
+}
+
+export function createDefaultSkills(): SkillsMap {
+  return SKILLS.reduce((acc, skill) => {
+    acc[skill.key] = 0;
+    return acc;
+  }, {} as SkillsMap);
+}
+
+export function createDefaultCharacterPayload(params: {
+  campaignId: string;
+  userId: string;
+  name: string;
+  playerName: string;
+  clan?: string;
+  concept?: string;
+}): Omit<CharacterData, "id" | "createdAt" | "updatedAt"> {
+  const attributes = createDefaultAttributes();
+  const skills = createDefaultSkills();
+  const healthMax = calcDerivedHealthMax(attributes.stamina);
+  const willpowerMax = calcDerivedWillpowerMax(attributes.composure, attributes.resolve);
+
+  return {
+    campaignId: params.campaignId,
+    userId: params.userId,
+    name: params.name.trim(),
+    playerName: params.playerName.trim(),
+    avatarUrl: null,
+    concept: params.concept?.trim() ?? "",
+    clan: params.clan ?? "Brujah",
+    generation: 13,
+    sire: "",
+    predatorType: "Beco (Alleycat)",
+    ambition: "",
+    desire: "",
+    bloodPotency: 1,
+    healthMax,
+    healthSuperficial: 0,
+    healthAggravated: 0,
+    willpowerMax,
+    willpowerSuperficial: 0,
+    willpowerAggravated: 0,
+    hunger: 1,
+    humanity: 7,
+    stains: 0,
+    xpCurrent: 0,
+    xpTotal: 0,
+    attributes,
+    skills,
+    specialties: [],
+    disciplines: [],
+    advantages: [],
+    inventory: [],
+    touchstones: [],
+    personalNotes: "",
+  };
+}
+
+const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function generateInviteCode(prefix = "NOITE"): string {
+  let suffix = "";
+  for (let i = 0; i < 4; i++) {
+    const idx = Math.floor(Math.random() * INVITE_ALPHABET.length);
+    suffix += INVITE_ALPHABET[idx];
+  }
+  return `${prefix}-${suffix}`;
+}

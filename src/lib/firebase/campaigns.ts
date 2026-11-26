@@ -1,0 +1,233 @@
+import type { User } from "firebase/auth";
+import {
+  arrayUnion,
+  collection,
+  doc,
+  getDoc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  where,
+  writeBatch,
+  type Unsubscribe,
+} from "firebase/firestore";
+import { generateInviteCode } from "@/lib/v5/rules";
+import type { Campaign, CampaignMember } from "@/lib/v5/types";
+import { getFirebaseDb, requireFirebaseDb } from "./config";
+
+function getDisplayNameFromUser(user: User): string {
+  return (
+    user.displayName?.trim() ||
+    user.email?.split("@")[0]?.trim() ||
+    "Membro da Noite"
+  );
+}
+
+export async function createCampaign(
+  user: User,
+  name: string,
+  description = ""
+): Promise<{ id: string; inviteCode: string }> {
+  const db = requireFirebaseDb();
+  const cleanName = name.trim();
+  if (!cleanName) {
+    throw new Error("Informe o nome da crônica.");
+  }
+
+  // Pick an unused invite code
+  let inviteCode = generateInviteCode();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const existing = await getDoc(doc(db, "inviteCodes", inviteCode));
+    if (!existing.exists()) break;
+    inviteCode = generateInviteCode();
+  }
+
+  const campaignRef = doc(collection(db, "campaigns"));
+  const memberRef = doc(db, "campaigns", campaignRef.id, "members", user.uid);
+  const inviteRef = doc(db, "inviteCodes", inviteCode);
+
+  const batch = writeBatch(db);
+  batch.set(campaignRef, {
+    name: cleanName,
+    description: description.trim(),
+    inviteCode,
+    storytellerId: user.uid,
+    memberIds: [user.uid],
+    chronicleTenets: [],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(memberRef, {
+    uid: user.uid,
+    displayName: getDisplayNameFromUser(user),
+    email: user.email ?? "",
+    role: "storyteller",
+    joinedAt: serverTimestamp(),
+  });
+
+  batch.set(inviteRef, {
+    campaignId: campaignRef.id,
+    campaignName: cleanName,
+    storytellerId: user.uid,
+    createdAt: serverTimestamp(),
+  });
+
+  await batch.commit();
+  return { id: campaignRef.id, inviteCode };
+}
+
+export async function joinCampaignByCode(
+  user: User,
+  rawCode: string
+): Promise<{ id: string; name: string }> {
+  const db = requireFirebaseDb();
+  const normalizedCode = rawCode.trim().toUpperCase();
+  if (!normalizedCode || normalizedCode.length < 4) {
+    throw new Error("Digite um código de convite válido.");
+  }
+
+  const inviteSnap = await getDoc(doc(db, "inviteCodes", normalizedCode));
+  if (!inviteSnap.exists()) {
+    throw new Error("Código de convite não encontrado.");
+  }
+
+  const inviteData = inviteSnap.data() as {
+    campaignId: string;
+    campaignName: string;
+  };
+  const campaignId = inviteData.campaignId;
+
+  // Check if user is already a member before writing
+  try {
+    const existingCampaign = await getDoc(doc(db, "campaigns", campaignId));
+    if (existingCampaign.exists()) {
+      const data = existingCampaign.data() as { memberIds?: string[] };
+      if (data.memberIds?.includes(user.uid)) {
+        return { id: campaignId, name: inviteData.campaignName };
+      }
+    }
+  } catch {
+    // Non-members cannot read campaigns/{id}, so permission-denied is expected before joining.
+  }
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, "campaigns", campaignId, "members", user.uid), {
+    uid: user.uid,
+    displayName: getDisplayNameFromUser(user),
+    email: user.email ?? "",
+    role: "player",
+    inviteCodeUsed: normalizedCode,
+    joinedAt: serverTimestamp(),
+  });
+
+  batch.update(doc(db, "campaigns", campaignId), {
+    memberIds: arrayUnion(user.uid),
+    updatedAt: serverTimestamp(),
+  });
+
+  await batch.commit();
+  return { id: campaignId, name: inviteData.campaignName };
+}
+
+export function subscribeUserCampaigns(
+  uid: string,
+  onData: (campaigns: Campaign[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  const q = query(
+    collection(db, "campaigns"),
+    where("memberIds", "array-contains", uid)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: Campaign[] = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<Campaign, "id">),
+      }));
+      onData(items);
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export function subscribeCampaign(
+  campaignId: string,
+  onData: (campaign: Campaign | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData(null);
+    return () => {};
+  }
+
+  return onSnapshot(
+    doc(db, "campaigns", campaignId),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData({
+        id: snap.id,
+        ...(snap.data() as Omit<Campaign, "id">),
+      });
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export function subscribeCampaignMembership(
+  campaignId: string,
+  uid: string,
+  onData: (member: CampaignMember | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData(null);
+    return () => {};
+  }
+
+  return onSnapshot(
+    doc(db, "campaigns", campaignId, "members", uid),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(snap.data() as CampaignMember);
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export function subscribeCampaignMembers(
+  campaignId: string,
+  onData: (members: CampaignMember[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  return onSnapshot(
+    collection(db, "campaigns", campaignId, "members"),
+    (snap) => {
+      const members = snap.docs.map((d) => d.data() as CampaignMember);
+      onData(members);
+    },
+    (err) => onError?.(err)
+  );
+}

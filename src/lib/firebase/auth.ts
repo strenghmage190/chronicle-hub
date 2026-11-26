@@ -1,0 +1,72 @@
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  type User,
+} from "firebase/auth";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { requireFirebaseAuth, requireFirebaseDb } from "./config";
+
+export async function registerWithEmail(
+  email: string,
+  password: string,
+  displayName: string
+): Promise<User> {
+  const auth = requireFirebaseAuth();
+  const db = requireFirebaseDb();
+  const cleanName = displayName.trim();
+  const cleanEmail = email.trim();
+
+  const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+  await updateProfile(credential.user, { displayName: cleanName });
+
+  await setDoc(doc(db, "users", credential.user.uid), {
+    displayName: cleanName,
+    email: cleanEmail,
+    avatarUrl: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  return credential.user;
+}
+
+export async function loginWithEmail(email: string, password: string): Promise<User> {
+  const auth = requireFirebaseAuth();
+  const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return credential.user;
+}
+
+export async function logoutUser(): Promise<void> {
+  const auth = requireFirebaseAuth();
+  await signOut(auth);
+}
+
+export function formatFirebaseError(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code?: unknown }).code);
+    switch (code) {
+      case "auth/invalid-credential":
+      case "auth/user-not-found":
+      case "auth/wrong-password":
+        return "E-mail ou senha incorretos.";
+      case "auth/email-already-in-use":
+        return "Este e-mail já está cadastrado.";
+      case "auth/weak-password":
+        return "A senha deve ter pelo menos 6 caracteres.";
+      case "auth/invalid-email":
+        return "Formato de e-mail inválido.";
+      case "auth/too-many-requests":
+        return "Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.";
+      case "permission-denied":
+        return "Permissão negada pelas regras do Firestore.";
+      default:
+        break;
+    }
+  }
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return "Ocorreu um erro inesperado. Tente novamente.";
+}

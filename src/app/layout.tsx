@@ -1,0 +1,52 @@
+import type { Metadata, Viewport } from "next";
+import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
+import { AuthProvider } from "@/components/providers/AuthProvider";
+import { ToastProvider } from "@/components/ui/ToastProvider";
+import "./globals.css";
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  variable: "--font-cinzel",
+  weight: ["500", "600", "700"],
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains",
+});
+
+export const metadata: Metadata = {
+  title: "Vampiras Hub — Vampiro: A Máscara V5",
+  description:
+    "Plataforma Dark Gothic em tempo real para gerenciamento de fichas V5, Escudo do Mestre, Wiki e Crônica.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0d0d0d",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="pt-BR"
+      className={`${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable} dark`}
+    >
+      <body className="gothic-backdrop min-h-screen antialiased selection:bg-[#8a0303]/60 selection:text-white">
+        <AuthProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

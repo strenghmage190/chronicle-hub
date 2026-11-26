@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #0d0d0d;
+  --surface-card: #161618;
+  --surface-elevated: #1c1c20;
+  --border-subtle: #2a2a2e;
+  --blood-primary: #8a0303;
+  --blood-bright: #dc2626;
+  --occult-purple: #6d28d9;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-obsidian);
+    color: var(--text-primary);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    color-scheme: dark;
+  }
+}
+
+.font-display {
+  font-family: var(--font-cinzel), Georgia, serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Subtle procedural atmospheric background: grain + crimson/violet radial vignette */
+.gothic-backdrop {
+  background-color: #0d0d0d;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(138, 3, 3, 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 95% 15%, rgba(109, 40, 217, 0.12), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 5% 95%, rgba(138, 3, 3, 0.12), transparent 65%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+}
+
+@keyframes hungerPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.65), 0 0 24px rgba(138, 3, 3, 0.35);
+    border-color: rgba(220, 38, 38, 0.85);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.95), 0 0 38px rgba(220, 38, 38, 0.55);
+    border-color: rgba(248, 113, 113, 0.95);
+  }
+}
+
+@keyframes damageFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.85), inset 0 0 40px rgba(138, 3, 3, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(220, 38, 38, 0), inset 0 0 0 rgba(138, 3, 3, 0);
+  }
+}
+
+@keyframes xpGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75), inset 0 0 24px rgba(245, 158, 11, 0.3);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(245, 158, 11, 0), inset 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
+.animate-hunger-pulse {
+  animation: hungerPulse 2.1s ease-in-out infinite;
+}
+
+.animate-damage-flash {
+  animation: damageFlash 0.95s ease-out;
+}
+
+.animate-xp-glow {
+  animation: xpGlow 1.15s ease-out;
+}

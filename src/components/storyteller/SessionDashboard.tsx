@@ -1,0 +1,675 @@
+"use client";
+
+import {
+  AlertOctagon,
+  Droplet,
+  ExternalLink,
+  Flame,
+  Heart,
+  Lock,
+  Minus,
+  Plus,
+  Shield,
+  Sparkles,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useCampaign } from "@/app/c/[campaignId]/layout";
+import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { Modal } from "@/components/ui/Modal";
+import { useToast } from "@/components/ui/ToastProvider";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import {
+  adjustCharacterTracker,
+  grantBulkXp,
+  subscribeCampaignCharacters,
+} from "@/lib/firebase/characters";
+import { cn } from "@/lib/utils";
+import { isTrackerImpaired } from "@/lib/v5/rules";
+import type { CharacterData, TrackerField } from "@/lib/v5/types";
+
+export function SessionDashboard() {
+  const { campaign, member } = useCampaign();
+  const router = useRouter();
+  const { pushToast } = useToast();
+
+  const [characters, setCharacters] = useState<CharacterData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [damageMode, setDamageMode] = useState<
+    Record<string, { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }>
+  >({});
+
+  // Bulk XP Modal
+  const [xpModalOpen, setXpModalOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [xpAmount, setXpAmount] = useState(3);
+  const [grantingXp, setGrantingXp] = useState(false);
+
+  // Quick Secret Modal
+  const [secretTarget, setSecretTarget] = useState<CharacterData | null>(null);
+
+  useEffect(() => {
+    if (member.role !== "storyteller") {
+      router.replace(`/c/${campaign.id}/characters`);
+    }
+  }, [member.role, campaign.id, router]);
+
+  useEffect(() => {
+    setLoading(true);
+    const unsub = subscribeCampaignCharacters(
+      campaign.id,
+      (list) => {
+        setCharacters(list);
+        setLoading(false);
+      },
+      (err) => {
+        setLoading(false);
+        pushToast({
+          title: "Erro ao carregar fichas da sessão",
+          description: formatFirebaseError(err),
+          variant: "error",
+        });
+      }
+    );
+    return () => unsub();
+  }, [campaign.id, pushToast]);
+
+  const getMode = (charId: string) =>
+    damageMode[charId] ?? { health: "superficial", willpower: "superficial" };
+
+  const setCharMode = (
+    charId: string,
+    tracker: "health" | "willpower",
+    kind: "superficial" | "aggravated"
+  ) => {
+    setDamageMode((prev) => ({
+      ...prev,
+      [charId]: { ...getMode(charId), [tracker]: kind },
+    }));
+  };
+
+  const handleAdjust = async (
+    charId: string,
+    field: TrackerField,
+    delta: number
+  ) => {
+    try {
+      await adjustCharacterTracker(campaign.id, charId, field, delta);
+    } catch (err) {
+      pushToast({
+        title: "Falha ao atualizar status",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
+  const openBulkXpModal = () => {
+    setSelectedIds(characters.map((c) => c.id));
+    setXpAmount(3);
+    setXpModalOpen(true);
+  };
+
+  const handleGrantBulkXp = async () => {
+    if (selectedIds.length === 0 || xpAmount <= 0) return;
+    setGrantingXp(true);
+    try {
+      const count = await grantBulkXp(campaign.id, selectedIds, xpAmount);
+      pushToast({
+        title: `+${xpAmount} XP concedido!`,
+        description: `Aplicado em ${count} ficha(s) em tempo real.`,
+        variant: "xp",
+      });
+      setXpModalOpen(false);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao conceder XP",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setGrantingXp(false);
+    }
+  };
+
+  if (member.role !== "storyteller") {
+    return null;
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:px-6 sm:py-6">
+      {/* Header + Bulk XP Button */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#2a2a2e] bg-[#161618]/95 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span className="text-[11px] font-semibold tracking-wider text-red-400 uppercase">
+            Escudo do Mestre · Modo Sessão
+          </span>
+          <h1 className="font-display text-2xl font-bold text-zinc-100">
+            Controle Rápido da Mesa
+          </h1>
+          <p className="text-xs text-zinc-400">
+            Toque em + ou - para atualizar os jogadores instantaneamente.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={characters.length === 0}
+          onClick={openBulkXpModal}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600/90 px-4 py-2.5 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-950/50 transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Sparkles className="h-4 w-4" />
+          Fim de Sessão: Dar XP
+        </button>
+      </div>
+
+      {/* Cards Grid (1 col mobile thumb-first, 2-3 cols tablet/desktop) */}
+      {loading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-72 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]"
+            />
+          ))}
+        </div>
+      ) : characters.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#2a2a2e] bg-[#161618]/60 p-8 text-center">
+          <p className="font-display text-lg text-zinc-200">
+            Nenhum jogador criou ficha ainda
+          </p>
+          <p className="mt-1 text-sm text-zinc-400">
+            Compartilhe o código{" "}
+            <strong className="font-mono-num text-red-300">{campaign.inviteCode}</strong>{" "}
+            com sua mesa ou crie uma ficha em{" "}
+            <Link
+              href={`/c/${campaign.id}/characters`}
+              className="text-red-400 underline"
+            >
+              Fichas da Mesa
+            </Link>
+            .
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {characters.map((char) => {
+            const mode = getMode(char.id);
+            const healthUsed = char.healthSuperficial + char.healthAggravated;
+            const healthLeft = Math.max(0, char.healthMax - healthUsed);
+            const wpUsed = char.willpowerSuperficial + char.willpowerAggravated;
+            const wpLeft = Math.max(0, char.willpowerMax - wpUsed);
+
+            const healthImpaired = isTrackerImpaired(
+              char.healthSuperficial,
+              char.healthAggravated,
+              char.healthMax
+            );
+            const wpImpaired = isTrackerImpaired(
+              char.willpowerSuperficial,
+              char.willpowerAggravated,
+              char.willpowerMax
+            );
+
+            return (
+              <article
+                key={char.id}
+                className={cn(
+                  "flex flex-col justify-between gap-4 rounded-2xl border bg-[#161618] p-4 shadow-xl",
+                  char.hunger >= 5
+                    ? "animate-hunger-pulse border-red-600"
+                    : "border-[#2a2a2e]"
+                )}
+              >
+                {/* Card Header */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {char.avatarUrl ? (
+                      <img
+                        src={char.avatarUrl}
+                        alt={char.name}
+                        className="h-12 w-12 shrink-0 rounded-xl border border-[#2a2a2e] object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-red-900/50 bg-[#8a0303]/25 font-display text-lg font-bold text-red-300">
+                        {char.name.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <h2 className="font-display truncate text-base font-bold text-zinc-100">
+                        {char.name}
+                      </h2>
+                      <p className="truncate text-xs text-zinc-400">
+                        {char.clan} · {char.playerName || "Sem jogador"}
+                      </p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {char.hunger >= 5 ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-950 px-2 py-0.5 text-[10px] font-semibold text-red-200">
+                            <Flame className="h-2.5 w-2.5 text-red-400" />
+                            Fome 5
+                          </span>
+                        ) : null}
+                        {healthImpaired || wpImpaired ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/80 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                            <AlertOctagon className="h-2.5 w-2.5" />
+                            Debilitado
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setSecretTarget(char)}
+                      title="Segredos do Mestre"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-violet-800/50 bg-violet-950/50 text-violet-300 hover:bg-violet-900/70"
+                    >
+                      <Lock className="h-4 w-4" />
+                    </button>
+                    <Link
+                      href={`/c/${campaign.id}/characters/${char.id}`}
+                      title="Abrir ficha completa"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#2a2a2e] bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-white"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </Link>
+                  </div>
+                </div>
+
+                {/* 1-Tap Controls */}
+                <div className="space-y-3">
+                  {/* Fome */}
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                    <div>
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
+                        <Droplet className="h-3.5 w-3.5" />
+                        Fome
+                      </p>
+                      <p className="font-mono-num text-sm font-bold text-zinc-100">
+                        {char.hunger} <span className="text-xs text-zinc-500">/ 5</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAdjust(char.id, "hunger", -1)}
+                        disabled={char.hunger <= 0}
+                        aria-label={`Diminuir Fome de ${char.name}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95 disabled:opacity-35"
+                      >
+                        <Minus className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdjust(char.id, "hunger", 1)}
+                        disabled={char.hunger >= 5}
+                        aria-label={`Aumentar Fome de ${char.name}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-700/70 bg-[#8a0303] text-white active:scale-95 disabled:opacity-35"
+                      >
+                        <Plus className="h-5 w-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Vitalidade (Dano + / -) */}
+                  <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                          <Heart className="h-3.5 w-3.5 text-red-400" />
+                          Vitalidade{" "}
+                          <span className="font-mono-num text-zinc-400">
+                            ({healthLeft}/{char.healthMax} livre)
+                          </span>
+                        </p>
+                        <p className="font-mono-num text-[11px] text-zinc-500">
+                          Sup: <span className="text-amber-300">{char.healthSuperficial}</span> ·
+                          Agr: <span className="text-red-400">{char.healthAggravated}</span>
+                        </p>
+                      </div>
+
+                      <div className="flex rounded-lg border border-[#2a2a2e] bg-[#161618] p-0.5 text-[10px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setCharMode(char.id, "health", "superficial")}
+                          className={cn(
+                            "rounded-md px-2 py-1",
+                            mode.health === "superficial"
+                              ? "bg-amber-950 text-amber-200"
+                              : "text-zinc-500"
+                          )}
+                        >
+                          Sup /
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCharMode(char.id, "health", "aggravated")}
+                          className={cn(
+                            "rounded-md px-2 py-1",
+                            mode.health === "aggravated"
+                              ? "bg-[#8a0303] text-white"
+                              : "text-zinc-500"
+                          )}
+                        >
+                          Agr X
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-900">
+                        <div
+                          className="h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all"
+                          style={{
+                            width: `${Math.min(100, (healthLeft / char.healthMax) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAdjust(
+                              char.id,
+                              mode.health === "superficial"
+                                ? "health_superficial"
+                                : "health_aggravated",
+                              1
+                            )
+                          }
+                          aria-label={`Aplicar dano em ${char.name}`}
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-red-800/60 bg-red-950/60 px-2.5 text-xs font-bold text-red-200 active:scale-95"
+                        >
+                          <Minus className="h-4 w-4" />
+                          Dano
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAdjust(
+                              char.id,
+                              mode.health === "superficial"
+                                ? "health_superficial"
+                                : "health_aggravated",
+                              -1
+                            )
+                          }
+                          aria-label={`Curar Vitalidade de ${char.name}`}
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-2.5 text-xs font-bold text-emerald-300 active:scale-95"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Curar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Força de Vontade */}
+                  <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                          <Shield className="h-3.5 w-3.5 text-violet-400" />
+                          Força de Vontade{" "}
+                          <span className="font-mono-num text-zinc-400">
+                            ({wpLeft}/{char.willpowerMax})
+                          </span>
+                        </p>
+                        <p className="font-mono-num text-[11px] text-zinc-500">
+                          Sup: <span className="text-amber-300">{char.willpowerSuperficial}</span>{" "}
+                          · Agr: <span className="text-red-400">{char.willpowerAggravated}</span>
+                        </p>
+                      </div>
+
+                      <div className="flex rounded-lg border border-[#2a2a2e] bg-[#161618] p-0.5 text-[10px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setCharMode(char.id, "willpower", "superficial")}
+                          className={cn(
+                            "rounded-md px-2 py-1",
+                            mode.willpower === "superficial"
+                              ? "bg-amber-950 text-amber-200"
+                              : "text-zinc-500"
+                          )}
+                        >
+                          Sup /
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCharMode(char.id, "willpower", "aggravated")}
+                          className={cn(
+                            "rounded-md px-2 py-1",
+                            mode.willpower === "aggravated"
+                              ? "bg-violet-900 text-white"
+                              : "text-zinc-500"
+                          )}
+                        >
+                          Agr X
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-900">
+                        <div
+                          className="h-full bg-violet-500 transition-all"
+                          style={{
+                            width: `${Math.min(100, (wpLeft / char.willpowerMax) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAdjust(
+                              char.id,
+                              mode.willpower === "superficial"
+                                ? "willpower_superficial"
+                                : "willpower_aggravated",
+                              1
+                            )
+                          }
+                          aria-label={`Gastar Força de Vontade de ${char.name}`}
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-violet-800/60 bg-violet-950/60 px-2.5 text-xs font-bold text-violet-200 active:scale-95"
+                        >
+                          <Minus className="h-4 w-4" />
+                          Gastar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAdjust(
+                              char.id,
+                              mode.willpower === "superficial"
+                                ? "willpower_superficial"
+                                : "willpower_aggravated",
+                              -1
+                            )
+                          }
+                          aria-label={`Recuperar Força de Vontade de ${char.name}`}
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-2.5 text-xs font-bold text-emerald-300 active:scale-95"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Recup.
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* XP Rápido */}
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                    <div>
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        XP
+                      </p>
+                      <p className="font-mono-num text-sm font-bold text-zinc-100">
+                        {char.xpCurrent}{" "}
+                        <span className="text-xs font-normal text-zinc-500">
+                          (Total {char.xpTotal})
+                        </span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAdjust(char.id, "xp", -1)}
+                        disabled={char.xpCurrent <= 0}
+                        aria-label={`Subtrair 1 XP de ${char.name}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95 disabled:opacity-35"
+                      >
+                        <Minus className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAdjust(char.id, "xp", 1)}
+                        aria-label={`Dar 1 XP para ${char.name}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-600/60 bg-amber-950/60 text-amber-200 active:scale-95"
+                      >
+                        <Plus className="h-5 w-5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Bulk XP Modal */}
+      <Modal
+        open={xpModalOpen}
+        onClose={() => setXpModalOpen(false)}
+        title="Fim de Sessão: Dar XP"
+        subtitle="Distribua experiência em massa para os personagens selecionados."
+      >
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-zinc-300">Quantidade de XP</label>
+            <div className="flex flex-wrap items-center gap-2">
+              {[1, 2, 3, 5].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setXpAmount(preset)}
+                  className={cn(
+                    "font-mono-num h-10 rounded-xl border px-4 text-sm font-bold transition",
+                    xpAmount === preset
+                      ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                      : "border-[#2a2a2e] bg-[#0d0d0d] text-zinc-400 hover:text-zinc-100"
+                  )}
+                >
+                  +{preset} XP
+                </button>
+              ))}
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={xpAmount}
+                onChange={(e) => setXpAmount(Math.max(1, Number(e.target.value) || 1))}
+                className="font-mono-num h-10 w-20 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 text-center text-sm font-bold text-amber-300"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-zinc-300">
+                Personagens ({selectedIds.length}/{characters.length})
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedIds(
+                    selectedIds.length === characters.length
+                      ? []
+                      : characters.map((c) => c.id)
+                  )
+                }
+                className="text-xs text-red-400 hover:text-red-300"
+              >
+                {selectedIds.length === characters.length
+                  ? "Desmarcar todos"
+                  : "Selecionar todos"}
+              </button>
+            </div>
+            <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2">
+              {characters.map((c) => {
+                const checked = selectedIds.includes(c.id);
+                return (
+                  <label
+                    key={c.id}
+                    className="flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 hover:bg-zinc-900"
+                  >
+                    <span className="flex items-center gap-2.5 text-sm text-zinc-100">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setSelectedIds((prev) =>
+                            e.target.checked
+                              ? [...prev, c.id]
+                              : prev.filter((id) => id !== c.id)
+                          )
+                        }
+                        className="h-4 w-4 accent-[#8a0303]"
+                      />
+                      {c.name}
+                    </span>
+                    <span className="font-mono-num text-xs text-zinc-500">
+                      {c.xpCurrent} XP atual
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setXpModalOpen(false)}
+              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={grantingXp || selectedIds.length === 0}
+              onClick={handleGrantBulkXp}
+              className="rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+            >
+              {grantingXp
+                ? "Aplicando..."
+                : `Conceder +${xpAmount} XP (${selectedIds.length})`}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Quick Secret Notes Modal */}
+      <Modal
+        open={Boolean(secretTarget)}
+        onClose={() => setSecretTarget(null)}
+        title="Segredos do Mestre"
+        subtitle="Notas exclusivas de Admin sobre este personagem."
+        maxWidthClass="max-w-xl"
+      >
+        {secretTarget ? (
+          <SecretNotesPanel
+            campaignId={campaign.id}
+            entityType="character"
+            entityId={secretTarget.id}
+            entityTitle={secretTarget.name}
+          />
+        ) : null}
+      </Modal>
+    </div>
+  );
+}

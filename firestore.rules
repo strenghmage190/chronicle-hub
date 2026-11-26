@@ -1,0 +1,491 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures for
+// the Vampire: The Masquerade V5 RPG campaign manager:
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - displayName: string (required, 1..80 chars)
+//   - email: string (required, 3..254 chars)
+//   - avatarUrl: string | null (optional, max 1000 chars)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Collection: inviteCodes
+// Document ID: {code} (matches ^[A-Z0-9-]{4,24}$)
+// Fields:
+//   - campaignId: string (required, 1..128 chars)
+//   - campaignName: string (required, 1..120 chars)
+//   - storytellerId: string (required, must equal request.auth.uid on create)
+//   - createdAt: timestamp (required)
+// Note: `list` is explicitly denied to prevent invite code scraping.
+//
+// Collection: campaigns
+// Document ID: {campaignId}
+// Fields:
+//   - name: string (required, 1..120 chars)
+//   - description: string (required, 0..2000 chars)
+//   - storytellerId: string (required, immutable on update)
+//   - memberIds: list (required, 1..50 UIDs, must contain storytellerId)
+//   - inviteCode: string (required, 4..24 chars, immutable on update)
+//   - chronicleTenets: list (required, max 20 items)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/members
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - uid: string (required, must match {uid}, immutable on update)
+//   - displayName: string (required, 1..80 chars)
+//   - email: string (required, 3..254 chars, immutable on update)
+//   - role: string (required, 'storyteller' | 'player', immutable on update)
+//   - inviteCodeUsed: string | null (optional for storyteller, required matching campaign inviteCode on player join, immutable on update)
+//   - joinedAt: timestamp (required, immutable on update)
+//
+// Subcollection: campaigns/{campaignId}/characters
+// Document ID: {characterId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - userId: string (required, 1..128 chars, immutable on update)
+//   - name: string (required, 1..120 chars)
+//   - playerName: string (required, 0..120 chars)
+//   - clan: string (required, 1..80 chars)
+//   - concept: string (required, 0..200 chars)
+//   - sire: string (required, 0..120 chars)
+//   - predatorType: string (required, 0..80 chars)
+//   - ambition: string (required, 0..300 chars)
+//   - desire: string (required, 0..300 chars)
+//   - avatarUrl: string | null (optional, max 1000 chars)
+//   - generation: int (required, 4..16)
+//   - bloodPotency: int (required, 0..10)
+//   - healthMax: int (required, 1..20)
+//   - healthSuperficial: int (required, 0..20)
+//   - healthAggravated: int (required, 0..20; superficial + aggravated <= healthMax)
+//   - willpowerMax: int (required, 1..15)
+//   - willpowerSuperficial: int (required, 0..15)
+//   - willpowerAggravated: int (required, 0..15; superficial + aggravated <= willpowerMax)
+//   - hunger: int (required, 0..5)
+//   - humanity: int (required, 0..10)
+//   - stains: int (required, 0..10; humanity + stains <= 10)
+//   - xpCurrent: int (required, >= 0)
+//   - xpTotal: int (required, >= 0)
+//   - attributes: map (required, max 20 keys)
+//   - skills: map (required, max 40 keys)
+//   - specialties: list (required, max 100 items)
+//   - disciplines: list (required, max 50 items)
+//   - advantages: list (required, max 100 items)
+//   - inventory: list (required, max 200 items)
+//   - touchstones: list (required, max 30 items)
+//   - personalNotes: string (required, 0..20000 chars)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/secrets
+// Document ID: {secretKey}
+// Fields:
+//   - entityType: string (required, 'character' | 'npc' | 'location' | 'faction' | 'session')
+//   - entityId: string (required, 1..128 chars)
+//   - content: string (required, 0..20000 chars)
+//   - updatedAt: timestamp (required)
+//   - updatedBy: string (required, must equal request.auth.uid)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isCampaignMember(campaignId) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.memberIds;
+    }
+
+    function isStoryteller(campaignId) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+        get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      let allowed = ['displayName', 'email', 'avatarUrl', 'createdAt', 'updatedAt'];
+      let required = ['displayName', 'email', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        isValidString(data.displayName, 1, 80) &&
+        isValidString(data.email, 3, 254) &&
+        isValidOptionalNullableString(data, 'avatarUrl', 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInviteCode(data, code) {
+      let fields = ['campaignId', 'campaignName', 'storytellerId', 'createdAt'];
+      return code.matches('^[A-Z0-9-]{4,24}$') &&
+        hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        isValidString(data.campaignId, 1, 128) &&
+        isValidString(data.campaignName, 1, 120) &&
+        data.storytellerId is string &&
+        data.storytellerId == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCampaign(data) {
+      let fields = [
+        'name',
+        'description',
+        'storytellerId',
+        'memberIds',
+        'inviteCode',
+        'chronicleTenets',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.description, 0, 2000) &&
+        isValidString(data.storytellerId, 1, 128) &&
+        data.memberIds is list &&
+        data.memberIds.size() >= 1 &&
+        data.memberIds.size() <= 50 &&
+        data.storytellerId in data.memberIds &&
+        isValidString(data.inviteCode, 4, 24) &&
+        data.chronicleTenets is list &&
+        data.chronicleTenets.size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, uid) {
+      let allowed = ['uid', 'displayName', 'email', 'role', 'inviteCodeUsed', 'joinedAt'];
+      let required = ['uid', 'displayName', 'email', 'role', 'joinedAt'];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.uid is string &&
+        data.uid == uid &&
+        isValidString(data.displayName, 1, 80) &&
+        isValidString(data.email, 3, 254) &&
+        data.role in ['storyteller', 'player'] &&
+        isValidOptionalNullableString(data, 'inviteCodeUsed', 24) &&
+        data.joinedAt is timestamp;
+    }
+
+    function isValidCharacter(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'userId',
+        'name',
+        'playerName',
+        'clan',
+        'concept',
+        'sire',
+        'predatorType',
+        'ambition',
+        'desire',
+        'avatarUrl',
+        'generation',
+        'bloodPotency',
+        'healthMax',
+        'healthSuperficial',
+        'healthAggravated',
+        'willpowerMax',
+        'willpowerSuperficial',
+        'willpowerAggravated',
+        'hunger',
+        'humanity',
+        'stains',
+        'xpCurrent',
+        'xpTotal',
+        'attributes',
+        'skills',
+        'specialties',
+        'disciplines',
+        'advantages',
+        'inventory',
+        'touchstones',
+        'personalNotes',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'userId',
+        'name',
+        'playerName',
+        'clan',
+        'concept',
+        'sire',
+        'predatorType',
+        'ambition',
+        'desire',
+        'generation',
+        'bloodPotency',
+        'healthMax',
+        'healthSuperficial',
+        'healthAggravated',
+        'willpowerMax',
+        'willpowerSuperficial',
+        'willpowerAggravated',
+        'hunger',
+        'humanity',
+        'stains',
+        'xpCurrent',
+        'xpTotal',
+        'attributes',
+        'skills',
+        'specialties',
+        'disciplines',
+        'advantages',
+        'inventory',
+        'touchstones',
+        'personalNotes',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.playerName, 0, 120) &&
+        isValidString(data.clan, 1, 80) &&
+        isValidString(data.concept, 0, 200) &&
+        isValidString(data.sire, 0, 120) &&
+        isValidString(data.predatorType, 0, 80) &&
+        isValidString(data.ambition, 0, 300) &&
+        isValidString(data.desire, 0, 300) &&
+        isValidOptionalNullableString(data, 'avatarUrl', 1000) &&
+        isValidIntRange(data.generation, 4, 16) &&
+        isValidIntRange(data.bloodPotency, 0, 10) &&
+        isValidIntRange(data.healthMax, 1, 20) &&
+        isValidIntRange(data.healthSuperficial, 0, 20) &&
+        isValidIntRange(data.healthAggravated, 0, 20) &&
+        (data.healthSuperficial + data.healthAggravated <= data.healthMax) &&
+        isValidIntRange(data.willpowerMax, 1, 15) &&
+        isValidIntRange(data.willpowerSuperficial, 0, 15) &&
+        isValidIntRange(data.willpowerAggravated, 0, 15) &&
+        (data.willpowerSuperficial + data.willpowerAggravated <= data.willpowerMax) &&
+        isValidIntRange(data.hunger, 0, 5) &&
+        isValidIntRange(data.humanity, 0, 10) &&
+        isValidIntRange(data.stains, 0, 10) &&
+        (data.humanity + data.stains <= 10) &&
+        data.xpCurrent is int && data.xpCurrent >= 0 &&
+        data.xpTotal is int && data.xpTotal >= 0 &&
+        data.attributes is map && data.attributes.keys().size() <= 20 &&
+        data.skills is map && data.skills.keys().size() <= 40 &&
+        data.specialties is list && data.specialties.size() <= 100 &&
+        data.disciplines is list && data.disciplines.size() <= 50 &&
+        data.advantages is list && data.advantages.size() <= 100 &&
+        data.inventory is list && data.inventory.size() <= 200 &&
+        data.touchstones is list && data.touchstones.size() <= 30 &&
+        isValidString(data.personalNotes, 0, 20000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSecret(data) {
+      let fields = ['entityType', 'entityId', 'content', 'updatedAt', 'updatedBy'];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.entityType in ['character', 'npc', 'location', 'faction', 'session'] &&
+        isValidString(data.entityId, 1, 128) &&
+        isValidString(data.content, 0, 20000) &&
+        data.updatedAt is timestamp &&
+        data.updatedBy is string &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User profiles (owner-only read and write due to PII)
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isOwner(uid);
+    }
+
+    // 2. Invite codes (lookup by exact code only; list explicitly denied)
+    match /inviteCodes/{code} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isAuthenticated() && isValidInviteCode(request.resource.data, code);
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.storytellerId == request.auth.uid;
+    }
+
+    // 3. Campaigns
+    match /campaigns/{campaignId} {
+      allow read: if isAuthenticated() &&
+        (request.auth.uid in resource.data.memberIds ||
+         resource.data.storytellerId == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.storytellerId == request.auth.uid &&
+        request.resource.data.memberIds == [request.auth.uid] &&
+        isValidCampaign(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        isValidCampaign(request.resource.data) &&
+        areImmutableFieldsUnchanged(['storytellerId', 'inviteCode', 'createdAt']) &&
+        (
+          // Storyteller updating campaign settings or managing members
+          (
+            resource.data.storytellerId == request.auth.uid &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'name',
+              'description',
+              'chronicleTenets',
+              'memberIds',
+              'updatedAt'
+            ])
+          ) ||
+          // Player joining via invite code in an atomic batch with members/{uid} creation
+          (
+            !(request.auth.uid in resource.data.memberIds) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt']) &&
+            request.resource.data.memberIds.hasAll(resource.data.memberIds) &&
+            request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1 &&
+            request.auth.uid in request.resource.data.memberIds &&
+            existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)) &&
+            getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.inviteCodeUsed == resource.data.inviteCode &&
+            getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.role == 'player'
+          )
+        );
+
+      allow delete: if isAuthenticated() && resource.data.storytellerId == request.auth.uid;
+
+      // 4. Campaign Members
+      match /members/{uid} {
+        allow read: if isCampaignMember(campaignId);
+
+        allow create: if isAuthenticated() &&
+          uid == request.auth.uid &&
+          request.resource.data.uid == request.auth.uid &&
+          isValidMember(request.resource.data, uid) &&
+          (
+            // Storyteller creating their own initial member doc (supports same-batch campaign create)
+            (
+              request.resource.data.role == 'storyteller' &&
+              existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+              getAfter(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid
+            ) ||
+            // Player joining via valid campaign invite code
+            (
+              request.resource.data.role == 'player' &&
+              exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+              ('inviteCodeUsed' in request.resource.data) &&
+              request.resource.data.inviteCodeUsed == get(/databases/$(database)/documents/campaigns/$(campaignId)).data.inviteCode
+            )
+          );
+
+        allow update: if (isStoryteller(campaignId) || (isOwner(uid) && isCampaignMember(campaignId))) &&
+          isValidMember(request.resource.data, uid) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']) &&
+          areImmutableFieldsUnchanged(['uid', 'email', 'role', 'inviteCodeUsed', 'joinedAt']);
+
+        allow delete: if (isStoryteller(campaignId) && uid != request.auth.uid) ||
+          (isOwner(uid) && resource.data.role != 'storyteller');
+      }
+
+      // 5. Campaign Characters
+      match /characters/{characterId} {
+        allow read: if isCampaignMember(campaignId);
+
+        allow create: if isCampaignMember(campaignId) &&
+          (request.resource.data.userId == request.auth.uid || isStoryteller(campaignId)) &&
+          isValidCharacter(request.resource.data, campaignId);
+
+        allow update: if (
+            isStoryteller(campaignId) ||
+            (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid)
+          ) &&
+          isValidCharacter(request.resource.data, campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'userId', 'createdAt']);
+
+        allow delete: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid);
+      }
+
+      // 6. Storyteller-only Secrets (zero player access)
+      match /secrets/{secretKey} {
+        allow read: if isStoryteller(campaignId);
+        allow create: if isStoryteller(campaignId) && isValidSecret(request.resource.data);
+        allow update: if isStoryteller(campaignId) && isValidSecret(request.resource.data);
+        allow delete: if isStoryteller(campaignId);
+      }
+    }
+
+    // 7. Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
