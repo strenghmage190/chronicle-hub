@@ -1,6 +1,6 @@
 "use client";
 
-import { Droplet, Lock, Mail, User as UserIcon } from "lucide-react";
+import { BookOpenCheck, Lock, Mail, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -55,11 +55,11 @@ export default function RegisterPage() {
 
       <div className="relative z-10 w-full max-w-md space-y-5">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-800/60 bg-[#8a0303]/30 shadow-[0_0_24px_rgba(138,3,3,0.45)]">
-            <Droplet className="h-6 w-6 text-red-400" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700/80 bg-zinc-900/90 shadow-lg">
+            <BookOpenCheck className="h-6 w-6 text-zinc-200" />
           </div>
           <h1 className="font-display text-3xl font-bold tracking-wider text-zinc-100">
-            ABRAÇO DA NOITE
+            CHRONICLE HUB
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
             Crie sua conta para mestrar ou entrar em uma crônica

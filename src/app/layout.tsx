@@ -21,9 +21,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vampiras Hub — Vampiro: A Máscara V5",
+  title: "Chronicle Hub — Plataforma Multi-Sistema de RPG",
   description:
-    "Plataforma Dark Gothic em tempo real para gerenciamento de fichas V5, Escudo do Mestre, Wiki e Crônica.",
+    "Hub em tempo real para campanhas de RPG (Vampiro V5, Ordem Paranormal e Sistemas Livres), Escudo do Mestre, Documentos e integração com Arquivo-Ecdise.",
 };
 
 export const viewport: Viewport = {

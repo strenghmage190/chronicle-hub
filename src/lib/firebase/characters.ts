@@ -14,6 +14,14 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import { applyGenericResourceDelta, createDefaultGenericData, normalizeGenericData } from "@/lib/systems/generic";
+import {
+  applyOrdemResourceDelta,
+  createDefaultOrdemData,
+  normalizeOrdemData,
+  type OrdemResourceField,
+} from "@/lib/systems/ordem";
+import type { CampaignSystem } from "@/lib/systems/types";
 import { applyCharacterTrackerField, createDefaultCharacterPayload } from "@/lib/v5/rules";
 import type {
   CharacterData,
@@ -30,13 +38,25 @@ export async function createCharacter(params: {
   playerName: string;
   clan?: string;
   concept?: string;
+  system?: CampaignSystem;
 }): Promise<string> {
   const db = requireFirebaseDb();
+  const system = params.system ?? "vtm_v5";
   const payload = createDefaultCharacterPayload(params);
+
+  let systemData: Record<string, unknown> | undefined;
+  if (system === "ordem_paranormal") {
+    systemData = createDefaultOrdemData() as unknown as Record<string, unknown>;
+  } else if (system === "generic") {
+    systemData = createDefaultGenericData() as unknown as Record<string, unknown>;
+  }
+
   const docRef = await addDoc(
     collection(db, "campaigns", params.campaignId, "characters"),
     {
       ...payload,
+      system,
+      ...(systemData ? { systemData } : {}),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     }
@@ -163,6 +183,50 @@ export async function grantBulkXp(
   }
   await batch.commit();
   return characterIds.length;
+}
+
+export async function adjustOrdemResource(
+  campaignId: string,
+  characterId: string,
+  field: OrdemResourceField,
+  delta: number
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const charRef = doc(db, "campaigns", campaignId, "characters", characterId);
+
+  await runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(charRef);
+    if (!snap.exists()) throw new Error("Ficha não encontrada.");
+    const current = snap.data() as CharacterData;
+    const ordemData = normalizeOrdemData(current.systemData);
+    const nextOrdem = applyOrdemResourceDelta(ordemData, field, delta);
+    transaction.update(charRef, {
+      systemData: nextOrdem as unknown as Record<string, unknown>,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function adjustGenericResource(
+  campaignId: string,
+  characterId: string,
+  resourceId: string,
+  delta: number
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const charRef = doc(db, "campaigns", campaignId, "characters", characterId);
+
+  await runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(charRef);
+    if (!snap.exists()) throw new Error("Ficha não encontrada.");
+    const current = snap.data() as CharacterData;
+    const genericData = normalizeGenericData(current.systemData);
+    const nextGeneric = applyGenericResourceDelta(genericData, resourceId, delta);
+    transaction.update(charRef, {
+      systemData: nextGeneric as unknown as Record<string, unknown>,
+      updatedAt: serverTimestamp(),
+    });
+  });
 }
 
 export function getSecretDocKey(entityType: SecretEntityType, entityId: string): string {

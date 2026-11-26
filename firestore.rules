@@ -5,7 +5,8 @@ rules_version = '2';
 // ===============================================================
 //
 // This security rules file assumes the following data structures for
-// the Vampire: The Masquerade V5 RPG campaign manager:
+// Chronicle Hub (multi-system RPG campaign manager supporting
+// Vampire: The Masquerade V5, Ordem Paranormal, and Generic systems):
 //
 // Collection: users
 // Document ID: {uid} (Firebase Auth UID)
@@ -34,6 +35,9 @@ rules_version = '2';
 //   - memberIds: list (required, 1..50 UIDs, must contain storytellerId)
 //   - inviteCode: string (required, 4..24 chars, immutable on update)
 //   - chronicleTenets: list (required, max 20 items)
+//   - system: string (optional, 'vtm_v5' | 'ordem_paranormal' | 'generic')
+//   - theme: string (optional, 'gothic_crimson' | 'ecdise_terminal' | 'obsidian_neutral')
+//   - ecdiseCaseUrl: string | null (optional, max 1000 chars)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -52,6 +56,8 @@ rules_version = '2';
 // Fields:
 //   - campaignId: string (required, must match {campaignId}, immutable on update)
 //   - userId: string (required, 1..128 chars, immutable on update)
+//   - system: string (optional, 'vtm_v5' | 'ordem_paranormal' | 'generic')
+//   - systemData: map (optional, max 40 keys)
 //   - name: string (required, 1..120 chars)
 //   - playerName: string (required, 0..120 chars)
 //   - clan: string (required, 1..80 chars)
@@ -94,6 +100,22 @@ rules_version = '2';
 //   - updatedAt: timestamp (required)
 //   - updatedBy: string (required, must equal request.auth.uid)
 //
+// Subcollection: campaigns/{campaignId}/documents
+// Document ID: {docId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - title: string (required, 1..160 chars)
+//   - description: string (required, 0..10000 chars)
+//   - imageUrl: string | null (optional, max 1500 chars if string)
+//   - tags: list (required, max 20 items)
+//   - source: string (required, 'hub' | 'ecdise')
+//   - sourceCardId: string | null (optional, max 120 chars if string)
+//   - submittedBy: string (required, 1..128 chars, must equal request.auth.uid on create, immutable on update)
+//   - submittedByName: string (required, 1..80 chars)
+//   - isVisible: bool (required)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -109,20 +131,6 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    function isDocOwner() {
-      return isAuthenticated() && request.auth.uid == resource.data.uid;
-    }
-
-    function uidUnchanged() {
-      return !('uid' in request.resource.data) ||
-        request.resource.data.uid == request.auth.uid;
-    }
-
-    function uidNotModified() {
-      return !('uid' in request.resource.data) ||
-        request.resource.data.uid == resource.data.uid;
     }
 
     function hasRequiredFields(data, fields) {
@@ -149,6 +157,16 @@ service cloud.firestore {
 
     function isValidIntRange(val, minVal, maxVal) {
       return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidSystemChoice(data) {
+      return !('system' in data) ||
+        (data.system is string && data.system in ['vtm_v5', 'ordem_paranormal', 'generic']);
+    }
+
+    function isValidThemeChoice(data) {
+      return !('theme' in data) ||
+        (data.theme is string && data.theme in ['gothic_crimson', 'ecdise_terminal', 'obsidian_neutral']);
     }
 
     function isCampaignMember(campaignId) {
@@ -192,7 +210,20 @@ service cloud.firestore {
     }
 
     function isValidCampaign(data) {
-      let fields = [
+      let allowed = [
+        'name',
+        'description',
+        'storytellerId',
+        'memberIds',
+        'inviteCode',
+        'chronicleTenets',
+        'system',
+        'theme',
+        'ecdiseCaseUrl',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
         'name',
         'description',
         'storytellerId',
@@ -202,8 +233,8 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
         isValidString(data.name, 1, 120) &&
         isValidString(data.description, 0, 2000) &&
         isValidString(data.storytellerId, 1, 128) &&
@@ -214,6 +245,9 @@ service cloud.firestore {
         isValidString(data.inviteCode, 4, 24) &&
         data.chronicleTenets is list &&
         data.chronicleTenets.size() <= 20 &&
+        isValidSystemChoice(data) &&
+        isValidThemeChoice(data) &&
+        isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -236,6 +270,8 @@ service cloud.firestore {
       let allowed = [
         'campaignId',
         'userId',
+        'system',
+        'systemData',
         'name',
         'playerName',
         'clan',
@@ -309,6 +345,8 @@ service cloud.firestore {
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.userId, 1, 128) &&
+        isValidSystemChoice(data) &&
+        (!('systemData' in data) || (data.systemData is map && data.systemData.keys().size() <= 40)) &&
         isValidString(data.name, 1, 120) &&
         isValidString(data.playerName, 0, 120) &&
         isValidString(data.clan, 1, 80) &&
@@ -358,6 +396,52 @@ service cloud.firestore {
         data.updatedBy == request.auth.uid;
     }
 
+    function isValidDocument(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'title',
+        'description',
+        'imageUrl',
+        'tags',
+        'source',
+        'sourceCardId',
+        'submittedBy',
+        'submittedByName',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'title',
+        'description',
+        'tags',
+        'source',
+        'submittedBy',
+        'submittedByName',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.description, 0, 10000) &&
+        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        data.tags is list &&
+        data.tags.size() <= 20 &&
+        data.source is string &&
+        data.source in ['hub', 'ecdise'] &&
+        isValidOptionalNullableString(data, 'sourceCardId', 120) &&
+        isValidString(data.submittedBy, 1, 128) &&
+        isValidString(data.submittedByName, 1, 80) &&
+        data.isVisible is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -404,6 +488,9 @@ service cloud.firestore {
               'description',
               'chronicleTenets',
               'memberIds',
+              'system',
+              'theme',
+              'ecdiseCaseUrl',
               'updatedAt'
             ])
           ) ||
@@ -481,9 +568,31 @@ service cloud.firestore {
         allow update: if isStoryteller(campaignId) && isValidSecret(request.resource.data);
         allow delete: if isStoryteller(campaignId);
       }
+
+      // 7. Discovered Documents & Evidence (shared clues + player/storyteller submissions)
+      match /documents/{docId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) &&
+            (resource.data.isVisible == true || resource.data.submittedBy == request.auth.uid));
+
+        allow create: if isCampaignMember(campaignId) &&
+          request.resource.data.campaignId == campaignId &&
+          request.resource.data.submittedBy == request.auth.uid &&
+          isValidDocument(request.resource.data, campaignId);
+
+        allow update: if (
+            isStoryteller(campaignId) ||
+            (isCampaignMember(campaignId) && resource.data.submittedBy == request.auth.uid)
+          ) &&
+          isValidDocument(request.resource.data, campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'submittedBy', 'createdAt']);
+
+        allow delete: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.submittedBy == request.auth.uid);
+      }
     }
 
-    // 7. Default deny all other paths
+    // 8. Default deny all other paths
     match /{document=**} {
       allow read, write: if false;
     }

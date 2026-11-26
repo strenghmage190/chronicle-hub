@@ -1,9 +1,9 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { CharacterSheet } from "@/components/character/CharacterSheet";
+import { SystemCharacterSheet } from "@/components/character/SystemCharacterSheet";
 
 export default function CharacterDetailPage() {
   const params = useParams<{ characterId: string }>();
-  return <CharacterSheet characterId={params.characterId} />;
+  return <SystemCharacterSheet characterId={params.characterId} />;
 }

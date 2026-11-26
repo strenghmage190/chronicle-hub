@@ -27,6 +27,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { DotRating } from "@/components/ui/DotRating";
 import { HumanityTracker } from "@/components/ui/HumanityTracker";
 import { HungerTracker } from "@/components/ui/HungerTracker";
+import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { ThreeStateTracker } from "@/components/ui/ThreeStateTracker";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -401,14 +402,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               </div>
             )}
             {canEdit ? (
-              <input
-                type="url"
-                value={character.avatarUrl ?? ""}
-                onChange={(e) =>
-                  queuePatch({ avatarUrl: e.target.value.trim() || null })
-                }
-                placeholder="URL da foto/avatar..."
-                className="w-full rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-red-700 focus:outline-none"
+              <ImageUpload
+                label=""
+                value={character.avatarUrl}
+                onChange={(nextUrl) => queuePatch({ avatarUrl: nextUrl }, true)}
+                placeholder="URL do retrato..."
               />
             ) : null}
           </div>

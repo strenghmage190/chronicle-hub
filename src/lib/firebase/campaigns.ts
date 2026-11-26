@@ -7,10 +7,12 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
+  updateDoc,
   where,
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { generateInviteCode } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
@@ -19,17 +21,30 @@ function getDisplayNameFromUser(user: User): string {
   return (
     user.displayName?.trim() ||
     user.email?.split("@")[0]?.trim() ||
-    "Membro da Noite"
+    "Membro da Mesa"
   );
+}
+
+export interface CreateCampaignOptions {
+  name: string;
+  description?: string;
+  system?: CampaignSystem;
+  theme?: CampaignTheme;
+  ecdiseCaseUrl?: string | null;
 }
 
 export async function createCampaign(
   user: User,
-  name: string,
-  description = ""
+  nameOrOptions: string | CreateCampaignOptions,
+  legacyDescription = ""
 ): Promise<{ id: string; inviteCode: string }> {
   const db = requireFirebaseDb();
-  const cleanName = name.trim();
+  const options: CreateCampaignOptions =
+    typeof nameOrOptions === "string"
+      ? { name: nameOrOptions, description: legacyDescription }
+      : nameOrOptions;
+
+  const cleanName = options.name.trim();
   if (!cleanName) {
     throw new Error("Informe o nome da crônica.");
   }
@@ -49,11 +64,14 @@ export async function createCampaign(
   const batch = writeBatch(db);
   batch.set(campaignRef, {
     name: cleanName,
-    description: description.trim(),
+    description: (options.description ?? "").trim(),
     inviteCode,
     storytellerId: user.uid,
     memberIds: [user.uid],
     chronicleTenets: [],
+    system: options.system ?? "vtm_v5",
+    theme: options.theme ?? "gothic_crimson",
+    ecdiseCaseUrl: options.ecdiseCaseUrl?.trim() || null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -230,4 +248,15 @@ export function subscribeCampaignMembers(
     },
     (err) => onError?.(err)
   );
+}
+
+export async function updateCampaignSettings(
+  campaignId: string,
+  patch: Partial<Pick<Campaign, "name" | "description" | "system" | "theme" | "ecdiseCaseUrl">>
+): Promise<void> {
+  const db = requireFirebaseDb();
+  await updateDoc(doc(db, "campaigns", campaignId), {
+    ...patch,
+    updatedAt: serverTimestamp(),
+  });
 }

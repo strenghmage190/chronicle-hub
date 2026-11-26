@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 
 export const AttributeKeySchema = z.enum([
   "strength",
@@ -116,6 +117,8 @@ export interface CharacterData {
   id: string;
   campaignId: string;
   userId: string;
+  system?: CampaignSystem;
+  systemData?: Record<string, unknown>;
   name: string;
   playerName: string;
   avatarUrl: string | null;
@@ -160,6 +163,25 @@ export interface Campaign {
   storytellerId: string;
   memberIds: string[];
   chronicleTenets: string[];
+  system?: CampaignSystem;
+  theme?: CampaignTheme;
+  ecdiseCaseUrl?: string | null;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface DiscoveredDocument {
+  id: string;
+  campaignId: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  tags: string[];
+  source: "hub" | "ecdise";
+  sourceCardId: string | null;
+  submittedBy: string;
+  submittedByName: string;
+  isVisible: boolean;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

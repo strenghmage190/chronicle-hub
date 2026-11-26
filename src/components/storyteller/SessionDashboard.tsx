@@ -2,6 +2,7 @@
 
 import {
   AlertOctagon,
+  Brain,
   Droplet,
   ExternalLink,
   Flame,
@@ -11,6 +12,7 @@ import {
   Plus,
   Shield,
   Sparkles,
+  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,9 +24,14 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   adjustCharacterTracker,
+  adjustGenericResource,
+  adjustOrdemResource,
   grantBulkXp,
   subscribeCampaignCharacters,
 } from "@/lib/firebase/characters";
+import { getSystemMeta } from "@/lib/systems/catalog";
+import { normalizeGenericData } from "@/lib/systems/generic";
+import { normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
 import { isTrackerImpaired } from "@/lib/v5/rules";
 import type { CharacterData, TrackerField } from "@/lib/v5/types";
@@ -34,19 +41,19 @@ export function SessionDashboard() {
   const router = useRouter();
   const { pushToast } = useToast();
 
+  const campaignSystem = campaign.system ?? "vtm_v5";
+  const sysMeta = getSystemMeta(campaignSystem);
+
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [loading, setLoading] = useState(true);
   const [damageMode, setDamageMode] = useState<
     Record<string, { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }>
   >({});
 
-  // Bulk XP Modal
   const [xpModalOpen, setXpModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [xpAmount, setXpAmount] = useState(3);
   const [grantingXp, setGrantingXp] = useState(false);
-
-  // Quick Secret Modal
   const [secretTarget, setSecretTarget] = useState<CharacterData | null>(null);
 
   useEffect(() => {
@@ -89,13 +96,41 @@ export function SessionDashboard() {
     }));
   };
 
-  const handleAdjust = async (
+  const handleAdjustV5 = async (charId: string, field: TrackerField, delta: number) => {
+    try {
+      await adjustCharacterTracker(campaign.id, charId, field, delta);
+    } catch (err) {
+      pushToast({
+        title: "Falha ao atualizar status",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
+  const handleAdjustOrdem = async (
     charId: string,
-    field: TrackerField,
+    field: OrdemResourceField,
     delta: number
   ) => {
     try {
-      await adjustCharacterTracker(campaign.id, charId, field, delta);
+      await adjustOrdemResource(campaign.id, charId, field, delta);
+    } catch (err) {
+      pushToast({
+        title: "Falha ao atualizar status",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
+  const handleAdjustGeneric = async (
+    charId: string,
+    resourceId: string,
+    delta: number
+  ) => {
+    try {
+      await adjustGenericResource(campaign.id, charId, resourceId, delta);
     } catch (err) {
       pushToast({
         title: "Falha ao atualizar status",
@@ -133,23 +168,20 @@ export function SessionDashboard() {
     }
   };
 
-  if (member.role !== "storyteller") {
-    return null;
-  }
+  if (member.role !== "storyteller") return null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:px-6 sm:py-6">
-      {/* Header + Bulk XP Button */}
       <div className="flex flex-col gap-3 rounded-2xl border border-[#2a2a2e] bg-[#161618]/95 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-red-400 uppercase">
-            Escudo do Mestre · Modo Sessão
+          <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+            Escudo do Mestre · {sysMeta.shortName}
           </span>
           <h1 className="font-display text-2xl font-bold text-zinc-100">
             Controle Rápido da Mesa
           </h1>
           <p className="text-xs text-zinc-400">
-            Toque em + ou - para atualizar os jogadores instantaneamente.
+            Botões de 1 toque para alterar status dos jogadores em tempo real pelo celular.
           </p>
         </div>
 
@@ -157,14 +189,13 @@ export function SessionDashboard() {
           type="button"
           disabled={characters.length === 0}
           onClick={openBulkXpModal}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600/90 px-4 py-2.5 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-950/50 transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-600/90 px-4 py-2.5 text-sm font-bold text-zinc-950 shadow-lg transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-4 w-4" />
           Fim de Sessão: Dar XP
         </button>
       </div>
 
-      {/* Cards Grid (1 col mobile thumb-first, 2-3 cols tablet/desktop) */}
       {loading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
@@ -181,12 +212,9 @@ export function SessionDashboard() {
           </p>
           <p className="mt-1 text-sm text-zinc-400">
             Compartilhe o código{" "}
-            <strong className="font-mono-num text-red-300">{campaign.inviteCode}</strong>{" "}
+            <strong className="font-mono-num text-zinc-100">{campaign.inviteCode}</strong>{" "}
             com sua mesa ou crie uma ficha em{" "}
-            <Link
-              href={`/c/${campaign.id}/characters`}
-              className="text-red-400 underline"
-            >
+            <Link href={`/c/${campaign.id}/characters`} className="underline">
               Fichas da Mesa
             </Link>
             .
@@ -195,29 +223,40 @@ export function SessionDashboard() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {characters.map((char) => {
+            const charSystem = char.system ?? campaignSystem;
             const mode = getMode(char.id);
-            const healthUsed = char.healthSuperficial + char.healthAggravated;
-            const healthLeft = Math.max(0, char.healthMax - healthUsed);
-            const wpUsed = char.willpowerSuperficial + char.willpowerAggravated;
-            const wpLeft = Math.max(0, char.willpowerMax - wpUsed);
+            const healthLeft = Math.max(
+              0,
+              char.healthMax - char.healthSuperficial - char.healthAggravated
+            );
+            const wpLeft = Math.max(
+              0,
+              char.willpowerMax - char.willpowerSuperficial - char.willpowerAggravated
+            );
+            const impaired =
+              charSystem === "vtm_v5" &&
+              (isTrackerImpaired(
+                char.healthSuperficial,
+                char.healthAggravated,
+                char.healthMax
+              ) ||
+                isTrackerImpaired(
+                  char.willpowerSuperficial,
+                  char.willpowerAggravated,
+                  char.willpowerMax
+                ));
 
-            const healthImpaired = isTrackerImpaired(
-              char.healthSuperficial,
-              char.healthAggravated,
-              char.healthMax
-            );
-            const wpImpaired = isTrackerImpaired(
-              char.willpowerSuperficial,
-              char.willpowerAggravated,
-              char.willpowerMax
-            );
+            const ordem =
+              charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
+            const generic =
+              charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
 
             return (
               <article
                 key={char.id}
                 className={cn(
                   "flex flex-col justify-between gap-4 rounded-2xl border bg-[#161618] p-4 shadow-xl",
-                  char.hunger >= 5
+                  charSystem === "vtm_v5" && char.hunger >= 5
                     ? "animate-hunger-pulse border-red-600"
                     : "border-[#2a2a2e]"
                 )}
@@ -232,7 +271,7 @@ export function SessionDashboard() {
                         className="h-12 w-12 shrink-0 rounded-xl border border-[#2a2a2e] object-cover"
                       />
                     ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-red-900/50 bg-[#8a0303]/25 font-display text-lg font-bold text-red-300">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 font-display text-lg font-bold text-zinc-200">
                         {char.name.slice(0, 1).toUpperCase()}
                       </div>
                     )}
@@ -241,16 +280,20 @@ export function SessionDashboard() {
                         {char.name}
                       </h2>
                       <p className="truncate text-xs text-zinc-400">
-                        {char.clan} · {char.playerName || "Sem jogador"}
+                        {charSystem === "vtm_v5"
+                          ? `${char.clan} · ${char.playerName || "Sem jogador"}`
+                          : charSystem === "ordem_paranormal" && ordem
+                            ? `${ordem.classe} · NEX ${ordem.nex}% · ${char.playerName}`
+                            : `${generic?.archetype || "Livre"} · ${char.playerName}`}
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
-                        {char.hunger >= 5 ? (
+                        {charSystem === "vtm_v5" && char.hunger >= 5 ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-red-950 px-2 py-0.5 text-[10px] font-semibold text-red-200">
                             <Flame className="h-2.5 w-2.5 text-red-400" />
                             Fome 5
                           </span>
                         ) : null}
-                        {healthImpaired || wpImpaired ? (
+                        {impaired ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/80 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
                             <AlertOctagon className="h-2.5 w-2.5" />
                             Debilitado
@@ -279,100 +322,79 @@ export function SessionDashboard() {
                   </div>
                 </div>
 
-                {/* 1-Tap Controls */}
-                <div className="space-y-3">
-                  {/* Fome */}
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
-                    <div>
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
-                        <Droplet className="h-3.5 w-3.5" />
-                        Fome
-                      </p>
-                      <p className="font-mono-num text-sm font-bold text-zinc-100">
-                        {char.hunger} <span className="text-xs text-zinc-500">/ 5</span>
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleAdjust(char.id, "hunger", -1)}
-                        disabled={char.hunger <= 0}
-                        aria-label={`Diminuir Fome de ${char.name}`}
-                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95 disabled:opacity-35"
-                      >
-                        <Minus className="h-5 w-5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAdjust(char.id, "hunger", 1)}
-                        disabled={char.hunger >= 5}
-                        aria-label={`Aumentar Fome de ${char.name}`}
-                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-700/70 bg-[#8a0303] text-white active:scale-95 disabled:opacity-35"
-                      >
-                        <Plus className="h-5 w-5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Vitalidade (Dano + / -) */}
-                  <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                {/* System-specific 1-Tap Controls */}
+                {charSystem === "vtm_v5" ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
                       <div>
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                          <Heart className="h-3.5 w-3.5 text-red-400" />
-                          Vitalidade{" "}
-                          <span className="font-mono-num text-zinc-400">
-                            ({healthLeft}/{char.healthMax} livre)
-                          </span>
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
+                          <Droplet className="h-3.5 w-3.5" /> Fome
                         </p>
-                        <p className="font-mono-num text-[11px] text-zinc-500">
-                          Sup: <span className="text-amber-300">{char.healthSuperficial}</span> ·
-                          Agr: <span className="text-red-400">{char.healthAggravated}</span>
+                        <p className="font-mono-num text-sm font-bold text-zinc-100">
+                          {char.hunger} <span className="text-xs text-zinc-500">/ 5</span>
                         </p>
-                      </div>
-
-                      <div className="flex rounded-lg border border-[#2a2a2e] bg-[#161618] p-0.5 text-[10px] font-semibold">
-                        <button
-                          type="button"
-                          onClick={() => setCharMode(char.id, "health", "superficial")}
-                          className={cn(
-                            "rounded-md px-2 py-1",
-                            mode.health === "superficial"
-                              ? "bg-amber-950 text-amber-200"
-                              : "text-zinc-500"
-                          )}
-                        >
-                          Sup /
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCharMode(char.id, "health", "aggravated")}
-                          className={cn(
-                            "rounded-md px-2 py-1",
-                            mode.health === "aggravated"
-                              ? "bg-[#8a0303] text-white"
-                              : "text-zinc-500"
-                          )}
-                        >
-                          Agr X
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-900">
-                        <div
-                          className="h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all"
-                          style={{
-                            width: `${Math.min(100, (healthLeft / char.healthMax) * 100)}%`,
-                          }}
-                        />
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
+                          onClick={() => handleAdjustV5(char.id, "hunger", -1)}
+                          disabled={char.hunger <= 0}
+                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95 disabled:opacity-35"
+                        >
+                          <Minus className="h-5 w-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAdjustV5(char.id, "hunger", 1)}
+                          disabled={char.hunger >= 5}
+                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-700/70 bg-[#8a0303] text-white active:scale-95 disabled:opacity-35"
+                        >
+                          <Plus className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                          <Heart className="h-3.5 w-3.5 text-red-400" />
+                          Vitalidade{" "}
+                          <span className="font-mono-num text-zinc-400">
+                            ({healthLeft}/{char.healthMax})
+                          </span>
+                        </p>
+                        <div className="flex rounded-lg border border-[#2a2a2e] bg-[#161618] p-0.5 text-[10px] font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => setCharMode(char.id, "health", "superficial")}
+                            className={cn(
+                              "rounded-md px-2 py-1",
+                              mode.health === "superficial"
+                                ? "bg-amber-950 text-amber-200"
+                                : "text-zinc-500"
+                            )}
+                          >
+                            Sup /
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCharMode(char.id, "health", "aggravated")}
+                            className={cn(
+                              "rounded-md px-2 py-1",
+                              mode.health === "aggravated"
+                                ? "bg-[#8a0303] text-white"
+                                : "text-zinc-500"
+                            )}
+                          >
+                            Agr X
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
                           onClick={() =>
-                            handleAdjust(
+                            handleAdjustV5(
                               char.id,
                               mode.health === "superficial"
                                 ? "health_superficial"
@@ -380,16 +402,14 @@ export function SessionDashboard() {
                               1
                             )
                           }
-                          aria-label={`Aplicar dano em ${char.name}`}
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-red-800/60 bg-red-950/60 px-2.5 text-xs font-bold text-red-200 active:scale-95"
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-red-800/60 bg-red-950/60 px-3 text-xs font-bold text-red-200"
                         >
-                          <Minus className="h-4 w-4" />
-                          Dano
+                          <Minus className="h-4 w-4" /> Dano
                         </button>
                         <button
                           type="button"
                           onClick={() =>
-                            handleAdjust(
+                            handleAdjustV5(
                               char.id,
                               mode.health === "superficial"
                                 ? "health_superficial"
@@ -397,20 +417,15 @@ export function SessionDashboard() {
                               -1
                             )
                           }
-                          aria-label={`Curar Vitalidade de ${char.name}`}
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-2.5 text-xs font-bold text-emerald-300 active:scale-95"
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-3 text-xs font-bold text-emerald-300"
                         >
-                          <Plus className="h-4 w-4" />
-                          Curar
+                          <Plus className="h-4 w-4" /> Curar
                         </button>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Força de Vontade */}
-                  <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
+                    <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                      <div className="flex items-center justify-between gap-2">
                         <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
                           <Shield className="h-3.5 w-3.5 text-violet-400" />
                           Força de Vontade{" "}
@@ -418,54 +433,38 @@ export function SessionDashboard() {
                             ({wpLeft}/{char.willpowerMax})
                           </span>
                         </p>
-                        <p className="font-mono-num text-[11px] text-zinc-500">
-                          Sup: <span className="text-amber-300">{char.willpowerSuperficial}</span>{" "}
-                          · Agr: <span className="text-red-400">{char.willpowerAggravated}</span>
-                        </p>
+                        <div className="flex rounded-lg border border-[#2a2a2e] bg-[#161618] p-0.5 text-[10px] font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => setCharMode(char.id, "willpower", "superficial")}
+                            className={cn(
+                              "rounded-md px-2 py-1",
+                              mode.willpower === "superficial"
+                                ? "bg-amber-950 text-amber-200"
+                                : "text-zinc-500"
+                            )}
+                          >
+                            Sup /
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCharMode(char.id, "willpower", "aggravated")}
+                            className={cn(
+                              "rounded-md px-2 py-1",
+                              mode.willpower === "aggravated"
+                                ? "bg-violet-900 text-white"
+                                : "text-zinc-500"
+                            )}
+                          >
+                            Agr X
+                          </button>
+                        </div>
                       </div>
-
-                      <div className="flex rounded-lg border border-[#2a2a2e] bg-[#161618] p-0.5 text-[10px] font-semibold">
-                        <button
-                          type="button"
-                          onClick={() => setCharMode(char.id, "willpower", "superficial")}
-                          className={cn(
-                            "rounded-md px-2 py-1",
-                            mode.willpower === "superficial"
-                              ? "bg-amber-950 text-amber-200"
-                              : "text-zinc-500"
-                          )}
-                        >
-                          Sup /
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCharMode(char.id, "willpower", "aggravated")}
-                          className={cn(
-                            "rounded-md px-2 py-1",
-                            mode.willpower === "aggravated"
-                              ? "bg-violet-900 text-white"
-                              : "text-zinc-500"
-                          )}
-                        >
-                          Agr X
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-900">
-                        <div
-                          className="h-full bg-violet-500 transition-all"
-                          style={{
-                            width: `${Math.min(100, (wpLeft / char.willpowerMax) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
                           onClick={() =>
-                            handleAdjust(
+                            handleAdjustV5(
                               char.id,
                               mode.willpower === "superficial"
                                 ? "willpower_superficial"
@@ -473,16 +472,14 @@ export function SessionDashboard() {
                               1
                             )
                           }
-                          aria-label={`Gastar Força de Vontade de ${char.name}`}
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-violet-800/60 bg-violet-950/60 px-2.5 text-xs font-bold text-violet-200 active:scale-95"
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-violet-800/60 bg-violet-950/60 px-3 text-xs font-bold text-violet-200"
                         >
-                          <Minus className="h-4 w-4" />
-                          Gastar
+                          <Minus className="h-4 w-4" /> Gastar
                         </button>
                         <button
                           type="button"
                           onClick={() =>
-                            handleAdjust(
+                            handleAdjustV5(
                               char.id,
                               mode.willpower === "superficial"
                                 ? "willpower_superficial"
@@ -490,49 +487,81 @@ export function SessionDashboard() {
                               -1
                             )
                           }
-                          aria-label={`Recuperar Força de Vontade de ${char.name}`}
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-2.5 text-xs font-bold text-emerald-300 active:scale-95"
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-3 text-xs font-bold text-emerald-300"
                         >
-                          <Plus className="h-4 w-4" />
-                          Recup.
+                          <Plus className="h-4 w-4" /> Recup.
                         </button>
                       </div>
                     </div>
                   </div>
+                ) : charSystem === "ordem_paranormal" && ordem ? (
+                  <div className="space-y-2.5">
+                    <CompactResourceRow
+                      label="PV"
+                      icon={<Heart className="h-3.5 w-3.5 text-red-400" />}
+                      current={ordem.pvCurrent}
+                      max={ordem.pvMax}
+                      onDelta={(d) => void handleAdjustOrdem(char.id, "pv", d)}
+                    />
+                    <CompactResourceRow
+                      label="Sanidade"
+                      icon={<Brain className="h-3.5 w-3.5 text-cyan-400" />}
+                      current={ordem.sanCurrent}
+                      max={ordem.sanMax}
+                      onDelta={(d) => void handleAdjustOrdem(char.id, "san", d)}
+                    />
+                    <CompactResourceRow
+                      label="PE"
+                      icon={<Zap className="h-3.5 w-3.5 text-amber-400" />}
+                      current={ordem.peCurrent}
+                      max={ordem.peMax}
+                      onDelta={(d) => void handleAdjustOrdem(char.id, "pe", d)}
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {(generic?.resources ?? []).map((res) => (
+                      <CompactResourceRow
+                        key={res.id}
+                        label={res.label}
+                        icon={<Sparkles className="h-3.5 w-3.5 text-zinc-400" />}
+                        current={res.current}
+                        max={res.max}
+                        onDelta={(d) => void handleAdjustGeneric(char.id, res.id, d)}
+                      />
+                    ))}
+                  </div>
+                )}
 
-                  {/* XP Rápido */}
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
-                    <div>
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        XP
-                      </p>
-                      <p className="font-mono-num text-sm font-bold text-zinc-100">
-                        {char.xpCurrent}{" "}
-                        <span className="text-xs font-normal text-zinc-500">
-                          (Total {char.xpTotal})
-                        </span>
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleAdjust(char.id, "xp", -1)}
-                        disabled={char.xpCurrent <= 0}
-                        aria-label={`Subtrair 1 XP de ${char.name}`}
-                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95 disabled:opacity-35"
-                      >
-                        <Minus className="h-5 w-5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAdjust(char.id, "xp", 1)}
-                        aria-label={`Dar 1 XP para ${char.name}`}
-                        className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-600/60 bg-amber-950/60 text-amber-200 active:scale-95"
-                      >
-                        <Plus className="h-5 w-5" />
-                      </button>
-                    </div>
+                {/* XP Rápido (Comum a todos os sistemas) */}
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+                      <Sparkles className="h-3.5 w-3.5" /> XP
+                    </p>
+                    <p className="font-mono-num text-sm font-bold text-zinc-100">
+                      {char.xpCurrent}{" "}
+                      <span className="text-xs font-normal text-zinc-500">
+                        (Total {char.xpTotal})
+                      </span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustV5(char.id, "xp", -1)}
+                      disabled={char.xpCurrent <= 0}
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95 disabled:opacity-35"
+                    >
+                      <Minus className="h-5 w-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustV5(char.id, "xp", 1)}
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-600/60 bg-amber-950/60 text-amber-200 active:scale-95"
+                    >
+                      <Plus className="h-5 w-5" />
+                    </button>
                   </div>
                 </div>
               </article>
@@ -541,7 +570,6 @@ export function SessionDashboard() {
         </div>
       )}
 
-      {/* Bulk XP Modal */}
       <Modal
         open={xpModalOpen}
         onClose={() => setXpModalOpen(false)}
@@ -653,7 +681,6 @@ export function SessionDashboard() {
         </div>
       </Modal>
 
-      {/* Quick Secret Notes Modal */}
       <Modal
         open={Boolean(secretTarget)}
         onClose={() => setSecretTarget(null)}
@@ -670,6 +697,50 @@ export function SessionDashboard() {
           />
         ) : null}
       </Modal>
+    </div>
+  );
+}
+
+function CompactResourceRow({
+  label,
+  icon,
+  current,
+  max,
+  onDelta,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  current: number;
+  max: number;
+  onDelta: (d: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+      <div>
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+          {icon}
+          {label}
+        </p>
+        <p className="font-mono-num text-sm font-bold text-zinc-100">
+          {current} <span className="text-xs font-normal text-zinc-500">/ {max}</span>
+        </p>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onDelta(-1)}
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95"
+        >
+          <Minus className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelta(1)}
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-emerald-300 active:scale-95"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
     </div>
   );
 }
