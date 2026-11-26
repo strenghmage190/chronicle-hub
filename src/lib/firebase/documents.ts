@@ -55,8 +55,28 @@ export async function updateCampaignDocument(
   >
 ): Promise<void> {
   const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (partial.title !== undefined) {
+    const cleanTitle = partial.title.trim().slice(0, 160);
+    if (!cleanTitle) throw new Error("Informe o título do documento.");
+    sanitized.title = cleanTitle;
+  }
+  if (partial.description !== undefined) {
+    sanitized.description = partial.description.trim().slice(0, 10000);
+  }
+  if (partial.imageUrl !== undefined) {
+    sanitized.imageUrl = partial.imageUrl?.trim()
+      ? partial.imageUrl.trim().slice(0, 1500)
+      : null;
+  }
+  if (partial.tags !== undefined) {
+    sanitized.tags = partial.tags.slice(0, 20);
+  }
+  if (partial.isVisible !== undefined) {
+    sanitized.isVisible = partial.isVisible;
+  }
   await updateDoc(doc(db, "campaigns", campaignId, "documents", documentId), {
-    ...partial,
+    ...sanitized,
     updatedAt: serverTimestamp(),
   });
 }

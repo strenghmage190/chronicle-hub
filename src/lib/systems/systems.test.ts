@@ -1,6 +1,131 @@
 import { describe, expect, it } from "vitest";
+import {
+  CAMPAIGN_SYSTEMS,
+  CAMPAIGN_THEMES,
+  getSystemMeta,
+  getThemeMeta,
+  normalizeCampaignTheme,
+} from "./catalog";
 import { applyGenericResourceDelta, createDefaultGenericData } from "./generic";
-import { applyOrdemResourceDelta, createDefaultOrdemData } from "./ordem";
+import {
+  applyOrdemResourceDelta,
+  calcOrdemMaxLoad,
+  calcOrdemUsedLoad,
+  createDefaultOrdemData,
+} from "./ordem";
+import { isCampaignStoryteller } from "./permissions";
+import {
+  applyV20ResourceDelta,
+  createDefaultV20Data,
+  cycleV20HealthBox,
+  getV20GenerationRules,
+  getV20WoundPenalty,
+} from "./v20";
+
+describe("Campaign System & Theme Catalog", () => {
+  it("exposes all 4 campaign rule systems including V20", () => {
+    expect(CAMPAIGN_SYSTEMS.map((s) => s.id)).toEqual([
+      "vtm_v5",
+      "vtm_v20",
+      "ordem_paranormal",
+      "generic",
+    ]);
+    expect(getSystemMeta("vtm_v20").invitePrefix).toBe("V20");
+  });
+
+  it("exposes all 6 theme presets independently of rule systems", () => {
+    expect(CAMPAIGN_THEMES.map((t) => t.id)).toEqual([
+      "obsidian",
+      "crimson-gothic",
+      "terminal-ecdise",
+      "victorian-occult",
+      "dark-fantasy",
+      "cyber-noir",
+    ]);
+  });
+
+  it("normalizes canonical themes, legacy themes, and falls back to obsidian", () => {
+    expect(normalizeCampaignTheme("victorian-occult")).toBe("victorian-occult");
+    expect(normalizeCampaignTheme("dark-fantasy")).toBe("dark-fantasy");
+    expect(normalizeCampaignTheme("cyber-noir")).toBe("cyber-noir");
+    expect(normalizeCampaignTheme("obsidian_neutral")).toBe("obsidian");
+    expect(normalizeCampaignTheme("gothic_crimson")).toBe("crimson-gothic");
+    expect(normalizeCampaignTheme("ecdise_terminal")).toBe("terminal-ecdise");
+    expect(normalizeCampaignTheme(undefined)).toBe("obsidian");
+    expect(normalizeCampaignTheme("unknown-theme")).toBe("obsidian");
+  });
+
+  it("resolves theme metadata for both canonical and legacy IDs", () => {
+    expect(getThemeMeta("gothic_crimson").id).toBe("crimson-gothic");
+    expect(getThemeMeta("ecdise_terminal").id).toBe("terminal-ecdise");
+    expect(getThemeMeta("victorian-occult").name).toBe("Oculto Vitoriano");
+  });
+});
+
+describe("Storyteller Permissions Helper", () => {
+  it("grants storyteller authority from either member role or campaign.storytellerId", () => {
+    expect(
+      isCampaignStoryteller({ storytellerId: "gm-1" }, { role: "storyteller" }, "gm-1")
+    ).toBe(true);
+    expect(
+      isCampaignStoryteller({ storytellerId: "gm-1" }, { role: "player" }, "gm-1")
+    ).toBe(true);
+    expect(
+      isCampaignStoryteller({ storytellerId: "gm-1" }, { role: "player" }, "player-2")
+    ).toBe(false);
+  });
+});
+
+describe("Vampire V20 System Rules", () => {
+  it("computes blood pool caps and per-turn limits by generation (V20 p.270)", () => {
+    expect(getV20GenerationRules(13)).toEqual({
+      generation: 13,
+      maxTrait: 5,
+      bloodPoolMax: 10,
+      bloodPerTurn: 1,
+    });
+    expect(getV20GenerationRules(8)).toEqual({
+      generation: 8,
+      maxTrait: 5,
+      bloodPoolMax: 15,
+      bloodPerTurn: 3,
+    });
+    expect(getV20GenerationRules(5)).toEqual({
+      generation: 5,
+      maxTrait: 8,
+      bloodPoolMax: 40,
+      bloodPerTurn: 8,
+    });
+  });
+
+  it("cycles 7-level health boxes and calculates wound penalties accurately", () => {
+    let boxes = createDefaultV20Data(10).healthBoxes;
+    expect(getV20WoundPenalty(boxes)).toBe(0);
+
+    boxes = cycleV20HealthBox(boxes, 3); // Ferido Gravemente -> bashing (-2)
+    expect(boxes[3]).toBe("bashing");
+    expect(getV20WoundPenalty(boxes)).toBe(-2);
+
+    boxes = cycleV20HealthBox(boxes, 3); // lethal
+    expect(boxes[3]).toBe("lethal");
+    boxes = cycleV20HealthBox(boxes, 3); // aggravated
+    expect(boxes[3]).toBe("aggravated");
+    boxes = cycleV20HealthBox(boxes, 3); // none
+    expect(boxes[3]).toBe("none");
+
+    boxes = cycleV20HealthBox(boxes, 6); // Incapacitado -> null
+    expect(getV20WoundPenalty(boxes)).toBeNull();
+  });
+
+  it("clamps V20 blood pool and willpower correctly", () => {
+    const base = createDefaultV20Data(9); // max blood 14, wp 5/5
+    expect(applyV20ResourceDelta(base, "blood", 10).bloodPoolCurrent).toBe(14);
+    expect(applyV20ResourceDelta(base, "blood", -20).bloodPoolCurrent).toBe(0);
+    const reducedPerm = applyV20ResourceDelta(base, "willpowerPerm", -2);
+    expect(reducedPerm.willpowerPerm).toBe(3);
+    expect(reducedPerm.willpowerTemp).toBe(3);
+  });
+});
 
 describe("Ordem Paranormal System Rules", () => {
   it("clamps PV, SAN, PE and NEX within valid bounds", () => {
@@ -11,6 +136,18 @@ describe("Ordem Paranormal System Rules", () => {
     expect(applyOrdemResourceDelta(base, "pe", -2).peCurrent).toBe(2);
     expect(applyOrdemResourceDelta(base, "nex", 200).nex).toBe(99);
     expect(applyOrdemResourceDelta(base, "nex", -50).nex).toBe(0);
+  });
+
+  it("computes inventory load capacity (FOR*5, min 2) and used spaces", () => {
+    expect(calcOrdemMaxLoad(0)).toBe(2);
+    expect(calcOrdemMaxLoad(3)).toBe(15);
+    expect(calcOrdemMaxLoad(2, 18)).toBe(18);
+    expect(
+      calcOrdemUsedLoad([
+        { id: "1", name: "Pistola", prestigeCategory: "I", spaces: 1, quantity: 1, notes: "" },
+        { id: "2", name: "Munição", prestigeCategory: "0", spaces: 1, quantity: 2, notes: "" },
+      ])
+    ).toBe(3);
   });
 });
 

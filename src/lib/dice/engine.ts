@@ -89,6 +89,67 @@ export function rollV5RouseCheck(rng: RngFn = Math.random): {
   };
 }
 
+export type V20Outcome = "critical" | "success" | "failure" | "botch";
+
+export interface V20RollResult {
+  dice: number[];
+  rawSuccesses: number;
+  ones: number;
+  tens: number;
+  successes: number;
+  difficulty: number;
+  specialty: boolean;
+  outcome: V20Outcome;
+  summary: string;
+}
+
+export function rollV20Pool(
+  poolSize: number,
+  difficulty = 6,
+  specialty = false,
+  rng: RngFn = Math.random
+): V20RollResult {
+  const safePool = Math.max(1, Math.min(30, Math.trunc(poolSize)));
+  const safeDiff = Math.max(2, Math.min(10, Math.trunc(difficulty)));
+
+  const dice = Array.from({ length: safePool }, () => rollDie(10, rng));
+  const tens = dice.filter((d) => d === 10).length;
+  const ones = dice.filter((d) => d === 1).length;
+  const baseSuccesses = dice.filter((d) => d >= safeDiff).length;
+  const rawSuccesses = baseSuccesses + (specialty ? tens : 0);
+  const netSuccesses = rawSuccesses - ones;
+
+  let outcome: V20Outcome;
+  if (rawSuccesses === 0 && ones > 0) {
+    outcome = "botch";
+  } else if (netSuccesses <= 0) {
+    outcome = "failure";
+  } else if (netSuccesses >= 5) {
+    outcome = "critical";
+  } else {
+    outcome = "success";
+  }
+
+  const outcomeLabel: Record<V20Outcome, string> = {
+    critical: "Sucesso Extraordinário!",
+    success: "Sucesso",
+    failure: "Falha",
+    botch: "Falha Crítica!",
+  };
+
+  return {
+    dice,
+    rawSuccesses,
+    ones,
+    tens,
+    successes: Math.max(0, netSuccesses),
+    difficulty: safeDiff,
+    specialty,
+    outcome,
+    summary: `${Math.max(0, netSuccesses)} sucesso(s) líq. vs Dif ${safeDiff} (${ones}× "1") — ${outcomeLabel[outcome]}`,
+  };
+}
+
 export interface OrdemRollResult {
   dice: number[];
   chosen: number;

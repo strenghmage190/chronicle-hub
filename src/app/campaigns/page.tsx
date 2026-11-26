@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   BookOpenCheck,
+  Check,
   Crown,
   KeyRound,
   LogOut,
@@ -14,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
+import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
@@ -45,7 +47,10 @@ export default function CampaignsLobbyPage() {
   const [campaignName, setCampaignName] = useState("");
   const [campaignDesc, setCampaignDesc] = useState("");
   const [campaignSystem, setCampaignSystem] = useState<CampaignSystem>("vtm_v5");
-  const [campaignTheme, setCampaignTheme] = useState<CampaignTheme>("gothic_crimson");
+  const [campaignTheme, setCampaignTheme] = useState<CampaignTheme>("crimson-gothic");
+  const [themeTouched, setThemeTouched] = useState(false);
+  const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(null);
+  const [wallpaperOpacity, setWallpaperOpacity] = useState(35);
   const [ecdiseCaseUrl, setEcdiseCaseUrl] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -70,7 +75,7 @@ export default function CampaignsLobbyPage() {
       (err) => {
         setFetching(false);
         pushToast({
-          title: "Erro ao carregar crônicas",
+          title: "Erro ao carregar campanhas",
           description: formatFirebaseError(err),
           variant: "error",
         });
@@ -81,7 +86,25 @@ export default function CampaignsLobbyPage() {
 
   const handleSystemChange = (nextSystem: CampaignSystem) => {
     setCampaignSystem(nextSystem);
-    setCampaignTheme(getSystemMeta(nextSystem).defaultTheme);
+    if (!themeTouched) {
+      setCampaignTheme(getSystemMeta(nextSystem).defaultTheme);
+    }
+  };
+
+  const handleSelectTheme = (nextTheme: CampaignTheme) => {
+    setThemeTouched(true);
+    setCampaignTheme(nextTheme);
+  };
+
+  const resetCreateForm = () => {
+    setCampaignName("");
+    setCampaignDesc("");
+    setCampaignSystem("vtm_v5");
+    setCampaignTheme("crimson-gothic");
+    setThemeTouched(false);
+    setWallpaperUrl(null);
+    setWallpaperOpacity(35);
+    setEcdiseCaseUrl("");
   };
 
   const handleCreateCampaign = async (e: FormEvent) => {
@@ -103,21 +126,22 @@ export default function CampaignsLobbyPage() {
         description: campaignDesc,
         system: campaignSystem,
         theme: campaignTheme,
+        wallpaperUrl,
+        wallpaperOpacity,
+        wallpaperBlur: 6,
         ecdiseCaseUrl: ecdiseCaseUrl.trim() || null,
       });
       pushToast({
-        title: "Crônica criada!",
+        title: "Campanha criada!",
         description: `Código de convite: ${created.inviteCode}`,
         variant: "success",
       });
       setCreateOpen(false);
-      setCampaignName("");
-      setCampaignDesc("");
-      setEcdiseCaseUrl("");
+      resetCreateForm();
       router.push(`/c/${created.id}/session`);
     } catch (err) {
       pushToast({
-        title: "Não foi possível criar a crônica",
+        title: "Não foi possível criar a campanha",
         description: formatFirebaseError(err),
         variant: "error",
       });
@@ -133,7 +157,7 @@ export default function CampaignsLobbyPage() {
     try {
       const joined = await joinCampaignByCode(user, inviteCode);
       pushToast({
-        title: `Bem-vindo à crônica "${joined.name}"`,
+        title: `Você entrou em "${joined.name}"`,
         variant: "success",
       });
       setInviteCode("");
@@ -156,186 +180,242 @@ export default function CampaignsLobbyPage() {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-zinc-400 border-t-transparent" />
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-base)]">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen pb-14">
-      <div className="relative overflow-hidden border-b border-[#2a2a2e]">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-35"
-          style={{ backgroundImage: "url('/images/campaign-banner.jpg')" }}
-          aria-hidden="true"
-        />
-        <div
-          className="absolute inset-0 bg-gradient-to-b from-[#0d0d0d]/50 via-[#0d0d0d]/75 to-[#0d0d0d]"
-          aria-hidden="true"
-        />
+  const userInitial = (user.displayName || user.email || "U").slice(0, 1).toUpperCase();
 
-        <div className="relative mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-          <div>
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-zinc-700/70 bg-zinc-900/80 px-3 py-1 text-xs font-medium text-zinc-200">
-              <BookOpenCheck className="h-3.5 w-3.5 text-zinc-300" />
-              Chronicle Hub · Multi-Sistema
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[var(--bg-base)] pb-16">
+      <img
+        src="/images/themes/obsidian.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 h-full w-full scale-105 object-cover opacity-30 blur-[2px]"
+      />
+      <div
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 80% 60% at 50% 0%, rgba(94, 106, 210, 0.12), rgba(9, 9, 11, 0.82) 72%, #09090b 100%)",
+        }}
+        aria-hidden="true"
+      />
+      {/* Top Workspace Bar (Linear / Alchemy Minimal) */}
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[var(--bg-sidebar)] backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+              <BookOpenCheck className="h-4 w-4 text-[var(--accent-muted)]" strokeWidth={1.75} />
             </div>
-            <h1 className="font-display text-3xl font-bold tracking-wide text-zinc-100 sm:text-4xl">
-              Suas Crônicas e Mesas
-            </h1>
-            <p className="mt-1 text-sm text-zinc-400">
-              Conectado como{" "}
-              <span className="font-semibold text-zinc-200">
-                {user.displayName || user.email}
+            <div>
+              <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                Chronicle Hub
               </span>
-            </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Lobby de Campanhas
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <div className="hidden items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 sm:flex">
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent-muted)]">
+                {userInitial}
+              </span>
+              <span className="max-w-[160px] truncate text-xs font-medium text-[var(--text-secondary)]">
+                {user.displayName || user.email}
+              </span>
+            </div>
+
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#8a0303] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-red-950/50 transition hover:bg-red-800"
+              className="btn-accent inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold sm:px-4"
             >
-              <Plus className="h-4 w-4" />
-              Nova Crônica (Mestre)
+              <Plus className="h-4 w-4" strokeWidth={2} />
+              Nova campanha
             </button>
+
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#2a2a2e] bg-[#161618]/90 px-3.5 py-2.5 text-sm text-zinc-300 hover:border-zinc-500 hover:text-white"
+              aria-label="Sair da conta"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
-              <LogOut className="h-4 w-4" />
-              Sair
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      <main className="mx-auto mt-6 max-w-5xl space-y-6 px-4 sm:px-6">
+      <main className="relative z-10 mx-auto max-w-6xl space-y-6 px-4 pt-8 sm:px-6">
         {!isConfigured ? <FirebaseSetupBanner /> : null}
 
-        <section className="rounded-2xl border border-[#2a2a2e] bg-[#161618]/90 p-5 shadow-xl">
+        {/* Subheader & Invite Code Bar */}
+        <section className="flex flex-col gap-4 border-b border-[var(--border)] pb-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+              Suas campanhas
+            </h1>
+            <p className="mt-1 max-w-xl text-sm text-[var(--text-secondary)]">
+              Selecione uma mesa para abrir fichas, wiki e ferramentas em tempo real, ou entre com o código do Mestre.
+            </p>
+          </div>
+
           <form
             onSubmit={handleJoinCampaign}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto"
           >
-            <div className="flex-1 space-y-1.5">
-              <label
-                htmlFor="invite-code"
-                className="flex items-center gap-2 text-xs font-semibold tracking-wider text-zinc-300 uppercase"
-              >
-                <KeyRound className="h-3.5 w-3.5 text-violet-400" />
-                Entrar como Jogador com Código de Convite
-              </label>
+            <div className="relative flex-1 sm:w-56">
+              <KeyRound
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                strokeWidth={1.75}
+              />
               <input
                 id="invite-code"
                 type="text"
+                aria-label="Código de convite da campanha"
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                placeholder="Ex.: NOITE-7K4M"
-                className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3.5 py-2.5 text-sm tracking-wider text-zinc-100 uppercase placeholder:text-zinc-600 focus:border-violet-600 focus:outline-none"
+                placeholder="Código (ex.: MESA-7K4M)"
+                className="font-mono-num h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] pr-3 pl-9 text-xs tracking-wider text-[var(--text-primary)] uppercase placeholder:normal-case placeholder:tracking-normal placeholder:text-[var(--text-muted)] transition focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={joining || !inviteCode.trim()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-600/60 bg-violet-950/60 px-5 py-2.5 text-sm font-semibold text-violet-100 transition hover:bg-violet-900/70 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              {joining ? "Entrando..." : "Entrar na Crônica"}
-              <ArrowRight className="h-4 w-4" />
+              {joining ? "Entrando..." : "Entrar por código"}
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
             </button>
           </form>
         </section>
 
+        {/* Campaigns Grid */}
         {fetching ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[1, 2].map((i) => (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-36 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]"
+                className="h-64 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]"
               />
             ))}
           </div>
         ) : campaigns.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#2a2a2e] bg-[#161618]/50 p-10 text-center">
-            <p className="font-display text-lg text-zinc-200">
-              Nenhuma crônica encontrada ainda
+          <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/50 px-6 py-14 text-center">
+            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+              Nenhuma campanha ativa
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--text-secondary)]">
+              Crie uma nova mesa para escolher o sistema, definir a atmosfera visual e gerar seu código de convite, ou informe o código enviado pelo Mestre acima.
             </p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-zinc-400">
-              Se você é o Mestre da mesa, clique em <strong className="text-zinc-200">Nova Crônica</strong>{" "}
-              para escolher o sistema (Vampiro V5, Ordem Paranormal ou Sistema Livre) e gerar o código de convite.
-            </p>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" />
+              Criar primeira campanha
+            </button>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {campaigns.map((camp) => {
               const isStoryteller = camp.storytellerId === user.uid;
               const targetHref = isStoryteller
                 ? `/c/${camp.id}/session`
                 : `/c/${camp.id}/characters`;
               const sysMeta = getSystemMeta(camp.system ?? "vtm_v5");
-              const themeMeta = getThemeMeta(camp.theme ?? "gothic_crimson");
+              const themeMeta = getThemeMeta(camp.theme);
 
               return (
                 <Link
                   key={camp.id}
                   href={targetHref}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#2a2a2e] bg-[#161618] p-5 transition hover:border-zinc-500 hover:bg-[#1a1a1d]"
+                  className="surface-glass-interactive group flex flex-col overflow-hidden rounded-2xl"
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h2 className="font-display text-xl font-semibold text-zinc-100 group-hover:text-white">
-                          {camp.name}
-                        </h2>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: themeMeta.swatchPrimary }}
-                            />
-                            {sysMeta.shortName}
-                          </span>
-                          {camp.ecdiseCaseUrl ? (
-                            <span className="rounded-full border border-cyan-800/60 bg-cyan-950/50 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
-                              Arquivo-Ecdise
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
+                  {/* Cover / Theme Strip */}
+                  <div
+                    className="relative h-32 w-full overflow-hidden border-b border-white/[0.08]"
+                    style={{
+                      backgroundColor: themeMeta.swatchBg,
+                      backgroundImage: `radial-gradient(ellipse 90% 90% at 85% 15%, ${themeMeta.swatchPrimary}40, transparent 70%), linear-gradient(135deg, ${themeMeta.swatchSurface}, ${themeMeta.swatchBg})`,
+                    }}
+                  >
+                    <img
+                      src={camp.wallpaperUrl || themeMeta.defaultBackdrop}
+                      alt={`Capa da campanha ${camp.name}`}
+                      className="h-full w-full object-cover opacity-75 transition duration-300 group-hover:scale-[1.03]"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          "linear-gradient(to top, rgba(9,9,11,0.92) 0%, rgba(9,9,11,0.28) 65%, rgba(9,9,11,0.15) 100%)",
+                      }}
+                    />
+
+                    <div className="absolute right-3 bottom-2.5 left-3 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/55 px-2 py-0.5 text-[11px] font-medium text-zinc-200 backdrop-blur-md">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: themeMeta.swatchPrimary }}
+                        />
+                        {sysMeta.shortName}
+                      </span>
 
                       {isStoryteller ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-700/60 bg-amber-950/50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
-                          <Crown className="h-3 w-3 text-amber-400" />
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-950/70 px-2 py-0.5 text-[11px] font-medium text-amber-200 backdrop-blur-md">
+                          <Crown className="h-3 w-3 text-amber-400" strokeWidth={1.75} />
                           Mestre
                         </span>
                       ) : (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-700/50 bg-violet-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-violet-200">
+                        <span className="inline-flex items-center rounded-lg border border-white/10 bg-black/55 px-2 py-0.5 text-[11px] font-medium text-zinc-300 backdrop-blur-md">
                           Jogador
                         </span>
                       )}
                     </div>
-                    <p className="mt-2.5 line-clamp-2 text-sm text-zinc-400">
-                      {camp.description || sysMeta.tagline}
-                    </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-[#2a2a2e] pt-3 text-xs text-zinc-400">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-zinc-500" />
-                      {camp.memberIds?.length ?? 1} participante(s)
-                    </span>
-                    {isStoryteller ? (
-                      <span className="font-mono-num text-zinc-300">
-                        Convite: <strong className="text-zinc-100">{camp.inviteCode}</strong>
+                  {/* Card Body */}
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="line-clamp-1 text-base font-semibold text-[var(--text-primary)] group-hover:text-white">
+                          {camp.name}
+                        </h2>
+                        {camp.ecdiseCaseUrl ? (
+                          <span className="shrink-0 rounded-md border border-cyan-500/30 bg-cyan-950/50 px-1.5 py-0.5 text-[10px] font-medium text-cyan-200">
+                            Ecdise
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {camp.description || sysMeta.tagline}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        {camp.memberIds?.length ?? 1} membro(s)
                       </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-zinc-300 transition group-hover:translate-x-0.5">
-                        Abrir mesa <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
-                    )}
+                      {isStoryteller ? (
+                        <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+                          {camp.inviteCode}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[var(--text-secondary)] transition group-hover:translate-x-0.5 group-hover:text-[var(--text-primary)]">
+                          Abrir mesa <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </Link>
               );
@@ -344,17 +424,37 @@ export default function CampaignsLobbyPage() {
         )}
       </main>
 
+      {/* Create Campaign Modal */}
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Criar Nova Crônica"
-        subtitle="Escolha o sistema de regras, tema visual e vínculo opcional com o Arquivo-Ecdise."
-        maxWidthClass="max-w-xl"
+        title="Nova campanha"
+        subtitle="Configure o sistema de regras, tema visual e capa opcional da mesa."
+        maxWidthClass="max-w-2xl"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="create-campaign-form"
+              disabled={creating || !campaignName.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {creating ? "Criando..." : "Criar campanha"}
+            </button>
+          </div>
+        }
       >
-        <form onSubmit={handleCreateCampaign} className="space-y-4">
+        <form id="create-campaign-form" onSubmit={handleCreateCampaign} className="space-y-5">
           <div className="space-y-1.5">
-            <label htmlFor="camp-name" className="text-xs font-medium text-zinc-300">
-              Nome da Crônica
+            <label htmlFor="camp-name" className="block text-xs font-medium text-[var(--text-secondary)]">
+              Nome da campanha
             </label>
             <input
               id="camp-name"
@@ -363,14 +463,16 @@ export default function CampaignsLobbyPage() {
               maxLength={120}
               value={campaignName}
               onChange={(e) => setCampaignName(e.target.value)}
-              placeholder="Ex.: Operação Tenebris / São Paulo à Noite"
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-zinc-500 focus:outline-none"
+              placeholder="Ex.: Operação Tenebris / Crônicas de Valência"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <span className="text-xs font-medium text-zinc-300">Sistema de RPG</span>
-            <div className="grid gap-2">
+          <div className="space-y-2">
+            <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              Sistema de regras
+            </span>
+            <div className="grid gap-2 sm:grid-cols-3">
               {CAMPAIGN_SYSTEMS.map((sys) => {
                 const selected = campaignSystem === sys.id;
                 return (
@@ -381,25 +483,37 @@ export default function CampaignsLobbyPage() {
                     className={cn(
                       "rounded-xl border p-3 text-left transition",
                       selected
-                        ? "border-red-700/80 bg-[#8a0303]/15"
-                        : "border-[#2a2a2e] bg-[#0d0d0d] hover:border-zinc-600"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                        : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--border-strong)]"
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-zinc-100">{sys.name}</span>
-                      <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-400">
-                        {sys.accentLabel}
+                      <span className="text-xs font-semibold text-[var(--text-primary)]">
+                        {sys.shortName}
                       </span>
+                      {selected ? (
+                        <Check className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                      ) : null}
                     </div>
-                    <p className="mt-1 text-xs text-zinc-400">{sys.tagline}</p>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--text-muted)]">
+                      {sys.accentLabel}
+                    </p>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <span className="text-xs font-medium text-zinc-300">Tema Visual da Campanha</span>
+          {/* 6 Independent Visual Theme Presets */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                Tema visual (independente do sistema)
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                6 presets
+              </span>
+            </div>
             <div className="grid gap-2 sm:grid-cols-3">
               {CAMPAIGN_THEMES.map((th) => {
                 const selected = campaignTheme === th.id;
@@ -407,75 +521,108 @@ export default function CampaignsLobbyPage() {
                   <button
                     key={th.id}
                     type="button"
-                    onClick={() => setCampaignTheme(th.id)}
+                    onClick={() => handleSelectTheme(th.id)}
                     className={cn(
-                      "rounded-xl border p-2.5 text-left transition",
+                      "rounded-xl border p-3 text-left transition",
                       selected
-                        ? "border-zinc-300 bg-zinc-900"
-                        : "border-[#2a2a2e] bg-[#0d0d0d] hover:border-zinc-600"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                        : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--border-strong)]"
                     )}
                   >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-3 w-3 rounded-full"
-                        style={{ backgroundColor: th.swatchPrimary }}
-                      />
-                      <span
-                        className="h-3 w-3 rounded-full"
-                        style={{ backgroundColor: th.swatchSecondary }}
-                      />
-                      <span className="text-xs font-semibold text-zinc-100">{th.name}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="h-3 w-3 rounded-full border border-white/15"
+                          style={{ backgroundColor: th.swatchBg }}
+                        />
+                        <span
+                          className="h-3 w-3 rounded-full"
+                          style={{ backgroundColor: th.swatchPrimary }}
+                        />
+                        <span
+                          className="h-3 w-3 rounded-full"
+                          style={{ backgroundColor: th.swatchSecondary }}
+                        />
+                      </div>
+                      <span className="text-[10px] text-[var(--text-muted)]">
+                        {th.fontLabel}
+                      </span>
                     </div>
+                    <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
+                      {th.name}
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[var(--text-muted)]">
+                      {th.category}
+                    </p>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="camp-ecdise" className="text-xs font-medium text-zinc-300">
-              Link do Caso no Arquivo-Ecdise (opcional)
-            </label>
-            <input
-              id="camp-ecdise"
-              type="url"
-              value={ecdiseCaseUrl}
-              onChange={(e) => setEcdiseCaseUrl(e.target.value)}
-              placeholder="https://seu-arquivo-ecdise.../case/..."
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3.5 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-600 focus:outline-none"
+          {/* Wallpaper / Capa de Fundo (Cloudinary) */}
+          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
+            <ImageUpload
+              label="Wallpaper / Capa de Fundo (opcional)"
+              value={wallpaperUrl}
+              onChange={setWallpaperUrl}
+              placeholder="Cole uma URL ou envie via Cloudinary"
+              showPreview
             />
+
+            {wallpaperUrl ? (
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between text-xs">
+                  <label htmlFor="create-wallpaper-opacity" className="text-[var(--text-secondary)]">
+                    Intensidade do fundo
+                  </label>
+                  <span className="font-mono-num text-[var(--text-primary)]">
+                    {wallpaperOpacity}%
+                  </span>
+                </div>
+                <input
+                  id="create-wallpaper-opacity"
+                  type="range"
+                  min={10}
+                  max={80}
+                  step={5}
+                  value={wallpaperOpacity}
+                  onChange={(e) => setWallpaperOpacity(Number(e.target.value))}
+                  className="w-full accent-[var(--accent)]"
+                />
+              </div>
+            ) : null}
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="camp-desc" className="text-xs font-medium text-zinc-300">
-              Sinopse / Ambientação (opcional)
-            </label>
-            <textarea
-              id="camp-desc"
-              rows={2}
-              maxLength={2000}
-              value={campaignDesc}
-              onChange={(e) => setCampaignDesc(e.target.value)}
-              placeholder="Breve descrição da campanha..."
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-zinc-500 focus:outline-none"
-            />
-          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="camp-ecdise" className="block text-xs font-medium text-[var(--text-secondary)]">
+                Link Arquivo-Ecdise (opcional)
+              </label>
+              <input
+                id="camp-ecdise"
+                type="url"
+                value={ecdiseCaseUrl}
+                onChange={(e) => setEcdiseCaseUrl(e.target.value)}
+                placeholder="https://seu-ecdise.../case/..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
+            </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={creating || !campaignName.trim()}
-              className="rounded-xl bg-[#8a0303] px-5 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
-            >
-              {creating ? "Criando..." : "Criar Crônica"}
-            </button>
+            <div className="space-y-1.5">
+              <label htmlFor="camp-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
+                Sinopse (opcional)
+              </label>
+              <input
+                id="camp-desc"
+                type="text"
+                maxLength={2000}
+                value={campaignDesc}
+                onChange={(e) => setCampaignDesc(e.target.value)}
+                placeholder="Breve ambientação da campanha..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
+            </div>
           </div>
         </form>
       </Modal>

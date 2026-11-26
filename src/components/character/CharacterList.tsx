@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Zap } from "lucide-react";
+import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
-import { useCampaign } from "@/app/c/[campaignId]/layout";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
@@ -59,6 +60,14 @@ export function CharacterList() {
     return () => unsub();
   }, [campaign.id, pushToast]);
 
+  const stats = useMemo(() => {
+    const mineCount = characters.filter((c) => c.userId === user?.uid).length;
+    return [
+      { value: characters.length, label: characters.length === 1 ? "Ficha" : "Fichas", accent: true },
+      { value: mineCount, label: mineCount === 1 ? "Sua" : "Suas" },
+    ];
+  }, [characters, user?.uid]);
+
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -90,45 +99,46 @@ export function CharacterList() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-zinc-100 sm:text-3xl">
-            {member.role === "storyteller" ? "Fichas da Mesa" : "Fichas de Personagem"}
-          </h1>
-          <p className="mt-0.5 text-sm text-zinc-400">
-            Sincronização em tempo real · {sysMeta.name}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg"
-        >
-          <Plus className="h-4 w-4" />
-          Nova Ficha
-        </button>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
+      <PageHeroHeader
+        title={member.role === "storyteller" ? "Fichas da Mesa" : "Fichas de Personagem"}
+        subtitle={`Sincronização em tempo real para ${sysMeta.name}.`}
+        stats={stats}
+        actions={
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2} />
+            Nova Ficha
+          </button>
+        }
+      />
 
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-44 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]"
-            />
+            <div key={i} className="surface-glass h-48 animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : characters.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#2a2a2e] bg-[#161618]/60 p-10 text-center">
-          <p className="font-display text-lg text-zinc-200">
+        <div className="surface-glass rounded-2xl p-10 text-center">
+          <Users className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
+          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
             Nenhum personagem criado ainda
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
+            Crie sua ficha no sistema {sysMeta.shortName} com sincronização automática entre jogadores e Mestre.
           </p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-zinc-400">
-            Clique em <strong className="text-zinc-200">Nova Ficha</strong> para criar seu
-            personagem no sistema {sysMeta.shortName} com atualização em tempo real.
-          </p>
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+          >
+            <Plus className="h-4 w-4" />
+            Criar primeira ficha
+          </button>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -154,52 +164,57 @@ export function CharacterList() {
                 key={char.id}
                 href={`/c/${campaign.id}/characters/${char.id}`}
                 className={cn(
-                  "group flex flex-col justify-between rounded-2xl border bg-[#161618] p-4 transition hover:bg-[#1a1a1d]",
-                  charSystem === "vtm_v5" && char.hunger >= 5
-                    ? "animate-hunger-pulse border-red-600/80"
-                    : "border-[#2a2a2e] hover:border-zinc-500"
+                  "surface-glass-interactive group flex flex-col justify-between rounded-2xl p-4",
+                  charSystem === "vtm_v5" && char.hunger >= 5 && "animate-hunger-pulse border-red-600/80"
                 )}
               >
                 <div>
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-3.5">
                     {char.avatarUrl ? (
                       <img
                         src={char.avatarUrl}
                         alt={char.name}
-                        className="h-14 w-14 shrink-0 rounded-xl border border-[#2a2a2e] object-cover"
+                        className="h-16 w-16 shrink-0 rounded-xl border border-white/[0.1] object-cover"
                       />
                     ) : (
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 font-display text-xl font-bold text-zinc-200">
+                      <div
+                        className="font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] text-xl font-semibold text-white"
+                        style={{
+                          backgroundImage:
+                            "radial-gradient(circle at 30% 25%, var(--accent-soft), rgba(10,10,14,0.95))",
+                        }}
+                      >
                         {char.name.slice(0, 1).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-display truncate text-lg font-semibold text-zinc-100 group-hover:text-white">
+                        <h2 className="font-display truncate text-lg font-semibold text-[var(--text-primary)] group-hover:text-white">
                           {char.name}
                         </h2>
                         {isMine ? (
-                          <span className="shrink-0 rounded-full border border-violet-700/50 bg-violet-950/60 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
+                          <span className="shrink-0 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-muted)]">
                             Sua
                           </span>
                         ) : null}
                       </div>
 
                       {charSystem === "vtm_v5" ? (
-                        <p className="text-xs font-medium text-red-400">
-                          {char.clan} · {char.generation}ª Ger.
+                        <p className="text-xs font-medium text-rose-300">
+                          {char.clan} · <span className="font-mono-num">{char.generation}ª</span> Ger.
                         </p>
                       ) : charSystem === "ordem_paranormal" && ordemData ? (
-                        <p className="text-xs font-medium text-cyan-400">
-                          {ordemData.classe} · NEX {ordemData.nex}%
+                        <p className="text-xs font-medium text-cyan-300">
+                          {ordemData.classe} ·{" "}
+                          <span className="font-mono-num">NEX {ordemData.nex}%</span>
                         </p>
                       ) : (
-                        <p className="text-xs font-medium text-zinc-300">
+                        <p className="text-xs font-medium text-[var(--text-secondary)]">
                           {genericData?.archetype || "Personagem"} · {genericData?.levelLabel}
                         </p>
                       )}
 
-                      <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-zinc-500">
+                      <p className="mt-1 flex items-center gap-1 truncate text-xs text-[var(--text-muted)]">
                         <User className="h-3 w-3" />
                         {char.playerName || "Sem jogador"}
                       </p>
@@ -207,42 +222,42 @@ export function CharacterList() {
                   </div>
 
                   {char.concept ? (
-                    <p className="mt-3 line-clamp-1 text-xs text-zinc-400 italic">
+                    <p className="mt-3 line-clamp-1 text-xs text-[var(--text-secondary)] italic">
                       &ldquo;{char.concept}&rdquo;
                     </p>
                   ) : null}
                 </div>
 
-                <div className="mt-4 space-y-2.5 border-t border-[#2a2a2e] pt-3">
+                <div className="mt-4 space-y-2.5 border-t border-white/[0.08] pt-3">
                   {charSystem === "vtm_v5" ? (
                     <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-lg bg-[#0d0d0d] px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-zinc-500 uppercase">
-                          <Heart className="h-3 w-3 text-red-400" />
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                          <Heart className="h-3 w-3 text-rose-400" />
                           Vital.
                         </p>
-                        <p className="font-mono-num text-xs font-semibold text-zinc-200">
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                           {healthLeft}/{char.healthMax}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-[#0d0d0d] px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-zinc-500 uppercase">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                           <Shield className="h-3 w-3 text-violet-400" />
                           FdV
                         </p>
-                        <p className="font-mono-num text-xs font-semibold text-zinc-200">
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                           {wpLeft}/{char.willpowerMax}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-[#0d0d0d] px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-zinc-500 uppercase">
-                          <Droplet className="h-3 w-3 text-red-500" />
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                          <Droplet className="h-3 w-3 text-rose-500" />
                           Fome
                         </p>
                         <p
                           className={cn(
                             "font-mono-num text-xs font-semibold",
-                            char.hunger >= 5 ? "text-red-400" : "text-zinc-200"
+                            char.hunger >= 5 ? "text-rose-400" : "text-[var(--text-primary)]"
                           )}
                         >
                           {char.hunger}/5
@@ -251,30 +266,30 @@ export function CharacterList() {
                     </div>
                   ) : charSystem === "ordem_paranormal" && ordemData ? (
                     <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-lg bg-[#0d0d0d] px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-zinc-500 uppercase">
-                          <Heart className="h-3 w-3 text-red-400" />
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                          <Heart className="h-3 w-3 text-rose-400" />
                           PV
                         </p>
-                        <p className="font-mono-num text-xs font-semibold text-zinc-200">
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                           {ordemData.pvCurrent}/{ordemData.pvMax}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-[#0d0d0d] px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-zinc-500 uppercase">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                           <Brain className="h-3 w-3 text-cyan-400" />
                           SAN
                         </p>
-                        <p className="font-mono-num text-xs font-semibold text-zinc-200">
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                           {ordemData.sanCurrent}/{ordemData.sanMax}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-[#0d0d0d] px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-zinc-500 uppercase">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                           <Zap className="h-3 w-3 text-amber-400" />
                           PE
                         </p>
-                        <p className="font-mono-num text-xs font-semibold text-zinc-200">
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                           {ordemData.peCurrent}/{ordemData.peMax}
                         </p>
                       </div>
@@ -282,11 +297,14 @@ export function CharacterList() {
                   ) : (
                     <div className="grid grid-cols-3 gap-2 text-center">
                       {(genericData?.resources ?? []).slice(0, 3).map((res) => (
-                        <div key={res.id} className="rounded-lg bg-[#0d0d0d] px-2 py-1.5">
-                          <p className="truncate text-[10px] text-zinc-500 uppercase">
+                        <div
+                          key={res.id}
+                          className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5"
+                        >
+                          <p className="truncate text-[10px] text-[var(--text-muted)]">
                             {res.label}
                           </p>
-                          <p className="font-mono-num text-xs font-semibold text-zinc-200">
+                          <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                             {res.current}/{res.max}
                           </p>
                         </div>
@@ -299,7 +317,7 @@ export function CharacterList() {
                       <Sparkles className="h-3 w-3" />
                       {char.xpCurrent} XP disp.
                     </span>
-                    <span className="inline-flex items-center gap-1 text-zinc-400 group-hover:text-white">
+                    <span className="inline-flex items-center gap-1 text-[var(--accent-muted)] group-hover:text-white">
                       Abrir ficha <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
@@ -315,11 +333,30 @@ export function CharacterList() {
         onClose={() => setCreateOpen(false)}
         title={`Nova Ficha (${sysMeta.shortName})`}
         subtitle="Crie o personagem e depois personalize atributos, perícias e poderes."
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="create-character-form"
+              disabled={creating || !name.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              {creating ? "Criando..." : "Criar Ficha"}
+            </button>
+          </div>
+        }
       >
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form id="create-character-form" onSubmit={handleCreate} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor="char-name" className="text-xs font-medium text-zinc-300">
+              <label htmlFor="char-name" className="block text-xs font-medium text-[var(--text-secondary)]">
                 Nome do Personagem
               </label>
               <input
@@ -330,12 +367,12 @@ export function CharacterList() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex.: Arthur Cervero / Marcus"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100 focus:border-zinc-500 focus:outline-none"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="player-name" className="text-xs font-medium text-zinc-300">
+              <label htmlFor="player-name" className="block text-xs font-medium text-[var(--text-secondary)]">
                 Nome do Jogador
               </label>
               <input
@@ -345,8 +382,8 @@ export function CharacterList() {
                 maxLength={120}
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
-                placeholder="Ex.: Xandy, Biel..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100 focus:border-zinc-500 focus:outline-none"
+                placeholder="Ex.: Alex, Clara..."
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -354,14 +391,14 @@ export function CharacterList() {
           <div className="grid gap-3 sm:grid-cols-2">
             {campaignSystem === "vtm_v5" ? (
               <div className="space-y-1.5">
-                <label htmlFor="char-clan" className="text-xs font-medium text-zinc-300">
+                <label htmlFor="char-clan" className="block text-xs font-medium text-[var(--text-secondary)]">
                   Clã
                 </label>
                 <select
                   id="char-clan"
                   value={clan}
                   onChange={(e) => setClan(e.target.value)}
-                  className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
                 >
                   {V5_CLANS.map((c) => (
                     <option key={c.name} value={c.name}>
@@ -378,7 +415,7 @@ export function CharacterList() {
                 campaignSystem !== "vtm_v5" && "sm:col-span-2"
               )}
             >
-              <label htmlFor="char-concept" className="text-xs font-medium text-zinc-300">
+              <label htmlFor="char-concept" className="block text-xs font-medium text-[var(--text-secondary)]">
                 Conceito / Ocupação
               </label>
               <input
@@ -388,26 +425,9 @@ export function CharacterList() {
                 value={concept}
                 onChange={(e) => setConcept(e.target.value)}
                 placeholder="Ex.: Investigador Ocultista / Ex-policial"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={creating || !name.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {creating ? "Criando..." : "Criar Ficha"}
-            </button>
           </div>
         </form>
       </Modal>

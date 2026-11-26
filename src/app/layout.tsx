@@ -1,36 +1,68 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
+import {
+  Cinzel,
+  Cormorant_Garamond,
+  Inter,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+  Space_Grotesk,
+} from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-plus-jakarta",
+  weight: ["500", "600", "700"],
+  display: "swap",
+});
 
 const cinzel = Cinzel({
   subsets: ["latin"],
   variable: "--font-cinzel",
   weight: ["500", "600", "700"],
+  display: "swap",
 });
 
-const inter = Inter({
+const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-cormorant",
+  weight: ["600", "700"],
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  weight: ["500", "600", "700"],
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Chronicle Hub — Plataforma Multi-Sistema de RPG",
   description:
-    "Hub em tempo real para campanhas de RPG (Vampiro V5, Ordem Paranormal e Sistemas Livres), Escudo do Mestre, Documentos e integração com Arquivo-Ecdise.",
+    "Workspace em tempo real para campanhas de RPG, fichas, Escudo do Mestre, wiki de mundo e integração com Arquivo-Ecdise.",
   other: {
     "darkreader-lock": "true",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0d0d0d",
+  themeColor: "#09090b",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -44,11 +76,11 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable} dark`}
+      className={`${inter.variable} ${plusJakarta.variable} ${cinzel.variable} ${cormorant.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
       suppressHydrationWarning
     >
       <body
-        className="gothic-backdrop min-h-screen antialiased selection:bg-[#8a0303]/60 selection:text-white"
+        className="app-canvas min-h-screen antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--text-primary)]"
         suppressHydrationWarning
       >
         <AuthProvider>

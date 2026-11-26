@@ -2,7 +2,7 @@
 
 import { ExternalLink, FileSearch, Link2, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { useCampaign } from "@/app/c/[campaignId]/layout";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl, parseEcdiseImportPayload } from "@/lib/bridge/ecdise";
@@ -12,11 +12,10 @@ import { createCampaignDocument } from "@/lib/firebase/documents";
 import { cn } from "@/lib/utils";
 
 export function EcdiseBoardBridge() {
-  const { campaign, member } = useCampaign();
+  const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
 
-  const isStoryteller = member.role === "storyteller";
   const hasValidUrl = isValidEcdiseUrl(campaign.ecdiseCaseUrl);
 
   const [urlInput, setUrlInput] = useState(campaign.ecdiseCaseUrl ?? "");

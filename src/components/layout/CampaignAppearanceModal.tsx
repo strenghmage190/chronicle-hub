@@ -1,0 +1,433 @@
+"use client";
+
+import { Check, Copy, Image as ImageIcon, Palette, Sliders } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ImageUpload } from "@/components/ui/ImageUpload";
+import { Modal } from "@/components/ui/Modal";
+import { useToast } from "@/components/ui/ToastProvider";
+import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import { updateCampaignSettings } from "@/lib/firebase/campaigns";
+import {
+  CAMPAIGN_THEMES,
+  getSystemMeta,
+  normalizeCampaignTheme,
+} from "@/lib/systems/catalog";
+import type { CampaignTheme } from "@/lib/systems/types";
+import { cn } from "@/lib/utils";
+import type { Campaign } from "@/lib/v5/types";
+
+export interface AppearancePreview {
+  theme: CampaignTheme;
+  wallpaperUrl: string | null;
+  wallpaperOpacity: number;
+  wallpaperBlur: number;
+}
+
+interface CampaignAppearanceModalProps {
+  open: boolean;
+  onClose: () => void;
+  campaign: Campaign;
+  onPreviewChange: (preview: AppearancePreview | null) => void;
+}
+
+export function CampaignAppearanceModal({
+  open,
+  onClose,
+  campaign,
+  onPreviewChange,
+}: CampaignAppearanceModalProps) {
+  const { pushToast } = useToast();
+  const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
+
+  const [tab, setTab] = useState<"appearance" | "general">("appearance");
+  const [theme, setTheme] = useState<CampaignTheme>(
+    normalizeCampaignTheme(campaign.theme)
+  );
+  const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(
+    campaign.wallpaperUrl ?? null
+  );
+  const [wallpaperOpacity, setWallpaperOpacity] = useState<number>(
+    campaign.wallpaperOpacity ?? 35
+  );
+  const [wallpaperBlur, setWallpaperBlur] = useState<number>(
+    campaign.wallpaperBlur ?? 6
+  );
+
+  const [name, setName] = useState(campaign.name);
+  const [description, setDescription] = useState(campaign.description ?? "");
+  const [ecdiseCaseUrl, setEcdiseCaseUrl] = useState(campaign.ecdiseCaseUrl ?? "");
+  const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  // Sync draft state when modal opens
+  useEffect(() => {
+    if (!open) {
+      onPreviewChange(null);
+      return;
+    }
+    const nextTheme = normalizeCampaignTheme(campaign.theme);
+    const nextUrl = campaign.wallpaperUrl ?? null;
+    const nextOpacity = campaign.wallpaperOpacity ?? 35;
+    const nextBlur = campaign.wallpaperBlur ?? 6;
+
+    setTab("appearance");
+    setTheme(nextTheme);
+    setWallpaperUrl(nextUrl);
+    setWallpaperOpacity(nextOpacity);
+    setWallpaperBlur(nextBlur);
+    setName(campaign.name);
+    setDescription(campaign.description ?? "");
+    setEcdiseCaseUrl(campaign.ecdiseCaseUrl ?? "");
+
+    onPreviewChange({
+      theme: nextTheme,
+      wallpaperUrl: nextUrl,
+      wallpaperOpacity: nextOpacity,
+      wallpaperBlur: nextBlur,
+    });
+  }, [
+    open,
+    campaign.name,
+    campaign.description,
+    campaign.theme,
+    campaign.wallpaperUrl,
+    campaign.wallpaperOpacity,
+    campaign.wallpaperBlur,
+    campaign.ecdiseCaseUrl,
+    onPreviewChange,
+  ]);
+
+  // Broadcast live preview whenever appearance controls change
+  useEffect(() => {
+    if (!open) return;
+    onPreviewChange({
+      theme,
+      wallpaperUrl,
+      wallpaperOpacity,
+      wallpaperBlur,
+    });
+  }, [open, theme, wallpaperUrl, wallpaperOpacity, wallpaperBlur, onPreviewChange]);
+
+  const handleClose = () => {
+    onPreviewChange(null);
+    onClose();
+  };
+
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(campaign.inviteCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      pushToast({ title: `Código: ${campaign.inviteCode}`, variant: "info" });
+    }
+  };
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    if (ecdiseCaseUrl.trim() && !isValidEcdiseUrl(ecdiseCaseUrl)) {
+      pushToast({
+        title: "URL do Arquivo-Ecdise inválida",
+        description: "Informe um endereço http:// ou https:// válido ou deixe em branco.",
+        variant: "error",
+      });
+      setTab("general");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateCampaignSettings(campaign.id, {
+        name: name.trim() || campaign.name,
+        description: description.trim(),
+        theme,
+        wallpaperUrl: wallpaperUrl?.trim() || null,
+        wallpaperOpacity,
+        wallpaperBlur,
+        ecdiseCaseUrl: ecdiseCaseUrl.trim() || null,
+      });
+      pushToast({
+        title: "Aparência e configurações salvas!",
+        variant: "success",
+      });
+      onPreviewChange(null);
+      onClose();
+    } catch (err) {
+      pushToast({
+        title: "Erro ao salvar alterações",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title="Aparência & Configurações"
+      subtitle={`Personalize a atmosfera visual e as integrações de "${campaign.name}".`}
+      maxWidthClass="max-w-2xl"
+      footer={
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={handleClose}
+            className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="appearance-settings-form"
+            disabled={saving}
+            className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+          >
+            {saving ? "Salvando..." : "Salvar aparência"}
+          </button>
+        </div>
+      }
+    >
+      <form id="appearance-settings-form" onSubmit={handleSave} className="space-y-5">
+        {/* Clean Tabs */}
+        <div className="flex gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-1">
+          <button
+            type="button"
+            onClick={() => setTab("appearance")}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition",
+              tab === "appearance"
+                ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            )}
+          >
+            <Palette className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Aparência & Atmosfera
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("general")}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition",
+              tab === "general"
+                ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            )}
+          >
+            <Sliders className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Geral & Integrações
+          </button>
+        </div>
+
+        {tab === "appearance" ? (
+          <div className="space-y-5">
+            {/* 6 Theme Presets */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  Tema da Campanha
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Pré-visualização ao vivo
+                </span>
+              </div>
+
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {CAMPAIGN_THEMES.map((preset) => {
+                  const selected = theme === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setTheme(preset.id)}
+                      className={cn(
+                        "flex flex-col justify-between rounded-xl border p-3 text-left transition",
+                        selected
+                          ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                          : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--border-strong)]"
+                      )}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="h-3.5 w-3.5 rounded-full border border-white/15"
+                            style={{ backgroundColor: preset.swatchBg }}
+                          />
+                          <span
+                            className="h-3.5 w-3.5 rounded-full"
+                            style={{ backgroundColor: preset.swatchPrimary }}
+                          />
+                          <span
+                            className="h-3.5 w-3.5 rounded-full"
+                            style={{ backgroundColor: preset.swatchSecondary }}
+                          />
+                        </div>
+                        <span className="rounded-md border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                          {preset.fontLabel}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">
+                          {preset.name}
+                        </span>
+                        {selected ? (
+                          <Check className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-snug text-[var(--text-muted)]">
+                        {preset.description}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Custom Wallpaper / Backdrop */}
+            <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="h-4 w-4 text-[var(--accent-muted)]" strokeWidth={1.75} />
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  Wallpaper / Capa de Fundo Personalizada
+                </span>
+              </div>
+
+              <ImageUpload
+                label=""
+                value={wallpaperUrl}
+                onChange={setWallpaperUrl}
+                placeholder="Cole uma URL de imagem ou envie via Cloudinary"
+                showPreview
+              />
+
+              <div className="grid gap-4 pt-1 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <label htmlFor="wallpaper-opacity" className="text-[var(--text-secondary)]">
+                      Intensidade do fundo
+                    </label>
+                    <span className="font-mono-num text-[var(--text-primary)]">
+                      {wallpaperOpacity}%
+                    </span>
+                  </div>
+                  <input
+                    id="wallpaper-opacity"
+                    type="range"
+                    min={0}
+                    max={80}
+                    step={5}
+                    disabled={!wallpaperUrl}
+                    value={wallpaperOpacity}
+                    onChange={(e) => setWallpaperOpacity(Number(e.target.value))}
+                    className="w-full accent-[var(--accent)] disabled:opacity-40"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <label htmlFor="wallpaper-blur" className="text-[var(--text-secondary)]">
+                      Desfoque (blur)
+                    </label>
+                    <span className="font-mono-num text-[var(--text-primary)]">
+                      {wallpaperBlur}px
+                    </span>
+                  </div>
+                  <input
+                    id="wallpaper-blur"
+                    type="range"
+                    min={0}
+                    max={20}
+                    step={1}
+                    disabled={!wallpaperUrl}
+                    value={wallpaperBlur}
+                    onChange={(e) => setWallpaperBlur(Number(e.target.value))}
+                    className="w-full accent-[var(--accent)] disabled:opacity-40"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="settings-name" className="block text-xs font-medium text-[var(--text-secondary)]">
+                Nome da {sysMeta.campaignNoun}
+              </label>
+              <input
+                id="settings-name"
+                type="text"
+                required
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="settings-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
+                Sinopse / Ambientação
+              </label>
+              <textarea
+                id="settings-desc"
+                rows={3}
+                maxLength={2000}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Descrição exibida no lobby de campanhas..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                Código de convite
+              </span>
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2.5">
+                <span className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
+                  {campaign.inviteCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyInvite}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" /> Copiado
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copiar
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="settings-ecdise" className="block text-xs font-medium text-[var(--text-secondary)]">
+                URL do Caso no Arquivo-Ecdise
+              </label>
+              <input
+                id="settings-ecdise"
+                type="url"
+                value={ecdiseCaseUrl}
+                onChange={(e) => setEcdiseCaseUrl(e.target.value)}
+                placeholder="https://seu-arquivo-ecdise.../case/seu-id"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Quando preenchido, exibe o atalho &ldquo;Quadro Ecdise&rdquo; na seção Investigação do menu.
+              </p>
+            </div>
+          </div>
+        )}
+      </form>
+    </Modal>
+  );
+}

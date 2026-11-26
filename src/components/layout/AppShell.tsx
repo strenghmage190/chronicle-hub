@@ -1,33 +1,39 @@
 "use client";
 
 import {
-  ArrowLeft,
   BookOpen,
   Building2,
-  Check,
-  Copy,
-  Crown,
+  ChevronDown,
+  Dices,
   FileSearch,
   FileText,
   FolderArchive,
   LogOut,
   Map as MapIcon,
   MapPin,
-  Settings,
+  Menu,
+  Network,
+  Palette,
+  Search,
   Shield,
   Users,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
-import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
-import { formatFirebaseError, logoutUser } from "@/lib/firebase/auth";
-import { updateCampaignSettings } from "@/lib/firebase/campaigns";
-import { CAMPAIGN_THEMES, getSystemMeta } from "@/lib/systems/catalog";
-import type { CampaignTheme } from "@/lib/systems/types";
+import {
+  CampaignAppearanceModal,
+  type AppearancePreview,
+} from "@/components/layout/CampaignAppearanceModal";
+import { CampaignBackdrop } from "@/components/layout/CampaignBackdrop";
+import { CampaignSwitcher } from "@/components/layout/CampaignSwitcher";
+import { QuickSearchModal } from "@/components/layout/QuickSearchModal";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { logoutUser } from "@/lib/firebase/auth";
+import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
+import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
 import type { Campaign, CampaignMember } from "@/lib/v5/types";
 
@@ -37,421 +43,648 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+type GroupKey = "mesa" | "mundo" | "investigacao" | "breve";
+
+interface NavLinkItem {
+  type: "link";
+  href: string;
+  label: string;
+  icon: typeof Shield;
+  badge?: string;
+}
+
+interface NavActionItem {
+  type: "action";
+  id: string;
+  label: string;
+  icon: typeof Dices;
+  onClick: () => void;
+  active?: boolean;
+}
+
+type NavEntry = NavLinkItem | NavActionItem;
+
+interface NavGroup {
+  key: GroupKey;
+  title: string;
+  items: NavEntry[];
+}
+
+const DEFAULT_OPEN_GROUPS: Record<GroupKey, boolean> = {
+  mesa: true,
+  mundo: true,
+  investigacao: true,
+  breve: true,
+};
+
+const GROUPS_STORAGE_KEY = "chronicle:sidebar-groups";
+
 export function AppShell({ campaign, member, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { pushToast } = useToast();
-  const [copied, setCopied] = useState(false);
+  const { user } = useAuth();
 
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [editName, setEditName] = useState(campaign.name);
-  const [editTheme, setEditTheme] = useState<CampaignTheme>(
-    campaign.theme ?? "gothic_crimson"
-  );
-  const [editEcdiseUrl, setEditEcdiseUrl] = useState(campaign.ecdiseCaseUrl ?? "");
-  const [savingSettings, setSavingSettings] = useState(false);
+  const [diceOpen, setDiceOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [preview, setPreview] = useState<AppearancePreview | null>(null);
+  const [openGroups, setOpenGroups] = useState<Record<GroupKey, boolean>>(DEFAULT_OPEN_GROUPS);
 
-  const isStoryteller = member.role === "storyteller";
+  const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const base = `/c/${campaign.id}`;
-  const activeTheme: CampaignTheme = campaign.theme ?? "gothic_crimson";
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
 
-  const navItems = [
-    ...(isStoryteller
-      ? [
-          {
-            href: `${base}/session`,
-            label: "Escudo do Mestre",
-            mobileLabel: "Sessão",
-            icon: Shield,
-          },
-        ]
-      : []),
-    {
-      href: `${base}/characters`,
-      label: isStoryteller ? "Fichas da Mesa" : "Minha Ficha",
-      mobileLabel: "Fichas",
-      icon: FileText,
-    },
-    {
-      href: `${base}/documents`,
-      label: "Documentos & Pistas",
-      mobileLabel: "Docs",
-      icon: FolderArchive,
-    },
-    {
-      href: `${base}/board`,
-      label: "Quadro Ecdise",
-      mobileLabel: "Quadro",
-      icon: FileSearch,
-    },
-    {
-      href: `${base}/npcs`,
-      label: "Acervo de NPCs",
-      mobileLabel: "NPCs",
-      icon: Users,
-    },
-    {
-      href: `${base}/factions`,
-      label: sysMeta.factionLabel,
-      mobileLabel: "Grupos",
-      icon: Building2,
-    },
-    {
-      href: `${base}/locations`,
-      label: "Locais Importantes",
-      mobileLabel: "Locais",
-      icon: MapPin,
-    },
-    {
-      href: `${base}/diary`,
-      label: "Diário de Sessões",
-      mobileLabel: "Diário",
-      icon: BookOpen,
-    },
-  ];
+  const effectiveTheme = preview?.theme ?? normalizeCampaignTheme(campaign.theme);
+  const effectiveWallpaperUrl =
+    preview !== null ? preview.wallpaperUrl : (campaign.wallpaperUrl ?? null);
+  const effectiveWallpaperOpacity =
+    preview !== null ? preview.wallpaperOpacity : (campaign.wallpaperOpacity ?? 35);
+  const effectiveWallpaperBlur =
+    preview !== null ? preview.wallpaperBlur : (campaign.wallpaperBlur ?? 6);
 
-  const handleCopyCode = async () => {
+  // Restore sidebar collapsible groups preference
+  useEffect(() => {
     try {
-      await navigator.clipboard.writeText(campaign.inviteCode);
-      setCopied(true);
-      pushToast({
-        title: "Código copiado!",
-        description: `Compartilhe "${campaign.inviteCode}" com os jogadores.`,
-        variant: "success",
-      });
-      setTimeout(() => setCopied(false), 2000);
+      const raw = window.localStorage.getItem(GROUPS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<Record<GroupKey, boolean>>;
+        setOpenGroups((prev) => ({ ...prev, ...parsed }));
+      }
     } catch {
-      pushToast({ title: `Código: ${campaign.inviteCode}`, variant: "info" });
+      // ignore storage errors
     }
+  }, []);
+
+  const toggleGroup = (key: GroupKey) => {
+    setOpenGroups((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        window.localStorage.setItem(GROUPS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   };
 
-  const handleOpenSettings = () => {
-    setEditName(campaign.name);
-    setEditTheme(campaign.theme ?? "gothic_crimson");
-    setEditEcdiseUrl(campaign.ecdiseCaseUrl ?? "");
-    setSettingsOpen(true);
-  };
+  // Global Ctrl+K / Cmd+K quick search shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
-  const handleSaveSettings = async (e: FormEvent) => {
-    e.preventDefault();
-    if (editEcdiseUrl.trim() && !isValidEcdiseUrl(editEcdiseUrl)) {
-      pushToast({
-        title: "URL inválida",
-        description: "Informe uma URL http:// ou https:// válida para o Arquivo-Ecdise.",
-        variant: "error",
-      });
-      return;
-    }
-    setSavingSettings(true);
-    try {
-      await updateCampaignSettings(campaign.id, {
-        name: editName.trim() || campaign.name,
-        theme: editTheme,
-        ecdiseCaseUrl: editEcdiseUrl.trim() || null,
-      });
-      pushToast({ title: `${sysMeta.campaignNoun} atualizada!`, variant: "success" });
-      setSettingsOpen(false);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao salvar configurações",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setSavingSettings(false);
-    }
-  };
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  const handlePreviewChange = useCallback((next: AppearancePreview | null) => {
+    setPreview(next);
+  }, []);
+
+  const hasEcdiseLinked = Boolean(campaign.ecdiseCaseUrl?.trim());
+
+  const navGroups = useMemo<NavGroup[]>(() => {
+    return [
+      {
+        key: "mesa",
+        title: "Mesa",
+        items: [
+          ...(isStoryteller
+            ? [
+                {
+                  type: "link" as const,
+                  href: `${base}/session`,
+                  label: "Escudo do Mestre",
+                  icon: Shield,
+                },
+              ]
+            : []),
+          {
+            type: "link",
+            href: `${base}/characters`,
+            label: "Fichas",
+            icon: FileText,
+          },
+          {
+            type: "action",
+            id: "dice-roller",
+            label: "Rolador / Feed",
+            icon: Dices,
+            active: diceOpen,
+            onClick: () => {
+              setMobileMenuOpen(false);
+              setDiceOpen(true);
+            },
+          },
+        ],
+      },
+      {
+        key: "mundo",
+        title: "Mundo (Wiki)",
+        items: [
+          {
+            type: "link",
+            href: `${base}/npcs`,
+            label: "NPCs",
+            icon: Users,
+          },
+          {
+            type: "link",
+            href: `${base}/factions`,
+            label: sysMeta.factionLabel,
+            icon: Building2,
+          },
+          {
+            type: "link",
+            href: `${base}/locations`,
+            label: "Locais",
+            icon: MapPin,
+          },
+          {
+            type: "link",
+            href: `${base}/relations`,
+            label: "Relações / Família",
+            icon: Network,
+          },
+          {
+            type: "link",
+            href: `${base}/diary`,
+            label: "Timeline & Sessões",
+            icon: BookOpen,
+          },
+        ],
+      },
+      {
+        key: "investigacao",
+        title: "Investigação",
+        items: [
+          {
+            type: "link",
+            href: `${base}/documents`,
+            label: "Documentos Descobertos",
+            icon: FolderArchive,
+          },
+          ...(hasEcdiseLinked
+            ? [
+                {
+                  type: "link" as const,
+                  href: `${base}/board`,
+                  label: "Quadro Ecdise",
+                  icon: FileSearch,
+                },
+              ]
+            : []),
+        ],
+      },
+      {
+        key: "breve",
+        title: "Em Breve",
+        items: [
+          {
+            type: "link",
+            href: `${base}/map`,
+            label: "Mapa de Territórios",
+            icon: MapIcon,
+            badge: "Em breve",
+          },
+        ],
+      },
+    ];
+  }, [base, diceOpen, hasEcdiseLinked, isStoryteller, sysMeta.factionLabel]);
 
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/login");
   };
 
-  return (
-    <div
-      data-theme={activeTheme}
-      className="gothic-backdrop flex min-h-screen flex-col md:flex-row"
-    >
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-68 shrink-0 flex-col border-r border-[#2a2a2e] bg-[#121214]/95 md:flex">
-        <div className="border-b border-[#2a2a2e] p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <Link
-              href="/campaigns"
-              className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Trocar {sysMeta.campaignNoun}
-            </Link>
-            {isStoryteller ? (
-              <button
-                type="button"
-                onClick={handleOpenSettings}
-                title={`Configurar ${sysMeta.campaignNoun.toLowerCase()}, tema e link Ecdise`}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-              >
-                <Settings className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
+  const displayName = member.displayName || user?.displayName || "Membro da Mesa";
+  const userEmail = member.email || user?.email || "";
+  const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
 
-          <div className="min-w-0">
-            <p className="font-display truncate text-sm font-bold text-zinc-100">
-              {campaign.name}
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
-              <span>{sysMeta.shortName}</span>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1">
-                {isStoryteller ? (
-                  <>
-                    <Crown className="h-3 w-3 text-amber-400" />
-                    Mestre
-                  </>
-                ) : (
-                  "Jogador"
-                )}
-              </span>
-            </div>
+  const renderSidebarBody = (isMobileDrawer = false) => (
+    <div className="flex h-full flex-col">
+      {/* Top: Campaign Switcher */}
+      <div className="space-y-2.5 border-b border-[var(--border)] p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <CampaignSwitcher
+              campaign={campaign}
+              member={member}
+              onNavigate={isMobileDrawer ? () => setMobileMenuOpen(false) : undefined}
+            />
           </div>
-
-          {isStoryteller ? (
+          {isMobileDrawer ? (
             <button
               type="button"
-              onClick={handleCopyCode}
-              className="mt-3 flex w-full items-center justify-between rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-300 transition hover:border-[var(--accent-primary)]"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Fechar menu"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              <span className="text-zinc-500">Convite:</span>
-              <span className="font-mono-num flex items-center gap-1.5 font-semibold text-zinc-100">
-                {campaign.inviteCode}
-                {copied ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5 text-zinc-500" />
-                )}
-              </span>
+              <X className="h-4 w-4" strokeWidth={1.75} />
             </button>
           ) : null}
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Navegação da mesa">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                  active
-                    ? "border border-[var(--accent-primary)] bg-[var(--accent-soft)] text-white shadow-inner"
-                    : "border border-transparent text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
-                )}
+        {/* Quick Search Trigger (Ctrl+K) */}
+        <button
+          type="button"
+          onClick={() => {
+            if (isMobileDrawer) setMobileMenuOpen(false);
+            setSearchOpen(true);
+          }}
+          className="flex h-9 w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 text-xs text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Busca rápida...</span>
+          </span>
+          <kbd className="font-mono-num hidden rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)] sm:inline-block">
+            Ctrl+K
+          </kbd>
+        </button>
+      </div>
+
+      {/* Collapsible Navigation Groups */}
+      <nav
+        className="flex-1 space-y-4 overflow-y-auto px-3 py-3.5"
+        aria-label="Navegação da campanha"
+      >
+        {navGroups.map((group) => {
+          const expanded = openGroups[group.key];
+          return (
+            <div key={group.key} className="space-y-1">
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.key)}
+                aria-expanded={expanded}
+                className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-[11px] font-semibold tracking-wide text-[var(--text-muted)] transition hover:text-[var(--text-secondary)]"
               >
-                <Icon
+                <span>{group.title}</span>
+                <ChevronDown
                   className={cn(
-                    "h-4 w-4 shrink-0",
-                    active ? "text-zinc-100" : "text-zinc-500"
+                    "h-3.5 w-3.5 transition-transform duration-150",
+                    !expanded && "-rotate-90"
                   )}
+                  strokeWidth={1.75}
                 />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
+              </button>
 
-          <Link
-            href={`${base}/map`}
-            aria-disabled="true"
-            className={cn(
-              "mt-3 flex items-center justify-between rounded-xl border border-dashed border-[#2a2a2e] px-3 py-2.5 text-sm text-zinc-500 transition hover:border-zinc-700 hover:text-zinc-400",
-              pathname === `${base}/map` && "border-zinc-600 bg-zinc-900/50 text-zinc-300"
-            )}
+              {expanded ? (
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    if (item.type === "action") {
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={item.onClick}
+                          className={cn(
+                            "flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-[13px] font-medium transition",
+                            item.active
+                              ? "border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                              : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
+                          )}
+                        >
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              item.active
+                                ? "text-[var(--accent-muted)]"
+                                : "text-[var(--text-muted)]"
+                            )}
+                            strokeWidth={1.75}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    }
+
+                    const active =
+                      pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={isMobileDrawer ? () => setMobileMenuOpen(false) : undefined}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-[13px] font-medium transition",
+                          active
+                            ? "border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                            : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-primary)]"
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              active
+                                ? "text-[var(--accent-muted)]"
+                                : "text-[var(--text-muted)]"
+                            )}
+                            strokeWidth={1.75}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {item.badge ? (
+                          <span className="shrink-0 rounded-md border border-[var(--border)] bg-[var(--bg-base)]/80 px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Footer: Campaign Appearance (GM) + User Profile */}
+      <div className="space-y-2 border-t border-[var(--border)] p-3">
+        {isStoryteller ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (isMobileDrawer) setMobileMenuOpen(false);
+              setAppearanceOpen(true);
+            }}
+            className="flex h-9 w-full items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
           >
-            <span className="flex items-center gap-2.5">
-              <MapIcon className="h-4 w-4 text-zinc-600" />
-              Mapa de Territórios
-            </span>
-            <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-500">
-              Em Breve
-            </span>
-          </Link>
-        </nav>
+            <Palette className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" strokeWidth={1.75} />
+            <span className="truncate">Aparência da Campanha</span>
+          </button>
+        ) : null}
 
-        <div className="border-t border-[#2a2a2e] p-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 py-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent-muted)]">
+              {userInitial}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-[var(--text-primary)]">
+                {displayName}
+              </p>
+              <p className="truncate text-[10px] text-[var(--text-muted)]">
+                {userEmail || (isStoryteller ? "Mestre" : "Jogador")}
+              </p>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+            title="Sair da conta"
+            aria-label="Sair da conta"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
           >
-            <LogOut className="h-4 w-4 text-zinc-500" />
-            Sair da conta
+            <LogOut className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
+      </div>
+    </div>
+  );
+
+  const mobileBottomItems = isStoryteller
+    ? [
+        {
+          key: "session",
+          type: "link" as const,
+          href: `${base}/session`,
+          label: "Escudo",
+          icon: Shield,
+        },
+        {
+          key: "characters",
+          type: "link" as const,
+          href: `${base}/characters`,
+          label: "Fichas",
+          icon: FileText,
+        },
+        {
+          key: "dice",
+          type: "action" as const,
+          label: "Dados",
+          icon: Dices,
+          active: diceOpen,
+          onClick: () => setDiceOpen(true),
+        },
+        {
+          key: "documents",
+          type: "link" as const,
+          href: `${base}/documents`,
+          label: "Docs",
+          icon: FolderArchive,
+        },
+      ]
+    : [
+        {
+          key: "characters",
+          type: "link" as const,
+          href: `${base}/characters`,
+          label: "Fichas",
+          icon: FileText,
+        },
+        {
+          key: "npcs",
+          type: "link" as const,
+          href: `${base}/npcs`,
+          label: "NPCs",
+          icon: Users,
+        },
+        {
+          key: "dice",
+          type: "action" as const,
+          label: "Dados",
+          icon: Dices,
+          active: diceOpen,
+          onClick: () => setDiceOpen(true),
+        },
+        {
+          key: "documents",
+          type: "link" as const,
+          href: `${base}/documents`,
+          label: "Docs",
+          icon: FolderArchive,
+        },
+      ];
+
+  return (
+    <div
+      data-theme={effectiveTheme}
+      className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"
+    >
+      <CampaignBackdrop
+        theme={effectiveTheme}
+        wallpaperUrl={effectiveWallpaperUrl}
+        wallpaperOpacity={effectiveWallpaperOpacity}
+        wallpaperBlur={effectiveWallpaperBlur}
+      />
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-[264px] shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] backdrop-blur-xl md:sticky md:top-0 md:flex md:h-screen md:flex-col">
+        {renderSidebarBody(false)}
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[#2a2a2e] bg-[#121214]/95 px-4 py-3 backdrop-blur-md md:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-sidebar)] px-3 py-2.5 backdrop-blur-xl md:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Link
-            href="/campaigns"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#2a2a2e] bg-zinc-950 text-zinc-300"
-            aria-label="Voltar para campanhas"
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Abrir menu da campanha"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
           >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
+            <Menu className="h-5 w-5" strokeWidth={1.75} />
+          </button>
+
           <div className="min-w-0">
-            <p className="font-display truncate text-sm font-bold text-zinc-100">
+            <p className="font-display truncate text-sm font-semibold text-[var(--text-primary)]">
               {campaign.name}
             </p>
-            <p className="text-[11px] text-zinc-400">
+            <p className="truncate text-[11px] text-[var(--text-muted)]">
               {sysMeta.shortName} · {isStoryteller ? "Mestre" : "Jogador"}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {isStoryteller ? (
-            <>
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="font-mono-num inline-flex items-center gap-1 rounded-lg border border-[#2a2a2e] bg-zinc-950 px-2 py-1.5 text-[11px] text-zinc-200"
-              >
-                {campaign.inviteCode}
-                {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenSettings}
-                aria-label="Configurar campanha"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#2a2a2e] bg-zinc-950 text-zinc-300"
-              >
-                <Settings className="h-4 w-4" />
-              </button>
-            </>
-          ) : null}
           <button
             type="button"
-            onClick={handleLogout}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#2a2a2e] bg-zinc-950 text-zinc-400"
-            aria-label="Sair"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Busca rápida"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
           >
-            <LogOut className="h-4 w-4" />
+            <Search className="h-4 w-4" strokeWidth={1.75} />
           </button>
+          {isStoryteller ? (
+            <button
+              type="button"
+              onClick={() => setAppearanceOpen(true)}
+              aria-label="Aparência da campanha"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--accent-muted)]"
+            >
+              <Palette className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          ) : null}
         </div>
       </header>
+
+      {/* Mobile Slide-Over Navigation Drawer */}
+      {mobileMenuOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex bg-black/75 backdrop-blur-sm md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu de navegação"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileMenuOpen(false);
+          }}
+        >
+          <aside className="h-full w-[290px] max-w-[85vw] border-r border-[var(--border)] bg-[var(--bg-sidebar)] shadow-2xl backdrop-blur-xl">
+            {renderSidebarBody(true)}
+          </aside>
+        </div>
+      ) : null}
 
       {/* Main Content */}
       <main className="min-w-0 flex-1 pb-24 md:pb-10">{children}</main>
 
       {/* Global Multi-System Realtime Dice Roller & Feed */}
-      <DiceDrawer campaign={campaign} member={member} />
+      <DiceDrawer
+        campaign={campaign}
+        member={member}
+        open={diceOpen}
+        onOpenChange={setDiceOpen}
+      />
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (5 items, >=44px touch targets) */}
       <nav
         aria-label="Menu rápido mobile"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around overflow-x-auto border-t border-[#2a2a2e] bg-[#121214]/95 px-1 py-1.5 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border)] bg-[var(--bg-sidebar)] px-1 py-1 backdrop-blur-xl md:hidden"
       >
-        {navItems.slice(0, 6).map((item) => {
+        {mobileBottomItems.map((item) => {
           const Icon = item.icon;
+          if (item.type === "action") {
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={item.onClick}
+                className={cn(
+                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition",
+                  item.active
+                    ? "bg-[var(--accent-soft)] text-[var(--accent-muted)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Icon className="h-4 w-4" strokeWidth={1.75} />
+                <span>{item.label}</span>
+              </button>
+            );
+          }
+
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
-              key={item.href}
+              key={item.key}
               href={item.href}
               className={cn(
-                "flex min-w-13 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-medium transition",
-                active ? "text-zinc-100" : "text-zinc-500 hover:text-zinc-300"
+                "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition",
+                active
+                  ? "bg-[var(--accent-soft)] text-[var(--accent-muted)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               )}
-              style={active ? { color: "var(--accent-secondary)" } : undefined}
             >
-              <Icon className="h-5 w-5" />
-              <span>{item.mobileLabel}</span>
+              <Icon className="h-4 w-4" strokeWidth={1.75} />
+              <span>{item.label}</span>
             </Link>
           );
         })}
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className={cn(
+            "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition",
+            mobileMenuOpen
+              ? "bg-[var(--accent-soft)] text-[var(--accent-muted)]"
+              : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          )}
+        >
+          <Menu className="h-4 w-4" strokeWidth={1.75} />
+          <span>Menu</span>
+        </button>
       </nav>
 
-      {/* Storyteller Campaign Settings Modal */}
-      <Modal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        title={`Configurações da ${sysMeta.campaignNoun}`}
-        subtitle="Ajuste o nome, tema visual e o vínculo com o Arquivo-Ecdise."
-      >
-        <form onSubmit={handleSaveSettings} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-300">Nome</label>
-            <input
-              type="text"
-              required
-              maxLength={120}
-              value={editName}
-              onChange={(e) => setEditName(e.target.value)}
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
-            />
-          </div>
+      {/* Quick Search Palette (Ctrl+K) */}
+      <QuickSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        campaign={campaign}
+        member={member}
+        onOpenDice={() => setDiceOpen(true)}
+        onOpenAppearance={() => setAppearanceOpen(true)}
+      />
 
-          <div className="space-y-1.5">
-            <span className="text-xs font-medium text-zinc-300">Tema Visual</span>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {CAMPAIGN_THEMES.map((th) => (
-                <button
-                  key={th.id}
-                  type="button"
-                  onClick={() => setEditTheme(th.id)}
-                  className={cn(
-                    "rounded-xl border p-2.5 text-left text-xs",
-                    editTheme === th.id
-                      ? "border-zinc-200 bg-zinc-900 font-semibold text-white"
-                      : "border-[#2a2a2e] bg-[#0d0d0d] text-zinc-400"
-                  )}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: th.swatchPrimary }}
-                    />
-                    {th.name}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-300">
-              URL do Caso no Arquivo-Ecdise
-            </label>
-            <input
-              type="url"
-              value={editEcdiseUrl}
-              onChange={(e) => setEditEcdiseUrl(e.target.value)}
-              placeholder="https://.../case/seu-id"
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={savingSettings}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {savingSettings ? "Salvando..." : "Salvar"}
-            </button>
-          </div>
-        </form>
-      </Modal>
+      {/* Storyteller Appearance & Settings Modal */}
+      {isStoryteller ? (
+        <CampaignAppearanceModal
+          open={appearanceOpen}
+          onClose={() => setAppearanceOpen(false)}
+          campaign={campaign}
+          onPreviewChange={handlePreviewChange}
+        />
+      ) : null}
     </div>
   );
 }

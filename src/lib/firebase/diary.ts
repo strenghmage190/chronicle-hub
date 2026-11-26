@@ -50,8 +50,33 @@ export async function updateSessionEntry(
   >
 ): Promise<void> {
   const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.sessionNumber !== undefined) {
+    const rawNum = Number.isFinite(patch.sessionNumber) ? Math.trunc(patch.sessionNumber) : 1;
+    sanitized.sessionNumber = Math.max(1, Math.min(9999, rawNum));
+  }
+  if (patch.title !== undefined) {
+    const cleanTitle = patch.title.trim().slice(0, 160);
+    if (!cleanTitle) throw new Error("Informe o título da sessão.");
+    sanitized.title = cleanTitle;
+  }
+  if (patch.realDate !== undefined) {
+    sanitized.realDate = patch.realDate.trim().slice(0, 32);
+  }
+  if (patch.inGameDate !== undefined) {
+    sanitized.inGameDate = patch.inGameDate.trim().slice(0, 120);
+  }
+  if (patch.summary !== undefined) {
+    sanitized.summary = patch.summary.trim().slice(0, 20000);
+  }
+  if (patch.activeQuests !== undefined) {
+    sanitized.activeQuests = patch.activeQuests.slice(0, 50);
+  }
+  if (patch.isPublished !== undefined) {
+    sanitized.isPublished = patch.isPublished;
+  }
   await updateDoc(doc(db, "campaigns", campaignId, "sessions", sessionId), {
-    ...patch,
+    ...sanitized,
     updatedAt: serverTimestamp(),
   });
 }

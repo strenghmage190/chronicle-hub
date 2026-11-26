@@ -1,6 +1,14 @@
-export type CampaignSystem = "vtm_v5" | "ordem_paranormal" | "generic";
+export type CampaignSystem = "vtm_v5" | "vtm_v20" | "ordem_paranormal" | "generic";
 
 export type CampaignTheme =
+  | "obsidian"
+  | "crimson-gothic"
+  | "terminal-ecdise"
+  | "victorian-occult"
+  | "dark-fantasy"
+  | "cyber-noir";
+
+export type LegacyCampaignTheme =
   | "obsidian_neutral"
   | "gothic_crimson"
   | "ecdise_terminal";
@@ -22,7 +30,12 @@ export interface SystemCatalogEntry {
 export interface ThemeCatalogEntry {
   id: CampaignTheme;
   name: string;
+  category: string;
   description: string;
+  swatchBg: string;
+  swatchSurface: string;
   swatchPrimary: string;
   swatchSecondary: string;
+  fontLabel: string;
+  defaultBackdrop: string;
 }

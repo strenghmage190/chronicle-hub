@@ -8,15 +8,17 @@ import {
   Eye,
   EyeOff,
   Lock,
+  Pencil,
   Plus,
   Search,
   Square,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useCampaign } from "@/app/c/[campaignId]/layout";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { Modal } from "@/components/ui/Modal";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
@@ -33,9 +35,8 @@ function makeId(): string {
 }
 
 export function DiaryHub() {
-  const { campaign, member } = useCampaign();
+  const { campaign, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
-  const isStoryteller = member.role === "storyteller";
 
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,6 +78,19 @@ export function DiaryHub() {
     );
     return () => unsub();
   }, [campaign.id, isStoryteller, pushToast]);
+
+  const stats = useMemo(() => {
+    const published = sessions.filter((s) => s.isPublished).length;
+    const openQuests = sessions.reduce(
+      (acc, s) => acc + (s.activeQuests ?? []).filter((q) => !q.completed).length,
+      0
+    );
+    return [
+      { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões", accent: true },
+      ...(isStoryteller ? [{ value: published, label: "Publicadas" }] : []),
+      { value: openQuests, label: "Objetivos abertos" },
+    ];
+  }, [sessions, isStoryteller]);
 
   const filteredSessions = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -198,6 +212,21 @@ export function DiaryHub() {
     }
   };
 
+  const handleTogglePublished = async (entry: SessionEntry) => {
+    if (!isStoryteller) return;
+    try {
+      await updateSessionEntry(campaign.id, entry.id, {
+        isPublished: !entry.isPublished,
+      });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao alterar visibilidade da sessão",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
   const handleDelete = async (entry: SessionEntry) => {
     if (
       !isStoryteller ||
@@ -205,44 +234,49 @@ export function DiaryHub() {
     ) {
       return;
     }
-    await deleteSessionEntry(campaign.id, entry.id);
-    if (secretSession?.id === entry.id) setSecretSession(null);
+    try {
+      await deleteSessionEntry(campaign.id, entry.id);
+      if (secretSession?.id === entry.id) setSecretSession(null);
+      pushToast({ title: "Sessão excluída", variant: "info" });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao excluir sessão",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-zinc-100 sm:text-3xl">
-            Diário de Sessões
-          </h1>
-          <p className="mt-0.5 text-sm text-zinc-400">
-            Linha do tempo da campanha com resumos, datas e objetivos/pistas em andamento.
-          </p>
-        </div>
-
-        {isStoryteller ? (
-          <button
-            type="button"
-            onClick={openCreate}
-            className="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg"
-          >
-            <Plus className="h-4 w-4" />
-            Nova Sessão
-          </button>
-        ) : null}
-      </div>
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
+      <PageHeroHeader
+        title="Timeline & Sessões"
+        subtitle="Linha do tempo da campanha com resumos, datas e pistas em andamento."
+        stats={stats}
+        actions={
+          isStoryteller ? (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2} />
+              Nova Sessão
+            </button>
+          ) : null
+        }
+      />
 
       {/* Search & Filter */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#2a2a2e] bg-[#161618]/90 p-3.5 sm:flex-row sm:items-center">
+      <div className="surface-glass flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-500" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por #sessão, título, resumo ou pista..."
-            className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] py-2 pr-3 pl-9 text-sm text-zinc-100"
+            className="input-dark h-10 w-full rounded-xl pr-3 pl-9 text-sm"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -250,10 +284,10 @@ export function DiaryHub() {
             type="button"
             onClick={() => setOnlyActiveQuests((v) => !v)}
             className={cn(
-              "rounded-xl border px-3 py-2 text-xs font-medium",
+              "h-10 rounded-xl border px-3.5 text-xs font-medium transition",
               onlyActiveQuests
-                ? "border-amber-600 bg-amber-950/50 text-amber-200"
-                : "border-[#2a2a2e] bg-[#0d0d0d] text-zinc-400"
+                ? "border-amber-500/50 bg-amber-950/60 text-amber-200"
+                : "border-white/[0.1] bg-black/45 text-[var(--text-secondary)] hover:text-white"
             )}
           >
             Com objetivos abertos
@@ -261,9 +295,9 @@ export function DiaryHub() {
           <button
             type="button"
             onClick={() => setSortNewestFirst((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-300"
+            className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
           >
-            <ArrowDownUp className="h-3.5 w-3.5" />
+            <ArrowDownUp className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
             {sortNewestFirst ? "Mais recentes" : "Ordem cronológica"}
           </button>
         </div>
@@ -272,60 +306,65 @@ export function DiaryHub() {
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-44 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]"
-            />
+            <div key={i} className="surface-glass h-44 animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : filteredSessions.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#2a2a2e] bg-[#161618]/50 p-10 text-center">
-          <BookOpen className="mx-auto mb-3 h-10 w-10 text-zinc-600" />
-          <p className="font-display text-lg text-zinc-200">
+        <div className="surface-glass rounded-2xl p-10 text-center">
+          <BookOpen className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
+          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
             Nenhuma sessão registrada ainda
-          </p>
-          <p className="mt-1 text-sm text-zinc-400">
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
             {isStoryteller
-              ? "Clique em Nova Sessão para registrar os acontecimentos e pistas da mesa."
+              ? "Registre os episódios da campanha para criar uma linha do tempo consultável por toda a mesa."
               : "Quando o Mestre publicar o resumo da sessão, ele aparecerá aqui."}
           </p>
+          {isStoryteller ? (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" />
+              Registrar primeira sessão
+            </button>
+          ) : null}
         </div>
       ) : (
-        <div className="relative space-y-5 border-l border-[#2a2a2e] pl-5 sm:pl-7">
+        <div className="relative space-y-5 border-l border-white/[0.12] pl-5 sm:pl-7">
           {filteredSessions.map((entry) => (
             <article
               key={entry.id}
               className={cn(
-                "relative rounded-2xl border bg-[#161618] p-5 shadow-xl",
-                entry.isPublished
-                  ? "border-[#2a2a2e]"
-                  : "border-dashed border-amber-700/60 opacity-85"
+                "surface-glass relative rounded-2xl p-5",
+                !entry.isPublished && "border-dashed border-amber-500/45 opacity-85"
               )}
             >
               <span
-                className="absolute top-6 -left-[27px] h-3.5 w-3.5 rounded-full border-2 border-[#0d0d0d] sm:-left-[35px]"
-                style={{ backgroundColor: "var(--accent-primary)" }}
+                className="absolute top-6 -left-[27px] h-3.5 w-3.5 rounded-full border-2 border-[var(--bg-base)] shadow-[0_0_12px_var(--accent-soft)] sm:-left-[35px]"
+                style={{ backgroundColor: "var(--accent)" }}
               />
 
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono-num rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-0.5 text-xs font-bold text-zinc-100">
+                    <span className="font-mono-num rounded-lg border border-white/[0.1] bg-black/50 px-2.5 py-0.5 text-xs font-semibold text-[var(--text-primary)]">
                       Sessão #{String(entry.sessionNumber).padStart(2, "0")}
                     </span>
                     {!entry.isPublished ? (
-                      <span className="rounded-full bg-amber-950/80 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                      <span className="rounded-full border border-amber-500/40 bg-amber-950/70 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200">
                         Rascunho (Oculto)
                       </span>
                     ) : null}
                   </div>
-                  <h2 className="font-display mt-2 text-xl font-bold text-zinc-100">
+                  <h2 className="font-display mt-2 text-xl font-semibold text-[var(--text-primary)]">
                     {entry.title}
                   </h2>
-                  <div className="mt-1 flex flex-wrap gap-3 text-xs text-zinc-400">
+                  <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--text-muted)]">
                     {entry.realDate ? (
                       <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+                        <Calendar className="h-3.5 w-3.5" />
                         Real: {entry.realDate}
                       </span>
                     ) : null}
@@ -339,12 +378,8 @@ export function DiaryHub() {
                   <div className="flex items-center gap-1.5 text-xs">
                     <button
                       type="button"
-                      onClick={() =>
-                        void updateSessionEntry(campaign.id, entry.id, {
-                          isPublished: !entry.isPublished,
-                        })
-                      }
-                      className="rounded-lg border border-[#2a2a2e] bg-zinc-900 p-1.5"
+                      onClick={() => void handleTogglePublished(entry)}
+                      className="btn-ghost-glass rounded-xl p-2"
                       title={entry.isPublished ? "Publicada" : "Rascunho"}
                     >
                       {entry.isPublished ? (
@@ -356,21 +391,23 @@ export function DiaryHub() {
                     <button
                       type="button"
                       onClick={() => setSecretSession(entry)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-violet-800/50 bg-violet-950/40 px-2.5 py-1.5 text-violet-200"
+                      className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-violet-200"
                     >
-                      <Lock className="h-3 w-3" /> Segredos
+                      <Lock className="h-3 w-3 text-violet-400" /> Segredos
                     </button>
                     <button
                       type="button"
                       onClick={() => openEdit(entry)}
-                      className="rounded-lg border border-[#2a2a2e] bg-zinc-900 px-2.5 py-1.5 text-zinc-200 hover:border-zinc-500"
+                      aria-label={`Editar Sessão #${entry.sessionNumber}`}
+                      className="btn-ghost-glass rounded-xl p-2"
                     >
-                      Editar
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDelete(entry)}
-                      className="rounded-lg border border-[#2a2a2e] bg-zinc-900 p-1.5 text-zinc-400 hover:text-red-400"
+                      aria-label={`Excluir Sessão #${entry.sessionNumber}`}
+                      className="btn-ghost-glass rounded-xl p-2 text-[var(--text-muted)] hover:text-rose-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -379,14 +416,14 @@ export function DiaryHub() {
               </div>
 
               {entry.summary ? (
-                <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-zinc-300">
+                <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[var(--text-secondary)]">
                   {entry.summary}
                 </p>
               ) : null}
 
               {(entry.activeQuests ?? []).length > 0 ? (
-                <div className="mt-4 space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3.5">
-                  <p className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                <div className="mt-4 space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-3.5">
+                  <p className="text-xs font-semibold text-[var(--text-secondary)]">
                     Pistas & Objetivos Atuais
                   </p>
                   <div className="space-y-1.5">
@@ -399,8 +436,8 @@ export function DiaryHub() {
                         className={cn(
                           "flex w-full items-start gap-2 text-left text-xs",
                           quest.completed
-                            ? "text-zinc-500 line-through"
-                            : "text-zinc-200",
+                            ? "text-[var(--text-muted)] line-through"
+                            : "text-[var(--text-primary)]",
                           isStoryteller && "cursor-pointer hover:text-white"
                         )}
                       >
@@ -420,17 +457,39 @@ export function DiaryHub() {
         </div>
       )}
 
-      {/* Session Editor Modal */}
+      {/* Session Editor Modal with Fixed Footer */}
       <Modal
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         title={editing ? `Editar Sessão #${editing.sessionNumber}` : "Nova Entrada no Diário"}
+        subtitle="Registre resumo, datas e objetivos descobertos na sessão."
         maxWidthClass="max-w-2xl"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditorOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="diary-editor-form"
+              disabled={saving || !title.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              {saving ? "Salvando..." : "Salvar Sessão"}
+            </button>
+          </div>
+        }
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form id="diary-editor-form" onSubmit={handleSave} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Nº da Sessão</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Nº da Sessão
+              </label>
               <input
                 type="number"
                 min={1}
@@ -438,11 +497,13 @@ export function DiaryHub() {
                 required
                 value={sessionNumber}
                 onChange={(e) => setSessionNumber(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="font-mono-num input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
-            <div className="space-y-1 sm:col-span-2">
-              <label className="text-xs font-medium text-zinc-300">Título do Episódio</label>
+            <div className="space-y-1.5 sm:col-span-2">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Título do Episódio
+              </label>
               <input
                 type="text"
                 required
@@ -450,46 +511,52 @@ export function DiaryHub() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ex.: O Despertar na Mansão"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Data Real</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Data Real
+              </label>
               <input
                 type="date"
                 value={realDate}
                 onChange={(e) => setRealDate(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Data In-Game</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Data In-Game
+              </label>
               <input
                 type="text"
                 value={inGameDate}
                 onChange={(e) => setInGameDate(e.target.value)}
                 placeholder="Ex.: 14 de Outubro — 23:40"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">Resumo dos Acontecimentos</label>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Resumo dos Acontecimentos
+            </label>
             <textarea
               rows={5}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Escreva o resumo da sessão para os jogadores relembrarem..."
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3 text-sm text-zinc-100"
+              className="input-dark w-full rounded-xl p-3 text-sm"
             />
           </div>
 
-          <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3">
-            <label className="text-xs font-semibold text-zinc-300">
+          <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-3.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
               Pistas / Objetivos Atuais
             </label>
             <div className="flex gap-2">
@@ -498,12 +565,12 @@ export function DiaryHub() {
                 value={newQuestText}
                 onChange={(e) => setNewQuestText(e.target.value)}
                 placeholder="Ex.: Investigar o porão da clínica..."
-                className="flex-1 rounded-lg border border-[#2a2a2e] bg-[#161618] px-3 py-1.5 text-xs text-zinc-100"
+                className="input-dark flex-1 rounded-lg px-3 py-1.5 text-xs"
               />
               <button
                 type="button"
                 onClick={addDraftQuest}
-                className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-white"
+                className="btn-ghost-glass rounded-lg px-3 py-1.5 text-xs font-semibold"
               >
                 Adicionar
               </button>
@@ -512,13 +579,13 @@ export function DiaryHub() {
               {quests.map((q) => (
                 <div
                   key={q.id}
-                  className="flex items-center justify-between gap-2 rounded bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-black/45 px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                 >
                   <span>• {q.text}</span>
                   <button
                     type="button"
                     onClick={() => setQuests((prev) => prev.filter((x) => x.id !== q.id))}
-                    className="text-zinc-500 hover:text-red-400"
+                    className="text-[var(--text-muted)] hover:text-rose-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -527,32 +594,15 @@ export function DiaryHub() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-zinc-300">
+          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="h-4 w-4"
+              className="h-4 w-4 accent-[var(--accent)]"
             />
             Publicado (visível para os jogadores)
           </label>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setEditorOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving || !title.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {saving ? "Salvando..." : "Salvar Sessão"}
-            </button>
-          </div>
         </form>
       </Modal>
 

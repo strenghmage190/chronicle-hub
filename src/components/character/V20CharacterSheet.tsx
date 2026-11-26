@@ -1,0 +1,1203 @@
+"use client";
+
+import {
+  ArrowLeft,
+  Backpack,
+  BookMarked,
+  Check,
+  Droplet,
+  Flame,
+  Heart,
+  Loader2,
+  Lock,
+  Minus,
+  Plus,
+  Shield,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useCampaign } from "@/components/providers/CampaignProvider";
+import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { DotRating } from "@/components/ui/DotRating";
+import { ImageUpload } from "@/components/ui/ImageUpload";
+import { useToast } from "@/components/ui/ToastProvider";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
+import {
+  adjustV20Resource,
+  cycleV20Health,
+  deleteCharacter,
+  subscribeCharacter,
+  updateCharacter,
+} from "@/lib/firebase/characters";
+import {
+  getV20GenerationRules,
+  getV20WoundPenalty,
+  normalizeV20Data,
+  V20_ABILITIES,
+  V20_ATTRIBUTES,
+  V20_BACKGROUNDS,
+  V20_CLANS,
+  V20_DISCIPLINES,
+  V20_HEALTH_LEVELS,
+  type V20HealthDamage,
+  type V20NamedTrait,
+  type V20SystemData,
+} from "@/lib/systems/v20";
+import { cn } from "@/lib/utils";
+import type { CampaignMember, CharacterData, Discipline } from "@/lib/v5/types";
+
+type V20Tab = "traits" | "disciplines" | "merits" | "secrets";
+
+function makeId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+const HEALTH_BOX_GLYPH: Record<V20HealthDamage, { symbol: string; title: string; style: string }> = {
+  none: {
+    symbol: "",
+    title: "Ileso (clique para Contusão /)",
+    style: "border-[var(--border)] bg-[var(--bg-base)] text-zinc-400",
+  },
+  bashing: {
+    symbol: "/",
+    title: "Contusão (/) — clique para Letal (X)",
+    style: "border-amber-600/70 bg-amber-950/50 text-amber-200",
+  },
+  lethal: {
+    symbol: "X",
+    title: "Letal (X) — clique para Agravado (*)",
+    style: "border-red-600/80 bg-red-950/60 text-red-200",
+  },
+  aggravated: {
+    symbol: "*",
+    title: "Agravado (*) — clique para limpar",
+    style: "border-red-400 bg-[#8a0303] text-white",
+  },
+};
+
+export function V20CharacterSheet({ characterId }: { characterId: string }) {
+  const { campaign, isStoryteller } = useCampaign();
+  const { user } = useAuth();
+  const router = useRouter();
+  const { pushToast } = useToast();
+
+  const [character, setCharacter] = useState<CharacterData | null>(null);
+  const [members, setMembers] = useState<CampaignMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<V20Tab>("traits");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
+
+  const prevRef = useRef<CharacterData | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<Partial<CharacterData>>({});
+
+  useEffect(() => {
+    setLoading(true);
+    const unsub = subscribeCharacter(
+      campaign.id,
+      characterId,
+      (incoming) => {
+        setLoading(false);
+        if (!incoming) {
+          setCharacter(null);
+          return;
+        }
+        const prev = prevRef.current;
+        if (prev) {
+          const prevDmg = normalizeV20Data(prev.systemData, prev.generation).healthBoxes.filter(
+            (b) => b !== "none"
+          ).length;
+          const nextDmg = normalizeV20Data(
+            incoming.systemData,
+            incoming.generation
+          ).healthBoxes.filter((b) => b !== "none").length;
+          if (nextDmg > prevDmg) {
+            setFlash("damage");
+            setTimeout(() => setFlash("none"), 950);
+          } else if (incoming.xpCurrent > prev.xpCurrent) {
+            setFlash("xp");
+            setTimeout(() => setFlash("none"), 1150);
+            pushToast({
+              title: `+${incoming.xpCurrent - prev.xpCurrent} XP recebido!`,
+              variant: "xp",
+            });
+          }
+        }
+        prevRef.current = incoming;
+        setCharacter(incoming);
+      },
+      (err) => {
+        setLoading(false);
+        pushToast({
+          title: "Erro ao carregar ficha",
+          description: formatFirebaseError(err),
+          variant: "error",
+        });
+      }
+    );
+    const unsubMembers = isStoryteller
+      ? subscribeCampaignMembers(campaign.id, setMembers)
+      : () => {};
+
+    return () => {
+      unsub();
+      unsubMembers();
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [campaign.id, characterId, isStoryteller, pushToast]);
+
+  const canEdit = Boolean(
+    character && (isStoryteller || (user && character.userId === user.uid))
+  );
+
+  const queuePatch = useCallback(
+    (patch: Partial<CharacterData>, immediate = false) => {
+      if (!character || !canEdit) return;
+      setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
+      pendingRef.current = { ...pendingRef.current, ...patch };
+      setSaveState("saving");
+      if (timerRef.current) clearTimeout(timerRef.current);
+
+      const flush = async () => {
+        const toSave = { ...pendingRef.current };
+        pendingRef.current = {};
+        try {
+          await updateCharacter(campaign.id, character.id, toSave);
+          setSaveState("saved");
+          setTimeout(() => setSaveState("idle"), 1500);
+        } catch (err) {
+          setSaveState("idle");
+          pushToast({
+            title: "Erro ao salvar",
+            description: formatFirebaseError(err),
+            variant: "error",
+          });
+        }
+      };
+
+      if (immediate) void flush();
+      else timerRef.current = setTimeout(() => void flush(), 550);
+    },
+    [campaign.id, canEdit, character, pushToast]
+  );
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
+        <div className="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+        <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+      </div>
+    );
+  }
+
+  if (!character) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-12 text-center">
+        <p className="font-display text-xl text-[var(--text-primary)]">Ficha não encontrada</p>
+        <Link
+          href={`/c/${campaign.id}/characters`}
+          className="mt-3 inline-flex items-center gap-2 text-sm text-[var(--accent-muted)]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
+        </Link>
+      </div>
+    );
+  }
+
+  const v20 = normalizeV20Data(character.systemData, character.generation);
+  const genRules = getV20GenerationRules(character.generation);
+  const clanInfo = V20_CLANS.find((c) => c.name === character.clan);
+  const woundPenalty = getV20WoundPenalty(v20.healthBoxes);
+
+  const updateV20 = (patch: Partial<V20SystemData>, immediate = false) => {
+    const next = { ...v20, ...patch };
+    queuePatch(
+      { systemData: next as unknown as Record<string, unknown> },
+      immediate
+    );
+  };
+
+  const handleGenerationChange = (rawGen: number) => {
+    const clampedGen = Math.max(4, Math.min(15, Math.trunc(rawGen) || 13));
+    const nextRules = getV20GenerationRules(clampedGen);
+    const nextV20: V20SystemData = {
+      ...v20,
+      bloodPoolMax: nextRules.bloodPoolMax,
+      bloodPoolCurrent: Math.min(v20.bloodPoolCurrent, nextRules.bloodPoolMax),
+    };
+    queuePatch(
+      {
+        generation: clampedGen,
+        systemData: nextV20 as unknown as Record<string, unknown>,
+      },
+      true
+    );
+  };
+
+  const handleAdjustV20 = async (
+    field: "blood" | "willpowerTemp" | "willpowerPerm" | "pathRating",
+    delta: number
+  ) => {
+    try {
+      await adjustV20Resource(campaign.id, character.id, field, delta);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao atualizar recurso",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
+  const handleCycleHealth = async (boxIndex: number) => {
+    try {
+      await cycleV20Health(campaign.id, character.id, boxIndex);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao atualizar vitalidade",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!canEdit || !window.confirm(`Excluir permanentemente "${character.name}"?`)) return;
+    try {
+      await deleteCharacter(campaign.id, character.id);
+      pushToast({ title: "Ficha excluída", variant: "info" });
+      router.replace(`/c/${campaign.id}/characters`);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao excluir ficha",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href={`/c/${campaign.id}/characters`}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isStoryteller && members.length > 0 ? (
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
+              <span>Dono:</span>
+              <select
+                value={character.userId}
+                onChange={(e) => {
+                  const nextUid = e.target.value;
+                  const targetMember = members.find((m) => m.uid === nextUid);
+                  queuePatch(
+                    {
+                      userId: nextUid,
+                      playerName: targetMember?.displayName ?? character.playerName,
+                    },
+                    true
+                  );
+                }}
+                className="bg-transparent font-medium text-[var(--text-primary)] focus:outline-none"
+              >
+                {members.map((m) => (
+                  <option key={m.uid} value={m.uid} className="bg-zinc-900">
+                    {m.displayName} {m.role === "storyteller" ? "(Mestre)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          {saveState === "saving" ? (
+            <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-muted)]" /> Salvando...
+            </span>
+          ) : saveState === "saved" ? (
+            <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
+              <Check className="h-3.5 w-3.5" /> Salvo
+            </span>
+          ) : null}
+
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-red-800 hover:text-red-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Excluir
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-4 shadow-2xl sm:p-6",
+          flash === "damage" && "animate-damage-flash",
+          flash === "xp" && "animate-xp-glow"
+        )}
+      >
+        {/* Header */}
+        <section className="grid gap-5 lg:grid-cols-[200px_1fr]">
+          <div className="space-y-2.5">
+            {character.avatarUrl ? (
+              <img
+                src={character.avatarUrl}
+                alt={character.name}
+                className="aspect-square w-full max-w-[200px] rounded-2xl border border-[var(--border)] object-cover"
+              />
+            ) : (
+              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
+                <span className="font-display text-5xl font-bold text-[var(--accent-muted)]">
+                  {character.name.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {character.clan} · {character.generation}ª Ger.
+                </span>
+              </div>
+            )}
+            {canEdit ? (
+              <ImageUpload
+                label=""
+                value={character.avatarUrl}
+                onChange={(url) => queuePatch({ avatarUrl: url }, true)}
+                placeholder="URL do retrato..."
+              />
+            ) : null}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                Personagem (V20)
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={character.name}
+                onChange={(e) => queuePatch({ name: e.target.value })}
+                className="font-display w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                Jogador
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={character.playerName}
+                onChange={(e) => queuePatch({ playerName: e.target.value })}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                Clã
+              </label>
+              <select
+                disabled={!canEdit}
+                value={character.clan}
+                onChange={(e) => queuePatch({ clan: e.target.value }, true)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              >
+                {V20_CLANS.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name} ({c.nickname})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                Natureza
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={v20.nature}
+                onChange={(e) => updateV20({ nature: e.target.value })}
+                placeholder="Ex.: Sobrevivente, Juiz..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                Comportamento
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={v20.demeanor}
+                onChange={(e) => updateV20({ demeanor: e.target.value })}
+                placeholder="Ex.: Galante, Solitário..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                  Geração
+                </label>
+                <input
+                  type="number"
+                  min={4}
+                  max={15}
+                  disabled={!canEdit}
+                  value={character.generation}
+                  onChange={(e) => handleGenerationChange(Number(e.target.value))}
+                  className="font-mono-num w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm font-bold text-[var(--accent-muted)]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                  Senhor
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={character.sire}
+                  onChange={(e) => queuePatch({ sire: e.target.value })}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-2 text-sm text-[var(--text-primary)]"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1 sm:col-span-2 lg:col-span-3">
+              <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
+                Conceito & Fraqueza do Clã
+              </label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={character.concept}
+                  onChange={(e) => queuePatch({ concept: e.target.value })}
+                  placeholder="Conceito do personagem..."
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={v20.weakness || clanInfo?.weakness || ""}
+                  onChange={(e) => updateV20({ weakness: e.target.value })}
+                  placeholder="Fraqueza de Clã..."
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Core V20 Trackers */}
+        <section className="grid gap-4 lg:grid-cols-3">
+          {/* Blood Pool */}
+          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
+                <Droplet className="h-4 w-4" /> Parada de Sangue
+              </span>
+              <span className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
+                {v20.bloodPoolCurrent} / {v20.bloodPoolMax}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-1">
+              {Array.from({ length: Math.min(20, v20.bloodPoolMax) }, (_, idx) => {
+                const filled = idx < v20.bloodPoolCurrent;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() =>
+                      updateV20(
+                        { bloodPoolCurrent: idx + 1 === v20.bloodPoolCurrent ? idx : idx + 1 },
+                        true
+                      )
+                    }
+                    className={cn(
+                      "h-4 w-4 rounded-sm border transition",
+                      filled
+                        ? "border-red-400 bg-[#8a0303]"
+                        : "border-[var(--border)] bg-[var(--bg-surface)]"
+                    )}
+                    title={`Ponto ${idx + 1}`}
+                  />
+                );
+              })}
+              {v20.bloodPoolMax > 20 ? (
+                <span className="text-[10px] text-[var(--text-muted)]">
+                  (+{v20.bloodPoolMax - 20} pts ancião)
+                </span>
+              ) : null}
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+              <span>
+                Máx/Turno: <strong className="text-red-300">{genRules.bloodPerTurn}</strong> · Traço Máx:{" "}
+                <strong className="text-[var(--text-primary)]">{genRules.maxTrait}</strong>
+              </span>
+              {canEdit ? (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void handleAdjustV20("blood", -1)}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-zinc-200"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleAdjustV20("blood", 1)}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-800/70 bg-red-950/60 text-red-200"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {/* 7 Health Levels */}
+          <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                <Heart className="h-4 w-4 text-red-400" /> Vitalidade (7 Níveis)
+              </span>
+              <span className="font-mono-num text-[11px] font-semibold text-amber-300">
+                {woundPenalty === null
+                  ? "INCAPACITADO"
+                  : woundPenalty === 0
+                    ? "Sem penalidade"
+                    : `Penalidade: ${woundPenalty}`}
+              </span>
+            </div>
+
+            <div className="space-y-1">
+              {V20_HEALTH_LEVELS.map((lvl) => {
+                const state = v20.healthBoxes[lvl.index] ?? "none";
+                const meta = HEALTH_BOX_GLYPH[state];
+                return (
+                  <div
+                    key={lvl.index}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span className="text-[var(--text-secondary)]">
+                      {lvl.label}{" "}
+                      <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
+                        {lvl.penalty !== null ? (lvl.penalty === 0 ? "(0)" : `(${lvl.penalty})`) : ""}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => void handleCycleHealth(lvl.index)}
+                      title={meta.title}
+                      className={cn(
+                        "font-mono-num flex h-6 w-6 items-center justify-center rounded border text-xs font-bold transition",
+                        meta.style
+                      )}
+                    >
+                      {meta.symbol}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Willpower, Humanity/Path, Virtues & XP */}
+          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
+            <div>
+              <div className="mb-1 flex items-center justify-between text-xs">
+                <span className="flex items-center gap-1.5 font-semibold text-violet-300">
+                  <Shield className="h-3.5 w-3.5" /> Força de Vontade
+                </span>
+                <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
+                  Temp {v20.willpowerTemp} / Perm {v20.willpowerPerm}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <DotRating
+                  label="Permanente"
+                  value={v20.willpowerPerm}
+                  max={10}
+                  disabled={!canEdit}
+                  onChange={(val) =>
+                    updateV20(
+                      {
+                        willpowerPerm: Math.max(1, val),
+                        willpowerTemp: Math.min(v20.willpowerTemp, Math.max(1, val)),
+                      },
+                      true
+                    )
+                  }
+                />
+                {canEdit ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleAdjustV20("willpowerTemp", -1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-xs"
+                    >
+                      -
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleAdjustV20("willpowerTemp", 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-violet-700/60 bg-violet-950/60 text-xs text-violet-200"
+                    >
+                      +
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--border)] pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  value={v20.pathName}
+                  onChange={(e) => updateV20({ pathName: e.target.value })}
+                  className="w-36 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
+                />
+                <span className="font-mono-num text-xs font-bold text-amber-300">
+                  {v20.pathRating} / 10
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center justify-between gap-1">
+                <div className="flex gap-1">
+                  {Array.from({ length: 10 }, (_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => updateV20({ pathRating: idx + 1 }, true)}
+                      className={cn(
+                        "h-3.5 w-3.5 rounded-full border",
+                        idx < v20.pathRating
+                          ? "border-amber-400 bg-amber-500"
+                          : "border-[var(--border)] bg-[var(--bg-surface)]"
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 text-xs">
+              <span className="flex items-center gap-1 text-amber-300">
+                <Sparkles className="h-3.5 w-3.5" /> XP Livre:
+              </span>
+              <input
+                type="number"
+                min={0}
+                disabled={!canEdit}
+                value={character.xpCurrent}
+                onChange={(e) =>
+                  queuePatch({ xpCurrent: Math.max(0, Number(e.target.value) || 0) })
+                }
+                className="font-mono-num w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-right text-xs font-bold text-amber-300"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Tabs */}
+        <div className="flex gap-1.5 overflow-x-auto border-b border-[var(--border)] pb-2">
+          <V20TabBtn
+            active={activeTab === "traits"}
+            onClick={() => setActiveTab("traits")}
+            icon={Flame}
+            label="Atributos, Habilidades & Virtudes"
+          />
+          <V20TabBtn
+            active={activeTab === "disciplines"}
+            onClick={() => setActiveTab("disciplines")}
+            icon={Droplet}
+            label={`Disciplinas & Antecedentes (${character.disciplines.length + v20.backgrounds.length})`}
+          />
+          <V20TabBtn
+            active={activeTab === "merits"}
+            onClick={() => setActiveTab("merits")}
+            icon={Backpack}
+            label="Qualidades, Defeitos & Notas"
+          />
+          {isStoryteller ? (
+            <V20TabBtn
+              active={activeTab === "secrets"}
+              onClick={() => setActiveTab("secrets")}
+              icon={Lock}
+              label="Segredos do Mestre"
+            />
+          ) : null}
+        </div>
+
+        {/* Tab: Attributes, 30 Abilities & Virtues */}
+        {activeTab === "traits" ? (
+          <div className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-3">
+              {(["physical", "social", "mental"] as const).map((cat) => (
+                <div
+                  key={cat}
+                  className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
+                >
+                  <h3 className="font-display text-sm font-semibold text-[var(--accent-muted)] uppercase">
+                    {cat === "physical" ? "Físicos" : cat === "social" ? "Sociais" : "Mentais"}
+                  </h3>
+                  {V20_ATTRIBUTES.filter((a) => a.category === cat).map((attr) => (
+                    <DotRating
+                      key={attr.key}
+                      label={attr.label}
+                      value={v20.attributes[attr.key]}
+                      max={Math.max(5, genRules.maxTrait)}
+                      disabled={!canEdit}
+                      onChange={(val) =>
+                        updateV20(
+                          {
+                            attributes: {
+                              ...v20.attributes,
+                              [attr.key]: val,
+                            },
+                          },
+                          true
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {(
+                [
+                  { cat: "talents", title: "Talentos (10)" },
+                  { cat: "skills", title: "Perícias (10)" },
+                  { cat: "knowledges", title: "Conhecimentos (10)" },
+                ] as const
+              ).map(({ cat, title }) => (
+                <div
+                  key={cat}
+                  className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
+                >
+                  <h3 className="font-display text-sm font-semibold text-[var(--text-primary)] uppercase">
+                    {title}
+                  </h3>
+                  {V20_ABILITIES.filter((ab) => ab.category === cat).map((ab) => (
+                    <DotRating
+                      key={ab.key}
+                      label={ab.label}
+                      value={v20.abilities[ab.key] ?? 0}
+                      max={Math.max(5, genRules.maxTrait)}
+                      disabled={!canEdit}
+                      onChange={(val) =>
+                        updateV20(
+                          {
+                            abilities: {
+                              ...v20.abilities,
+                              [ab.key]: val,
+                            },
+                          },
+                          true
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            {/* Virtues */}
+            <div className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <select
+                  disabled={!canEdit}
+                  value={v20.virtues.conscienceLabel}
+                  onChange={(e) =>
+                    updateV20(
+                      {
+                        virtues: {
+                          ...v20.virtues,
+                          conscienceLabel: e.target.value as "Consciência" | "Convicção",
+                        },
+                      },
+                      true
+                    )
+                  }
+                  className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <option value="Consciência">Consciência</option>
+                  <option value="Convicção">Convicção</option>
+                </select>
+                <DotRating
+                  label="Nível"
+                  value={v20.virtues.conscience}
+                  max={5}
+                  disabled={!canEdit}
+                  onChange={(val) =>
+                    updateV20({ virtues: { ...v20.virtues, conscience: val } }, true)
+                  }
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <select
+                  disabled={!canEdit}
+                  value={v20.virtues.selfControlLabel}
+                  onChange={(e) =>
+                    updateV20(
+                      {
+                        virtues: {
+                          ...v20.virtues,
+                          selfControlLabel: e.target.value as "Autocontrole" | "Instinto",
+                        },
+                      },
+                      true
+                    )
+                  }
+                  className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <option value="Autocontrole">Autocontrole</option>
+                  <option value="Instinto">Instinto</option>
+                </select>
+                <DotRating
+                  label="Nível"
+                  value={v20.virtues.selfControl}
+                  max={5}
+                  disabled={!canEdit}
+                  onChange={(val) =>
+                    updateV20({ virtues: { ...v20.virtues, selfControl: val } }, true)
+                  }
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="inline-block text-xs font-semibold text-[var(--text-primary)]">
+                  Coragem
+                </span>
+                <DotRating
+                  label="Nível"
+                  value={v20.virtues.courage}
+                  max={5}
+                  disabled={!canEdit}
+                  onChange={(val) =>
+                    updateV20({ virtues: { ...v20.virtues, courage: val } }, true)
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Tab: Disciplines & Backgrounds */}
+        {activeTab === "disciplines" ? (
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Disciplines */}
+            <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+              <div className="flex items-center justify-between">
+                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                  Disciplinas V20
+                </h4>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextDisc: Discipline = {
+                        id: makeId(),
+                        name: clanInfo?.disciplines[0] ?? V20_DISCIPLINES[0],
+                        level: 1,
+                        powers: [],
+                      };
+                      queuePatch({ disciplines: [...character.disciplines, nextDisc] }, true);
+                    }}
+                    className="btn-accent inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Disciplina
+                  </button>
+                ) : null}
+              </div>
+
+              <datalist id="v20-disciplines-list">
+                {V20_DISCIPLINES.map((d) => (
+                  <option key={d} value={d} />
+                ))}
+              </datalist>
+
+              {character.disciplines.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">Nenhuma disciplina adicionada.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {character.disciplines.map((disc) => (
+                    <div
+                      key={disc.id}
+                      className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
+                    >
+                      <input
+                        type="text"
+                        list="v20-disciplines-list"
+                        disabled={!canEdit}
+                        value={disc.name}
+                        onChange={(e) =>
+                          queuePatch({
+                            disciplines: character.disciplines.map((d) =>
+                              d.id === disc.id ? { ...d, name: e.target.value } : d
+                            ),
+                          })
+                        }
+                        className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]"
+                      />
+                      <DotRating
+                        label=""
+                        value={disc.level}
+                        max={5}
+                        disabled={!canEdit}
+                        onChange={(lvl) =>
+                          queuePatch(
+                            {
+                              disciplines: character.disciplines.map((d) =>
+                                d.id === disc.id ? { ...d, level: lvl } : d
+                              ),
+                            },
+                            true
+                          )
+                        }
+                      />
+                      {canEdit ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            queuePatch(
+                              {
+                                disciplines: character.disciplines.filter((d) => d.id !== disc.id),
+                              },
+                              true
+                            )
+                          }
+                          className="text-zinc-500 hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Backgrounds */}
+            <V20TraitListBox
+              title="Antecedentes"
+              suggestions={V20_BACKGROUNDS}
+              items={v20.backgrounds}
+              canEdit={canEdit}
+              emptyText="Nenhum antecedente registrado."
+              defaultName="Contatos"
+              onChange={(items) => updateV20({ backgrounds: items }, true)}
+            />
+          </div>
+        ) : null}
+
+        {/* Tab: Merits, Flaws & Notes */}
+        {activeTab === "merits" ? (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-4">
+              <V20TraitListBox
+                title="Qualidades"
+                items={v20.merits}
+                canEdit={canEdit}
+                emptyText="Nenhuma qualidade registrada."
+                defaultName="Sentidos Aguçados"
+                onChange={(items) => updateV20({ merits: items }, true)}
+              />
+              <V20TraitListBox
+                title="Defeitos"
+                items={v20.flaws}
+                canEdit={canEdit}
+                emptyText="Nenhum defeito registrado."
+                defaultName="Presa Exclusiva"
+                onChange={(items) => updateV20({ flaws: items }, true)}
+              />
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+              <div className="flex items-center gap-2">
+                <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
+                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                  Histórico, Equipamentos & Notas do Personagem
+                </h4>
+              </div>
+              <textarea
+                rows={12}
+                disabled={!canEdit}
+                value={character.personalNotes}
+                onChange={(e) => queuePatch({ personalNotes: e.target.value })}
+                placeholder="Refúgio, contatos, aliados mortais, história pessoal..."
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)]"
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {activeTab === "secrets" && isStoryteller ? (
+          <SecretNotesPanel
+            campaignId={campaign.id}
+            entityType="character"
+            entityId={character.id}
+            entityTitle={character.name}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function V20TabBtn({
+  active,
+  onClick,
+  icon: Icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: typeof Flame;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
+        active
+          ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+          : "border-transparent bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {label}
+    </button>
+  );
+}
+
+function V20TraitListBox({
+  title,
+  items,
+  suggestions,
+  canEdit,
+  emptyText,
+  defaultName,
+  onChange,
+}: {
+  title: string;
+  items: V20NamedTrait[];
+  suggestions?: readonly string[];
+  canEdit: boolean;
+  emptyText: string;
+  defaultName: string;
+  onChange: (items: V20NamedTrait[]) => void;
+}) {
+  const listId = suggestions ? `v20-list-${title}` : undefined;
+  return (
+    <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+      <div className="flex items-center justify-between">
+        <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+          {title}
+        </h4>
+        {canEdit ? (
+          <button
+            type="button"
+            onClick={() =>
+              onChange([...items, { id: makeId(), name: defaultName, rating: 1, notes: "" }])
+            }
+            className="btn-accent inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold"
+          >
+            <Plus className="h-3.5 w-3.5" /> Adicionar
+          </button>
+        ) : null}
+      </div>
+
+      {listId && suggestions ? (
+        <datalist id={listId}>
+          {suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+      ) : null}
+
+      {items.length === 0 ? (
+        <p className="text-xs text-[var(--text-muted)]">{emptyText}</p>
+      ) : (
+        <div className="space-y-2">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
+            >
+              <input
+                type="text"
+                list={listId}
+                disabled={!canEdit}
+                value={item.name}
+                onChange={(e) =>
+                  onChange(
+                    items.map((it) =>
+                      it.id === item.id ? { ...it, name: e.target.value } : it
+                    )
+                  )
+                }
+                className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+              />
+              <input
+                type="number"
+                min={0}
+                max={7}
+                disabled={!canEdit}
+                value={item.rating}
+                onChange={(e) =>
+                  onChange(
+                    items.map((it) =>
+                      it.id === item.id
+                        ? { ...it, rating: Math.max(0, Math.min(7, Number(e.target.value) || 0)) }
+                        : it
+                    )
+                  )
+                }
+                className="font-mono-num w-14 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-center text-xs font-bold text-[var(--accent-muted)]"
+              />
+              {canEdit ? (
+                <button
+                  type="button"
+                  onClick={() => onChange(items.filter((it) => it.id !== item.id))}
+                  className="text-zinc-500 hover:text-red-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

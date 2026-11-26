@@ -1,4 +1,9 @@
-import type { CampaignSystem, CampaignTheme, SystemCatalogEntry, ThemeCatalogEntry } from "./types";
+import type {
+  CampaignSystem,
+  CampaignTheme,
+  SystemCatalogEntry,
+  ThemeCatalogEntry,
+} from "./types";
 
 export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
   {
@@ -6,7 +11,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     name: "Vampiro: A Máscara (V5)",
     shortName: "Vampiro V5",
     tagline: "Fome 0–5, Vitalidade/FdV em 3 estados, Disciplinas, Humanidade e Potência do Sangue.",
-    defaultTheme: "gothic_crimson",
+    defaultTheme: "crimson-gothic",
     accentLabel: "Horror Pessoal",
     invitePrefix: "NOITE",
     campaignNoun: "Crônica",
@@ -15,11 +20,24 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     incapacitatedLabel: "Torpor",
   },
   {
+    id: "vtm_v20",
+    name: "Vampiro: A Máscara (V20)",
+    shortName: "Vampiro V20",
+    tagline: "Parada de Sangue por Geração, 7 Níveis de Vitalidade, Virtudes, 30 Habilidades e 13 Clãs clássicos.",
+    defaultTheme: "crimson-gothic",
+    accentLabel: "Edição 20 Anos",
+    invitePrefix: "V20",
+    campaignNoun: "Crônica",
+    factionLabel: "Seitas / Facções",
+    affiliationLabel: "Clã",
+    incapacitatedLabel: "Torpor",
+  },
+  {
     id: "ordem_paranormal",
     name: "Ordem Paranormal RPG",
     shortName: "Ordem Paranormal",
     tagline: "PV, Sanidade, PE, NEX, 5 Atributos, 28 Perícias, Rituais & Elementos do Outro Lado.",
-    defaultTheme: "ecdise_terminal",
+    defaultTheme: "terminal-ecdise",
     accentLabel: "Investigação Paranormal",
     invitePrefix: "ORDO",
     campaignNoun: "Operação",
@@ -32,7 +50,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     name: "Sistema Livre / Customizável",
     shortName: "Sistema Livre",
     tagline: "Crie suas próprias barras de status, atributos, perícias e poderes para qualquer RPG.",
-    defaultTheme: "obsidian_neutral",
+    defaultTheme: "obsidian",
     accentLabel: "Universal",
     invitePrefix: "MESA",
     campaignNoun: "Campanha",
@@ -44,27 +62,93 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
 
 export const CAMPAIGN_THEMES: ThemeCatalogEntry[] = [
   {
-    id: "obsidian_neutral",
-    name: "Obsidiana Neutro",
-    description: "Visual escuro elegante e neutro, ideal para qualquer cenário de RPG.",
-    swatchPrimary: "#4f46e5",
+    id: "obsidian",
+    name: "Obsidiana",
+    category: "Neutro Universal",
+    description: "Minimalismo escuro de alto contraste, limpo e adaptável a qualquer mesa.",
+    swatchBg: "#09090b",
+    swatchSurface: "#111114",
+    swatchPrimary: "#5e6ad2",
     swatchSecondary: "#a5b4fc",
+    fontLabel: "Plus Jakarta",
+    defaultBackdrop: "/images/themes/obsidian.jpg",
   },
   {
-    id: "gothic_crimson",
-    name: "Gótico Carmesim",
-    description: "Vermelho sangue e violeta sombrio — clássico de Vampiro: A Máscara.",
-    swatchPrimary: "#8a0303",
-    swatchSecondary: "#6d28d9",
+    id: "crimson-gothic",
+    name: "Carmesim Gótico",
+    category: "Gótico",
+    description: "Preto aveludado e carmesim contido com tipografia clássica para horror noturno.",
+    swatchBg: "#0b0809",
+    swatchSurface: "#141012",
+    swatchPrimary: "#9f1239",
+    swatchSecondary: "#fda4af",
+    fontLabel: "Cinzel",
+    defaultBackdrop: "/images/themes/crimson-gothic.jpg",
   },
   {
-    id: "ecdise_terminal",
+    id: "terminal-ecdise",
     name: "Terminal Ecdise",
-    description: "Aço escuro, ciano tático e âmbar forense — combina com o Arquivo-Ecdise.",
+    category: "Investigativo",
+    description: "Dossiê noturno em ardósia escura, ciano forense e títulos modernos limpos.",
+    swatchBg: "#070b0d",
+    swatchSurface: "#0e1417",
     swatchPrimary: "#0e7490",
-    swatchSecondary: "#d97706",
+    swatchSecondary: "#67e8f9",
+    fontLabel: "Space Grotesk",
+    defaultBackdrop: "/images/themes/terminal-ecdise.jpg",
+  },
+  {
+    id: "victorian-occult",
+    name: "Oculto Vitoriano",
+    category: "Oculto Vitoriano",
+    description: "Azul abissal profundo com ouro antigo e serifas editoriais para mistérios arcanos.",
+    swatchBg: "#070a12",
+    swatchSurface: "#0e1320",
+    swatchPrimary: "#c89b3c",
+    swatchSecondary: "#e5c470",
+    fontLabel: "Cormorant",
+    defaultBackdrop: "/images/themes/victorian-occult.jpg",
+  },
+  {
+    id: "dark-fantasy",
+    name: "Fantasia Sombria",
+    category: "Fantasia Sombria",
+    description: "Carvão quente e bronze envelhecido para crônicas medievais sombrias.",
+    swatchBg: "#0d0b09",
+    swatchSurface: "#161310",
+    swatchPrimary: "#b45309",
+    swatchSecondary: "#f5b971",
+    fontLabel: "Cinzel",
+    defaultBackdrop: "/images/themes/dark-fantasy.jpg",
+  },
+  {
+    id: "cyber-noir",
+    name: "Cyber-Noir",
+    category: "Sci-Fi / Neon",
+    description: "Asfalto noturno com ciano elétrico e violeta sintético para cenários futuristas.",
+    swatchBg: "#06070c",
+    swatchSurface: "#0d101b",
+    swatchPrimary: "#22d3ee",
+    swatchSecondary: "#c084fc",
+    fontLabel: "Space Grotesk",
+    defaultBackdrop: "/images/themes/cyber-noir.jpg",
   },
 ];
+
+const LEGACY_THEME_MAP: Record<string, CampaignTheme> = {
+  obsidian_neutral: "obsidian",
+  gothic_crimson: "crimson-gothic",
+  ecdise_terminal: "terminal-ecdise",
+};
+
+const VALID_THEME_SET = new Set<string>(CAMPAIGN_THEMES.map((t) => t.id));
+
+export function normalizeCampaignTheme(raw?: string | null): CampaignTheme {
+  if (!raw) return "obsidian";
+  if (VALID_THEME_SET.has(raw)) return raw as CampaignTheme;
+  if (raw in LEGACY_THEME_MAP) return LEGACY_THEME_MAP[raw];
+  return "obsidian";
+}
 
 export function getSystemMeta(system?: CampaignSystem): SystemCatalogEntry {
   return (
@@ -72,8 +156,9 @@ export function getSystemMeta(system?: CampaignSystem): SystemCatalogEntry {
   );
 }
 
-export function getThemeMeta(theme?: CampaignTheme): ThemeCatalogEntry {
+export function getThemeMeta(theme?: string | null): ThemeCatalogEntry {
+  const normalized = normalizeCampaignTheme(theme);
   return (
-    CAMPAIGN_THEMES.find((t) => t.id === theme) ?? CAMPAIGN_THEMES[0]
+    CAMPAIGN_THEMES.find((t) => t.id === normalized) ?? CAMPAIGN_THEMES[0]
   );
 }

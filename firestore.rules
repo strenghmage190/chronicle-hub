@@ -6,7 +6,7 @@ rules_version = '2';
 //
 // This security rules file assumes the following data structures for
 // Chronicle Hub (multi-system RPG campaign manager supporting
-// Vampire: The Masquerade V5, Ordem Paranormal, and Generic systems):
+// Vampire: The Masquerade V5, Vampire: The Masquerade V20, Ordem Paranormal, and Generic systems):
 //
 // Collection: users
 // Document ID: {uid} (Firebase Auth UID)
@@ -35,8 +35,11 @@ rules_version = '2';
 //   - memberIds: list (required, 1..50 UIDs, must contain storytellerId)
 //   - inviteCode: string (required, 4..24 chars, immutable on update)
 //   - chronicleTenets: list (required, max 20 items)
-//   - system: string (optional, 'vtm_v5' | 'ordem_paranormal' | 'generic')
-//   - theme: string (optional, 'gothic_crimson' | 'ecdise_terminal' | 'obsidian_neutral')
+//   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'generic')
+//   - theme: string (optional, 'obsidian' | 'crimson-gothic' | 'terminal-ecdise' | 'victorian-occult' | 'dark-fantasy' | 'cyber-noir' | 'obsidian_neutral' | 'gothic_crimson' | 'ecdise_terminal')
+//   - wallpaperUrl: string | null (optional, max 1500 chars if string)
+//   - wallpaperOpacity: int (optional, 0..100)
+//   - wallpaperBlur: int (optional, 0..24)
 //   - ecdiseCaseUrl: string | null (optional, max 1000 chars)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
@@ -55,9 +58,9 @@ rules_version = '2';
 // Document ID: {characterId}
 // Fields:
 //   - campaignId: string (required, must match {campaignId}, immutable on update)
-//   - userId: string (required, 1..128 chars, immutable on update)
-//   - system: string (optional, 'vtm_v5' | 'ordem_paranormal' | 'generic')
-//   - systemData: map (optional, max 40 keys)
+//   - userId: string (required, 1..128 chars, immutable on update for non-storyteller members; mutable for storyteller)
+//   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'generic')
+//   - systemData: map (optional, max 60 keys)
 //   - name: string (required, 1..120 chars)
 //   - playerName: string (required, 0..120 chars)
 //   - clan: string (required, 1..80 chars)
@@ -110,7 +113,7 @@ rules_version = '2';
 //   - tags: list (required, max 20 items)
 //   - source: string (required, 'hub' | 'ecdise')
 //   - sourceCardId: string | null (optional, max 120 chars if string)
-//   - submittedBy: string (required, 1..128 chars, must equal request.auth.uid on create, immutable on update)
+//   - submittedBy: string (required, 1..128 chars, must equal request.auth.uid on create for non-storyteller members, immutable on update for non-storyteller members)
 //   - submittedByName: string (required, 1..80 chars)
 //   - isVisible: bool (required)
 //   - createdAt: timestamp (required, immutable on update)
@@ -188,7 +191,7 @@ rules_version = '2';
 //   - campaignId: string (required, must match {campaignId})
 //   - rollerUid: string (required, 1..128 chars, must equal request.auth.uid on create)
 //   - rollerName: string (required, 1..80 chars)
-//   - system: string (required, 'vtm_v5' | 'ordem_paranormal' | 'generic')
+//   - system: string (required, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'generic')
 //   - rollType: string (required, 1..40 chars)
 //   - label: string (required, 1..160 chars)
 //   - summary: string (required, 1..300 chars)
@@ -241,12 +244,22 @@ service cloud.firestore {
 
     function isValidSystemChoice(data) {
       return !('system' in data) ||
-        (data.system is string && data.system in ['vtm_v5', 'ordem_paranormal', 'generic']);
+        (data.system is string && data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'generic']);
     }
 
     function isValidThemeChoice(data) {
       return !('theme' in data) ||
-        (data.theme is string && data.theme in ['gothic_crimson', 'ecdise_terminal', 'obsidian_neutral']);
+        (data.theme is string && data.theme in [
+          'obsidian',
+          'crimson-gothic',
+          'terminal-ecdise',
+          'victorian-occult',
+          'dark-fantasy',
+          'cyber-noir',
+          'obsidian_neutral',
+          'gothic_crimson',
+          'ecdise_terminal'
+        ]);
     }
 
     function isCampaignMember(campaignId) {
@@ -299,6 +312,9 @@ service cloud.firestore {
         'chronicleTenets',
         'system',
         'theme',
+        'wallpaperUrl',
+        'wallpaperOpacity',
+        'wallpaperBlur',
         'ecdiseCaseUrl',
         'createdAt',
         'updatedAt'
@@ -327,6 +343,9 @@ service cloud.firestore {
         data.chronicleTenets.size() <= 20 &&
         isValidSystemChoice(data) &&
         isValidThemeChoice(data) &&
+        isValidOptionalNullableString(data, 'wallpaperUrl', 1500) &&
+        (!('wallpaperOpacity' in data) || isValidIntRange(data.wallpaperOpacity, 0, 100)) &&
+        (!('wallpaperBlur' in data) || isValidIntRange(data.wallpaperBlur, 0, 24)) &&
         isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -426,7 +445,7 @@ service cloud.firestore {
         data.campaignId == expectedCampaignId &&
         isValidString(data.userId, 1, 128) &&
         isValidSystemChoice(data) &&
-        (!('systemData' in data) || (data.systemData is map && data.systemData.keys().size() <= 40)) &&
+        (!('systemData' in data) || (data.systemData is map && data.systemData.keys().size() <= 60)) &&
         isValidString(data.name, 1, 120) &&
         isValidString(data.playerName, 0, 120) &&
         isValidString(data.clan, 1, 80) &&
@@ -717,7 +736,7 @@ service cloud.firestore {
         isValidString(data.rollerUid, 1, 128) &&
         isValidString(data.rollerName, 1, 80) &&
         data.system is string &&
-        data.system in ['vtm_v5', 'ordem_paranormal', 'generic'] &&
+        data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'generic'] &&
         isValidString(data.rollType, 1, 40) &&
         isValidString(data.label, 1, 160) &&
         isValidString(data.summary, 1, 300) &&
@@ -775,6 +794,9 @@ service cloud.firestore {
               'memberIds',
               'system',
               'theme',
+              'wallpaperUrl',
+              'wallpaperOpacity',
+              'wallpaperBlur',
               'ecdiseCaseUrl',
               'updatedAt'
             ])
@@ -796,25 +818,31 @@ service cloud.firestore {
 
       // 4. Campaign Members
       match /members/{uid} {
-        allow read: if isCampaignMember(campaignId);
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create: if isAuthenticated() &&
-          uid == request.auth.uid &&
-          request.resource.data.uid == request.auth.uid &&
           isValidMember(request.resource.data, uid) &&
           (
-            // Storyteller creating their own initial member doc (supports same-batch campaign create)
+            // Storyteller can create/repair any valid member document in their campaign
+            isStoryteller(campaignId) ||
             (
-              request.resource.data.role == 'storyteller' &&
-              existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)) &&
-              getAfter(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid
-            ) ||
-            // Player joining via valid campaign invite code
-            (
-              request.resource.data.role == 'player' &&
-              exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
-              ('inviteCodeUsed' in request.resource.data) &&
-              request.resource.data.inviteCodeUsed == get(/databases/$(database)/documents/campaigns/$(campaignId)).data.inviteCode
+              uid == request.auth.uid &&
+              request.resource.data.uid == request.auth.uid &&
+              (
+                // Storyteller creating their own initial member doc (supports same-batch campaign create)
+                (
+                  request.resource.data.role == 'storyteller' &&
+                  existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+                  getAfter(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid
+                ) ||
+                // Player joining via valid campaign invite code
+                (
+                  request.resource.data.role == 'player' &&
+                  exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+                  ('inviteCodeUsed' in request.resource.data) &&
+                  request.resource.data.inviteCodeUsed == get(/databases/$(database)/documents/campaigns/$(campaignId)).data.inviteCode
+                )
+              )
             )
           );
 
@@ -829,18 +857,27 @@ service cloud.firestore {
 
       // 5. Campaign Characters
       match /characters/{characterId} {
-        allow read: if isCampaignMember(campaignId);
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create: if isCampaignMember(campaignId) &&
-          (request.resource.data.userId == request.auth.uid || isStoryteller(campaignId)) &&
+        allow create: if (
+            isStoryteller(campaignId) ||
+            (isCampaignMember(campaignId) && request.resource.data.userId == request.auth.uid)
+          ) &&
           isValidCharacter(request.resource.data, campaignId);
 
         allow update: if (
-            isStoryteller(campaignId) ||
-            (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid)
+            (
+              isStoryteller(campaignId) &&
+              areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+              request.resource.data.userId in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.memberIds
+            ) ||
+            (
+              isCampaignMember(campaignId) &&
+              resource.data.userId == request.auth.uid &&
+              areImmutableFieldsUnchanged(['campaignId', 'userId', 'createdAt'])
+            )
           ) &&
-          isValidCharacter(request.resource.data, campaignId) &&
-          areImmutableFieldsUnchanged(['campaignId', 'userId', 'createdAt']);
+          isValidCharacter(request.resource.data, campaignId);
 
         allow delete: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid);
@@ -860,17 +897,24 @@ service cloud.firestore {
           (isCampaignMember(campaignId) &&
             (resource.data.isVisible == true || resource.data.submittedBy == request.auth.uid));
 
-        allow create: if isCampaignMember(campaignId) &&
-          request.resource.data.campaignId == campaignId &&
-          request.resource.data.submittedBy == request.auth.uid &&
+        allow create: if (
+            isStoryteller(campaignId) ||
+            (isCampaignMember(campaignId) && request.resource.data.submittedBy == request.auth.uid)
+          ) &&
           isValidDocument(request.resource.data, campaignId);
 
         allow update: if (
-            isStoryteller(campaignId) ||
-            (isCampaignMember(campaignId) && resource.data.submittedBy == request.auth.uid)
+            (
+              isStoryteller(campaignId) &&
+              areImmutableFieldsUnchanged(['campaignId', 'createdAt'])
+            ) ||
+            (
+              isCampaignMember(campaignId) &&
+              resource.data.submittedBy == request.auth.uid &&
+              areImmutableFieldsUnchanged(['campaignId', 'submittedBy', 'createdAt'])
+            )
           ) &&
-          isValidDocument(request.resource.data, campaignId) &&
-          areImmutableFieldsUnchanged(['campaignId', 'submittedBy', 'createdAt']);
+          isValidDocument(request.resource.data, campaignId);
 
         allow delete: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.submittedBy == request.auth.uid);
@@ -955,11 +999,11 @@ service cloud.firestore {
         allow delete: if isStoryteller(campaignId);
       }
 
-      // 13. Realtime Dice Logs (append-only for campaign members; storyteller can delete)
+      // 13. Realtime Dice Logs (append-only for storyteller & campaign members; storyteller can delete)
       match /diceLogs/{rollId} {
-        allow read: if isCampaignMember(campaignId);
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create: if isCampaignMember(campaignId) &&
+        allow create: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
           request.resource.data.campaignId == campaignId &&
           request.resource.data.rollerUid == request.auth.uid &&
           isValidDiceLog(request.resource.data, campaignId);

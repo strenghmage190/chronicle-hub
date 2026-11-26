@@ -4,13 +4,16 @@ import {
   AlertOctagon,
   BookOpen,
   Brain,
+  Check,
   ChevronDown,
   ChevronUp,
+  Copy,
   Crown,
   Droplet,
   ExternalLink,
   Flame,
   Heart,
+  KeyRound,
   Lock,
   Minus,
   Plus,
@@ -23,10 +26,11 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { useCampaign } from "@/app/c/[campaignId]/layout";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
@@ -38,16 +42,26 @@ import {
   grantBulkXp,
   subscribeCampaignCharacters,
 } from "@/lib/firebase/characters";
+import {
+  subscribeCampaignLocations,
+  subscribeCampaignNpcs,
+} from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
 import { V5_CLANS } from "@/lib/v5/constants";
 import { isTrackerImpaired } from "@/lib/v5/rules";
-import type { CampaignMember, CharacterData, TrackerField } from "@/lib/v5/types";
+import type {
+  CampaignLocation,
+  CampaignMember,
+  CharacterData,
+  NpcComposite,
+  TrackerField,
+} from "@/lib/v5/types";
 
 export function SessionDashboard() {
-  const { campaign, member } = useCampaign();
+  const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const router = useRouter();
   const { pushToast } = useToast();
@@ -57,8 +71,11 @@ export function SessionDashboard() {
 
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [members, setMembers] = useState<CampaignMember[]>([]);
+  const [npcs, setNpcs] = useState<NpcComposite[]>([]);
+  const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [loading, setLoading] = useState(true);
   const [shieldNotesOpen, setShieldNotesOpen] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   const [damageMode, setDamageMode] = useState<
     Record<
@@ -85,10 +102,10 @@ export function SessionDashboard() {
   const [secretTarget, setSecretTarget] = useState<CharacterData | null>(null);
 
   useEffect(() => {
-    if (member.role !== "storyteller") {
+    if (!isStoryteller) {
       router.replace(`/c/${campaign.id}/characters`);
     }
-  }, [member.role, campaign.id, router]);
+  }, [isStoryteller, campaign.id, router]);
 
   useEffect(() => {
     setLoading(true);
@@ -108,11 +125,30 @@ export function SessionDashboard() {
       }
     );
     const unsubMembers = subscribeCampaignMembers(campaign.id, setMembers);
+    const unsubNpcs = subscribeCampaignNpcs(campaign.id, true, setNpcs, () => {});
+    const unsubLocs = subscribeCampaignLocations(campaign.id, true, setLocations, () => {});
     return () => {
       unsubChars();
       unsubMembers();
+      unsubNpcs();
+      unsubLocs();
     };
   }, [campaign.id, pushToast]);
+
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(campaign.inviteCode);
+      setCopiedInvite(true);
+      pushToast({
+        title: "Código copiado!",
+        description: `Compartilhe "${campaign.inviteCode}" com os jogadores.`,
+        variant: "success",
+      });
+      setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      pushToast({ title: `Código: ${campaign.inviteCode}`, variant: "info" });
+    }
+  };
 
   const getMode = (charId: string) =>
     damageMode[charId] ?? { health: "superficial", willpower: "superficial" };
@@ -230,75 +266,84 @@ export function SessionDashboard() {
     }
   };
 
-  if (member.role !== "storyteller") return null;
+  if (!isStoryteller) return null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-3 py-4 sm:px-6 sm:py-6">
-      {/* Header + Quick Storyteller Actions */}
-      <div className="space-y-4 rounded-2xl border border-[#2a2a2e] bg-[#161618]/95 p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-              Escudo do Mestre · {sysMeta.shortName}
-            </span>
-            <h1 className="font-display text-2xl font-bold text-zinc-100">
-              Controle Rápido da Mesa
-            </h1>
-            <p className="text-xs text-zinc-400">
-              Gerencie fichas, anotações secretas, NPCs e sessões em tempo real.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
+      <PageHeroHeader
+        title="Escudo do Mestre"
+        subtitle={`Centro de comando ao vivo para ${sysMeta.shortName}: ajuste recursos, distribua XP e gerencie anotações secretas.`}
+        stats={[
+          {
+            value: members.length,
+            label: members.length === 1 ? "Participante" : "Participantes",
+          },
+          {
+            value: characters.length,
+            label: characters.length === 1 ? "Ficha" : "Fichas",
+            accent: true,
+          },
+          {
+            value: npcs.length,
+            label: npcs.length === 1 ? "NPC" : "NPCs",
+          },
+          {
+            value: locations.length,
+            label: locations.length === 1 ? "Local" : "Locais",
+          },
+        ]}
+        actions={
+          <>
             <button
               type="button"
               onClick={() => setCreateCharOpen(true)}
-              className="btn-accent inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+              className="btn-accent inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
             >
-              <UserPlus className="h-4 w-4" />
+              <UserPlus className="h-4 w-4" strokeWidth={1.75} />
               Nova Ficha
             </button>
-            <Link
-              href={`/c/${campaign.id}/npcs`}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-zinc-500"
-            >
-              <Users className="h-4 w-4" />
-              NPCs
-            </Link>
-            <Link
-              href={`/c/${campaign.id}/diary`}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-zinc-500"
-            >
-              <BookOpen className="h-4 w-4" />
-              Diário
-            </Link>
             <button
               type="button"
               disabled={characters.length === 0}
               onClick={openBulkXpModal}
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-amber-600/90 px-3.5 py-2 text-xs font-bold text-zinc-950 shadow-lg transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium text-amber-200 disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
               Dar XP
             </button>
-          </div>
-        </div>
-
-        {/* Participantes da Mesa Strip + Scratchpad Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2a2a2e] pt-3 text-xs">
+            <Link
+              href={`/c/${campaign.id}/npcs`}
+              className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+            >
+              <Users className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.75} />
+              NPCs
+            </Link>
+            <Link
+              href={`/c/${campaign.id}/diary`}
+              className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.75} />
+              Diário
+            </Link>
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-zinc-500">Participantes ({members.length}):</span>
+            <span className="text-[var(--text-muted)]">Na mesa:</span>
             {members.map((m) => (
               <span
                 key={m.uid}
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px]",
                   m.role === "storyteller"
-                    ? "border-amber-700/50 bg-amber-950/40 text-amber-200"
-                    : "border-[#2a2a2e] bg-[#0d0d0d] text-zinc-300"
+                    ? "border-amber-500/35 bg-amber-950/45 text-amber-200"
+                    : "border-white/[0.08] bg-black/35 text-[var(--text-secondary)]"
                 )}
               >
-                {m.role === "storyteller" ? <Crown className="h-3 w-3 text-amber-400" /> : null}
+                {m.role === "storyteller" ? (
+                  <Crown className="h-3 w-3 text-amber-400" strokeWidth={1.75} />
+                ) : null}
                 {m.displayName}
               </span>
             ))}
@@ -307,10 +352,10 @@ export function SessionDashboard() {
           <button
             type="button"
             onClick={() => setShieldNotesOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-violet-800/50 bg-violet-950/40 px-3 py-1.5 text-xs font-semibold text-violet-200 hover:bg-violet-900/50"
+            className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-violet-200"
           >
-            <Lock className="h-3.5 w-3.5" />
-            Notas do Escudo do Mestre
+            <Lock className="h-3.5 w-3.5 text-violet-400" strokeWidth={1.75} />
+            Notas do Escudo
             {shieldNotesOpen ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (
@@ -320,7 +365,7 @@ export function SessionDashboard() {
         </div>
 
         {shieldNotesOpen ? (
-          <div className="pt-1">
+          <div className="mt-4">
             <SecretNotesPanel
               campaignId={campaign.id}
               entityType="campaign"
@@ -329,36 +374,84 @@ export function SessionDashboard() {
             />
           </div>
         ) : null}
-      </div>
+      </PageHeroHeader>
 
-      {/* Cards Grid */}
+      {/* Cards Grid or Polished Welcome Empty State */}
       {loading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-72 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]"
+              className="surface-glass h-72 animate-pulse rounded-2xl"
             />
           ))}
         </div>
       ) : characters.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#2a2a2e] bg-[#161618]/60 p-8 text-center">
-          <p className="font-display text-lg text-zinc-200">
-            Nenhum personagem criado nesta {sysMeta.campaignNoun.toLowerCase()} ainda
-          </p>
-          <p className="mt-1 text-sm text-zinc-400">
-            Compartilhe o código{" "}
-            <strong className="font-mono-num text-zinc-100">{campaign.inviteCode}</strong>{" "}
-            com sua mesa ou clique em{" "}
-            <button
-              type="button"
-              onClick={() => setCreateCharOpen(true)}
-              className="font-semibold text-zinc-100 underline"
-            >
-              Nova Ficha
-            </button>{" "}
-            para criar um personagem ou ficha de teste agora mesmo.
-          </p>
+        <div className="surface-glass relative overflow-hidden rounded-2xl p-8 text-center sm:p-10">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-70"
+            style={{
+              backgroundImage:
+                "radial-gradient(ellipse 60% 60% at 50% 0%, var(--accent-soft), transparent 75%)",
+            }}
+            aria-hidden="true"
+          />
+
+          <div className="relative mx-auto max-w-lg space-y-5">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.1] bg-[var(--accent-soft)]">
+              <Shield className="h-7 w-7 text-[var(--accent-muted)]" strokeWidth={1.75} />
+            </div>
+
+            <div className="space-y-1.5">
+              <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+                Sua mesa está pronta para começar
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                Convide os jogadores enviando o código abaixo ou crie uma primeira ficha agora para acompanhar status e recursos em tempo real.
+              </p>
+            </div>
+
+            {/* 1-Click Copyable Invite Code Block */}
+            <div className="mx-auto flex max-w-sm items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-black/50 px-4 py-3 backdrop-blur-md">
+              <div className="flex items-center gap-2.5 text-left">
+                <KeyRound className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" strokeWidth={1.75} />
+                <div>
+                  <p className="text-[11px] text-[var(--text-muted)]">Código de convite</p>
+                  <p className="font-mono-num text-sm font-semibold tracking-wider text-[var(--text-primary)]">
+                    {campaign.inviteCode}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyInvite}
+                className="btn-ghost-glass inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
+              >
+                {copiedInvite ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    Copiado!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copiar
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setCreateCharOpen(true)}
+                className="btn-accent inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
+              >
+                <UserPlus className="h-4 w-4" />
+                Criar primeira ficha
+              </button>
+            </div>
+          </div>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -395,10 +488,8 @@ export function SessionDashboard() {
               <article
                 key={char.id}
                 className={cn(
-                  "flex flex-col justify-between gap-4 rounded-2xl border bg-[#161618] p-4 shadow-xl",
-                  charSystem === "vtm_v5" && char.hunger >= 5
-                    ? "animate-hunger-pulse border-red-600"
-                    : "border-[#2a2a2e]"
+                  "surface-glass flex flex-col justify-between gap-4 rounded-2xl p-4",
+                  charSystem === "vtm_v5" && char.hunger >= 5 && "animate-hunger-pulse border-red-600"
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -407,18 +498,24 @@ export function SessionDashboard() {
                       <img
                         src={char.avatarUrl}
                         alt={char.name}
-                        className="h-12 w-12 shrink-0 rounded-xl border border-[#2a2a2e] object-cover"
+                        className="h-12 w-12 shrink-0 rounded-xl border border-white/[0.1] object-cover"
                       />
                     ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 font-display text-lg font-bold text-zinc-200">
+                      <div
+                        className="font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] text-lg font-semibold text-white"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(135deg, var(--accent-soft), rgba(0,0,0,0.6))",
+                        }}
+                      >
                         {char.name.slice(0, 1).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h2 className="font-display truncate text-base font-bold text-zinc-100">
+                      <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
                         {char.name}
                       </h2>
-                      <p className="truncate text-xs text-zinc-400">
+                      <p className="truncate text-xs text-[var(--text-secondary)]">
                         {charSystem === "vtm_v5"
                           ? `${char.clan} · ${char.playerName || "Sem jogador"}`
                           : charSystem === "ordem_paranormal" && ordem
@@ -427,13 +524,13 @@ export function SessionDashboard() {
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {charSystem === "vtm_v5" && char.hunger >= 5 ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-950 px-2 py-0.5 text-[10px] font-semibold text-red-200">
-                            <Flame className="h-2.5 w-2.5 text-red-400" />
+                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-950/70 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
+                            <Flame className="h-2.5 w-2.5 text-rose-400" />
                             Fome 5
                           </span>
                         ) : null}
                         {impaired ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/80 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-950/70 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
                             <AlertOctagon className="h-2.5 w-2.5" />
                             Debilitado
                           </span>
@@ -442,34 +539,36 @@ export function SessionDashboard() {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setSecretTarget(char)}
                       title="Segredos do Mestre"
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-violet-800/50 bg-violet-950/50 text-violet-300 hover:bg-violet-900/70"
+                      aria-label={`Segredos de ${char.name}`}
+                      className="btn-ghost-glass flex h-9 w-9 items-center justify-center rounded-xl text-violet-300"
                     >
-                      <Lock className="h-4 w-4" />
+                      <Lock className="h-4 w-4" strokeWidth={1.75} />
                     </button>
                     <Link
                       href={`/c/${campaign.id}/characters/${char.id}`}
                       title="Abrir ficha completa"
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#2a2a2e] bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-white"
+                      aria-label={`Abrir ficha de ${char.name}`}
+                      className="btn-ghost-glass flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-white"
                     >
-                      <ExternalLink className="h-4 w-4" />
+                      <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
                     </Link>
                   </div>
                 </div>
 
                 {charSystem === "vtm_v5" ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
                       <div>
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
                           <Droplet className="h-3.5 w-3.5" /> Fome
                         </p>
-                        <p className="font-mono-num text-sm font-bold text-zinc-100">
-                          {char.hunger} <span className="text-xs text-zinc-500">/ 5</span>
+                        <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
+                          {char.hunger} <span className="text-xs text-[var(--text-muted)]">/ 5</span>
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -477,39 +576,41 @@ export function SessionDashboard() {
                           type="button"
                           onClick={() => handleAdjustV5(char.id, "hunger", -1)}
                           disabled={char.hunger <= 0}
-                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95 disabled:opacity-35"
+                          aria-label="Reduzir Fome"
+                          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95 disabled:opacity-35"
                         >
-                          <Minus className="h-5 w-5" />
+                          <Minus className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleAdjustV5(char.id, "hunger", 1)}
                           disabled={char.hunger >= 5}
-                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-700/70 bg-[#8a0303] text-white active:scale-95 disabled:opacity-35"
+                          aria-label="Aumentar Fome"
+                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-500/50 bg-rose-900/70 text-white transition hover:bg-rose-800 active:scale-95 disabled:opacity-35"
                         >
-                          <Plus className="h-5 w-5" />
+                          <Plus className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
 
-                    <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
-                          <Heart className="h-3.5 w-3.5 text-red-400" />
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+                          <Heart className="h-3.5 w-3.5 text-rose-400" />
                           Vitalidade{" "}
-                          <span className="font-mono-num text-zinc-400">
+                          <span className="font-mono-num text-[var(--text-muted)]">
                             ({healthLeft}/{char.healthMax})
                           </span>
                         </p>
-                        <div className="flex rounded-lg border border-[#2a2a2e] bg-[#161618] p-0.5 text-[10px] font-semibold">
+                        <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
                           <button
                             type="button"
                             onClick={() => setCharMode(char.id, "health", "superficial")}
                             className={cn(
                               "rounded-md px-2 py-1",
                               mode.health === "superficial"
-                                ? "bg-amber-950 text-amber-200"
-                                : "text-zinc-500"
+                                ? "bg-amber-950/90 text-amber-200"
+                                : "text-[var(--text-muted)]"
                             )}
                           >
                             Sup /
@@ -520,8 +621,8 @@ export function SessionDashboard() {
                             className={cn(
                               "rounded-md px-2 py-1",
                               mode.health === "aggravated"
-                                ? "bg-[#8a0303] text-white"
-                                : "text-zinc-500"
+                                ? "bg-rose-800 text-white"
+                                : "text-[var(--text-muted)]"
                             )}
                           >
                             Agr X
@@ -540,7 +641,7 @@ export function SessionDashboard() {
                               1
                             )
                           }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-red-800/60 bg-red-950/60 px-3 text-xs font-bold text-red-200"
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 text-xs font-semibold text-rose-200 hover:bg-rose-900/70"
                         >
                           <Minus className="h-4 w-4" /> Dano
                         </button>
@@ -555,31 +656,31 @@ export function SessionDashboard() {
                               -1
                             )
                           }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-3 text-xs font-bold text-emerald-300"
+                          className="btn-ghost-glass flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-semibold text-emerald-300"
                         >
                           <Plus className="h-4 w-4" /> Curar
                         </button>
                       </div>
                     </div>
 
-                    <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
                           <Shield className="h-3.5 w-3.5 text-violet-400" />
                           Força de Vontade{" "}
-                          <span className="font-mono-num text-zinc-400">
+                          <span className="font-mono-num text-[var(--text-muted)]">
                             ({wpLeft}/{char.willpowerMax})
                           </span>
                         </p>
-                        <div className="flex rounded-lg border border-[#2a2a2e] bg-[#161618] p-0.5 text-[10px] font-semibold">
+                        <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
                           <button
                             type="button"
                             onClick={() => setCharMode(char.id, "willpower", "superficial")}
                             className={cn(
                               "rounded-md px-2 py-1",
                               mode.willpower === "superficial"
-                                ? "bg-amber-950 text-amber-200"
-                                : "text-zinc-500"
+                                ? "bg-amber-950/90 text-amber-200"
+                                : "text-[var(--text-muted)]"
                             )}
                           >
                             Sup /
@@ -590,8 +691,8 @@ export function SessionDashboard() {
                             className={cn(
                               "rounded-md px-2 py-1",
                               mode.willpower === "aggravated"
-                                ? "bg-violet-900 text-white"
-                                : "text-zinc-500"
+                                ? "bg-violet-800 text-white"
+                                : "text-[var(--text-muted)]"
                             )}
                           >
                             Agr X
@@ -610,7 +711,7 @@ export function SessionDashboard() {
                               1
                             )
                           }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-violet-800/60 bg-violet-950/60 px-3 text-xs font-bold text-violet-200"
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-violet-500/40 bg-violet-950/60 px-3 text-xs font-semibold text-violet-200 hover:bg-violet-900/70"
                         >
                           <Minus className="h-4 w-4" /> Gastar
                         </button>
@@ -625,7 +726,7 @@ export function SessionDashboard() {
                               -1
                             )
                           }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-3 text-xs font-bold text-emerald-300"
+                          className="btn-ghost-glass flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-semibold text-emerald-300"
                         >
                           <Plus className="h-4 w-4" /> Recup.
                         </button>
@@ -636,7 +737,7 @@ export function SessionDashboard() {
                   <div className="space-y-2.5">
                     <CompactResourceRow
                       label="PV"
-                      icon={<Heart className="h-3.5 w-3.5 text-red-400" />}
+                      icon={<Heart className="h-3.5 w-3.5 text-rose-400" />}
                       current={ordem.pvCurrent}
                       max={ordem.pvMax}
                       onDelta={(d) => void handleAdjustOrdem(char.id, "pv", d)}
@@ -662,7 +763,7 @@ export function SessionDashboard() {
                       <CompactResourceRow
                         key={res.id}
                         label={res.label}
-                        icon={<Sparkles className="h-3.5 w-3.5 text-zinc-400" />}
+                        icon={<Sparkles className="h-3.5 w-3.5 text-[var(--accent-muted)]" />}
                         current={res.current}
                         max={res.max}
                         onDelta={(d) => void handleAdjustGeneric(char.id, res.id, d)}
@@ -671,14 +772,14 @@ export function SessionDashboard() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
                   <div>
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-amber-300">
                       <Sparkles className="h-3.5 w-3.5" /> XP
                     </p>
-                    <p className="font-mono-num text-sm font-bold text-zinc-100">
+                    <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
                       {char.xpCurrent}{" "}
-                      <span className="text-xs font-normal text-zinc-500">
+                      <span className="text-xs font-normal text-[var(--text-muted)]">
                         (Total {char.xpTotal})
                       </span>
                     </p>
@@ -688,16 +789,18 @@ export function SessionDashboard() {
                       type="button"
                       onClick={() => handleAdjustV5(char.id, "xp", -1)}
                       disabled={char.xpCurrent <= 0}
-                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95 disabled:opacity-35"
+                      aria-label="Reduzir XP"
+                      className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95 disabled:opacity-35"
                     >
-                      <Minus className="h-5 w-5" />
+                      <Minus className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAdjustV5(char.id, "xp", 1)}
-                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-600/60 bg-amber-950/60 text-amber-200 active:scale-95"
+                      aria-label="Adicionar XP"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-500/45 bg-amber-950/60 text-amber-200 transition hover:bg-amber-900/70 active:scale-95"
                     >
-                      <Plus className="h-5 w-5" />
+                      <Plus className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -713,38 +816,63 @@ export function SessionDashboard() {
         onClose={() => setCreateCharOpen(false)}
         title={`Nova Ficha (${sysMeta.shortName})`}
         subtitle="Crie uma ficha diretamente do Escudo do Mestre."
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCreateCharOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="quick-create-char-form"
+              disabled={creatingChar || !newCharName.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              {creatingChar ? "Criando..." : "Criar Ficha"}
+            </button>
+          </div>
+        }
       >
-        <form onSubmit={handleCreateQuickChar} className="space-y-4">
+        <form id="quick-create-char-form" onSubmit={handleCreateQuickChar} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Nome do Personagem</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Nome do Personagem
+              </label>
               <input
                 type="text"
                 required
                 value={newCharName}
                 onChange={(e) => setNewCharName(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Jogador</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Jogador
+              </label>
               <input
                 type="text"
                 value={newPlayerName}
                 onChange={(e) => setNewPlayerName(e.target.value)}
                 placeholder={member.displayName}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           {campaignSystem === "vtm_v5" ? (
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Clã</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Clã
+              </label>
               <select
                 value={newClan}
                 onChange={(e) => setNewClan(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               >
                 {V5_CLANS.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -755,31 +883,16 @@ export function SessionDashboard() {
             </div>
           ) : null}
 
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">Conceito</label>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Conceito
+            </label>
             <input
               type="text"
               value={newConcept}
               onChange={(e) => setNewConcept(e.target.value)}
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              className="input-dark w-full rounded-xl px-3 py-2 text-sm"
             />
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setCreateCharOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={creatingChar || !newCharName.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {creatingChar ? "Criando..." : "Criar Ficha"}
-            </button>
           </div>
         </form>
       </Modal>
@@ -790,10 +903,33 @@ export function SessionDashboard() {
         onClose={() => setXpModalOpen(false)}
         title="Fim de Sessão: Dar XP"
         subtitle="Distribua experiência em massa para os personagens selecionados."
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setXpModalOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={grantingXp || selectedIds.length === 0}
+              onClick={handleGrantBulkXp}
+              className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
+            >
+              {grantingXp
+                ? "Aplicando..."
+                : `Conceder +${xpAmount} XP (${selectedIds.length})`}
+            </button>
+          </div>
+        }
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-zinc-300">Quantidade de XP</label>
+            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+              Quantidade de XP
+            </label>
             <div className="flex flex-wrap items-center gap-2">
               {[1, 2, 3, 5].map((preset) => (
                 <button
@@ -801,10 +937,10 @@ export function SessionDashboard() {
                   type="button"
                   onClick={() => setXpAmount(preset)}
                   className={cn(
-                    "font-mono-num h-10 rounded-xl border px-4 text-sm font-bold transition",
+                    "font-mono-num h-10 rounded-xl border px-4 text-sm font-semibold transition",
                     xpAmount === preset
                       ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                      : "border-[#2a2a2e] bg-[#0d0d0d] text-zinc-400 hover:text-zinc-100"
+                      : "border-white/[0.1] bg-black/45 text-[var(--text-secondary)] hover:text-white"
                   )}
                 >
                   +{preset} XP
@@ -816,14 +952,14 @@ export function SessionDashboard() {
                 max={50}
                 value={xpAmount}
                 onChange={(e) => setXpAmount(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num h-10 w-20 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 text-center text-sm font-bold text-amber-300"
+                className="font-mono-num input-dark h-10 w-20 rounded-xl px-3 text-center text-sm font-bold text-amber-300"
               />
             </div>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-zinc-300">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
                 Personagens ({selectedIds.length}/{characters.length})
               </span>
               <button
@@ -835,22 +971,22 @@ export function SessionDashboard() {
                       : characters.map((c) => c.id)
                   )
                 }
-                className="text-xs text-zinc-300 underline"
+                className="text-xs text-[var(--accent-muted)] hover:underline"
               >
                 {selectedIds.length === characters.length
                   ? "Desmarcar todos"
                   : "Selecionar todos"}
               </button>
             </div>
-            <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2">
+            <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-white/[0.08] bg-black/45 p-2">
               {characters.map((c) => {
                 const checked = selectedIds.includes(c.id);
                 return (
                   <label
                     key={c.id}
-                    className="flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 hover:bg-zinc-900"
+                    className="flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 transition hover:bg-white/[0.05]"
                   >
-                    <span className="flex items-center gap-2.5 text-sm text-zinc-100">
+                    <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)]">
                       <input
                         type="checkbox"
                         checked={checked}
@@ -861,37 +997,17 @@ export function SessionDashboard() {
                               : prev.filter((id) => id !== c.id)
                           )
                         }
-                        className="h-4 w-4"
+                        className="h-4 w-4 accent-[var(--accent)]"
                       />
                       {c.name}
                     </span>
-                    <span className="font-mono-num text-xs text-zinc-500">
+                    <span className="font-mono-num text-xs text-[var(--text-muted)]">
                       {c.xpCurrent} XP atual
                     </span>
                   </label>
                 );
               })}
             </div>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setXpModalOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={grantingXp || selectedIds.length === 0}
-              onClick={handleGrantBulkXp}
-              className="rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
-            >
-              {grantingXp
-                ? "Aplicando..."
-                : `Conceder +${xpAmount} XP (${selectedIds.length})`}
-            </button>
           </div>
         </div>
       </Modal>
@@ -901,7 +1017,7 @@ export function SessionDashboard() {
         open={Boolean(secretTarget)}
         onClose={() => setSecretTarget(null)}
         title="Segredos do Mestre"
-        subtitle="Notas exclusivas de Admin sobre este personagem."
+        subtitle="Notas exclusivas do Mestre sobre este personagem."
         maxWidthClass="max-w-xl"
       >
         {secretTarget ? (
@@ -931,28 +1047,30 @@ function CompactResourceRow({
   onDelta: (d: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
       <div>
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
           {icon}
           {label}
         </p>
-        <p className="font-mono-num text-sm font-bold text-zinc-100">
-          {current} <span className="text-xs font-normal text-zinc-500">/ {max}</span>
+        <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
+          {current} <span className="text-xs font-normal text-[var(--text-muted)]">/ {max}</span>
         </p>
       </div>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => onDelta(-1)}
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-zinc-200 active:scale-95"
+          aria-label={`Reduzir ${label}`}
+          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95"
         >
           <Minus className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={() => onDelta(1)}
-          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 text-emerald-300 active:scale-95"
+          aria-label={`Aumentar ${label}`}
+          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl text-emerald-300 active:scale-95"
         >
           <Plus className="h-4 w-4" />
         </button>

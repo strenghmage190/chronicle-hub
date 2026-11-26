@@ -82,14 +82,51 @@ export async function updateNpc(
   >
 ): Promise<void> {
   const db = requireFirebaseDb();
+  const sanitizedPublic: Record<string, unknown> = {};
+  if (publicPatch.name !== undefined) {
+    const cleanName = publicPatch.name.trim().slice(0, 120);
+    if (!cleanName) throw new Error("Informe o nome do NPC.");
+    sanitizedPublic.name = cleanName;
+  }
+  if (publicPatch.avatarUrl !== undefined) {
+    sanitizedPublic.avatarUrl = publicPatch.avatarUrl?.trim()
+      ? publicPatch.avatarUrl.trim().slice(0, 1500)
+      : null;
+  }
+  if (publicPatch.visibilityState !== undefined) {
+    sanitizedPublic.visibilityState = publicPatch.visibilityState;
+  }
+  if (publicPatch.status !== undefined) {
+    sanitizedPublic.status = publicPatch.status;
+  }
+  if (publicPatch.relationship !== undefined) {
+    sanitizedPublic.relationship = publicPatch.relationship;
+  }
+
   const batch = writeBatch(db);
   batch.update(doc(db, "campaigns", campaignId, "npcs", npcId), {
-    ...publicPatch,
+    ...sanitizedPublic,
     updatedAt: serverTimestamp(),
   });
   if (detailPatch) {
+    const sanitizedDetail: Record<string, unknown> = {};
+    if (detailPatch.roleTitle !== undefined) {
+      sanitizedDetail.roleTitle = detailPatch.roleTitle.trim().slice(0, 120);
+    }
+    if (detailPatch.affiliation !== undefined) {
+      sanitizedDetail.affiliation = detailPatch.affiliation.trim().slice(0, 120);
+    }
+    if (detailPatch.factionId !== undefined) {
+      sanitizedDetail.factionId = detailPatch.factionId?.trim().slice(0, 128) || null;
+    }
+    if (detailPatch.locationId !== undefined) {
+      sanitizedDetail.locationId = detailPatch.locationId?.trim().slice(0, 128) || null;
+    }
+    if (detailPatch.publicBio !== undefined) {
+      sanitizedDetail.publicBio = detailPatch.publicBio.trim().slice(0, 10000);
+    }
     batch.update(doc(db, "campaigns", campaignId, "npcDetails", npcId), {
-      ...detailPatch,
+      ...sanitizedDetail,
       updatedAt: serverTimestamp(),
     });
   }
@@ -277,8 +314,31 @@ export async function updateFaction(
   >
 ): Promise<void> {
   const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.name !== undefined) {
+    const cleanName = patch.name.trim().slice(0, 120);
+    if (!cleanName) throw new Error("Informe o nome da organização.");
+    sanitized.name = cleanName;
+  }
+  if (patch.crestUrl !== undefined) {
+    sanitized.crestUrl = patch.crestUrl?.trim()
+      ? patch.crestUrl.trim().slice(0, 1500)
+      : null;
+  }
+  if (patch.philosophy !== undefined) {
+    sanitized.philosophy = patch.philosophy.trim().slice(0, 5000);
+  }
+  if (patch.leaderName !== undefined) {
+    sanitized.leaderName = patch.leaderName.trim().slice(0, 120);
+  }
+  if (patch.territories !== undefined) {
+    sanitized.territories = patch.territories.trim().slice(0, 1000);
+  }
+  if (patch.isVisible !== undefined) {
+    sanitized.isVisible = patch.isVisible;
+  }
   await updateDoc(doc(db, "campaigns", campaignId, "factions", factionId), {
-    ...patch,
+    ...sanitized,
     updatedAt: serverTimestamp(),
   });
 }
@@ -356,8 +416,37 @@ export async function updateLocation(
   >
 ): Promise<void> {
   const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.name !== undefined) {
+    const cleanName = patch.name.trim().slice(0, 120);
+    if (!cleanName) throw new Error("Informe o nome do local.");
+    sanitized.name = cleanName;
+  }
+  if (patch.district !== undefined) {
+    sanitized.district = patch.district.trim().slice(0, 120);
+  }
+  if (patch.imageUrl !== undefined) {
+    sanitized.imageUrl = patch.imageUrl?.trim()
+      ? patch.imageUrl.trim().slice(0, 1500)
+      : null;
+  }
+  if (patch.factionId !== undefined) {
+    sanitized.factionId = patch.factionId?.trim().slice(0, 128) || null;
+  }
+  if (patch.controllerNpcId !== undefined) {
+    sanitized.controllerNpcId = patch.controllerNpcId?.trim().slice(0, 128) || null;
+  }
+  if (patch.rules !== undefined) {
+    sanitized.rules = patch.rules.trim().slice(0, 3000);
+  }
+  if (patch.description !== undefined) {
+    sanitized.description = patch.description.trim().slice(0, 10000);
+  }
+  if (patch.isVisible !== undefined) {
+    sanitized.isVisible = patch.isVisible;
+  }
   await updateDoc(doc(db, "campaigns", campaignId, "locations", locationId), {
-    ...patch,
+    ...sanitized,
     updatedAt: serverTimestamp(),
   });
 }

@@ -37,77 +37,95 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      {/* Bespoke generated nocturnal neo-gothic backdrop */}
-      <div
-        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"
-        style={{ backgroundImage: "url('/images/auth-backdrop.jpg')" }}
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4 py-12">
+      <img
+        src="/images/themes/obsidian.jpg"
+        alt=""
         aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2px]"
       />
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d0d0d] via-[#0d0d0d]/75 to-[#0d0d0d]/85"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 50% at 50% 0%, rgba(94, 106, 210, 0.16), rgba(9, 9, 11, 0.85) 75%, #09090b 100%)",
+        }}
         aria-hidden="true"
       />
 
-      <div className="relative z-10 w-full max-w-md space-y-5">
-        <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-700/80 bg-zinc-900/90 shadow-lg">
-            <BookOpenCheck className="h-6 w-6 text-zinc-200" />
+      <div className="relative z-10 w-full max-w-[420px] space-y-6">
+        <div className="flex flex-col items-center text-center">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+            <BookOpenCheck className="h-5 w-5 text-[var(--accent-muted)]" strokeWidth={1.75} />
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-wider text-zinc-100">
-            CHRONICLE HUB
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+            Chronicle Hub
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Fichas em Tempo Real · Escudo do Mestre · Multi-Sistema
+          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+            Workspace multi-sistema para mesas, fichas e investigação.
           </p>
         </div>
 
         {!isConfigured ? <FirebaseSetupBanner /> : null}
 
-        <div className="rounded-2xl border border-[#2a2a2e] bg-[#161618]/90 p-6 shadow-2xl backdrop-blur-md">
-          <h2 className="font-display mb-5 text-lg font-semibold text-zinc-100">
-            Entrar na Mesa
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-6 backdrop-blur-xl sm:p-7">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            Entrar na sua conta
           </h2>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">
+            Acesse suas campanhas como Mestre ou Jogador.
+          </p>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-xs font-medium text-zinc-300">
+              <label htmlFor="email" className="block text-xs font-medium text-[var(--text-secondary)]">
                 E-mail
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-zinc-500" />
+                <Mail
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  strokeWidth={1.75}
+                />
                 <input
                   id="email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu@email.com"
-                  className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] py-2.5 pr-3 pl-9 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-red-700 focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2.5 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="password" className="text-xs font-medium text-zinc-300">
+              <label htmlFor="password" className="block text-xs font-medium text-[var(--text-secondary)]">
                 Senha
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-zinc-500" />
+                <Lock
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  strokeWidth={1.75}
+                />
                 <input
                   id="password"
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] py-2.5 pr-3 pl-9 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-red-700 focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2.5 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
 
             {error ? (
-              <div className="rounded-xl border border-red-700/60 bg-red-950/60 px-3 py-2 text-xs text-red-200">
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-200"
+              >
                 {error}
               </div>
             ) : null}
@@ -115,16 +133,19 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting || !isConfigured}
-              className="w-full rounded-xl bg-[#8a0303] py-2.5 text-sm font-semibold text-white shadow-lg shadow-red-950/50 transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-accent h-11 w-full rounded-xl text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "Entrando..." : "Entrar"}
             </button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-zinc-400">
+          <p className="mt-5 border-t border-[var(--border)] pt-4 text-center text-xs text-[var(--text-secondary)]">
             Ainda não tem conta?{" "}
-            <Link href="/register" className="font-semibold text-red-400 hover:text-red-300">
-              Criar conta de Mestre ou Jogador
+            <Link
+              href="/register"
+              className="font-medium text-[var(--accent-muted)] underline-offset-4 hover:underline"
+            >
+              Criar conta
             </Link>
           </p>
         </div>

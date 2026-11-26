@@ -165,6 +165,9 @@ export interface Campaign {
   chronicleTenets: string[];
   system?: CampaignSystem;
   theme?: CampaignTheme;
+  wallpaperUrl?: string | null;
+  wallpaperOpacity?: number;
+  wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;

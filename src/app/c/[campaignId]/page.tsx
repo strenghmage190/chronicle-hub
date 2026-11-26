@@ -2,19 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useCampaign } from "./layout";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 
 export default function CampaignIndexPage() {
-  const { campaign, member } = useCampaign();
+  const { campaign, isStoryteller } = useCampaign();
   const router = useRouter();
 
   useEffect(() => {
-    if (member.role === "storyteller") {
+    if (isStoryteller) {
       router.replace(`/c/${campaign.id}/session`);
     } else {
       router.replace(`/c/${campaign.id}/characters`);
     }
-  }, [campaign.id, member.role, router]);
+  }, [campaign.id, isStoryteller, router]);
 
   return null;
 }

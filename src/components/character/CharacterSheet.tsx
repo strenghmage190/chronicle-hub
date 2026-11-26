@@ -21,7 +21,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useCampaign } from "@/app/c/[campaignId]/layout";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { DotRating } from "@/components/ui/DotRating";
@@ -32,6 +32,7 @@ import { Modal } from "@/components/ui/Modal";
 import { ThreeStateTracker } from "@/components/ui/ThreeStateTracker";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   adjustCharacterTracker,
   deleteCharacter,
@@ -57,6 +58,7 @@ import {
 import type {
   AdvantageType,
   AttributeKey,
+  CampaignMember,
   CharacterData,
   Discipline,
   DisciplinePower,
@@ -70,12 +72,13 @@ function makeId(): string {
 }
 
 export function CharacterSheet({ characterId }: { characterId: string }) {
-  const { campaign, member } = useCampaign();
+  const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const router = useRouter();
   const { pushToast } = useToast();
 
   const [character, setCharacter] = useState<CharacterData | null>(null);
+  const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<SheetTab>("attributes");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
@@ -141,13 +144,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       }
     );
 
+    const unsubMembers = isStoryteller
+      ? subscribeCampaignMembers(campaign.id, setMembers)
+      : () => {};
+
     return () => {
       unsub();
+      unsubMembers();
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [campaign.id, characterId, pushToast]);
+  }, [campaign.id, characterId, isStoryteller, pushToast]);
 
-  const isStoryteller = member.role === "storyteller";
   const canEdit = Boolean(
     character && (isStoryteller || (user && character.userId === user.uid))
   );
@@ -336,7 +343,34 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           Voltar para Fichas
         </Link>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isStoryteller && members.length > 0 ? (
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
+              <span className="text-zinc-500">Dono:</span>
+              <select
+                value={character.userId}
+                onChange={(e) => {
+                  const nextUid = e.target.value;
+                  const targetMember = members.find((m) => m.uid === nextUid);
+                  queuePatch(
+                    {
+                      userId: nextUid,
+                      playerName: targetMember?.displayName ?? character.playerName,
+                    },
+                    true
+                  );
+                }}
+                className="bg-transparent font-medium text-zinc-100 focus:outline-none"
+              >
+                {members.map((m) => (
+                  <option key={m.uid} value={m.uid} className="bg-zinc-900">
+                    {m.displayName} {m.role === "storyteller" ? "(Mestre)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
           {!canEdit ? (
             <span className="rounded-full border border-[#2a2a2e] bg-zinc-900 px-3 py-1 text-xs text-zinc-400">
               Somente Leitura
@@ -639,12 +673,19 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             <div className="flex items-center gap-2 text-xs">
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  const nextMax = calcDerivedHealthMax(character.attributes.stamina);
+                  const nextAgg = Math.min(character.healthAggravated, nextMax);
+                  const nextSup = Math.min(character.healthSuperficial, nextMax - nextAgg);
                   queuePatch(
-                    { healthMax: calcDerivedHealthMax(character.attributes.stamina) },
+                    {
+                      healthMax: nextMax,
+                      healthAggravated: nextAgg,
+                      healthSuperficial: nextSup,
+                    },
                     true
-                  )
-                }
+                  );
+                }}
                 className="inline-flex items-center gap-1 rounded-lg border border-[#2a2a2e] bg-zinc-900 px-2.5 py-1.5 text-zinc-300 hover:border-zinc-500"
                 title="Recalcular Vitalidade Máxima = Vigor + 3"
               >
@@ -653,17 +694,22 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               </button>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  const nextMax = calcDerivedWillpowerMax(
+                    character.attributes.composure,
+                    character.attributes.resolve
+                  );
+                  const nextAgg = Math.min(character.willpowerAggravated, nextMax);
+                  const nextSup = Math.min(character.willpowerSuperficial, nextMax - nextAgg);
                   queuePatch(
                     {
-                      willpowerMax: calcDerivedWillpowerMax(
-                        character.attributes.composure,
-                        character.attributes.resolve
-                      ),
+                      willpowerMax: nextMax,
+                      willpowerAggravated: nextAgg,
+                      willpowerSuperficial: nextSup,
                     },
                     true
-                  )
-                }
+                  );
+                }}
                 className="inline-flex items-center gap-1 rounded-lg border border-[#2a2a2e] bg-zinc-900 px-2.5 py-1.5 text-zinc-300 hover:border-zinc-500"
                 title="Recalcular Força de Vontade Máxima = Autocontrole + Perseverança"
               >

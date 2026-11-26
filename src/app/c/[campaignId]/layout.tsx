@@ -1,29 +1,16 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { CampaignContext } from "@/components/providers/CampaignProvider";
 import {
   subscribeCampaign,
   subscribeCampaignMembership,
 } from "@/lib/firebase/campaigns";
+import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import type { Campaign, CampaignMember } from "@/lib/v5/types";
-
-interface CampaignContextValue {
-  campaign: Campaign;
-  member: CampaignMember;
-}
-
-const CampaignContext = createContext<CampaignContextValue | null>(null);
-
-export function useCampaign(): CampaignContextValue {
-  const ctx = useContext(CampaignContext);
-  if (!ctx) {
-    throw new Error("useCampaign deve ser usado dentro de /c/[campaignId]");
-  }
-  return ctx;
-}
 
 export default function CampaignLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ campaignId: string }>();
@@ -76,28 +63,53 @@ export default function CampaignLayout({ children }: { children: ReactNode }) {
     };
   }, [user, campaignId]);
 
+  const effectiveMember: CampaignMember | null =
+    member ??
+    (campaign && user && campaign.storytellerId === user.uid
+      ? {
+          uid: user.uid,
+          displayName:
+            user.displayName?.trim() ||
+            user.email?.split("@")[0]?.trim() ||
+            "Mestre",
+          email: user.email ?? "",
+          role: "storyteller",
+        }
+      : null);
+
   useEffect(() => {
-    if (loadedCampaign && loadedMember && (!campaign || !member)) {
+    if (loadedCampaign && loadedMember && (!campaign || !effectiveMember)) {
       router.replace("/campaigns");
     }
-  }, [loadedCampaign, loadedMember, campaign, member, router]);
+  }, [loadedCampaign, loadedMember, campaign, effectiveMember, router]);
 
-  if (authLoading || !user || !loadedCampaign || !loadedMember || !campaign || !member) {
+  if (
+    authLoading ||
+    !user ||
+    !loadedCampaign ||
+    !loadedMember ||
+    !campaign ||
+    !effectiveMember
+  ) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-base)]">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#8a0303] border-t-transparent" />
-          <p className="font-display text-xs tracking-widest text-zinc-400 uppercase">
-            Abrindo Crônica...
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
+          <p className="text-sm font-medium text-[var(--text-secondary)]">
+            Carregando campanha...
           </p>
         </div>
       </div>
     );
   }
 
+  const isStoryteller = isCampaignStoryteller(campaign, effectiveMember, user.uid);
+
   return (
-    <CampaignContext.Provider value={{ campaign, member }}>
-      <AppShell campaign={campaign} member={member}>
+    <CampaignContext.Provider
+      value={{ campaign, member: effectiveMember, isStoryteller }}
+    >
+      <AppShell campaign={campaign} member={effectiveMember}>
         {children}
       </AppShell>
     </CampaignContext.Provider>

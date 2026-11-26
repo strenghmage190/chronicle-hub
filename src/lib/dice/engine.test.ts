@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   rollGenericDice,
   rollOrdemCheck,
+  rollV20Pool,
   rollV5Pool,
   rollV5RouseCheck,
 } from "./engine";
@@ -55,5 +56,17 @@ describe("Multi-system Dice Engine", () => {
     const res = rollGenericDice(2, 6, 3, seqRng([0.5, 0.85])); // 4 + 6 + 3 = 13
     expect(res.dice).toEqual([4, 6]);
     expect(res.total).toBe(13);
+  });
+
+  it("evaluates V20 pools with 1s cancelling successes, botches, and specialties", () => {
+    // Pool 4, Diff 6, specialty=true: rolls [10, 6, 1, 4] -> base 2 + 1 (spec 10) - 1 (one) = 2 successes
+    const specRes = rollV20Pool(4, 6, true, seqRng([0.99, 0.55, 0.01, 0.35]));
+    expect(specRes.dice).toEqual([10, 6, 1, 4]);
+    expect(specRes.successes).toBe(2);
+    expect(specRes.outcome).toBe("success");
+
+    // Botch: 0 raw successes and at least one 1
+    const botchRes = rollV20Pool(3, 6, false, seqRng([0.3, 0.02, 0.4]));
+    expect(botchRes.outcome).toBe("botch");
   });
 });

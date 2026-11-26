@@ -17,12 +17,13 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useCampaign } from "@/app/c/[campaignId]/layout";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   adjustGenericResource,
   deleteCharacter,
@@ -35,7 +36,7 @@ import {
   type GenericSystemData,
 } from "@/lib/systems/generic";
 import { cn } from "@/lib/utils";
-import type { CharacterData } from "@/lib/v5/types";
+import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
 type GenericTab = "stats" | "abilities" | "inventory" | "secrets";
 
@@ -52,12 +53,13 @@ const COLOR_BAR_CLASS: Record<GenericResourceColor, string> = {
 };
 
 export function GenericCharacterSheet({ characterId }: { characterId: string }) {
-  const { campaign, member } = useCampaign();
+  const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const router = useRouter();
   const { pushToast } = useToast();
 
   const [character, setCharacter] = useState<CharacterData | null>(null);
+  const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<GenericTab>("stats");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
@@ -114,13 +116,16 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         });
       }
     );
+    const unsubMembers = isStoryteller
+      ? subscribeCampaignMembers(campaign.id, setMembers)
+      : () => {};
     return () => {
       unsub();
+      unsubMembers();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [campaign.id, characterId, pushToast]);
+  }, [campaign.id, characterId, isStoryteller, pushToast]);
 
-  const isStoryteller = member.role === "storyteller";
   const canEdit = Boolean(
     character && (isStoryteller || (user && character.userId === user.uid))
   );
@@ -185,10 +190,31 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
     queuePatch({ systemData: next as unknown as Record<string, unknown> }, immediate);
   };
 
+  const handleAdjustResource = async (resourceId: string, delta: number) => {
+    try {
+      await adjustGenericResource(campaign.id, character.id, resourceId, delta);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao atualizar barra",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
   const handleDelete = async () => {
     if (!canEdit || !window.confirm(`Excluir a ficha de "${character.name}"?`)) return;
-    await deleteCharacter(campaign.id, character.id);
-    router.replace(`/c/${campaign.id}/characters`);
+    try {
+      await deleteCharacter(campaign.id, character.id);
+      pushToast({ title: "Ficha excluída", variant: "info" });
+      router.replace(`/c/${campaign.id}/characters`);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao excluir ficha",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
   };
 
   return (
@@ -201,7 +227,34 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
         </Link>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isStoryteller && members.length > 0 ? (
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
+              <span className="text-zinc-500">Dono:</span>
+              <select
+                value={character.userId}
+                onChange={(e) => {
+                  const nextUid = e.target.value;
+                  const targetMember = members.find((m) => m.uid === nextUid);
+                  queuePatch(
+                    {
+                      userId: nextUid,
+                      playerName: targetMember?.displayName ?? character.playerName,
+                    },
+                    true
+                  );
+                }}
+                className="bg-transparent font-medium text-zinc-100 focus:outline-none"
+              >
+                {members.map((m) => (
+                  <option key={m.uid} value={m.uid} className="bg-zinc-900">
+                    {m.displayName} {m.role === "storyteller" ? "(Mestre)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
           {saveState === "saving" ? (
             <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Salvando...
@@ -438,18 +491,14 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() =>
-                          void adjustGenericResource(campaign.id, character.id, res.id, -1)
-                        }
+                        onClick={() => void handleAdjustResource(res.id, -1)}
                         className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-[#0d0d0d] text-zinc-200"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          void adjustGenericResource(campaign.id, character.id, res.id, 1)
-                        }
+                        onClick={() => void handleAdjustResource(res.id, 1)}
                         className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-[#0d0d0d] text-zinc-200"
                       >
                         <Plus className="h-3.5 w-3.5" />

@@ -12,11 +12,16 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
-import { getSystemMeta } from "@/lib/systems/catalog";
+import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { generateInviteCode } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+
+function clampInt(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.max(min, Math.min(max, Math.round(value)));
+}
 
 function getDisplayNameFromUser(user: User): string {
   return (
@@ -31,6 +36,9 @@ export interface CreateCampaignOptions {
   description?: string;
   system?: CampaignSystem;
   theme?: CampaignTheme;
+  wallpaperUrl?: string | null;
+  wallpaperOpacity?: number;
+  wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
 }
 
@@ -47,7 +55,7 @@ export async function createCampaign(
 
   const cleanName = options.name.trim();
   if (!cleanName) {
-    throw new Error("Informe o nome da crônica.");
+    throw new Error("Informe o nome da campanha.");
   }
 
   const sysMeta = getSystemMeta(options.system ?? "vtm_v5");
@@ -73,7 +81,10 @@ export async function createCampaign(
     memberIds: [user.uid],
     chronicleTenets: [],
     system: options.system ?? "vtm_v5",
-    theme: options.theme ?? "gothic_crimson",
+    theme: normalizeCampaignTheme(options.theme ?? "obsidian"),
+    wallpaperUrl: options.wallpaperUrl?.trim() || null,
+    wallpaperOpacity: clampInt(options.wallpaperOpacity ?? 35, 0, 100),
+    wallpaperBlur: clampInt(options.wallpaperBlur ?? 6, 0, 24),
     ecdiseCaseUrl: options.ecdiseCaseUrl?.trim() || null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -255,11 +266,53 @@ export function subscribeCampaignMembers(
 
 export async function updateCampaignSettings(
   campaignId: string,
-  patch: Partial<Pick<Campaign, "name" | "description" | "system" | "theme" | "ecdiseCaseUrl">>
+  patch: Partial<
+    Pick<
+      Campaign,
+      | "name"
+      | "description"
+      | "system"
+      | "theme"
+      | "wallpaperUrl"
+      | "wallpaperOpacity"
+      | "wallpaperBlur"
+      | "ecdiseCaseUrl"
+    >
+  >
 ): Promise<void> {
   const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.name !== undefined) {
+    const cleanName = patch.name.trim().slice(0, 120);
+    if (cleanName) sanitized.name = cleanName;
+  }
+  if (patch.description !== undefined) {
+    sanitized.description = patch.description.trim().slice(0, 2000);
+  }
+  if (patch.system !== undefined) {
+    sanitized.system = patch.system;
+  }
+  if (patch.theme !== undefined) {
+    sanitized.theme = normalizeCampaignTheme(patch.theme);
+  }
+  if (patch.wallpaperOpacity !== undefined) {
+    sanitized.wallpaperOpacity = clampInt(patch.wallpaperOpacity, 0, 100);
+  }
+  if (patch.wallpaperBlur !== undefined) {
+    sanitized.wallpaperBlur = clampInt(patch.wallpaperBlur, 0, 24);
+  }
+  if (patch.wallpaperUrl !== undefined) {
+    sanitized.wallpaperUrl = patch.wallpaperUrl?.trim()
+      ? patch.wallpaperUrl.trim().slice(0, 1500)
+      : null;
+  }
+  if (patch.ecdiseCaseUrl !== undefined) {
+    sanitized.ecdiseCaseUrl = patch.ecdiseCaseUrl?.trim()
+      ? patch.ecdiseCaseUrl.trim().slice(0, 1000)
+      : null;
+  }
   await updateDoc(doc(db, "campaigns", campaignId), {
-    ...patch,
+    ...sanitized,
     updatedAt: serverTimestamp(),
   });
 }

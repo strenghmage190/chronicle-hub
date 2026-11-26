@@ -14,6 +14,7 @@ interface ImageUploadProps {
   disabled?: boolean;
   label?: string;
   placeholder?: string;
+  showPreview?: boolean;
 }
 
 export function ImageUpload({
@@ -22,6 +23,7 @@ export function ImageUpload({
   disabled = false,
   label = "Imagem / Retrato",
   placeholder = "Cole uma URL (https://...) ou envie um arquivo",
+  showPreview = false,
 }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -38,7 +40,7 @@ export function ImageUpload({
       onChange(url);
       pushToast({
         title: "Imagem enviada!",
-        description: "Hospedada no Cloudinary em WebP/otimizada.",
+        description: "Hospedada no Cloudinary e pronta para uso.",
         variant: "success",
       });
     } catch (err) {
@@ -55,9 +57,19 @@ export function ImageUpload({
   return (
     <div className="space-y-2">
       {label ? (
-        <label className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+        <label className="block text-xs font-medium text-[var(--text-secondary)]">
           {label}
         </label>
+      ) : null}
+
+      {showPreview && value ? (
+        <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
+          <img
+            src={value}
+            alt="Pré-visualização da imagem"
+            className="h-full w-full object-cover"
+          />
+        </div>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -67,7 +79,7 @@ export function ImageUpload({
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value.trim() || null)}
           placeholder={placeholder}
-          className="min-w-[180px] flex-1 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-60"
+          className="min-w-[180px] flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
         />
 
         {!disabled ? (
@@ -88,12 +100,12 @@ export function ImageUpload({
                   ? "Enviar arquivo via Cloudinary (upload assinado)"
                   : "Configure o Cloudinary no .env.local para upload direto"
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-500 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {uploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <ImagePlus className="h-3.5 w-3.5" />
+                <ImagePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
               )}
               {uploading ? "Enviando..." : "Upload"}
             </button>
@@ -101,10 +113,11 @@ export function ImageUpload({
               <button
                 type="button"
                 onClick={() => onChange(null)}
-                className="inline-flex items-center justify-center rounded-xl border border-[#2a2a2e] bg-zinc-900 p-2 text-zinc-400 hover:border-red-800 hover:text-red-300"
+                className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-2 text-[var(--text-muted)] transition hover:border-rose-600/60 hover:text-rose-300"
                 title="Remover imagem"
+                aria-label="Remover imagem"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
             ) : null}
           </>
@@ -112,8 +125,8 @@ export function ImageUpload({
       </div>
 
       {!disabled && !isCloudinaryConfigured ? (
-        <p className="text-[10px] text-zinc-500">
-          Upload direto desativado (cole qualquer URL de imagem ou configure Cloudinary em{" "}
+        <p className="text-[11px] text-[var(--text-muted)]">
+          Upload direto desativado (cole uma URL de imagem ou configure Cloudinary em{" "}
           <code>.env.local</code>).
         </p>
       ) : null}

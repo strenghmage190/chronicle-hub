@@ -1,6 +1,7 @@
 export type OrdemClass = "Combatente" | "Especialista" | "Ocultista" | "Sobrevivente";
 export type OrdemElement = "Sangue" | "Morte" | "Conhecimento" | "Energia" | "Medo" | "Nenhum";
 export type OrdemAttributeKey = "agi" | "for" | "int" | "pre" | "vig";
+export type OrdemItemCategory = "0" | "I" | "II" | "III" | "IV";
 
 export const ORDEM_CLASSES: OrdemClass[] = [
   "Combatente",
@@ -8,6 +9,75 @@ export const ORDEM_CLASSES: OrdemClass[] = [
   "Ocultista",
   "Sobrevivente",
 ];
+
+export const ORDEM_TRILHAS_BY_CLASS: Record<OrdemClass, string[]> = {
+  Combatente: [
+    "Aniquilador",
+    "Comandante de Campo",
+    "Guerreiro",
+    "Operações Especiais",
+    "Tropa de Choque",
+    "Agente Secreto",
+    "Caçador",
+  ],
+  Especialista: [
+    "Atirador de Elite",
+    "Infiltrador",
+    "Médico de Campo",
+    "Negociador",
+    "Técnico",
+    "Bibliotecário",
+    "Muambeiro",
+  ],
+  Ocultista: [
+    "Conduíte",
+    "Flagelador",
+    "Graduado",
+    "Intuitivo",
+    "Lâmina Paranormal",
+    "Possuído",
+  ],
+  Sobrevivente: ["Indomável", "Esperto", "Esotérico"],
+};
+
+export const ORDEM_PATENTES = [
+  "Recruta",
+  "Operador",
+  "Agente Especial",
+  "Oficial de Operações",
+  "Agente de Elite",
+] as const;
+
+export const ORDEM_ORIGENS = [
+  "Acadêmico",
+  "Agente de Saúde",
+  "Amnésico",
+  "Artista",
+  "Atleta",
+  "Chef",
+  "Criminoso",
+  "Cultista Arrependido",
+  "Desgarrado",
+  "Engenheiro",
+  "Executivo",
+  "Investigador",
+  "Lutador",
+  "Magnata",
+  "Mercenário",
+  "Militar",
+  "Operário",
+  "Policial",
+  "Religioso",
+  "Servidor Público",
+  "Teórico da Conspiração",
+  "T.I.",
+  "Trabalhador Rural",
+  "Trambiqueiro",
+  "Universitário",
+  "Vítima",
+] as const;
+
+export const ORDEM_ITEM_CATEGORIES: OrdemItemCategory[] = ["0", "I", "II", "III", "IV"];
 
 export const ORDEM_ELEMENTS: OrdemElement[] = [
   "Sangue",
@@ -74,8 +144,19 @@ export interface OrdemRitual {
 export interface OrdemAbility {
   id: string;
   name: string;
+  kind?: "habilidade" | "poder";
+  element?: OrdemElement;
   costPe: string;
   description: string;
+}
+
+export interface OrdemInventoryItem {
+  id: string;
+  name: string;
+  prestigeCategory: OrdemItemCategory;
+  spaces: number;
+  quantity: number;
+  notes: string;
 }
 
 export interface OrdemSystemData {
@@ -92,10 +173,26 @@ export interface OrdemSystemData {
   sanMax: number;
   peCurrent: number;
   peMax: number;
+  maxLoadOverride?: number | null;
   attributes: Record<OrdemAttributeKey, number>;
   skills: Record<string, OrdemTrainingBonus>;
   rituals: OrdemRitual[];
   abilities: OrdemAbility[];
+  ordemInventory: OrdemInventoryItem[];
+}
+
+export function calcOrdemMaxLoad(forAttribute: number, override?: number | null): number {
+  if (typeof override === "number" && override > 0) {
+    return Math.trunc(override);
+  }
+  return Math.max(2, Math.trunc(forAttribute) * 5);
+}
+
+export function calcOrdemUsedLoad(items: OrdemInventoryItem[]): number {
+  return items.reduce(
+    (sum, item) => sum + Math.max(0, Number(item.spaces) || 0) * Math.max(1, Number(item.quantity) || 1),
+    0
+  );
 }
 
 export function createDefaultOrdemData(): OrdemSystemData {
@@ -118,6 +215,7 @@ export function createDefaultOrdemData(): OrdemSystemData {
     sanMax: 16,
     peCurrent: 4,
     peMax: 4,
+    maxLoadOverride: null,
     attributes: {
       agi: 2,
       for: 1,
@@ -128,6 +226,7 @@ export function createDefaultOrdemData(): OrdemSystemData {
     skills,
     rituals: [],
     abilities: [],
+    ordemInventory: [],
   };
 }
 
@@ -147,6 +246,9 @@ export function normalizeOrdemData(raw?: Record<string, unknown>): OrdemSystemDa
     },
     rituals: Array.isArray(raw.rituals) ? (raw.rituals as OrdemRitual[]) : [],
     abilities: Array.isArray(raw.abilities) ? (raw.abilities as OrdemAbility[]) : [],
+    ordemInventory: Array.isArray(raw.ordemInventory)
+      ? (raw.ordemInventory as OrdemInventoryItem[])
+      : [],
   };
 }
 
