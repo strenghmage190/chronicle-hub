@@ -21,11 +21,14 @@ export async function createSessionEntry(
   const ref = await addDoc(collection(db, "campaigns", campaignId, "sessions"), {
     campaignId,
     sessionNumber: Math.max(1, Math.min(9999, Math.trunc(input.sessionNumber))),
+    era: (input.era ?? "").trim().slice(0, 100),
     title: input.title.trim().slice(0, 160),
     realDate: input.realDate.trim().slice(0, 32),
     inGameDate: input.inGameDate.trim().slice(0, 120),
     summary: input.summary.trim().slice(0, 20000),
     activeQuests: input.activeQuests.slice(0, 50),
+    linkedNpcIds: (input.linkedNpcIds ?? []).slice(0, 30),
+    linkedLocationIds: (input.linkedLocationIds ?? []).slice(0, 30),
     isPublished: input.isPublished,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -40,43 +43,21 @@ export async function updateSessionEntry(
     Pick<
       SessionEntry,
       | "sessionNumber"
+      | "era"
       | "title"
       | "realDate"
       | "inGameDate"
       | "summary"
       | "activeQuests"
+      | "linkedNpcIds"
+      | "linkedLocationIds"
       | "isPublished"
     >
   >
 ): Promise<void> {
   const db = requireFirebaseDb();
-  const sanitized: Record<string, unknown> = {};
-  if (patch.sessionNumber !== undefined) {
-    const rawNum = Number.isFinite(patch.sessionNumber) ? Math.trunc(patch.sessionNumber) : 1;
-    sanitized.sessionNumber = Math.max(1, Math.min(9999, rawNum));
-  }
-  if (patch.title !== undefined) {
-    const cleanTitle = patch.title.trim().slice(0, 160);
-    if (!cleanTitle) throw new Error("Informe o título da sessão.");
-    sanitized.title = cleanTitle;
-  }
-  if (patch.realDate !== undefined) {
-    sanitized.realDate = patch.realDate.trim().slice(0, 32);
-  }
-  if (patch.inGameDate !== undefined) {
-    sanitized.inGameDate = patch.inGameDate.trim().slice(0, 120);
-  }
-  if (patch.summary !== undefined) {
-    sanitized.summary = patch.summary.trim().slice(0, 20000);
-  }
-  if (patch.activeQuests !== undefined) {
-    sanitized.activeQuests = patch.activeQuests.slice(0, 50);
-  }
-  if (patch.isPublished !== undefined) {
-    sanitized.isPublished = patch.isPublished;
-  }
   await updateDoc(doc(db, "campaigns", campaignId, "sessions", sessionId), {
-    ...sanitized,
+    ...patch,
     updatedAt: serverTimestamp(),
   });
 }

@@ -162,3 +162,43 @@ export function getThemeMeta(theme?: string | null): ThemeCatalogEntry {
     CAMPAIGN_THEMES.find((t) => t.id === normalized) ?? CAMPAIGN_THEMES[0]
   );
 }
+
+export interface SystemWikiLabels {
+  affiliationLabel: string;
+  groupLabel: string;
+  locationLabel: string;
+  rolePlaceholder: string;
+  locationRulesLabel: string;
+  incapacitatedLabel: string;
+}
+
+export function getSystemWikiLabels(system?: CampaignSystem): SystemWikiLabels {
+  if (system === "ordem_paranormal") {
+    return {
+      affiliationLabel: "Origem / Divisão / Elemento",
+      groupLabel: "Organização",
+      locationLabel: "Base / Local de Missão",
+      rolePlaceholder: "Ex.: Ocultista, Agente, Delegado...",
+      locationRulesLabel: "Protocolos / Anomalias da Área",
+      incapacitatedLabel: "Enlouquecido / Morrendo",
+    };
+  }
+  if (system === "vtm_v5" || system === "vtm_v20") {
+    return {
+      affiliationLabel: "Clã / Linhagem",
+      groupLabel: "Seita / Facção",
+      locationLabel: "Domínio / Elysium",
+      rolePlaceholder: "Ex.: Príncipe, Xerife, Primógeno, Harpia...",
+      locationRulesLabel: "Leis do Domínio / Tradições",
+      incapacitatedLabel: "Torpor",
+    };
+  }
+  return {
+    affiliationLabel: "Grupo / Linhagem",
+    groupLabel: "Facção",
+    locationLabel: "Local Importante",
+    rolePlaceholder: "Ex.: Comandante, Mercador, Guardião...",
+    locationRulesLabel: "Regras & Costumes do Local",
+    incapacitatedLabel: "Incapacitado",
+  };
+}

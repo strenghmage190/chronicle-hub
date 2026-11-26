@@ -97,7 +97,7 @@ rules_version = '2';
 // Subcollection: campaigns/{campaignId}/secrets
 // Document ID: {secretKey}
 // Fields:
-//   - entityType: string (required, 'campaign' | 'character' | 'npc' | 'location' | 'faction' | 'session')
+//   - entityType: string (required, 'campaign' | 'character' | 'npc' | 'location' | 'faction' | 'session' | 'timeline')
 //   - entityId: string (required, 1..128 chars)
 //   - content: string (required, 0..20000 chars)
 //   - updatedAt: timestamp (required)
@@ -182,6 +182,50 @@ rules_version = '2';
 //   - summary: string (required, 0..20000 chars)
 //   - activeQuests: list (required, max 50 items)
 //   - isPublished: bool (required)
+//   - era: string (optional, 0..100 chars)
+//   - linkedNpcIds: list (optional, max 30 items)
+//   - linkedLocationIds: list (optional, max 30 items)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/relationNodes
+// Document ID: {nodeId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - entityType: string (required, 'character' | 'npc' | 'faction')
+//   - entityId: string (required, 1..128 chars)
+//   - x: number (required, int | float)
+//   - y: number (required, int | float)
+//   - isVisible: bool (required)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/relations
+// Document ID: {edgeId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - sourceNodeId: string (required, 1..128 chars)
+//   - targetNodeId: string (required, 1..128 chars)
+//   - relationType: string (required, 'family' | 'ally' | 'rival' | 'member' | 'investigating' | 'debt' | 'custom')
+//   - label: string (required, 0..80 chars)
+//   - notes: string (required, 0..1000 chars)
+//   - isVisible: bool (required)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/timelineEvents
+// Document ID: {eventId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - era: string (required, 1..100 chars)
+//   - orderIndex: int (required, 0..100000)
+//   - inGameDate: string (required, 0..120 chars)
+//   - title: string (required, 1..160 chars)
+//   - eventType: string (required, 'milestone' | 'mystery' | 'combat' | 'political' | 'lore')
+//   - summary: string (required, 0..10000 chars)
+//   - linkedNpcIds: list (required, max 30 items)
+//   - linkedLocationIds: list (required, max 30 items)
+//   - linkedFactionIds: list (required, max 30 items)
+//   - isVisible: bool (required)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -488,7 +532,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields(data, fields) &&
         hasRequiredFields(data, fields) &&
         data.entityType is string &&
-        data.entityType in ['campaign', 'character', 'npc', 'location', 'faction', 'session'] &&
+        data.entityType in ['campaign', 'character', 'npc', 'location', 'faction', 'session', 'timeline'] &&
         isValidString(data.entityId, 1, 128) &&
         isValidString(data.content, 0, 20000) &&
         data.updatedAt is timestamp &&
@@ -688,7 +732,22 @@ service cloud.firestore {
     }
 
     function isValidSessionEntry(data, expectedCampaignId) {
-      let fields = [
+      let allowed = [
+        'campaignId',
+        'sessionNumber',
+        'title',
+        'realDate',
+        'inGameDate',
+        'summary',
+        'activeQuests',
+        'isPublished',
+        'era',
+        'linkedNpcIds',
+        'linkedLocationIds',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
         'campaignId',
         'sessionNumber',
         'title',
@@ -700,8 +759,8 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidIntRange(data.sessionNumber, 1, 9999) &&
@@ -712,6 +771,97 @@ service cloud.firestore {
         data.activeQuests is list &&
         data.activeQuests.size() <= 50 &&
         data.isPublished is bool &&
+        (!('era' in data) || isValidString(data.era, 0, 100)) &&
+        (!('linkedNpcIds' in data) || (data.linkedNpcIds is list && data.linkedNpcIds.size() <= 30)) &&
+        (!('linkedLocationIds' in data) || (data.linkedLocationIds is list && data.linkedLocationIds.size() <= 30)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRelationNode(data, expectedCampaignId) {
+      let fields = [
+        'campaignId',
+        'entityType',
+        'entityId',
+        'x',
+        'y',
+        'isVisible',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        data.entityType is string &&
+        data.entityType in ['character', 'npc', 'faction'] &&
+        isValidString(data.entityId, 1, 128) &&
+        (data.x is int || data.x is float) &&
+        (data.y is int || data.y is float) &&
+        data.isVisible is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRelationEdge(data, expectedCampaignId) {
+      let fields = [
+        'campaignId',
+        'sourceNodeId',
+        'targetNodeId',
+        'relationType',
+        'label',
+        'notes',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.sourceNodeId, 1, 128) &&
+        isValidString(data.targetNodeId, 1, 128) &&
+        data.relationType is string &&
+        data.relationType in ['family', 'ally', 'rival', 'member', 'investigating', 'debt', 'custom'] &&
+        isValidString(data.label, 0, 80) &&
+        isValidString(data.notes, 0, 1000) &&
+        data.isVisible is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTimelineEvent(data, expectedCampaignId) {
+      let fields = [
+        'campaignId',
+        'era',
+        'orderIndex',
+        'inGameDate',
+        'title',
+        'eventType',
+        'summary',
+        'linkedNpcIds',
+        'linkedLocationIds',
+        'linkedFactionIds',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.era, 1, 100) &&
+        isValidIntRange(data.orderIndex, 0, 100000) &&
+        isValidString(data.inGameDate, 0, 120) &&
+        isValidString(data.title, 1, 160) &&
+        data.eventType is string &&
+        data.eventType in ['milestone', 'mystery', 'combat', 'political', 'lore'] &&
+        isValidString(data.summary, 0, 10000) &&
+        data.linkedNpcIds is list &&
+        data.linkedNpcIds.size() <= 30 &&
+        data.linkedLocationIds is list &&
+        data.linkedLocationIds.size() <= 30 &&
+        data.linkedFactionIds is list &&
+        data.linkedFactionIds.size() <= 30 &&
+        data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1012,9 +1162,54 @@ service cloud.firestore {
 
         allow delete: if isStoryteller(campaignId);
       }
+
+      // 14. Interactive Relations Graph Nodes
+      match /relationNodes/{nodeId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidRelationNode(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId']) &&
+          isValidRelationNode(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 15. Interactive Relations Graph Edges
+      match /relations/{edgeId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidRelationEdge(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidRelationEdge(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 16. Unified Campaign Timeline Events
+      match /timelineEvents/{eventId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidTimelineEvent(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidTimelineEvent(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
     }
 
-    // 14. Default deny all other paths
+    // 17. Default deny all other paths
     match /{document=**} {
       allow read, write: if false;
     }

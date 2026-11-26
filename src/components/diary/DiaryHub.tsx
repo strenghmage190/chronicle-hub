@@ -3,23 +3,29 @@
 import {
   ArrowDownUp,
   BookOpen,
+  Building2,
   Calendar,
   CheckSquare,
+  Clock,
   Eye,
   EyeOff,
   Lock,
-  Pencil,
+  MapPin,
   Plus,
   Search,
+  Sparkles,
   Square,
   Trash2,
+  Users,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { Modal } from "@/components/ui/Modal";
-import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useToast } from "@/components/ui/ToastProvider";
+import { MentionText } from "@/components/wiki/MentionText";
+import { MentionTextarea } from "@/components/wiki/MentionTextarea";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   createSessionEntry,
@@ -27,40 +33,117 @@ import {
   subscribeCampaignSessions,
   updateSessionEntry,
 } from "@/lib/firebase/diary";
+import {
+  createTimelineEvent,
+  deleteTimelineEvent,
+  subscribeTimelineEvents,
+  updateTimelineEvent,
+} from "@/lib/firebase/timeline";
+import {
+  subscribeCampaignFactions,
+  subscribeCampaignLocations,
+  subscribeCampaignNpcs,
+} from "@/lib/firebase/wiki";
 import { cn } from "@/lib/utils";
-import type { SessionEntry, SessionQuest } from "@/lib/v5/types";
+import type {
+  CampaignFaction,
+  CampaignLocation,
+  NpcComposite,
+  SessionEntry,
+  SessionQuest,
+  TimelineEvent,
+  TimelineEventType,
+} from "@/lib/v5/types";
+import { buildCampaignMentionTargets } from "@/lib/wiki/mentions";
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
+
+const EVENT_TYPE_META: Record<TimelineEventType, { label: string; badgeClass: string }> = {
+  milestone: {
+    label: "Marco / Era",
+    badgeClass: "border-amber-600/50 bg-amber-950/50 text-amber-200",
+  },
+  mystery: {
+    label: "Mistério / Pista",
+    badgeClass: "border-cyan-600/50 bg-cyan-950/50 text-cyan-200",
+  },
+  combat: {
+    label: "Confronto",
+    badgeClass: "border-rose-600/50 bg-rose-950/50 text-rose-200",
+  },
+  political: {
+    label: "Política / Poder",
+    badgeClass: "border-violet-600/50 bg-violet-950/50 text-violet-200",
+  },
+  lore: {
+    label: "História / Lore",
+    badgeClass: "border-zinc-600 bg-zinc-900 text-zinc-200",
+  },
+};
+
+type TimelineItem =
+  | { kind: "session"; sortKey: number; era: string; data: SessionEntry }
+  | { kind: "event"; sortKey: number; era: string; data: TimelineEvent };
 
 export function DiaryHub() {
   const { campaign, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
 
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
+  const [events, setEvents] = useState<TimelineEvent[]>([]);
+  const [npcs, setNpcs] = useState<NpcComposite[]>([]);
+  const [factions, setFactions] = useState<CampaignFaction[]>([]);
+  const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [loading, setLoading] = useState(true);
+
   const [search, setSearch] = useState("");
+  const [eraFilter, setEraFilter] = useState<string>("all");
+  const [kindFilter, setKindFilter] = useState<"all" | "session" | "event">("all");
   const [onlyActiveQuests, setOnlyActiveQuests] = useState(false);
   const [sortNewestFirst, setSortNewestFirst] = useState(true);
 
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editing, setEditing] = useState<SessionEntry | null>(null);
+  // Session Editor Modal
+  const [sessionEditorOpen, setSessionEditorOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState<SessionEntry | null>(null);
   const [sessionNumber, setSessionNumber] = useState(1);
-  const [title, setTitle] = useState("");
+  const [sessionEra, setSessionEra] = useState("");
+  const [sessionTitle, setSessionTitle] = useState("");
   const [realDate, setRealDate] = useState("");
   const [inGameDate, setInGameDate] = useState("");
-  const [summary, setSummary] = useState("");
+  const [sessionSummary, setSessionSummary] = useState("");
   const [quests, setQuests] = useState<SessionQuest[]>([]);
   const [newQuestText, setNewQuestText] = useState("");
+  const [sessionNpcIds, setSessionNpcIds] = useState<string[]>([]);
+  const [sessionLocationIds, setSessionLocationIds] = useState<string[]>([]);
   const [isPublished, setIsPublished] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [savingSession, setSavingSession] = useState(false);
 
-  const [secretSession, setSecretSession] = useState<SessionEntry | null>(null);
+  // Event Editor Modal
+  const [eventEditorOpen, setEventEditorOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<TimelineEvent | null>(null);
+  const [eventEra, setEventEra] = useState("Arco Atual");
+  const [eventOrderIndex, setEventOrderIndex] = useState(10);
+  const [eventInGameDate, setEventInGameDate] = useState("");
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventType, setEventType] = useState<TimelineEventType>("milestone");
+  const [eventSummary, setEventSummary] = useState("");
+  const [eventNpcIds, setEventNpcIds] = useState<string[]>([]);
+  const [eventFactionIds, setEventFactionIds] = useState<string[]>([]);
+  const [eventLocationIds, setEventLocationIds] = useState<string[]>([]);
+  const [eventVisible, setEventVisible] = useState(true);
+  const [savingEvent, setSavingEvent] = useState(false);
+
+  const [secretTarget, setSecretTarget] = useState<{
+    entityType: "session" | "timeline";
+    entityId: string;
+    title: string;
+  } | null>(null);
 
   useEffect(() => {
     setLoading(true);
-    const unsub = subscribeCampaignSessions(
+    const u1 = subscribeCampaignSessions(
       campaign.id,
       isStoryteller,
       (list) => {
@@ -70,83 +153,126 @@ export function DiaryHub() {
       (err) => {
         setLoading(false);
         pushToast({
-          title: "Erro ao carregar diário",
+          title: "Erro ao carregar timeline",
           description: formatFirebaseError(err),
           variant: "error",
         });
       }
     );
-    return () => unsub();
+    const u2 = subscribeTimelineEvents(campaign.id, isStoryteller, setEvents);
+    const u3 = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
+    const u4 = subscribeCampaignFactions(campaign.id, isStoryteller, setFactions);
+    const u5 = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
+    return () => {
+      u1();
+      u2();
+      u3();
+      u4();
+      u5();
+    };
   }, [campaign.id, isStoryteller, pushToast]);
 
-  const stats = useMemo(() => {
-    const published = sessions.filter((s) => s.isPublished).length;
-    const openQuests = sessions.reduce(
-      (acc, s) => acc + (s.activeQuests ?? []).filter((q) => !q.completed).length,
-      0
-    );
-    return [
-      { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões", accent: true },
-      ...(isStoryteller ? [{ value: published, label: "Publicadas" }] : []),
-      { value: openQuests, label: "Objetivos abertos" },
-    ];
-  }, [sessions, isStoryteller]);
+  const mentionTargets = useMemo(
+    () => buildCampaignMentionTargets(campaign.id, npcs, factions, locations),
+    [campaign.id, npcs, factions, locations]
+  );
 
-  const filteredSessions = useMemo(() => {
+  const npcMap = useMemo(() => new Map(npcs.map((n) => [n.id, n])), [npcs]);
+  const factionMap = useMemo(() => new Map(factions.map((f) => [f.id, f])), [factions]);
+  const locationMap = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
+
+  const allEras = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of sessions) {
+      if (s.era?.trim()) set.add(s.era.trim());
+    }
+    for (const ev of events) {
+      if (ev.era?.trim()) set.add(ev.era.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [sessions, events]);
+
+  const combinedTimeline = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = sessions.filter((s) => {
-      if (
-        onlyActiveQuests &&
-        !(s.activeQuests ?? []).some((quest) => !quest.completed)
-      ) {
-        return false;
+    const items: TimelineItem[] = [];
+
+    if (kindFilter === "all" || kindFilter === "session") {
+      for (const s of sessions) {
+        const era = s.era?.trim() || "Sessões da Mesa";
+        if (eraFilter !== "all" && era !== eraFilter) continue;
+        if (
+          onlyActiveQuests &&
+          !(s.activeQuests ?? []).some((quest) => !quest.completed)
+        ) {
+          continue;
+        }
+        if (q) {
+          const hit =
+            String(s.sessionNumber).includes(q) ||
+            s.title.toLowerCase().includes(q) ||
+            era.toLowerCase().includes(q) ||
+            s.inGameDate.toLowerCase().includes(q) ||
+            s.summary.toLowerCase().includes(q) ||
+            (s.activeQuests ?? []).some((quest) => quest.text.toLowerCase().includes(q));
+          if (!hit) continue;
+        }
+        items.push({ kind: "session", sortKey: s.sessionNumber * 100, era, data: s });
       }
-      if (!q) return true;
-      return (
-        String(s.sessionNumber).includes(q) ||
-        s.title.toLowerCase().includes(q) ||
-        s.summary.toLowerCase().includes(q) ||
-        (s.activeQuests ?? []).some((quest) =>
-          quest.text.toLowerCase().includes(q)
-        )
-      );
-    });
+    }
 
-    return list.sort((a, b) =>
-      sortNewestFirst
-        ? b.sessionNumber - a.sessionNumber
-        : a.sessionNumber - b.sessionNumber
-    );
-  }, [sessions, search, onlyActiveQuests, sortNewestFirst]);
+    if (kindFilter === "all" || kindFilter === "event") {
+      for (const ev of events) {
+        if (onlyActiveQuests) continue;
+        const era = ev.era?.trim() || "Cronologia";
+        if (eraFilter !== "all" && era !== eraFilter) continue;
+        if (q) {
+          const hit =
+            ev.title.toLowerCase().includes(q) ||
+            era.toLowerCase().includes(q) ||
+            ev.inGameDate.toLowerCase().includes(q) ||
+            ev.summary.toLowerCase().includes(q);
+          if (!hit) continue;
+        }
+        items.push({ kind: "event", sortKey: ev.orderIndex, era, data: ev });
+      }
+    }
 
-  const openCreate = () => {
+    items.sort((a, b) => (sortNewestFirst ? b.sortKey - a.sortKey : a.sortKey - b.sortKey));
+    return items;
+  }, [sessions, events, kindFilter, eraFilter, onlyActiveQuests, search, sortNewestFirst]);
+
+  const openCreateSession = () => {
     const nextNum =
-      sessions.length > 0
-        ? Math.max(...sessions.map((s) => s.sessionNumber)) + 1
-        : 1;
-    setEditing(null);
+      sessions.length > 0 ? Math.max(...sessions.map((s) => s.sessionNumber)) + 1 : 1;
+    setEditingSession(null);
     setSessionNumber(nextNum);
-    setTitle("");
+    setSessionEra(allEras[0] ?? "Arco Atual");
+    setSessionTitle("");
     setRealDate(new Date().toISOString().slice(0, 10));
     setInGameDate("");
-    setSummary("");
+    setSessionSummary("");
     setQuests([]);
     setNewQuestText("");
+    setSessionNpcIds([]);
+    setSessionLocationIds([]);
     setIsPublished(true);
-    setEditorOpen(true);
+    setSessionEditorOpen(true);
   };
 
-  const openEdit = (entry: SessionEntry) => {
-    setEditing(entry);
+  const openEditSession = (entry: SessionEntry) => {
+    setEditingSession(entry);
     setSessionNumber(entry.sessionNumber);
-    setTitle(entry.title);
+    setSessionEra(entry.era ?? "");
+    setSessionTitle(entry.title);
     setRealDate(entry.realDate);
     setInGameDate(entry.inGameDate);
-    setSummary(entry.summary);
+    setSessionSummary(entry.summary);
     setQuests(entry.activeQuests ?? []);
     setNewQuestText("");
+    setSessionNpcIds(entry.linkedNpcIds ?? []);
+    setSessionLocationIds(entry.linkedLocationIds ?? []);
     setIsPublished(entry.isPublished);
-    setEditorOpen(true);
+    setSessionEditorOpen(true);
   };
 
   const addDraftQuest = () => {
@@ -158,28 +284,31 @@ export function DiaryHub() {
     setNewQuestText("");
   };
 
-  const handleSave = async (e: FormEvent) => {
+  const handleSaveSession = async (e: FormEvent) => {
     e.preventDefault();
     if (!isStoryteller) return;
-    setSaving(true);
+    setSavingSession(true);
     try {
       const payload = {
         sessionNumber,
-        title,
+        era: sessionEra,
+        title: sessionTitle,
         realDate,
         inGameDate,
-        summary,
+        summary: sessionSummary,
         activeQuests: quests,
+        linkedNpcIds: sessionNpcIds,
+        linkedLocationIds: sessionLocationIds,
         isPublished,
       };
-      if (editing) {
-        await updateSessionEntry(campaign.id, editing.id, payload);
+      if (editingSession) {
+        await updateSessionEntry(campaign.id, editingSession.id, payload);
         pushToast({ title: "Sessão atualizada!", variant: "success" });
       } else {
         await createSessionEntry(campaign.id, payload);
-        pushToast({ title: "Sessão registrada no Diário!", variant: "success" });
+        pushToast({ title: "Sessão registrada na Timeline!", variant: "success" });
       }
-      setEditorOpen(false);
+      setSessionEditorOpen(false);
     } catch (err) {
       pushToast({
         title: "Erro ao salvar sessão",
@@ -187,118 +316,206 @@ export function DiaryHub() {
         variant: "error",
       });
     } finally {
-      setSaving(false);
+      setSavingSession(false);
     }
   };
 
-  const handleToggleQuestOnCard = async (
-    entry: SessionEntry,
-    questId: string
-  ) => {
+  const openCreateEvent = () => {
+    const nextOrder =
+      events.length > 0 ? Math.max(...events.map((ev) => ev.orderIndex)) + 10 : 10;
+    setEditingEvent(null);
+    setEventEra(allEras[0] ?? "Era Atual");
+    setEventOrderIndex(nextOrder);
+    setEventInGameDate("");
+    setEventTitle("");
+    setEventType("milestone");
+    setEventSummary("");
+    setEventNpcIds([]);
+    setEventFactionIds([]);
+    setEventLocationIds([]);
+    setEventVisible(true);
+    setEventEditorOpen(true);
+  };
+
+  const openEditEvent = (ev: TimelineEvent) => {
+    setEditingEvent(ev);
+    setEventEra(ev.era);
+    setEventOrderIndex(ev.orderIndex);
+    setEventInGameDate(ev.inGameDate);
+    setEventTitle(ev.title);
+    setEventType(ev.eventType);
+    setEventSummary(ev.summary);
+    setEventNpcIds(ev.linkedNpcIds ?? []);
+    setEventFactionIds(ev.linkedFactionIds ?? []);
+    setEventLocationIds(ev.linkedLocationIds ?? []);
+    setEventVisible(ev.isVisible);
+    setEventEditorOpen(true);
+  };
+
+  const handleSaveEvent = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!isStoryteller) return;
+    setSavingEvent(true);
+    try {
+      const payload = {
+        era: eventEra,
+        orderIndex: eventOrderIndex,
+        inGameDate: eventInGameDate,
+        title: eventTitle,
+        eventType,
+        summary: eventSummary,
+        linkedNpcIds: eventNpcIds,
+        linkedFactionIds: eventFactionIds,
+        linkedLocationIds: eventLocationIds,
+        isVisible: eventVisible,
+      };
+      if (editingEvent) {
+        await updateTimelineEvent(campaign.id, editingEvent.id, payload);
+        pushToast({ title: "Evento atualizado!", variant: "success" });
+      } else {
+        await createTimelineEvent(campaign.id, payload);
+        pushToast({ title: "Evento adicionado à Timeline!", variant: "success" });
+      }
+      setEventEditorOpen(false);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao salvar evento",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setSavingEvent(false);
+    }
+  };
+
+  const handleToggleQuestOnCard = async (entry: SessionEntry, questId: string) => {
     if (!isStoryteller) return;
     const nextQuests = (entry.activeQuests ?? []).map((q) =>
       q.id === questId ? { ...q, completed: !q.completed } : q
     );
     try {
-      await updateSessionEntry(campaign.id, entry.id, {
-        activeQuests: nextQuests,
-      });
+      await updateSessionEntry(campaign.id, entry.id, { activeQuests: nextQuests });
     } catch (err) {
       pushToast({
-        title: "Erro ao atualizar pista/objetivo",
+        title: "Erro ao atualizar pista",
         description: formatFirebaseError(err),
         variant: "error",
       });
     }
   };
 
-  const handleTogglePublished = async (entry: SessionEntry) => {
-    if (!isStoryteller) return;
-    try {
-      await updateSessionEntry(campaign.id, entry.id, {
-        isPublished: !entry.isPublished,
-      });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao alterar visibilidade da sessão",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+  const toggleIdIn = (id: string, list: string[], setList: (next: string[]) => void) => {
+    setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   };
 
-  const handleDelete = async (entry: SessionEntry) => {
-    if (
-      !isStoryteller ||
-      !window.confirm(`Excluir a Sessão #${entry.sessionNumber}?`)
-    ) {
-      return;
-    }
-    try {
-      await deleteSessionEntry(campaign.id, entry.id);
-      if (secretSession?.id === entry.id) setSecretSession(null);
-      pushToast({ title: "Sessão excluída", variant: "info" });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao excluir sessão",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
-  };
+  let lastRenderedEra = "";
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <PageHeroHeader
-        title="Timeline & Sessões"
-        subtitle="Linha do tempo da campanha com resumos, datas e pistas em andamento."
-        stats={stats}
-        actions={
-          isStoryteller ? (
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+            Timeline & Diário de Sessões
+          </h1>
+          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+            Cronologia in-game por Eras/Capítulos, eventos marcantes, resumos e Pistas/Objetivos.
+          </p>
+        </div>
+
+        {isStoryteller ? (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={openCreate}
-              className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+              onClick={openCreateEvent}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
             >
-              <Plus className="h-4 w-4" strokeWidth={2} />
+              <Clock className="h-4 w-4 text-amber-400" />
+              Novo Evento In-Game
+            </button>
+            <button
+              type="button"
+              onClick={openCreateSession}
+              className="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg"
+            >
+              <Plus className="h-4 w-4" />
               Nova Sessão
             </button>
-          ) : null
-        }
-      />
+          </div>
+        ) : null}
+      </div>
 
-      {/* Search & Filter */}
-      <div className="surface-glass flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por #sessão, título, resumo ou pista..."
-            className="input-dark h-10 w-full rounded-xl pr-3 pl-9 text-sm"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setOnlyActiveQuests((v) => !v)}
-            className={cn(
-              "h-10 rounded-xl border px-3.5 text-xs font-medium transition",
-              onlyActiveQuests
-                ? "border-amber-500/50 bg-amber-950/60 text-amber-200"
-                : "border-white/[0.1] bg-black/45 text-[var(--text-secondary)] hover:text-white"
-            )}
+      {/* Filters & Facets */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por #sessão, era, evento, resumo ou pista..."
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2 pr-3 pl-9 text-sm text-[var(--text-primary)]"
+            />
+          </div>
+
+          <select
+            value={eraFilter}
+            onChange={(e) => setEraFilter(e.target.value)}
+            className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
           >
-            Com objetivos abertos
-          </button>
+            <option value="all">Todas as Eras / Capítulos</option>
+            {allEras.map((era) => (
+              <option key={era} value={era}>
+                {era}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "all", label: "Tudo" },
+                { id: "session", label: "Sessões" },
+                { id: "event", label: "Eventos In-Game" },
+              ] as const
+            ).map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => setKindFilter(k.id)}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1 text-xs font-medium",
+                  kindFilter === k.id
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                    : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
+                )}
+              >
+                {k.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setOnlyActiveQuests((v) => !v)}
+              className={cn(
+                "rounded-lg border px-2.5 py-1 text-xs font-medium",
+                onlyActiveQuests
+                  ? "border-amber-600 bg-amber-950/50 text-amber-200"
+                  : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
+              )}
+            >
+              Com objetivos abertos
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setSortNewestFirst((v) => !v)}
-            className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1 text-xs text-[var(--text-secondary)]"
           >
-            <ArrowDownUp className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
-            {sortNewestFirst ? "Mais recentes" : "Ordem cronológica"}
+            <ArrowDownUp className="h-3.5 w-3.5" />
+            {sortNewestFirst ? "Mais recentes primeiro" : "Ordem cronológica"}
           </button>
         </div>
       </div>
@@ -306,190 +523,363 @@ export function DiaryHub() {
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map((i) => (
-            <div key={i} className="surface-glass h-44 animate-pulse rounded-2xl" />
+            <div
+              key={i}
+              className="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]"
+            />
           ))}
         </div>
-      ) : filteredSessions.length === 0 ? (
-        <div className="surface-glass rounded-2xl p-10 text-center">
-          <BookOpen className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
-          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Nenhuma sessão registrada ainda
-          </h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
-            {isStoryteller
-              ? "Registre os episódios da campanha para criar uma linha do tempo consultável por toda a mesa."
-              : "Quando o Mestre publicar o resumo da sessão, ele aparecerá aqui."}
+      ) : combinedTimeline.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
+          <BookOpen className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" />
+          <p className="font-display text-lg text-[var(--text-primary)]">
+            Nenhum registro na Linha do Tempo ainda
           </p>
-          {isStoryteller ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-            >
-              <Plus className="h-4 w-4" />
-              Registrar primeira sessão
-            </button>
-          ) : null}
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            {isStoryteller
+              ? "Registre uma Nova Sessão ou Evento In-Game para construir a cronologia da campanha."
+              : "Quando o Mestre publicar resumos ou eventos cronológicos, eles aparecerão aqui."}
+          </p>
         </div>
       ) : (
-        <div className="relative space-y-5 border-l border-white/[0.12] pl-5 sm:pl-7">
-          {filteredSessions.map((entry) => (
-            <article
-              key={entry.id}
-              className={cn(
-                "surface-glass relative rounded-2xl p-5",
-                !entry.isPublished && "border-dashed border-amber-500/45 opacity-85"
-              )}
-            >
-              <span
-                className="absolute top-6 -left-[27px] h-3.5 w-3.5 rounded-full border-2 border-[var(--bg-base)] shadow-[0_0_12px_var(--accent-soft)] sm:-left-[35px]"
-                style={{ backgroundColor: "var(--accent)" }}
-              />
+        <div className="relative space-y-5 border-l-2 border-[var(--border)] pl-5 sm:pl-7">
+          {combinedTimeline.map((item) => {
+            const showEraBanner = item.era !== lastRenderedEra;
+            lastRenderedEra = item.era;
 
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono-num rounded-lg border border-white/[0.1] bg-black/50 px-2.5 py-0.5 text-xs font-semibold text-[var(--text-primary)]">
-                      Sessão #{String(entry.sessionNumber).padStart(2, "0")}
-                    </span>
-                    {!entry.isPublished ? (
-                      <span className="rounded-full border border-amber-500/40 bg-amber-950/70 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200">
-                        Rascunho (Oculto)
-                      </span>
+            if (item.kind === "session") {
+              const entry = item.data;
+              const linkedNpcs = (entry.linkedNpcIds ?? [])
+                .map((id) => npcMap.get(id))
+                .filter((x): x is NpcComposite => Boolean(x));
+              const linkedLocs = (entry.linkedLocationIds ?? [])
+                .map((id) => locationMap.get(id))
+                .filter((x): x is CampaignLocation => Boolean(x));
+
+              return (
+                <div key={`session-${entry.id}`} className="space-y-4">
+                  {showEraBanner ? <EraBanner era={item.era} /> : null}
+                  <article
+                    className={cn(
+                      "relative rounded-2xl border bg-[var(--bg-surface)] p-5 shadow-xl",
+                      entry.isPublished
+                        ? "border-[var(--border)]"
+                        : "border-dashed border-amber-700/60 opacity-85"
+                    )}
+                  >
+                    <span
+                      className="absolute top-6 -left-[28px] h-3.5 w-3.5 rounded-full border-2 border-[var(--bg-base)] sm:-left-[36px]"
+                      style={{ backgroundColor: "var(--accent-primary)" }}
+                    />
+
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono-num rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-0.5 text-xs font-bold text-[var(--text-primary)]">
+                            Sessão #{String(entry.sessionNumber).padStart(2, "0")}
+                          </span>
+                          {!entry.isPublished ? (
+                            <span className="rounded-full bg-amber-950/80 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                              Rascunho (Oculto)
+                            </span>
+                          ) : null}
+                        </div>
+                        <h2 className="font-display mt-2 text-xl font-bold text-[var(--text-primary)]">
+                          {entry.title}
+                        </h2>
+                        <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--text-muted)]">
+                          {entry.realDate ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar className="h-3.5 w-3.5" />
+                              Real: {entry.realDate}
+                            </span>
+                          ) : null}
+                          {entry.inGameDate ? <span>In-game: {entry.inGameDate}</span> : null}
+                        </div>
+                      </div>
+
+                      {isStoryteller ? (
+                        <div className="flex items-center gap-1.5 text-xs">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateSessionEntry(campaign.id, entry.id, {
+                                isPublished: !entry.isPublished,
+                              })
+                            }
+                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5"
+                            title={entry.isPublished ? "Publicada" : "Rascunho"}
+                          >
+                            {entry.isPublished ? (
+                              <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                            ) : (
+                              <EyeOff className="h-3.5 w-3.5 text-amber-400" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSecretTarget({
+                                entityType: "session",
+                                entityId: entry.id,
+                                title: `Sessão #${entry.sessionNumber}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-violet-800/50 bg-violet-950/40 px-2.5 py-1.5 text-violet-200"
+                          >
+                            <Lock className="h-3 w-3" /> Segredos
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditSession(entry)}
+                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (window.confirm(`Excluir Sessão #${entry.sessionNumber}?`)) {
+                                await deleteSessionEntry(campaign.id, entry.id);
+                              }
+                            }}
+                            className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {entry.summary ? (
+                      <div className="mt-4">
+                        <MentionText text={entry.summary} targets={mentionTargets} />
+                      </div>
                     ) : null}
-                  </div>
-                  <h2 className="font-display mt-2 text-xl font-semibold text-[var(--text-primary)]">
-                    {entry.title}
-                  </h2>
-                  <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--text-muted)]">
-                    {entry.realDate ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5" />
-                        Real: {entry.realDate}
-                      </span>
+
+                    {linkedNpcs.length > 0 || linkedLocs.length > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {linkedNpcs.map((n) => (
+                          <Link
+                            key={n.id}
+                            href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(n.id)}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-violet-700/40 bg-violet-950/30 px-2 py-0.5 text-[11px] text-violet-200"
+                          >
+                            <Users className="h-3 w-3" /> {n.name}
+                          </Link>
+                        ))}
+                        {linkedLocs.map((l) => (
+                          <Link
+                            key={l.id}
+                            href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(l.id)}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-cyan-700/40 bg-cyan-950/30 px-2 py-0.5 text-[11px] text-cyan-200"
+                          >
+                            <MapPin className="h-3 w-3" /> {l.name}
+                          </Link>
+                        ))}
+                      </div>
                     ) : null}
-                    {entry.inGameDate ? (
-                      <span>In-game: {entry.inGameDate}</span>
+
+                    {(entry.activeQuests ?? []).length > 0 ? (
+                      <div className="mt-4 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3.5">
+                        <p className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                          Pistas & Objetivos Atuais
+                        </p>
+                        <div className="space-y-1.5">
+                          {entry.activeQuests.map((quest) => (
+                            <button
+                              key={quest.id}
+                              type="button"
+                              disabled={!isStoryteller}
+                              onClick={() => void handleToggleQuestOnCard(entry, quest.id)}
+                              className={cn(
+                                "flex w-full items-start gap-2 text-left text-xs",
+                                quest.completed
+                                  ? "text-[var(--text-muted)] line-through"
+                                  : "text-[var(--text-primary)]",
+                                isStoryteller && "cursor-pointer hover:text-white"
+                              )}
+                            >
+                              {quest.completed ? (
+                                <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                              ) : (
+                                <Square className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                              )}
+                              <span>{quest.text}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     ) : null}
-                  </div>
+                  </article>
                 </div>
+              );
+            }
 
-                {isStoryteller ? (
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => void handleTogglePublished(entry)}
-                      className="btn-ghost-glass rounded-xl p-2"
-                      title={entry.isPublished ? "Publicada" : "Rascunho"}
-                    >
-                      {entry.isPublished ? (
-                        <Eye className="h-3.5 w-3.5 text-emerald-400" />
-                      ) : (
-                        <EyeOff className="h-3.5 w-3.5 text-amber-400" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSecretSession(entry)}
-                      className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-violet-200"
-                    >
-                      <Lock className="h-3 w-3 text-violet-400" /> Segredos
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(entry)}
-                      aria-label={`Editar Sessão #${entry.sessionNumber}`}
-                      className="btn-ghost-glass rounded-xl p-2"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(entry)}
-                      aria-label={`Excluir Sessão #${entry.sessionNumber}`}
-                      className="btn-ghost-glass rounded-xl p-2 text-[var(--text-muted)] hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+            // Timeline In-Game Event Card
+            const ev = item.data;
+            const evMeta = EVENT_TYPE_META[ev.eventType] ?? EVENT_TYPE_META.milestone;
+            const evNpcs = (ev.linkedNpcIds ?? [])
+              .map((id) => npcMap.get(id))
+              .filter((x): x is NpcComposite => Boolean(x));
+            const evFactions = (ev.linkedFactionIds ?? [])
+              .map((id) => factionMap.get(id))
+              .filter((x): x is CampaignFaction => Boolean(x));
+            const evLocs = (ev.linkedLocationIds ?? [])
+              .map((id) => locationMap.get(id))
+              .filter((x): x is CampaignLocation => Boolean(x));
+
+            return (
+              <div key={`event-${ev.id}`} className="space-y-4">
+                {showEraBanner ? <EraBanner era={item.era} /> : null}
+                <article
+                  className={cn(
+                    "relative rounded-2xl border bg-[var(--bg-surface)]/80 p-4 shadow-lg",
+                    ev.isVisible
+                      ? "border-[var(--border)]"
+                      : "border-dashed border-amber-700/60 opacity-85"
+                  )}
+                >
+                  <span className="absolute top-5 -left-[28px] h-3.5 w-3.5 rotate-45 border-2 border-[var(--bg-base)] bg-amber-400 sm:-left-[36px]" />
+
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={cn(
+                            "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
+                            evMeta.badgeClass
+                          )}
+                        >
+                          {evMeta.label}
+                        </span>
+                        {ev.inGameDate ? (
+                          <span className="font-mono-num text-xs font-semibold text-amber-300">
+                            {ev.inGameDate}
+                          </span>
+                        ) : null}
+                        {!ev.isVisible ? (
+                          <span className="rounded-full bg-amber-950/80 px-2 py-0.5 text-[10px] text-amber-200">
+                            Oculto
+                          </span>
+                        ) : null}
+                      </div>
+                      <h3 className="font-display mt-1.5 text-lg font-bold text-[var(--text-primary)]">
+                        {ev.title}
+                      </h3>
+                    </div>
+
+                    {isStoryteller ? (
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void updateTimelineEvent(campaign.id, ev.id, {
+                              isVisible: !ev.isVisible,
+                            })
+                          }
+                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5"
+                        >
+                          {ev.isVisible ? (
+                            <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5 text-amber-400" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSecretTarget({
+                              entityType: "timeline",
+                              entityId: ev.id,
+                              title: ev.title,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-violet-800/50 bg-violet-950/40 px-2.5 py-1.5 text-violet-200"
+                        >
+                          <Lock className="h-3 w-3" /> Segredos
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditEvent(ev)}
+                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (window.confirm(`Excluir evento "${ev.title}"?`)) {
+                              await deleteTimelineEvent(campaign.id, ev.id);
+                            }
+                          }}
+                          className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
+
+                  {ev.summary ? (
+                    <div className="mt-3">
+                      <MentionText text={ev.summary} targets={mentionTargets} />
+                    </div>
+                  ) : null}
+
+                  {evNpcs.length > 0 || evFactions.length > 0 || evLocs.length > 0 ? (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {evNpcs.map((n) => (
+                        <Link
+                          key={n.id}
+                          href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(n.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-violet-700/40 bg-violet-950/30 px-2 py-0.5 text-[11px] text-violet-200"
+                        >
+                          <Users className="h-3 w-3" /> {n.name}
+                        </Link>
+                      ))}
+                      {evFactions.map((f) => (
+                        <Link
+                          key={f.id}
+                          href={`/c/${campaign.id}/factions?selected=${encodeURIComponent(f.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-700/40 bg-amber-950/30 px-2 py-0.5 text-[11px] text-amber-200"
+                        >
+                          <Building2 className="h-3 w-3" /> {f.name}
+                        </Link>
+                      ))}
+                      {evLocs.map((l) => (
+                        <Link
+                          key={l.id}
+                          href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(l.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-700/40 bg-cyan-950/30 px-2 py-0.5 text-[11px] text-cyan-200"
+                        >
+                          <MapPin className="h-3 w-3" /> {l.name}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </article>
               </div>
-
-              {entry.summary ? (
-                <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {entry.summary}
-                </p>
-              ) : null}
-
-              {(entry.activeQuests ?? []).length > 0 ? (
-                <div className="mt-4 space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-3.5">
-                  <p className="text-xs font-semibold text-[var(--text-secondary)]">
-                    Pistas & Objetivos Atuais
-                  </p>
-                  <div className="space-y-1.5">
-                    {entry.activeQuests.map((quest) => (
-                      <button
-                        key={quest.id}
-                        type="button"
-                        disabled={!isStoryteller}
-                        onClick={() => void handleToggleQuestOnCard(entry, quest.id)}
-                        className={cn(
-                          "flex w-full items-start gap-2 text-left text-xs",
-                          quest.completed
-                            ? "text-[var(--text-muted)] line-through"
-                            : "text-[var(--text-primary)]",
-                          isStoryteller && "cursor-pointer hover:text-white"
-                        )}
-                      >
-                        {quest.completed ? (
-                          <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                        ) : (
-                          <Square className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-                        )}
-                        <span>{quest.text}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </article>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* Session Editor Modal with Fixed Footer */}
+      {/* Session Editor Modal */}
       <Modal
-        open={editorOpen}
-        onClose={() => setEditorOpen(false)}
-        title={editing ? `Editar Sessão #${editing.sessionNumber}` : "Nova Entrada no Diário"}
-        subtitle="Registre resumo, datas e objetivos descobertos na sessão."
-        maxWidthClass="max-w-2xl"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditorOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="diary-editor-form"
-              disabled={saving || !title.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {saving ? "Salvando..." : "Salvar Sessão"}
-            </button>
-          </div>
+        open={sessionEditorOpen}
+        onClose={() => setSessionEditorOpen(false)}
+        title={
+          editingSession
+            ? `Editar Sessão #${editingSession.sessionNumber}`
+            : "Nova Entrada no Diário"
         }
+        maxWidthClass="max-w-2xl"
       >
-        <form id="diary-editor-form" onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSaveSession} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Nº da Sessão
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Nº da Sessão</label>
               <input
                 type="number"
                 min={1}
@@ -497,66 +887,126 @@ export function DiaryHub() {
                 required
                 value={sessionNumber}
                 onChange={(e) => setSessionNumber(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               />
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Título do Episódio
-              </label>
+            <div className="space-y-1 sm:col-span-2">
+              <label className="text-xs font-medium text-zinc-300">Era / Capítulo / Arco</label>
               <input
                 type="text"
-                required
-                maxLength={160}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ex.: O Despertar na Mansão"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                list="timeline-eras-list"
+                maxLength={100}
+                value={sessionEra}
+                onChange={(e) => setSessionEra(e.target.value)}
+                placeholder="Ex.: Ato I — A Névoa de Sangue"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               />
+              <datalist id="timeline-eras-list">
+                {allEras.map((era) => (
+                  <option key={era} value={era} />
+                ))}
+              </datalist>
             </div>
           </div>
 
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">Título do Episódio</label>
+            <input
+              type="text"
+              required
+              maxLength={160}
+              value={sessionTitle}
+              onChange={(e) => setSessionTitle(e.target.value)}
+              placeholder="Ex.: O Despertar na Mansão"
+              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+            />
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Data Real
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Data Real</label>
               <input
                 type="date"
                 value={realDate}
                 onChange={(e) => setRealDate(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               />
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Data In-Game
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Data In-Game</label>
               <input
                 type="text"
                 value={inGameDate}
                 onChange={(e) => setInGameDate(e.target.value)}
                 placeholder="Ex.: 14 de Outubro — 23:40"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Resumo dos Acontecimentos
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">
+              Resumo dos Acontecimentos (use @ para citar NPCs, Grupos ou Locais)
             </label>
-            <textarea
+            <MentionTextarea
               rows={5}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="Escreva o resumo da sessão para os jogadores relembrarem..."
-              className="input-dark w-full rounded-xl p-3 text-sm"
+              value={sessionSummary}
+              onChange={setSessionSummary}
+              targets={mentionTargets}
             />
           </div>
 
-          <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/40 p-3.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
+          {npcs.length > 0 || locations.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {npcs.length > 0 ? (
+                <div className="space-y-1 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                  <span className="text-[11px] font-semibold text-zinc-400">NPCs presentes:</span>
+                  <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
+                    {npcs.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => toggleIdIn(n.id, sessionNpcIds, setSessionNpcIds)}
+                        className={cn(
+                          "rounded px-2 py-0.5 text-[11px]",
+                          sessionNpcIds.includes(n.id)
+                            ? "bg-violet-700 text-white"
+                            : "bg-zinc-900 text-zinc-400"
+                        )}
+                      >
+                        {n.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {locations.length > 0 ? (
+                <div className="space-y-1 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
+                  <span className="text-[11px] font-semibold text-zinc-400">Locais visitados:</span>
+                  <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
+                    {locations.map((l) => (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => toggleIdIn(l.id, sessionLocationIds, setSessionLocationIds)}
+                        className={cn(
+                          "rounded px-2 py-0.5 text-[11px]",
+                          sessionLocationIds.includes(l.id)
+                            ? "bg-cyan-700 text-white"
+                            : "bg-zinc-900 text-zinc-400"
+                        )}
+                      >
+                        {l.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3">
+            <label className="text-xs font-semibold text-zinc-300">
               Pistas / Objetivos Atuais
             </label>
             <div className="flex gap-2">
@@ -565,12 +1015,12 @@ export function DiaryHub() {
                 value={newQuestText}
                 onChange={(e) => setNewQuestText(e.target.value)}
                 placeholder="Ex.: Investigar o porão da clínica..."
-                className="input-dark flex-1 rounded-lg px-3 py-1.5 text-xs"
+                className="flex-1 rounded-lg border border-[#2a2a2e] bg-[#161618] px-3 py-1.5 text-xs text-zinc-100"
               />
               <button
                 type="button"
                 onClick={addDraftQuest}
-                className="btn-ghost-glass rounded-lg px-3 py-1.5 text-xs font-semibold"
+                className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-white"
               >
                 Adicionar
               </button>
@@ -579,13 +1029,13 @@ export function DiaryHub() {
               {quests.map((q) => (
                 <div
                   key={q.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-black/45 px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                  className="flex items-center justify-between gap-2 rounded bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
                 >
                   <span>• {q.text}</span>
                   <button
                     type="button"
                     onClick={() => setQuests((prev) => prev.filter((x) => x.id !== q.id))}
-                    className="text-[var(--text-muted)] hover:text-rose-400"
+                    className="text-zinc-500 hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -594,34 +1044,180 @@ export function DiaryHub() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+          <label className="flex items-center gap-2 text-xs text-zinc-300">
             <input
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
+              className="h-4 w-4"
             />
             Publicado (visível para os jogadores)
           </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setSessionEditorOpen(false)}
+              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={savingSession || !sessionTitle.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {savingSession ? "Salvando..." : "Salvar Sessão"}
+            </button>
+          </div>
         </form>
       </Modal>
 
-      {/* Storyteller Secret Modal for Session */}
+      {/* In-Game Timeline Event Modal */}
       <Modal
-        open={Boolean(secretSession)}
-        onClose={() => setSecretSession(null)}
-        title="Segredos do Mestre (Sessão)"
+        open={eventEditorOpen}
+        onClose={() => setEventEditorOpen(false)}
+        title={editingEvent ? `Editar Evento` : "Novo Evento In-Game"}
+        maxWidthClass="max-w-2xl"
+      >
+        <form onSubmit={handleSaveEvent} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1 sm:col-span-2">
+              <label className="text-xs font-medium text-zinc-300">Era / Capítulo</label>
+              <input
+                type="text"
+                required
+                list="timeline-eras-list"
+                maxLength={100}
+                value={eventEra}
+                onChange={(e) => setEventEra(e.target.value)}
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Ordem Cronológica</label>
+              <input
+                type="number"
+                min={0}
+                max={100000}
+                required
+                value={eventOrderIndex}
+                onChange={(e) => setEventOrderIndex(Math.max(0, Number(e.target.value) || 0))}
+                className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Título do Evento</label>
+              <input
+                type="text"
+                required
+                maxLength={160}
+                value={eventTitle}
+                onChange={(e) => setEventTitle(e.target.value)}
+                placeholder="Ex.: O Pacto de Berlim / Incidente no Cais"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Tipo</label>
+              <select
+                value={eventType}
+                onChange={(e) => setEventType(e.target.value as TimelineEventType)}
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              >
+                {(Object.keys(EVENT_TYPE_META) as TimelineEventType[]).map((k) => (
+                  <option key={k} value={k}>
+                    {EVENT_TYPE_META[k].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">Data In-Game</label>
+            <input
+              type="text"
+              maxLength={120}
+              value={eventInGameDate}
+              onChange={(e) => setEventInGameDate(e.target.value)}
+              placeholder="Ex.: Inverno de 1998 / 12 de Outubro"
+              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">
+              Descrição do Evento (use @ para vincular)
+            </label>
+            <MentionTextarea
+              rows={4}
+              value={eventSummary}
+              onChange={setEventSummary}
+              targets={mentionTargets}
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-zinc-300">
+            <input
+              type="checkbox"
+              checked={eventVisible}
+              onChange={(e) => setEventVisible(e.target.checked)}
+              className="h-4 w-4"
+            />
+            Visível aos jogadores
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setEventEditorOpen(false)}
+              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={savingEvent || !eventTitle.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {savingEvent ? "Salvando..." : "Salvar Evento"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Storyteller Secret Modal */}
+      <Modal
+        open={Boolean(secretTarget)}
+        onClose={() => setSecretTarget(null)}
+        title="Segredos do Mestre"
         maxWidthClass="max-w-xl"
       >
-        {secretSession ? (
+        {secretTarget ? (
           <SecretNotesPanel
             campaignId={campaign.id}
-            entityType="session"
-            entityId={secretSession.id}
-            entityTitle={`Sessão #${secretSession.sessionNumber}`}
+            entityType={secretTarget.entityType}
+            entityId={secretTarget.entityId}
+            entityTitle={secretTarget.title}
           />
         ) : null}
       </Modal>
+    </div>
+  );
+}
+
+function EraBanner({ era }: { era: string }) {
+  return (
+    <div className="relative -ml-5 flex items-center gap-2 pt-2 sm:-ml-7">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--bg-surface-elevated)] px-3.5 py-1 text-xs font-bold tracking-wider text-[var(--text-primary)] uppercase shadow">
+        <Sparkles className="h-3 w-3 text-[var(--accent-muted)]" />
+        {era}
+      </span>
+      <div className="h-px flex-1 bg-[var(--border)]" />
     </div>
   );
 }

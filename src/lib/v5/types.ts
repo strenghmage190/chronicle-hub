@@ -204,7 +204,8 @@ export type SecretEntityType =
   | "npc"
   | "location"
   | "faction"
-  | "session";
+  | "session"
+  | "timeline";
 
 export interface StorytellerSecret {
   id: string;
@@ -284,12 +285,73 @@ export interface SessionEntry {
   id: string;
   campaignId: string;
   sessionNumber: number;
+  era?: string;
   title: string;
   realDate: string;
   inGameDate: string;
   summary: string;
   activeQuests: SessionQuest[];
+  linkedNpcIds?: string[];
+  linkedLocationIds?: string[];
   isPublished: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type RelationNodeEntityType = "character" | "npc" | "faction";
+export type RelationEdgeType =
+  | "family"
+  | "ally"
+  | "rival"
+  | "member"
+  | "investigating"
+  | "debt"
+  | "custom";
+
+export interface RelationNodeRecord {
+  id: string;
+  campaignId: string;
+  entityType: RelationNodeEntityType;
+  entityId: string;
+  x: number;
+  y: number;
+  isVisible: boolean;
+  updatedAt?: unknown;
+}
+
+export interface RelationEdgeRecord {
+  id: string;
+  campaignId: string;
+  sourceNodeId: string;
+  targetNodeId: string;
+  relationType: RelationEdgeType;
+  label: string;
+  notes: string;
+  isVisible: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type TimelineEventType =
+  | "milestone"
+  | "mystery"
+  | "combat"
+  | "political"
+  | "lore";
+
+export interface TimelineEvent {
+  id: string;
+  campaignId: string;
+  era: string;
+  orderIndex: number;
+  inGameDate: string;
+  title: string;
+  eventType: TimelineEventType;
+  summary: string;
+  linkedNpcIds: string[];
+  linkedLocationIds: string[];
+  linkedFactionIds: string[];
+  isVisible: boolean;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

@@ -1,14 +1,16 @@
 "use client";
 
-import { Building2, Eye, EyeOff, MapPin, Pencil, Plus, Trash2, User } from "lucide-react";
+import { Building2, Eye, EyeOff, Link2, MapPin, Plus, Search, Trash2, User, Users } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
-import { DetailDrawer } from "@/components/ui/DetailDrawer";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
-import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useToast } from "@/components/ui/ToastProvider";
+import { MentionText } from "@/components/wiki/MentionText";
+import { MentionTextarea } from "@/components/wiki/MentionTextarea";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   createLocation,
@@ -18,21 +20,32 @@ import {
   subscribeCampaignNpcs,
   updateLocation,
 } from "@/lib/firebase/wiki";
+import { getSystemWikiLabels } from "@/lib/systems/catalog";
 import { cn } from "@/lib/utils";
 import type {
   CampaignFaction,
   CampaignLocation,
   NpcComposite,
 } from "@/lib/v5/types";
+import {
+  buildCampaignMentionTargets,
+  extractMentionedTargets,
+} from "@/lib/wiki/mentions";
 
 export function LocationsHub() {
   const { campaign, isStoryteller } = useCampaign();
+  const searchParams = useSearchParams();
   const { pushToast } = useToast();
+
+  const wikiLabels = getSystemWikiLabels(campaign.system ?? "vtm_v5");
 
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<CampaignLocation | null>(null);
@@ -45,9 +58,6 @@ export function LocationsHub() {
   const [description, setDescription] = useState("");
   const [isVisible, setIsVisible] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const [detailLocId, setDetailLocId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<"dossier" | "secrets">("dossier");
 
   useEffect(() => {
     setLoading(true);
@@ -76,22 +86,39 @@ export function LocationsHub() {
     };
   }, [campaign.id, isStoryteller, pushToast]);
 
+  const querySelected = searchParams.get("selected");
+  useEffect(() => {
+    if (querySelected) {
+      setSelectedId(querySelected);
+    }
+  }, [querySelected]);
+
   const factionMap = useMemo(() => new Map(factions.map((f) => [f.id, f])), [factions]);
   const npcMap = useMemo(() => new Map(npcs.map((n) => [n.id, n])), [npcs]);
-  const detailLoc = useMemo(
-    () => locations.find((l) => l.id === detailLocId) ?? null,
-    [locations, detailLocId]
+  const mentionTargets = useMemo(
+    () => buildCampaignMentionTargets(campaign.id, npcs, factions, locations),
+    [campaign.id, npcs, factions, locations]
   );
 
-  const stats = useMemo(() => {
-    const visibleCount = locations.filter((l) => l.isVisible).length;
-    const controlledCount = locations.filter((l) => l.factionId).length;
-    return [
-      { value: locations.length, label: locations.length === 1 ? "Local" : "Locais", accent: true },
-      ...(isStoryteller ? [{ value: visibleCount, label: "Revelados" }] : []),
-      { value: controlledCount, label: "Sob domínio" },
-    ];
-  }, [locations, isStoryteller]);
+  const filteredLocations = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return locations;
+    return locations.filter(
+      (l) =>
+        l.name.toLowerCase().includes(q) ||
+        l.district.toLowerCase().includes(q) ||
+        l.description.toLowerCase().includes(q)
+    );
+  }, [locations, search]);
+
+  const selectedLocation = useMemo(() => {
+    if (filteredLocations.length === 0) return null;
+    return (
+      filteredLocations.find((l) => l.id === selectedId) ??
+      locations.find((l) => l.id === selectedId) ??
+      filteredLocations[0]
+    );
+  }, [filteredLocations, locations, selectedId]);
 
   const openCreate = () => {
     setEditing(null);
@@ -138,7 +165,8 @@ export function LocationsHub() {
         await updateLocation(campaign.id, editing.id, payload);
         pushToast({ title: "Local atualizado!", variant: "success" });
       } else {
-        await createLocation(campaign.id, payload);
+        const createdId = await createLocation(campaign.id, payload);
+        setSelectedId(createdId);
         pushToast({ title: "Local criado!", variant: "success" });
       }
       setEditorOpen(false);
@@ -153,315 +181,349 @@ export function LocationsHub() {
     }
   };
 
-  const handleToggleVisibility = async (loc: CampaignLocation) => {
-    if (!isStoryteller) return;
-    try {
-      await updateLocation(campaign.id, loc.id, {
-        isVisible: !loc.isVisible,
-      });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao alterar visibilidade",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
-  };
-
   const handleDelete = async (loc: CampaignLocation) => {
     if (!isStoryteller || !window.confirm(`Excluir "${loc.name}"?`)) return;
-    try {
-      await deleteLocation(campaign.id, loc.id);
-      if (detailLocId === loc.id) setDetailLocId(null);
-      pushToast({ title: "Local excluído", variant: "info" });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao excluir local",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+    await deleteLocation(campaign.id, loc.id);
+    if (selectedId === loc.id) setSelectedId(null);
   };
 
-  const detailFac = detailLoc?.factionId ? factionMap.get(detailLoc.factionId) : undefined;
-  const detailCtrl = detailLoc?.controllerNpcId ? npcMap.get(detailLoc.controllerNpcId) : undefined;
+  const controllingFaction = selectedLocation?.factionId
+    ? factionMap.get(selectedLocation.factionId)
+    : undefined;
+  const controllerNpc = selectedLocation?.controllerNpcId
+    ? npcMap.get(selectedLocation.controllerNpcId)
+    : undefined;
+  const residentNpcs = useMemo(() => {
+    if (!selectedLocation) return [];
+    return npcs.filter((n) => n.details?.locationId === selectedLocation.id);
+  }, [npcs, selectedLocation]);
+  const textMentions = useMemo(() => {
+    if (!selectedLocation) return [];
+    return extractMentionedTargets(selectedLocation.description, mentionTargets);
+  }, [selectedLocation, mentionTargets]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <PageHeroHeader
-        title="Locais Importantes"
-        subtitle="Pontos de interesse, bases, distritos e protocolos descobertos pelo grupo."
-        stats={stats}
-        actions={
-          isStoryteller ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-            >
-              <Plus className="h-4 w-4" strokeWidth={2} />
-              Novo Local
-            </button>
-          ) : null
-        }
-      />
-
-      {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="surface-glass h-72 animate-pulse rounded-2xl" />
-          ))}
-        </div>
-      ) : locations.length === 0 ? (
-        <div className="surface-glass rounded-2xl p-10 text-center">
-          <MapPin className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
-          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Nenhum local revelado ainda
-          </h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
-            {isStoryteller
-              ? "Adicione distritos, refúgios e cenas investigativas para o codex do mundo."
-              : "Locais descobertos durante as sessões serão liberados aqui pelo Mestre."}
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+            Locais Importantes
+          </h1>
+          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+            {wikiLabels.locationLabel}, pontos de interesse e responsáveis com links diretos.
           </p>
-          {isStoryteller ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-            >
-              <Plus className="h-4 w-4" />
-              Criar primeiro local
-            </button>
-          ) : null}
         </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {locations.map((loc) => {
-            const fac = loc.factionId ? factionMap.get(loc.factionId) : undefined;
-            const ctrl = loc.controllerNpcId ? npcMap.get(loc.controllerNpcId) : undefined;
 
-            return (
-              <article
-                key={loc.id}
-                className={cn(
-                  "surface-glass-interactive group flex flex-col justify-between overflow-hidden rounded-2xl",
-                  !loc.isVisible && "border-dashed opacity-80"
-                )}
-              >
-                <div>
-                  {/* 16:9 Cover Banner */}
+        {isStoryteller ? (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg"
+          >
+            <Plus className="h-4 w-4" />
+            Novo Local
+          </button>
+        ) : null}
+      </div>
+
+      {/* Split-View Workspace */}
+      <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+        <aside className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3.5 lg:max-h-[calc(100vh-11rem)]">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filtrar local ou região..."
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2 pr-3 pl-9 text-xs text-[var(--text-primary)]"
+            />
+          </div>
+
+          <div className="flex-1 space-y-1.5 overflow-y-auto">
+            {loading ? (
+              [1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-14 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--bg-base)]"
+                />
+              ))
+            ) : filteredLocations.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[var(--text-muted)]">
+                Nenhum local disponível.
+              </p>
+            ) : (
+              filteredLocations.map((loc) => {
+                const isSelected = selectedLocation?.id === loc.id;
+                return (
                   <button
+                    key={loc.id}
                     type="button"
-                    onClick={() => {
-                      setDetailLocId(loc.id);
-                      setDetailTab("dossier");
-                    }}
-                    className="relative block aspect-video w-full overflow-hidden border-b border-white/[0.08] text-left"
-                    style={{
-                      backgroundImage:
-                        "radial-gradient(ellipse 85% 80% at 80% 15%, var(--accent-soft), transparent 70%), linear-gradient(135deg, var(--bg-surface-elevated), var(--bg-base))",
-                    }}
+                    onClick={() => setSelectedId(loc.id)}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition",
+                      isSelected
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] shadow-inner"
+                        : "border-transparent bg-[var(--bg-base)]/60 hover:border-[var(--border)]",
+                      !loc.isVisible && "border-dashed opacity-75"
+                    )}
                   >
                     {loc.imageUrl ? (
                       <img
                         src={loc.imageUrl}
                         alt={loc.name}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[var(--border)] object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center opacity-35">
-                        <MapPin className="h-12 w-12 text-[var(--accent-muted)]" strokeWidth={1.4} />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)]">
+                        <MapPin className="h-4 w-4 text-[var(--text-muted)]" />
                       </div>
                     )}
-
-                    <div
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(to top, rgba(9,9,11,0.92) 0%, rgba(9,9,11,0.3) 55%, rgba(9,9,11,0.18) 100%)",
-                      }}
-                    />
-
-                    <div className="absolute top-2.5 right-2.5 left-2.5 flex items-center justify-between gap-2">
-                      {loc.district ? (
-                        <span className="truncate rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] font-medium text-zinc-200 backdrop-blur-md">
-                          {loc.district}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {loc.name}
                         </span>
-                      ) : (
-                        <span />
-                      )}
-                      {isStoryteller ? (
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-medium backdrop-blur-md",
-                            loc.isVisible
-                              ? "border-emerald-500/35 bg-emerald-950/65 text-emerald-200"
-                              : "border-amber-500/35 bg-amber-950/65 text-amber-200"
-                          )}
-                        >
-                          {loc.isVisible ? "Visível" : "Oculto"}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <div className="absolute right-3.5 bottom-2.5 left-3.5">
-                      <h2 className="font-display truncate text-lg font-semibold text-white">
-                        {loc.name}
-                      </h2>
-                    </div>
-                  </button>
-
-                  <div className="space-y-2.5 p-4">
-                    {(fac || ctrl) ? (
-                      <div className="flex flex-wrap gap-1.5 text-[11px] text-[var(--text-secondary)]">
-                        {fac ? (
-                          <span className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-black/40 px-2.5 py-1">
-                            <Building2 className="h-3 w-3 text-[var(--accent-muted)]" />
-                            {fac.name}
-                          </span>
-                        ) : null}
-                        {ctrl ? (
-                          <span className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-black/40 px-2.5 py-1">
-                            <User className="h-3 w-3 text-[var(--accent-muted)]" />
-                            {ctrl.name}
-                          </span>
+                        {isStoryteller ? (
+                          loc.isVisible ? (
+                            <Eye className="h-3 w-3 shrink-0 text-emerald-400" />
+                          ) : (
+                            <EyeOff className="h-3 w-3 shrink-0 text-amber-400" />
+                          )
                         ) : null}
                       </div>
+                      <p className="truncate text-[11px] text-[var(--text-muted)]">
+                        {loc.district || "Região não informada"}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* Right Article + Infobox */}
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-5 shadow-xl">
+          {!selectedLocation ? (
+            <div className="flex min-h-[340px] flex-col items-center justify-center text-center">
+              <MapPin className="mb-3 h-10 w-10 text-[var(--text-muted)]" />
+              <p className="font-display text-lg text-[var(--text-primary)]">
+                Nenhum local selecionado
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 xl:grid-cols-[1fr_290px]">
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+                      {selectedLocation.name}
+                    </h2>
+                    {selectedLocation.district ? (
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        {selectedLocation.district}
+                      </p>
                     ) : null}
-
-                    {loc.description ? (
-                      <p className="line-clamp-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        {loc.description}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-[var(--text-muted)]">
-                        Sem descrição de ambiente registrada.
-                      </p>
-                    )}
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-white/[0.08] px-4 py-2.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDetailLocId(loc.id);
-                      setDetailTab("dossier");
-                    }}
-                    className="font-medium text-[var(--accent-muted)] hover:underline"
-                  >
-                    Abrir detalhes →
-                  </button>
 
                   {isStoryteller ? (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => void handleToggleVisibility(loc)}
-                        className="rounded-lg border border-white/[0.08] bg-black/40 p-1.5 text-[var(--text-secondary)] hover:text-white"
-                        title={loc.isVisible ? "Visível aos jogadores" : "Oculto"}
+                        onClick={() =>
+                          void updateLocation(campaign.id, selectedLocation.id, {
+                            isVisible: !selectedLocation.isVisible,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
                       >
-                        {loc.isVisible ? (
-                          <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                        {selectedLocation.isVisible ? (
+                          <>
+                            <Eye className="h-3.5 w-3.5 text-emerald-400" /> Visível
+                          </>
                         ) : (
-                          <EyeOff className="h-3.5 w-3.5 text-amber-400" />
+                          <>
+                            <EyeOff className="h-3.5 w-3.5 text-amber-400" /> Oculto
+                          </>
                         )}
                       </button>
                       <button
                         type="button"
-                        onClick={() => openEdit(loc)}
-                        aria-label={`Editar ${loc.name}`}
-                        className="rounded-lg border border-white/[0.08] bg-black/40 p-1.5 text-[var(--text-secondary)] hover:text-white"
+                        onClick={() => openEdit(selectedLocation)}
+                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        Editar
                       </button>
                       <button
                         type="button"
-                        onClick={() => void handleDelete(loc)}
-                        aria-label={`Excluir ${loc.name}`}
-                        className="rounded-lg border border-white/[0.08] bg-black/40 p-1.5 text-[var(--text-muted)] hover:text-rose-400"
+                        onClick={() => void handleDelete(selectedLocation)}
+                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ) : null}
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
 
-      {/* Editor Modal with Fixed Footer */}
+                {selectedLocation.rules ? (
+                  <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 p-3.5 text-xs text-amber-100">
+                    <strong className="uppercase tracking-wider text-amber-300">
+                      {wikiLabels.locationRulesLabel}:
+                    </strong>{" "}
+                    <span className="whitespace-pre-line">{selectedLocation.rules}</span>
+                  </div>
+                ) : null}
+
+                <div>
+                  <h3 className="mb-2 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Descrição do Ambiente
+                  </h3>
+                  <MentionText
+                    text={selectedLocation.description}
+                    targets={mentionTargets}
+                    emptyFallback="Sem descrição."
+                  />
+                </div>
+
+                {/* Backlinks: NPCs frequenting this location + mentions */}
+                {residentNpcs.length > 0 || textMentions.length > 0 ? (
+                  <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                      <Link2 className="h-3.5 w-3.5" /> Presenças & Backlinks
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {residentNpcs.map((n) => (
+                        <Link
+                          key={n.id}
+                          href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(n.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-violet-700/40 bg-violet-950/30 px-2.5 py-1 text-xs text-violet-200 hover:border-violet-500"
+                        >
+                          <Users className="h-3 w-3" /> {n.name}
+                        </Link>
+                      ))}
+                      {textMentions.map((m) => (
+                        <Link
+                          key={`${m.type}-${m.id}`}
+                          href={m.href}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--accent)]"
+                        >
+                          @{m.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {isStoryteller ? (
+                  <SecretNotesPanel
+                    campaignId={campaign.id}
+                    entityType="location"
+                    entityId={selectedLocation.id}
+                    entityTitle={selectedLocation.name}
+                  />
+                ) : null}
+              </div>
+
+              {/* Lateral Infobox */}
+              <aside className="h-fit space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-base)]/90 p-4">
+                {selectedLocation.imageUrl ? (
+                  <img
+                    src={selectedLocation.imageUrl}
+                    alt={selectedLocation.name}
+                    className="aspect-video w-full rounded-xl border border-[var(--border)] object-cover"
+                  />
+                ) : (
+                  <div className="flex aspect-video w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+                    <MapPin className="h-10 w-10 text-[var(--text-muted)]" />
+                  </div>
+                )}
+
+                <div className="space-y-2.5 border-t border-[var(--border)] pt-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">Bairro / Região:</span>
+                    <span className="text-right font-medium text-[var(--text-primary)]">
+                      {selectedLocation.district || "—"}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">Controlado por:</span>
+                    {controllingFaction ? (
+                      <Link
+                        href={`/c/${campaign.id}/factions?selected=${encodeURIComponent(controllingFaction.id)}`}
+                        className="inline-flex items-center gap-1 text-right font-semibold text-amber-300 hover:underline"
+                      >
+                        <Building2 className="h-3 w-3 shrink-0" />
+                        {controllingFaction.name}
+                      </Link>
+                    ) : (
+                      <span className="text-[var(--text-secondary)]">—</span>
+                    )}
+                  </div>
+
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">Responsável:</span>
+                    {controllerNpc ? (
+                      <Link
+                        href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(controllerNpc.id)}`}
+                        className="inline-flex items-center gap-1 text-right font-semibold text-violet-300 hover:underline"
+                      >
+                        <User className="h-3 w-3 shrink-0" />
+                        {controllerNpc.name}
+                      </Link>
+                    ) : (
+                      <span className="text-[var(--text-secondary)]">—</span>
+                    )}
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Editor Modal */}
       <Modal
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         title={editing ? `Editar ${editing.name}` : "Novo Local Importante"}
-        subtitle="Configure capa, domínio, protocolos e visibilidade do local."
         maxWidthClass="max-w-xl"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditorOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="location-editor-form"
-              disabled={saving || !name.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {saving ? "Salvando..." : "Salvar"}
-            </button>
-          </div>
-        }
       >
-        <form id="location-editor-form" onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Nome do Local
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Nome do Local</label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               />
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Bairro / Região
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Bairro / Região</label>
               <input
                 type="text"
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               />
             </div>
           </div>
 
-          <ImageUpload
-            label="Imagem do Local (opcional)"
-            value={imageUrl}
-            onChange={setImageUrl}
-            showPreview
-          />
+          <ImageUpload label="Imagem do Local (opcional)" value={imageUrl} onChange={setImageUrl} />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Controlado por (Facção)
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">
+                Controlado por ({wikiLabels.groupLabel})
               </label>
               <select
                 value={factionId}
                 onChange={(e) => setFactionId(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               >
                 <option value="">Nenhuma</option>
                 {factions.map((f) => (
@@ -471,14 +533,12 @@ export function LocationsHub() {
                 ))}
               </select>
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Responsável (NPC)
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Responsável (NPC)</label>
               <select
                 value={controllerNpcId}
                 onChange={(e) => setControllerNpcId(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               >
                 <option value="">Nenhum</option>
                 {npcs.map((n) => (
@@ -490,149 +550,58 @@ export function LocationsHub() {
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Regras / Protocolos do Local
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">
+              {wikiLabels.locationRulesLabel}
             </label>
             <textarea
               rows={2}
               value={rules}
               onChange={(e) => setRules(e.target.value)}
-              className="input-dark w-full rounded-xl p-2.5 text-sm"
+              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5 text-sm text-zinc-100"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Descrição do Ambiente
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">
+              Descrição do Ambiente (use @ para vincular)
             </label>
-            <textarea
+            <MentionTextarea
               rows={3}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="input-dark w-full rounded-xl p-2.5 text-sm"
+              onChange={setDescription}
+              targets={mentionTargets}
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+          <label className="flex items-center gap-2 text-xs text-zinc-300">
             <input
               type="checkbox"
               checked={isVisible}
               onChange={(e) => setIsVisible(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
+              className="h-4 w-4"
             />
             Visível para os jogadores
           </label>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditorOpen(false)}
+              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving || !name.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {saving ? "Salvando..." : "Salvar"}
+            </button>
+          </div>
         </form>
       </Modal>
-
-      {/* Rich Detail Drawer */}
-      <DetailDrawer
-        open={Boolean(detailLoc)}
-        onClose={() => setDetailLocId(null)}
-        title={detailLoc?.name ?? ""}
-        subtitle={detailLoc?.district || "Local do cenário"}
-        coverUrl={detailLoc?.imageUrl}
-        coverFallbackIcon={<MapPin className="h-14 w-14 text-[var(--accent-muted)]" />}
-        badges={
-          detailLoc && isStoryteller ? (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-medium backdrop-blur-md",
-                detailLoc.isVisible
-                  ? "border-emerald-500/35 bg-emerald-950/65 text-emerald-200"
-                  : "border-amber-500/35 bg-amber-950/65 text-amber-200"
-              )}
-            >
-              {detailLoc.isVisible ? "Visível" : "Oculto"}
-            </span>
-          ) : null
-        }
-        headerActions={
-          detailLoc && isStoryteller ? (
-            <>
-              <button
-                type="button"
-                onClick={() => openEdit(detailLoc)}
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-black/55 px-3 text-xs font-medium text-zinc-200 backdrop-blur-md hover:bg-black/80 hover:text-white"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                Editar
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDelete(detailLoc)}
-                aria-label="Excluir local"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.12] bg-black/55 text-zinc-300 backdrop-blur-md hover:text-rose-400"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </>
-          ) : null
-        }
-        tabs={
-          isStoryteller
-            ? [
-                { id: "dossier", label: "Detalhes do Local" },
-                { id: "secrets", label: "Segredos do Mestre" },
-              ]
-            : undefined
-        }
-        activeTab={detailTab}
-        onTabChange={(id) => setDetailTab(id as "dossier" | "secrets")}
-      >
-        {detailLoc ? (
-          detailTab === "secrets" && isStoryteller ? (
-            <SecretNotesPanel
-              campaignId={campaign.id}
-              entityType="location"
-              entityId={detailLoc.id}
-              entityTitle={detailLoc.name}
-            />
-          ) : (
-            <div className="space-y-5">
-              <div className="grid gap-3 rounded-2xl border border-white/[0.08] bg-black/40 p-4 text-xs sm:grid-cols-3">
-                <div>
-                  <span className="text-[11px] text-[var(--text-muted)]">Região</span>
-                  <p className="mt-0.5 font-medium text-[var(--text-primary)]">
-                    {detailLoc.district || "—"}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[var(--text-muted)]">Domínio</span>
-                  <p className="mt-0.5 font-medium text-[var(--text-primary)]">
-                    {detailFac?.name || "—"}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[var(--text-muted)]">Responsável</span>
-                  <p className="mt-0.5 font-medium text-[var(--text-primary)]">
-                    {detailCtrl?.name || "—"}
-                  </p>
-                </div>
-              </div>
-
-              {detailLoc.rules ? (
-                <div className="rounded-2xl border border-amber-500/35 bg-amber-950/25 p-4 text-xs leading-relaxed text-amber-100">
-                  <p className="mb-1 font-semibold text-amber-200">
-                    Regras & Protocolos do Local
-                  </p>
-                  <p className="whitespace-pre-line">{detailLoc.rules}</p>
-                </div>
-              ) : null}
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
-                  Descrição do Ambiente
-                </h3>
-                <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
-                  {detailLoc.description || "Sem descrição."}
-                </p>
-              </div>
-            </div>
-          )
-        ) : null}
-      </DetailDrawer>
     </div>
   );
 }

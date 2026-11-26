@@ -1,14 +1,16 @@
 "use client";
 
-import { Building2, Eye, EyeOff, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Building2, Eye, EyeOff, Link2, MapPin, Plus, Search, Trash2, Users } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
-import { DetailDrawer } from "@/components/ui/DetailDrawer";
+import { useCampaign } from "@/components/providers/CampaignProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
-import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { useToast } from "@/components/ui/ToastProvider";
+import { MentionText } from "@/components/wiki/MentionText";
+import { MentionTextarea } from "@/components/wiki/MentionTextarea";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   createFaction,
@@ -18,24 +20,33 @@ import {
   subscribeCampaignNpcs,
   updateFaction,
 } from "@/lib/firebase/wiki";
-import { getSystemMeta } from "@/lib/systems/catalog";
+import { getSystemMeta, getSystemWikiLabels } from "@/lib/systems/catalog";
 import { cn } from "@/lib/utils";
 import type {
   CampaignFaction,
   CampaignLocation,
   NpcComposite,
 } from "@/lib/v5/types";
+import {
+  buildCampaignMentionTargets,
+  extractMentionedTargets,
+} from "@/lib/wiki/mentions";
 
 export function FactionsHub() {
   const { campaign, isStoryteller } = useCampaign();
+  const searchParams = useSearchParams();
   const { pushToast } = useToast();
 
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
+  const wikiLabels = getSystemWikiLabels(campaign.system ?? "vtm_v5");
 
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<CampaignFaction | null>(null);
@@ -46,9 +57,6 @@ export function FactionsHub() {
   const [philosophy, setPhilosophy] = useState("");
   const [isVisible, setIsVisible] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const [detailFactionId, setDetailFactionId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<"dossier" | "secrets">("dossier");
 
   useEffect(() => {
     setLoading(true);
@@ -62,7 +70,7 @@ export function FactionsHub() {
       (err) => {
         setLoading(false);
         pushToast({
-          title: "Erro ao carregar facções",
+          title: "Erro ao carregar organizações",
           description: formatFirebaseError(err),
           variant: "error",
         });
@@ -77,20 +85,37 @@ export function FactionsHub() {
     };
   }, [campaign.id, isStoryteller, pushToast]);
 
-  const detailFaction = useMemo(
-    () => factions.find((f) => f.id === detailFactionId) ?? null,
-    [factions, detailFactionId]
+  const querySelected = searchParams.get("selected");
+  useEffect(() => {
+    if (querySelected) {
+      setSelectedId(querySelected);
+    }
+  }, [querySelected]);
+
+  const mentionTargets = useMemo(
+    () => buildCampaignMentionTargets(campaign.id, npcs, factions, locations),
+    [campaign.id, npcs, factions, locations]
   );
 
-  const stats = useMemo(() => {
-    const linkedNpcTotal = npcs.filter((n) => n.details?.factionId).length;
-    const linkedLocTotal = locations.filter((l) => l.factionId).length;
-    return [
-      { value: factions.length, label: sysMeta.factionLabel, accent: true },
-      { value: linkedNpcTotal, label: "NPCs vinculados" },
-      { value: linkedLocTotal, label: "Locais controlados" },
-    ];
-  }, [factions.length, npcs, locations, sysMeta.factionLabel]);
+  const filteredFactions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return factions;
+    return factions.filter(
+      (f) =>
+        f.name.toLowerCase().includes(q) ||
+        f.leaderName.toLowerCase().includes(q) ||
+        f.territories.toLowerCase().includes(q)
+    );
+  }, [factions, search]);
+
+  const selectedFaction = useMemo(() => {
+    if (filteredFactions.length === 0) return null;
+    return (
+      filteredFactions.find((f) => f.id === selectedId) ??
+      factions.find((f) => f.id === selectedId) ??
+      filteredFactions[0]
+    );
+  }, [filteredFactions, factions, selectedId]);
 
   const openCreate = () => {
     setEditing(null);
@@ -128,9 +153,9 @@ export function FactionsHub() {
           philosophy,
           isVisible,
         });
-        pushToast({ title: "Organização atualizada!", variant: "success" });
+        pushToast({ title: "Atualizado!", variant: "success" });
       } else {
-        await createFaction(campaign.id, {
+        const createdId = await createFaction(campaign.id, {
           name,
           crestUrl,
           leaderName,
@@ -138,7 +163,8 @@ export function FactionsHub() {
           philosophy,
           isVisible,
         });
-        pushToast({ title: "Organização criada!", variant: "success" });
+        setSelectedId(createdId);
+        pushToast({ title: "Criado com sucesso!", variant: "success" });
       }
       setEditorOpen(false);
     } catch (err) {
@@ -152,480 +178,405 @@ export function FactionsHub() {
     }
   };
 
-  const handleToggleVisibility = async (f: CampaignFaction) => {
-    if (!isStoryteller) return;
-    try {
-      await updateFaction(campaign.id, f.id, {
-        isVisible: !f.isVisible,
-      });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao alterar visibilidade",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
-  };
-
   const handleDelete = async (f: CampaignFaction) => {
     if (!isStoryteller || !window.confirm(`Excluir "${f.name}"?`)) return;
-    try {
-      await deleteFaction(campaign.id, f.id);
-      if (detailFactionId === f.id) setDetailFactionId(null);
-      pushToast({ title: "Organização excluída", variant: "info" });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao excluir organização",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+    await deleteFaction(campaign.id, f.id);
+    if (selectedId === f.id) setSelectedId(null);
   };
 
+  const linkedNpcs = useMemo(
+    () =>
+      selectedFaction
+        ? npcs.filter((n) => n.details?.factionId === selectedFaction.id)
+        : [],
+    [npcs, selectedFaction]
+  );
+
+  const linkedLocs = useMemo(
+    () =>
+      selectedFaction
+        ? locations.filter((l) => l.factionId === selectedFaction.id)
+        : [],
+    [locations, selectedFaction]
+  );
+
+  const textMentions = useMemo(() => {
+    if (!selectedFaction) return [];
+    return extractMentionedTargets(selectedFaction.philosophy, mentionTargets);
+  }, [selectedFaction, mentionTargets]);
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <PageHeroHeader
-        title={sysMeta.factionLabel}
-        subtitle="Grupos, organizações e forças políticas da campanha com vínculos de NPCs e territórios."
-        stats={stats}
-        actions={
-          isStoryteller ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-            >
-              <Plus className="h-4 w-4" strokeWidth={2} />
-              Nova Organização
-            </button>
-          ) : null
-        }
-      />
-
-      {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="surface-glass h-72 animate-pulse rounded-2xl" />
-          ))}
-        </div>
-      ) : factions.length === 0 ? (
-        <div className="surface-glass rounded-2xl p-10 text-center">
-          <Building2 className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
-          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Nenhuma organização cadastrada
-          </h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
-            {isStoryteller
-              ? "Crie facções, seitas ou divisões para organizar os poderes que atuam no cenário."
-              : "Organizações reveladas pelo Mestre aparecerão neste codex."}
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
+            {sysMeta.factionLabel}
+          </h1>
+          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+            Grupos, organizações e forças da mesa com Backlinks automáticos de NPCs e Locais.
           </p>
-          {isStoryteller ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
-            >
-              <Plus className="h-4 w-4" />
-              Criar organização
-            </button>
-          ) : null}
         </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {factions.map((fac) => {
-            const linkedNpcs = npcs.filter((n) => n.details?.factionId === fac.id);
-            const linkedLocs = locations.filter((l) => l.factionId === fac.id);
 
-            return (
-              <article
-                key={fac.id}
-                className={cn(
-                  "surface-glass-interactive group flex flex-col justify-between overflow-hidden rounded-2xl",
-                  !fac.isVisible && "border-dashed opacity-80"
-                )}
-              >
-                <div>
-                  {/* 16:9 Visual Cover Banner */}
+        {isStoryteller ? (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg"
+          >
+            <Plus className="h-4 w-4" />
+            Nova {wikiLabels.groupLabel}
+          </button>
+        ) : null}
+      </div>
+
+      {/* Split-View Workspace */}
+      <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+        <aside className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3.5 lg:max-h-[calc(100vh-11rem)]">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Filtrar ${wikiLabels.groupLabel.toLowerCase()}...`}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2 pr-3 pl-9 text-xs text-[var(--text-primary)]"
+            />
+          </div>
+
+          <div className="flex-1 space-y-1.5 overflow-y-auto">
+            {loading ? (
+              [1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-14 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--bg-base)]"
+                />
+              ))
+            ) : filteredFactions.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[var(--text-muted)]">
+                Nenhuma organização cadastrada.
+              </p>
+            ) : (
+              filteredFactions.map((fac) => {
+                const isSelected = selectedFaction?.id === fac.id;
+                const countN = npcs.filter((n) => n.details?.factionId === fac.id).length;
+                return (
                   <button
+                    key={fac.id}
                     type="button"
-                    onClick={() => {
-                      setDetailFactionId(fac.id);
-                      setDetailTab("dossier");
-                    }}
-                    className="relative block aspect-video w-full overflow-hidden border-b border-white/[0.08] text-left"
-                    style={{
-                      backgroundImage:
-                        "radial-gradient(ellipse 85% 80% at 80% 15%, var(--accent-soft), transparent 70%), linear-gradient(135deg, var(--bg-surface-elevated), var(--bg-base))",
-                    }}
+                    onClick={() => setSelectedId(fac.id)}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition",
+                      isSelected
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] shadow-inner"
+                        : "border-transparent bg-[var(--bg-base)]/60 hover:border-[var(--border)]",
+                      !fac.isVisible && "border-dashed opacity-75"
+                    )}
                   >
                     {fac.crestUrl ? (
                       <img
                         src={fac.crestUrl}
                         alt={fac.name}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[var(--border)] object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center opacity-35">
-                        <Building2 className="h-12 w-12 text-[var(--accent-muted)]" strokeWidth={1.4} />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)]">
+                        <Building2 className="h-4 w-4 text-[var(--text-muted)]" />
                       </div>
                     )}
-
-                    <div
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(to top, rgba(9,9,11,0.92) 0%, rgba(9,9,11,0.3) 55%, rgba(9,9,11,0.18) 100%)",
-                      }}
-                    />
-
-                    <div className="absolute top-2.5 right-2.5 left-2.5 flex items-center justify-between gap-2">
-                      {isStoryteller ? (
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-medium backdrop-blur-md",
-                            fac.isVisible
-                              ? "border-emerald-500/35 bg-emerald-950/65 text-emerald-200"
-                              : "border-amber-500/35 bg-amber-950/65 text-amber-200"
-                          )}
-                        >
-                          {fac.isVisible ? (
-                            <>
-                              <Eye className="h-3 w-3" /> Visível
-                            </>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {fac.name}
+                        </span>
+                        {isStoryteller ? (
+                          fac.isVisible ? (
+                            <Eye className="h-3 w-3 shrink-0 text-emerald-400" />
                           ) : (
-                            <>
-                              <EyeOff className="h-3 w-3" /> Oculta
-                            </>
-                          )}
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono-num inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] text-zinc-200 backdrop-blur-md">
-                          <Users className="h-3 w-3 text-[var(--accent-muted)]" />
-                          {linkedNpcs.length}
-                        </span>
-                        <span className="font-mono-num inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] text-zinc-200 backdrop-blur-md">
-                          <MapPin className="h-3 w-3 text-[var(--accent-muted)]" />
-                          {linkedLocs.length}
-                        </span>
+                            <EyeOff className="h-3 w-3 shrink-0 text-amber-400" />
+                          )
+                        ) : null}
                       </div>
-                    </div>
-
-                    <div className="absolute right-3.5 bottom-2.5 left-3.5">
-                      <h2 className="font-display truncate text-lg font-semibold text-white">
-                        {fac.name}
-                      </h2>
+                      <p className="truncate text-[11px] text-[var(--text-muted)]">
+                        {fac.leaderName || `${countN} membro(s)`}
+                      </p>
                     </div>
                   </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
 
-                  <div className="space-y-2.5 p-4">
-                    {fac.leaderName ? (
-                      <p className="truncate text-xs text-[var(--text-secondary)]">
-                        <span className="text-[var(--text-muted)]">Liderança:</span>{" "}
-                        <span className="font-medium text-[var(--text-primary)]">
-                          {fac.leaderName}
-                        </span>
+        {/* Right Article + Infobox */}
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-5 shadow-xl">
+          {!selectedFaction ? (
+            <div className="flex min-h-[340px] flex-col items-center justify-center text-center">
+              <Building2 className="mb-3 h-10 w-10 text-[var(--text-muted)]" />
+              <p className="font-display text-lg text-[var(--text-primary)]">
+                Nenhuma {wikiLabels.groupLabel.toLowerCase()} selecionada
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 xl:grid-cols-[1fr_290px]">
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+                      {selectedFaction.name}
+                    </h2>
+                    {selectedFaction.leaderName ? (
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        Liderança: <strong className="text-[var(--text-primary)]">{selectedFaction.leaderName}</strong>
                       </p>
                     ) : null}
-
-                    {fac.philosophy ? (
-                      <p className="line-clamp-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        {fac.philosophy}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-[var(--text-muted)]">
-                        Sem resumo de ideologia registrado.
-                      </p>
-                    )}
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-white/[0.08] px-4 py-2.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDetailFactionId(fac.id);
-                      setDetailTab("dossier");
-                    }}
-                    className="font-medium text-[var(--accent-muted)] hover:underline"
-                  >
-                    Abrir dossiê →
-                  </button>
 
                   {isStoryteller ? (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => void handleToggleVisibility(fac)}
-                        className="rounded-lg border border-white/[0.08] bg-black/40 p-1.5 text-[var(--text-secondary)] hover:text-white"
-                        title={fac.isVisible ? "Visível aos jogadores" : "Oculto"}
+                        onClick={() =>
+                          void updateFaction(campaign.id, selectedFaction.id, {
+                            isVisible: !selectedFaction.isVisible,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
                       >
-                        {fac.isVisible ? (
-                          <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                        {selectedFaction.isVisible ? (
+                          <>
+                            <Eye className="h-3.5 w-3.5 text-emerald-400" /> Visível
+                          </>
                         ) : (
-                          <EyeOff className="h-3.5 w-3.5 text-amber-400" />
+                          <>
+                            <EyeOff className="h-3.5 w-3.5 text-amber-400" /> Oculto
+                          </>
                         )}
                       </button>
                       <button
                         type="button"
-                        onClick={() => openEdit(fac)}
-                        aria-label={`Editar ${fac.name}`}
-                        className="rounded-lg border border-white/[0.08] bg-black/40 p-1.5 text-[var(--text-secondary)] hover:text-white"
+                        onClick={() => openEdit(selectedFaction)}
+                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        Editar
                       </button>
                       <button
                         type="button"
-                        onClick={() => void handleDelete(fac)}
-                        aria-label={`Excluir ${fac.name}`}
-                        className="rounded-lg border border-white/[0.08] bg-black/40 p-1.5 text-[var(--text-muted)] hover:text-rose-400"
+                        onClick={() => void handleDelete(selectedFaction)}
+                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ) : null}
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
 
-      {/* Editor Modal with Fixed Footer */}
+                <div>
+                  <h3 className="mb-2 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Ideologia, Histórico & Atuação
+                  </h3>
+                  <MentionText
+                    text={selectedFaction.philosophy}
+                    targets={mentionTargets}
+                    emptyFallback="Sem descrição pública."
+                  />
+                </div>
+
+                {/* Automatic Backlinks */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/70 p-3.5">
+                    <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] uppercase">
+                      <Users className="h-3.5 w-3.5" /> NPCs Vinculados ({linkedNpcs.length})
+                    </h4>
+                    {linkedNpcs.length === 0 ? (
+                      <p className="text-xs text-[var(--text-muted)]">Nenhum NPC vinculado.</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {linkedNpcs.map((n) => (
+                          <Link
+                            key={n.id}
+                            href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(n.id)}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-violet-700/40 bg-violet-950/30 px-2.5 py-1 text-xs text-violet-200 hover:border-violet-500"
+                          >
+                            {n.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/70 p-3.5">
+                    <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] uppercase">
+                      <MapPin className="h-3.5 w-3.5" /> Locais Sob Influência ({linkedLocs.length})
+                    </h4>
+                    {linkedLocs.length === 0 ? (
+                      <p className="text-xs text-[var(--text-muted)]">Nenhum local vinculado.</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {linkedLocs.map((l) => (
+                          <Link
+                            key={l.id}
+                            href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(l.id)}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-cyan-700/40 bg-cyan-950/30 px-2.5 py-1 text-xs text-cyan-200 hover:border-cyan-500"
+                          >
+                            {l.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {textMentions.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/50 p-3 text-xs">
+                    <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
+                      <Link2 className="h-3.5 w-3.5" /> Citados no texto:
+                    </span>
+                    {textMentions.map((m) => (
+                      <Link
+                        key={`${m.type}-${m.id}`}
+                        href={m.href}
+                        className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--text-secondary)] hover:border-[var(--accent)]"
+                      >
+                        @{m.name}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+
+                {isStoryteller ? (
+                  <SecretNotesPanel
+                    campaignId={campaign.id}
+                    entityType="faction"
+                    entityId={selectedFaction.id}
+                    entityTitle={selectedFaction.name}
+                  />
+                ) : null}
+              </div>
+
+              {/* Lateral Infobox */}
+              <aside className="h-fit space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-base)]/90 p-4">
+                {selectedFaction.crestUrl ? (
+                  <img
+                    src={selectedFaction.crestUrl}
+                    alt={selectedFaction.name}
+                    className="aspect-square w-full rounded-xl border border-[var(--border)] object-cover"
+                  />
+                ) : (
+                  <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+                    <Building2 className="h-12 w-12 text-[var(--text-muted)]" />
+                  </div>
+                )}
+
+                <div className="space-y-2.5 border-t border-[var(--border)] pt-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">Líder:</span>
+                    <span className="text-right font-semibold text-[var(--text-primary)]">
+                      {selectedFaction.leaderName || "—"}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-[var(--text-muted)]">Territórios / Atuação:</span>
+                    <p className="text-[var(--text-primary)]">
+                      {selectedFaction.territories || "—"}
+                    </p>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">NPCs conhecidos:</span>
+                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                      {linkedNpcs.length}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">Locais:</span>
+                    <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                      {linkedLocs.length}
+                    </span>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Editor Modal */}
       <Modal
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
-        title={editing ? `Editar ${editing.name}` : "Nova Organização"}
-        subtitle="Defina brasão/capa, liderança, territórios e visibilidade."
+        title={editing ? `Editar ${editing.name}` : `Nova ${wikiLabels.groupLabel}`}
         maxWidthClass="max-w-xl"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditorOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="faction-editor-form"
-              disabled={saving || !name.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {saving ? "Salvando..." : "Salvar"}
-            </button>
-          </div>
-        }
       >
-        <form id="faction-editor-form" onSubmit={handleSave} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Nome
-            </label>
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">Nome</label>
             <input
               type="text"
               required
               maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
             />
           </div>
-          <ImageUpload
-            label="Brasão / Capa 16:9 (opcional)"
-            value={crestUrl}
-            onChange={setCrestUrl}
-            showPreview
-          />
+          <ImageUpload label="Brasão / Símbolo (opcional)" value={crestUrl} onChange={setCrestUrl} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Líder Conhecido
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Líder Conhecido</label>
               <input
                 type="text"
                 value={leaderName}
                 onChange={(e) => setLeaderName(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               />
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Territórios / Atuação
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-300">Territórios / Atuação</label>
               <input
                 type="text"
                 value={territories}
                 onChange={(e) => setTerritories(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
               />
             </div>
           </div>
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Ideologia / Resumo
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-zinc-300">
+              Ideologia / Resumo (use @ para vincular)
             </label>
-            <textarea
+            <MentionTextarea
               rows={4}
               value={philosophy}
-              onChange={(e) => setPhilosophy(e.target.value)}
-              className="input-dark w-full rounded-xl p-3 text-sm"
+              onChange={setPhilosophy}
+              targets={mentionTargets}
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+          <label className="flex items-center gap-2 text-xs text-zinc-300">
             <input
               type="checkbox"
               checked={isVisible}
               onChange={(e) => setIsVisible(e.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
+              className="h-4 w-4"
             />
             Visível para os jogadores
           </label>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditorOpen(false)}
+              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving || !name.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {saving ? "Salvando..." : "Salvar"}
+            </button>
+          </div>
         </form>
       </Modal>
-
-      {/* Rich Detail Drawer */}
-      <DetailDrawer
-        open={Boolean(detailFaction)}
-        onClose={() => setDetailFactionId(null)}
-        title={detailFaction?.name ?? ""}
-        subtitle={
-          detailFaction?.leaderName ? `Liderança: ${detailFaction.leaderName}` : "Organização"
-        }
-        coverUrl={detailFaction?.crestUrl}
-        coverFallbackIcon={<Building2 className="h-14 w-14 text-[var(--accent-muted)]" />}
-        badges={
-          detailFaction && isStoryteller ? (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-medium backdrop-blur-md",
-                detailFaction.isVisible
-                  ? "border-emerald-500/35 bg-emerald-950/65 text-emerald-200"
-                  : "border-amber-500/35 bg-amber-950/65 text-amber-200"
-              )}
-            >
-              {detailFaction.isVisible ? "Visível" : "Oculta"}
-            </span>
-          ) : null
-        }
-        headerActions={
-          detailFaction && isStoryteller ? (
-            <>
-              <button
-                type="button"
-                onClick={() => openEdit(detailFaction)}
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-black/55 px-3 text-xs font-medium text-zinc-200 backdrop-blur-md hover:bg-black/80 hover:text-white"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                Editar
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDelete(detailFaction)}
-                aria-label="Excluir organização"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.12] bg-black/55 text-zinc-300 backdrop-blur-md hover:text-rose-400"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </>
-          ) : null
-        }
-        tabs={
-          isStoryteller
-            ? [
-                { id: "dossier", label: "Visão Geral" },
-                { id: "secrets", label: "Segredos do Mestre" },
-              ]
-            : undefined
-        }
-        activeTab={detailTab}
-        onTabChange={(id) => setDetailTab(id as "dossier" | "secrets")}
-      >
-        {detailFaction ? (
-          detailTab === "secrets" && isStoryteller ? (
-            <SecretNotesPanel
-              campaignId={campaign.id}
-              entityType="faction"
-              entityId={detailFaction.id}
-              entityTitle={detailFaction.name}
-            />
-          ) : (
-            <div className="space-y-5">
-              <div className="grid gap-3 rounded-2xl border border-white/[0.08] bg-black/40 p-4 text-xs sm:grid-cols-2">
-                <div>
-                  <span className="text-[11px] text-[var(--text-muted)]">Líder Conhecido</span>
-                  <p className="mt-0.5 font-medium text-[var(--text-primary)]">
-                    {detailFaction.leaderName || "—"}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[var(--text-muted)]">Territórios</span>
-                  <p className="mt-0.5 font-medium text-[var(--text-primary)]">
-                    {detailFaction.territories || "—"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
-                  Ideologia & História
-                </h3>
-                <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
-                  {detailFaction.philosophy || "Sem descrição."}
-                </p>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-white/[0.08] bg-black/40 p-4">
-                  <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-                    <Users className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
-                    NPCs Vinculados
-                  </h4>
-                  {npcs.filter((n) => n.details?.factionId === detailFaction.id).length === 0 ? (
-                    <p className="text-xs text-[var(--text-muted)]">Nenhum NPC vinculado.</p>
-                  ) : (
-                    <ul className="space-y-1.5 text-xs text-[var(--text-primary)]">
-                      {npcs
-                        .filter((n) => n.details?.factionId === detailFaction.id)
-                        .map((n) => (
-                          <li key={n.id} className="flex items-center gap-2">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                            {n.name}
-                          </li>
-                        ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div className="rounded-2xl border border-white/[0.08] bg-black/40 p-4">
-                  <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-                    <MapPin className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
-                    Locais Controlados
-                  </h4>
-                  {locations.filter((l) => l.factionId === detailFaction.id).length === 0 ? (
-                    <p className="text-xs text-[var(--text-muted)]">Nenhum local vinculado.</p>
-                  ) : (
-                    <ul className="space-y-1.5 text-xs text-[var(--text-primary)]">
-                      {locations
-                        .filter((l) => l.factionId === detailFaction.id)
-                        .map((l) => (
-                          <li key={l.id} className="flex items-center gap-2">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                            {l.name}
-                          </li>
-                        ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            </div>
-          )
-        ) : null}
-      </DetailDrawer>
     </div>
   );
 }
