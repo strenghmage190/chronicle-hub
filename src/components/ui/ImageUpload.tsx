@@ -85,8 +85,8 @@ export function ImageUpload({
               onClick={() => inputRef.current?.click()}
               title={
                 isCloudinaryConfigured
-                  ? "Enviar arquivo via Cloudinary"
-                  : "Configure NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME e NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET para upload direto"
+                  ? "Enviar arquivo via Cloudinary (upload assinado)"
+                  : "Configure o Cloudinary no .env.local para upload direto"
               }
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#2a2a2e] bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-zinc-500 disabled:cursor-not-allowed disabled:opacity-45"
             >
@@ -113,7 +113,7 @@ export function ImageUpload({
 
       {!disabled && !isCloudinaryConfigured ? (
         <p className="text-[10px] text-zinc-500">
-          Upload direto desativado (cole qualquer URL de imagem ou ative Cloudinary grátis em{" "}
+          Upload direto desativado (cole qualquer URL de imagem ou configure Cloudinary em{" "}
           <code>.env.local</code>).
         </p>
       ) : null}

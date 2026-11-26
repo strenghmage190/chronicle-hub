@@ -24,10 +24,14 @@ export const metadata: Metadata = {
   title: "Chronicle Hub — Plataforma Multi-Sistema de RPG",
   description:
     "Hub em tempo real para campanhas de RPG (Vampiro V5, Ordem Paranormal e Sistemas Livres), Escudo do Mestre, Documentos e integração com Arquivo-Ecdise.",
+  other: {
+    "darkreader-lock": "true",
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#0d0d0d",
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
 };
@@ -41,8 +45,12 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       className={`${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable} dark`}
+      suppressHydrationWarning
     >
-      <body className="gothic-backdrop min-h-screen antialiased selection:bg-[#8a0303]/60 selection:text-white">
+      <body
+        className="gothic-backdrop min-h-screen antialiased selection:bg-[#8a0303]/60 selection:text-white"
+        suppressHydrationWarning
+      >
         <AuthProvider>
           <ToastProvider>{children}</ToastProvider>
         </AuthProvider>
