@@ -1,32 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  /* Core Theme Tokens — Obsidiana Minimalista (Universal Default) */
-  --bg-base: #09090b;
-  --bg-base-rgb: 9, 9, 11;
-  --bg-surface: #111114;
-  --bg-surface-elevated: #18181c;
-  --bg-sidebar: rgba(10, 10, 13, 0.78);
-
-  --accent: #5e6ad2;
-  --accent-hover: #6e79e0;
-  --accent-foreground: #ffffff;
-  --accent-soft: rgba(94, 106, 210, 0.16);
-  --accent-muted: #a5b4fc;
-
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-
-  --text-primary: #f4f4f5;
-  --text-secondary: #b4b4bd;
-  --text-muted: #8b8b96;
-
-  --font-display: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --display-tracking: -0.025em;
-
+  /* Core Theme Tokens — Estúdio do Cronista (Obsidian, Universal Default) */
+  --bg-base: #111014;
+  --bg-base-rgb: 17, 16, 20;
+  --bg-surface: #1a171c;
+  --bg-surface-elevated: #232027;
+  --bg-sidebar: rgba(17, 16, 20, 0.82);
+  --accent: #d4a359;
+  --accent-hover: #e0b370;
+  --accent-foreground: #1a1308;
+  --accent-soft: rgba(212, 163, 89, 0.16);
+  --accent-muted: #e6c488;
+  --border: rgba(212, 163, 89, 0.14);
+  --border-strong: rgba(212, 163, 89, 0.3);
+  --text-primary: #f3ede2;
+  --text-secondary: #c4baa8;
+  --text-muted: #978c7a;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --display-tracking: -0.01em;
   --bg-pattern:
-    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(94, 106, 210, 0.14), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 90% 10%, rgba(165, 180, 252, 0.05), transparent 65%);
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(212, 163, 89, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 92% 8%, rgba(155, 44, 59, 0.07), transparent 65%);
 
   /* Compatibility aliases for internal modules */
   --bg-obsidian: var(--bg-base);
@@ -35,33 +30,33 @@
   --border-subtle: var(--border);
   --accent-primary: var(--accent);
   --accent-secondary: var(--accent-muted);
-  --blood-primary: #9f1239;
+  --blood-primary: #9b2c3b;
   --blood-bright: #e11d48;
   --occult-purple: #6d28d9;
 }
 
 [data-theme="obsidian"],
 [data-theme="obsidian_neutral"] {
-  --bg-base: #09090b;
-  --bg-base-rgb: 9, 9, 11;
-  --bg-surface: #111114;
-  --bg-surface-elevated: #18181c;
-  --bg-sidebar: rgba(10, 10, 13, 0.78);
-  --accent: #5e6ad2;
-  --accent-hover: #6e79e0;
-  --accent-foreground: #ffffff;
-  --accent-soft: rgba(94, 106, 210, 0.16);
-  --accent-muted: #a5b4fc;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #f4f4f5;
-  --text-secondary: #b4b4bd;
-  --text-muted: #8b8b96;
-  --font-display: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --display-tracking: -0.025em;
+  --bg-base: #111014;
+  --bg-base-rgb: 17, 16, 20;
+  --bg-surface: #1a171c;
+  --bg-surface-elevated: #232027;
+  --bg-sidebar: rgba(17, 16, 20, 0.82);
+  --accent: #d4a359;
+  --accent-hover: #e0b370;
+  --accent-foreground: #1a1308;
+  --accent-soft: rgba(212, 163, 89, 0.16);
+  --accent-muted: #e6c488;
+  --border: rgba(212, 163, 89, 0.14);
+  --border-strong: rgba(212, 163, 89, 0.3);
+  --text-primary: #f3ede2;
+  --text-secondary: #c4baa8;
+  --text-muted: #978c7a;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --display-tracking: -0.01em;
   --bg-pattern:
-    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(94, 106, 210, 0.14), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 90% 10%, rgba(165, 180, 252, 0.05), transparent 65%);
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(212, 163, 89, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 92% 8%, rgba(155, 44, 59, 0.07), transparent 65%);
 }
 
 [data-theme="crimson-gothic"],
@@ -181,6 +176,25 @@
     radial-gradient(ellipse 55% 40% at 92% 14%, rgba(192, 132, 252, 0.12), transparent 65%);
 }
 
+/* Reading voice for encyclopedia articles */
+:root,
+[data-theme] {
+  --font-prose: var(--font-newsreader), Georgia, serif;
+}
+[data-theme="terminal-ecdise"],
+[data-theme="ecdise_terminal"],
+[data-theme="cyber-noir"] {
+  --font-prose: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme="crimson-gothic"],
+[data-theme="gothic_crimson"] {
+  --gold-old: #c9a66b;
+  --font-prose: var(--font-newsreader), Georgia, serif;
+}
+[data-theme="victorian-occult"] {
+  --gold-old: #c89b3c;
+}
+
 @layer base {
   html,
   body {
@@ -204,6 +218,11 @@
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--text-primary);
   }
 }
 
@@ -246,8 +265,8 @@
 }
 
 .surface-glass {
-  background-color: rgba(11, 11, 15, 0.66);
-  backdrop-filter: blur(22px);
+  background-color: rgba(11, 11, 15, 0.78);
+  backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     0 24px 48px -24px rgba(0, 0, 0, 0.78),
@@ -255,8 +274,8 @@
 }
 
 .surface-glass-interactive {
-  background-color: rgba(11, 11, 15, 0.66);
-  backdrop-filter: blur(22px);
+  background-color: rgba(11, 11, 15, 0.78);
+  backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     0 20px 40px -22px rgba(0, 0, 0, 0.76),
@@ -266,11 +285,16 @@
 
 .surface-glass-interactive:hover {
   border-color: var(--border-strong);
-  background-color: rgba(16, 16, 22, 0.78);
+  background-color: rgba(16, 16, 22, 0.88);
   box-shadow:
     0 24px 48px -20px rgba(0, 0, 0, 0.85),
     0 0 0 1px var(--accent-soft),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
 }
 
 .input-dark {
@@ -349,4 +373,419 @@
   * {
     scroll-behavior: auto !important;
   }
+}
+
+/* ==========================================================================
+   RPG SKIN — atmosphere, panels, ornaments, seals (driven by data-theme)
+   ========================================================================== */
+
+/* Atmosphere: fine organic grain + cinematic vignette */
+.atmo-grain {
+  background-image: url("/images/grain.jpg");
+  background-size: 384px 384px;
+  opacity: 0.07;
+}
+
+.atmo-vignette {
+  background: radial-gradient(
+    ellipse 120% 100% at 50% 40%,
+    transparent 38%,
+    rgba(var(--bg-base-rgb), 0.55) 78%,
+    rgba(var(--bg-base-rgb), 0.92) 100%
+  );
+}
+
+/* Panel — the shared frame. Each theme redraws the same element. */
+.rpg-panel {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: rgba(var(--bg-base-rgb), 0.72);
+  background-image: linear-gradient(180deg, var(--bg-surface-elevated), var(--bg-surface));
+  box-shadow: 0 18px 32px -20px rgba(0, 0, 0, 0.75);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.rpg-panel[data-interactive="true"]:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 22px 38px -18px rgba(0, 0, 0, 0.85);
+}
+
+.rpg-corner {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  line-height: 1;
+  color: var(--accent-muted);
+  opacity: 0.8;
+}
+
+.rpg-corner[data-pos="tl"] { top: 4px; left: 6px; }
+.rpg-corner[data-pos="tr"] { top: 4px; right: 6px; }
+.rpg-corner[data-pos="bl"] { bottom: 4px; left: 6px; }
+.rpg-corner[data-pos="br"] { bottom: 4px; right: 6px; }
+
+/* Lobby / Obsidian: bronze hairline on the crown of each panel */
+[data-theme="obsidian"] .rpg-panel::before,
+[data-theme="dark-fantasy"] .rpg-panel::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Ordem Paranormal — confidential dossier */
+[data-theme="terminal-ecdise"] .rpg-panel {
+  border-radius: 3px;
+  border-color: rgba(103, 232, 249, 0.2);
+  background-image: linear-gradient(180deg, rgba(21, 31, 36, 0.96), rgba(10, 16, 19, 0.98));
+}
+[data-theme="terminal-ecdise"] .rpg-corner {
+  display: block;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 15px;
+  color: #67e8f9;
+}
+[data-theme="terminal-ecdise"] .rpg-corner[data-pos="tl"]::before { content: "⌜"; }
+[data-theme="terminal-ecdise"] .rpg-corner[data-pos="tr"]::before { content: "⌝"; }
+[data-theme="terminal-ecdise"] .rpg-corner[data-pos="bl"]::before { content: "⌞"; }
+[data-theme="terminal-ecdise"] .rpg-corner[data-pos="br"]::before { content: "⌟"; }
+
+/* Vampiro — gothic codex, thin double border in aged gold */
+[data-theme="crimson-gothic"] .rpg-panel {
+  border-radius: 4px;
+  border-color: rgba(201, 166, 107, 0.5);
+  box-shadow:
+    inset 0 0 0 4px #110b0d,
+    inset 0 0 0 5px rgba(201, 166, 107, 0.26),
+    0 18px 32px -20px rgba(0, 0, 0, 0.8);
+}
+[data-theme="crimson-gothic"] .rpg-panel[data-interactive="true"]:hover {
+  border-color: #c9a66b;
+  box-shadow:
+    inset 0 0 0 4px #110b0d,
+    inset 0 0 0 5px rgba(201, 166, 107, 0.5),
+    0 22px 38px -18px rgba(159, 18, 57, 0.4);
+}
+
+/* Oculto Vitoriano — astrolabe lines: inner hairline frame + diamond nodes */
+[data-theme="victorian-occult"] .rpg-panel {
+  border-radius: 6px;
+  border-color: rgba(200, 155, 60, 0.38);
+}
+[data-theme="victorian-occult"] .rpg-panel::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(200, 155, 60, 0.16);
+  border-radius: 3px;
+  pointer-events: none;
+}
+[data-theme="victorian-occult"] .rpg-corner {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--accent);
+  background: var(--bg-base);
+  transform: rotate(45deg);
+  opacity: 0.9;
+}
+[data-theme="victorian-occult"] .rpg-corner[data-pos="tl"] { top: 2px; left: 2px; }
+[data-theme="victorian-occult"] .rpg-corner[data-pos="tr"] { top: 2px; right: 2px; left: auto; }
+[data-theme="victorian-occult"] .rpg-corner[data-pos="bl"] { bottom: 2px; left: 2px; top: auto; }
+[data-theme="victorian-occult"] .rpg-corner[data-pos="br"] { bottom: 2px; right: 2px; top: auto; left: auto; }
+
+/* Dossier tab (Ordem) — folder header */
+.dossier-tab {
+  display: none;
+}
+[data-theme="terminal-ecdise"] .dossier-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #67e8f9;
+  border-bottom: 1px solid rgba(103, 232, 249, 0.18);
+  background: rgba(14, 116, 144, 0.14);
+}
+
+/* Ornamental divider: lines + a center mark that changes with the theme */
+.rpg-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-size: 10px;
+  line-height: 1;
+}
+.rpg-divider::before,
+.rpg-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--border-strong));
+}
+.rpg-divider::after {
+  background: linear-gradient(270deg, transparent, var(--border-strong));
+}
+.rpg-divider > span::before { content: "◆"; }
+[data-theme="terminal-ecdise"] .rpg-divider > span::before {
+  content: "//";
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.1em;
+}
+[data-theme="victorian-occult"] .rpg-divider > span::before { content: "◇"; font-size: 12px; }
+[data-theme="dark-fantasy"] .rpg-divider > span::before { content: "❖"; }
+
+/* Fog-of-war seals */
+.fog-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.fog-seal[data-state="hidden"] { color: #a1a1aa; background: rgba(0, 0, 0, 0.45); }
+.fog-seal[data-state="partial"] { color: #f0c36a; background: rgba(120, 80, 10, 0.35); }
+.fog-seal[data-state="revealed"] { color: #6ee7a8; background: rgba(6, 78, 59, 0.4); }
+
+/* Ordem: rubber stamp */
+[data-theme="terminal-ecdise"] .fog-seal {
+  border-radius: 2px;
+  border-width: 2px;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  transform: rotate(-3deg);
+  background: transparent;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+[data-theme="terminal-ecdise"] .fog-seal[data-state="hidden"] { color: #f87171; }
+[data-theme="terminal-ecdise"] .fog-seal[data-state="partial"] { color: #fbbf24; }
+[data-theme="terminal-ecdise"] .fog-seal[data-state="revealed"] { color: #5eead4; }
+
+/* Vampiro: wax seal */
+[data-theme="crimson-gothic"] .fog-seal {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 220, 190, 0.35);
+  color: #f4dfc4;
+  background: radial-gradient(circle at 35% 30%, #c0264c, #7a1230 62%, #4a0a1c);
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.6), inset 0 0 0 3px rgba(74, 10, 28, 0.5);
+}
+[data-theme="crimson-gothic"] .fog-seal[data-state="hidden"] {
+  background: radial-gradient(circle at 35% 30%, #3b3336, #1e191b 62%, #121012);
+}
+[data-theme="crimson-gothic"] .fog-seal[data-state="partial"] {
+  background: radial-gradient(circle at 35% 30%, #a8782a, #6b4818 62%, #3d280c);
+}
+[data-theme="crimson-gothic"] .fog-seal .fog-seal-label { display: none; }
+
+/* Oculto Vitoriano: gold roundel */
+[data-theme="victorian-occult"] .fog-seal {
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-muted);
+  background: rgba(7, 10, 18, 0.7);
+  border-color: rgba(200, 155, 60, 0.5);
+  box-shadow: inset 0 0 0 2px rgba(7, 10, 18, 0.9), inset 0 0 0 3px rgba(200, 155, 60, 0.25);
+}
+[data-theme="victorian-occult"] .fog-seal[data-state="hidden"] { color: #94a3b8; }
+
+/* Portrait frame */
+.rpg-portrait {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: radial-gradient(ellipse 90% 80% at 30% 15%, var(--accent-soft), transparent 70%),
+    linear-gradient(160deg, var(--bg-surface-elevated), var(--bg-base));
+}
+[data-theme="terminal-ecdise"] .rpg-portrait { border-radius: 2px; border-color: rgba(103, 232, 249, 0.35); }
+[data-theme="crimson-gothic"] .rpg-portrait {
+  border-radius: 999px 999px 6px 6px;
+  border-color: #c9a66b;
+  box-shadow: inset 0 0 0 3px #110b0d, inset 0 0 0 4px rgba(201, 166, 107, 0.35);
+}
+[data-theme="victorian-occult"] .rpg-portrait {
+  border-radius: 50%;
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 3px #070a12, inset 0 0 0 4px rgba(200, 155, 60, 0.35);
+}
+
+/* Cover art */
+.rpg-cover {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+.rpg-cover > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rpg-cover-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(var(--bg-base-rgb), 0.96) 0%, rgba(var(--bg-base-rgb), 0.35) 55%, rgba(var(--bg-base-rgb), 0.1) 100%);
+  pointer-events: none;
+}
+
+/* World hero: banner fading into the page */
+.world-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-base);
+}
+.world-hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.world-hero-art > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 55%;
+}
+.world-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(var(--bg-base-rgb), 0.94) 0%, rgba(var(--bg-base-rgb), 0.7) 42%, rgba(var(--bg-base-rgb), 0.15) 100%),
+    linear-gradient(to top, rgba(var(--bg-base-rgb), 0.96) 0%, transparent 55%);
+}
+[data-theme="terminal-ecdise"] .world-hero { border-radius: 4px; }
+[data-theme="crimson-gothic"] .world-hero,
+[data-theme="victorian-occult"] .world-hero { border-radius: 6px; border-color: rgba(201, 166, 107, 0.4); }
+
+/* Article (encyclopedia) reading voice */
+.rpg-prose {
+  font-family: var(--font-prose);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+  max-width: 68ch;
+}
+.rpg-prose a { color: var(--accent-muted); text-underline-offset: 3px; }
+.rpg-prose h3,
+.rpg-prose h4 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+/* Infobox */
+.infobox {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(var(--bg-base-rgb), 0.55);
+}
+.infobox dt { color: var(--text-muted); font-size: 11px; }
+.infobox dd { color: var(--text-primary); font-size: 13px; font-weight: 500; }
+[data-theme="terminal-ecdise"] .infobox { border-radius: 2px; }
+[data-theme="terminal-ecdise"] .infobox dt { font-family: var(--font-jetbrains), ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
+
+/* Sealed Storyteller area */
+.secret-seal {
+  position: relative;
+  border: 1px dashed rgba(244, 114, 114, 0.45);
+  border-radius: 12px;
+  background: rgba(60, 12, 20, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rpg-panel { transition: none; }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .app-canvas,
+  .campaign-canvas,
+  .gothic-backdrop,
+  .rpg-panel,
+  .surface-glass {
+    background: #ffffff !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    border-color: #d4d4d8 !important;
+  }
+
+  * {
+    color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* ==========================================================================
+   Leaflet Territory Map — dark nocturnal theme & custom controls
+   ========================================================================== */
+
+.chronicle-map-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(94%) saturate(72%);
+}
+
+.leaflet-container {
+  background: #09090d;
+  font-family: inherit;
+}
+
+.leaflet-control-zoom a {
+  background: rgba(17, 16, 20, 0.9) !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: rgba(34, 32, 40, 0.98) !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(10, 10, 14, 0.72) !important;
+  color: rgba(212, 212, 216, 0.7) !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: rgba(212, 163, 89, 0.85) !important;
 }

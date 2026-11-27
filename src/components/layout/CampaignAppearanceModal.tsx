@@ -1,13 +1,21 @@
 "use client";
 
-import { Check, Copy, Image as ImageIcon, Palette, Sliders } from "lucide-react";
+import { Check, Copy, Crown, Download, Image as ImageIcon, Palette, RefreshCw, Sliders, Trash2, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { updateCampaignSettings } from "@/lib/firebase/campaigns";
+import {
+  exportCampaignSnapshot,
+  regenerateCampaignInviteCode,
+  removeCampaignMember,
+  subscribeCampaignMembers,
+  updateCampaignMemberRole,
+  updateCampaignSettings,
+} from "@/lib/firebase/campaigns";
 import {
   CAMPAIGN_THEMES,
   getSystemMeta,
@@ -15,7 +23,7 @@ import {
 } from "@/lib/systems/catalog";
 import type { CampaignTheme } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
-import type { Campaign } from "@/lib/v5/types";
+import type { Campaign, CampaignMember } from "@/lib/v5/types";
 
 export interface AppearancePreview {
   theme: CampaignTheme;
@@ -38,9 +46,14 @@ export function CampaignAppearanceModal({
   onPreviewChange,
 }: CampaignAppearanceModalProps) {
   const { pushToast } = useToast();
+  const { user } = useAuth();
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
+  const isOwner = user?.uid === campaign.storytellerId;
 
-  const [tab, setTab] = useState<"appearance" | "general">("appearance");
+  const [tab, setTab] = useState<"appearance" | "general" | "members">("appearance");
+  const [members, setMembers] = useState<CampaignMember[]>([]);
+  const [regeneratingCode, setRegeneratingCode] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [theme, setTheme] = useState<CampaignTheme>(
     normalizeCampaignTheme(campaign.theme)
   );
@@ -108,6 +121,55 @@ export function CampaignAppearanceModal({
       wallpaperBlur,
     });
   }, [open, theme, wallpaperUrl, wallpaperOpacity, wallpaperBlur, onPreviewChange]);
+
+  useEffect(() => {
+    if (!open) return;
+    return subscribeCampaignMembers(campaign.id, setMembers);
+  }, [open, campaign.id]);
+
+  const downloadTextFile = (filename: string, content: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleRegenerateCode = async () => {
+    if (!isOwner) return;
+    if (!window.confirm("Gerar um novo código de convite? O código atual deixará de funcionar.")) {
+      return;
+    }
+    setRegeneratingCode(true);
+    try {
+      const nextCode = await regenerateCampaignInviteCode(campaign);
+      pushToast({ title: "Novo código gerado!", description: nextCode, variant: "success" });
+    } catch (err) {
+      pushToast({ title: "Erro ao gerar código", description: formatFirebaseError(err), variant: "error" });
+    } finally {
+      setRegeneratingCode(false);
+    }
+  };
+
+  const handleExport = async (format: "json" | "md") => {
+    setExporting(true);
+    try {
+      const { json, markdown } = await exportCampaignSnapshot(campaign);
+      const slug = campaign.name.toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "cronica";
+      if (format === "json") {
+        downloadTextFile(`${slug}-backup.json`, JSON.stringify(json, null, 2), "application/json");
+      } else {
+        downloadTextFile(`${slug}-cronica.md`, markdown, "text/markdown");
+      }
+      pushToast({ title: `Backup ${format.toUpperCase()} baixado!`, variant: "success" });
+    } catch (err) {
+      pushToast({ title: "Erro ao exportar crônica", description: formatFirebaseError(err), variant: "error" });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleClose = () => {
     onPreviewChange(null);
@@ -220,6 +282,19 @@ export function CampaignAppearanceModal({
             <Sliders className="h-3.5 w-3.5" strokeWidth={1.75} />
             Geral & Integrações
           </button>
+          <button
+            type="button"
+            onClick={() => setTab("members")}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition",
+              tab === "members"
+                ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            )}
+          >
+            <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Membros & Backup
+          </button>
         </div>
 
         {tab === "appearance" ? (
@@ -302,6 +377,7 @@ export function CampaignAppearanceModal({
                 onChange={setWallpaperUrl}
                 placeholder="Cole uma URL de imagem ou envie via Cloudinary"
                 showPreview
+                aspect={16 / 9}
               />
 
               <div className="grid gap-4 pt-1 sm:grid-cols-2">
@@ -351,7 +427,7 @@ export function CampaignAppearanceModal({
               </div>
             </div>
           </div>
-        ) : (
+        ) : tab === "general" ? (
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label htmlFor="settings-name" className="block text-xs font-medium text-[var(--text-secondary)]">
@@ -424,6 +500,145 @@ export function CampaignAppearanceModal({
               <p className="text-[11px] text-[var(--text-muted)]">
                 Quando preenchido, exibe o atalho &ldquo;Quadro Ecdise&rdquo; na seção Investigação do menu.
               </p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">
+                    Código de convite ativo
+                  </p>
+                  <p className="font-mono-num text-sm font-bold text-[var(--accent-muted)]">
+                    {campaign.inviteCode}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyInvite}
+                    className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
+                  >
+                    <Copy className="h-3.5 w-3.5" /> Copiar
+                  </button>
+                  {isOwner ? (
+                    <button
+                      type="button"
+                      disabled={regeneratingCode}
+                      onClick={() => void handleRegenerateCode()}
+                      className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-amber-200 disabled:opacity-50"
+                    >
+                      <RefreshCw className={cn("h-3.5 w-3.5", regeneratingCode && "animate-spin")} />
+                      Regenerar código
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                Participantes da mesa ({members.length})
+              </p>
+              <div className="space-y-1.5">
+                {members.map((m) => {
+                  const isPrimaryOwner = m.uid === campaign.storytellerId;
+                  return (
+                    <div
+                      key={m.uid}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                          {m.role === "storyteller" ? (
+                            <Crown className="h-3.5 w-3.5 text-amber-400" />
+                          ) : null}
+                          <span className="truncate">{m.displayName}</span>
+                          {isPrimaryOwner ? (
+                            <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] text-[var(--accent-muted)]">
+                              Criador
+                            </span>
+                          ) : null}
+                        </p>
+                        {m.email ? (
+                          <p className="truncate text-[11px] text-[var(--text-muted)]">{m.email}</p>
+                        ) : null}
+                      </div>
+
+                      {isOwner && !isPrimaryOwner ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const nextRole = m.role === "storyteller" ? "player" : "storyteller";
+                              try {
+                                await updateCampaignMemberRole(campaign.id, m.uid, nextRole);
+                                pushToast({
+                                  title: `${m.displayName} agora é ${nextRole === "storyteller" ? "Co-Mestre" : "Jogador"}`,
+                                  variant: "success",
+                                });
+                              } catch (err) {
+                                pushToast({ title: "Erro ao alterar papel", description: formatFirebaseError(err), variant: "error" });
+                              }
+                            }}
+                            className="btn-ghost-glass rounded-lg px-2.5 py-1 text-[11px]"
+                          >
+                            {m.role === "storyteller" ? "Rebaixar p/ Jogador" : "Promover a Co-Mestre"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`Remover "${m.displayName}" desta campanha?`)) return;
+                              try {
+                                await removeCampaignMember(campaign.id, m.uid);
+                                pushToast({ title: "Membro removido", variant: "info" });
+                              } catch (err) {
+                                pushToast({ title: "Erro ao remover membro", description: formatFirebaseError(err), variant: "error" });
+                              }
+                            }}
+                            aria-label={`Remover ${m.displayName}`}
+                            className="rounded-lg border border-rose-500/35 bg-rose-950/40 p-1.5 text-rose-300 hover:bg-rose-950"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
+              <div>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  Exportar & Backup da Crônica
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Salve fichas, NPCs, locais, sessões, timeline, documentos e marcadores do mapa.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => void handleExport("json")}
+                  className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Baixar Backup JSON
+                </button>
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => void handleExport("md")}
+                  className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Baixar Crônica em Markdown
+                </button>
+              </div>
             </div>
           </div>
         )}

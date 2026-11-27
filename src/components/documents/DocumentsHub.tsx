@@ -9,6 +9,7 @@ import {
   FilePlus2,
   FileText,
   FolderArchive,
+  Radio,
   Search,
   Tag,
   Trash2,
@@ -19,7 +20,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
-import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { CampaignHero } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   exportDocumentToEcdiseCard,
@@ -33,6 +34,7 @@ import {
   subscribeCampaignDocuments,
   updateCampaignDocument,
 } from "@/lib/firebase/documents";
+import { publishSpotlight } from "@/lib/firebase/live";
 import { cn } from "@/lib/utils";
 import type { DiscoveredDocument } from "@/lib/v5/types";
 
@@ -267,9 +269,9 @@ export function DocumentsHub() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <PageHeroHeader
+      <CampaignHero
         title="Documentos Descobertos"
-        subtitle="Acervo de evidências, cartas e dossiês sincronizados com o Arquivo-Ecdise."
+        epigraph="Acervo de evidências, cartas e dossiês sincronizados com o Arquivo-Ecdise."
         stats={stats}
         actions={
           <>
@@ -376,7 +378,7 @@ export function DocumentsHub() {
               <article
                 key={doc.id}
                 className={cn(
-                  "surface-glass-interactive group flex flex-col justify-between overflow-hidden rounded-2xl",
+                  "cv-card surface-glass-interactive group flex flex-col justify-between overflow-hidden rounded-2xl",
                   !doc.isVisible && "border-dashed border-amber-500/45 opacity-80"
                 )}
               >
@@ -476,9 +478,29 @@ export function DocumentsHub() {
                     </button>
 
                     {isStoryteller ? (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleVisibility(doc)}
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!user) return;
+                            void publishSpotlight(campaign.id, {
+                              kind: "document",
+                              title: doc.title,
+                              subtitle: `Por ${doc.submittedByName}`,
+                              imageUrl: doc.imageUrl,
+                              body: doc.description,
+                              triggeredBy: user.uid,
+                            });
+                            pushToast({ title: "Documento exibido para a mesa!", variant: "success" });
+                          }}
+                          title="Mostrar para toda a mesa"
+                          className="btn-ghost-glass rounded-lg p-1.5 text-amber-300"
+                        >
+                          <Radio className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVisibility(doc)}
                         title={doc.isVisible ? "Ocultar dos jogadores" : "Revelar aos jogadores"}
                         className="btn-ghost-glass rounded-lg p-1.5"
                       >
@@ -488,6 +510,7 @@ export function DocumentsHub() {
                           <EyeOff className="h-3.5 w-3.5 text-amber-400" />
                         )}
                       </button>
+                      </>
                     ) : null}
 
                     {canManage ? (
@@ -509,8 +532,9 @@ export function DocumentsHub() {
       )}
 
       {/* Create Document Modal with Fixed Footer */}
-      <Modal
-        open={createOpen}
+      {createOpen ? (
+        <Modal
+          open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Adicionar Documento / Evidência"
         subtitle="Suba uma imagem (Cloudinary ou URL) e adicione os detalhes descobertos."
@@ -555,6 +579,7 @@ export function DocumentsHub() {
             value={docImageUrl}
             onChange={setDocImageUrl}
             showPreview
+            aspect="free"
           />
 
           <div className="space-y-1.5">
@@ -596,11 +621,13 @@ export function DocumentsHub() {
             </label>
           ) : null}
         </form>
-      </Modal>
+        </Modal>
+      ) : null}
 
       {/* Import from Arquivo-Ecdise Modal with Fixed Footer */}
-      <Modal
-        open={importOpen}
+      {importOpen ? (
+        <Modal
+          open={importOpen}
         onClose={() => setImportOpen(false)}
         title="Importar do Arquivo-Ecdise"
         subtitle="Cole o JSON de uma pista ou do backup de caso. Segredos ocultos/UV são removidos automaticamente."
@@ -670,11 +697,13 @@ export function DocumentsHub() {
             </div>
           ) : null}
         </div>
-      </Modal>
+        </Modal>
+      ) : null}
 
       {/* Detail Lightbox Modal */}
-      <Modal
-        open={Boolean(detailDoc)}
+      {detailDoc ? (
+        <Modal
+          open={Boolean(detailDoc)}
         onClose={() => setDetailDoc(null)}
         title={detailDoc?.title ?? ""}
         subtitle={
@@ -685,6 +714,31 @@ export function DocumentsHub() {
             : undefined
         }
         maxWidthClass="max-w-2xl"
+        footer={
+          detailDoc && isStoryteller ? (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) return;
+                  void publishSpotlight(campaign.id, {
+                    kind: "document",
+                    title: detailDoc.title,
+                    subtitle: `Por ${detailDoc.submittedByName}`,
+                    imageUrl: detailDoc.imageUrl,
+                    body: detailDoc.description,
+                    triggeredBy: user.uid,
+                  });
+                  pushToast({ title: "Documento exibido para a mesa!", variant: "success" });
+                }}
+                className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+              >
+                <Radio className="h-3.5 w-3.5" />
+                Mostrar para toda a mesa
+              </button>
+            </div>
+          ) : undefined
+        }
       >
         {detailDoc ? (
           <div className="space-y-4">
@@ -704,7 +758,8 @@ export function DocumentsHub() {
             )}
           </div>
         ) : null}
-      </Modal>
+        </Modal>
+      ) : null}
     </div>
   );
 }

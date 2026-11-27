@@ -9,6 +9,7 @@ import {
   Lock,
   MapPin,
   Plus,
+  Radio,
   Search,
   Trash2,
   Users,
@@ -17,13 +18,17 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
+import { CampaignHero, FogSeal, Portrait, RpgPanel, type FogState } from "@/components/rpg";
+import { DetailDrawer, InfoboxRow } from "@/components/ui/DetailDrawer";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { MentionText } from "@/components/wiki/MentionText";
 import { MentionTextarea } from "@/components/wiki/MentionTextarea";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { publishSpotlight } from "@/lib/firebase/live";
 import {
   createNpc,
   deleteNpc,
@@ -70,8 +75,16 @@ const RELATION_META: Record<
   },
 };
 
+const RELATION_COLOR: Record<NpcRelationship, string> = {
+  ally: "#34d399",
+  neutral: "#a1a1aa",
+  hostile: "#f87171",
+  unknown: "#a78bfa",
+};
+
 export function NpcsHub() {
   const { campaign, isStoryteller } = useCampaign();
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const { pushToast } = useToast();
 
@@ -174,13 +187,9 @@ export function NpcsHub() {
   }, [npcs, search, filterRel, filterStatus, filterFaction]);
 
   const selectedNpc = useMemo(() => {
-    if (filteredNpcs.length === 0) return null;
-    return (
-      filteredNpcs.find((n) => n.id === selectedId) ??
-      npcs.find((n) => n.id === selectedId) ??
-      filteredNpcs[0]
-    );
-  }, [filteredNpcs, npcs, selectedId]);
+    if (!selectedId) return null;
+    return npcs.find((n) => n.id === selectedId) ?? null;
+  }, [npcs, selectedId]);
 
   const openCreateModal = () => {
     setEditingNpc(null);
@@ -296,438 +305,472 @@ export function NpcsHub() {
     return extractMentionedTargets(selectedNpc.details?.publicBio ?? "", mentionTargets);
   }, [selectedNpc, activeIsPartialForPlayer, mentionTargets]);
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
-            Acervo de NPCs
-          </h1>
-          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-            {isStoryteller
-              ? "Split-View com Infobox lateral, @menções e Névoa de Guerra em 3 estados."
-              : "Personagens conhecidos pela mesa."}
-          </p>
-        </div>
+  const selectedFogState: FogState = selectedNpc?.visibilityState ?? "hidden";
 
-        {isStoryteller ? (
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg"
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
+      <CampaignHero
+        title="Acervo de NPCs"
+        epigraph={
+          isStoryteller
+            ? "Cada rosto da crônica, do aliado conhecido ao segredo que ainda dorme sob a Névoa de Guerra."
+            : "Os personagens que a mesa já conheceu."
+        }
+        icon={<Users className="h-7 w-7" strokeWidth={1.5} />}
+        stats={[
+          { label: npcs.length === 1 ? "NPC" : "NPCs", value: npcs.length },
+          { label: "Revelados", value: npcs.filter((n) => n.visibilityState === "revealed").length },
+          { label: factions.length === 1 ? "Organização" : "Organizações", value: factions.length },
+          { label: locations.length === 1 ? "Local" : "Locais", value: locations.length },
+        ]}
+        actions={
+          isStoryteller ? (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2} />
+              Novo NPC
+            </button>
+          ) : null
+        }
+      />
+
+      {/* Filter bar */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative min-w-0 flex-1 sm:min-w-64">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por nome, cargo ou afiliação"
+            aria-label="Buscar NPC"
+            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] pr-3 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+          />
+        </div>
+        {(
+          [
+            {
+              value: filterRel,
+              set: setFilterRel,
+              label: "Relação",
+              options: [
+                ["all", "Todas as relações"],
+                ["ally", "Aliado"],
+                ["neutral", "Neutro"],
+                ["hostile", "Hostil"],
+                ["unknown", "Desconhecido"],
+              ],
+            },
+            {
+              value: filterStatus,
+              set: setFilterStatus,
+              label: "Status",
+              options: [
+                ["all", "Todos os status"],
+                ["alive", "Vivo"],
+                ["dead", "Morto"],
+                ["missing", "Desaparecido"],
+                ["torpor", wikiLabels.incapacitatedLabel],
+              ],
+            },
+          ] as const
+        ).map((f) => (
+          <select
+            key={f.label}
+            value={f.value}
+            onChange={(e) => f.set(e.target.value)}
+            aria-label={f.label}
+            className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
           >
-            <Plus className="h-4 w-4" />
-            Novo NPC
-          </button>
+            {f.options.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        ))}
+        {factions.length > 0 ? (
+          <select
+            value={filterFaction}
+            onChange={(e) => setFilterFaction(e.target.value)}
+            aria-label={wikiLabels.groupLabel}
+            className="h-10 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+          >
+            <option value="all">{wikiLabels.groupLabel}: todas</option>
+            {factions.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
         ) : null}
       </div>
 
-      {/* Split-View Workspace */}
-      <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
-        {/* Left Tree / Filter Drawer */}
-        <aside className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3.5 lg:max-h-[calc(100vh-11rem)]">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filtrar NPC..."
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2 pr-3 pl-9 text-xs text-[var(--text-primary)]"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <select
-              value={filterRel}
-              onChange={(e) => setFilterRel(e.target.value)}
-              className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1.5 text-[11px] text-[var(--text-secondary)]"
+      {/* Dossier card grid */}
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-64 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+          ))}
+        </div>
+      ) : filteredNpcs.length === 0 ? (
+        <div className="rpg-panel flex min-h-[280px] flex-col items-center justify-center px-6 text-center">
+          <Users className="mb-3 h-9 w-9 text-[var(--accent-muted)]" strokeWidth={1.5} />
+          <p className="font-display text-xl text-[var(--text-primary)]">
+            {npcs.length === 0 ? "Nenhum NPC na crônica ainda" : "Nenhum NPC encontrado com esses filtros"}
+          </p>
+          <p className="mt-1 max-w-md text-sm text-[var(--text-secondary)]">
+            {npcs.length === 0
+              ? isStoryteller
+                ? "Crie o primeiro personagem do mundo. Você decide o que a mesa vê pela Névoa de Guerra."
+                : "Quando vocês encontrarem personagens na história, eles aparecerão aqui."
+              : "Limpe a busca ou troque os filtros para ver todos os NPCs."}
+          </p>
+          {npcs.length === 0 && isStoryteller ? (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="btn-accent mt-4 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
             >
-              <option value="all">Relação: Todas</option>
-              <option value="ally">Aliado</option>
-              <option value="neutral">Neutro</option>
-              <option value="hostile">Hostil</option>
-              <option value="unknown">Desconhecido</option>
-            </select>
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1.5 text-[11px] text-[var(--text-secondary)]"
-            >
-              <option value="all">Status: Todos</option>
-              <option value="alive">Vivo</option>
-              <option value="dead">Morto</option>
-              <option value="missing">Desaparecido</option>
-              <option value="torpor">{wikiLabels.incapacitatedLabel}</option>
-            </select>
-          </div>
-
-          {factions.length > 0 ? (
-            <select
-              value={filterFaction}
-              onChange={(e) => setFilterFaction(e.target.value)}
-              className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1.5 text-[11px] text-[var(--text-secondary)]"
-            >
-              <option value="all">{wikiLabels.groupLabel}: Todas</option>
-              {factions.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
+              <Plus className="h-4 w-4" strokeWidth={2} />
+              Criar primeiro NPC
+            </button>
           ) : null}
-
-          <div className="flex-1 space-y-1.5 overflow-y-auto pr-0.5">
-            {loading ? (
-              [1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-14 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--bg-base)]"
-                />
-              ))
-            ) : filteredNpcs.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[var(--text-muted)]">
-                Nenhum NPC encontrado.
-              </p>
-            ) : (
-              filteredNpcs.map((npc) => {
-                const isSelected = selectedNpc?.id === npc.id;
-                const relMeta = RELATION_META[npc.relationship];
-                const isPartial = !isStoryteller && npc.visibilityState === "partial";
-                return (
+        </div>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {filteredNpcs.map((npc, idx) => {
+            const relMeta = RELATION_META[npc.relationship];
+            const isPartial = !isStoryteller && npc.visibilityState === "partial";
+            const faction = !isPartial && npc.details?.factionId ? factionMap.get(npc.details.factionId) : undefined;
+            return (
+              <li key={npc.id} className="cv-card">
+                <RpgPanel
+                  interactive
+                  dossierLabel={`ARQUIVO #${String(idx + 1).padStart(2, "0")}`}
+                  className={cn("h-full", npc.visibilityState === "hidden" && "border-dashed")}
+                >
                   <button
-                    key={npc.id}
                     type="button"
                     onClick={() => setSelectedId(npc.id)}
-                    className={cn(
-                      "flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition",
-                      isSelected
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)] shadow-inner"
-                        : "border-transparent bg-[var(--bg-base)]/60 hover:border-[var(--border)]",
-                      npc.visibilityState === "hidden" && "border-dashed opacity-75"
-                    )}
+                    aria-label={`Abrir página de ${npc.name}`}
+                    className="flex h-full w-full flex-col gap-4 p-4 text-left focus-visible:outline-offset-[-3px]"
                   >
-                    {npc.avatarUrl ? (
-                      <img
-                        src={npc.avatarUrl}
-                        alt={npc.name}
-                        className="h-10 w-10 shrink-0 rounded-lg border border-[var(--border)] object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] font-display text-sm font-bold text-[var(--text-primary)]">
-                        {npc.name.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                          {npc.name}
-                        </span>
-                        {isStoryteller ? (
-                          npc.visibilityState === "hidden" ? (
-                            <EyeOff className="h-3 w-3 shrink-0 text-zinc-500" />
-                          ) : npc.visibilityState === "partial" ? (
-                            <HelpCircle className="h-3 w-3 shrink-0 text-amber-400" />
-                          ) : (
-                            <Eye className="h-3 w-3 shrink-0 text-emerald-400" />
-                          )
-                        ) : null}
-                      </div>
-                      <p className="truncate text-[11px] text-[var(--text-muted)]">
-                        {isPartial
-                          ? "[CONFIDENCIAL / ???]"
-                          : npc.details?.roleTitle ||
-                            npc.details?.affiliation ||
-                            relMeta.label}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </aside>
-
-        {/* Right Workspace: 2-Column Article + Lateral Infobox */}
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-5 shadow-xl">
-          {!selectedNpc ? (
-            <div className="flex min-h-[340px] flex-col items-center justify-center text-center">
-              <Users className="mb-3 h-10 w-10 text-[var(--text-muted)]" />
-              <p className="font-display text-lg text-[var(--text-primary)]">
-                Nenhum NPC selecionado
-              </p>
-              <p className="mt-1 max-w-md text-xs text-[var(--text-muted)]">
-                {isStoryteller
-                  ? "Selecione um NPC à esquerda ou crie um novo personagem para gerenciar sua ficha de conhecimento e segredos."
-                  : "Quando vocês encontrarem personagens na história, eles aparecerão aqui."}
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-6 xl:grid-cols-[1fr_290px]">
-              {/* Main Article Column */}
-              <div className="space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-                        {selectedNpc.name}
-                      </h2>
-                      <span
-                        className={cn(
-                          "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
-                          RELATION_META[selectedNpc.relationship].badgeClass
-                        )}
-                      >
-                        {RELATION_META[selectedNpc.relationship].label}
-                      </span>
-                      <span className="rounded-full border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-0.5 text-[10px] text-[var(--text-secondary)]">
-                        {STATUS_LABEL[selectedNpc.status]}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--text-muted)]">
-                      {activeIsPartialForPlayer
-                        ? "[CONFIDENCIAL / ???]"
-                        : [selectedNpc.details?.roleTitle, selectedNpc.details?.affiliation]
-                            .filter(Boolean)
-                            .join(" · ") || "Sem título ou afiliação pública"}
-                    </p>
-                  </div>
-
-                  {isStoryteller ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(selectedNpc)}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDelete(selectedNpc)}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-1.5 text-[var(--text-muted)] hover:text-red-400"
-                        title="Excluir NPC"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-
-                {/* Storyteller 3-State Fog of War Bar */}
-                {isStoryteller ? (
-                  <div className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-3">
-                    <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                      Névoa de Guerra (Visibilidade no Servidor)
-                    </span>
-                    <div className="grid grid-cols-3 gap-1.5 text-xs font-semibold">
-                      {(
-                        [
-                          { id: "hidden", label: "Oculto", icon: EyeOff },
-                          { id: "partial", label: "Parcial ???", icon: HelpCircle },
-                          { id: "revealed", label: "Revelado", icon: Eye },
-                        ] as const
-                      ).map((opt) => {
-                        const Icon = opt.icon;
-                        const active = selectedNpc.visibilityState === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() =>
-                              void setNpcVisibility(campaign.id, selectedNpc.id, opt.id)
-                            }
-                            className={cn(
-                              "inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 transition",
-                              active
-                                ? opt.id === "hidden"
-                                  ? "bg-zinc-800 text-zinc-100"
-                                  : opt.id === "partial"
-                                    ? "bg-amber-950 text-amber-200"
-                                    : "bg-emerald-950 text-emerald-200"
-                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                            )}
-                          >
-                            <Icon className="h-3.5 w-3.5" />
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-
-                {/* Body Content vs Confidential Partial Lock */}
-                {activeIsPartialForPlayer ? (
-                  <div className="rounded-xl border border-amber-700/50 bg-amber-950/30 p-5 text-sm text-amber-100">
-                    <p className="flex items-center gap-2 font-semibold">
-                      <Lock className="h-4 w-4 text-amber-300" />
-                      [CONFIDENCIAL / ???]
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-amber-200/80">
-                      Este personagem foi visto pela mesa, mas sua ocupação, afiliação,
-                      conexões e história continuam protegidas sob Névoa de Guerra no
-                      servidor.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-5">
-                    <div>
-                      <h3 className="mb-2 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                        Dossiê & História Pública
-                      </h3>
-                      <MentionText
-                        text={selectedNpc.details?.publicBio ?? ""}
-                        targets={mentionTargets}
-                        emptyFallback="Nenhuma descrição pública registrada."
-                      />
-                    </div>
-
-                    {/* Automatic Backlinks & @Mentions */}
-                    {controlledLocations.length > 0 || bioMentions.length > 0 ? (
-                      <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
-                        <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                          <Link2 className="h-3.5 w-3.5" /> Conexões & Backlinks
+                    <div className="flex items-start gap-4">
+                      <Portrait url={npc.avatarUrl} name={npc.name} className="h-28 w-24 shrink-0 sm:h-32 sm:w-28" textClass="text-5xl" />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-display text-balance text-xl leading-tight font-semibold text-[var(--text-primary)]">
+                            {npc.name}
+                          </h3>
+                          <FogSeal state={npc.visibilityState} className="shrink-0" />
+                        </div>
+                        <p className="text-sm text-[var(--text-secondary)]">
+                          {isPartial
+                            ? "[CONFIDENCIAL / ???]"
+                            : npc.details?.roleTitle || npc.details?.affiliation || "Sem cargo público"}
                         </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {controlledLocations.map((loc) => (
-                            <Link
-                              key={loc.id}
-                              href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(loc.id)}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-cyan-700/50 bg-cyan-950/40 px-2.5 py-1 text-xs text-cyan-200 hover:border-cyan-500"
-                            >
-                              <MapPin className="h-3 w-3" /> Controla: {loc.name}
-                            </Link>
-                          ))}
-                          {bioMentions.map((m) => (
-                            <Link
-                              key={`${m.type}-${m.id}`}
-                              href={m.href}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--accent)]"
-                            >
-                              @{m.name}
-                            </Link>
-                          ))}
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", relMeta.badgeClass)}>
+                            {relMeta.label}
+                          </span>
+                          <span className="rounded-full border border-[var(--border)] bg-black/30 px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
+                            {STATUS_LABEL[npc.status]}
+                          </span>
                         </div>
                       </div>
-                    ) : null}
-                  </div>
-                )}
+                    </div>
+                    <div
+                      className="h-1 w-full rounded-full"
+                      style={{ background: `linear-gradient(90deg, ${RELATION_COLOR[npc.relationship]}, transparent)` }}
+                      aria-hidden="true"
+                    />
+                    <div className="mt-auto flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        <Building2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                        <span className="truncate">{faction ? faction.name : isPartial ? "???" : "Sem " + wikiLabels.groupLabel.toLowerCase()}</span>
+                      </span>
+                      <span className="shrink-0 text-[var(--accent-muted)]">Abrir página</span>
+                    </div>
+                  </button>
+                </RpgPanel>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-                {isStoryteller ? (
-                  <SecretNotesPanel
-                    campaignId={campaign.id}
-                    entityType="npc"
-                    entityId={selectedNpc.id}
-                    entityTitle={selectedNpc.name}
-                  />
-                ) : null}
-              </div>
-
-              {/* Lateral Infobox */}
-              <aside className="h-fit space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-base)]/90 p-4">
-                {selectedNpc.avatarUrl ? (
-                  <img
-                    src={selectedNpc.avatarUrl}
-                    alt={selectedNpc.name}
-                    className="aspect-square w-full rounded-xl border border-[var(--border)] object-cover"
-                  />
+      {/* Encyclopedia drawer */}
+      {selectedNpc ? (
+        <DetailDrawer
+          open={Boolean(selectedNpc)}
+        onClose={() => setSelectedId(null)}
+        title={selectedNpc?.name ?? ""}
+        seed={selectedNpc?.id}
+        subtitle={
+          selectedNpc
+            ? activeIsPartialForPlayer
+              ? "[CONFIDENCIAL / ???]"
+              : [selectedNpc.details?.roleTitle, selectedNpc.details?.affiliation].filter(Boolean).join(" · ") ||
+                "Sem título ou afiliação pública"
+            : undefined
+        }
+        coverFallbackIcon={<Users className="h-20 w-20" strokeWidth={1} />}
+        badges={selectedNpc ? <FogSeal state={selectedFogState} /> : null}
+        headerActions={
+          selectedNpc && isStoryteller ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) return;
+                  void publishSpotlight(campaign.id, {
+                    kind: "npc",
+                    title: selectedNpc.name,
+                    subtitle: [selectedNpc.details?.roleTitle, selectedNpc.details?.affiliation]
+                      .filter(Boolean)
+                      .join(" · "),
+                    imageUrl: selectedNpc.avatarUrl,
+                    body: selectedNpc.details?.publicBio ?? "",
+                    triggeredBy: user.uid,
+                  });
+                  pushToast({ title: "NPC exibido para toda a mesa!", variant: "success" });
+                }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-950/70 px-3 text-xs font-medium text-amber-200 transition hover:bg-amber-900"
+              >
+                <Radio className="h-3.5 w-3.5" /> Mostrar p/ mesa
+              </button>
+              <button
+                type="button"
+                onClick={() => openEditModal(selectedNpc)}
+                className="inline-flex h-10 items-center rounded-xl border border-white/[0.14] bg-black/60 px-3.5 text-sm font-medium text-white transition hover:bg-black/80"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDelete(selectedNpc)}
+                aria-label="Excluir NPC"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.14] bg-black/60 text-zinc-300 transition hover:text-red-400"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </>
+          ) : null
+        }
+        infoboxHeader={
+          selectedNpc ? (
+            <Portrait url={selectedNpc.avatarUrl} name={selectedNpc.name} className="aspect-[4/5] w-full" textClass="text-7xl" />
+          ) : null
+        }
+        infobox={
+          selectedNpc ? (
+            <>
+              <InfoboxRow label="Status">{STATUS_LABEL[selectedNpc.status]}</InfoboxRow>
+              <InfoboxRow label="Relação com o grupo">{RELATION_META[selectedNpc.relationship].label}</InfoboxRow>
+              <InfoboxRow label="Cargo / título">
+                {activeIsPartialForPlayer ? "[CONFIDENCIAL / ???]" : selectedNpc.details?.roleTitle || "—"}
+              </InfoboxRow>
+              <InfoboxRow label={wikiLabels.affiliationLabel}>
+                {activeIsPartialForPlayer ? "[CONFIDENCIAL / ???]" : selectedNpc.details?.affiliation || "—"}
+              </InfoboxRow>
+              <InfoboxRow label={wikiLabels.groupLabel}>
+                {activeIsPartialForPlayer ? (
+                  "[CONFIDENCIAL / ???]"
+                ) : activeFaction ? (
+                  <Link
+                    href={`/c/${campaign.id}/factions?selected=${encodeURIComponent(activeFaction.id)}`}
+                    className="inline-flex items-center gap-1 text-[var(--accent-muted)] underline-offset-2 hover:underline"
+                  >
+                    <Building2 className="h-3 w-3 shrink-0" />
+                    {activeFaction.name}
+                  </Link>
                 ) : (
-                  <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] font-display text-5xl font-bold text-[var(--accent-muted)]">
-                    {selectedNpc.name.slice(0, 1).toUpperCase()}
-                  </div>
+                  "—"
                 )}
-
-                <div className="space-y-2.5 border-t border-[var(--border)] pt-3 text-xs">
-                  <InfoboxRow label="Status" value={STATUS_LABEL[selectedNpc.status]} />
-                  <InfoboxRow
-                    label="Relação"
-                    value={RELATION_META[selectedNpc.relationship].label}
-                  />
-                  <InfoboxRow
-                    label="Cargo / Título"
-                    value={
-                      activeIsPartialForPlayer
-                        ? "[CONFIDENCIAL / ???]"
-                        : selectedNpc.details?.roleTitle || "—"
-                    }
-                  />
-                  <InfoboxRow
-                    label={wikiLabels.affiliationLabel}
-                    value={
-                      activeIsPartialForPlayer
-                        ? "[CONFIDENCIAL / ???]"
-                        : selectedNpc.details?.affiliation || "—"
-                    }
-                  />
-
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[var(--text-muted)]">{wikiLabels.groupLabel}:</span>
-                    {activeIsPartialForPlayer ? (
-                      <span className="font-mono-num text-amber-300">[CONFIDENCIAL / ???]</span>
-                    ) : activeFaction ? (
-                      <Link
-                        href={`/c/${campaign.id}/factions?selected=${encodeURIComponent(activeFaction.id)}`}
-                        className="inline-flex items-center gap-1 text-right font-semibold text-amber-300 hover:underline"
+              </InfoboxRow>
+              <InfoboxRow label={wikiLabels.locationLabel}>
+                {activeIsPartialForPlayer ? (
+                  "[CONFIDENCIAL / ???]"
+                ) : activeLocation ? (
+                  <Link
+                    href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(activeLocation.id)}`}
+                    className="inline-flex items-center gap-1 text-[var(--accent-muted)] underline-offset-2 hover:underline"
+                  >
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    {activeLocation.name}
+                  </Link>
+                ) : (
+                  "—"
+                )}
+              </InfoboxRow>
+            </>
+          ) : null
+        }
+        secrets={
+          selectedNpc && isStoryteller ? (
+            <SecretNotesPanel
+              campaignId={campaign.id}
+              entityType="npc"
+              entityId={selectedNpc.id}
+              entityTitle={selectedNpc.name}
+            />
+          ) : null
+        }
+      >
+        {selectedNpc ? (
+          <>
+            {isStoryteller ? (
+              <div className="space-y-2 rounded-xl border border-[var(--border)] bg-black/25 p-3">
+                <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                  Névoa de Guerra: o que a mesa enxerga
+                </span>
+                <div className="grid grid-cols-3 gap-1.5 text-xs font-semibold">
+                  {(
+                    [
+                      { id: "hidden", label: "Oculto", icon: EyeOff },
+                      { id: "partial", label: "Parcial", icon: HelpCircle },
+                      { id: "revealed", label: "Revelado", icon: Eye },
+                    ] as const
+                  ).map((opt) => {
+                    const Icon = opt.icon;
+                    const active = selectedNpc.visibilityState === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => void setNpcVisibility(campaign.id, selectedNpc.id, opt.id)}
+                        aria-pressed={active}
+                        className={cn(
+                          "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border transition",
+                          active
+                            ? opt.id === "hidden"
+                              ? "border-zinc-500 bg-zinc-800 text-[var(--text-primary)]"
+                              : opt.id === "partial"
+                                ? "border-amber-500/60 bg-amber-950 text-amber-200"
+                                : "border-emerald-500/60 bg-emerald-950 text-emerald-200"
+                            : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        )}
                       >
-                        <Building2 className="h-3 w-3 shrink-0" />
-                        {activeFaction.name}
-                      </Link>
-                    ) : (
-                      <span className="text-[var(--text-secondary)]">—</span>
-                    )}
-                  </div>
-
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[var(--text-muted)]">{wikiLabels.locationLabel}:</span>
-                    {activeIsPartialForPlayer ? (
-                      <span className="font-mono-num text-amber-300">[CONFIDENCIAL / ???]</span>
-                    ) : activeLocation ? (
-                      <Link
-                        href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(activeLocation.id)}`}
-                        className="inline-flex items-center gap-1 text-right font-semibold text-cyan-300 hover:underline"
-                      >
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        {activeLocation.name}
-                      </Link>
-                    ) : (
-                      <span className="text-[var(--text-secondary)]">—</span>
-                    )}
-                  </div>
+                        <Icon className="h-3.5 w-3.5" />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
                 </div>
-              </aside>
-            </div>
-          )}
-        </section>
-      </div>
+              </div>
+            ) : null}
+
+            {activeIsPartialForPlayer ? (
+              <div className="rounded-xl border border-amber-700/50 bg-amber-950/30 p-5 text-amber-100">
+                <p className="flex items-center gap-2 font-semibold">
+                  <Lock className="h-4 w-4 text-amber-300" />
+                  [CONFIDENCIAL / ???]
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-amber-200/80">
+                  A mesa viu este personagem, mas ocupação, afiliação, conexões e história seguem protegidas pela
+                  Névoa de Guerra.
+                </p>
+              </div>
+            ) : (
+              <>
+                <section>
+                  <h3 className="font-display mb-2 text-xl font-semibold text-[var(--text-primary)]">
+                    Dossiê e história pública
+                  </h3>
+                  <div className="rpg-prose">
+                    <MentionText
+                      text={selectedNpc.details?.publicBio ?? ""}
+                      targets={mentionTargets}
+                      emptyFallback="Nenhuma descrição pública registrada."
+                    />
+                  </div>
+                </section>
+
+                {controlledLocations.length > 0 || bioMentions.length > 0 ? (
+                  <section className="space-y-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text-secondary)]">
+                      <Link2 className="h-4 w-4" /> Conexões e backlinks
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {controlledLocations.map((loc) => (
+                        <Link
+                          key={loc.id}
+                          href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(loc.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--accent-soft)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--accent)]"
+                        >
+                          <MapPin className="h-3 w-3" /> Controla: {loc.name}
+                        </Link>
+                      ))}
+                      {bioMentions.map((m) => (
+                        <Link
+                          key={`${m.type}-${m.id}`}
+                          href={m.href}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--accent)]"
+                        >
+                          @{m.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
+              </>
+            )}
+          </>
+        ) : null}
+        </DetailDrawer>
+      ) : null}
 
       {/* Create / Edit NPC Modal (Storyteller) */}
-      <Modal
-        open={editorOpen}
+      {editorOpen ? (
+        <Modal
+          open={editorOpen}
         onClose={() => setEditorOpen(false)}
         title={editingNpc ? `Editar ${editingNpc.name}` : "Novo NPC"}
         subtitle="Configure os dados públicos, Infobox e Névoa de Guerra."
         maxWidthClass="max-w-xl"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditorOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-sm font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="npc-editor-form"
+              disabled={saving || !name.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {saving ? "Salvando..." : "Salvar NPC"}
+            </button>
+          </div>
+        }
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form id="npc-editor-form" onSubmit={handleSave} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Nome</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Nome</label>
               <input
                 type="text"
                 required
                 maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Visibilidade</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Visibilidade</label>
               <select
                 value={visibilityState}
                 onChange={(e) => setVisibilityState(e.target.value as NpcVisibilityState)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="hidden">Oculto (apenas Mestre)</option>
                 <option value="partial">Parcial (só Foto + Nome + Status)</option>
@@ -740,15 +783,16 @@ export function NpcsHub() {
             label="Foto / Retrato (opcional)"
             value={avatarUrl}
             onChange={setAvatarUrl}
+            aspect={1}
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Status</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Status</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as NpcLifeStatus)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="alive">Vivo</option>
                 <option value="dead">Morto</option>
@@ -757,11 +801,11 @@ export function NpcsHub() {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Relação com o Grupo</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Relação com o Grupo</label>
               <select
                 value={relationship}
                 onChange={(e) => setRelationship(e.target.value as NpcRelationship)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="unknown">Desconhecido</option>
                 <option value="ally">Aliado</option>
@@ -773,37 +817,37 @@ export function NpcsHub() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Título / Cargo</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Título / Cargo</label>
               <input
                 type="text"
                 value={roleTitle}
                 onChange={(e) => setRoleTitle(e.target.value)}
                 placeholder={wikiLabels.rolePlaceholder}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
                 {wikiLabels.affiliationLabel}
               </label>
               <input
                 type="text"
                 value={affiliation}
                 onChange={(e) => setAffiliation(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
                 {wikiLabels.groupLabel}
               </label>
               <select
                 value={factionId}
                 onChange={(e) => setFactionId(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="">Nenhuma</option>
                 {factions.map((f) => (
@@ -814,13 +858,13 @@ export function NpcsHub() {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
                 {wikiLabels.locationLabel}
               </label>
               <select
                 value={locationId}
                 onChange={(e) => setLocationId(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="">Nenhum</option>
                 {locations.map((l) => (
@@ -833,7 +877,7 @@ export function NpcsHub() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
               História / Descrição Pública (use @ para vincular)
             </label>
             <MentionTextarea
@@ -843,34 +887,9 @@ export function NpcsHub() {
               targets={mentionTargets}
             />
           </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setEditorOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving || !name.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {saving ? "Salvando..." : "Salvar NPC"}
-            </button>
-          </div>
         </form>
-      </Modal>
-    </div>
-  );
-}
-
-function InfoboxRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-2">
-      <span className="text-[var(--text-muted)]">{label}:</span>
-      <span className="text-right font-medium text-[var(--text-primary)]">{value}</span>
+        </Modal>
+      ) : null}
     </div>
   );
 }

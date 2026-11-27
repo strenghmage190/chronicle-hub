@@ -19,17 +19,28 @@ import {
   Users,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
-import {
-  CampaignAppearanceModal,
-  type AppearancePreview,
-} from "@/components/layout/CampaignAppearanceModal";
+import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
+import type { AppearancePreview } from "@/components/layout/CampaignAppearanceModal";
 import { CampaignBackdrop } from "@/components/layout/CampaignBackdrop";
 import { CampaignSwitcher } from "@/components/layout/CampaignSwitcher";
-import { QuickSearchModal } from "@/components/layout/QuickSearchModal";
+import { OrnamentDivider } from "@/components/rpg";
+
+const QuickSearchModal = dynamic(
+  () => import("@/components/layout/QuickSearchModal").then((m) => m.QuickSearchModal),
+  { ssr: false }
+);
+const CampaignAppearanceModal = dynamic(
+  () =>
+    import("@/components/layout/CampaignAppearanceModal").then(
+      (m) => m.CampaignAppearanceModal
+    ),
+  { ssr: false }
+);
 import { useAuth } from "@/components/providers/AuthProvider";
 import { logoutUser } from "@/lib/firebase/auth";
 import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
@@ -43,7 +54,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-type GroupKey = "mesa" | "mundo" | "investigacao" | "breve";
+type GroupKey = "mesa" | "mundo" | "investigacao";
 
 interface NavLinkItem {
   type: "link";
@@ -74,7 +85,6 @@ const DEFAULT_OPEN_GROUPS: Record<GroupKey, boolean> = {
   mesa: true,
   mundo: true,
   investigacao: true,
-  breve: true,
 };
 
 const GROUPS_STORAGE_KEY = "chronicle:sidebar-groups";
@@ -88,6 +98,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [preview, setPreview] = useState<AppearancePreview | null>(null);
   const [openGroups, setOpenGroups] = useState<Record<GroupKey, boolean>>(DEFAULT_OPEN_GROUPS);
 
@@ -128,28 +139,48 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     });
   };
 
-  // Global Ctrl+K / Cmd+K quick search shortcut
+  // Global Ctrl+K / Cmd+K quick search & 'R' dice shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
+        return;
+      }
+      if (e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
+          return;
+        }
+        e.preventDefault();
+        setDiceOpen((prev) => !prev);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Close mobile drawer on route change
+  // Close mobile drawer and clear pending route indicator on route change
   useEffect(() => {
     setMobileMenuOpen(false);
+    setPendingHref(null);
   }, [pathname]);
 
   const handlePreviewChange = useCallback((next: AppearancePreview | null) => {
     setPreview(next);
   }, []);
 
+  const handleCloseSearch = useCallback(() => setSearchOpen(false), []);
+  const handleOpenDice = useCallback(() => setDiceOpen(true), []);
+  const handleOpenAppearance = useCallback(() => setAppearanceOpen(true), []);
+  const handleCloseAppearance = useCallback(() => {
+    setAppearanceOpen(false);
+    setPreview(null);
+  }, []);
+
   const hasEcdiseLinked = Boolean(campaign.ecdiseCaseUrl?.trim());
+  const isMapPage = pathname === `${base}/map` || pathname.startsWith(`${base}/map/`);
 
   const navGroups = useMemo<NavGroup[]>(() => {
     return [
@@ -166,7 +197,14 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                   icon: Shield,
                 },
               ]
-            : []),
+            : [
+                {
+                  type: "link" as const,
+                  href: base,
+                  label: "Painel da Crônica",
+                  icon: Shield,
+                },
+              ]),
           {
             type: "link",
             href: `${base}/characters`,
@@ -210,6 +248,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           },
           {
             type: "link",
+            href: `${base}/map`,
+            label: "Mapa de Territórios",
+            icon: MapIcon,
+          },
+          {
+            type: "link",
             href: `${base}/relations`,
             label: "Relações / Família",
             icon: Network,
@@ -242,19 +286,6 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                 },
               ]
             : []),
-        ],
-      },
-      {
-        key: "breve",
-        title: "Em Breve",
-        items: [
-          {
-            type: "link",
-            href: `${base}/map`,
-            label: "Mapa de Territórios",
-            icon: MapIcon,
-            badge: "Em breve",
-          },
         ],
       },
     ];
@@ -310,6 +341,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             Ctrl+K
           </kbd>
         </button>
+        <OrnamentDivider className="pt-1" />
       </div>
 
       {/* Collapsible Navigation Groups */}
@@ -368,13 +400,22 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                       );
                     }
 
-                    const active =
-                      pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    const routeActive =
+                      item.href === base
+                        ? pathname === base
+                        : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                    const isPending = pendingHref === item.href;
+                    const active = pendingHref ? isPending : routeActive;
                     return (
                       <Link
                         key={item.href}
                         href={item.href}
-                        onClick={isMobileDrawer ? () => setMobileMenuOpen(false) : undefined}
+                        onClick={() => {
+                          if (item.href !== pathname) {
+                            setPendingHref(item.href);
+                          }
+                          if (isMobileDrawer) setMobileMenuOpen(false);
+                        }}
                         className={cn(
                           "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-[13px] font-medium transition",
                           active
@@ -388,7 +429,8 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                               "h-4 w-4 shrink-0",
                               active
                                 ? "text-[var(--accent-muted)]"
-                                : "text-[var(--text-muted)]"
+                                : "text-[var(--text-muted)]",
+                              isPending && "animate-pulse"
                             )}
                             strokeWidth={1.75}
                           />
@@ -523,6 +565,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       data-theme={effectiveTheme}
       className="relative flex min-h-screen flex-col text-[var(--text-primary)] md:flex-row"
     >
+      {pendingHref ? (
+        <div
+          aria-hidden="true"
+          className="no-print pointer-events-none fixed top-0 right-0 left-0 z-[70] h-0.5 animate-pulse bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"
+        />
+      ) : null}
       <CampaignBackdrop
         theme={effectiveTheme}
         wallpaperUrl={effectiveWallpaperUrl}
@@ -531,12 +579,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       />
 
       {/* Desktop Sidebar */}
-      <aside className="hidden w-[264px] shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] backdrop-blur-xl md:sticky md:top-0 md:flex md:h-screen md:flex-col">
+      <aside className="no-print hidden w-[264px] shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] backdrop-blur-xl md:sticky md:top-0 md:flex md:h-screen md:flex-col">
         {renderSidebarBody(false)}
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-sidebar)] px-3 py-2.5 backdrop-blur-xl md:hidden">
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-sidebar)] px-3 py-2.5 backdrop-blur-xl md:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
@@ -597,7 +645,16 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       ) : null}
 
       {/* Main Content */}
-      <main className="min-w-0 flex-1 pb-24 md:pb-10">{children}</main>
+      <main
+        className={cn(
+          "min-w-0 flex-1",
+          isMapPage
+            ? "h-[calc(100dvh-124px)] overflow-hidden p-0 md:h-screen"
+            : "pb-24 md:pb-10"
+        )}
+      >
+        {children}
+      </main>
 
       {/* Global Multi-System Realtime Dice Roller & Feed */}
       <DiceDrawer
@@ -610,7 +667,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       {/* Mobile Bottom Navigation (5 items, >=44px touch targets) */}
       <nav
         aria-label="Menu rápido mobile"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border)] bg-[var(--bg-sidebar)] px-1 py-1 backdrop-blur-xl md:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border)] bg-[var(--bg-sidebar)] px-1 py-1 backdrop-blur-xl md:hidden"
       >
         {mobileBottomItems.map((item) => {
           const Icon = item.icon;
@@ -633,11 +690,17 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             );
           }
 
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const routeActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active = pendingHref ? pendingHref === item.href : routeActive;
           return (
             <Link
               key={item.key}
               href={item.href}
+              onClick={() => {
+                if (item.href !== pathname) {
+                  setPendingHref(item.href);
+                }
+              }}
               className={cn(
                 "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition",
                 active
@@ -666,25 +729,30 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         </button>
       </nav>
 
-      {/* Quick Search Palette (Ctrl+K) */}
-      <QuickSearchModal
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        campaign={campaign}
-        member={member}
-        onOpenDice={() => setDiceOpen(true)}
-        onOpenAppearance={() => setAppearanceOpen(true)}
-      />
+      {/* Quick Search Palette (Ctrl+K) — lazy mounted on open */}
+      {searchOpen ? (
+        <QuickSearchModal
+          open={searchOpen}
+          onClose={handleCloseSearch}
+          campaign={campaign}
+          member={member}
+          onOpenDice={handleOpenDice}
+          onOpenAppearance={handleOpenAppearance}
+        />
+      ) : null}
 
-      {/* Storyteller Appearance & Settings Modal */}
-      {isStoryteller ? (
+      {/* Storyteller Appearance & Settings Modal — lazy mounted on open */}
+      {isStoryteller && appearanceOpen ? (
         <CampaignAppearanceModal
           open={appearanceOpen}
-          onClose={() => setAppearanceOpen(false)}
+          onClose={handleCloseAppearance}
           campaign={campaign}
           onPreviewChange={handlePreviewChange}
         />
       ) : null}
+
+      {/* Realtime Handout Spotlight */}
+      <SpotlightOverlay campaignId={campaign.id} isStoryteller={isStoryteller} />
     </div>
   );
 }

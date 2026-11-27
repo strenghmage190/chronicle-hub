@@ -22,6 +22,7 @@ import type {
   NpcVisibilityState,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { subscribeCached } from "./liveStore";
 
 export interface CreateNpcInput {
   name: string;
@@ -165,121 +166,146 @@ export function subscribeCampaignNpcs(
     return () => {};
   }
 
-  const npcsCol = collection(db, "campaigns", campaignId, "npcs");
-  const detailsCol = collection(db, "campaigns", campaignId, "npcDetails");
+  const key = `npcs:${campaignId}:${isStoryteller ? "gm" : "player"}`;
 
-  if (isStoryteller) {
-    const publicMap = new Map<string, NpcPublic>();
-    const detailMap = new Map<string, NpcDetail>();
+  return subscribeCached<NpcComposite[]>(
+    key,
+    (emitData, emitError) => {
+      const npcsCol = collection(db, "campaigns", campaignId, "npcs");
+      const detailsCol = collection(db, "campaigns", campaignId, "npcDetails");
+      let disposed = false;
+      let scheduled = false;
 
-    const emit = () => {
-      const merged: NpcComposite[] = Array.from(publicMap.values())
-        .map((npc) => ({
-          ...npc,
-          details: detailMap.get(npc.id) ?? null,
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      onData(merged);
-    };
+      if (isStoryteller) {
+        const publicMap = new Map<string, NpcPublic>();
+        const detailMap = new Map<string, NpcDetail>();
 
-    const unsubNpcs = onSnapshot(
-      npcsCol,
-      (snap) => {
-        publicMap.clear();
-        for (const d of snap.docs) {
-          publicMap.set(d.id, { id: d.id, ...(d.data() as Omit<NpcPublic, "id">) });
-        }
-        emit();
-      },
-      (err) => onError?.(err)
-    );
+        const scheduleEmit = () => {
+          if (scheduled || disposed) return;
+          scheduled = true;
+          queueMicrotask(() => {
+            scheduled = false;
+            if (disposed) return;
+            const merged: NpcComposite[] = Array.from(publicMap.values())
+              .map((npc) => ({
+                ...npc,
+                details: detailMap.get(npc.id) ?? null,
+              }))
+              .sort((a, b) => a.name.localeCompare(b.name));
+            emitData(merged);
+          });
+        };
 
-    const unsubDetails = onSnapshot(
-      detailsCol,
-      (snap) => {
-        detailMap.clear();
-        for (const d of snap.docs) {
-          detailMap.set(d.id, d.data() as NpcDetail);
-        }
-        emit();
-      },
-      (err) => onError?.(err)
-    );
-
-    return () => {
-      unsubNpcs();
-      unsubDetails();
-    };
-  }
-
-  // Player: query only partial/revealed NPCs, then attach per-doc detail listeners ONLY for revealed NPCs
-  const publicMap = new Map<string, NpcPublic>();
-  const detailMap = new Map<string, NpcDetail>();
-  const detailUnsubs = new Map<string, Unsubscribe>();
-
-  const emit = () => {
-    const merged: NpcComposite[] = Array.from(publicMap.values())
-      .map((npc) => ({
-        ...npc,
-        details: npc.visibilityState === "revealed" ? (detailMap.get(npc.id) ?? null) : null,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    onData(merged);
-  };
-
-  const unsubPublic = onSnapshot(
-    query(npcsCol, where("visibilityState", "in", ["partial", "revealed"])),
-    (snap) => {
-      publicMap.clear();
-      const revealedIds = new Set<string>();
-
-      for (const d of snap.docs) {
-        const npc = { id: d.id, ...(d.data() as Omit<NpcPublic, "id">) };
-        publicMap.set(d.id, npc);
-        if (npc.visibilityState === "revealed") {
-          revealedIds.add(d.id);
-        }
-      }
-
-      for (const [id, unsub] of detailUnsubs.entries()) {
-        if (!revealedIds.has(id)) {
-          unsub();
-          detailUnsubs.delete(id);
-          detailMap.delete(id);
-        }
-      }
-
-      for (const id of revealedIds) {
-        if (!detailUnsubs.has(id)) {
-          const u = onSnapshot(
-            doc(db, "campaigns", campaignId, "npcDetails", id),
-            (detSnap) => {
-              if (detSnap.exists()) {
-                detailMap.set(id, detSnap.data() as NpcDetail);
-              } else {
-                detailMap.delete(id);
-              }
-              emit();
-            },
-            () => {
-              detailMap.delete(id);
-              emit();
+        const unsubNpcs = onSnapshot(
+          npcsCol,
+          (snap) => {
+            publicMap.clear();
+            for (const d of snap.docs) {
+              publicMap.set(d.id, { id: d.id, ...(d.data() as Omit<NpcPublic, "id">) });
             }
-          );
-          detailUnsubs.set(id, u);
-        }
+            scheduleEmit();
+          },
+          (err) => emitError(err)
+        );
+
+        const unsubDetails = onSnapshot(
+          detailsCol,
+          (snap) => {
+            detailMap.clear();
+            for (const d of snap.docs) {
+              detailMap.set(d.id, d.data() as NpcDetail);
+            }
+            scheduleEmit();
+          },
+          (err) => emitError(err)
+        );
+
+        return () => {
+          disposed = true;
+          unsubNpcs();
+          unsubDetails();
+        };
       }
 
-      emit();
-    },
-    (err) => onError?.(err)
-  );
+      // Player: query only partial/revealed NPCs, then attach per-doc detail listeners ONLY for revealed NPCs
+      const publicMap = new Map<string, NpcPublic>();
+      const detailMap = new Map<string, NpcDetail>();
+      const detailUnsubs = new Map<string, Unsubscribe>();
 
-  return () => {
-    unsubPublic();
-    for (const unsub of detailUnsubs.values()) unsub();
-    detailUnsubs.clear();
-  };
+      const scheduleEmit = () => {
+        if (scheduled || disposed) return;
+        scheduled = true;
+        queueMicrotask(() => {
+          scheduled = false;
+          if (disposed) return;
+          const merged: NpcComposite[] = Array.from(publicMap.values())
+            .map((npc) => ({
+              ...npc,
+              details: npc.visibilityState === "revealed" ? (detailMap.get(npc.id) ?? null) : null,
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+          emitData(merged);
+        });
+      };
+
+      const unsubPublic = onSnapshot(
+        query(npcsCol, where("visibilityState", "in", ["partial", "revealed"])),
+        (snap) => {
+          publicMap.clear();
+          const revealedIds = new Set<string>();
+
+          for (const d of snap.docs) {
+            const npc = { id: d.id, ...(d.data() as Omit<NpcPublic, "id">) };
+            publicMap.set(d.id, npc);
+            if (npc.visibilityState === "revealed") {
+              revealedIds.add(d.id);
+            }
+          }
+
+          for (const [id, unsub] of detailUnsubs.entries()) {
+            if (!revealedIds.has(id)) {
+              unsub();
+              detailUnsubs.delete(id);
+              detailMap.delete(id);
+            }
+          }
+
+          for (const id of revealedIds) {
+            if (!detailUnsubs.has(id)) {
+              const u = onSnapshot(
+                doc(db, "campaigns", campaignId, "npcDetails", id),
+                (detSnap) => {
+                  if (detSnap.exists()) {
+                    detailMap.set(id, detSnap.data() as NpcDetail);
+                  } else {
+                    detailMap.delete(id);
+                  }
+                  scheduleEmit();
+                },
+                () => {
+                  detailMap.delete(id);
+                  scheduleEmit();
+                }
+              );
+              detailUnsubs.set(id, u);
+            }
+          }
+
+          scheduleEmit();
+        },
+        (err) => emitError(err)
+      );
+
+      return () => {
+        disposed = true;
+        unsubPublic();
+        for (const unsub of detailUnsubs.values()) unsub();
+        detailUnsubs.clear();
+      };
+    },
+    onData,
+    onError
+  );
 }
 
 // --- FACTIONS ---
@@ -360,18 +386,25 @@ export function subscribeCampaignFactions(
     return () => {};
   }
 
-  const col = collection(db, "campaigns", campaignId, "factions");
-  const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
+  return subscribeCached<CampaignFaction[]>(
+    `factions:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "factions");
+      const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignFaction, "id">) }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      onData(list);
+      return onSnapshot(
+        q,
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignFaction, "id">) }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+          emitData(list);
+        },
+        (err) => emitError(err)
+      );
     },
-    (err) => onError?.(err)
+    onData,
+    onError
   );
 }
 
@@ -468,17 +501,24 @@ export function subscribeCampaignLocations(
     return () => {};
   }
 
-  const col = collection(db, "campaigns", campaignId, "locations");
-  const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
+  return subscribeCached<CampaignLocation[]>(
+    `locations:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "locations");
+      const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignLocation, "id">) }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      onData(list);
+      return onSnapshot(
+        q,
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignLocation, "id">) }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+          emitData(list);
+        },
+        (err) => emitError(err)
+      );
     },
-    (err) => onError?.(err)
+    onData,
+    onError
   );
 }

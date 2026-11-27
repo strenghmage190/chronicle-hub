@@ -1,14 +1,23 @@
 "use client";
 
 import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users, Zap } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
-import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { CampaignHero } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
+
+const VampireCreationWizard = dynamic(
+  () =>
+    import("@/components/character/VampireCreationWizard").then(
+      (m) => m.VampireCreationWizard
+    ),
+  { ssr: false }
+);
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   createCharacter,
@@ -17,8 +26,8 @@ import {
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { normalizeV20Data } from "@/lib/systems/v20";
 import { cn } from "@/lib/utils";
-import { V5_CLANS } from "@/lib/v5/constants";
 import type { CharacterData } from "@/lib/v5/types";
 
 export function CharacterList() {
@@ -36,7 +45,6 @@ export function CharacterList() {
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [playerName, setPlayerName] = useState(member.displayName);
-  const [clan, setClan] = useState("Brujah");
   const [concept, setConcept] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -78,7 +86,7 @@ export function CharacterList() {
         userId: user.uid,
         name,
         playerName,
-        clan: campaignSystem === "vtm_v5" ? clan : "Agente",
+        clan: "Agente",
         concept,
         system: campaignSystem,
       });
@@ -100,9 +108,9 @@ export function CharacterList() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <PageHeroHeader
+      <CampaignHero
         title={member.role === "storyteller" ? "Fichas da Mesa" : "Fichas de Personagem"}
-        subtitle={`Sincronização em tempo real para ${sysMeta.name}.`}
+        epigraph={`Sincronização em tempo real para ${sysMeta.name}.`}
         stats={stats}
         actions={
           <button
@@ -147,6 +155,10 @@ export function CharacterList() {
             const charSystem = char.system ?? campaignSystem;
             const ordemData =
               charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
+            const v20Data =
+              charSystem === "vtm_v20"
+                ? normalizeV20Data(char.systemData, char.generation)
+                : null;
             const genericData =
               charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
 
@@ -164,7 +176,7 @@ export function CharacterList() {
                 key={char.id}
                 href={`/c/${campaign.id}/characters/${char.id}`}
                 className={cn(
-                  "surface-glass-interactive group flex flex-col justify-between rounded-2xl p-4",
+                  "cv-card surface-glass-interactive group flex flex-col justify-between rounded-2xl p-4",
                   charSystem === "vtm_v5" && char.hunger >= 5 && "animate-hunger-pulse border-red-600/80"
                 )}
               >
@@ -199,7 +211,7 @@ export function CharacterList() {
                         ) : null}
                       </div>
 
-                      {charSystem === "vtm_v5" ? (
+                      {charSystem === "vtm_v5" || charSystem === "vtm_v20" ? (
                         <p className="text-xs font-medium text-rose-300">
                           {char.clan} · <span className="font-mono-num">{char.generation}ª</span> Ger.
                         </p>
@@ -261,6 +273,36 @@ export function CharacterList() {
                           )}
                         >
                           {char.hunger}/5
+                        </p>
+                      </div>
+                    </div>
+                  ) : charSystem === "vtm_v20" && v20Data ? (
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                          <Droplet className="h-3 w-3 text-rose-500" />
+                          Sangue
+                        </p>
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                          {v20Data.bloodPoolCurrent}/{v20Data.bloodPoolMax}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                          <Shield className="h-3 w-3 text-violet-400" />
+                          FdV
+                        </p>
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                          {v20Data.willpowerTemp}/{v20Data.willpowerPerm}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                          <Heart className="h-3 w-3 text-amber-400" />
+                          Trilha
+                        </p>
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                          {v20Data.pathRating}/10
                         </p>
                       </div>
                     </div>
@@ -328,109 +370,100 @@ export function CharacterList() {
         </div>
       )}
 
-      <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title={`Nova Ficha (${sysMeta.shortName})`}
-        subtitle="Crie o personagem e depois personalize atributos, perícias e poderes."
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="create-character-form"
-              disabled={creating || !name.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {creating ? "Criando..." : "Criar Ficha"}
-            </button>
-          </div>
-        }
-      >
-        <form id="create-character-form" onSubmit={handleCreate} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="char-name" className="block text-xs font-medium text-[var(--text-secondary)]">
-                Nome do Personagem
-              </label>
-              <input
-                id="char-name"
-                type="text"
-                required
-                maxLength={120}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Arthur Cervero / Marcus"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="player-name" className="block text-xs font-medium text-[var(--text-secondary)]">
-                Nome do Jogador
-              </label>
-              <input
-                id="player-name"
-                type="text"
-                required
-                maxLength={120}
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-                placeholder="Ex.: Alex, Clara..."
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {campaignSystem === "vtm_v5" ? (
-              <div className="space-y-1.5">
-                <label htmlFor="char-clan" className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Clã
-                </label>
-                <select
-                  id="char-clan"
-                  value={clan}
-                  onChange={(e) => setClan(e.target.value)}
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+      {createOpen ? (
+        campaignSystem === "vtm_v5" || campaignSystem === "vtm_v20" ? (
+          user ? (
+            <VampireCreationWizard
+              open={createOpen}
+              onClose={() => setCreateOpen(false)}
+              campaignId={campaign.id}
+              userId={user.uid}
+              defaultPlayerName={member.displayName}
+              system={campaignSystem}
+              onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
+            />
+          ) : null
+        ) : (
+          <Modal
+            open={createOpen}
+            onClose={() => setCreateOpen(false)}
+            title={`Nova Ficha (${sysMeta.shortName})`}
+            subtitle="Crie o personagem e depois personalize atributos, perícias e poderes."
+            footer={
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
                 >
-                  {V5_CLANS.map((c) => (
-                    <option key={c.name} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  form="create-character-form"
+                  disabled={creating || !name.trim()}
+                  className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {creating ? "Criando..." : "Criar Ficha"}
+                </button>
               </div>
-            ) : null}
+            }
+          >
+            <form id="create-character-form" onSubmit={handleCreate} className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label htmlFor="char-name" className="block text-xs font-medium text-[var(--text-secondary)]">
+                    Nome do Personagem
+                  </label>
+                  <input
+                    id="char-name"
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ex.: Arthur Cervero / Marcus"
+                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
 
-            <div
-              className={cn(
-                "space-y-1.5",
-                campaignSystem !== "vtm_v5" && "sm:col-span-2"
-              )}
-            >
-              <label htmlFor="char-concept" className="block text-xs font-medium text-[var(--text-secondary)]">
-                Conceito / Ocupação
-              </label>
-              <input
-                id="char-concept"
-                type="text"
-                maxLength={200}
-                value={concept}
-                onChange={(e) => setConcept(e.target.value)}
-                placeholder="Ex.: Investigador Ocultista / Ex-policial"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-        </form>
-      </Modal>
+                <div className="space-y-1.5">
+                  <label htmlFor="player-name" className="block text-xs font-medium text-[var(--text-secondary)]">
+                    Nome do Jogador
+                  </label>
+                  <input
+                    id="player-name"
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                    placeholder="Ex.: Alex, Clara..."
+                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="char-concept" className="block text-xs font-medium text-[var(--text-secondary)]">
+                    Conceito / Ocupação
+                  </label>
+                  <input
+                    id="char-concept"
+                    type="text"
+                    maxLength={200}
+                    value={concept}
+                    onChange={(e) => setConcept(e.target.value)}
+                    placeholder="Ex.: Investigador Ocultista / Ex-policial"
+                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+            </form>
+          </Modal>
+        )
+      ) : null}
     </div>
   );
 }

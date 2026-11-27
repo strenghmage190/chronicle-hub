@@ -6,12 +6,14 @@ import {
   Backpack,
   BookMarked,
   Check,
+  Dices,
   Droplet,
   Flame,
   Info,
   Loader2,
   Lock,
   Plus,
+  Printer,
   RefreshCw,
   Shield,
   Sparkles,
@@ -31,14 +33,18 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { ThreeStateTracker } from "@/components/ui/ThreeStateTracker";
 import { useToast } from "@/components/ui/ToastProvider";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
-  adjustCharacterTracker,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
+import {
+  getV5PowersByDiscipline,
+  V5_ADVANTAGES_CATALOG,
+} from "@/lib/compendium/vtm-v5";
 import { cn } from "@/lib/utils";
 import {
   ATTRIBUTE_CATEGORY_LABELS,
@@ -50,6 +56,7 @@ import {
   V5_DISCIPLINES,
 } from "@/lib/v5/constants";
 import {
+  applyCharacterTrackerField,
   applyTrackerDelta,
   calcDerivedHealthMax,
   calcDerivedWillpowerMax,
@@ -238,7 +245,13 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const bpInfo = getBloodPotencyInfo(character.bloodPotency);
   const clanDef = V5_CLANS.find((c) => c.name === character.clan);
 
-  const handleTrackerQuickDelta = async (
+  // Use the latest optimistic values so rapid +/- clicks never overwrite each other.
+  const currentCharacter = {
+    ...character,
+    ...pendingPatchRef.current,
+  } as CharacterData;
+
+  const handleTrackerQuickDelta = (
     target: "health" | "willpower",
     kind: "superficial" | "aggravated",
     delta: number
@@ -252,15 +265,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         : kind === "superficial"
           ? "willpower_superficial"
           : "willpower_aggravated";
-    try {
-      await adjustCharacterTracker(campaign.id, character.id, field, delta);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao atualizar medidor",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+    const patch = applyCharacterTrackerField(currentCharacter, field, delta);
+    queuePatch(patch, true);
   };
 
   const handleTrackerBoxClick = (
@@ -271,9 +277,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     if (target === "health") {
       if (currentState === "empty") {
         const next = applyTrackerDelta(
-          character.healthSuperficial,
-          character.healthAggravated,
-          character.healthMax,
+          currentCharacter.healthSuperficial,
+          currentCharacter.healthAggravated,
+          currentCharacter.healthMax,
           1,
           "superficial"
         );
@@ -284,23 +290,23 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       } else if (currentState === "superficial") {
         queuePatch(
           {
-            healthSuperficial: Math.max(0, character.healthSuperficial - 1),
-            healthAggravated: Math.min(character.healthMax, character.healthAggravated + 1),
+            healthSuperficial: Math.max(0, currentCharacter.healthSuperficial - 1),
+            healthAggravated: Math.min(currentCharacter.healthMax, currentCharacter.healthAggravated + 1),
           },
           true
         );
       } else {
         queuePatch(
-          { healthAggravated: Math.max(0, character.healthAggravated - 1) },
+          { healthAggravated: Math.max(0, currentCharacter.healthAggravated - 1) },
           true
         );
       }
     } else {
       if (currentState === "empty") {
         const next = applyTrackerDelta(
-          character.willpowerSuperficial,
-          character.willpowerAggravated,
-          character.willpowerMax,
+          currentCharacter.willpowerSuperficial,
+          currentCharacter.willpowerAggravated,
+          currentCharacter.willpowerMax,
           1,
           "superficial"
         );
@@ -314,17 +320,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       } else if (currentState === "superficial") {
         queuePatch(
           {
-            willpowerSuperficial: Math.max(0, character.willpowerSuperficial - 1),
+            willpowerSuperficial: Math.max(0, currentCharacter.willpowerSuperficial - 1),
             willpowerAggravated: Math.min(
-              character.willpowerMax,
-              character.willpowerAggravated + 1
+              currentCharacter.willpowerMax,
+              currentCharacter.willpowerAggravated + 1
             ),
           },
           true
         );
       } else {
         queuePatch(
-          { willpowerAggravated: Math.max(0, character.willpowerAggravated - 1) },
+          { willpowerAggravated: Math.max(0, currentCharacter.willpowerAggravated - 1) },
           true
         );
       }
@@ -334,7 +340,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
       {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100"
@@ -386,6 +392,16 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               Salvo em tempo real
             </span>
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
+            title="Imprimir ou salvar ficha como PDF"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Imprimir / PDF
+          </button>
 
           {canEdit ? (
             <button
@@ -441,6 +457,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 value={character.avatarUrl}
                 onChange={(nextUrl) => queuePatch({ avatarUrl: nextUrl }, true)}
                 placeholder="URL do retrato..."
+                aspect={1}
               />
             ) : null}
           </div>
@@ -1010,7 +1027,21 @@ function AttributesAndSkillsTab({
                 return (
                   <div key={skill.key} className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm text-zinc-200">{skill.label}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          requestDiceRoll({
+                            label: skill.label,
+                            v5Pool: Math.max(1, character.skills[skill.key] ?? 0),
+                            v5Hunger: character.hunger,
+                          })
+                        }
+                        title={`Rolar ${skill.label} no rolador`}
+                        className="inline-flex items-center gap-1.5 text-left text-sm text-zinc-200 transition hover:text-red-300"
+                      >
+                        <Dices className="no-print h-3.5 w-3.5 text-zinc-500" />
+                        <span>{skill.label}</span>
+                      </button>
                       <DotRating
                         value={character.skills[skill.key] ?? 0}
                         min={0}
@@ -1290,16 +1321,35 @@ function DisciplinesTab({
                         placeholder="Custo (ex.: 1 Teste de Sangue)"
                         className="rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-[11px] text-red-300 placeholder:text-zinc-600"
                       />
-                      <input
-                        type="text"
-                        disabled={!canEdit}
-                        value={power.dicePool}
-                        onChange={(e) =>
-                          updatePower(disc.id, power.id, { dicePool: e.target.value })
-                        }
-                        placeholder="Parada (ex.: Carisma + Dominação)"
-                        className="rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-[11px] text-zinc-300 placeholder:text-zinc-600"
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          disabled={!canEdit}
+                          value={power.dicePool}
+                          onChange={(e) =>
+                            updatePower(disc.id, power.id, { dicePool: e.target.value })
+                          }
+                          placeholder="Parada (ex.: Carisma + Dominação)"
+                          className="min-w-0 flex-1 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-[11px] text-zinc-300 placeholder:text-zinc-600"
+                        />
+                        {power.dicePool.trim() ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              requestDiceRoll({
+                                label: `${disc.name}: ${power.name || "Poder"} (${power.dicePool})`,
+                                v5Pool: 5,
+                                v5Hunger: 1,
+                              })
+                            }
+                            title={`Abrir rolador para ${power.name || disc.name}`}
+                            className="no-print inline-flex shrink-0 items-center gap-1 rounded border border-red-900/40 bg-red-950/30 px-2 py-1 text-[10px] font-medium text-red-200 hover:bg-red-900/40"
+                          >
+                            <Dices className="h-3 w-3" />
+                            Rolar
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                     <textarea
                       rows={2}
@@ -1315,14 +1365,61 @@ function DisciplinesTab({
                 ))}
 
                 {canEdit ? (
-                  <button
-                    type="button"
-                    onClick={() => addPower(disc.id)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 hover:text-violet-200"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Adicionar Poder
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => addPower(disc.id)}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 hover:text-violet-200"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Poder manual
+                    </button>
+                    {(() => {
+                      const catalog = getV5PowersByDiscipline(disc.name);
+                      if (catalog.length === 0) return null;
+                      return (
+                        <select
+                          aria-label={`Adicionar poder de ${disc.name} do compêndio`}
+                          value=""
+                          onChange={(e) => {
+                            const pow = catalog.find((p) => p.id === e.target.value);
+                            if (!pow) return;
+                            onChange(
+                              disciplines.map((d) =>
+                                d.id === disc.id
+                                  ? {
+                                      ...d,
+                                      powers: [
+                                        ...d.powers,
+                                        {
+                                          id: makeId(),
+                                          name: pow.name,
+                                          level: pow.level,
+                                          cost: pow.cost,
+                                          dicePool: pow.dicePool,
+                                          description: pow.amalgam
+                                            ? `[Amálgama: ${pow.amalgam}] ${pow.summary}`
+                                            : pow.summary,
+                                        },
+                                      ],
+                                    }
+                                  : d
+                              )
+                            );
+                          }}
+                          className="rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1 text-xs text-zinc-200"
+                        >
+                          <option value="">+ Adicionar do Compêndio...</option>
+                          {catalog.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              Nv.{p.level} · {p.name}
+                              {p.level > disc.level ? " (acima do nível atual)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      );
+                    })()}
+                  </div>
                 ) : null}
               </div>
             </div>
@@ -1371,6 +1468,30 @@ function AdvantagesAndTouchstonesTab({
 
         {canEdit ? (
           <div className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3">
+            <select
+              aria-label="Escolher vantagem ou defeito do compêndio"
+              value=""
+              onChange={(e) => {
+                const entry = V5_ADVANTAGES_CATALOG.find((a) => a.id === e.target.value);
+                if (!entry) return;
+                setType(entry.type);
+                setName(entry.name);
+                setDots(entry.minDots);
+                setDescription(entry.summary);
+              }}
+              className="w-full rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
+            >
+              <option value="">Escolher do Compêndio (preenche os campos abaixo)...</option>
+              {V5_ADVANTAGES_CATALOG.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  [{typeLabel[entry.type]}] {entry.name} (
+                  {entry.minDots === entry.maxDots
+                    ? `${entry.minDots}●`
+                    : `${entry.minDots}–${entry.maxDots}●`}
+                  )
+                </option>
+              ))}
+            </select>
             <div className="flex flex-wrap gap-2">
               <select
                 value={type}

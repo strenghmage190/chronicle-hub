@@ -1,0 +1,129 @@
+"use client";
+
+import { Building2, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
+import { memo, useEffect, useState } from "react";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { OrnamentDivider, RpgPanel } from "@/components/rpg";
+import { clearSpotlight, subscribeSpotlight } from "@/lib/firebase/live";
+import type { CampaignSpotlight, SpotlightKind } from "@/lib/v5/types";
+
+const KIND_LABEL: Record<SpotlightKind, { label: string; Icon: typeof Users }> = {
+  npc: { label: "Personagem em Destaque", Icon: Users },
+  location: { label: "Local Revelado", Icon: MapPin },
+  faction: { label: "Organização / Facção", Icon: Building2 },
+  document: { label: "Documento / Pista", Icon: FileText },
+  custom: { label: "Cena em Destaque", Icon: Sparkles },
+};
+
+function spotlightStamp(val: unknown): string {
+  const ts = val as { toMillis?: () => number; seconds?: number } | null | undefined;
+  if (ts && typeof ts.toMillis === "function") return String(ts.toMillis());
+  if (ts && typeof ts.seconds === "number") return String(ts.seconds);
+  return String(val ?? "");
+}
+
+export const SpotlightOverlay = memo(function SpotlightOverlay({
+  campaignId,
+  isStoryteller,
+}: {
+  campaignId: string;
+  isStoryteller: boolean;
+}) {
+  const { user } = useAuth();
+  const [spotlight, setSpotlight] = useState<CampaignSpotlight | null>(null);
+  const [dismissedStamp, setDismissedStamp] = useState<string | null>(null);
+
+  useEffect(() => {
+    return subscribeSpotlight(campaignId, (next) => {
+      setSpotlight(next);
+    });
+  }, [campaignId]);
+
+  if (!spotlight || !spotlight.active) return null;
+
+  const stamp = `${spotlight.title}:${spotlightStamp(spotlight.updatedAt)}`;
+  if (dismissedStamp === stamp) return null;
+
+  const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
+  const Icon = meta.Icon;
+
+  return (
+    <div
+      className="no-print fixed inset-0 z-[55] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      aria-label={spotlight.title}
+    >
+      <RpgPanel className="max-h-[88vh] w-full max-w-2xl overflow-y-auto shadow-2xl">
+        <div className="relative">
+          {spotlight.imageUrl ? (
+            <div className="relative max-h-80 w-full overflow-hidden border-b border-[var(--border)] bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={spotlight.imageUrl}
+                alt={spotlight.title}
+                className="h-full max-h-80 w-full object-contain"
+              />
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => setDismissedStamp(stamp)}
+            aria-label="Fechar destaque"
+            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-black/70 text-zinc-200 transition hover:bg-black hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-4 p-6 sm:p-7">
+          <div className="flex items-center gap-2 text-xs font-medium text-[var(--accent-muted)]">
+            <Icon className="h-4 w-4" />
+            <span>{meta.label}</span>
+          </div>
+
+          <div>
+            <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
+              {spotlight.title}
+            </h2>
+            {spotlight.subtitle ? (
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                {spotlight.subtitle}
+              </p>
+            ) : null}
+          </div>
+
+          {spotlight.body ? (
+            <>
+              <OrnamentDivider />
+              <div className="rpg-prose whitespace-pre-line text-base leading-relaxed text-[var(--text-secondary)]">
+                {spotlight.body}
+              </div>
+            </>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
+            <button
+              type="button"
+              onClick={() => setDismissedStamp(stamp)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+            >
+              Fechar na minha tela
+            </button>
+            {isStoryteller ? (
+              <button
+                type="button"
+                onClick={() => void clearSpotlight(campaignId, user?.uid || "storyteller")}
+                className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+              >
+                <Radio className="h-3.5 w-3.5" />
+                Encerrar projeção para a mesa
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </RpgPanel>
+    </div>
+  );
+});

@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import type { DiscoveredDocument } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { subscribeCached } from "./liveStore";
 
 export interface CreateDocumentPayload {
   title: string;
@@ -107,66 +108,75 @@ export function subscribeCampaignDocuments(
     return () => {};
   }
 
-  const docsCol = collection(db, "campaigns", campaignId, "documents");
+  const key = `documents:${campaignId}:${isStoryteller ? "gm" : `player:${uid}`}`;
 
-  if (isStoryteller) {
-    return onSnapshot(
-      docsCol,
-      (snap) => {
-        const list = snap.docs
-          .map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<DiscoveredDocument, "id">),
-          }))
-          .sort((a, b) => a.title.localeCompare(b.title));
-        onData(list);
-      },
-      (err) => onError?.(err)
-    );
-  }
+  return subscribeCached<DiscoveredDocument[]>(
+    key,
+    (emitData, emitError) => {
+      const docsCol = collection(db, "campaigns", campaignId, "documents");
 
-  const visibleMap = new Map<string, DiscoveredDocument>();
-  const ownMap = new Map<string, DiscoveredDocument>();
-
-  const emitMerged = () => {
-    const merged = new Map<string, DiscoveredDocument>();
-    for (const [id, item] of visibleMap.entries()) merged.set(id, item);
-    for (const [id, item] of ownMap.entries()) merged.set(id, item);
-    onData(Array.from(merged.values()).sort((a, b) => a.title.localeCompare(b.title)));
-  };
-
-  const unsubVisible = onSnapshot(
-    query(docsCol, where("isVisible", "==", true)),
-    (snap) => {
-      visibleMap.clear();
-      for (const d of snap.docs) {
-        visibleMap.set(d.id, {
-          id: d.id,
-          ...(d.data() as Omit<DiscoveredDocument, "id">),
-        });
+      if (isStoryteller) {
+        return onSnapshot(
+          docsCol,
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({
+                id: d.id,
+                ...(d.data() as Omit<DiscoveredDocument, "id">),
+              }))
+              .sort((a, b) => a.title.localeCompare(b.title));
+            emitData(list);
+          },
+          (err) => emitError(err)
+        );
       }
-      emitMerged();
-    },
-    (err) => onError?.(err)
-  );
 
-  const unsubOwn = onSnapshot(
-    query(docsCol, where("submittedBy", "==", uid)),
-    (snap) => {
-      ownMap.clear();
-      for (const d of snap.docs) {
-        ownMap.set(d.id, {
-          id: d.id,
-          ...(d.data() as Omit<DiscoveredDocument, "id">),
-        });
-      }
-      emitMerged();
-    },
-    (err) => onError?.(err)
-  );
+      const visibleMap = new Map<string, DiscoveredDocument>();
+      const ownMap = new Map<string, DiscoveredDocument>();
 
-  return () => {
-    unsubVisible();
-    unsubOwn();
-  };
+      const emitMerged = () => {
+        const merged = new Map<string, DiscoveredDocument>();
+        for (const [id, item] of visibleMap.entries()) merged.set(id, item);
+        for (const [id, item] of ownMap.entries()) merged.set(id, item);
+        emitData(Array.from(merged.values()).sort((a, b) => a.title.localeCompare(b.title)));
+      };
+
+      const unsubVisible = onSnapshot(
+        query(docsCol, where("isVisible", "==", true)),
+        (snap) => {
+          visibleMap.clear();
+          for (const d of snap.docs) {
+            visibleMap.set(d.id, {
+              id: d.id,
+              ...(d.data() as Omit<DiscoveredDocument, "id">),
+            });
+          }
+          emitMerged();
+        },
+        (err) => emitError(err)
+      );
+
+      const unsubOwn = onSnapshot(
+        query(docsCol, where("submittedBy", "==", uid)),
+        (snap) => {
+          ownMap.clear();
+          for (const d of snap.docs) {
+            ownMap.set(d.id, {
+              id: d.id,
+              ...(d.data() as Omit<DiscoveredDocument, "id">),
+            });
+          }
+          emitMerged();
+        },
+        (err) => emitError(err)
+      );
+
+      return () => {
+        unsubVisible();
+        unsubOwn();
+      };
+    },
+    onData,
+    onError
+  );
 }

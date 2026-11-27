@@ -13,7 +13,6 @@ import {
   MapPin,
   Plus,
   Search,
-  Sparkles,
   Square,
   Trash2,
   Users,
@@ -22,6 +21,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useCampaign } from "@/components/providers/CampaignProvider";
+import { CampaignHero, OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { MentionText } from "@/components/wiki/MentionText";
@@ -90,6 +90,7 @@ type TimelineItem =
 export function DiaryHub() {
   const { campaign, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
+  const themeId = useThemeId();
 
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
@@ -408,26 +409,29 @@ export function DiaryHub() {
     setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   };
 
+  const openQuestEntries = sessions.filter(
+    (entry) =>
+      (entry.isPublished || isStoryteller) && (entry.activeQuests ?? []).some((q) => !q.completed)
+  );
+
   let lastRenderedEra = "";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] sm:text-3xl">
-            Timeline & Diário de Sessões
-          </h1>
-          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-            Cronologia in-game por Eras/Capítulos, eventos marcantes, resumos e Pistas/Objetivos.
-          </p>
-        </div>
-
-        {isStoryteller ? (
-          <div className="flex flex-wrap items-center gap-2">
+      <CampaignHero
+        title="Timeline & Sessões"
+        epigraph="Cronologia in-game por eras, eventos marcantes, resumos e pistas da campanha."
+        icon={<BookOpen className="h-7 w-7" strokeWidth={1.5} />}
+        stats={[
+          { value: sessions.length, label: sessions.length === 1 ? "Sessão" : "Sessões" },
+          { value: events.length, label: events.length === 1 ? "Evento" : "Eventos" },
+        ]}
+        actions={isStoryteller ? (
+          <>
             <button
               type="button"
               onClick={openCreateEvent}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+              className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
             >
               <Clock className="h-4 w-4 text-amber-400" />
               Novo Evento In-Game
@@ -435,14 +439,14 @@ export function DiaryHub() {
             <button
               type="button"
               onClick={openCreateSession}
-              className="btn-accent inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold shadow-lg"
+              className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
             >
               <Plus className="h-4 w-4" />
               Nova Sessão
             </button>
-          </div>
+          </>
         ) : null}
-      </div>
+      />
 
       {/* Filters & Facets */}
       <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5">
@@ -542,6 +546,40 @@ export function DiaryHub() {
           </p>
         </div>
       ) : (
+        <>
+        {openQuestEntries.length > 0 ? (
+          <RpgPanel as="section" className="p-5">
+            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+              Pistas e objetivos ativos
+            </h2>
+            <div className="mt-3 space-y-4">
+              {openQuestEntries.map((entry) => (
+                <div key={entry.id}>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Sessão {String(entry.sessionNumber).padStart(2, "0")} · {entry.title}
+                  </p>
+                  <ul className="mt-1.5 space-y-1">
+                    {entry.activeQuests
+                      .filter((q) => !q.completed)
+                      .map((quest) => (
+                        <li key={quest.id}>
+                          <button
+                            type="button"
+                            disabled={!isStoryteller}
+                            onClick={() => void handleToggleQuestOnCard(entry, quest.id)}
+                            className="flex w-full items-start gap-2 rounded-md text-left text-sm text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] enabled:cursor-pointer enabled:hover:text-[var(--accent-muted)]"
+                          >
+                            <Square className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-muted)]" />
+                            <span>{quest.text}</span>
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </RpgPanel>
+        ) : null}
         <div className="relative space-y-5 border-l-2 border-[var(--border)] pl-5 sm:pl-7">
           {combinedTimeline.map((item) => {
             const showEraBanner = item.era !== lastRenderedEra;
@@ -557,20 +595,23 @@ export function DiaryHub() {
                 .filter((x): x is CampaignLocation => Boolean(x));
 
               return (
-                <div key={`session-${entry.id}`} className="space-y-4">
+                <div key={`session-${entry.id}`} className="cv-card space-y-4">
                   {showEraBanner ? <EraBanner era={item.era} /> : null}
-                  <article
+                  <TimelineHead
+                    theme={themeId}
+                    date={entry.inGameDate || entry.realDate}
+                    label={`Sessão ${String(entry.sessionNumber).padStart(2, "0")}`}
+                  />
+                  <RpgPanel
+                    as="article"
+                    dossierLabel={`SESSÃO #${String(entry.sessionNumber).padStart(2, "0")}`}
                     className={cn(
-                      "relative rounded-2xl border bg-[var(--bg-surface)] p-5 shadow-xl",
                       entry.isPublished
-                        ? "border-[var(--border)]"
+                        ? ""
                         : "border-dashed border-amber-700/60 opacity-85"
                     )}
                   >
-                    <span
-                      className="absolute top-6 -left-[28px] h-3.5 w-3.5 rounded-full border-2 border-[var(--bg-base)] sm:-left-[36px]"
-                      style={{ backgroundColor: "var(--accent-primary)" }}
-                    />
+                    <div className="p-5">
 
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
@@ -652,7 +693,7 @@ export function DiaryHub() {
                     </div>
 
                     {entry.summary ? (
-                      <div className="mt-4">
+                      <div className="rpg-prose mt-4">
                         <MentionText text={entry.summary} targets={mentionTargets} />
                       </div>
                     ) : null}
@@ -681,9 +722,9 @@ export function DiaryHub() {
                     ) : null}
 
                     {(entry.activeQuests ?? []).length > 0 ? (
-                      <div className="mt-4 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3.5">
-                        <p className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-                          Pistas & Objetivos Atuais
+                      <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3.5">
+                        <p className="text-xs font-semibold text-[var(--text-muted)]">
+                          Pistas e objetivos desta sessão
                         </p>
                         <div className="space-y-1.5">
                           {entry.activeQuests.map((quest) => (
@@ -711,7 +752,8 @@ export function DiaryHub() {
                         </div>
                       </div>
                     ) : null}
-                  </article>
+                    </div>
+                  </RpgPanel>
                 </div>
               );
             }
@@ -730,17 +772,19 @@ export function DiaryHub() {
               .filter((x): x is CampaignLocation => Boolean(x));
 
             return (
-              <div key={`event-${ev.id}`} className="space-y-4">
+              <div key={`event-${ev.id}`} className="cv-card space-y-4">
                 {showEraBanner ? <EraBanner era={item.era} /> : null}
-                <article
+                <TimelineHead theme={themeId} date={ev.inGameDate} label={evMeta.label} />
+                <RpgPanel
+                  as="article"
+                  dossierLabel={evMeta.label.toUpperCase()}
                   className={cn(
-                    "relative rounded-2xl border bg-[var(--bg-surface)]/80 p-4 shadow-lg",
                     ev.isVisible
-                      ? "border-[var(--border)]"
+                      ? ""
                       : "border-dashed border-amber-700/60 opacity-85"
                   )}
                 >
-                  <span className="absolute top-5 -left-[28px] h-3.5 w-3.5 rotate-45 border-2 border-[var(--bg-base)] bg-amber-400 sm:-left-[36px]" />
+                  <div className="p-4">
 
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -822,7 +866,7 @@ export function DiaryHub() {
                   </div>
 
                   {ev.summary ? (
-                    <div className="mt-3">
+                    <div className="rpg-prose mt-3">
                       <MentionText text={ev.summary} targets={mentionTargets} />
                     </div>
                   ) : null}
@@ -858,16 +902,19 @@ export function DiaryHub() {
                       ))}
                     </div>
                   ) : null}
-                </article>
+                  </div>
+                </RpgPanel>
               </div>
             );
           })}
         </div>
+        </>
       )}
 
       {/* Session Editor Modal */}
-      <Modal
-        open={sessionEditorOpen}
+      {sessionEditorOpen ? (
+        <Modal
+          open={sessionEditorOpen}
         onClose={() => setSessionEditorOpen(false)}
         title={
           editingSession
@@ -875,11 +922,30 @@ export function DiaryHub() {
             : "Nova Entrada no Diário"
         }
         maxWidthClass="max-w-2xl"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setSessionEditorOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-sm font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="session-editor-form"
+              disabled={savingSession || !sessionTitle.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {savingSession ? "Salvando..." : "Salvar Sessão"}
+            </button>
+          </div>
+        }
       >
-        <form onSubmit={handleSaveSession} className="space-y-4">
+        <form id="session-editor-form" onSubmit={handleSaveSession} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Nº da Sessão</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Nº da Sessão</label>
               <input
                 type="number"
                 min={1}
@@ -887,11 +953,11 @@ export function DiaryHub() {
                 required
                 value={sessionNumber}
                 onChange={(e) => setSessionNumber(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="font-mono-num w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-xs font-medium text-zinc-300">Era / Capítulo / Arco</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Era / Capítulo / Arco</label>
               <input
                 type="text"
                 list="timeline-eras-list"
@@ -899,7 +965,7 @@ export function DiaryHub() {
                 value={sessionEra}
                 onChange={(e) => setSessionEra(e.target.value)}
                 placeholder="Ex.: Ato I — A Névoa de Sangue"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
               <datalist id="timeline-eras-list">
                 {allEras.map((era) => (
@@ -910,7 +976,7 @@ export function DiaryHub() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">Título do Episódio</label>
+            <label className="text-xs font-medium text-[var(--text-secondary)]">Título do Episódio</label>
             <input
               type="text"
               required
@@ -918,34 +984,34 @@ export function DiaryHub() {
               value={sessionTitle}
               onChange={(e) => setSessionTitle(e.target.value)}
               placeholder="Ex.: O Despertar na Mansão"
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Data Real</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Data Real</label>
               <input
                 type="date"
                 value={realDate}
                 onChange={(e) => setRealDate(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Data In-Game</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Data In-Game</label>
               <input
                 type="text"
                 value={inGameDate}
                 onChange={(e) => setInGameDate(e.target.value)}
                 placeholder="Ex.: 14 de Outubro — 23:40"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
               Resumo dos Acontecimentos (use @ para citar NPCs, Grupos ou Locais)
             </label>
             <MentionTextarea
@@ -959,8 +1025,8 @@ export function DiaryHub() {
           {npcs.length > 0 || locations.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2">
               {npcs.length > 0 ? (
-                <div className="space-y-1 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
-                  <span className="text-[11px] font-semibold text-zinc-400">NPCs presentes:</span>
+                <div className="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2.5">
+                  <span className="text-[11px] font-semibold text-[var(--text-muted)]">NPCs presentes:</span>
                   <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
                     {npcs.map((n) => (
                       <button
@@ -971,7 +1037,7 @@ export function DiaryHub() {
                           "rounded px-2 py-0.5 text-[11px]",
                           sessionNpcIds.includes(n.id)
                             ? "bg-violet-700 text-white"
-                            : "bg-zinc-900 text-zinc-400"
+                            : "bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]"
                         )}
                       >
                         {n.name}
@@ -981,8 +1047,8 @@ export function DiaryHub() {
                 </div>
               ) : null}
               {locations.length > 0 ? (
-                <div className="space-y-1 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5">
-                  <span className="text-[11px] font-semibold text-zinc-400">Locais visitados:</span>
+                <div className="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2.5">
+                  <span className="text-[11px] font-semibold text-[var(--text-muted)]">Locais visitados:</span>
                   <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
                     {locations.map((l) => (
                       <button
@@ -993,7 +1059,7 @@ export function DiaryHub() {
                           "rounded px-2 py-0.5 text-[11px]",
                           sessionLocationIds.includes(l.id)
                             ? "bg-cyan-700 text-white"
-                            : "bg-zinc-900 text-zinc-400"
+                            : "bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]"
                         )}
                       >
                         {l.name}
@@ -1005,8 +1071,8 @@ export function DiaryHub() {
             </div>
           ) : null}
 
-          <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3">
-            <label className="text-xs font-semibold text-zinc-300">
+          <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3">
+            <label className="text-xs font-semibold text-[var(--text-secondary)]">
               Pistas / Objetivos Atuais
             </label>
             <div className="flex gap-2">
@@ -1015,12 +1081,12 @@ export function DiaryHub() {
                 value={newQuestText}
                 onChange={(e) => setNewQuestText(e.target.value)}
                 placeholder="Ex.: Investigar o porão da clínica..."
-                className="flex-1 rounded-lg border border-[#2a2a2e] bg-[#161618] px-3 py-1.5 text-xs text-zinc-100"
+                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <button
                 type="button"
                 onClick={addDraftQuest}
-                className="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-white"
+                className="rounded-lg bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--accent-soft)]"
               >
                 Adicionar
               </button>
@@ -1029,13 +1095,13 @@ export function DiaryHub() {
               {quests.map((q) => (
                 <div
                   key={q.id}
-                  className="flex items-center justify-between gap-2 rounded bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
+                  className="flex items-center justify-between gap-2 rounded bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                 >
                   <span>• {q.text}</span>
                   <button
                     type="button"
                     onClick={() => setQuests((prev) => prev.filter((x) => x.id !== q.id))}
-                    className="text-zinc-500 hover:text-red-400"
+                    className="text-[var(--text-muted)] hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1044,46 +1110,50 @@ export function DiaryHub() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-zinc-300">
+          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="h-4 w-4"
+              className="h-4 w-4 accent-[var(--accent)]"
             />
             Publicado (visível para os jogadores)
           </label>
+        </form>
+        </Modal>
+      ) : null}
 
-          <div className="flex justify-end gap-2 pt-2">
+      {/* In-Game Timeline Event Modal */}
+      {eventEditorOpen ? (
+        <Modal
+          open={eventEditorOpen}
+        onClose={() => setEventEditorOpen(false)}
+        title={editingEvent ? `Editar Evento` : "Novo Evento In-Game"}
+        maxWidthClass="max-w-2xl"
+        footer={
+          <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setSessionEditorOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
+              onClick={() => setEventEditorOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-sm font-medium"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              disabled={savingSession || !sessionTitle.trim()}
+              form="event-editor-form"
+              disabled={savingEvent || !eventTitle.trim()}
               className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
             >
-              {savingSession ? "Salvando..." : "Salvar Sessão"}
+              {savingEvent ? "Salvando..." : "Salvar Evento"}
             </button>
           </div>
-        </form>
-      </Modal>
-
-      {/* In-Game Timeline Event Modal */}
-      <Modal
-        open={eventEditorOpen}
-        onClose={() => setEventEditorOpen(false)}
-        title={editingEvent ? `Editar Evento` : "Novo Evento In-Game"}
-        maxWidthClass="max-w-2xl"
+        }
       >
-        <form onSubmit={handleSaveEvent} className="space-y-4">
+        <form id="event-editor-form" onSubmit={handleSaveEvent} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-xs font-medium text-zinc-300">Era / Capítulo</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Era / Capítulo</label>
               <input
                 type="text"
                 required
@@ -1091,11 +1161,11 @@ export function DiaryHub() {
                 maxLength={100}
                 value={eventEra}
                 onChange={(e) => setEventEra(e.target.value)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Ordem Cronológica</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Ordem Cronológica</label>
               <input
                 type="number"
                 min={0}
@@ -1103,14 +1173,14 @@ export function DiaryHub() {
                 required
                 value={eventOrderIndex}
                 onChange={(e) => setEventOrderIndex(Math.max(0, Number(e.target.value) || 0))}
-                className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="font-mono-num w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Título do Evento</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Título do Evento</label>
               <input
                 type="text"
                 required
@@ -1118,15 +1188,15 @@ export function DiaryHub() {
                 value={eventTitle}
                 onChange={(e) => setEventTitle(e.target.value)}
                 placeholder="Ex.: O Pacto de Berlim / Incidente no Cais"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Tipo</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Tipo</label>
               <select
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value as TimelineEventType)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 {(Object.keys(EVENT_TYPE_META) as TimelineEventType[]).map((k) => (
                   <option key={k} value={k}>
@@ -1138,19 +1208,19 @@ export function DiaryHub() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">Data In-Game</label>
+            <label className="text-xs font-medium text-[var(--text-secondary)]">Data In-Game</label>
             <input
               type="text"
               maxLength={120}
               value={eventInGameDate}
               onChange={(e) => setEventInGameDate(e.target.value)}
               placeholder="Ex.: Inverno de 1998 / 12 de Outubro"
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
               Descrição do Evento (use @ para vincular)
             </label>
             <MentionTextarea
@@ -1161,63 +1231,70 @@ export function DiaryHub() {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-zinc-300">
+          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={eventVisible}
               onChange={(e) => setEventVisible(e.target.checked)}
-              className="h-4 w-4"
+              className="h-4 w-4 accent-[var(--accent)]"
             />
             Visível aos jogadores
           </label>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setEventEditorOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={savingEvent || !eventTitle.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {savingEvent ? "Salvando..." : "Salvar Evento"}
-            </button>
-          </div>
         </form>
-      </Modal>
+        </Modal>
+      ) : null}
 
       {/* Storyteller Secret Modal */}
-      <Modal
-        open={Boolean(secretTarget)}
-        onClose={() => setSecretTarget(null)}
-        title="Segredos do Mestre"
-        maxWidthClass="max-w-xl"
-      >
-        {secretTarget ? (
+      {secretTarget ? (
+        <Modal
+          open={Boolean(secretTarget)}
+          onClose={() => setSecretTarget(null)}
+          title="Segredos do Mestre"
+          maxWidthClass="max-w-xl"
+        >
           <SecretNotesPanel
             campaignId={campaign.id}
             entityType={secretTarget.entityType}
             entityId={secretTarget.entityId}
             entityTitle={secretTarget.title}
           />
-        ) : null}
-      </Modal>
+        </Modal>
+      ) : null}
     </div>
   );
 }
 
 function EraBanner({ era }: { era: string }) {
   return (
-    <div className="relative -ml-5 flex items-center gap-2 pt-2 sm:-ml-7">
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--bg-surface-elevated)] px-3.5 py-1 text-xs font-bold tracking-wider text-[var(--text-primary)] uppercase shadow">
-        <Sparkles className="h-3 w-3 text-[var(--accent-muted)]" />
-        {era}
+    <div className="-ml-5 pt-2 sm:-ml-7">
+      <OrnamentDivider />
+      <p className="font-display mt-1 text-xl font-semibold text-[var(--text-primary)]">{era}</p>
+    </div>
+  );
+}
+
+function TimelineHead({
+  theme,
+  date,
+  label,
+}: {
+  theme: string;
+  date?: string | null;
+  label: string;
+}) {
+  const isEcdise = theme === "terminal-ecdise";
+  const shape = isEcdise
+    ? "-left-[29px] sm:-left-[37px] h-2 w-4 bg-[var(--accent-primary)]"
+    : theme === "victorian-occult"
+      ? "-left-[28px] sm:-left-[36px] h-3.5 w-3.5 rotate-45 border-2 border-[var(--accent-primary)] bg-[var(--bg-base)]"
+      : "-left-[28px] sm:-left-[36px] h-3.5 w-3.5 rotate-45 border-2 border-[var(--bg-base)] bg-[var(--accent-primary)]";
+  return (
+    <div className="relative flex flex-wrap items-baseline gap-x-3">
+      <span className={`absolute top-2 ${shape}`} aria-hidden="true" />
+      <span className="font-display text-xl font-semibold text-[var(--text-primary)]">
+        {date || label}
       </span>
-      <div className="h-px flex-1 bg-[var(--border)]" />
+      {date ? <span className="text-xs text-[var(--text-muted)]">{label}</span> : null}
     </div>
   );
 }

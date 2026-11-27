@@ -77,3 +77,68 @@ export async function deleteDiceLog(campaignId: string, rollId: string): Promise
   const db = requireFirebaseDb();
   await deleteDoc(doc(db, "campaigns", campaignId, "diceLogs", rollId));
 }
+
+export async function logSecretDiceRoll(
+  campaignId: string,
+  input: {
+    rollerUid: string;
+    rollerName: string;
+    system: CampaignSystem;
+    rollType: string;
+    label: string;
+    summary: string;
+    details: Record<string, unknown>;
+    outcome: string;
+  }
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(collection(db, "campaigns", campaignId, "secretDiceLogs"), {
+    campaignId,
+    rollerUid: input.rollerUid,
+    rollerName: input.rollerName.trim().slice(0, 80) || "Mestre",
+    system: input.system,
+    rollType: input.rollType.slice(0, 40),
+    label: input.label.trim().slice(0, 160),
+    summary: input.summary.trim().slice(0, 300),
+    details: input.details,
+    outcome: input.outcome.slice(0, 40),
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export function subscribeSecretDiceLogs(
+  campaignId: string,
+  onData: (logs: DiceLogEntry[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  const q = query(
+    collection(db, "campaigns", campaignId, "secretDiceLogs"),
+    orderBy("createdAt", "desc"),
+    limit(30)
+  );
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: DiceLogEntry[] = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<DiceLogEntry, "id">),
+        isSecret: true,
+      }));
+      onData(list);
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export async function deleteSecretDiceLog(campaignId: string, rollId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "secretDiceLogs", rollId));
+}

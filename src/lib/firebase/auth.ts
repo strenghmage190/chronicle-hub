@@ -7,6 +7,7 @@ import {
 } from "firebase/auth";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { requireFirebaseAuth, requireFirebaseDb } from "./config";
+import { clearLiveStore } from "./liveStore";
 
 export async function registerWithEmail(
   email: string,
@@ -39,6 +40,7 @@ export async function loginWithEmail(email: string, password: string): Promise<U
 }
 
 export async function logoutUser(): Promise<void> {
+  clearLiveStore();
   const auth = requireFirebaseAuth();
   await signOut(auth);
 }

@@ -1,21 +1,6 @@
 "use client";
 
-import "@xyflow/react/dist/style.css";
 import {
-  Background,
-  Controls,
-  Handle,
-  MarkerType,
-  MiniMap,
-  Position,
-  ReactFlow,
-  type Connection,
-  type Edge,
-  type Node,
-  type NodeProps,
-} from "@xyflow/react";
-import {
-  Building2,
   Eye,
   EyeOff,
   GitBranchPlus,
@@ -29,11 +14,28 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
+import type {
+  EntityFlowNode,
+  RelationGraphEdgeSpec,
+} from "@/components/wiki/RelationsGraphCanvas";
+
+const RelationsGraphCanvas = dynamic(
+  () => import("@/components/wiki/RelationsGraphCanvas").then((m) => m.RelationsGraphCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center bg-[#0b0b0e] text-xs text-[var(--text-muted)]">
+        Carregando grafo interativo...
+      </div>
+    ),
+  }
+);
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import {
@@ -140,102 +142,6 @@ interface ResolvedEntityMeta {
   href: string;
   isPartial?: boolean;
 }
-
-interface EntityNodeData extends Record<string, unknown> {
-  entityType: RelationNodeEntityType;
-  name: string;
-  subtitle: string;
-  avatarUrl: string | null;
-  isVisible: boolean;
-  isStoryteller: boolean;
-  href: string;
-}
-
-type EntityFlowNode = Node<EntityNodeData, "entityNode">;
-
-function EntityGraphNode({ data, selected }: NodeProps<EntityFlowNode>) {
-  const typeTag =
-    data.entityType === "character"
-      ? "PC"
-      : data.entityType === "npc"
-        ? "NPC"
-        : "Grupo";
-  const ringClass =
-    data.entityType === "character"
-      ? "border-emerald-500/70"
-      : data.entityType === "npc"
-        ? "border-violet-500/70"
-        : "border-amber-500/70";
-
-  return (
-    <div
-      className={cn(
-        "min-w-[190px] max-w-[230px] rounded-2xl border bg-[#121215]/95 p-3 shadow-2xl transition",
-        selected
-          ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/40"
-          : "border-[#2f2f37] hover:border-zinc-500",
-        !data.isVisible && "border-dashed opacity-75"
-      )}
-    >
-      <Handle
-        type="target"
-        position={Position.Top}
-        className="!h-2.5 !w-2.5 !border-zinc-950 !bg-zinc-300"
-      />
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        className="!h-2.5 !w-2.5 !border-zinc-950 !bg-amber-400"
-      />
-      <Handle
-        type="target"
-        position={Position.Left}
-        id="left"
-        className="!h-2.5 !w-2.5 !border-zinc-950 !bg-zinc-300"
-      />
-      <Handle
-        type="source"
-        position={Position.Right}
-        id="right"
-        className="!h-2.5 !w-2.5 !border-zinc-950 !bg-amber-400"
-      />
-
-      <div className="flex items-center gap-2.5">
-        <div
-          className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 bg-zinc-900",
-            ringClass
-          )}
-        >
-          {data.avatarUrl ? (
-            <img src={data.avatarUrl} alt={data.name} className="h-full w-full object-cover" />
-          ) : data.entityType === "faction" ? (
-            <Building2 className="h-4 w-4 text-amber-300" />
-          ) : data.entityType === "character" ? (
-            <UserRound className="h-4 w-4 text-emerald-300" />
-          ) : (
-            <Users className="h-4 w-4 text-violet-300" />
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-1">
-            <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-zinc-300 uppercase">
-              {typeTag}
-            </span>
-            {data.isStoryteller && !data.isVisible ? (
-              <EyeOff className="h-3 w-3 shrink-0 text-amber-400" />
-            ) : null}
-          </div>
-          <p className="mt-0.5 truncate text-xs font-bold text-zinc-100">{data.name}</p>
-          <p className="truncate text-[10px] text-zinc-400">{data.subtitle}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const NODE_TYPES = { entityNode: EntityGraphNode };
 
 export function RelationsHub() {
   const { campaign, isStoryteller } = useCampaign();
@@ -386,7 +292,7 @@ export function RelationsHub() {
 
   const visibleNodeIdSet = useMemo(() => new Set(flowNodes.map((n) => n.id)), [flowNodes]);
 
-  const flowEdges: Edge[] = useMemo(() => {
+  const flowEdgeSpecs: RelationGraphEdgeSpec[] = useMemo(() => {
     return graphEdges
       .filter((e) => {
         if (edgeFilter !== "all" && e.relationType !== edgeFilter) return false;
@@ -401,31 +307,21 @@ export function RelationsHub() {
           label: e.label || meta.label,
           selected: selectedEdgeId === e.id,
           animated: e.relationType === "investigating",
-          style: {
-            stroke: meta.color,
-            strokeWidth: selectedEdgeId === e.id ? 3 : 2,
-            strokeDasharray: e.isVisible ? undefined : "6 4",
-          },
-          labelStyle: { fill: "#f4f4f5", fontWeight: 600, fontSize: 11 },
-          labelBgStyle: { fill: "#0d0d0f", fillOpacity: 0.92, stroke: meta.color },
-          labelBgPadding: [6, 3] as [number, number],
-          labelBgBorderRadius: 6,
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            color: meta.color,
-            width: 16,
-            height: 16,
-          },
+          color: meta.color,
+          isVisible: e.isVisible,
         };
       });
   }, [graphEdges, edgeFilter, visibleNodeIdSet, selectedEdgeId]);
 
-  const handleNodeDrag = useCallback((_: unknown, node: EntityFlowNode) => {
-    setLocalCoords((prev) => ({ ...prev, [node.id]: node.position }));
-  }, []);
+  const handleNodeDrag = useCallback(
+    (node: { id: string; position: { x: number; y: number } }) => {
+      setLocalCoords((prev) => ({ ...prev, [node.id]: node.position }));
+    },
+    []
+  );
 
   const handleNodeDragStop = useCallback(
-    async (_: unknown, node: EntityFlowNode) => {
+    async (node: { id: string; position: { x: number; y: number } }) => {
       if (!isStoryteller) return;
       const existing = graphNodes.find((n) => n.id === node.id);
       if (!existing) return;
@@ -449,7 +345,7 @@ export function RelationsHub() {
   );
 
   const handleConnect = useCallback(
-    (connection: Connection) => {
+    (connection: { source: string | null; target: string | null }) => {
       if (!isStoryteller || !connection.source || !connection.target) return;
       if (connection.source === connection.target) return;
       setEditingEdge(null);
@@ -750,38 +646,26 @@ export function RelationsHub() {
                 </p>
               </div>
             ) : (
-              <ReactFlow
+              <RelationsGraphCanvas
                 nodes={flowNodes}
-                edges={flowEdges}
-                nodeTypes={NODE_TYPES}
-                nodesDraggable={isStoryteller}
-                nodesConnectable={isStoryteller}
+                edgeSpecs={flowEdgeSpecs}
+                isStoryteller={isStoryteller}
                 onNodeDrag={handleNodeDrag}
                 onNodeDragStop={handleNodeDragStop}
                 onConnect={handleConnect}
-                onNodeClick={(_, node) => {
-                  setSelectedNodeId(node.id);
+                onNodeClick={(nodeId) => {
+                  setSelectedNodeId(nodeId);
                   setSelectedEdgeId(null);
                 }}
-                onEdgeClick={(_, edge) => {
-                  setSelectedEdgeId(edge.id);
+                onEdgeClick={(edgeId) => {
+                  setSelectedEdgeId(edgeId);
                   setSelectedNodeId(null);
                 }}
                 onPaneClick={() => {
                   setSelectedNodeId(null);
                   setSelectedEdgeId(null);
                 }}
-                fitView
-                className="dark"
-              >
-                <Background color="#27272a" gap={22} size={1} />
-                <Controls />
-                <MiniMap
-                  nodeColor="#52525b"
-                  maskColor="rgba(9, 9, 11, 0.75)"
-                  style={{ backgroundColor: "#141418" }}
-                />
-              </ReactFlow>
+              />
             )}
           </div>
 
@@ -1017,19 +901,39 @@ export function RelationsHub() {
       )}
 
       {/* Add Node Modal */}
-      <Modal
-        open={addNodeOpen}
+      {addNodeOpen ? (
+        <Modal
+          open={addNodeOpen}
         onClose={() => setAddNodeOpen(false)}
         title="Adicionar Nó ao Grafo"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setAddNodeOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-sm font-medium"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="add-node-form"
+              disabled={savingNode || !newNodeKey}
+              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
+            >
+              {savingNode ? "Salvando..." : "Adicionar"}
+            </button>
+          </div>
+        }
       >
-        <form onSubmit={handleAddNodeSubmit} className="space-y-4">
+        <form id="add-node-form" onSubmit={handleAddNodeSubmit} className="space-y-4">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">Entidade</label>
+            <label className="text-xs font-medium text-[var(--text-secondary)]">Entidade</label>
             <select
               required
               value={newNodeKey}
               onChange={(e) => setNewNodeKey(e.target.value)}
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
             >
               {unplacedEntities.map((ent) => (
                 <option key={ent.nodeId} value={ent.nodeId}>
@@ -1039,49 +943,54 @@ export function RelationsHub() {
               ))}
             </select>
           </div>
-          <label className="flex items-center gap-2 text-xs text-zinc-300">
+          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={newNodeVisible}
               onChange={(e) => setNewNodeVisible(e.target.checked)}
-              className="h-4 w-4"
+              className="h-4 w-4 accent-[var(--accent)]"
             />
             Visível aos jogadores no grafo
           </label>
+        </form>
+        </Modal>
+      ) : null}
+
+      {/* Add / Edit Connection Modal */}
+      {edgeModalOpen ? (
+        <Modal
+          open={edgeModalOpen}
+        onClose={() => setEdgeModalOpen(false)}
+        title={editingEdge ? "Editar Conexão" : "Nova Conexão no Grafo"}
+        footer={
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setAddNodeOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
+              onClick={() => setEdgeModalOpen(false)}
+              className="btn-ghost-glass rounded-xl px-4 py-2 text-sm font-medium"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              disabled={savingNode || !newNodeKey}
+              form="edge-editor-form"
+              disabled={savingEdge || edgeSource === edgeTarget}
               className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
             >
-              {savingNode ? "Salvando..." : "Adicionar"}
+              {savingEdge ? "Salvando..." : "Salvar Conexão"}
             </button>
           </div>
-        </form>
-      </Modal>
-
-      {/* Add / Edit Connection Modal */}
-      <Modal
-        open={edgeModalOpen}
-        onClose={() => setEdgeModalOpen(false)}
-        title={editingEdge ? "Editar Conexão" : "Nova Conexão no Grafo"}
+        }
       >
-        <form onSubmit={handleSaveEdge} className="space-y-4">
+        <form id="edge-editor-form" onSubmit={handleSaveEdge} className="space-y-4">
           {!editingEdge ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-zinc-300">Origem</label>
+                <label className="text-xs font-medium text-[var(--text-secondary)]">Origem</label>
                 <select
                   value={edgeSource}
                   onChange={(e) => setEdgeSource(e.target.value)}
-                  className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 >
                   {graphNodes.map((n) => (
                     <option key={n.id} value={n.id}>
@@ -1091,11 +1000,11 @@ export function RelationsHub() {
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-zinc-300">Destino</label>
+                <label className="text-xs font-medium text-[var(--text-secondary)]">Destino</label>
                 <select
                   value={edgeTarget}
                   onChange={(e) => setEdgeTarget(e.target.value)}
-                  className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 >
                   {graphNodes.map((n) => (
                     <option key={n.id} value={n.id}>
@@ -1109,7 +1018,7 @@ export function RelationsHub() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Tipo de Vínculo</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Tipo de Vínculo</label>
               <select
                 value={edgeType}
                 onChange={(e) => {
@@ -1117,7 +1026,7 @@ export function RelationsHub() {
                   setEdgeType(next);
                   setEdgeLabel(EDGE_TYPE_META[next].label);
                 }}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
               >
                 {(Object.keys(EDGE_TYPE_META) as RelationEdgeType[]).map((k) => (
                   <option key={k} value={k}>
@@ -1127,57 +1036,41 @@ export function RelationsHub() {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Rótulo na Linha</label>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">Rótulo na Linha</label>
               <input
                 type="text"
                 maxLength={80}
                 value={edgeLabel}
                 onChange={(e) => setEdgeLabel(e.target.value)}
                 placeholder="Ex.: Pai, Senhor, Traiu, Sócio..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">Notas do Vínculo (opcional)</label>
+            <label className="text-xs font-medium text-[var(--text-secondary)]">Notas do Vínculo (opcional)</label>
             <textarea
               rows={2}
               maxLength={1000}
               value={edgeNotes}
               onChange={(e) => setEdgeNotes(e.target.value)}
-              className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2.5 text-xs text-zinc-100"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2.5 text-xs text-[var(--text-primary)]"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-zinc-300">
+          <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={edgeVisible}
               onChange={(e) => setEdgeVisible(e.target.checked)}
-              className="h-4 w-4"
+              className="h-4 w-4 accent-[var(--accent)]"
             />
             Conexão visível aos jogadores
           </label>
-
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEdgeModalOpen(false)}
-              className="rounded-xl border border-[#2a2a2e] px-4 py-2 text-sm text-zinc-300"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={savingEdge || edgeSource === edgeTarget}
-              className="btn-accent rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              {savingEdge ? "Salvando..." : "Salvar Conexão"}
-            </button>
-          </div>
         </form>
-      </Modal>
+        </Modal>
+      ) : null}
     </div>
   );
 }

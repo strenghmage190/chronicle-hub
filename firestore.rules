@@ -33,7 +33,7 @@ rules_version = '2';
 //   - description: string (required, 0..2000 chars)
 //   - storytellerId: string (required, immutable on update)
 //   - memberIds: list (required, 1..50 UIDs, must contain storytellerId)
-//   - inviteCode: string (required, 4..24 chars, immutable on update)
+//   - inviteCode: string (required, 4..24 chars, mutable by primary storyteller only)
 //   - chronicleTenets: list (required, max 20 items)
 //   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'generic')
 //   - theme: string (optional, 'obsidian' | 'crimson-gothic' | 'terminal-ecdise' | 'victorian-occult' | 'dark-fantasy' | 'cyber-noir' | 'obsidian_neutral' | 'gothic_crimson' | 'ecdise_terminal')
@@ -50,7 +50,7 @@ rules_version = '2';
 //   - uid: string (required, must match {uid}, immutable on update)
 //   - displayName: string (required, 1..80 chars)
 //   - email: string (required, 3..254 chars, immutable on update)
-//   - role: string (required, 'storyteller' | 'player', immutable on update)
+//   - role: string (required, 'storyteller' | 'player', mutable by primary campaign owner for other members only)
 //   - inviteCodeUsed: string | null (optional for storyteller, required matching campaign inviteCode on player join, immutable on update)
 //   - joinedAt: timestamp (required, immutable on update)
 //
@@ -242,6 +242,97 @@ rules_version = '2';
 //   - details: map (required, max 20 keys)
 //   - outcome: string (required, 1..40 chars)
 //   - createdAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/liveState
+// Document ID: 'spotlight' | 'initiative'
+// Fields (spotlight):
+//   - kind: string (required, 'npc' | 'location' | 'faction' | 'document' | 'custom')
+//   - title: string (required, 0..160 chars)
+//   - subtitle: string (required, 0..200 chars)
+//   - imageUrl: string | null (required key, nullable, max 1500 chars if string)
+//   - body: string (required, 0..5000 chars)
+//   - active: bool (required)
+//   - triggeredBy: string (required, 1..128 chars)
+//   - updatedAt: timestamp (required)
+// Fields (initiative):
+//   - active: bool (required)
+//   - sceneName: string (required, 0..160 chars)
+//   - round: int (required, 1..999)
+//   - turnIndex: int (required, 0..100)
+//   - entries: list (required, max 60 items)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/mapConfig
+// Document ID: 'main'
+// Fields:
+//   - mode: string (required, 'geo' | 'image')
+//   - imageUrl: string | null (required key, nullable, max 1500 chars if string)
+//   - imageWidth: int (required, 100..20000)
+//   - imageHeight: int (required, 100..20000)
+//   - centerLat: number (required)
+//   - centerLng: number (required)
+//   - zoom: int (required, 0..20)
+//   - tileStyle: string (required, 'dark' | 'satellite' | 'topo' | 'voyager' | 'osm')
+//   - bounds: map | null (optional, { south, west, north, east } numbers with south < north && west < east)
+//   - labelsVisibility: string (optional, 'off' | 'gm_only' | 'all')
+//   - showRoads: bool (optional)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/mapFog
+// Document ID: 'main'
+// Fields:
+//   - enabled: bool (required)
+//   - partyToken: map | null (required key, nullable; { enabled: bool, lat: number, lng: number, radius: number 20..200000 })
+//   - strokes: list (required, max 800 items)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/mapPins
+// Document ID: {pinId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - label: string (required, 1..120 chars)
+//   - subtitle: string (required, 0..160 chars)
+//   - description: string (required, 0..4000 chars)
+//   - lat: number (required)
+//   - lng: number (required)
+//   - category: string (required, 'water' | 'hunt' | 'resources' | 'haven' | 'danger' | 'faction' | 'location' | 'custom' | 'elysium' | 'clue' | 'region')
+//   - color: string (required, 1..32 chars)
+//   - locationId: string | null (optional, max 128 chars if string)
+//   - factionId: string | null (optional, max 128 chars if string)
+//   - npcId: string | null (optional, max 128 chars if string)
+//   - isVisible: bool (required)
+//   - isSecret: bool (optional)
+//   - visibilityMode: string (optional, 'hidden' | 'fog_dependent' | 'always_visible'; non-storyteller members may only set 'fog_dependent' if present)
+//   - createdBy: string | null (optional, max 128 chars if string, immutable on update for non-storyteller members)
+//   - createdByName: string (optional, 0..80 chars)
+//   - inGameDate: string (optional, 0..80 chars)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/mapZones
+// Document ID: {zoneId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - name: string (required, 1..120 chars)
+//   - factionId: string | null (optional, max 128 chars if string)
+//   - color: string (required, 1..32 chars)
+//   - lat: number (required)
+//   - lng: number (required)
+//   - radius: number (required, > 0 and <= 10000000)
+//   - shape: string (optional, 'circle' | 'polygon')
+//   - points: list (optional, max 100 items)
+//   - notes: string (required, 0..2000 chars)
+//   - isVisible: bool (required)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/mapTerritories
+// Document ID: {territoryId}
+// Fields: same as mapZones
+//
+// Subcollection: campaigns/{campaignId}/secretDiceLogs
+// Document ID: {rollId} (storyteller-only append-only; delete by storyteller only)
+// Fields: same as diceLogs
 //
 // ===============================================================
 
@@ -896,6 +987,236 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidLiveSpotlight(data) {
+      let fields = [
+        'kind',
+        'title',
+        'subtitle',
+        'imageUrl',
+        'body',
+        'active',
+        'triggeredBy',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.kind is string &&
+        data.kind in ['npc', 'location', 'faction', 'document', 'custom'] &&
+        isValidString(data.title, 0, 160) &&
+        isValidString(data.subtitle, 0, 200) &&
+        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        isValidString(data.body, 0, 5000) &&
+        data.active is bool &&
+        isValidString(data.triggeredBy, 1, 128) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLiveInitiative(data) {
+      let fields = [
+        'active',
+        'sceneName',
+        'round',
+        'turnIndex',
+        'entries',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.active is bool &&
+        isValidString(data.sceneName, 0, 160) &&
+        isValidIntRange(data.round, 1, 999) &&
+        isValidIntRange(data.turnIndex, 0, 100) &&
+        data.entries is list &&
+        data.entries.size() <= 60 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMapConfig(data) {
+      let allowed = [
+        'mode',
+        'imageUrl',
+        'imageWidth',
+        'imageHeight',
+        'centerLat',
+        'centerLng',
+        'zoom',
+        'tileStyle',
+        'bounds',
+        'labelsVisibility',
+        'showRoads',
+        'updatedAt'
+      ];
+      let required = [
+        'mode',
+        'imageUrl',
+        'imageWidth',
+        'imageHeight',
+        'centerLat',
+        'centerLng',
+        'zoom',
+        'tileStyle',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.mode is string &&
+        data.mode in ['geo', 'image'] &&
+        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        isValidIntRange(data.imageWidth, 100, 20000) &&
+        isValidIntRange(data.imageHeight, 100, 20000) &&
+        data.centerLat is number &&
+        data.centerLng is number &&
+        isValidIntRange(data.zoom, 0, 20) &&
+        data.tileStyle is string &&
+        data.tileStyle in ['dark', 'satellite', 'topo', 'voyager', 'osm'] &&
+        (!('bounds' in data) || data.bounds == null || (
+          data.bounds is map &&
+          data.bounds.keys().hasOnly(['south', 'west', 'north', 'east']) &&
+          data.bounds.keys().hasAll(['south', 'west', 'north', 'east']) &&
+          data.bounds.south is number &&
+          data.bounds.west is number &&
+          data.bounds.north is number &&
+          data.bounds.east is number &&
+          data.bounds.south < data.bounds.north &&
+          data.bounds.west < data.bounds.east
+        )) &&
+        (!('labelsVisibility' in data) || (data.labelsVisibility is string && data.labelsVisibility in ['off', 'gm_only', 'all'])) &&
+        (!('showRoads' in data) || data.showRoads is bool) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMapFog(data) {
+      let fields = ['enabled', 'partyToken', 'strokes', 'updatedAt'];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.enabled is bool &&
+        (
+          data.partyToken == null ||
+          (
+            data.partyToken is map &&
+            data.partyToken.keys().hasOnly(['enabled', 'lat', 'lng', 'radius']) &&
+            data.partyToken.keys().hasAll(['enabled', 'lat', 'lng', 'radius']) &&
+            data.partyToken.enabled is bool &&
+            data.partyToken.lat is number &&
+            data.partyToken.lng is number &&
+            data.partyToken.radius is number &&
+            data.partyToken.radius >= 20 &&
+            data.partyToken.radius <= 200000
+          )
+        ) &&
+        data.strokes is list &&
+        data.strokes.size() <= 800 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMapPin(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'label',
+        'subtitle',
+        'description',
+        'lat',
+        'lng',
+        'category',
+        'color',
+        'locationId',
+        'factionId',
+        'npcId',
+        'isVisible',
+        'isSecret',
+        'visibilityMode',
+        'createdBy',
+        'createdByName',
+        'inGameDate',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'label',
+        'subtitle',
+        'description',
+        'lat',
+        'lng',
+        'category',
+        'color',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.label, 1, 120) &&
+        isValidString(data.subtitle, 0, 160) &&
+        isValidString(data.description, 0, 4000) &&
+        data.lat is number &&
+        data.lng is number &&
+        data.category is string &&
+        data.category in ['water', 'hunt', 'resources', 'haven', 'danger', 'faction', 'location', 'custom', 'elysium', 'clue', 'region'] &&
+        isValidString(data.color, 1, 32) &&
+        isValidOptionalNullableString(data, 'locationId', 128) &&
+        isValidOptionalNullableString(data, 'factionId', 128) &&
+        isValidOptionalNullableString(data, 'npcId', 128) &&
+        data.isVisible is bool &&
+        (!('isSecret' in data) || data.isSecret is bool) &&
+        (!('visibilityMode' in data) || (data.visibilityMode is string && data.visibilityMode in ['hidden', 'fog_dependent', 'always_visible'])) &&
+        isValidOptionalNullableString(data, 'createdBy', 128) &&
+        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
+        (!('inGameDate' in data) || (data.inGameDate is string && data.inGameDate.size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMapZone(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'name',
+        'factionId',
+        'color',
+        'lat',
+        'lng',
+        'radius',
+        'shape',
+        'points',
+        'notes',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'name',
+        'color',
+        'lat',
+        'lng',
+        'radius',
+        'notes',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.name, 1, 120) &&
+        isValidOptionalNullableString(data, 'factionId', 128) &&
+        isValidString(data.color, 1, 32) &&
+        data.lat is number &&
+        data.lng is number &&
+        data.radius is number &&
+        data.radius > 0 &&
+        data.radius <= 10000000 &&
+        (!('shape' in data) || (data.shape is string && data.shape in ['circle', 'polygon'])) &&
+        (!('points' in data) || (data.points is list && data.points.size() <= 100)) &&
+        isValidString(data.notes, 0, 2000) &&
+        data.isVisible is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -932,9 +1253,9 @@ service cloud.firestore {
 
       allow update: if isAuthenticated() &&
         isValidCampaign(request.resource.data) &&
-        areImmutableFieldsUnchanged(['storytellerId', 'inviteCode', 'createdAt']) &&
+        areImmutableFieldsUnchanged(['storytellerId', 'createdAt']) &&
         (
-          // Storyteller updating campaign settings or managing members
+          // Storyteller updating campaign settings, regenerating invite code, or managing members
           (
             resource.data.storytellerId == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -942,6 +1263,7 @@ service cloud.firestore {
               'description',
               'chronicleTenets',
               'memberIds',
+              'inviteCode',
               'system',
               'theme',
               'wallpaperUrl',
@@ -955,6 +1277,7 @@ service cloud.firestore {
           (
             !(request.auth.uid in resource.data.memberIds) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt']) &&
+            request.resource.data.inviteCode == resource.data.inviteCode &&
             request.resource.data.memberIds.hasAll(resource.data.memberIds) &&
             request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1 &&
             request.auth.uid in request.resource.data.memberIds &&
@@ -1000,6 +1323,16 @@ service cloud.firestore {
           isValidMember(request.resource.data, uid) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']) &&
           areImmutableFieldsUnchanged(['uid', 'email', 'role', 'inviteCodeUsed', 'joinedAt']);
+
+        // Primary campaign owner updating another member's role
+        allow update: if isAuthenticated() &&
+          uid != request.auth.uid &&
+          exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid &&
+          isValidMember(request.resource.data, uid) &&
+          request.resource.data.role in ['player', 'storyteller'] &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']) &&
+          areImmutableFieldsUnchanged(['uid', 'email', 'displayName', 'inviteCodeUsed', 'joinedAt']);
 
         allow delete: if (isStoryteller(campaignId) && uid != request.auth.uid) ||
           (isOwner(uid) && resource.data.role != 'storyteller');
@@ -1207,9 +1540,116 @@ service cloud.firestore {
 
         allow delete: if isStoryteller(campaignId);
       }
+
+      // 17. Live State (Spotlight & Initiative Tracker)
+      match /liveState/{docId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+
+        allow create, update: if isStoryteller(campaignId) &&
+          (
+            (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
+            (docId == 'initiative' && isValidLiveInitiative(request.resource.data))
+          );
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 18. Campaign Tactical Map Config
+      match /mapConfig/{configId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+
+        allow create, update: if isStoryteller(campaignId) &&
+          configId == 'main' &&
+          isValidMapConfig(request.resource.data);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 18b. Campaign Tactical Map Fog of War
+      match /mapFog/{fogId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+
+        allow create, update: if isStoryteller(campaignId) &&
+          fogId == 'main' &&
+          isValidMapFog(request.resource.data);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 19. Campaign Tactical Map Pins
+      match /mapPins/{pinId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) &&
+            resource.data.isVisible == true &&
+            (!('isSecret' in resource.data) || resource.data.isSecret == false));
+
+        allow create: if (isStoryteller(campaignId) && isValidMapPin(request.resource.data, campaignId)) ||
+          (isCampaignMember(campaignId) &&
+            isValidMapPin(request.resource.data, campaignId) &&
+            request.resource.data.createdBy == request.auth.uid &&
+            request.resource.data.isVisible == true &&
+            (!('isSecret' in request.resource.data) || request.resource.data.isSecret == false) &&
+            (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent'));
+
+        allow update: if (isStoryteller(campaignId) &&
+            areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+            isValidMapPin(request.resource.data, campaignId)) ||
+          (isCampaignMember(campaignId) &&
+            resource.data.createdBy == request.auth.uid &&
+            areImmutableFieldsUnchanged(['campaignId', 'createdAt', 'createdBy']) &&
+            isValidMapPin(request.resource.data, campaignId) &&
+            request.resource.data.isVisible == true &&
+            (!('isSecret' in request.resource.data) || request.resource.data.isSecret == false) &&
+            (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent'));
+
+        allow delete: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid);
+      }
+
+      // 20. Campaign Tactical Map Territory Zones
+      match /mapZones/{zoneId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidMapZone(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidMapZone(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 20b. Campaign Tactical Map Territories
+      match /mapTerritories/{territoryId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidMapZone(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidMapZone(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 21. Storyteller-only Secret Dice Logs (zero player access)
+      match /secretDiceLogs/{rollId} {
+        allow read, delete: if isStoryteller(campaignId);
+
+        allow create: if isStoryteller(campaignId) &&
+          request.resource.data.campaignId == campaignId &&
+          request.resource.data.rollerUid == request.auth.uid &&
+          isValidDiceLog(request.resource.data, campaignId);
+
+        allow update: if false;
+      }
     }
 
-    // 17. Default deny all other paths
+    // 22. Default deny all other paths
     match /{document=**} {
       allow read, write: if false;
     }

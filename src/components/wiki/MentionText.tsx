@@ -2,6 +2,7 @@
 
 import { Building2, MapPin, Users } from "lucide-react";
 import Link from "next/link";
+import { memo, type ReactNode } from "react";
 import { parseMentionSegments, type WikiMentionTarget } from "@/lib/wiki/mentions";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +27,156 @@ const TYPE_STYLE: Record<
   },
 };
 
-export function MentionText({
+const LIST_ITEM_RE = /^[-*]\s+/;
+const QUOTE_PREFIX_RE = /^>\s?/;
+const INLINE_FORMAT_RE = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+
+export type EditorialBlock =
+  | { kind: "heading"; level: 2 | 3; text: string }
+  | { kind: "quote"; lines: string[] }
+  | { kind: "list"; items: string[] }
+  | { kind: "paragraph"; lines: string[] };
+
+export function parseEditorialBlocks(raw: string): EditorialBlock[] {
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+  const blocks: EditorialBlock[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    if (trimmed.startsWith("### ")) {
+      blocks.push({ kind: "heading", level: 3, text: trimmed.slice(4).trim() });
+      i++;
+      continue;
+    }
+
+    if (trimmed.startsWith("## ")) {
+      blocks.push({ kind: "heading", level: 2, text: trimmed.slice(3).trim() });
+      i++;
+      continue;
+    }
+
+    if (trimmed.startsWith(">")) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && (lines[i] ?? "").trim().startsWith(">")) {
+        quoteLines.push((lines[i] ?? "").trim().replace(QUOTE_PREFIX_RE, ""));
+        i++;
+      }
+      blocks.push({ kind: "quote", lines: quoteLines });
+      continue;
+    }
+
+    if (LIST_ITEM_RE.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && LIST_ITEM_RE.test((lines[i] ?? "").trim())) {
+        items.push((lines[i] ?? "").trim().replace(LIST_ITEM_RE, ""));
+        i++;
+      }
+      blocks.push({ kind: "list", items });
+      continue;
+    }
+
+    const paraLines: string[] = [];
+    while (i < lines.length) {
+      const cur = (lines[i] ?? "").trim();
+      if (
+        !cur ||
+        cur.startsWith("## ") ||
+        cur.startsWith("### ") ||
+        cur.startsWith(">") ||
+        LIST_ITEM_RE.test(cur)
+      ) {
+        break;
+      }
+      paraLines.push(lines[i] ?? "");
+      i++;
+    }
+    if (paraLines.length > 0) {
+      blocks.push({ kind: "paragraph", lines: paraLines });
+    }
+  }
+
+  return blocks;
+}
+
+function renderInlineFormatting(text: string, keyPrefix: string): ReactNode[] {
+  if (!text.includes("*")) return [text];
+
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let idx = 0;
+
+  for (const match of text.matchAll(INLINE_FORMAT_RE)) {
+    const matchIndex = match.index ?? 0;
+    if (matchIndex > lastIndex) {
+      nodes.push(text.slice(lastIndex, matchIndex));
+    }
+    const token = match[0];
+    if (token.startsWith("**") && token.endsWith("**")) {
+      nodes.push(
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-[var(--text-primary)]">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      nodes.push(
+        <em key={`${keyPrefix}-i-${idx}`} className="italic">
+          {token.slice(1, -1)}
+        </em>
+      );
+    }
+    lastIndex = matchIndex + token.length;
+    idx++;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+
+  return nodes;
+}
+
+function renderLineWithMentions(
+  line: string,
+  targets: WikiMentionTarget[],
+  keyPrefix: string
+): ReactNode[] {
+  const segments = parseMentionSegments(line, targets);
+  return segments.map((seg, idx) => {
+    if (seg.kind === "text") {
+      return (
+        <span key={`${keyPrefix}-t-${idx}`}>
+          {renderInlineFormatting(seg.value, `${keyPrefix}-${idx}`)}
+        </span>
+      );
+    }
+    const meta = TYPE_STYLE[seg.target.type];
+    const Icon = meta.Icon;
+    return (
+      <Link
+        key={`${keyPrefix}-m-${seg.target.id}-${idx}`}
+        href={seg.target.href}
+        title={seg.target.subtitle || seg.target.name}
+        className={cn(
+          "mx-0.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium align-baseline transition",
+          meta.chipClass
+        )}
+      >
+        <Icon className="h-3 w-3 shrink-0" />
+        {seg.target.name}
+      </Link>
+    );
+  });
+}
+
+export const MentionText = memo(function MentionText({
   text,
   targets,
   emptyFallback = "Sem descrição.",
@@ -41,36 +191,62 @@ export function MentionText({
     return <p className={cn("text-sm text-[var(--text-muted)]", className)}>{emptyFallback}</p>;
   }
 
-  const segments = parseMentionSegments(text, targets);
+  const blocks = parseEditorialBlocks(text);
 
   return (
-    <p
-      className={cn(
-        "whitespace-pre-line text-sm leading-relaxed text-[var(--text-secondary)]",
-        className
-      )}
-    >
-      {segments.map((seg, idx) => {
-        if (seg.kind === "text") {
-          return <span key={idx}>{seg.value}</span>;
+    <div className={cn("space-y-3 text-sm leading-relaxed text-[var(--text-secondary)]", className)}>
+      {blocks.map((block, bIdx) => {
+        if (block.kind === "heading") {
+          return block.level === 2 ? (
+            <h4 key={bIdx} className="font-display pt-1 text-lg font-semibold text-[var(--text-primary)]">
+              {renderLineWithMentions(block.text, targets, `h2-${bIdx}`)}
+            </h4>
+          ) : (
+            <h5 key={bIdx} className="font-display pt-0.5 text-base font-semibold text-[var(--text-primary)]">
+              {renderLineWithMentions(block.text, targets, `h3-${bIdx}`)}
+            </h5>
+          );
         }
-        const meta = TYPE_STYLE[seg.target.type];
-        const Icon = meta.Icon;
+
+        if (block.kind === "quote") {
+          return (
+            <blockquote
+              key={bIdx}
+              className="rounded-xl border border-[var(--border-strong)] bg-[var(--accent-soft)]/35 px-4 py-3 text-[var(--text-primary)] italic"
+            >
+              <p className="whitespace-pre-line">
+                {block.lines.map((ln, lIdx) => (
+                  <span key={lIdx}>
+                    {lIdx > 0 ? "\n" : null}
+                    {renderLineWithMentions(ln, targets, `q-${bIdx}-${lIdx}`)}
+                  </span>
+                ))}
+              </p>
+            </blockquote>
+          );
+        }
+
+        if (block.kind === "list") {
+          return (
+            <ul key={bIdx} className="list-disc space-y-1 pl-5">
+              {block.items.map((item, iIdx) => (
+                <li key={iIdx}>{renderLineWithMentions(item, targets, `li-${bIdx}-${iIdx}`)}</li>
+              ))}
+            </ul>
+          );
+        }
+
         return (
-          <Link
-            key={`${seg.target.id}-${idx}`}
-            href={seg.target.href}
-            title={seg.target.subtitle || seg.target.name}
-            className={cn(
-              "mx-0.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium align-baseline transition",
-              meta.chipClass
-            )}
-          >
-            <Icon className="h-3 w-3 shrink-0" />
-            {seg.target.name}
-          </Link>
+          <p key={bIdx} className="whitespace-pre-line">
+            {block.lines.map((ln, lIdx) => (
+              <span key={lIdx}>
+                {lIdx > 0 ? "\n" : null}
+                {renderLineWithMentions(ln, targets, `p-${bIdx}-${lIdx}`)}
+              </span>
+            ))}
+          </p>
         );
       })}
-    </p>
+    </div>
   );
-}
+});

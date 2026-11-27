@@ -10,6 +10,7 @@ import {
   Lock,
   Minus,
   Plus,
+  Printer,
   Sparkles,
   Swords,
   Trash2,
@@ -25,12 +26,12 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
-  adjustGenericResource,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
+  applyGenericResourceDelta,
   normalizeGenericData,
   type GenericResourceColor,
   type GenericSystemData,
@@ -184,22 +185,17 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
     );
   }
 
-  const generic = normalizeGenericData(character.systemData);
+  // Include not-yet-saved patches so rapid +/- clicks build on the latest values.
+  const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
+  const generic = normalizeGenericData(currentCharacter.systemData);
   const updateGeneric = (patch: Partial<GenericSystemData>, immediate = false) => {
     const next = { ...generic, ...patch };
     queuePatch({ systemData: next as unknown as Record<string, unknown> }, immediate);
   };
 
-  const handleAdjustResource = async (resourceId: string, delta: number) => {
-    try {
-      await adjustGenericResource(campaign.id, character.id, resourceId, delta);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao atualizar barra",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+  const handleAdjustResource = (resourceId: string, delta: number) => {
+    if (!canEdit) return;
+    updateGeneric(applyGenericResourceDelta(generic, resourceId, delta), true);
   };
 
   const handleDelete = async () => {
@@ -222,12 +218,12 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100"
+          className="no-print inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100"
         >
           <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="no-print flex flex-wrap items-center gap-2.5">
           {isStoryteller && members.length > 0 ? (
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
               <span className="text-zinc-500">Dono:</span>
@@ -264,6 +260,14 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               <Check className="h-3.5 w-3.5" /> Salvo
             </span>
           ) : null}
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
+            title="Imprimir ou salvar ficha como PDF"
+          >
+            <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
+          </button>
           {canEdit ? (
             <button
               type="button"
@@ -308,6 +312,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 value={character.avatarUrl}
                 onChange={(nextUrl) => queuePatch({ avatarUrl: nextUrl }, true)}
                 placeholder="URL do retrato..."
+                aspect={1}
               />
             ) : null}
           </div>

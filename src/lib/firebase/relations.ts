@@ -18,6 +18,7 @@ import type {
   RelationNodeRecord,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { subscribeCached } from "./liveStore";
 
 export function makeRelationNodeId(
   entityType: RelationNodeEntityType,
@@ -70,19 +71,26 @@ export function subscribeRelationNodes(
     return () => {};
   }
 
-  const col = collection(db, "campaigns", campaignId, "relationNodes");
-  const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
+  return subscribeCached<RelationNodeRecord[]>(
+    `relationNodes:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "relationNodes");
+      const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list = snap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<RelationNodeRecord, "id">),
-      }));
-      onData(list);
+      return onSnapshot(
+        q,
+        (snap) => {
+          const list = snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<RelationNodeRecord, "id">),
+          }));
+          emitData(list);
+        },
+        (err) => emitError(err)
+      );
     },
-    (err) => onError?.(err)
+    onData,
+    onError
   );
 }
 
@@ -146,18 +154,25 @@ export function subscribeRelations(
     return () => {};
   }
 
-  const col = collection(db, "campaigns", campaignId, "relations");
-  const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
+  return subscribeCached<RelationEdgeRecord[]>(
+    `relations:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "relations");
+      const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list = snap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<RelationEdgeRecord, "id">),
-      }));
-      onData(list);
+      return onSnapshot(
+        q,
+        (snap) => {
+          const list = snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<RelationEdgeRecord, "id">),
+          }));
+          emitData(list);
+        },
+        (err) => emitError(err)
+      );
     },
-    (err) => onError?.(err)
+    onData,
+    onError
   );
 }

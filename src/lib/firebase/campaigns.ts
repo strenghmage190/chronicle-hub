@@ -1,9 +1,11 @@
 import type { User } from "firebase/auth";
 import {
+  arrayRemove,
   arrayUnion,
   collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -12,11 +14,26 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import { buildChronicleMarkdown, type CampaignExportPayload } from "@/lib/export/chronicle";
 import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { generateInviteCode } from "@/lib/v5/rules";
-import type { Campaign, CampaignMember } from "@/lib/v5/types";
+import type {
+  Campaign,
+  CampaignFaction,
+  CampaignLocation,
+  CampaignMapPin,
+  CampaignMapZone,
+  CampaignMember,
+  CampaignRole,
+  CharacterData,
+  DiscoveredDocument,
+  NpcPublic,
+  SessionEntry,
+  TimelineEvent,
+} from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { subscribeCached } from "./liveStore";
 
 function clampInt(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -173,21 +190,28 @@ export function subscribeUserCampaigns(
     return () => {};
   }
 
-  const q = query(
-    collection(db, "campaigns"),
-    where("memberIds", "array-contains", uid)
-  );
+  return subscribeCached<Campaign[]>(
+    `userCampaigns:${uid}`,
+    (emitData, emitError) => {
+      const q = query(
+        collection(db, "campaigns"),
+        where("memberIds", "array-contains", uid)
+      );
 
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const items: Campaign[] = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<Campaign, "id">),
-      }));
-      onData(items);
+      return onSnapshot(
+        q,
+        (snapshot) => {
+          const items: Campaign[] = snapshot.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<Campaign, "id">),
+          }));
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
     },
-    (err) => onError?.(err)
+    onData,
+    onError
   );
 }
 
@@ -202,19 +226,25 @@ export function subscribeCampaign(
     return () => {};
   }
 
-  return onSnapshot(
-    doc(db, "campaigns", campaignId),
-    (snap) => {
-      if (!snap.exists()) {
-        onData(null);
-        return;
-      }
-      onData({
-        id: snap.id,
-        ...(snap.data() as Omit<Campaign, "id">),
-      });
-    },
-    (err) => onError?.(err)
+  return subscribeCached<Campaign | null>(
+    `campaign:${campaignId}`,
+    (emitData, emitError) =>
+      onSnapshot(
+        doc(db, "campaigns", campaignId),
+        (snap) => {
+          if (!snap.exists()) {
+            emitData(null);
+            return;
+          }
+          emitData({
+            id: snap.id,
+            ...(snap.data() as Omit<Campaign, "id">),
+          });
+        },
+        (err) => emitError(err)
+      ),
+    onData,
+    onError
   );
 }
 
@@ -230,16 +260,22 @@ export function subscribeCampaignMembership(
     return () => {};
   }
 
-  return onSnapshot(
-    doc(db, "campaigns", campaignId, "members", uid),
-    (snap) => {
-      if (!snap.exists()) {
-        onData(null);
-        return;
-      }
-      onData(snap.data() as CampaignMember);
-    },
-    (err) => onError?.(err)
+  return subscribeCached<CampaignMember | null>(
+    `member:${campaignId}:${uid}`,
+    (emitData, emitError) =>
+      onSnapshot(
+        doc(db, "campaigns", campaignId, "members", uid),
+        (snap) => {
+          if (!snap.exists()) {
+            emitData(null);
+            return;
+          }
+          emitData(snap.data() as CampaignMember);
+        },
+        (err) => emitError(err)
+      ),
+    onData,
+    onError
   );
 }
 
@@ -254,13 +290,19 @@ export function subscribeCampaignMembers(
     return () => {};
   }
 
-  return onSnapshot(
-    collection(db, "campaigns", campaignId, "members"),
-    (snap) => {
-      const members = snap.docs.map((d) => d.data() as CampaignMember);
-      onData(members);
-    },
-    (err) => onError?.(err)
+  return subscribeCached<CampaignMember[]>(
+    `members:${campaignId}`,
+    (emitData, emitError) =>
+      onSnapshot(
+        collection(db, "campaigns", campaignId, "members"),
+        (snap) => {
+          const members = snap.docs.map((d) => d.data() as CampaignMember);
+          emitData(members);
+        },
+        (err) => emitError(err)
+      ),
+    onData,
+    onError
   );
 }
 
@@ -315,4 +357,101 @@ export async function updateCampaignSettings(
     ...sanitized,
     updatedAt: serverTimestamp(),
   });
+}
+
+export async function regenerateCampaignInviteCode(campaign: Campaign): Promise<string> {
+  const db = requireFirebaseDb();
+  const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
+
+  let nextCode = generateInviteCode(sysMeta.invitePrefix);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (nextCode === campaign.inviteCode) {
+      nextCode = generateInviteCode(sysMeta.invitePrefix);
+      continue;
+    }
+    const existing = await getDoc(doc(db, "inviteCodes", nextCode));
+    if (!existing.exists()) break;
+    nextCode = generateInviteCode(sysMeta.invitePrefix);
+  }
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, "inviteCodes", nextCode), {
+    campaignId: campaign.id,
+    campaignName: campaign.name,
+    storytellerId: campaign.storytellerId,
+    createdAt: serverTimestamp(),
+  });
+  batch.update(doc(db, "campaigns", campaign.id), {
+    inviteCode: nextCode,
+    updatedAt: serverTimestamp(),
+  });
+  if (campaign.inviteCode) {
+    batch.delete(doc(db, "inviteCodes", campaign.inviteCode));
+  }
+  await batch.commit();
+  return nextCode;
+}
+
+export async function updateCampaignMemberRole(
+  campaignId: string,
+  memberUid: string,
+  role: CampaignRole
+): Promise<void> {
+  const db = requireFirebaseDb();
+  await updateDoc(doc(db, "campaigns", campaignId, "members", memberUid), {
+    role,
+  });
+}
+
+export async function removeCampaignMember(
+  campaignId: string,
+  memberUid: string
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "campaigns", campaignId, "members", memberUid));
+  batch.update(doc(db, "campaigns", campaignId), {
+    memberIds: arrayRemove(memberUid),
+    updatedAt: serverTimestamp(),
+  });
+  await batch.commit();
+}
+
+export async function exportCampaignSnapshot(
+  campaign: Campaign
+): Promise<{ json: CampaignExportPayload; markdown: string }> {
+  const db = requireFirebaseDb();
+  const cId = campaign.id;
+
+  const [charsSnap, npcsSnap, facsSnap, locsSnap, sessSnap, evSnap, docsSnap, pinsSnap, zonesSnap] =
+    await Promise.all([
+      getDocs(collection(db, "campaigns", cId, "characters")),
+      getDocs(collection(db, "campaigns", cId, "npcs")),
+      getDocs(collection(db, "campaigns", cId, "factions")),
+      getDocs(collection(db, "campaigns", cId, "locations")),
+      getDocs(collection(db, "campaigns", cId, "sessions")),
+      getDocs(collection(db, "campaigns", cId, "timelineEvents")),
+      getDocs(collection(db, "campaigns", cId, "documents")),
+      getDocs(collection(db, "campaigns", cId, "mapPins")),
+      getDocs(collection(db, "campaigns", cId, "mapZones")),
+    ]);
+
+  const json: CampaignExportPayload = {
+    exportedAt: new Date().toISOString(),
+    campaign,
+    characters: charsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CharacterData, "id">) })),
+    npcs: npcsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NpcPublic, "id">) })),
+    factions: facsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignFaction, "id">) })),
+    locations: locsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignLocation, "id">) })),
+    sessions: sessSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SessionEntry, "id">) })),
+    timelineEvents: evSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<TimelineEvent, "id">) })),
+    documents: docsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DiscoveredDocument, "id">) })),
+    mapPins: pinsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignMapPin, "id">) })),
+    mapZones: zonesSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignMapZone, "id">) })),
+  };
+
+  return {
+    json,
+    markdown: buildChronicleMarkdown(json),
+  };
 }

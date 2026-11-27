@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   increment,
   onSnapshot,
   orderBy,
@@ -41,6 +42,29 @@ import type {
   TrackerField,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { subscribeCached } from "./liveStore";
+
+const COUNT_CACHE_TTL_MS = 60_000;
+const characterCountCache = new Map<string, { count: number; at: number }>();
+
+export async function getCampaignCharacterCount(campaignId: string): Promise<number | null> {
+  const cached = characterCountCache.get(campaignId);
+  if (cached && Date.now() - cached.at < COUNT_CACHE_TTL_MS) {
+    return cached.count;
+  }
+
+  const db = getFirebaseDb();
+  if (!db) return null;
+
+  try {
+    const snap = await getCountFromServer(collection(db, "campaigns", campaignId, "characters"));
+    const count = snap.data().count;
+    characterCountCache.set(campaignId, { count, at: Date.now() });
+    return count;
+  } catch {
+    return null;
+  }
+}
 
 export async function createCharacter(params: {
   campaignId: string;
@@ -52,6 +76,9 @@ export async function createCharacter(params: {
   generation?: number;
   system?: CampaignSystem;
   initialSystemData?: Record<string, unknown>;
+  initialCharacter?: Partial<
+    Omit<CharacterData, "id" | "campaignId" | "userId" | "createdAt" | "updatedAt">
+  >;
 }): Promise<string> {
   const db = requireFirebaseDb();
   const system = params.system ?? "vtm_v5";
@@ -60,14 +87,62 @@ export async function createCharacter(params: {
       ? params.clan?.trim() || "Brujah"
       : params.clan?.trim() || "—";
 
-  const payload = createDefaultCharacterPayload({
+  const basePayload = createDefaultCharacterPayload({
     ...params,
     clan: neutralClan,
   });
 
-  if (typeof params.generation === "number") {
-    payload.generation = Math.max(4, Math.min(16, Math.trunc(params.generation)));
-  }
+  const mergedInit = params.initialCharacter ?? {};
+  const payload = {
+    ...basePayload,
+    ...mergedInit,
+    name: (mergedInit.name ?? basePayload.name).trim().slice(0, 120) || basePayload.name,
+    playerName: (mergedInit.playerName ?? basePayload.playerName).trim().slice(0, 120),
+    clan: (mergedInit.clan ?? basePayload.clan).trim().slice(0, 80) || basePayload.clan,
+    concept: (mergedInit.concept ?? basePayload.concept).trim().slice(0, 200),
+    sire: (mergedInit.sire ?? basePayload.sire).trim().slice(0, 120),
+    predatorType: (mergedInit.predatorType ?? basePayload.predatorType).trim().slice(0, 80),
+    ambition: (mergedInit.ambition ?? basePayload.ambition).trim().slice(0, 300),
+    desire: (mergedInit.desire ?? basePayload.desire).trim().slice(0, 300),
+  };
+
+  const rawGen = typeof params.generation === "number" ? params.generation : payload.generation;
+  payload.generation = clampInt(rawGen, 4, 16);
+  payload.bloodPotency = clampInt(payload.bloodPotency, 0, 10);
+  payload.humanity = clampInt(payload.humanity, 0, 10);
+  payload.stains = clampInt(payload.stains, 0, Math.max(0, 10 - payload.humanity));
+  payload.hunger = clampInt(payload.hunger, 0, 5);
+
+  const derivedHealth = clampInt((payload.attributes?.stamina ?? 2) + 3, 1, 20);
+  const derivedWillpower = clampInt(
+    (payload.attributes?.composure ?? 2) + (payload.attributes?.resolve ?? 2),
+    1,
+    15
+  );
+  payload.healthMax =
+    typeof mergedInit.healthMax === "number"
+      ? clampInt(mergedInit.healthMax, 1, 20)
+      : derivedHealth;
+  payload.willpowerMax =
+    typeof mergedInit.willpowerMax === "number"
+      ? clampInt(mergedInit.willpowerMax, 1, 15)
+      : derivedWillpower;
+  payload.healthSuperficial = clampInt(payload.healthSuperficial, 0, payload.healthMax);
+  payload.healthAggravated = clampInt(
+    payload.healthAggravated,
+    0,
+    Math.max(0, payload.healthMax - payload.healthSuperficial)
+  );
+  payload.willpowerSuperficial = clampInt(
+    payload.willpowerSuperficial,
+    0,
+    payload.willpowerMax
+  );
+  payload.willpowerAggravated = clampInt(
+    payload.willpowerAggravated,
+    0,
+    Math.max(0, payload.willpowerMax - payload.willpowerSuperficial)
+  );
 
   let systemData: Record<string, unknown> | undefined;
   if (system === "ordem_paranormal") {
@@ -239,21 +314,29 @@ export function subscribeCampaignCharacters(
     return () => {};
   }
 
-  const q = query(
-    collection(db, "campaigns", campaignId, "characters"),
-    orderBy("name", "asc")
-  );
+  return subscribeCached<CharacterData[]>(
+    `characters:${campaignId}`,
+    (emitData, emitError) => {
+      const q = query(
+        collection(db, "campaigns", campaignId, "characters"),
+        orderBy("name", "asc")
+      );
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const items: CharacterData[] = snap.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<CharacterData, "id">),
-      }));
-      onData(items);
+      return onSnapshot(
+        q,
+        (snap) => {
+          const items: CharacterData[] = snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<CharacterData, "id">),
+          }));
+          characterCountCache.set(campaignId, { count: items.length, at: Date.now() });
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
     },
-    (err) => onError?.(err)
+    onData,
+    onError
   );
 }
 
@@ -269,19 +352,25 @@ export function subscribeCharacter(
     return () => {};
   }
 
-  return onSnapshot(
-    doc(db, "campaigns", campaignId, "characters", characterId),
-    (snap) => {
-      if (!snap.exists()) {
-        onData(null);
-        return;
-      }
-      onData({
-        id: snap.id,
-        ...(snap.data() as Omit<CharacterData, "id">),
-      });
-    },
-    (err) => onError?.(err)
+  return subscribeCached<CharacterData | null>(
+    `character:${campaignId}:${characterId}`,
+    (emitData, emitError) =>
+      onSnapshot(
+        doc(db, "campaigns", campaignId, "characters", characterId),
+        (snap) => {
+          if (!snap.exists()) {
+            emitData(null);
+            return;
+          }
+          emitData({
+            id: snap.id,
+            ...(snap.data() as Omit<CharacterData, "id">),
+          });
+        },
+        (err) => emitError(err)
+      ),
+    onData,
+    onError
   );
 }
 

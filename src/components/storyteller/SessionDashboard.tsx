@@ -23,35 +23,49 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { InitiativeTracker } from "@/components/live/InitiativeTracker";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
-import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { CampaignHero } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
+
+const VampireCreationWizard = dynamic(
+  () =>
+    import("@/components/character/VampireCreationWizard").then(
+      (m) => m.VampireCreationWizard
+    ),
+  { ssr: false }
+);
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
-  adjustCharacterTracker,
-  adjustGenericResource,
-  adjustOrdemResource,
   createCharacter,
   grantBulkXp,
   subscribeCampaignCharacters,
+  updateCharacter,
 } from "@/lib/firebase/characters";
 import {
   subscribeCampaignLocations,
   subscribeCampaignNpcs,
 } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
-import { normalizeGenericData } from "@/lib/systems/generic";
-import { normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
+import {
+  applyGenericResourceDelta,
+  normalizeGenericData,
+} from "@/lib/systems/generic";
+import {
+  applyOrdemResourceDelta,
+  normalizeOrdemData,
+  type OrdemResourceField,
+} from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
-import { V5_CLANS } from "@/lib/v5/constants";
-import { isTrackerImpaired } from "@/lib/v5/rules";
+import { applyCharacterTrackerField, isTrackerImpaired } from "@/lib/v5/rules";
 import type {
   CampaignLocation,
   CampaignMember,
@@ -94,12 +108,18 @@ export function SessionDashboard() {
   const [createCharOpen, setCreateCharOpen] = useState(false);
   const [newCharName, setNewCharName] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
-  const [newClan, setNewClan] = useState("Brujah");
   const [newConcept, setNewConcept] = useState("");
   const [creatingChar, setCreatingChar] = useState(false);
 
   // Quick Secret Modal
   const [secretTarget, setSecretTarget] = useState<CharacterData | null>(null);
+
+  // Optimistic +/- controls: render immediately, persist in the background.
+  const charactersRef = useRef<CharacterData[]>([]);
+  const serverSnapshotRef = useRef<Map<string, CharacterData>>(new Map());
+  const pendingPatchesRef = useRef<Map<string, Partial<CharacterData>>>(new Map());
+  const flushTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const clearTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   useEffect(() => {
     if (!isStoryteller) {
@@ -112,7 +132,13 @@ export function SessionDashboard() {
     const unsubChars = subscribeCampaignCharacters(
       campaign.id,
       (list) => {
-        setCharacters(list);
+        const optimistic = list.map((char) => {
+          serverSnapshotRef.current.set(char.id, char);
+          const pending = pendingPatchesRef.current.get(char.id);
+          return pending ? { ...char, ...pending } : char;
+        });
+        charactersRef.current = optimistic;
+        setCharacters(optimistic);
         setLoading(false);
       },
       (err) => {
@@ -127,11 +153,17 @@ export function SessionDashboard() {
     const unsubMembers = subscribeCampaignMembers(campaign.id, setMembers);
     const unsubNpcs = subscribeCampaignNpcs(campaign.id, true, setNpcs, () => {});
     const unsubLocs = subscribeCampaignLocations(campaign.id, true, setLocations, () => {});
+    const flushTimers = flushTimersRef.current;
+    const clearTimers = clearTimersRef.current;
     return () => {
       unsubChars();
       unsubMembers();
       unsubNpcs();
       unsubLocs();
+      flushTimers.forEach((timer) => clearTimeout(timer));
+      clearTimers.forEach((timer) => clearTimeout(timer));
+      flushTimers.clear();
+      clearTimers.clear();
     };
   }, [campaign.id, pushToast]);
 
@@ -164,10 +196,32 @@ export function SessionDashboard() {
     }));
   };
 
-  const handleAdjustV5 = async (charId: string, field: TrackerField, delta: number) => {
+  const flushCharacterPatch = async (charId: string) => {
+    flushTimersRef.current.delete(charId);
+    const patch = pendingPatchesRef.current.get(charId);
+    if (!patch) return;
+
     try {
-      await adjustCharacterTracker(campaign.id, charId, field, delta);
+      await updateCharacter(campaign.id, charId, patch);
+      // Keep the optimistic value until the local Firestore snapshot catches up.
+      const clearTimer = setTimeout(() => {
+        pendingPatchesRef.current.delete(charId);
+        clearTimersRef.current.delete(charId);
+      }, 300);
+      clearTimersRef.current.set(charId, clearTimer);
     } catch (err) {
+      const clearTimer = clearTimersRef.current.get(charId);
+      if (clearTimer) clearTimeout(clearTimer);
+      clearTimersRef.current.delete(charId);
+      pendingPatchesRef.current.delete(charId);
+
+      const base = serverSnapshotRef.current.get(charId);
+      if (base) {
+        charactersRef.current = charactersRef.current.map((char) =>
+          char.id === charId ? base : char
+        );
+        setCharacters(charactersRef.current);
+      }
       pushToast({
         title: "Falha ao atualizar status",
         description: formatFirebaseError(err),
@@ -176,36 +230,49 @@ export function SessionDashboard() {
     }
   };
 
-  const handleAdjustOrdem = async (
+  const stageCharacterPatch = (charId: string, patch: Partial<CharacterData>) => {
+    const previous = pendingPatchesRef.current.get(charId) ?? {};
+    pendingPatchesRef.current.set(charId, { ...previous, ...patch });
+
+    const clearTimer = clearTimersRef.current.get(charId);
+    if (clearTimer) clearTimeout(clearTimer);
+    clearTimersRef.current.delete(charId);
+
+    charactersRef.current = charactersRef.current.map((char) =>
+      char.id === charId ? { ...char, ...patch } : char
+    );
+    setCharacters(charactersRef.current);
+
+    const flushTimer = flushTimersRef.current.get(charId);
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimersRef.current.set(charId, setTimeout(() => void flushCharacterPatch(charId), 180));
+  };
+
+  const getOptimisticCharacter = (charId: string) =>
+    charactersRef.current.find((char) => char.id === charId);
+
+  const handleAdjustV5 = (charId: string, field: TrackerField, delta: number) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    stageCharacterPatch(charId, applyCharacterTrackerField(char, field, delta));
+  };
+
+  const handleAdjustOrdem = (
     charId: string,
     field: OrdemResourceField,
     delta: number
   ) => {
-    try {
-      await adjustOrdemResource(campaign.id, charId, field, delta);
-    } catch (err) {
-      pushToast({
-        title: "Falha ao atualizar status",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta);
+    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
   };
 
-  const handleAdjustGeneric = async (
-    charId: string,
-    resourceId: string,
-    delta: number
-  ) => {
-    try {
-      await adjustGenericResource(campaign.id, charId, resourceId, delta);
-    } catch (err) {
-      pushToast({
-        title: "Falha ao atualizar status",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+  const handleAdjustGeneric = (charId: string, resourceId: string, delta: number) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyGenericResourceDelta(normalizeGenericData(char.systemData), resourceId, delta);
+    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
   };
 
   const handleCreateQuickChar = async (e: FormEvent) => {
@@ -218,7 +285,7 @@ export function SessionDashboard() {
         userId: user.uid,
         name: newCharName,
         playerName: newPlayerName || member.displayName,
-        clan: campaignSystem === "vtm_v5" ? newClan : "Agente",
+        clan: "Agente",
         concept: newConcept,
         system: campaignSystem,
       });
@@ -270,9 +337,10 @@ export function SessionDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <PageHeroHeader
+      <CampaignHero
         title="Escudo do Mestre"
-        subtitle={`Centro de comando ao vivo para ${sysMeta.shortName}: ajuste recursos, distribua XP e gerencie anotações secretas.`}
+        icon={<Crown className="h-7 w-7" strokeWidth={1.5} />}
+        epigraph={`Centro de comando ao vivo para ${sysMeta.shortName}: ajuste recursos, distribua XP e gerencie anotações secretas.`}
         stats={[
           {
             value: members.length,
@@ -281,7 +349,6 @@ export function SessionDashboard() {
           {
             value: characters.length,
             label: characters.length === 1 ? "Ficha" : "Fichas",
-            accent: true,
           },
           {
             value: npcs.length,
@@ -374,7 +441,14 @@ export function SessionDashboard() {
             />
           </div>
         ) : null}
-      </PageHeroHeader>
+      </CampaignHero>
+
+      <InitiativeTracker
+        campaignId={campaign.id}
+        isStoryteller={isStoryteller}
+        characters={characters}
+        npcs={npcs}
+      />
 
       {/* Cards Grid or Polished Welcome Empty State */}
       {loading ? (
@@ -810,225 +884,224 @@ export function SessionDashboard() {
         </div>
       )}
 
-      {/* Quick Create Character Modal */}
-      <Modal
-        open={createCharOpen}
-        onClose={() => setCreateCharOpen(false)}
-        title={`Nova Ficha (${sysMeta.shortName})`}
-        subtitle="Crie uma ficha diretamente do Escudo do Mestre."
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setCreateCharOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="quick-create-char-form"
-              disabled={creatingChar || !newCharName.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {creatingChar ? "Criando..." : "Criar Ficha"}
-            </button>
-          </div>
-        }
-      >
-        <form id="quick-create-char-form" onSubmit={handleCreateQuickChar} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Nome do Personagem
-              </label>
-              <input
-                type="text"
-                required
-                value={newCharName}
-                onChange={(e) => setNewCharName(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Jogador
-              </label>
-              <input
-                type="text"
-                value={newPlayerName}
-                onChange={(e) => setNewPlayerName(e.target.value)}
-                placeholder={member.displayName}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-
-          {campaignSystem === "vtm_v5" ? (
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Clã
-              </label>
-              <select
-                value={newClan}
-                onChange={(e) => setNewClan(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              >
-                {V5_CLANS.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Conceito
-            </label>
-            <input
-              type="text"
-              value={newConcept}
-              onChange={(e) => setNewConcept(e.target.value)}
-              className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+      {/* Quick Create Character Modal (or Vampire Wizard) */}
+      {createCharOpen ? (
+        campaignSystem === "vtm_v5" || campaignSystem === "vtm_v20" ? (
+          user ? (
+            <VampireCreationWizard
+              open={createCharOpen}
+              onClose={() => setCreateCharOpen(false)}
+              campaignId={campaign.id}
+              userId={user.uid}
+              defaultPlayerName={member.displayName}
+              system={campaignSystem}
+              onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
             />
-          </div>
-        </form>
-      </Modal>
+          ) : null
+        ) : (
+          <Modal
+            open={createCharOpen}
+            onClose={() => setCreateCharOpen(false)}
+            title={`Nova Ficha (${sysMeta.shortName})`}
+            subtitle="Crie uma ficha diretamente do Escudo do Mestre."
+            footer={
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateCharOpen(false)}
+                  className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  form="quick-create-char-form"
+                  disabled={creatingChar || !newCharName.trim()}
+                  className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {creatingChar ? "Criando..." : "Criar Ficha"}
+                </button>
+              </div>
+            }
+          >
+            <form id="quick-create-char-form" onSubmit={handleCreateQuickChar} className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                    Nome do Personagem
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newCharName}
+                    onChange={(e) => setNewCharName(e.target.value)}
+                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                    Jogador
+                  </label>
+                  <input
+                    type="text"
+                    value={newPlayerName}
+                    onChange={(e) => setNewPlayerName(e.target.value)}
+                    placeholder={member.displayName}
+                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                  Conceito
+                </label>
+                <input
+                  type="text"
+                  value={newConcept}
+                  onChange={(e) => setNewConcept(e.target.value)}
+                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+            </form>
+          </Modal>
+        )
+      ) : null}
 
       {/* Bulk XP Modal */}
-      <Modal
-        open={xpModalOpen}
-        onClose={() => setXpModalOpen(false)}
-        title="Fim de Sessão: Dar XP"
-        subtitle="Distribua experiência em massa para os personagens selecionados."
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setXpModalOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={grantingXp || selectedIds.length === 0}
-              onClick={handleGrantBulkXp}
-              className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
-            >
-              {grantingXp
-                ? "Aplicando..."
-                : `Conceder +${xpAmount} XP (${selectedIds.length})`}
-            </button>
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Quantidade de XP
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              {[1, 2, 3, 5].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setXpAmount(preset)}
-                  className={cn(
-                    "font-mono-num h-10 rounded-xl border px-4 text-sm font-semibold transition",
-                    xpAmount === preset
-                      ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                      : "border-white/[0.1] bg-black/45 text-[var(--text-secondary)] hover:text-white"
-                  )}
-                >
-                  +{preset} XP
-                </button>
-              ))}
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={xpAmount}
-                onChange={(e) => setXpAmount(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num input-dark h-10 w-20 rounded-xl px-3 text-center text-sm font-bold text-amber-300"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Personagens ({selectedIds.length}/{characters.length})
-              </span>
+      {xpModalOpen ? (
+        <Modal
+          open={xpModalOpen}
+          onClose={() => setXpModalOpen(false)}
+          title="Fim de Sessão: Dar XP"
+          subtitle="Distribua experiência em massa para os personagens selecionados."
+          footer={
+            <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() =>
-                  setSelectedIds(
-                    selectedIds.length === characters.length
-                      ? []
-                      : characters.map((c) => c.id)
-                  )
-                }
-                className="text-xs text-[var(--accent-muted)] hover:underline"
+                onClick={() => setXpModalOpen(false)}
+                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
               >
-                {selectedIds.length === characters.length
-                  ? "Desmarcar todos"
-                  : "Selecionar todos"}
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={grantingXp || selectedIds.length === 0}
+                onClick={handleGrantBulkXp}
+                className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
+              >
+                {grantingXp
+                  ? "Aplicando..."
+                  : `Conceder +${xpAmount} XP (${selectedIds.length})`}
               </button>
             </div>
-            <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-white/[0.08] bg-black/45 p-2">
-              {characters.map((c) => {
-                const checked = selectedIds.includes(c.id);
-                return (
-                  <label
-                    key={c.id}
-                    className="flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 transition hover:bg-white/[0.05]"
+          }
+        >
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Quantidade de XP
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                {[1, 2, 3, 5].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setXpAmount(preset)}
+                    className={cn(
+                      "font-mono-num h-10 rounded-xl border px-4 text-sm font-semibold transition",
+                      xpAmount === preset
+                        ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                        : "border-white/[0.1] bg-black/45 text-[var(--text-secondary)] hover:text-white"
+                    )}
                   >
-                    <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)]">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) =>
-                          setSelectedIds((prev) =>
-                            e.target.checked
-                              ? [...prev, c.id]
-                              : prev.filter((id) => id !== c.id)
-                          )
-                        }
-                        className="h-4 w-4 accent-[var(--accent)]"
-                      />
-                      {c.name}
-                    </span>
-                    <span className="font-mono-num text-xs text-[var(--text-muted)]">
-                      {c.xpCurrent} XP atual
-                    </span>
-                  </label>
-                );
-              })}
+                    +{preset} XP
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={xpAmount}
+                  onChange={(e) => setXpAmount(Math.max(1, Number(e.target.value) || 1))}
+                  className="font-mono-num input-dark h-10 w-20 rounded-xl px-3 text-center text-sm font-bold text-amber-300"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  Personagens ({selectedIds.length}/{characters.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedIds(
+                      selectedIds.length === characters.length
+                        ? []
+                        : characters.map((c) => c.id)
+                    )
+                  }
+                  className="text-xs text-[var(--accent-muted)] hover:underline"
+                >
+                  {selectedIds.length === characters.length
+                    ? "Desmarcar todos"
+                    : "Selecionar todos"}
+                </button>
+              </div>
+              <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-white/[0.08] bg-black/45 p-2">
+                {characters.map((c) => {
+                  const checked = selectedIds.includes(c.id);
+                  return (
+                    <label
+                      key={c.id}
+                      className="flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 transition hover:bg-white/[0.05]"
+                    >
+                      <span className="flex items-center gap-2.5 text-sm text-[var(--text-primary)]">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setSelectedIds((prev) =>
+                              e.target.checked
+                                ? [...prev, c.id]
+                                : prev.filter((id) => id !== c.id)
+                            )
+                          }
+                          className="h-4 w-4 accent-[var(--accent)]"
+                        />
+                        {c.name}
+                      </span>
+                      <span className="font-mono-num text-xs text-[var(--text-muted)]">
+                        {c.xpCurrent} XP atual
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      </Modal>
+        </Modal>
+      ) : null}
 
       {/* Quick Secret Modal */}
-      <Modal
-        open={Boolean(secretTarget)}
-        onClose={() => setSecretTarget(null)}
-        title="Segredos do Mestre"
-        subtitle="Notas exclusivas do Mestre sobre este personagem."
-        maxWidthClass="max-w-xl"
-      >
-        {secretTarget ? (
+      {secretTarget ? (
+        <Modal
+          open={Boolean(secretTarget)}
+          onClose={() => setSecretTarget(null)}
+          title="Segredos do Mestre"
+          subtitle="Notas exclusivas do Mestre sobre este personagem."
+          maxWidthClass="max-w-xl"
+        >
           <SecretNotesPanel
             campaignId={campaign.id}
             entityType="character"
             entityId={secretTarget.id}
             entityTitle={secretTarget.name}
           />
-        ) : null}
-      </Modal>
+        </Modal>
+      ) : null}
     </div>
   );
 }

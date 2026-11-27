@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import type { SessionEntry } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { subscribeCached } from "./liveStore";
 
 export async function createSessionEntry(
   campaignId: string,
@@ -82,17 +83,24 @@ export function subscribeCampaignSessions(
     return () => {};
   }
 
-  const col = collection(db, "campaigns", campaignId, "sessions");
-  const q = isStoryteller ? col : query(col, where("isPublished", "==", true));
+  return subscribeCached<SessionEntry[]>(
+    `sessions:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "sessions");
+      const q = isStoryteller ? col : query(col, where("isPublished", "==", true));
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...(d.data() as Omit<SessionEntry, "id">) }))
-        .sort((a, b) => b.sessionNumber - a.sessionNumber);
-      onData(list);
+      return onSnapshot(
+        q,
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as Omit<SessionEntry, "id">) }))
+            .sort((a, b) => b.sessionNumber - a.sessionNumber);
+          emitData(list);
+        },
+        (err) => emitError(err)
+      );
     },
-    (err) => onError?.(err)
+    onData,
+    onError
   );
 }

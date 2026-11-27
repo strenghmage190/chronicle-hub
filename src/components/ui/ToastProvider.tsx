@@ -1,7 +1,14 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, Droplet, Sparkles, X } from "lucide-react";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  memo,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { cn } from "@/lib/utils";
 
 export type ToastVariant = "info" | "success" | "blood" | "xp" | "error";
@@ -21,68 +28,124 @@ const ToastContext = createContext<ToastContextValue>({
   pushToast: () => {},
 });
 
-export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+const EMPTY_TOASTS: ToastItem[] = [];
+let toastStore: ToastItem[] = EMPTY_TOASTS;
+const toastListeners = new Set<() => void>();
+const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  const dismiss = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
-  }, []);
+function emitToasts() {
+  for (const listener of toastListeners) {
+    listener();
+  }
+}
 
-  const pushToast = useCallback((toast: Omit<ToastItem, "id">) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { ...toast, id }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 4200);
-  }, []);
+function subscribeToasts(listener: () => void) {
+  toastListeners.add(listener);
+  return () => {
+    toastListeners.delete(listener);
+  };
+}
+
+function getToastsSnapshot() {
+  return toastStore;
+}
+
+function dismissToast(id: string) {
+  const timer = toastTimers.get(id);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    toastTimers.delete(id);
+  }
+  toastStore = toastStore.filter((item) => item.id !== id);
+  emitToasts();
+}
+
+function pushToastItem(toast: Omit<ToastItem, "id">) {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const next = [...toastStore, { ...toast, id }];
+  if (next.length > 4) {
+    const dropped = next.slice(0, next.length - 4);
+    for (const d of dropped) {
+      const timer = toastTimers.get(d.id);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        toastTimers.delete(d.id);
+      }
+    }
+  }
+  toastStore = next.slice(-4);
+  emitToasts();
+
+  const timer = setTimeout(() => {
+    dismissToast(id);
+  }, 4200);
+  toastTimers.set(id, timer);
+}
+
+const ToastViewport = memo(function ToastViewport() {
+  const toasts = useSyncExternalStore(
+    subscribeToasts,
+    getToastsSnapshot,
+    () => EMPTY_TOASTS
+  );
+
+  if (toasts.length === 0) return null;
 
   return (
-    <ToastContext.Provider value={{ pushToast }}>
-      {children}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed top-4 right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
-      >
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={cn(
-              "surface-glass pointer-events-auto flex items-start gap-3 rounded-xl px-4 py-3 backdrop-blur-2xl transition-all",
-              toast.variant === "blood" && "border-rose-500/50",
-              toast.variant === "xp" && "border-amber-500/50",
-              toast.variant === "success" && "border-emerald-500/50",
-              toast.variant === "error" && "border-rose-500/70 bg-rose-950/85",
-              toast.variant === "info" && "border-white/[0.14]"
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed top-4 right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
+    >
+      {toasts.map((toast) => (
+        <div
+          key={toast.id}
+          className={cn(
+            "surface-glass pointer-events-auto flex items-start gap-3 rounded-xl px-4 py-3 backdrop-blur-xl transition-all",
+            toast.variant === "blood" && "border-rose-500/50",
+            toast.variant === "xp" && "border-amber-500/50",
+            toast.variant === "success" && "border-emerald-500/50",
+            toast.variant === "error" && "border-rose-500/70 bg-rose-950/85",
+            toast.variant === "info" && "border-white/[0.14]"
+          )}
+        >
+          <div className="mt-0.5 shrink-0">
+            {toast.variant === "blood" && <Droplet className="h-4 w-4 text-rose-400" />}
+            {toast.variant === "xp" && <Sparkles className="h-4 w-4 text-amber-400" />}
+            {toast.variant === "success" && (
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             )}
-          >
-            <div className="mt-0.5 shrink-0">
-              {toast.variant === "blood" && <Droplet className="h-4 w-4 text-rose-400" />}
-              {toast.variant === "xp" && <Sparkles className="h-4 w-4 text-amber-400" />}
-              {toast.variant === "success" && (
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-              )}
-              {toast.variant === "error" && <AlertTriangle className="h-4 w-4 text-rose-400" />}
-              {toast.variant === "info" && (
-                <Sparkles className="h-4 w-4 text-[var(--accent-muted)]" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">{toast.title}</p>
-              {toast.description ? (
-                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{toast.description}</p>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={() => dismiss(toast.id)}
-              className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-white/[0.08] hover:text-[var(--text-primary)]"
-              aria-label="Fechar notificação"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            {toast.variant === "error" && <AlertTriangle className="h-4 w-4 text-rose-400" />}
+            {toast.variant === "info" && (
+              <Sparkles className="h-4 w-4 text-[var(--accent-muted)]" />
+            )}
           </div>
-        ))}
-      </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">{toast.title}</p>
+            {toast.description ? (
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{toast.description}</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => dismissToast(toast.id)}
+            className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-white/[0.08] hover:text-[var(--text-primary)]"
+            aria-label="Fechar notificação"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+});
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const value = useMemo<ToastContextValue>(() => ({ pushToast: pushToastItem }), []);
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      <ToastViewport />
     </ToastContext.Provider>
   );
 }

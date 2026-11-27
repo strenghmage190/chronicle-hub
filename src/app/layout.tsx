@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from "next";
 import {
   Cinzel,
   Cormorant_Garamond,
+  Fraunces,
   Inter,
   JetBrains_Mono,
-  Plus_Jakarta_Sans,
+  Newsreader,
   Space_Grotesk,
 } from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthProvider";
@@ -14,13 +15,6 @@ import "./globals.css";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
-  display: "swap",
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta",
-  weight: ["500", "600", "700"],
   display: "swap",
 });
 
@@ -34,7 +28,19 @@ const cinzel = Cinzel({
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   variable: "--font-cormorant",
-  weight: ["600", "700"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+});
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-newsreader",
   display: "swap",
 });
 
@@ -53,16 +59,28 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Chronicle Hub — Plataforma Multi-Sistema de RPG",
+  applicationName: "Chronicle Hub",
+  title: {
+    default: "Chronicle Hub — Estúdio de Campanhas de RPG",
+    template: "%s · Chronicle Hub",
+  },
   description:
-    "Workspace em tempo real para campanhas de RPG, fichas, Escudo do Mestre, wiki de mundo e integração com Arquivo-Ecdise.",
+    "Estúdio em tempo real para campanhas de RPG: fichas, Escudo do Mestre, wiki de mundo, dados e integração com o Arquivo-Ecdise.",
+  appleWebApp: {
+    capable: true,
+    title: "Chronicle Hub",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   other: {
     "darkreader-lock": "true",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090b",
+  themeColor: "#111014",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -76,7 +94,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${inter.variable} ${plusJakarta.variable} ${cinzel.variable} ${cormorant.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
+      className={`${inter.variable} ${cinzel.variable} ${cormorant.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${fraunces.variable} ${newsreader.variable} dark`}
       suppressHydrationWarning
     >
       <body

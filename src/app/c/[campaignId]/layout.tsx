@@ -1,7 +1,7 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useParams, usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { CampaignContext } from "@/components/providers/CampaignProvider";
@@ -9,8 +9,48 @@ import {
   subscribeCampaign,
   subscribeCampaignMembership,
 } from "@/lib/firebase/campaigns";
+import { getSystemMeta } from "@/lib/systems/catalog";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import type { Campaign, CampaignMember } from "@/lib/v5/types";
+
+const SECTION_TITLES: Record<string, string> = {
+  session: "Escudo do Mestre",
+  characters: "Fichas",
+  npcs: "NPCs",
+  locations: "Locais",
+  relations: "Relações",
+  diary: "Timeline & Sessões",
+  documents: "Documentos",
+  board: "Quadro Ecdise",
+  map: "Mapa de Territórios",
+};
+
+function CampaignTitleSync({ campaign }: { campaign: Campaign }) {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const base = `/c/${campaign.id}`;
+    const inCampaign = pathname === base || pathname.startsWith(`${base}/`);
+    const rest = inCampaign
+      ? pathname.slice(base.length).split("/").filter(Boolean)
+      : [];
+    const section = rest[0];
+
+    let label = section ? SECTION_TITLES[section] : undefined;
+    if (section === "factions") {
+      label = getSystemMeta(campaign.system).factionLabel;
+    }
+    if (section === "characters" && rest.length > 1) {
+      label = "Ficha de Personagem";
+    }
+
+    document.title = label
+      ? `${label} · ${campaign.name} · Chronicle Hub`
+      : `${campaign.name} · Chronicle Hub`;
+  }, [campaign.id, campaign.name, campaign.system, pathname]);
+
+  return null;
+}
 
 export default function CampaignLayout({ children }: { children: ReactNode }) {
   const params = useParams<{ campaignId: string }>();
@@ -63,19 +103,31 @@ export default function CampaignLayout({ children }: { children: ReactNode }) {
     };
   }, [user, campaignId]);
 
-  const effectiveMember: CampaignMember | null =
-    member ??
-    (campaign && user && campaign.storytellerId === user.uid
-      ? {
-          uid: user.uid,
-          displayName:
-            user.displayName?.trim() ||
-            user.email?.split("@")[0]?.trim() ||
-            "Mestre",
-          email: user.email ?? "",
-          role: "storyteller",
-        }
-      : null);
+  // Remember the last opened campaign for the lobby's "continue" spotlight.
+  useEffect(() => {
+    if (!campaign) return;
+    try {
+      localStorage.setItem("chronicle-hub:last-campaign", campaign.id);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [campaign]);
+
+  const effectiveMember: CampaignMember | null = useMemo(() => {
+    if (member) return member;
+    if (campaign && user && campaign.storytellerId === user.uid) {
+      return {
+        uid: user.uid,
+        displayName:
+          user.displayName?.trim() ||
+          user.email?.split("@")[0]?.trim() ||
+          "Mestre",
+        email: user.email ?? "",
+        role: "storyteller",
+      };
+    }
+    return null;
+  }, [member, campaign, user]);
 
   useEffect(() => {
     if (loadedCampaign && loadedMember && (!campaign || !effectiveMember)) {
@@ -83,13 +135,58 @@ export default function CampaignLayout({ children }: { children: ReactNode }) {
     }
   }, [loadedCampaign, loadedMember, campaign, effectiveMember, router]);
 
+  const isStoryteller =
+    campaign && effectiveMember
+      ? isCampaignStoryteller(campaign, effectiveMember, user?.uid)
+      : false;
+
+  // Idle-prefetch main sidebar routes once campaign context is ready
+  useEffect(() => {
+    if (!campaign || !effectiveMember) return;
+    const base = `/c/${campaign.id}`;
+    const routes = [
+      isStoryteller ? `${base}/session` : base,
+      `${base}/characters`,
+      `${base}/npcs`,
+      `${base}/factions`,
+      `${base}/locations`,
+      `${base}/map`,
+      `${base}/relations`,
+      `${base}/diary`,
+      `${base}/documents`,
+    ];
+
+    const prefetchAll = () => {
+      for (const route of routes) {
+        router.prefetch(route);
+      }
+    };
+
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const idleId = window.requestIdleCallback(prefetchAll, { timeout: 1500 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timer = setTimeout(prefetchAll, 400);
+    return () => clearTimeout(timer);
+  }, [campaign, effectiveMember, isStoryteller, router]);
+
+  const contextValue = useMemo(
+    () =>
+      campaign && effectiveMember
+        ? { campaign, member: effectiveMember, isStoryteller }
+        : null,
+    [campaign, effectiveMember, isStoryteller]
+  );
+
   if (
     authLoading ||
     !user ||
     !loadedCampaign ||
     !loadedMember ||
     !campaign ||
-    !effectiveMember
+    !effectiveMember ||
+    !contextValue
   ) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-base)]">
@@ -103,12 +200,9 @@ export default function CampaignLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const isStoryteller = isCampaignStoryteller(campaign, effectiveMember, user.uid);
-
   return (
-    <CampaignContext.Provider
-      value={{ campaign, member: effectiveMember, isStoryteller }}
-    >
+    <CampaignContext.Provider value={contextValue}>
+      <CampaignTitleSync campaign={campaign} />
       <AppShell campaign={campaign} member={effectiveMember}>
         {children}
       </AppShell>

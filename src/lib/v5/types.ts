@@ -367,5 +367,142 @@ export interface DiceLogEntry {
   summary: string;
   details: Record<string, unknown>;
   outcome: string;
+  isSecret?: boolean;
   createdAt?: unknown;
+}
+
+export type SpotlightKind = "npc" | "location" | "faction" | "document" | "custom";
+
+export interface CampaignSpotlight {
+  kind: SpotlightKind;
+  title: string;
+  subtitle: string;
+  imageUrl: string | null;
+  body: string;
+  active: boolean;
+  triggeredBy: string;
+  updatedAt?: unknown;
+}
+
+export interface InitiativeEntry {
+  id: string;
+  name: string;
+  initiative: number;
+  kind: "pc" | "npc" | "other";
+  conditions: string[];
+  notes: string;
+}
+
+export interface CampaignInitiativeState {
+  active: boolean;
+  sceneName: string;
+  round: number;
+  turnIndex: number;
+  entries: InitiativeEntry[];
+  updatedAt?: unknown;
+}
+
+export type MapPinCategory =
+  | "region"
+  | "water"
+  | "hunt"
+  | "resources"
+  | "haven"
+  | "danger"
+  | "faction"
+  | "location"
+  | "custom"
+  | "elysium"
+  | "clue";
+
+export type MapLabelsVisibility = "off" | "gm_only" | "all";
+export type MapPinVisibilityMode = "hidden" | "fog_dependent" | "always_visible";
+
+export interface CampaignMapBounds {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
+
+export interface CampaignMapPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface CampaignMapConfig {
+  mode: "geo" | "image";
+  imageUrl: string | null;
+  imageWidth: number;
+  imageHeight: number;
+  centerLat: number;
+  centerLng: number;
+  zoom: number;
+  tileStyle: "dark" | "satellite" | "topo" | "voyager" | "osm";
+  labelsVisibility?: MapLabelsVisibility;
+  showRoads?: boolean;
+  bounds?: CampaignMapBounds | null;
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapFogStroke {
+  id: string;
+  lat: number;
+  lng: number;
+  radius: number;
+  mode: "reveal" | "hide";
+}
+
+export interface CampaignMapPartyToken {
+  enabled: boolean;
+  lat: number;
+  lng: number;
+  radius: number;
+}
+
+export interface CampaignMapFog {
+  enabled: boolean;
+  partyToken: CampaignMapPartyToken | null;
+  strokes: CampaignMapFogStroke[];
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapPin {
+  id: string;
+  campaignId: string;
+  label: string;
+  subtitle: string;
+  description: string;
+  lat: number;
+  lng: number;
+  category: MapPinCategory;
+  color: string;
+  locationId: string | null;
+  factionId: string | null;
+  npcId: string | null;
+  isVisible: boolean;
+  isSecret?: boolean;
+  visibilityMode?: MapPinVisibilityMode;
+  createdBy?: string | null;
+  createdByName?: string;
+  inGameDate?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapZone {
+  id: string;
+  campaignId: string;
+  name: string;
+  factionId: string | null;
+  color: string;
+  lat: number;
+  lng: number;
+  radius: number;
+  shape?: "circle" | "polygon";
+  points?: CampaignMapPoint[];
+  notes: string;
+  isVisible: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }

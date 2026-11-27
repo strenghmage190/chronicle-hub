@@ -1,0 +1,19 @@
+export interface DiceRollRequest {
+  label: string;
+  v5Pool?: number;
+  v5Hunger?: number;
+  v20Pool?: number;
+  v20Diff?: number;
+  ordemAttr?: number;
+  ordemBonus?: number;
+  genCount?: number;
+  genSides?: number;
+  genMod?: number;
+}
+
+export const DICE_REQUEST_EVENT = "chronicle:roll-request";
+
+export function requestDiceRoll(req: DiceRollRequest): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<DiceRollRequest>(DICE_REQUEST_EVENT, { detail: req }));
+}

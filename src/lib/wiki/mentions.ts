@@ -12,6 +12,35 @@ export type MentionSegment =
   | { kind: "text"; value: string }
   | { kind: "mention"; target: WikiMentionTarget; raw: string };
 
+interface PreparedTarget {
+  target: WikiMentionTarget;
+  trimmedLen: number;
+  lowerName: string;
+}
+
+const BOUNDARY_RE = /[\s.,;:!?)\]}"'—–\-\/\\]/;
+const preparedTargetsCache = new WeakMap<WikiMentionTarget[], PreparedTarget[]>();
+
+function getPreparedTargets(targets: WikiMentionTarget[]): PreparedTarget[] {
+  const cached = preparedTargetsCache.get(targets);
+  if (cached) return cached;
+
+  const prepared = targets
+    .map((target) => {
+      const trimmed = target.name.trim();
+      return {
+        target,
+        trimmedLen: trimmed.length,
+        lowerName: trimmed.toLowerCase(),
+      };
+    })
+    .filter((item) => item.trimmedLen > 0)
+    .sort((a, b) => b.trimmedLen - a.trimmedLen);
+
+  preparedTargetsCache.set(targets, prepared);
+  return prepared;
+}
+
 export function buildCampaignMentionTargets(
   campaignId: string,
   npcs: NpcComposite[],
@@ -50,12 +79,14 @@ export function buildCampaignMentionTargets(
     });
   }
 
+  // Pre-warm sorted/lowercased lookup table once per target list
+  getPreparedTargets(list);
   return list;
 }
 
 function isBoundaryChar(ch: string | undefined): boolean {
   if (!ch) return true;
-  return /[\s.,;:!?)\]}"'—–\-\/\\]/.test(ch);
+  return BOUNDARY_RE.test(ch);
 }
 
 /**
@@ -68,10 +99,11 @@ export function parseMentionSegments(
   targets: WikiMentionTarget[]
 ): MentionSegment[] {
   if (!text) return [];
-  const cleanTargets = targets
-    .filter((t) => t.name.trim().length > 0)
-    .sort((a, b) => b.name.trim().length - a.name.trim().length);
+  if (!text.includes("@")) {
+    return [{ kind: "text", value: text }];
+  }
 
+  const cleanTargets = getPreparedTargets(targets);
   if (cleanTargets.length === 0) {
     return [{ kind: "text", value: text }];
   }
@@ -89,13 +121,12 @@ export function parseMentionSegments(
     let matchedLen = 0;
 
     for (const candidate of cleanTargets) {
-      const cname = candidate.name.trim();
       const afterAt = atIndex + 1;
-      if (lowerText.startsWith(cname.toLowerCase(), afterAt)) {
-        const nextChar = text[afterAt + cname.length];
+      if (lowerText.startsWith(candidate.lowerName, afterAt)) {
+        const nextChar = text[afterAt + candidate.trimmedLen];
         if (isBoundaryChar(nextChar)) {
-          matched = candidate;
-          matchedLen = cname.length;
+          matched = candidate.target;
+          matchedLen = candidate.trimmedLen;
           break;
         }
       }
@@ -125,6 +156,7 @@ export function extractMentionedTargets(
   text: string,
   targets: WikiMentionTarget[]
 ): WikiMentionTarget[] {
+  if (!text || !text.includes("@")) return [];
   const seen = new Set<string>();
   const found: WikiMentionTarget[] = [];
   for (const seg of parseMentionSegments(text, targets)) {

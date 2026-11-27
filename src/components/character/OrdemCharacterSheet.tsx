@@ -7,11 +7,13 @@ import {
   BookMarked,
   Brain,
   Check,
+  Dices,
   Flame,
   Heart,
   Loader2,
   Lock,
   Plus,
+  Printer,
   Sparkles,
   Swords,
   Trash2,
@@ -25,15 +27,16 @@ import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
-  adjustOrdemResource,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
+  applyOrdemResourceDelta,
   calcOrdemMaxLoad,
   calcOrdemUsedLoad,
   normalizeOrdemData,
@@ -45,6 +48,7 @@ import {
   ORDEM_PATENTES,
   ORDEM_SKILLS,
   ORDEM_TRILHAS_BY_CLASS,
+  type OrdemAttributeKey,
   type OrdemClass,
   type OrdemElement,
   type OrdemInventoryItem,
@@ -56,6 +60,37 @@ import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
 type OrdemTab = "skills" | "rituals" | "inventory" | "secrets";
+
+const ORDEM_SKILL_ATTRIBUTE: Record<string, OrdemAttributeKey> = {
+  Acrobacia: "agi",
+  Adestramento: "pre",
+  Artes: "pre",
+  Atletismo: "for",
+  Atualidades: "int",
+  Ciências: "int",
+  Crime: "agi",
+  Diplomacia: "pre",
+  Enganação: "pre",
+  Fortitude: "vig",
+  Furtividade: "agi",
+  Iniciativa: "agi",
+  Intimidação: "pre",
+  Intuição: "pre",
+  Investigação: "int",
+  Luta: "for",
+  Medicina: "int",
+  Ocultismo: "int",
+  Percepção: "pre",
+  Pilotagem: "agi",
+  Pontaria: "agi",
+  Profissão: "int",
+  Reflexos: "agi",
+  Religião: "pre",
+  Sobrevivência: "int",
+  Tática: "int",
+  Tecnologia: "int",
+  Vontade: "pre",
+};
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -189,7 +224,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     );
   }
 
-  const ordem = normalizeOrdemData(character.systemData);
+  // Include not-yet-saved patches so rapid +/- clicks build on the latest values.
+  const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
+  const ordem = normalizeOrdemData(currentCharacter.systemData);
   const updateOrdem = (patch: Partial<OrdemSystemData>, immediate = false) => {
     const next = { ...ordem, ...patch };
     queuePatch(
@@ -216,19 +253,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const overloaded = usedLoad > maxLoad;
   const classTrilhas = ORDEM_TRILHAS_BY_CLASS[ordem.classe] ?? [];
 
-  const handleAdjustResource = async (
-    field: "pv" | "san" | "pe" | "nex",
-    delta: number
-  ) => {
-    try {
-      await adjustOrdemResource(campaign.id, character.id, field, delta);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao atualizar recurso",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+  const handleAdjustResource = (field: "pv" | "san" | "pe" | "nex", delta: number) => {
+    if (!canEdit) return;
+    updateOrdem(applyOrdemResourceDelta(ordem, field, delta), true);
   };
 
   const handleDelete = async () => {
@@ -248,7 +275,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100"
@@ -292,6 +319,14 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               <Check className="h-3.5 w-3.5" /> Salvo
             </span>
           ) : null}
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
+            title="Imprimir ou salvar ficha como PDF"
+          >
+            <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
+          </button>
           {canEdit ? (
             <button
               type="button"
@@ -336,6 +371,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 value={character.avatarUrl}
                 onChange={(nextUrl) => queuePatch({ avatarUrl: nextUrl }, true)}
                 placeholder="URL do retrato..."
+                aspect={1}
               />
             ) : null}
           </div>
@@ -621,12 +657,27 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {ORDEM_SKILLS.map((skill) => {
               const bonus = ordem.skills[skill] ?? 0;
+              const attrKey = ORDEM_SKILL_ATTRIBUTE[skill] ?? "int";
               return (
                 <div
                   key={skill}
-                  className="flex items-center justify-between rounded-xl border border-[#2a2a2e] bg-[#141416] px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#141416] px-3 py-2"
                 >
-                  <span className="text-sm text-zinc-200">{skill}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestDiceRoll({
+                        label: skill,
+                        ordemAttr: ordem.attributes[attrKey] ?? 1,
+                        ordemBonus: bonus,
+                      })
+                    }
+                    title={`Rolar ${skill} (${attrKey.toUpperCase()} + ${bonus})`}
+                    className="inline-flex items-center gap-1.5 text-left text-sm text-zinc-200 transition hover:text-cyan-300"
+                  >
+                    <Dices className="no-print h-3.5 w-3.5 text-zinc-500" />
+                    <span>{skill}</span>
+                  </button>
                   <select
                     disabled={!canEdit}
                     value={bonus}

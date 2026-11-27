@@ -1,0 +1,15 @@
+pdfs
+/pdfs
+node_modules
+.next
+.next-verify
+.next-build
+.git
+.agents
+.codex
+.impeccable
+.firebase
+.env
+.env.*
+*.log
+*.tsbuildinfo

@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { getThemeMeta } from "@/lib/systems/catalog";
 import type { CampaignTheme } from "@/lib/systems/types";
 
@@ -10,7 +11,7 @@ interface CampaignBackdropProps {
   wallpaperBlur?: number;
 }
 
-export function CampaignBackdrop({
+export const CampaignBackdrop = memo(function CampaignBackdrop({
   theme = "obsidian",
   wallpaperUrl,
   wallpaperOpacity = 35,
@@ -30,11 +31,13 @@ export function CampaignBackdrop({
   return (
     <div
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--bg-base)]"
+      style={{ contain: "strict", transform: "translateZ(0)" }}
       aria-hidden="true"
     >
       <img
         src={activeUrl}
         alt=""
+        decoding="async"
         className="h-full w-full scale-105 object-cover transition-[opacity,filter] duration-500"
         style={{
           opacity: imgOpacity,
@@ -46,18 +49,13 @@ export function CampaignBackdrop({
       <div
         className="absolute inset-0"
         style={{
-          background:
-            "radial-gradient(ellipse 85% 75% at 55% 32%, rgba(var(--bg-base-rgb), 0.25) 0%, rgba(var(--bg-base-rgb), 0.78) 76%, rgba(var(--bg-base-rgb), 0.96) 100%)",
-        }}
-      />
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(var(--bg-base-rgb), 0.55) 0%, rgba(var(--bg-base-rgb), 0.35) 40%, rgba(var(--bg-base-rgb), 0.94) 100%)",
+          backgroundImage:
+            "linear-gradient(to bottom, rgba(var(--bg-base-rgb), 0.55) 0%, rgba(var(--bg-base-rgb), 0.35) 40%, rgba(var(--bg-base-rgb), 0.94) 100%), radial-gradient(ellipse 85% 75% at 55% 32%, rgba(var(--bg-base-rgb), 0.25) 0%, rgba(var(--bg-base-rgb), 0.78) 76%, rgba(var(--bg-base-rgb), 0.96) 100%)",
         }}
       />
       <div className="campaign-canvas absolute inset-0 opacity-75" />
+      <div className="atmo-vignette absolute inset-0" />
+      <div className="atmo-grain absolute inset-0" />
     </div>
   );
-}
+});

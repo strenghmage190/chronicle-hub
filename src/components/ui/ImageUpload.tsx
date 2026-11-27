@@ -1,8 +1,15 @@
 "use client";
 
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRef, useState, type ChangeEvent } from "react";
+import type { CropAspect } from "@/components/ui/ImageCropModal";
 import { useToast } from "@/components/ui/ToastProvider";
+
+const ImageCropModal = dynamic(
+  () => import("@/components/ui/ImageCropModal").then((m) => m.ImageCropModal),
+  { ssr: false }
+);
 import {
   isCloudinaryConfigured,
   uploadImageToCloudinary,
@@ -15,6 +22,7 @@ interface ImageUploadProps {
   label?: string;
   placeholder?: string;
   showPreview?: boolean;
+  aspect?: CropAspect;
 }
 
 export function ImageUpload({
@@ -24,16 +32,21 @@ export function ImageUpload({
   label = "Imagem / Retrato",
   placeholder = "Cole uma URL (https://...) ou envie um arquivo",
   showPreview = false,
+  aspect = "free",
 }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const { pushToast } = useToast();
 
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || disabled) return;
+    setPendingFile(file);
+  };
 
+  const uploadFile = async (file: File) => {
     setUploading(true);
     try {
       const url = await uploadImageToCloudinary(file);
@@ -129,6 +142,18 @@ export function ImageUpload({
           Upload direto desativado (cole uma URL de imagem ou configure Cloudinary em{" "}
           <code>.env.local</code>).
         </p>
+      ) : null}
+
+      {pendingFile ? (
+        <ImageCropModal
+          file={pendingFile}
+          aspect={aspect}
+          onClose={() => setPendingFile(null)}
+          onConfirm={async (croppedFile) => {
+            await uploadFile(croppedFile);
+            setPendingFile(null);
+          }}
+        />
       ) : null}
     </div>
   );

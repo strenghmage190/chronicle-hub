@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import type { TimelineEvent, TimelineEventType } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { subscribeCached } from "./liveStore";
 
 export async function createTimelineEvent(
   campaignId: string,
@@ -93,20 +94,27 @@ export function subscribeTimelineEvents(
     return () => {};
   }
 
-  const col = collection(db, "campaigns", campaignId, "timelineEvents");
-  const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
+  return subscribeCached<TimelineEvent[]>(
+    `timeline:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "timelineEvents");
+      const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list = snap.docs
-        .map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<TimelineEvent, "id">),
-        }))
-        .sort((a, b) => a.orderIndex - b.orderIndex);
-      onData(list);
+      return onSnapshot(
+        q,
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({
+              id: d.id,
+              ...(d.data() as Omit<TimelineEvent, "id">),
+            }))
+            .sort((a, b) => a.orderIndex - b.orderIndex);
+          emitData(list);
+        },
+        (err) => emitError(err)
+      );
     },
-    (err) => onError?.(err)
+    onData,
+    onError
   );
 }

@@ -1,6 +1,12 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
@@ -18,6 +24,8 @@ export const isFirebaseConfigured = Boolean(
     firebaseConfig.appId
 );
 
+let cachedDb: Firestore | null = null;
+
 export function getFirebaseApp(): FirebaseApp | null {
   if (!isFirebaseConfigured) return null;
   return getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -30,9 +38,25 @@ export function getFirebaseAuth(): Auth | null {
 }
 
 export function getFirebaseDb(): Firestore | null {
+  if (cachedDb) return cachedDb;
   const app = getFirebaseApp();
   if (!app) return null;
-  return getFirestore(app);
+
+  if (typeof window !== "undefined") {
+    try {
+      cachedDb = initializeFirestore(app, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      });
+      return cachedDb;
+    } catch {
+      // Fallback if Firestore was already initialized (e.g. HMR) or IndexedDB is unavailable
+    }
+  }
+
+  cachedDb = getFirestore(app);
+  return cachedDb;
 }
 
 export function requireFirebaseAuth(): Auth {

@@ -5,6 +5,7 @@ import {
   Backpack,
   BookMarked,
   Check,
+  Dices,
   Droplet,
   Flame,
   Heart,
@@ -12,6 +13,7 @@ import {
   Lock,
   Minus,
   Plus,
+  Printer,
   Shield,
   Sparkles,
   Trash2,
@@ -25,16 +27,17 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { DotRating } from "@/components/ui/DotRating";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
-  adjustV20Resource,
-  cycleV20Health,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
+  applyV20ResourceDelta,
+  cycleV20HealthBox,
   getV20GenerationRules,
   getV20WoundPenalty,
   normalizeV20Data,
@@ -48,6 +51,11 @@ import {
   type V20NamedTrait,
   type V20SystemData,
 } from "@/lib/systems/v20";
+import {
+  getV20PowersByDiscipline,
+  V20_FLAWS_CATALOG,
+  V20_MERITS_CATALOG,
+} from "@/lib/compendium/vtm-v20";
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData, Discipline } from "@/lib/v5/types";
 
@@ -210,8 +218,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     );
   }
 
-  const v20 = normalizeV20Data(character.systemData, character.generation);
-  const genRules = getV20GenerationRules(character.generation);
+  // Include not-yet-saved patches so rapid +/- clicks build on the latest values.
+  const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
+  const v20 = normalizeV20Data(currentCharacter.systemData, currentCharacter.generation);
+  const genRules = getV20GenerationRules(currentCharacter.generation);
   const clanInfo = V20_CLANS.find((c) => c.name === character.clan);
   const woundPenalty = getV20WoundPenalty(v20.healthBoxes);
 
@@ -240,31 +250,17 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     );
   };
 
-  const handleAdjustV20 = async (
+  const handleAdjustV20 = (
     field: "blood" | "willpowerTemp" | "willpowerPerm" | "pathRating",
     delta: number
   ) => {
-    try {
-      await adjustV20Resource(campaign.id, character.id, field, delta);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao atualizar recurso",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+    if (!canEdit) return;
+    updateV20(applyV20ResourceDelta(v20, field, delta), true);
   };
 
-  const handleCycleHealth = async (boxIndex: number) => {
-    try {
-      await cycleV20Health(campaign.id, character.id, boxIndex);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao atualizar vitalidade",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
+  const handleCycleHealth = (boxIndex: number) => {
+    if (!canEdit) return;
+    updateV20({ healthBoxes: cycleV20HealthBox(v20.healthBoxes, boxIndex) }, true);
   };
 
   const handleDelete = async () => {
@@ -284,7 +280,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -330,6 +326,15 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </span>
           ) : null}
 
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            title="Imprimir ou salvar ficha como PDF"
+          >
+            <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
+          </button>
+
           {canEdit ? (
             <button
               type="button"
@@ -374,6 +379,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 value={character.avatarUrl}
                 onChange={(url) => queuePatch({ avatarUrl: url }, true)}
                 placeholder="URL do retrato..."
+                aspect={1}
               />
             ) : null}
           </div>
@@ -805,24 +811,40 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     {title}
                   </h3>
                   {V20_ABILITIES.filter((ab) => ab.category === cat).map((ab) => (
-                    <DotRating
-                      key={ab.key}
-                      label={ab.label}
-                      value={v20.abilities[ab.key] ?? 0}
-                      max={Math.max(5, genRules.maxTrait)}
-                      disabled={!canEdit}
-                      onChange={(val) =>
-                        updateV20(
-                          {
-                            abilities: {
-                              ...v20.abilities,
-                              [ab.key]: val,
-                            },
-                          },
-                          true
-                        )
-                      }
-                    />
+                    <div key={ab.key} className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          requestDiceRoll({
+                            label: ab.label,
+                            v20Pool: Math.max(1, v20.abilities[ab.key] ?? 1),
+                          })
+                        }
+                        title={`Rolar ${ab.label} no rolador V20`}
+                        className="no-print shrink-0 rounded p-1 text-[var(--text-muted)] transition hover:bg-white/5 hover:text-[var(--accent-muted)]"
+                      >
+                        <Dices className="h-3.5 w-3.5" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <DotRating
+                          label={ab.label}
+                          value={v20.abilities[ab.key] ?? 0}
+                          max={Math.max(5, genRules.maxTrait)}
+                          disabled={!canEdit}
+                          onChange={(val) =>
+                            updateV20(
+                              {
+                                abilities: {
+                                  ...v20.abilities,
+                                  [ab.key]: val,
+                                },
+                              },
+                              true
+                            )
+                          }
+                        />
+                      </div>
+                    </div>
                   ))}
                 </div>
               ))}
@@ -948,59 +970,153 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 <p className="text-xs text-[var(--text-muted)]">Nenhuma disciplina adicionada.</p>
               ) : (
                 <div className="space-y-2.5">
-                  {character.disciplines.map((disc) => (
-                    <div
-                      key={disc.id}
-                      className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
-                    >
-                      <input
-                        type="text"
-                        list="v20-disciplines-list"
-                        disabled={!canEdit}
-                        value={disc.name}
-                        onChange={(e) =>
-                          queuePatch({
-                            disciplines: character.disciplines.map((d) =>
-                              d.id === disc.id ? { ...d, name: e.target.value } : d
-                            ),
-                          })
-                        }
-                        className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]"
-                      />
-                      <DotRating
-                        label=""
-                        value={disc.level}
-                        max={5}
-                        disabled={!canEdit}
-                        onChange={(lvl) =>
-                          queuePatch(
-                            {
-                              disciplines: character.disciplines.map((d) =>
-                                d.id === disc.id ? { ...d, level: lvl } : d
-                              ),
-                            },
-                            true
-                          )
-                        }
-                      />
-                      {canEdit ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            queuePatch(
-                              {
-                                disciplines: character.disciplines.filter((d) => d.id !== disc.id),
-                              },
-                              true
-                            )
-                          }
-                          className="text-zinc-500 hover:text-red-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      ) : null}
-                    </div>
-                  ))}
+                  {character.disciplines.map((disc) => {
+                    const catalogPowers = getV20PowersByDiscipline(disc.name, disc.level);
+                    return (
+                      <div
+                        key={disc.id}
+                        className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            list="v20-disciplines-list"
+                            disabled={!canEdit}
+                            value={disc.name}
+                            onChange={(e) =>
+                              queuePatch({
+                                disciplines: character.disciplines.map((d) =>
+                                  d.id === disc.id ? { ...d, name: e.target.value } : d
+                                ),
+                              })
+                            }
+                            className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]"
+                          />
+                          <DotRating
+                            label=""
+                            value={disc.level}
+                            max={5}
+                            disabled={!canEdit}
+                            onChange={(lvl) =>
+                              queuePatch(
+                                {
+                                  disciplines: character.disciplines.map((d) =>
+                                    d.id === disc.id ? { ...d, level: lvl } : d
+                                  ),
+                                },
+                                true
+                              )
+                            }
+                          />
+                          {canEdit ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                queuePatch(
+                                  {
+                                    disciplines: character.disciplines.filter((d) => d.id !== disc.id),
+                                  },
+                                  true
+                                )
+                              }
+                              className="text-zinc-500 hover:text-red-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          ) : null}
+                        </div>
+
+                        {(disc.powers?.length ?? 0) > 0 ? (
+                          <div className="space-y-1 border-t border-[var(--border)] pt-2">
+                            {disc.powers.map((pow) => (
+                              <div
+                                key={pow.id}
+                                className="flex items-start justify-between gap-2 rounded bg-[var(--bg-base)]/70 px-2 py-1 text-[11px]"
+                              >
+                                <div>
+                                  <span className="font-semibold text-[var(--text-primary)]">
+                                    {pow.level}● {pow.name}
+                                  </span>
+                                  {pow.description ? (
+                                    <span className="ml-1.5 text-[var(--text-secondary)]">
+                                      — {pow.description}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                {canEdit ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      queuePatch(
+                                        {
+                                          disciplines: character.disciplines.map((d) =>
+                                            d.id === disc.id
+                                              ? {
+                                                  ...d,
+                                                  powers: d.powers.filter((p) => p.id !== pow.id),
+                                                }
+                                              : d
+                                          ),
+                                        },
+                                        true
+                                      )
+                                    }
+                                    className="text-zinc-500 hover:text-red-400"
+                                    aria-label={`Remover ${pow.name}`}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+
+                        {canEdit && catalogPowers.length > 0 ? (
+                          <select
+                            aria-label={`Adicionar poder de ${disc.name}`}
+                            value=""
+                            onChange={(e) => {
+                              const pow = catalogPowers.find((p) => p.id === e.target.value);
+                              if (!pow) return;
+                              if (disc.powers?.some((p) => p.name === pow.name)) return;
+                              queuePatch(
+                                {
+                                  disciplines: character.disciplines.map((d) =>
+                                    d.id === disc.id
+                                      ? {
+                                          ...d,
+                                          powers: [
+                                            ...(d.powers ?? []),
+                                            {
+                                              id: makeId(),
+                                              name: pow.name,
+                                              level: pow.level,
+                                              cost: "",
+                                              dicePool: "",
+                                              description: pow.summary,
+                                            },
+                                          ],
+                                        }
+                                      : d
+                                  ),
+                                },
+                                true
+                              );
+                            }}
+                            className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-[11px] text-[var(--text-secondary)]"
+                          >
+                            <option value="">+ Poder do Compêndio ({disc.name} 1–{disc.level})...</option>
+                            {catalogPowers.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.level}● {p.name} — {p.summary}
+                              </option>
+                            ))}
+                          </select>
+                        ) : null}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1024,6 +1140,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             <div className="space-y-4">
               <V20TraitListBox
                 title="Qualidades"
+                suggestions={V20_MERITS_CATALOG.map((m) => m.name)}
                 items={v20.merits}
                 canEdit={canEdit}
                 emptyText="Nenhuma qualidade registrada."
@@ -1032,6 +1149,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               />
               <V20TraitListBox
                 title="Defeitos"
+                suggestions={V20_FLAWS_CATALOG.map((f) => f.name)}
                 items={v20.flaws}
                 canEdit={canEdit}
                 emptyText="Nenhum defeito registrado."

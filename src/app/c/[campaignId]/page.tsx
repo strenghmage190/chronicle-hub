@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { PlayerChronicleHome } from "@/components/chronicle/PlayerChronicleHome";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 
 export default function CampaignIndexPage() {
@@ -11,10 +12,9 @@ export default function CampaignIndexPage() {
   useEffect(() => {
     if (isStoryteller) {
       router.replace(`/c/${campaign.id}/session`);
-    } else {
-      router.replace(`/c/${campaign.id}/characters`);
     }
   }, [campaign.id, isStoryteller, router]);
 
-  return null;
+  if (isStoryteller) return null;
+  return <PlayerChronicleHome />;
 }

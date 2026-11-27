@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, Lock, Mail, User as UserIcon } from "lucide-react";
+import { Lock, Mail, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -42,9 +42,12 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4 py-12">
+    <div
+      data-theme="obsidian"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4 py-12"
+    >
       <img
-        src="/images/themes/obsidian.jpg"
+        src="/images/themes/chronicle-obsidian.jpg"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2px]"
@@ -53,16 +56,16 @@ export default function RegisterPage() {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 65% 50% at 50% 0%, rgba(94, 106, 210, 0.16), rgba(9, 9, 11, 0.85) 75%, #09090b 100%)",
+            "radial-gradient(ellipse 65% 50% at 50% 0%, rgba(212, 163, 89, 0.14), rgba(17, 16, 20, 0.84) 74%, #111014 100%)",
         }}
         aria-hidden="true"
       />
+      <div className="atmo-grain pointer-events-none absolute inset-0" aria-hidden="true" />
 
       <div className="relative z-10 w-full max-w-[420px] space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
-            <BookOpenCheck className="h-5 w-5 text-[var(--accent-muted)]" strokeWidth={1.75} />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" className="mb-4 h-12 w-12 rounded-xl shadow-lg" />
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
             Chronicle Hub
           </h1>
@@ -73,7 +76,7 @@ export default function RegisterPage() {
 
         {!isConfigured ? <FirebaseSetupBanner /> : null}
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-6 backdrop-blur-xl sm:p-7">
+        <div className="rpg-panel p-6 backdrop-blur-xl sm:p-7">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Criar conta
           </h2>

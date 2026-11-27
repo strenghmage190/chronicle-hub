@@ -140,6 +140,15 @@ export function MentionTextarea({
           })}
         </div>
       ) : null}
+      {!disabled ? (
+        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+          Dica: use <code className="text-[var(--text-secondary)]">@nome</code> para links,{" "}
+          <code className="text-[var(--text-secondary)]">&gt; texto</code> para ler em voz alta,{" "}
+          <code className="text-[var(--text-secondary)]">## título</code>,{" "}
+          <code className="text-[var(--text-secondary)]">- item</code> e{" "}
+          <code className="text-[var(--text-secondary)]">**negrito**</code>.
+        </p>
+      ) : null}
     </div>
   );
 }
