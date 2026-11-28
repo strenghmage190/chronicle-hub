@@ -9,6 +9,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  type DocumentData,
   type Unsubscribe,
 } from "firebase/firestore";
 import type {
@@ -21,6 +22,7 @@ import type {
   CampaignMapPoint,
   CampaignMapZone,
   MapPinCategory,
+  MapPinVisibilityMode,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
@@ -45,6 +47,35 @@ export const DEFAULT_MAP_FOG: CampaignMapFog = {
   strokes: [],
 };
 
+export const MAP_PIN_CATEGORIES: MapPinCategory[] = [
+  "water",
+  "animals",
+  "resources",
+  "shelter",
+  "danger",
+  "city",
+  "faction",
+  "location",
+  "note",
+];
+
+const LEGACY_CATEGORY_ALIASES: Partial<Record<MapPinCategory, MapPinCategory>> = {
+  region: "city",
+  hunt: "animals",
+  haven: "shelter",
+  custom: "note",
+};
+
+const VALID_CATEGORIES = new Set<MapPinCategory>([
+  ...MAP_PIN_CATEGORIES,
+  "region",
+  "hunt",
+  "haven",
+  "custom",
+  "elysium",
+  "clue",
+]);
+
 const VALID_TILE_STYLES = new Set<CampaignMapConfig["tileStyle"]>([
   "dark",
   "satellite",
@@ -53,6 +84,46 @@ const VALID_TILE_STYLES = new Set<CampaignMapConfig["tileStyle"]>([
   "osm",
 ]);
 
+/**
+ * Firestore rejects `undefined` field values. Every payload sent to addDoc /
+ * setDoc / updateDoc goes through this guard so a bad value never fails
+ * silently in the console.
+ */
+export function assertNoUndefinedPayload(
+  payload: Record<string, unknown>,
+  context: string
+): void {
+  const hasUndefined = (value: unknown, seen: WeakSet<object>): boolean => {
+    if (value === undefined) return true;
+    if (value === null || typeof value !== "object") return false;
+    // Firestore sentinels (serverTimestamp, deleteField, ...) are not plain data.
+    if ("_methodName" in (value as Record<string, unknown>)) return false;
+    if (seen.has(value)) return false;
+    seen.add(value);
+    if (Array.isArray(value)) return value.some((item) => hasUndefined(item, seen));
+    return Object.values(value).some((item) => hasUndefined(item, seen));
+  };
+
+  if (hasUndefined(payload, new WeakSet<object>())) {
+    throw new Error(`Payload inválido ao salvar ${context}: campo undefined não é permitido.`);
+  }
+}
+
+function cleanString(value: unknown, fallback = "", max = 2000): string {
+  if (typeof value !== "string") return fallback;
+  return value.trim().slice(0, max);
+}
+
+function cleanNullableString(value: unknown, max = 128): string | null {
+  if (typeof value !== "string") return null;
+  const clean = value.trim().slice(0, max);
+  return clean.length > 0 ? clean : null;
+}
+
+function finiteNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
 function sanitizeTileStyle(style: unknown): CampaignMapConfig["tileStyle"] {
   if (typeof style === "string" && VALID_TILE_STYLES.has(style as CampaignMapConfig["tileStyle"])) {
     return style as CampaignMapConfig["tileStyle"];
@@ -60,28 +131,56 @@ function sanitizeTileStyle(style: unknown): CampaignMapConfig["tileStyle"] {
   return "dark";
 }
 
-function sanitizeBounds(bounds: CampaignMapBounds | null | undefined): CampaignMapBounds | null {
-  if (!bounds) return null;
-  const { south, west, north, east } = bounds;
-  if (
-    !Number.isFinite(south) ||
-    !Number.isFinite(west) ||
-    !Number.isFinite(north) ||
-    !Number.isFinite(east) ||
-    south >= north ||
-    west >= east
-  ) {
-    return null;
+export function normalizeMapPinCategory(value: unknown): MapPinCategory {
+  if (typeof value === "string" && VALID_CATEGORIES.has(value as MapPinCategory)) {
+    const category = value as MapPinCategory;
+    return LEGACY_CATEGORY_ALIASES[category] ?? category;
   }
-  return { south, west, north, east };
+  return "note";
 }
 
-function sanitizePoints(points: CampaignMapPoint[] | undefined): CampaignMapPoint[] {
+export function normalizeMapVisibilityMode(value: unknown): MapPinVisibilityMode {
+  return value === "hidden" || value === "always_visible" ? value : "fog_dependent";
+}
+
+/**
+ * Accepts both the canonical Firestore shape ({ lat, lng }) and the legacy
+ * array shape ([lat, lng]) so old documents never break Leaflet rendering.
+ */
+export function normalizeMapPoint(value: unknown): CampaignMapPoint | null {
+  if (Array.isArray(value) && value.length >= 2) {
+    const lat = Number(value[0]);
+    const lng = Number(value[1]);
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  }
+  if (typeof value !== "object" || value === null) return null;
+  const point = value as Record<string, unknown>;
+  const lat = Number(point.lat);
+  const lng = Number(point.lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+
+/** Always returns objects, never tuples — this is the persisted Firestore format. */
+export function sanitizeMapPoints(points: unknown): CampaignMapPoint[] {
   if (!Array.isArray(points)) return [];
   return points
-    .filter((p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng))
+    .map(normalizeMapPoint)
+    .filter((point): point is CampaignMapPoint => point !== null)
     .slice(0, 100)
-    .map((p) => ({ lat: p.lat, lng: p.lng }));
+    .map((point) => ({ lat: point.lat, lng: point.lng }));
+}
+
+function sanitizeBounds(bounds: CampaignMapBounds | null | undefined): CampaignMapBounds | null {
+  if (!bounds) return null;
+  const south = finiteNumber(bounds.south, NaN);
+  const west = finiteNumber(bounds.west, NaN);
+  const north = finiteNumber(bounds.north, NaN);
+  const east = finiteNumber(bounds.east, NaN);
+  if (!Number.isFinite(south) || !Number.isFinite(west) || !Number.isFinite(north) || !Number.isFinite(east)) {
+    return null;
+  }
+  if (south >= north || west >= east) return null;
+  return { south, west, north, east };
 }
 
 function clampInt(value: number, min: number, max: number): number {
@@ -89,20 +188,114 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-export async function saveMapConfig(
+interface MapPinCreateInput {
+  label: string;
+  subtitle?: string;
+  description?: string;
+  lat: number;
+  lng: number;
+  category?: MapPinCategory;
+  color?: string;
+  locationId?: string | null;
+  factionId?: string | null;
+  npcId?: string | null;
+  isVisible?: boolean;
+  isSecret?: boolean;
+  visibilityMode?: MapPinVisibilityMode;
+  createdBy?: string | null;
+  createdByName?: string;
+  inGameDate?: string;
+}
+
+export function buildMapPinCreateData(
   campaignId: string,
-  config: Partial<CampaignMapConfig>
-): Promise<void> {
-  const db = requireFirebaseDb();
+  input: MapPinCreateInput
+): Record<string, unknown> {
+  const visibilityMode =
+    input.visibilityMode === "hidden" || input.visibilityMode === "always_visible"
+      ? input.visibilityMode
+      : input.visibilityMode === "fog_dependent"
+        ? "fog_dependent"
+        : input.isSecret || input.isVisible === false
+          ? "hidden"
+          : "fog_dependent";
+  const isSecret = visibilityMode === "hidden";
+
+  const data: Record<string, unknown> = {
+    campaignId,
+    label: cleanString(input.label, "Marcador", 120) || "Marcador",
+    subtitle: cleanString(input.subtitle, "", 160),
+    description: cleanString(input.description, "", 4000),
+    lat: finiteNumber(input.lat, 0),
+    lng: finiteNumber(input.lng, 0),
+    category: normalizeMapPinCategory(input.category),
+    color: cleanString(input.color, "#d4a359", 32) || "#d4a359",
+    locationId: cleanNullableString(input.locationId),
+    factionId: cleanNullableString(input.factionId),
+    npcId: cleanNullableString(input.npcId),
+    isVisible: !isSecret,
+    isSecret,
+    visibilityMode,
+    createdBy: cleanNullableString(input.createdBy),
+    createdByName: cleanString(input.createdByName, "", 80),
+    inGameDate: cleanString(input.inGameDate, "", 80),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "pin do mapa");
+  return data;
+}
+
+interface MapZoneCreateInput {
+  name: string;
+  factionId?: string | null;
+  color?: string;
+  lat: number;
+  lng: number;
+  radius: number;
+  shape?: "circle" | "polygon";
+  points?: CampaignMapPoint[];
+  notes?: string;
+  isVisible?: boolean;
+}
+
+export function buildMapZoneCreateData(
+  campaignId: string,
+  input: MapZoneCreateInput
+): Record<string, unknown> {
+  const points = sanitizeMapPoints(input.points);
+  const shape = input.shape === "polygon" && points.length >= 3 ? "polygon" : "circle";
+
+  const data: Record<string, unknown> = {
+    campaignId,
+    name: cleanString(input.name, "Território", 120) || "Território",
+    factionId: cleanNullableString(input.factionId),
+    color: cleanString(input.color, "#9f1239", 32) || "#9f1239",
+    lat: finiteNumber(input.lat, 0),
+    lng: finiteNumber(input.lng, 0),
+    radius: Math.max(10, Math.min(10000000, finiteNumber(input.radius, 500))),
+    shape,
+    // Canonical persisted format: [{ lat, lng }, ...] — never [lat, lng].
+    points: shape === "polygon" ? points : [],
+    notes: cleanString(input.notes, "", 2000),
+    isVisible: input.isVisible !== false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "território");
+  return data;
+}
+
+export function buildMapConfigData(config: Partial<CampaignMapConfig>): Record<string, unknown> {
   const merged = { ...DEFAULT_MAP_CONFIG, ...config };
-  await setDoc(doc(db, "campaigns", campaignId, "mapConfig", "main"), {
+  const data: Record<string, unknown> = {
     mode: merged.mode === "image" ? "image" : "geo",
-    imageUrl: merged.imageUrl?.trim() ? merged.imageUrl.trim().slice(0, 1500) : null,
-    imageWidth: clampInt(merged.imageWidth, 100, 20000),
-    imageHeight: clampInt(merged.imageHeight, 100, 20000),
-    centerLat: Number.isFinite(merged.centerLat) ? merged.centerLat : DEFAULT_MAP_CONFIG.centerLat,
-    centerLng: Number.isFinite(merged.centerLng) ? merged.centerLng : DEFAULT_MAP_CONFIG.centerLng,
-    zoom: clampInt(merged.zoom, 0, 20),
+    imageUrl: cleanNullableString(merged.imageUrl, 1500),
+    imageWidth: clampInt(finiteNumber(merged.imageWidth, DEFAULT_MAP_CONFIG.imageWidth), 100, 20000),
+    imageHeight: clampInt(finiteNumber(merged.imageHeight, DEFAULT_MAP_CONFIG.imageHeight), 100, 20000),
+    centerLat: finiteNumber(merged.centerLat, DEFAULT_MAP_CONFIG.centerLat),
+    centerLng: finiteNumber(merged.centerLng, DEFAULT_MAP_CONFIG.centerLng),
+    zoom: clampInt(finiteNumber(merged.zoom, DEFAULT_MAP_CONFIG.zoom), 0, 20),
     tileStyle: sanitizeTileStyle(merged.tileStyle),
     labelsVisibility:
       merged.labelsVisibility === "off" || merged.labelsVisibility === "gm_only"
@@ -111,285 +304,9 @@ export async function saveMapConfig(
     showRoads: merged.showRoads !== false,
     bounds: sanitizeBounds(config.bounds !== undefined ? config.bounds : merged.bounds),
     updatedAt: serverTimestamp(),
-  });
-}
-
-export function subscribeMapConfig(
-  campaignId: string,
-  onData: (config: CampaignMapConfig) => void,
-  onError?: (err: Error) => void
-): Unsubscribe {
-  const db = getFirebaseDb();
-  if (!db) {
-    onData(DEFAULT_MAP_CONFIG);
-    return () => {};
-  }
-
-  return subscribeCached<CampaignMapConfig>(
-    `mapConfig:${campaignId}`,
-    (emitData, emitError) =>
-      onSnapshot(
-        doc(db, "campaigns", campaignId, "mapConfig", "main"),
-        (snap) => {
-          if (!snap.exists()) {
-            emitData(DEFAULT_MAP_CONFIG);
-            return;
-          }
-          emitData({ ...DEFAULT_MAP_CONFIG, ...(snap.data() as Partial<CampaignMapConfig>) });
-        },
-        (err) => emitError(err)
-      ),
-    onData,
-    onError
-  );
-}
-
-export async function createMapPin(
-  campaignId: string,
-  input: {
-    label: string;
-    subtitle?: string;
-    description?: string;
-    lat: number;
-    lng: number;
-    category?: MapPinCategory;
-    color?: string;
-    locationId?: string | null;
-    factionId?: string | null;
-    npcId?: string | null;
-    isVisible?: boolean;
-    isSecret?: boolean;
-    visibilityMode?: "hidden" | "fog_dependent" | "always_visible";
-    createdBy?: string | null;
-    createdByName?: string;
-    inGameDate?: string;
-  }
-): Promise<string> {
-  const db = requireFirebaseDb();
-  const visibilityMode =
-    input.visibilityMode ??
-    (input.isSecret ? "hidden" : input.isVisible === false ? "hidden" : "fog_dependent");
-  const isSecret = visibilityMode === "hidden";
-  const isVisible = !isSecret;
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "mapPins"), {
-    campaignId,
-    label: input.label.trim().slice(0, 120) || "Marcador",
-    subtitle: (input.subtitle ?? "").trim().slice(0, 160),
-    description: (input.description ?? "").trim().slice(0, 4000),
-    lat: Number.isFinite(input.lat) ? input.lat : 0,
-    lng: Number.isFinite(input.lng) ? input.lng : 0,
-    category: input.category ?? "custom",
-    color: (input.color ?? "#d4a359").trim().slice(0, 32),
-    locationId: input.locationId || null,
-    factionId: input.factionId || null,
-    npcId: input.npcId || null,
-    isVisible,
-    isSecret,
-    visibilityMode,
-    createdBy: input.createdBy || null,
-    createdByName: (input.createdByName ?? "").trim().slice(0, 80),
-    inGameDate: (input.inGameDate ?? "").trim().slice(0, 80),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-  return ref.id;
-}
-
-export async function updateMapPin(
-  campaignId: string,
-  pinId: string,
-  patch: Partial<Omit<CampaignMapPin, "id" | "campaignId" | "createdAt">>
-): Promise<void> {
-  const db = requireFirebaseDb();
-  const sanitized: Record<string, unknown> = {};
-  if (patch.label !== undefined) {
-    const clean = patch.label.trim().slice(0, 120);
-    if (clean) sanitized.label = clean;
-  }
-  if (patch.subtitle !== undefined) sanitized.subtitle = patch.subtitle.trim().slice(0, 160);
-  if (patch.description !== undefined) sanitized.description = patch.description.trim().slice(0, 4000);
-  if (patch.lat !== undefined && Number.isFinite(patch.lat)) sanitized.lat = patch.lat;
-  if (patch.lng !== undefined && Number.isFinite(patch.lng)) sanitized.lng = patch.lng;
-  if (patch.category !== undefined) sanitized.category = patch.category;
-  if (patch.color !== undefined) sanitized.color = patch.color.trim().slice(0, 32) || "#d4a359";
-  if (patch.locationId !== undefined) sanitized.locationId = patch.locationId || null;
-  if (patch.factionId !== undefined) sanitized.factionId = patch.factionId || null;
-  if (patch.npcId !== undefined) sanitized.npcId = patch.npcId || null;
-  if (patch.inGameDate !== undefined) sanitized.inGameDate = patch.inGameDate.trim().slice(0, 80);
-  if (patch.visibilityMode !== undefined) {
-    sanitized.visibilityMode = patch.visibilityMode;
-    const secret = patch.visibilityMode === "hidden";
-    sanitized.isSecret = secret;
-    sanitized.isVisible = !secret;
-  } else if (patch.isSecret !== undefined) {
-    const secret = Boolean(patch.isSecret);
-    sanitized.isSecret = secret;
-    sanitized.isVisible = !secret;
-    sanitized.visibilityMode = secret ? "hidden" : "fog_dependent";
-  } else if (patch.isVisible !== undefined) {
-    const visible = Boolean(patch.isVisible);
-    sanitized.isVisible = visible;
-    sanitized.isSecret = !visible;
-    sanitized.visibilityMode = visible ? "fog_dependent" : "hidden";
-  }
-
-  await updateDoc(doc(db, "campaigns", campaignId, "mapPins", pinId), {
-    ...sanitized,
-    updatedAt: serverTimestamp(),
-  });
-}
-
-export async function deleteMapPin(campaignId: string, pinId: string): Promise<void> {
-  const db = requireFirebaseDb();
-  await deleteDoc(doc(db, "campaigns", campaignId, "mapPins", pinId));
-}
-
-export function subscribeMapPins(
-  campaignId: string,
-  isStoryteller: boolean,
-  onData: (pins: CampaignMapPin[]) => void,
-  onError?: (err: Error) => void
-): Unsubscribe {
-  const db = getFirebaseDb();
-  if (!db) {
-    onData([]);
-    return () => {};
-  }
-
-  return subscribeCached<CampaignMapPin[]>(
-    `mapPins:${campaignId}:${isStoryteller ? "gm" : "player"}`,
-    (emitData, emitError) => {
-      const col = collection(db, "campaigns", campaignId, "mapPins");
-      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
-
-      return onSnapshot(
-        q,
-        (snap) => {
-          const items = snap.docs
-            .map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<CampaignMapPin, "id">),
-            }))
-            .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
-          emitData(items);
-        },
-        (err) => emitError(err)
-      );
-    },
-    onData,
-    onError
-  );
-}
-
-export async function createMapZone(
-  campaignId: string,
-  input: {
-    name: string;
-    factionId?: string | null;
-    color?: string;
-    lat: number;
-    lng: number;
-    radius: number;
-    shape?: "circle" | "polygon";
-    points?: CampaignMapPoint[];
-    notes?: string;
-    isVisible?: boolean;
-  }
-): Promise<string> {
-  const db = requireFirebaseDb();
-  const points = sanitizePoints(input.points);
-  const shape = input.shape === "polygon" && points.length >= 3 ? "polygon" : "circle";
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "mapTerritories"), {
-    campaignId,
-    name: input.name.trim().slice(0, 120) || "Território",
-    factionId: input.factionId || null,
-    color: (input.color ?? "#9f1239").trim().slice(0, 32),
-    lat: Number.isFinite(input.lat) ? input.lat : 0,
-    lng: Number.isFinite(input.lng) ? input.lng : 0,
-    radius: Math.max(10, Math.min(10000000, Number(input.radius) || 500)),
-    shape,
-    points: shape === "polygon" ? points : [],
-    notes: (input.notes ?? "").trim().slice(0, 2000),
-    isVisible: Boolean(input.isVisible ?? true),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-  return ref.id;
-}
-
-export async function updateMapZone(
-  campaignId: string,
-  zoneId: string,
-  patch: Partial<Omit<CampaignMapZone, "id" | "campaignId" | "createdAt">>
-): Promise<void> {
-  const db = requireFirebaseDb();
-  const sanitized: Record<string, unknown> = {};
-  if (patch.name !== undefined) {
-    const clean = patch.name.trim().slice(0, 120);
-    if (clean) sanitized.name = clean;
-  }
-  if (patch.factionId !== undefined) sanitized.factionId = patch.factionId || null;
-  if (patch.color !== undefined) sanitized.color = patch.color.trim().slice(0, 32) || "#9f1239";
-  if (patch.lat !== undefined && Number.isFinite(patch.lat)) sanitized.lat = patch.lat;
-  if (patch.lng !== undefined && Number.isFinite(patch.lng)) sanitized.lng = patch.lng;
-  if (patch.radius !== undefined && Number.isFinite(patch.radius)) {
-    sanitized.radius = Math.max(10, Math.min(10000000, Number(patch.radius)));
-  }
-  if (patch.points !== undefined) {
-    sanitized.points = sanitizePoints(patch.points);
-  }
-  if (patch.shape !== undefined) {
-    sanitized.shape = patch.shape === "polygon" ? "polygon" : "circle";
-  }
-  if (patch.notes !== undefined) sanitized.notes = patch.notes.trim().slice(0, 2000);
-  if (patch.isVisible !== undefined) sanitized.isVisible = Boolean(patch.isVisible);
-
-  await updateDoc(doc(db, "campaigns", campaignId, "mapTerritories", zoneId), {
-    ...sanitized,
-    updatedAt: serverTimestamp(),
-  });
-}
-
-export async function deleteMapZone(campaignId: string, zoneId: string): Promise<void> {
-  const db = requireFirebaseDb();
-  await deleteDoc(doc(db, "campaigns", campaignId, "mapTerritories", zoneId));
-}
-
-export function subscribeMapZones(
-  campaignId: string,
-  isStoryteller: boolean,
-  onData: (zones: CampaignMapZone[]) => void,
-  onError?: (err: Error) => void
-): Unsubscribe {
-  const db = getFirebaseDb();
-  if (!db) {
-    onData([]);
-    return () => {};
-  }
-
-  return subscribeCached<CampaignMapZone[]>(
-    `mapTerritories:${campaignId}:${isStoryteller ? "gm" : "player"}`,
-    (emitData, emitError) => {
-      const col = collection(db, "campaigns", campaignId, "mapTerritories");
-      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
-
-      return onSnapshot(
-        q,
-        (snap) => {
-          const items = snap.docs
-            .map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<CampaignMapZone, "id">),
-            }))
-            .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-          emitData(items);
-        },
-        (err) => emitError(err)
-      );
-    },
-    onData,
-    onError
-  );
+  };
+  assertNoUndefinedPayload(data, "configuração do mapa");
+  return data;
 }
 
 function sanitizeFogStrokes(strokes: CampaignMapFogStroke[] | undefined): CampaignMapFogStroke[] {
@@ -422,8 +339,309 @@ function sanitizePartyToken(token: CampaignMapPartyToken | null | undefined): Ca
     enabled: Boolean(token.enabled),
     lat: token.lat,
     lng: token.lng,
-    radius: Math.max(20, Math.min(200000, Number(token.radius) || 500)),
+    radius: Math.max(20, Math.min(200000, finiteNumber(token.radius, 500))),
   };
+}
+
+export function buildMapFogData(fog: Partial<CampaignMapFog>): Record<string, unknown> {
+  const normalized = normalizeMapFogData(fog);
+  const data: Record<string, unknown> = {
+    ...normalized,
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "névoa de guerra");
+  return data;
+}
+
+function normalizeMapFogData(fog: Partial<CampaignMapFog>): CampaignMapFog {
+  const merged = { ...DEFAULT_MAP_FOG, ...fog };
+  return {
+    enabled: Boolean(merged.enabled),
+    partyToken: sanitizePartyToken(merged.partyToken),
+    strokes: sanitizeFogStrokes(merged.strokes),
+    updatedAt: merged.updatedAt,
+  };
+}
+
+export async function saveMapConfig(
+  campaignId: string,
+  config: Partial<CampaignMapConfig>
+): Promise<void> {
+  const db = requireFirebaseDb();
+  await setDoc(doc(db, "campaigns", campaignId, "mapConfig", "main"), buildMapConfigData(config));
+}
+
+function normalizePinDocument(
+  campaignId: string,
+  id: string,
+  data: DocumentData
+): CampaignMapPin {
+  const visibilityMode = normalizeMapVisibilityMode(data.visibilityMode);
+  const isSecret =
+    typeof data.isSecret === "boolean" ? data.isSecret : visibilityMode === "hidden";
+  const isVisible =
+    typeof data.isVisible === "boolean" ? data.isVisible : visibilityMode !== "hidden";
+
+  return {
+    id,
+    campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    label: cleanString(data.label, "Marcador", 120) || "Marcador",
+    subtitle: cleanString(data.subtitle, "", 160),
+    description: cleanString(data.description, "", 4000),
+    lat: finiteNumber(data.lat, 0),
+    lng: finiteNumber(data.lng, 0),
+    category: normalizeMapPinCategory(data.category),
+    color: cleanString(data.color, "#d4a359", 32) || "#d4a359",
+    locationId: cleanNullableString(data.locationId),
+    factionId: cleanNullableString(data.factionId),
+    npcId: cleanNullableString(data.npcId),
+    isVisible,
+    isSecret,
+    visibilityMode,
+    createdBy: cleanNullableString(data.createdBy),
+    createdByName: cleanString(data.createdByName, "", 80),
+    inGameDate: cleanString(data.inGameDate, "", 80),
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+function normalizeZoneDocument(
+  campaignId: string,
+  id: string,
+  data: DocumentData
+): CampaignMapZone {
+  const points = sanitizeMapPoints(data.points);
+  return {
+    id,
+    campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    name: cleanString(data.name, "Território", 120) || "Território",
+    factionId: cleanNullableString(data.factionId),
+    color: cleanString(data.color, "#9f1239", 32) || "#9f1239",
+    lat: finiteNumber(data.lat, 0),
+    lng: finiteNumber(data.lng, 0),
+    radius: Math.max(10, finiteNumber(data.radius, 500)),
+    shape: data.shape === "polygon" && points.length >= 3 ? "polygon" : "circle",
+    points,
+    notes: cleanString(data.notes, "", 2000),
+    isVisible: data.isVisible !== false,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function createMapPin(campaignId: string, input: MapPinCreateInput): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(
+    collection(db, "campaigns", campaignId, "mapPins"),
+    buildMapPinCreateData(campaignId, input)
+  );
+  return ref.id;
+}
+
+export async function updateMapPin(
+  campaignId: string,
+  pinId: string,
+  patch: Partial<Omit<CampaignMapPin, "id" | "campaignId" | "createdAt">>
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.label !== undefined) {
+    const clean = cleanString(patch.label, "", 120);
+    if (clean) sanitized.label = clean;
+  }
+  if (patch.subtitle !== undefined) sanitized.subtitle = cleanString(patch.subtitle, "", 160);
+  if (patch.description !== undefined) sanitized.description = cleanString(patch.description, "", 4000);
+  if (patch.lat !== undefined && Number.isFinite(patch.lat)) sanitized.lat = patch.lat;
+  if (patch.lng !== undefined && Number.isFinite(patch.lng)) sanitized.lng = patch.lng;
+  if (patch.category !== undefined) sanitized.category = normalizeMapPinCategory(patch.category);
+  if (patch.color !== undefined) sanitized.color = cleanString(patch.color, "#d4a359", 32) || "#d4a359";
+  if (patch.locationId !== undefined) sanitized.locationId = cleanNullableString(patch.locationId);
+  if (patch.factionId !== undefined) sanitized.factionId = cleanNullableString(patch.factionId);
+  if (patch.npcId !== undefined) sanitized.npcId = cleanNullableString(patch.npcId);
+  if (patch.inGameDate !== undefined) sanitized.inGameDate = cleanString(patch.inGameDate, "", 80);
+  if (patch.visibilityMode !== undefined) {
+    sanitized.visibilityMode = normalizeMapVisibilityMode(patch.visibilityMode);
+    const secret = sanitized.visibilityMode === "hidden";
+    sanitized.isSecret = secret;
+    sanitized.isVisible = !secret;
+  } else if (patch.isSecret !== undefined) {
+    const secret = Boolean(patch.isSecret);
+    sanitized.isSecret = secret;
+    sanitized.isVisible = !secret;
+    sanitized.visibilityMode = secret ? "hidden" : "fog_dependent";
+  } else if (patch.isVisible !== undefined) {
+    const visible = Boolean(patch.isVisible);
+    sanitized.isVisible = visible;
+    sanitized.isSecret = !visible;
+    sanitized.visibilityMode = visible ? "fog_dependent" : "hidden";
+  }
+  sanitized.updatedAt = serverTimestamp();
+
+  assertNoUndefinedPayload(sanitized, "pin do mapa");
+  await updateDoc(doc(db, "campaigns", campaignId, "mapPins", pinId), sanitized);
+}
+
+export async function deleteMapPin(campaignId: string, pinId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "mapPins", pinId));
+}
+
+export function subscribeMapConfig(
+  campaignId: string,
+  onData: (config: CampaignMapConfig) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData(DEFAULT_MAP_CONFIG);
+    return () => {};
+  }
+
+  return subscribeCached<CampaignMapConfig>(
+    `mapConfig:${campaignId}`,
+    (emitData, emitError) =>
+      onSnapshot(
+        doc(db, "campaigns", campaignId, "mapConfig", "main"),
+        (snap) => {
+          if (!snap.exists()) {
+            emitData(DEFAULT_MAP_CONFIG);
+            return;
+          }
+          const data = snap.data();
+          emitData({
+            mode: data.mode === "image" ? "image" : "geo",
+            imageUrl: cleanNullableString(data.imageUrl, 1500),
+            imageWidth: clampInt(finiteNumber(data.imageWidth, DEFAULT_MAP_CONFIG.imageWidth), 100, 20000),
+            imageHeight: clampInt(finiteNumber(data.imageHeight, DEFAULT_MAP_CONFIG.imageHeight), 100, 20000),
+            centerLat: finiteNumber(data.centerLat, DEFAULT_MAP_CONFIG.centerLat),
+            centerLng: finiteNumber(data.centerLng, DEFAULT_MAP_CONFIG.centerLng),
+            zoom: clampInt(finiteNumber(data.zoom, DEFAULT_MAP_CONFIG.zoom), 0, 20),
+            tileStyle: sanitizeTileStyle(data.tileStyle),
+            labelsVisibility:
+              data.labelsVisibility === "off" || data.labelsVisibility === "gm_only"
+                ? data.labelsVisibility
+                : "all",
+            showRoads: data.showRoads !== false,
+            bounds: sanitizeBounds(data.bounds as CampaignMapBounds | null | undefined),
+            updatedAt: data.updatedAt,
+          });
+        },
+        (err) => emitError(err)
+      ),
+    onData,
+    onError
+  );
+}
+
+export function subscribeMapPins(
+  campaignId: string,
+  isStoryteller: boolean,
+  onData: (pins: CampaignMapPin[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  return subscribeCached<CampaignMapPin[]>(
+    `mapPins:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "mapPins");
+      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+
+      return onSnapshot(
+        q,
+        (snap) => {
+          const items = snap.docs
+            .map((d) => normalizePinDocument(campaignId, d.id, d.data()))
+            .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
+    },
+    onData,
+    onError
+  );
+}
+
+export async function createMapZone(campaignId: string, input: MapZoneCreateInput): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(
+    collection(db, "campaigns", campaignId, "mapTerritories"),
+    buildMapZoneCreateData(campaignId, input)
+  );
+  return ref.id;
+}
+
+export async function updateMapZone(
+  campaignId: string,
+  zoneId: string,
+  patch: Partial<Omit<CampaignMapZone, "id" | "campaignId" | "createdAt">>
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.name !== undefined) {
+    const clean = cleanString(patch.name, "", 120);
+    if (clean) sanitized.name = clean;
+  }
+  if (patch.factionId !== undefined) sanitized.factionId = cleanNullableString(patch.factionId);
+  if (patch.color !== undefined) sanitized.color = cleanString(patch.color, "#9f1239", 32) || "#9f1239";
+  if (patch.lat !== undefined && Number.isFinite(patch.lat)) sanitized.lat = patch.lat;
+  if (patch.lng !== undefined && Number.isFinite(patch.lng)) sanitized.lng = patch.lng;
+  if (patch.radius !== undefined && Number.isFinite(patch.radius)) {
+    sanitized.radius = Math.max(10, Math.min(10000000, patch.radius));
+  }
+  if (patch.points !== undefined) sanitized.points = sanitizeMapPoints(patch.points);
+  if (patch.shape !== undefined) sanitized.shape = patch.shape === "polygon" ? "polygon" : "circle";
+  if (patch.notes !== undefined) sanitized.notes = cleanString(patch.notes, "", 2000);
+  if (patch.isVisible !== undefined) sanitized.isVisible = Boolean(patch.isVisible);
+  sanitized.updatedAt = serverTimestamp();
+
+  assertNoUndefinedPayload(sanitized, "território");
+  await updateDoc(doc(db, "campaigns", campaignId, "mapTerritories", zoneId), sanitized);
+}
+
+export async function deleteMapZone(campaignId: string, zoneId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "mapTerritories", zoneId));
+}
+
+export function subscribeMapZones(
+  campaignId: string,
+  isStoryteller: boolean,
+  onData: (zones: CampaignMapZone[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  return subscribeCached<CampaignMapZone[]>(
+    `mapTerritories:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "mapTerritories");
+      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+
+      return onSnapshot(
+        q,
+        (snap) => {
+          const items = snap.docs
+            .map((d) => normalizeZoneDocument(campaignId, d.id, d.data()))
+            .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
+    },
+    onData,
+    onError
+  );
 }
 
 export async function saveMapFog(
@@ -431,13 +649,7 @@ export async function saveMapFog(
   fog: Partial<CampaignMapFog>
 ): Promise<void> {
   const db = requireFirebaseDb();
-  const merged = { ...DEFAULT_MAP_FOG, ...fog };
-  await setDoc(doc(db, "campaigns", campaignId, "mapFog", "main"), {
-    enabled: Boolean(merged.enabled),
-    partyToken: sanitizePartyToken(merged.partyToken),
-    strokes: sanitizeFogStrokes(merged.strokes),
-    updatedAt: serverTimestamp(),
-  });
+  await setDoc(doc(db, "campaigns", campaignId, "mapFog", "main"), buildMapFogData(fog));
 }
 
 export function subscribeMapFog(
@@ -462,12 +674,9 @@ export function subscribeMapFog(
             return;
           }
           const data = snap.data() as Partial<CampaignMapFog>;
-          emitData({
-            enabled: Boolean(data.enabled),
-            partyToken: sanitizePartyToken(data.partyToken),
-            strokes: sanitizeFogStrokes(data.strokes),
-            updatedAt: data.updatedAt,
-          });
+          // Keep the same sanitized shape used when persisting the document,
+          // but preserve the real stored timestamp (no server sentinel here).
+          emitData(normalizeMapFogData(data));
         },
         (err) => emitError(err)
       ),

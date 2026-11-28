@@ -23,12 +23,12 @@ import {
   Minimize2,
   Navigation,
   Paintbrush,
+  PawPrint,
   Pencil,
   Radio,
   RotateCcw,
   Search,
   Settings2,
-  Shield,
   Sparkles,
   Tent,
   Trash2,
@@ -108,32 +108,132 @@ const LeafletMapCanvas = dynamic(
 );
 
 const PRIMARY_PIN_CATEGORIES: MapPinCategory[] = [
-  "region",
   "water",
-  "hunt",
+  "animals",
   "resources",
-  "haven",
+  "shelter",
   "danger",
+  "city",
   "faction",
   "location",
-  "custom",
+  "note",
 ];
 
-const PIN_CATEGORY_META: Record<
-  MapPinCategory,
-  { label: string; shortLabel: string; defaultColor: string; icon: ComponentType<{ className?: string }> }
-> = {
-  region: { label: "Cidade / Região", shortLabel: "Cidade", defaultColor: "#e2e8f0", icon: Landmark },
-  water: { label: "Água", shortLabel: "Água", defaultColor: "#38bdf8", icon: Droplets },
-  hunt: { label: "Animais / Caça", shortLabel: "Caça", defaultColor: "#fb923c", icon: Crosshair },
-  resources: { label: "Recursos / Suprimentos", shortLabel: "Recursos", defaultColor: "#4ade80", icon: Leaf },
-  haven: { label: "Refúgio / Acampamento", shortLabel: "Refúgio", defaultColor: "#60a5fa", icon: Tent },
-  danger: { label: "Perigo / Ameaça", shortLabel: "Perigo", defaultColor: "#ef4444", icon: AlertTriangle },
-  faction: { label: "Facção / Base", shortLabel: "Facção", defaultColor: "#f59e0b", icon: Shield },
-  location: { label: "Local da Wiki", shortLabel: "Wiki", defaultColor: "#c084fc", icon: MapPin },
-  custom: { label: "Nota Geral", shortLabel: "Nota", defaultColor: "#d4a359", icon: FileText },
-  elysium: { label: "Elísio / Base", shortLabel: "Elísio", defaultColor: "#d4a359", icon: Sparkles },
-  clue: { label: "Pista / Mistério", shortLabel: "Pista", defaultColor: "#a78bfa", icon: Search },
+interface PinCategoryMeta {
+  label: string;
+  shortLabel: string;
+  emoji: string;
+  defaultColor: string;
+  icon: ComponentType<{ className?: string }>;
+}
+
+const PIN_CATEGORY_META: Record<MapPinCategory, PinCategoryMeta> = {
+  water: {
+    label: "Água",
+    shortLabel: "Água",
+    emoji: "💧",
+    defaultColor: "#38bdf8",
+    icon: Droplets,
+  },
+  animals: {
+    label: "Animais / Caça",
+    shortLabel: "Animais",
+    emoji: "🦌",
+    defaultColor: "#fb923c",
+    icon: PawPrint,
+  },
+  resources: {
+    label: "Recursos / Suprimentos",
+    shortLabel: "Recursos",
+    emoji: "🌿",
+    defaultColor: "#4ade80",
+    icon: Leaf,
+  },
+  shelter: {
+    label: "Refúgio / Acampamento",
+    shortLabel: "Refúgio",
+    emoji: "⛺",
+    defaultColor: "#60a5fa",
+    icon: Tent,
+  },
+  danger: {
+    label: "Perigo / Ameaça",
+    shortLabel: "Perigo",
+    emoji: "⚠️",
+    defaultColor: "#ef4444",
+    icon: AlertTriangle,
+  },
+  city: {
+    label: "Cidade / Região",
+    shortLabel: "Cidade",
+    emoji: "🏙️",
+    defaultColor: "#e2e8f0",
+    icon: Building2,
+  },
+  faction: {
+    label: "Facção / Base",
+    shortLabel: "Facção",
+    emoji: "🏛️",
+    defaultColor: "#f59e0b",
+    icon: Landmark,
+  },
+  location: {
+    label: "Local da Wiki",
+    shortLabel: "Wiki",
+    emoji: "📍",
+    defaultColor: "#c084fc",
+    icon: MapPin,
+  },
+  note: {
+    label: "Nota Geral",
+    shortLabel: "Nota",
+    emoji: "📝",
+    defaultColor: "#d4a359",
+    icon: FileText,
+  },
+  // Legacy ids are normalized on read; keep their presentation for old data.
+  region: {
+    label: "Cidade / Região",
+    shortLabel: "Cidade",
+    emoji: "🏙️",
+    defaultColor: "#e2e8f0",
+    icon: Building2,
+  },
+  hunt: {
+    label: "Animais / Caça",
+    shortLabel: "Animais",
+    emoji: "🦌",
+    defaultColor: "#fb923c",
+    icon: PawPrint,
+  },
+  haven: {
+    label: "Refúgio / Acampamento",
+    shortLabel: "Refúgio",
+    emoji: "⛺",
+    defaultColor: "#60a5fa",
+    icon: Tent,
+  },
+  custom: {
+    label: "Nota Geral",
+    shortLabel: "Nota",
+    emoji: "📝",
+    defaultColor: "#d4a359",
+    icon: FileText,
+  },
+  elysium: {
+    label: "Elísio / Base",
+    shortLabel: "Elísio",
+    emoji: "✨",
+    defaultColor: "#d4a359",
+    icon: Sparkles,
+  },
+  clue: {
+    label: "Pista / Mistério",
+    shortLabel: "Pista",
+    emoji: "🔎",
+    defaultColor: "#a78bfa",
+    icon: Search,
+  },
 };
 
 const CITY_PRESETS = [
@@ -286,7 +386,9 @@ export function TerritoryMapHub() {
   const [cfgBounds, setCfgBounds] = useState<CampaignMapBounds | null>(null);
   const [savingCfg, setSavingCfg] = useState(false);
 
-  // Pin Editor modal
+  // Pin creation popover + editor modal
+  const [pinCategoryPopoverOpen, setPinCategoryPopoverOpen] = useState(false);
+  const [pendingPinCategory, setPendingPinCategory] = useState<MapPinCategory>("note");
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [editingPin, setEditingPin] = useState<CampaignMapPin | null>(null);
   const [pinLabel, setPinLabel] = useState("");
@@ -294,8 +396,8 @@ export function TerritoryMapHub() {
   const [pinDesc, setPinDesc] = useState("");
   const [pinLat, setPinLat] = useState(0);
   const [pinLng, setPinLng] = useState(0);
-  const [pinCategory, setPinCategory] = useState<MapPinCategory>("haven");
-  const [pinColor, setPinColor] = useState(PIN_CATEGORY_META.haven.defaultColor);
+  const [pinCategory, setPinCategory] = useState<MapPinCategory>("note");
+  const [pinColor, setPinColor] = useState(PIN_CATEGORY_META.note.defaultColor);
   const [pinLocationId, setPinLocationId] = useState("");
   const [pinFactionId, setPinFactionId] = useState("");
   const [pinNpcId, setPinNpcId] = useState("");
@@ -321,6 +423,15 @@ export function TerritoryMapHub() {
   const handledPinParamRef = useRef<string | null>(null);
   const handledLocationParamRef = useRef<string | null>(null);
   const handledPlaceParamRef = useRef<string | null>(null);
+
+  const reportWriteError = (title: string, err: unknown) => {
+    console.error(`[Mapa] ${title}`, err);
+    pushToast({
+      title,
+      description: formatFirebaseError(err),
+      variant: "error",
+    });
+  };
 
   useEffect(() => {
     const u1 = subscribeMapConfig(campaign.id, setConfig);
@@ -417,9 +528,13 @@ export function TerritoryMapHub() {
     zoneModalOpen;
 
   useEffect(() => {
-    if (!isFullscreen && placingMode === "none" && !cityPopoverOpen) return;
+    if (!isFullscreen && placingMode === "none" && !cityPopoverOpen && !pinCategoryPopoverOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      if (pinCategoryPopoverOpen) {
+        setPinCategoryPopoverOpen(false);
+        return;
+      }
       if (cityPopoverOpen) {
         setCityPopoverOpen(false);
         return;
@@ -436,7 +551,7 @@ export function TerritoryMapHub() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isFullscreen, placingMode, cityPopoverOpen, hasOverlayOpen]);
+  }, [isFullscreen, placingMode, cityPopoverOpen, pinCategoryPopoverOpen, hasOverlayOpen]);
 
   const filteredPins = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -444,7 +559,9 @@ export function TerritoryMapHub() {
     return pins.filter((p) => {
       if (!isStoryteller) {
         if (p.isSecret || !p.isVisible || p.visibilityMode === "hidden") return false;
+        const isOwnPin = Boolean(user?.uid) && p.createdBy === user?.uid;
         if (
+          !isOwnPin &&
           p.visibilityMode !== "always_visible" &&
           fog.enabled &&
           !isPointRevealedByFog(p.lat, p.lng, fog, isImageMode)
@@ -464,7 +581,17 @@ export function TerritoryMapHub() {
         (p.createdByName ?? "").toLowerCase().includes(q)
       );
     });
-  }, [pins, search, selectedCategories, filterFaction, isStoryteller, fog, config.mode, config.imageUrl]);
+  }, [
+    pins,
+    search,
+    selectedCategories,
+    filterFaction,
+    isStoryteller,
+    user?.uid,
+    fog,
+    config.mode,
+    config.imageUrl,
+  ]);
 
   const filteredZones = useMemo(() => {
     if (filterFaction === "all") return zones;
@@ -513,11 +640,7 @@ export function TerritoryMapHub() {
       pushToast({ title: "Configuração do mapa salva!", variant: "success" });
       setConfigOpen(false);
     } catch (err) {
-      pushToast({
-        title: "Erro ao salvar mapa",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+      reportWriteError("Erro ao salvar mapa", err);
     } finally {
       setSavingCfg(false);
     }
@@ -590,11 +713,7 @@ export function TerritoryMapHub() {
         variant: "success",
       });
     } catch (err) {
-      pushToast({
-        title: "Erro ao definir cidade do mapa",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+      reportWriteError("Erro ao definir cidade do mapa", err);
     } finally {
       setSavingViewportCfg(false);
     }
@@ -613,11 +732,7 @@ export function TerritoryMapHub() {
       });
       pushToast({ title: "Cidade e zoom padrão salvos para a mesa!", variant: "success" });
     } catch (err) {
-      pushToast({
-        title: "Erro ao definir vista padrão",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+      reportWriteError("Erro ao definir vista padrão", err);
     } finally {
       setSavingViewportCfg(false);
     }
@@ -644,11 +759,7 @@ export function TerritoryMapHub() {
       });
       setCityPopoverOpen(false);
     } catch (err) {
-      pushToast({
-        title: "Erro ao atualizar limite do terreno",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+      reportWriteError("Erro ao atualizar limite do terreno", err);
     } finally {
       setSavingViewportCfg(false);
     }
@@ -671,11 +782,7 @@ export function TerritoryMapHub() {
     if (immediate) {
       pendingFogRef.current = null;
       void saveMapFog(campaign.id, nextFog).catch((err) => {
-        pushToast({
-          title: "Erro ao salvar névoa",
-          description: formatFirebaseError(err),
-          variant: "error",
-        });
+        reportWriteError("Erro ao salvar névoa", err);
       });
       return;
     }
@@ -685,11 +792,7 @@ export function TerritoryMapHub() {
       fogSaveTimerRef.current = null;
       if (toSave) {
         void saveMapFog(campaign.id, toSave).catch((err) => {
-          pushToast({
-            title: "Erro ao sincronizar névoa",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
+          reportWriteError("Erro ao sincronizar névoa", err);
         });
       }
     }, 350);
@@ -776,10 +879,15 @@ export function TerritoryMapHub() {
     }
   };
 
-  const openCreatePin = (lat?: number, lng?: number, prefillLocId?: string | null) => {
+  const openCreatePin = (
+    lat?: number,
+    lng?: number,
+    prefillLocId?: string | null,
+    presetCategory?: MapPinCategory
+  ) => {
     const fallback = defaultCoords();
     const loc = prefillLocId ? locationMap.get(prefillLocId) : undefined;
-    const defaultCat: MapPinCategory = loc ? "location" : "haven";
+    const defaultCat: MapPinCategory = loc ? "location" : presetCategory ?? pendingPinCategory;
     setEditingPin(null);
     setPinLabel(loc?.name ?? "");
     setPinSubtitle(loc?.district ?? "");
@@ -818,7 +926,13 @@ export function TerritoryMapHub() {
   const handleSavePin = async (e: FormEvent) => {
     e.preventDefault();
     if (!pinLabel.trim()) return;
-    if (!isStoryteller && !user?.uid) return;
+    if (!isStoryteller && !user?.uid) {
+      reportWriteError(
+        "Erro ao salvar marcador",
+        new Error("Você precisa estar autenticado para criar um marcador.")
+      );
+      return;
+    }
     const effectiveMode: MapPinVisibilityMode = isStoryteller ? pinVisibilityMode : "fog_dependent";
     const effectiveSecret = effectiveMode === "hidden";
     setSavingPin(true);
@@ -867,11 +981,7 @@ export function TerritoryMapHub() {
       }
       setPinModalOpen(false);
     } catch (err) {
-      pushToast({
-        title: "Erro ao salvar marcador",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+      reportWriteError("Erro ao salvar marcador", err);
     } finally {
       setSavingPin(false);
     }
@@ -927,7 +1037,11 @@ export function TerritoryMapHub() {
 
   const handleSaveZone = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isStoryteller || !zoneName.trim()) return;
+    if (!zoneName.trim()) return;
+    if (!isStoryteller) {
+      reportWriteError("Erro ao salvar território", new Error("Somente o Mestre pode delimitar territórios."));
+      return;
+    }
     setSavingZone(true);
     try {
       const effectiveShape =
@@ -964,11 +1078,7 @@ export function TerritoryMapHub() {
       }
       setZoneModalOpen(false);
     } catch (err) {
-      pushToast({
-        title: "Erro ao salvar território",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+      reportWriteError("Erro ao salvar território", err);
     } finally {
       setSavingZone(false);
     }
@@ -1021,8 +1131,9 @@ export function TerritoryMapHub() {
               setSelectedZoneId(id);
             }}
             onPinMove={(pinId, lat, lng) => {
-              void updateMapPin(campaign.id, pinId, { lat, lng });
-              pushToast({ title: "Posição do pin atualizada", variant: "info" });
+              void updateMapPin(campaign.id, pinId, { lat, lng })
+                .then(() => pushToast({ title: "Posição do pin atualizada", variant: "info" }))
+                .catch((err) => reportWriteError("Erro ao mover marcador", err));
             }}
             onPartyTokenMove={handlePartyTokenMove}
             onFogBrushStroke={handleFogBrushStroke}
@@ -1041,16 +1152,9 @@ export function TerritoryMapHub() {
               setPlacingMode("none");
               setPendingLocationId(null);
               if (mode === "pin") {
-                const isImageMode = config.mode === "image" && Boolean(config.imageUrl);
-                if (!isStoryteller && fog.enabled && !isPointRevealedByFog(lat, lng, fog, isImageMode)) {
-                  pushToast({
-                    title: "Área coberta pela névoa",
-                    description: "Explore esta região antes de marcar um pin.",
-                    variant: "error",
-                  });
-                  return;
-                }
-                openCreatePin(lat, lng, locId);
+                // Jogadores podem marcar pontos de exploração em qualquer área;
+                // a névoa apenas controla a visibilidade, não a criação.
+                openCreatePin(lat, lng, locId, pendingPinCategory);
               }
               if (mode === "zone") openCreateZone(lat, lng);
             }}
@@ -1132,19 +1236,83 @@ export function TerritoryMapHub() {
               onClick={() => {
                 setPendingLocationId(null);
                 setDraftPolygonPoints([]);
-                setPlacingMode((m) => (m === "pin" ? "none" : "pin"));
+                setPlacingMode("none");
+                setPinCategoryPopoverOpen((v) => !v);
               }}
               className={cn(
                 "inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition",
-                placingMode === "pin"
+                pinCategoryPopoverOpen || placingMode === "pin"
                   ? "border border-amber-400 bg-amber-950 text-amber-100"
                   : "btn-accent"
               )}
-              title="Clique no mapa para adicionar um pin de exploração"
+              title="Escolha a categoria e clique no mapa para adicionar um pin de exploração"
             >
               <Crosshair className="h-3.5 w-3.5" />
-              {placingMode === "pin" ? "Clique no mapa..." : "Novo Pin"}
+              {placingMode === "pin" ? "Clique no mapa..." : "Adicionar Pin"}
             </button>
+
+            {pinCategoryPopoverOpen ? (
+              <div className="absolute top-12 left-1/2 z-[520] w-[330px] max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3 shadow-2xl backdrop-blur-xl">
+                <div className="mb-2 flex items-center justify-between border-b border-[var(--border)] pb-2">
+                  <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
+                    Tipo de marcador
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPinCategoryPopoverOpen(false)}
+                    aria-label="Fechar categorias de marcador"
+                    className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <p className="mb-2 text-[10px] text-[var(--text-muted)]">
+                  Escolha uma categoria e clique no mapa no ponto exato.
+                </p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {PRIMARY_PIN_CATEGORIES.map((cat) => {
+                    const meta = PIN_CATEGORY_META[cat];
+                    const Icon = meta.icon;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          setPendingPinCategory(cat);
+                          setPinCategory(cat);
+                          setPinColor(meta.defaultColor);
+                          setPinCategoryPopoverOpen(false);
+                          setPendingLocationId(null);
+                          setDraftPolygonPoints([]);
+                          setPlacingMode("pin");
+                        }}
+                        title={meta.label}
+                        className="flex flex-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/70 px-1.5 py-2 text-[10px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                      >
+                        <span
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full"
+                          style={{ backgroundColor: `${meta.defaultColor}22`, color: meta.defaultColor }}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                        </span>
+                        <span aria-hidden="true">{meta.emoji}</span>
+                        <span className="truncate">{meta.shortLabel}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinCategoryPopoverOpen(false);
+                    setPlacingMode("none");
+                  }}
+                  className="mt-2 w-full rounded-lg border border-[var(--border)] py-1 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : null}
 
             {isStoryteller ? (
               <>
@@ -1649,7 +1817,7 @@ export function TerritoryMapHub() {
                                 void saveMapConfig(campaign.id, {
                                   ...config,
                                   labelsVisibility: opt.id,
-                                });
+                                }).catch((err) => reportWriteError("Erro ao salvar rótulos do mapa", err));
                               }}
                               className={cn(
                                 "rounded-lg border px-1.5 py-1 text-[10px] font-semibold transition",
@@ -1676,7 +1844,7 @@ export function TerritoryMapHub() {
                             void saveMapConfig(campaign.id, {
                               ...config,
                               showRoads: config.showRoads === false,
-                            });
+                            }).catch((err) => reportWriteError("Erro ao salvar estradas do mapa", err));
                           }}
                           className={cn(
                             "rounded-lg border px-2.5 py-1 text-[10px] font-semibold transition",
@@ -1730,6 +1898,7 @@ export function TerritoryMapHub() {
                     style={{ backgroundColor: meta.defaultColor }}
                   />
                   <Icon className="h-3 w-3" />
+                  <span aria-hidden="true">{meta.emoji}</span>
                   <span>{meta.shortLabel}</span>
                 </button>
               );
@@ -1806,7 +1975,10 @@ export function TerritoryMapHub() {
                     ) : (
                       <>
                         Clique em qualquer ponto para colocar{" "}
-                        <strong>o novo Pin</strong>
+                        <strong>
+                          {PIN_CATEGORY_META[pendingPinCategory].emoji}{" "}
+                          {PIN_CATEGORY_META[pendingPinCategory].label}
+                        </strong>
                       </>
                     )
                   ) : placingMode === "party" ? (
@@ -2495,7 +2667,7 @@ export function TerritoryMapHub() {
                     }
                     className="input-dark w-full rounded-xl px-3 py-2 text-xs"
                   >
-                    <option value="dark">Tático Escuro (CartoDB Dark Matter)</option>
+                    <option value="dark">Tático Escuro (Esri Dark Gray)</option>
                     <option value="satellite">Satélite Real (Esri World Imagery)</option>
                     <option value="topo">Topográfico (OpenTopoMap)</option>
                     <option value="osm">Ruas Clássico (OpenStreetMap)</option>
@@ -2659,16 +2831,14 @@ export function TerritoryMapHub() {
                   }}
                   className="input-dark w-full rounded-xl px-3 py-2 text-xs"
                 >
-                  {PRIMARY_PIN_CATEGORIES.map((k) => (
+                  {[
+                    ...PRIMARY_PIN_CATEGORIES,
+                    ...(PRIMARY_PIN_CATEGORIES.includes(pinCategory) ? [] : [pinCategory]),
+                  ].map((k) => (
                     <option key={k} value={k}>
-                      {PIN_CATEGORY_META[k].label}
+                      {PIN_CATEGORY_META[k].emoji} {PIN_CATEGORY_META[k].label}
                     </option>
                   ))}
-                  {pinCategory === "elysium" || pinCategory === "clue" ? (
-                    <option value={pinCategory}>
-                      {PIN_CATEGORY_META[pinCategory].label}
-                    </option>
-                  ) : null}
                 </select>
               </div>
               <div className="space-y-1">

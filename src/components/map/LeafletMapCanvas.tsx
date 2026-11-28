@@ -24,14 +24,19 @@ export type MapPlacingMode =
   | "fog-hide";
 
 const CATEGORY_SVG: Record<MapPinCategory, string> = {
-  region: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>`,
   water: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
-  hunt: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>`,
+  animals: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="8" r="4"/><circle cx="18" cy="9" r="2"/><circle cx="5" cy="14" r="2"/><path d="M8 11 6 20m5-9 1 9m2-8 3 8"/></svg>`,
   resources: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`,
-  haven: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18L12 4z"/><path d="M12 4v16"/></svg>`,
+  shelter: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18L12 4z"/><path d="M12 4v16"/></svg>`,
   danger: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`,
+  city: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>`,
   faction: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
   location: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+  note: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+  // Legacy ids still render correctly until their documents are edited.
+  region: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>`,
+  hunt: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="8" r="4"/><circle cx="18" cy="9" r="2"/><circle cx="5" cy="14" r="2"/><path d="M8 11 6 20m5-9 1 9m2-8 3 8"/></svg>`,
+  haven: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18L12 4z"/><path d="M12 4v16"/></svg>`,
   custom: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
   elysium: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>`,
   clue: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
@@ -47,15 +52,19 @@ const TILE_URLS: Record<
     roadsUrl?: string;
     attribution: string;
     maxZoom: number;
+    maxNativeZoom?: number;
     subdomains?: string;
   }
 > = {
   dark: {
-    url: "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
-    labelsUrl: "https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png",
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-    maxZoom: 20,
-    subdomains: "abcd",
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    labelsUrl:
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+    roadsUrl:
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles &copy; Esri — Dark Gray Canvas",
+    maxZoom: 19,
+    maxNativeZoom: 16,
   },
   satellite: {
     url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -64,12 +73,14 @@ const TILE_URLS: Record<
     roadsUrl:
       "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
     attribution: "Tiles &copy; Esri — World Imagery",
-    maxZoom: 18,
+    maxZoom: 19,
+    maxNativeZoom: 18,
   },
   topo: {
     url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
     attribution: "&copy; OpenStreetMap &copy; OpenTopoMap (CC-BY-SA)",
-    maxZoom: 17,
+    maxZoom: 18,
+    maxNativeZoom: 17,
     subdomains: "abc",
   },
   voyager: {
@@ -79,12 +90,14 @@ const TILE_URLS: Record<
     roadsUrl:
       "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
     attribution: "Tiles &copy; Esri — World Imagery",
-    maxZoom: 18,
+    maxZoom: 19,
+    maxNativeZoom: 18,
   },
   osm: {
     url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     attribution: "&copy; OpenStreetMap contributors",
     maxZoom: 19,
+    maxNativeZoom: 19,
   },
 };
 
@@ -162,6 +175,24 @@ function radiusToPixels(
   return Math.max(2, Math.hypot(p2.x - p1.x, p2.y - p1.y));
 }
 
+/**
+ * Persisted territories use [{lat, lng}, ...]. Older documents may still hold
+ * [lat, lng] tuples, so normalize at render time instead of trusting the shape.
+ */
+function toLeafletLatLngs(points: CampaignMapPoint[] | undefined): LType.LatLngTuple[] {
+  if (!Array.isArray(points)) return [];
+  return points
+    .map((point) => {
+      const raw = point as unknown;
+      if (Array.isArray(raw)) {
+        return [Number(raw[0]), Number(raw[1])] as LType.LatLngTuple;
+      }
+      const obj = raw as CampaignMapPoint;
+      return [Number(obj?.lat), Number(obj?.lng)] as LType.LatLngTuple;
+    })
+    .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
+}
+
 export function LeafletMapCanvas({
   config,
   fog,
@@ -194,6 +225,7 @@ export function LeafletMapCanvas({
   const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; pxRadius: number } | null>(
     null
   );
+  const [draftCursor, setDraftCursor] = useState<{ lat: number; lng: number } | null>(null);
 
   const callbacksRef = useRef({
     onSelectPin,
@@ -358,6 +390,7 @@ export function LeafletMapCanvas({
         L.tileLayer(tile.url, {
           attribution: tile.attribution,
           maxZoom: tile.maxZoom,
+          maxNativeZoom: tile.maxNativeZoom ?? tile.maxZoom,
           ...(tile.subdomains ? { subdomains: tile.subdomains } : {}),
         }).addTo(map);
         map.setView([config.centerLat, config.centerLng], config.zoom || 13);
@@ -368,6 +401,8 @@ export function LeafletMapCanvas({
             [boundsNorth!, boundsEast!],
           ];
           map.setMaxBounds(rectBounds);
+          const minAllowedZoom = Math.max(2, map.getBoundsZoom(rectBounds, true) - 1);
+          map.setMinZoom(minAllowedZoom);
           L.rectangle(rectBounds, {
             color: "#d4a359",
             weight: 1.5,
@@ -443,6 +478,13 @@ export function LeafletMapCanvas({
         }
       });
 
+      map.on("mousemove", (ev: LType.LeafletMouseEvent) => {
+        if (callbacksRef.current.placingMode === "polygon") {
+          setDraftCursor({ lat: ev.latlng.lat, lng: ev.latlng.lng });
+        }
+      });
+      map.on("mouseout", () => setDraftCursor(null));
+
       if (typeof ResizeObserver !== "undefined" && containerRef.current) {
         resizeObserver = new ResizeObserver(() => {
           mapRef.current?.invalidateSize();
@@ -500,6 +542,7 @@ export function LeafletMapCanvas({
     if (showRoads && tile.roadsUrl) {
       L.tileLayer(tile.roadsUrl, {
         maxZoom: tile.maxZoom,
+        maxNativeZoom: 18,
         pane: "referencePane",
       }).addTo(overlayGroup);
     }
@@ -507,6 +550,7 @@ export function LeafletMapCanvas({
     if (showLabels && tile.labelsUrl) {
       L.tileLayer(tile.labelsUrl, {
         maxZoom: tile.maxZoom,
+        maxNativeZoom: tile.maxNativeZoom ?? tile.maxZoom,
         pane: "referencePane",
         ...(tile.subdomains ? { subdomains: tile.subdomains } : {}),
       }).addTo(overlayGroup);
@@ -530,6 +574,7 @@ export function LeafletMapCanvas({
       isPaintingRef.current = false;
       lastPaintLatLngRef.current = null;
     }
+    if (placingMode !== "polygon") setDraftCursor(null);
   }, [placingMode]);
 
   // Render pins, zones (circle or polygon), party token, and live polygon draft cleanly.
@@ -553,12 +598,10 @@ export function LeafletMapCanvas({
         interactive: !isBrushMode,
       };
 
+      const zoneLatLngs = toLeafletLatLngs(zone.points);
       const shapeLayer =
-        zone.shape === "polygon" && (zone.points?.length ?? 0) >= 3
-          ? L.polygon(
-              zone.points!.map((p) => [p.lat, p.lng] as [number, number]),
-              commonStyle
-            )
+        zone.shape === "polygon" && zoneLatLngs.length >= 3
+          ? L.polygon(zoneLatLngs, commonStyle)
           : L.circle([zone.lat, zone.lng], {
               radius: zone.radius,
               ...commonStyle,
@@ -580,18 +623,23 @@ export function LeafletMapCanvas({
     }
 
     if (placingMode === "polygon" && draftPolygonPoints.length > 0) {
-      const latLngs = draftPolygonPoints.map((p) => [p.lat, p.lng] as [number, number]);
-      if (latLngs.length >= 3) {
-        L.polygon(latLngs, {
+      const latLngs = toLeafletLatLngs(draftPolygonPoints);
+      const cursorLatLng: LType.LatLngTuple | null = draftCursor
+        ? [draftCursor.lat, draftCursor.lng]
+        : null;
+      const preview = cursorLatLng && latLngs.length > 0 ? [...latLngs, cursorLatLng] : latLngs;
+
+      if (preview.length >= 3) {
+        L.polygon(preview, {
           color: "#f59e0b",
           weight: 2.5,
           dashArray: "6 6",
           fillColor: "#f59e0b",
-          fillOpacity: 0.18,
+          fillOpacity: 0.14,
           interactive: false,
         }).addTo(group);
-      } else if (latLngs.length === 2) {
-        L.polyline(latLngs, {
+      } else if (preview.length >= 2) {
+        L.polyline(preview, {
           color: "#f59e0b",
           weight: 2.5,
           dashArray: "6 6",
@@ -611,6 +659,17 @@ export function LeafletMapCanvas({
         vertex.bindTooltip(`Ponto ${idx + 1}`, { permanent: false, direction: "top" });
         vertex.addTo(group);
       });
+
+      if (cursorLatLng) {
+        L.circleMarker(cursorLatLng, {
+          radius: 4,
+          color: "#f59e0b",
+          weight: 1.5,
+          fillColor: "#f59e0b",
+          fillOpacity: 0.6,
+          interactive: false,
+        }).addTo(group);
+      }
     }
 
     // Party Token (Exploradores)
@@ -668,7 +727,7 @@ export function LeafletMapCanvas({
       const safeColor = pin.color || "#d4a359";
       const isSecretPin = Boolean(pin.isSecret) || !pin.isVisible || pin.visibilityMode === "hidden";
       const isAlwaysVisible = pin.visibilityMode === "always_visible";
-      const isRegion = pin.category === "region";
+      const isRegion = pin.category === "city" || pin.category === "region";
       const canDrag =
         placingMode === "none" &&
         (isStoryteller || (Boolean(currentUserId) && pin.createdBy === currentUserId));
@@ -736,7 +795,17 @@ export function LeafletMapCanvas({
       });
       marker.addTo(group);
     }
-  }, [pins, zones, fog.partyToken, selectedPinId, isStoryteller, currentUserId, placingMode, draftPolygonPoints]);
+  }, [
+    pins,
+    zones,
+    fog.partyToken,
+    selectedPinId,
+    isStoryteller,
+    currentUserId,
+    placingMode,
+    draftPolygonPoints,
+    draftCursor,
+  ]);
 
   // Smooth flyTo / flyToBounds when navigating to city, pin, or zone.
   useEffect(() => {
@@ -827,6 +896,7 @@ export function LeafletMapCanvas({
         ref={containerRef}
         className={cn("h-full w-full bg-[#09090d]")}
         style={{
+          backgroundColor: "#09090d",
           cursor: isBrushMode
             ? "none"
             : placingMode !== "none"

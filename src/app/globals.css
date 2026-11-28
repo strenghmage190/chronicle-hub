@@ -766,7 +766,7 @@
 }
 
 .leaflet-container {
-  background: #09090d;
+  background: #09090d !important;
   font-family: inherit;
 }
 

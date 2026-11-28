@@ -402,15 +402,24 @@ export interface CampaignInitiativeState {
   updatedAt?: unknown;
 }
 
+/**
+ * Canonical categories are the first nine values. The remaining values are
+ * legacy ids kept so existing Firestore pins keep rendering; they are
+ * normalized to their canonical equivalent on read.
+ */
 export type MapPinCategory =
-  | "region"
   | "water"
-  | "hunt"
+  | "animals"
   | "resources"
-  | "haven"
+  | "shelter"
   | "danger"
+  | "city"
   | "faction"
   | "location"
+  | "note"
+  | "region"
+  | "hunt"
+  | "haven"
   | "custom"
   | "elysium"
   | "clue";

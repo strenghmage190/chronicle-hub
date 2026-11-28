@@ -295,7 +295,7 @@ rules_version = '2';
 //   - description: string (required, 0..4000 chars)
 //   - lat: number (required)
 //   - lng: number (required)
-//   - category: string (required, 'water' | 'hunt' | 'resources' | 'haven' | 'danger' | 'faction' | 'location' | 'custom' | 'elysium' | 'clue' | 'region')
+//   - category: string (required, 'water' | 'animals' | 'resources' | 'shelter' | 'danger' | 'city' | 'faction' | 'location' | 'note' | 'elysium' | 'clue' | 'region' | 'hunt' | 'haven' | 'custom')
 //   - color: string (required, 1..32 chars)
 //   - locationId: string | null (optional, max 128 chars if string)
 //   - factionId: string | null (optional, max 128 chars if string)
@@ -320,7 +320,7 @@ rules_version = '2';
 //   - lng: number (required)
 //   - radius: number (required, > 0 and <= 10000000)
 //   - shape: string (optional, 'circle' | 'polygon')
-//   - points: list (optional, max 100 items)
+//   - points: list (optional, max 100 items; each item is a map { lat: number, lng: number })
 //   - notes: string (required, 0..2000 chars)
 //   - isVisible: bool (required)
 //   - createdAt: timestamp (required, immutable on update)
@@ -1154,7 +1154,7 @@ service cloud.firestore {
         data.lat is number &&
         data.lng is number &&
         data.category is string &&
-        data.category in ['water', 'hunt', 'resources', 'haven', 'danger', 'faction', 'location', 'custom', 'elysium', 'clue', 'region'] &&
+        data.category in ['water', 'animals', 'resources', 'shelter', 'danger', 'city', 'faction', 'location', 'note', 'elysium', 'clue', 'region', 'hunt', 'haven', 'custom'] &&
         isValidString(data.color, 1, 32) &&
         isValidOptionalNullableString(data, 'locationId', 128) &&
         isValidOptionalNullableString(data, 'factionId', 128) &&
