@@ -1,276 +1,223 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  BookOpen,
-  Compass,
-  Dices,
-  Droplet,
-  EyeOff,
-  FileText,
-  Network,
-  Radio,
-  Shield,
-  Terminal,
-  User,
-} from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, BookOpen, Compass, Network, Shield, User, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
-interface ShowcaseItem {
+interface BentoCard {
   id: string;
+  index: string;
   title: string;
-  routeLabel: string;
-  screenshot: string;
-  accentText: string;
-  accentBg: string;
-  descriptionLead: string;
-  badge1: { label: string; icon: React.ComponentType<{ className?: string }>; tone: string };
-  descriptionMid: string;
-  badge2: { label: string; icon: React.ComponentType<{ className?: string }>; tone: string };
-  descriptionEnd: string;
+  description: string;
+  image: string;
+  span: string;
+  icon: React.ComponentType<{ className?: string }>;
+  horizontal?: boolean;
 }
 
-const SHOWCASE_ITEMS: ShowcaseItem[] = [
+const BENTO_CARDS: BentoCard[] = [
   {
     id: "sheets",
+    index: "01",
     title: "Fichas vivas multi-sistema",
-    routeLabel: "c/sao-paulo/characters/helena",
-    screenshot: "/landing/screenshots/01-character-sheet.png",
-    accentText: "text-rose-300",
-    accentBg: "bg-rose-500/15 border-rose-500/30",
-    descriptionLead: "Cada jogador edita sua ficha com ",
-    badge1: {
-      label: "Sincronização ao vivo",
-      icon: User,
-      tone: "border-rose-500/30 bg-rose-500/15 text-rose-200",
-    },
-    descriptionMid: " para V5, V20, Ordem Paranormal ou sistema genérico, incluindo ",
-    badge2: {
-      label: "Fome, Vitalidade & Disciplinas",
-      icon: Droplet,
-      tone: "border-amber-500/30 bg-amber-500/15 text-amber-200",
-    },
-    descriptionEnd: " com rolagem direta de parada.",
+    description:
+      "Atributos, perícias, Fome, Vitalidade e Sanidade sincronizados ao vivo entre jogador e Narrador, com rolagem direta da parada.",
+    image: "/landing/screenshots/01-character-sheet.png",
+    span: "lg:col-span-7",
+    icon: User,
   },
   {
     id: "session",
-    title: "Escudo do Mestre & Sessão",
-    routeLabel: "c/sao-paulo/session",
-    screenshot: "/landing/screenshots/02-session-dashboard.png",
-    accentText: "text-amber-300",
-    accentBg: "bg-amber-500/15 border-amber-500/30",
-    descriptionLead: "Ajuste vida, vontade e fome do grupo sem lag usando ",
-    badge1: {
-      label: "Controle Otimista",
-      icon: Shield,
-      tone: "border-amber-500/30 bg-amber-500/15 text-amber-200",
-    },
-    descriptionMid: ", organize a ",
-    badge2: {
-      label: "Iniciativa & Dados",
-      icon: Dices,
-      tone: "border-sky-500/30 bg-sky-500/15 text-sky-200",
-    },
-    descriptionEnd: " e dispare Spotlight de cena para toda a mesa.",
+    index: "02",
+    title: "Escudo do Mestre",
+    description:
+      "Ajuste recursos do grupo com atualização otimista, ordene iniciativa e dispare Spotlight de cena.",
+    image: "/landing/screenshots/02-session-dashboard.png",
+    span: "lg:col-span-5",
+    icon: Shield,
   },
   {
     id: "map",
-    title: "Mapa de Territórios & Névoa",
-    routeLabel: "c/sao-paulo/map",
-    screenshot: "/landing/screenshots/03-territory-map.png",
-    accentText: "text-emerald-300",
-    accentBg: "bg-emerald-500/15 border-emerald-500/30",
-    descriptionLead: "Desenhe zonas de domínio e pins interativos com ",
-    badge1: {
-      label: "Névoa de Guerra",
-      icon: EyeOff,
-      tone: "border-slate-500/30 bg-slate-500/20 text-slate-200",
-    },
-    descriptionMid: " pintada no canvas, revelando ",
-    badge2: {
-      label: "Territórios & Pings",
-      icon: Compass,
-      tone: "border-emerald-500/30 bg-emerald-500/15 text-emerald-200",
-    },
-    descriptionEnd: " somente quando o grupo descobre.",
+    index: "03",
+    title: "Mapa & Névoa de Guerra",
+    description:
+      "Domínios desenhados sobre mapa escuro com pincel de névoa, pins sigilosos e token do grupo.",
+    image: "/landing/screenshots/03-territory-map.png",
+    span: "lg:col-span-5",
+    icon: Compass,
   },
   {
     id: "relations",
+    index: "04",
     title: "Wiki & Grafo de Relações",
-    routeLabel: "c/sao-paulo/relations",
-    screenshot: "/landing/screenshots/04-relations-graph.png",
-    accentText: "text-violet-300",
-    accentBg: "bg-violet-500/15 border-violet-500/30",
-    descriptionLead: "Mapeie NPCs, facções e locais em uma ",
-    badge1: {
-      label: "Teia Visual",
-      icon: Network,
-      tone: "border-violet-500/30 bg-violet-500/15 text-violet-200",
-    },
-    descriptionMid: " clara, mantendo ",
-    badge2: {
-      label: "Segredos do Mestre",
-      icon: Radio,
-      tone: "border-amber-500/30 bg-amber-500/15 text-amber-200",
-    },
-    descriptionEnd: " invisíveis para quem ainda não investigou.",
+    description:
+      "Teia visual de NPCs, facções e locais com camadas de segredo visíveis somente para quem narra.",
+    image: "/landing/screenshots/04-relations-graph.png",
+    span: "lg:col-span-7",
+    icon: Network,
   },
   {
     id: "diary",
-    title: "Diário, Pistas & Ponte Ecdise",
-    routeLabel: "c/operacao-ecdise/diary",
-    screenshot: "/landing/screenshots/05-diary-documents.png",
-    accentText: "text-emerald-300",
-    accentBg: "bg-emerald-500/15 border-emerald-500/30",
-    descriptionLead: "Registre o ",
-    badge1: {
-      label: "Diário de Sessões",
-      icon: BookOpen,
-      tone: "border-emerald-500/30 bg-emerald-500/15 text-emerald-200",
-    },
-    descriptionMid: ", distribua handouts e conecte pistas via ",
-    badge2: {
-      label: "Arquivo-Ecdise",
-      icon: Terminal,
-      tone: "border-sky-500/30 bg-sky-500/15 text-sky-200",
-    },
-    descriptionEnd: " com sanitização automática de segredos.",
+    index: "05",
+    title: "Diário, Handouts & Ponte Arquivo-Ecdise",
+    description:
+      "Linha do tempo das sessões, documentos compartilhados por permissão e importação sanitizada do Arquivo-Ecdise sem vazar segredos do Mestre.",
+    image: "/landing/screenshots/05-diary-documents.png",
+    span: "lg:col-span-12",
+    icon: BookOpen,
+    horizontal: true,
   },
 ];
 
 export function InteractiveShowcaseSection() {
-  const [activeId, setActiveId] = useState<string>(SHOWCASE_ITEMS[0].id);
-  const activeItem = SHOWCASE_ITEMS.find((i) => i.id === activeId) ?? SHOWCASE_ITEMS[0];
+  const [selected, setSelected] = useState<BentoCard | null>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selected]);
 
   return (
     <section id="recursos" className="relative py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
-          {/* Esquerda: título + accordion interativo */}
-          <div className="lg:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#E6C488]">
-              <FileText className="h-3.5 w-3.5" />
-              Estúdio completo
-            </div>
-
-            <h2 className="font-display mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Tudo o que sua mesa precisa, em um só lugar.
+        <div className="flex flex-col justify-between gap-6 border-b border-[#F3EDE2]/[0.08] pb-10 md:flex-row md:items-end">
+          <div className="max-w-2xl">
+            <span className="font-mono text-xs tracking-wider text-[#D4A359] uppercase">
+              Módulos da Aplicação
+            </span>
+            <h2 className="font-display mt-3 text-3xl font-semibold tracking-tight text-[#F3EDE2] sm:text-5xl">
+              Tudo o que a mesa usa, desenhado para rodar junto.
             </h2>
+          </div>
+          <p className="max-w-sm text-sm leading-relaxed text-[#A89F91]">
+            Telas reais do Chronicle Hub. Clique em qualquer módulo para ampliar o print em alta resolução.
+          </p>
+        </div>
 
-            <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
-              Chega de alternar entre PDFs, planilhas e cinco abas diferentes. Selecione um módulo abaixo para ver a
-              ferramenta real em ação.
-            </p>
+        {/* Bento Grid assimétrico */}
+        <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {BENTO_CARDS.map((card, i) => {
+            const Icon = card.icon;
 
-            <div className="mt-8 space-y-2.5">
-              {SHOWCASE_ITEMS.map((item, idx) => {
-                const isOpen = item.id === activeId;
-                const Badge1Icon = item.badge1.icon;
-                const Badge2Icon = item.badge2.icon;
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`rounded-2xl border transition-colors ${
-                      isOpen
-                        ? "border-white/20 bg-white/[0.06]"
-                        : "border-white/[0.07] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setActiveId(item.id)}
-                      className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs text-slate-500">0{idx + 1}</span>
-                        <span className={`text-base font-semibold ${isOpen ? "text-white" : "text-slate-300"}`}>
-                          {item.title}
+            if (card.horizontal) {
+              return (
+                <motion.button
+                  key={card.id}
+                  type="button"
+                  onClick={() => setSelected(card)}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ duration: 0.45, delay: 0.1 }}
+                  className={`group grid cursor-pointer overflow-hidden rounded-2xl border border-[#F3EDE2]/[0.08] bg-[#141210] text-left transition-colors hover:border-[#D4A359]/40 lg:grid-cols-12 ${card.span}`}
+                >
+                  <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-2 font-mono text-xs text-[#D4A359]">
+                          <Icon className="h-3.5 w-3.5" />
+                          {card.index}
                         </span>
+                        <ArrowUpRight className="h-4 w-4 text-[#A89F91] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#D4A359]" />
                       </div>
-                      <span
-                        className={`h-2 w-2 rounded-full transition-opacity ${
-                          isOpen ? "bg-[#D4A359] opacity-100" : "bg-white/20 opacity-50"
-                        }`}
-                      />
-                    </button>
-
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.24, ease: "easeOut" }}
-                          className="overflow-hidden"
-                        >
-                          <div className="px-5 pb-5 text-sm leading-relaxed text-slate-300">
-                            {item.descriptionLead}
-                            <span
-                              className={`mx-0.5 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium align-baseline ${item.badge1.tone}`}
-                            >
-                              <Badge1Icon className="h-3 w-3" />
-                              {item.badge1.label}
-                            </span>
-                            {item.descriptionMid}
-                            <span
-                              className={`mx-0.5 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium align-baseline ${item.badge2.tone}`}
-                            >
-                              <Badge2Icon className="h-3 w-3" />
-                              {item.badge2.label}
-                            </span>
-                            {item.descriptionEnd}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                      <h3 className="font-display mt-5 text-2xl font-semibold text-[#F3EDE2]">{card.title}</h3>
+                      <p className="mt-3 text-sm leading-relaxed text-[#A89F91]">{card.description}</p>
+                    </div>
+                    <span className="mt-6 font-mono text-[11px] text-[#A89F91]/80 uppercase">
+                      Clique para ampliar
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          </div>
 
-          {/* Direita: moldura sticky com print real */}
-          <div className="lg:sticky lg:top-24 lg:col-span-7">
-            <div className="relative rounded-2xl border border-white/15 bg-[#0E1624] p-2 shadow-[0_30px_90px_rgba(0,0,0,0.65)]">
-              {/* Glow sutil atrás da janela */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-4 -z-10 rounded-3xl bg-[radial-gradient(circle_at_50%_30%,rgba(212,163,89,0.14),transparent_70%)] blur-2xl"
-              />
+                  <div className="relative aspect-[16/10] overflow-hidden border-t border-[#F3EDE2]/[0.08] bg-[#0C0B0A] lg:col-span-7 lg:border-t-0 lg:border-l">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={card.image}
+                      alt={card.title}
+                      className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                </motion.button>
+              );
+            }
 
-              {/* Barra de janela estilo estúdio */}
-              <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5">
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+            return (
+              <motion.button
+                key={card.id}
+                type="button"
+                onClick={() => setSelected(card)}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.45, delay: i * 0.06 }}
+                className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#F3EDE2]/[0.08] bg-[#141210] text-left transition-colors hover:border-[#D4A359]/40 ${card.span}`}
+              >
+                <div className="p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 font-mono text-xs text-[#D4A359]">
+                      <Icon className="h-3.5 w-3.5" />
+                      {card.index}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 text-[#A89F91] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#D4A359]" />
+                  </div>
+                  <h3 className="font-display mt-4 text-xl font-semibold text-[#F3EDE2]">{card.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#A89F91]">{card.description}</p>
                 </div>
-                <div className="max-w-[220px] truncate rounded-full border border-white/10 bg-black/30 px-3 py-0.5 font-mono text-[11px] text-slate-400 sm:max-w-none">
-                  chroniclehub.app/{activeItem.routeLabel}
-                </div>
-                <div className="hidden w-10 sm:block" />
-              </div>
 
-              {/* Print real com transição crossfade */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-b-xl bg-[#0B111B]">
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={activeItem.id}
-                    src={activeItem.screenshot}
-                    alt={activeItem.title}
-                    initial={{ opacity: 0, scale: 1.015 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.99 }}
-                    transition={{ duration: 0.32, ease: "easeOut" }}
-                    className="h-full w-full object-cover object-top"
+                <div className="relative mt-auto aspect-[16/10] w-full overflow-hidden border-t border-[#F3EDE2]/[0.08] bg-[#0C0B0A]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={card.image}
+                    alt={card.title}
+                    className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
                   />
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
+                </div>
+              </motion.button>
+            );
+          })}
         </div>
       </div>
+
+      {/* Lightbox limpo para ampliar print real */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelected(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          >
+            <motion.div
+              initial={{ scale: 0.96, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-[#F3EDE2]/15 bg-[#141210] shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-[#F3EDE2]/10 px-5 py-3.5">
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-xs text-[#D4A359]">{selected.index}</span>
+                  <span className="font-display text-sm font-semibold text-[#F3EDE2]">{selected.title}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  aria-label="Fechar visualização"
+                  className="rounded-lg border border-[#F3EDE2]/10 p-1.5 text-[#A89F91] transition hover:text-[#F3EDE2]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={selected.image} alt={selected.title} className="w-full object-contain" />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

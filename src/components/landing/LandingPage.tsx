@@ -10,7 +10,11 @@ import { UseCasesSection } from "./UseCasesSection";
 
 export function LandingPage() {
   return (
-    <div className="landing-dot-grid min-h-screen overflow-x-clip text-slate-100">
+    <div className="landing-obsidian-canvas relative min-h-screen overflow-x-clip text-[#F3EDE2]">
+      <div
+        aria-hidden="true"
+        className="landing-film-grain pointer-events-none fixed inset-0 z-40 opacity-[0.045] mix-blend-overlay"
+      />
       <LandingNavbar />
       <main>
         <HeroSection />

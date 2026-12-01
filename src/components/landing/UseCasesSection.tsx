@@ -1,130 +1,76 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { Compass, Flame, Search, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 
-const ROTATING_AUDIENCES = [
-  { label: "Crônicas Noturnas", tone: "border-rose-500/35 bg-rose-500/15 text-rose-200" },
-  { label: "Investigações", tone: "border-emerald-500/35 bg-emerald-500/15 text-emerald-200" },
-  { label: "Mundos Próprios", tone: "border-amber-500/35 bg-amber-500/15 text-amber-200" },
-  { label: "Mesas ao Vivo", tone: "border-sky-500/35 bg-sky-500/15 text-sky-200" },
-];
-
-const USE_CASE_CARDS = [
+const SYSTEMS = [
   {
-    title: "Vampiro V5 & V20",
-    subtitle: "Fome, Ressonância, Clãs e Política da Camarilla em fichas rápidas.",
-    tag: "Tema Carmesim Gótico",
+    index: "01",
+    system: "Vampiro V5 & V20",
+    themeLabel: "Tema Carmesim Gótico",
+    description: "Fome, Ressonância, Disciplinas e disputa de territórios da Camarilla em fichas rápidas.",
     image: "/landing/assets/card-vampire.png",
-    icon: Flame,
-    badgeColor: "border-rose-500/35 bg-rose-950/80 text-rose-200",
   },
   {
-    title: "Ordem Paranormal",
-    subtitle: "NEX, Sanidade, rituais e pistas sincronizadas com o Arquivo-Ecdise.",
-    tag: "Tema Terminal Ecdise",
+    index: "02",
+    system: "Ordem Paranormal",
+    themeLabel: "Tema Terminal Ecdise",
+    description: "NEX, Sanidade, rituais e dossiês de investigação integrados ao Arquivo-Ecdise.",
     image: "/landing/assets/card-paranormal.png",
-    icon: Search,
-    badgeColor: "border-emerald-500/35 bg-emerald-950/80 text-emerald-200",
   },
   {
-    title: "Cartografia & Domínios",
-    subtitle: "Zonas territoriais, pins secretos e Névoa de Guerra no mapa real.",
-    tag: "Tema Obsidian",
+    index: "03",
+    system: "Mundos Próprios",
+    themeLabel: "Tema Obsidian",
+    description: "Ficha genérica flexível, cartografia com Névoa de Guerra e grafo livre de facções.",
     image: "/landing/assets/card-worldbuilding.png",
-    icon: Compass,
-    badgeColor: "border-amber-500/35 bg-amber-950/80 text-amber-200",
-  },
-  {
-    title: "Qualquer Sistema",
-    subtitle: "Crie fichas flexíveis, diários compartilhados e teias de facções.",
-    tag: "Sistema Genérico",
-    image: "/landing/screenshots/04-relations-graph.png",
-    icon: Sparkles,
-    badgeColor: "border-sky-500/35 bg-sky-950/80 text-sky-200",
   },
 ];
 
 export function UseCasesSection() {
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setIndex((prev) => (prev + 1) % ROTATING_AUDIENCES.length);
-    }, 2800);
-    return () => clearInterval(timer);
-  }, []);
-
-  const current = ROTATING_AUDIENCES[index];
-
   return (
-    <section id="casos-de-uso" className="relative py-24 sm:py-32">
+    <section id="casos-de-uso" className="relative border-t border-[#F3EDE2]/[0.08] py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-            Feito para quem narra{" "}
-            <span className="mt-2 inline-block align-middle sm:mt-0">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={current.label}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.28 }}
-                  className={`inline-flex items-center rounded-full border px-4 py-1 text-2xl font-medium sm:text-4xl ${current.tone}`}
-                >
-                  {current.label}
-                </motion.span>
-              </AnimatePresence>
-            </span>
+        <div className="max-w-2xl">
+          <span className="font-mono text-xs tracking-wider text-[#D4A359] uppercase">
+            Multi-Sistema por Natureza
+          </span>
+          <h2 className="font-display mt-3 text-3xl font-semibold tracking-tight text-[#F3EDE2] sm:text-4xl">
+            Cada campanha escolhe seu próprio clima, regras e nível de sigilo.
           </h2>
-          <p className="mt-4 text-sm text-slate-400 sm:text-base">
-            Cada campanha escolhe seu próprio tema visual, regras e nível de sigilo entre Narrador e jogadores.
-          </p>
         </div>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {USE_CASE_CARDS.map((card, i) => {
-            const Icon = card.icon;
-            return (
-              <motion.article
-                key={card.title}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.45, delay: i * 0.08 }}
-                className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/10 bg-[#0E1624]"
-              >
+        <div className="mt-14 grid gap-6 md:grid-cols-3">
+          {SYSTEMS.map((item, i) => (
+            <motion.article
+              key={item.index}
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ duration: 0.45, delay: i * 0.08 }}
+              className="group flex flex-col overflow-hidden rounded-2xl border border-[#F3EDE2]/[0.08] bg-[#141210]"
+            >
+              <div className="relative aspect-[3/4] overflow-hidden border-b border-[#F3EDE2]/[0.08]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={card.image}
-                  alt={card.title}
+                  src={item.image}
+                  alt={item.system}
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#080C14] via-[#080C14]/55 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#141210] via-transparent to-transparent"
                 />
+                <span className="absolute top-4 left-4 rounded-full border border-[#F3EDE2]/15 bg-[#0C0B0A]/80 px-3 py-1 font-mono text-[11px] text-[#E6C488] backdrop-blur-md">
+                  {item.index} · {item.themeLabel}
+                </span>
+              </div>
 
-                <div className="absolute inset-x-0 top-0 p-4">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ${card.badgeColor}`}
-                  >
-                    <Icon className="h-3 w-3" />
-                    {card.tag}
-                  </span>
-                </div>
-
-                <div className="absolute inset-x-0 bottom-0 p-5">
-                  <h3 className="font-display text-xl font-semibold text-white">{card.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-300/90 transition-colors group-hover:text-white">
-                    {card.subtitle}
-                  </p>
-                </div>
-              </motion.article>
-            );
-          })}
+              <div className="p-6">
+                <h3 className="font-display text-xl font-semibold text-[#F3EDE2]">{item.system}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#A89F91]">{item.description}</p>
+              </div>
+            </motion.article>
+          ))}
         </div>
       </div>
     </section>

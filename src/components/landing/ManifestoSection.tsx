@@ -1,79 +1,95 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
-import { Compass, Dices, EyeOff, Flame } from "lucide-react";
+import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useRef } from "react";
 
-interface ManifestoLineProps {
-  children: React.ReactNode;
-}
+const MANIFESTO_TOKENS = [
+  { text: "Menos", accent: false },
+  { text: "tempo", accent: false },
+  { text: "procurando", accent: false },
+  { text: "regras", accent: false },
+  { text: "em", accent: false },
+  { text: "abas", accent: true },
+  { text: "perdidas.", accent: true },
+  { text: "Mais", accent: false },
+  { text: "ritmo", accent: false },
+  { text: "de", accent: false },
+  { text: "mesa,", accent: false },
+  { text: "segredos", accent: true },
+  { text: "protegidos", accent: true },
+  { text: "pela", accent: false },
+  { text: "névoa", accent: false },
+  { text: "e", accent: false },
+  { text: "uma", accent: false },
+  { text: "crônica", accent: true },
+  { text: "viva", accent: true },
+  { text: "construída", accent: false },
+  { text: "em", accent: false },
+  { text: "tempo", accent: false },
+  { text: "real", accent: false },
+  { text: "por", accent: false },
+  { text: "todo", accent: false },
+  { text: "o", accent: false },
+  { text: "grupo.", accent: false },
+];
 
-function ManifestoLine({ children }: ManifestoLineProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start 0.88", "center 0.5"],
-  });
-
-  const opacity = useTransform(scrollYProgress, [0, 1], [0.16, 1]);
-  const blurValue = useTransform(scrollYProgress, [0, 1], [10, 0]);
-  const filter = useTransform(blurValue, (v) => `blur(${v}px)`);
-  const y = useTransform(scrollYProgress, [0, 1], [20, 0]);
+function RevealWord({
+  word,
+  accent,
+  progress,
+  range,
+}: {
+  word: string;
+  accent: boolean;
+  progress: MotionValue<number>;
+  range: [number, number];
+}) {
+  const opacity = useTransform(progress, range, [0.16, 1]);
 
   return (
-    <motion.div ref={ref} style={{ opacity, filter, y }} className="will-change-transform">
-      {children}
-    </motion.div>
+    <motion.span
+      style={{ opacity }}
+      className={`mr-[0.26em] inline-block ${accent ? "text-[#D4A359]" : "text-[#F3EDE2]"}`}
+    >
+      {word}
+    </motion.span>
   );
 }
 
 export function ManifestoSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start 0.78", "end 0.55"],
+  });
+
   return (
-    <section id="manifesto" className="relative bg-black text-white">
-      {/* Transição suave de #0B111B -> #000000 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none h-28 w-full bg-gradient-to-b from-[#0B111B] to-black"
-      />
+    <section
+      ref={sectionRef}
+      id="manifesto"
+      className="relative border-y border-[#F3EDE2]/[0.08] bg-[#12100E] py-28 sm:py-40"
+    >
+      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+        <span className="font-mono text-xs tracking-wider text-[#A89F91] uppercase">
+          Por que o Chronicle Hub existe
+        </span>
 
-      <div className="mx-auto flex max-w-4xl flex-col gap-20 px-4 py-24 text-center sm:gap-28 sm:px-6 sm:py-32">
-        <ManifestoLine>
-          <p className="font-display text-3xl leading-snug font-medium tracking-tight text-white/95 sm:text-5xl sm:leading-tight">
-            Menos tempo procurando regras em{" "}
-            <span className="font-editorial-italic text-[#E6C488]">abas perdidas</span>.
-          </p>
-        </ManifestoLine>
-
-        <ManifestoLine>
-          <p className="font-display text-3xl leading-snug font-medium tracking-tight text-white/95 sm:text-5xl sm:leading-tight">
-            Mais <Flame className="mx-1 inline h-7 w-7 text-rose-400 sm:h-9 sm:w-9" /> tensão na cena, quando cada{" "}
-            <span className="font-editorial-italic text-rose-300">rolagem</span>{" "}
-            <Dices className="mx-1 inline h-7 w-7 text-amber-300 sm:h-9 sm:w-9" /> muda o destino.
-          </p>
-        </ManifestoLine>
-
-        <ManifestoLine>
-          <p className="font-display text-3xl leading-snug font-medium tracking-tight text-white/95 sm:text-5xl sm:leading-tight">
-            Segredos que permanecem ocultos{" "}
-            <EyeOff className="mx-1 inline h-7 w-7 text-slate-400 sm:h-9 sm:w-9" /> até o grupo cruzar a{" "}
-            <span className="font-editorial-italic text-emerald-300">névoa</span>{" "}
-            <Compass className="mx-1 inline h-7 w-7 text-emerald-400 sm:h-9 sm:w-9" /> certa.
-          </p>
-        </ManifestoLine>
-
-        <ManifestoLine>
-          <p className="font-display text-3xl leading-snug font-medium tracking-tight text-white/95 sm:text-5xl sm:leading-tight">
-            Uma crônica viva, construída{" "}
-            <span className="font-editorial-italic text-[#E6C488]">em tempo real</span> por toda a mesa.
-          </p>
-        </ManifestoLine>
+        <p className="font-display mt-8 text-3xl leading-[1.22] font-medium tracking-tight sm:text-5xl">
+          {MANIFESTO_TOKENS.map((token, idx) => {
+            const start = idx / MANIFESTO_TOKENS.length;
+            const end = Math.min(1, start + 1.4 / MANIFESTO_TOKENS.length);
+            return (
+              <RevealWord
+                key={`${token.text}-${idx}`}
+                word={token.text}
+                accent={token.accent}
+                progress={scrollYProgress}
+                range={[start, end]}
+              />
+            );
+          })}
+        </p>
       </div>
-
-      {/* Transição suave de #000000 -> #0B111B */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none h-28 w-full bg-gradient-to-b from-black to-[#0B111B]"
-      />
     </section>
   );
 }
