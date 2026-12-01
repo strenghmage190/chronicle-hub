@@ -79,13 +79,11 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
 
   // Dice builder selection
   const [selInstinct, setSelInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
-  const [selSecondKind, setSelSecondKind] = useState<"knowledge" | "practice" | "instinct">(
+  const [selSecondKind, setSelSecondKind] = useState<"knowledge" | "practice">(
     "practice"
   );
   const [selKnowledge, setSelKnowledge] = useState<AssimilacaoKnowledgeKey>("biologia");
   const [selPractice, setSelPractice] = useState<AssimilacaoPracticeKey>("sobrevivencia");
-  const [selSecondInstinct, setSelSecondInstinct] =
-    useState<AssimilacaoInstinctKey>("reacao");
 
   // Compendium drawer
   const [compendiumOpen, setCompendiumOpen] = useState(false);
@@ -216,41 +214,18 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const secondLabel =
     selSecondKind === "knowledge"
       ? ASSIMILACAO_KNOWLEDGES.find((k) => k.key === selKnowledge)?.label ?? selKnowledge
-      : selSecondKind === "practice"
-        ? ASSIMILACAO_PRACTICES.find((p) => p.key === selPractice)?.label ?? selPractice
-        : ASSIMILACAO_INSTINCTS.find((i) => i.key === selSecondInstinct)?.label ??
-          selSecondInstinct;
-  const secondDice =
-    selSecondKind === "knowledge"
-      ? data.knowledges[selKnowledge] ?? 0
-      : selSecondKind === "practice"
-        ? data.practices[selPractice] ?? 0
-        : data.instincts[selSecondInstinct] ?? 1;
-
-  const isAssimilatedRoll = selSecondKind === "instinct";
+      : ASSIMILACAO_PRACTICES.find((p) => p.key === selPractice)?.label ?? selPractice;
+  const secondDice = selSecondKind === "knowledge" ? data.knowledges[selKnowledge] : data.practices[selPractice];
 
   const handleRollSelectedPool = (useEmpenho = false) => {
-    const keep = 1 + (useEmpenho ? 1 : 0) + (isAssimilatedRoll ? 1 : 0);
-    if (useEmpenho && data.determinationPoints > 0 && canEdit) {
-      patchData((prev) => ({
-        ...prev,
-        determinationPoints: Math.max(0, prev.determinationPoints - 1),
-      }));
-    }
-    if (isAssimilatedRoll && data.assimilationPoints > 0 && canEdit) {
-      patchData((prev) => ({
-        ...prev,
-        assimilationPoints: Math.max(0, prev.assimilationPoints - 1),
-      }));
-    }
     requestDiceRoll({
-      label: `${instLabel} + ${secondLabel}${isAssimilatedRoll ? " (Assimilada)" : ""}${useEmpenho ? " (+Empenho)" : ""}`,
+      label: `${instLabel} + ${secondLabel}${useEmpenho ? " (+Empenho)" : ""}`,
       characterId: character.id,
       characterName: character.name,
-      assimD6: isAssimilatedRoll ? 0 : instDice,
-      assimD10: isAssimilatedRoll ? 0 : secondDice,
-      assimD12: isAssimilatedRoll ? instDice + secondDice : 0,
-      assimKeep: keep,
+      assimD6: instDice,
+      assimD10: secondDice,
+      assimD12: 0,
+      assimKeep: useEmpenho ? 2 : 1,
     });
   };
 
@@ -262,7 +237,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       assimD6: 0,
       assimD10: 1,
       assimD12: data.assimilationLevel,
-      assimKeep: Math.max(1, 1 + data.assimilationLevel),
+      assimKeepAll: true,
+      assimKeep: 1 + data.assimilationLevel,
     });
   };
 
@@ -1261,7 +1237,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           <p className="text-xs font-bold text-[var(--text-primary)]">
             Parada Selecionada: {instLabel} ({instDice}d6) + {secondLabel} (
             {secondDice}
-            {isAssimilatedRoll ? "d6→d12" : "d10"})
+            d10)
           </p>
           <p className="text-[11px] text-[var(--text-muted)]">
             Clique em qualquer Instinto e em qualquer Conhecimento/Prática para montar a parada.

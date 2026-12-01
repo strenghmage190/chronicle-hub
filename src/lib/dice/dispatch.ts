@@ -17,6 +17,7 @@ export interface DiceRollRequest {
   assimD6?: number;
   assimD10?: number;
   assimD12?: number;
+  assimKeepAll?: boolean;
   assimKeep?: number;
 }
 
