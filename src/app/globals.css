@@ -911,3 +911,18 @@
   letter-spacing: 0.01em;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
 }
+
+/* ==========================================================================
+   Landing Page — Slate-Blue Dot Grid & Utilities
+   ========================================================================== */
+
+.landing-dot-grid {
+  background-color: #0b111b;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.font-editorial-italic {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-style: italic;
+}
