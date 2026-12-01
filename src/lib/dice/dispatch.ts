@@ -1,7 +1,12 @@
 export interface DiceRollRequest {
   label: string;
+  characterId?: string;
+  characterName?: string;
   v5Pool?: number;
   v5Hunger?: number;
+  v5BloodPotency?: number;
+  v5WillpowerAvailable?: number;
+  autoRoll?: boolean;
   v20Pool?: number;
   v20Diff?: number;
   ordemAttr?: number;
@@ -9,6 +14,10 @@ export interface DiceRollRequest {
   genCount?: number;
   genSides?: number;
   genMod?: number;
+  assimD6?: number;
+  assimD10?: number;
+  assimD12?: number;
+  assimKeep?: number;
 }
 
 export const DICE_REQUEST_EVENT = "chronicle:roll-request";

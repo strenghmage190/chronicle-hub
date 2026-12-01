@@ -35,7 +35,7 @@ rules_version = '2';
 //   - memberIds: list (required, 1..50 UIDs, must contain storytellerId)
 //   - inviteCode: string (required, 4..24 chars, mutable by primary storyteller only)
 //   - chronicleTenets: list (required, max 20 items)
-//   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'generic')
+//   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'assimilacao' | 'generic')
 //   - theme: string (optional, 'obsidian' | 'crimson-gothic' | 'terminal-ecdise' | 'victorian-occult' | 'dark-fantasy' | 'cyber-noir' | 'obsidian_neutral' | 'gothic_crimson' | 'ecdise_terminal')
 //   - wallpaperUrl: string | null (optional, max 1500 chars if string)
 //   - wallpaperOpacity: int (optional, 0..100)
@@ -59,7 +59,7 @@ rules_version = '2';
 // Fields:
 //   - campaignId: string (required, must match {campaignId}, immutable on update)
 //   - userId: string (required, 1..128 chars, immutable on update for non-storyteller members; mutable for storyteller)
-//   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'generic')
+//   - system: string (optional, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'assimilacao' | 'generic')
 //   - systemData: map (optional, max 60 keys)
 //   - name: string (required, 1..120 chars)
 //   - playerName: string (required, 0..120 chars)
@@ -235,7 +235,7 @@ rules_version = '2';
 //   - campaignId: string (required, must match {campaignId})
 //   - rollerUid: string (required, 1..128 chars, must equal request.auth.uid on create)
 //   - rollerName: string (required, 1..80 chars)
-//   - system: string (required, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'generic')
+//   - system: string (required, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'assimilacao' | 'generic')
 //   - rollType: string (required, 1..40 chars)
 //   - label: string (required, 1..160 chars)
 //   - summary: string (required, 1..300 chars)
@@ -400,6 +400,25 @@ rules_version = '2';
 //   - updatedBy: string (required, 1..128 chars)
 //   - updatedAt: timestamp (required)
 //
+// Subcollection: campaigns/{campaignId}/homebrewItems
+// Document ID: {itemId}
+// Fields:
+//   - id: string (required, 1..120 chars)
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - createdBy: string (required, 1..128 chars, must equal request.auth.uid on create, immutable on update)
+//   - nome: string (required, 1..140 chars)
+//   - sistema: string (required, 'vtm_v5' | 'vtm_v20' | 'ordem_paranormal' | 'assimilacao' | 'generic')
+//   - origem: string (required, 'homebrew')
+//   - categoria: string (required, 1..80 chars)
+//   - descricao: string (optional, 0..10000 chars)
+//   - tags: list (optional, max 30 items)
+//   - rolagem: map | null (optional)
+//   - instanciasDanoCura: list (optional, max 20 items)
+//   - custos: list (optional, max 20 items)
+//   - modificadores: list (optional, max 30 items)
+//   - createdAt: timestamp | string (required, immutable on update)
+//   - updatedAt: timestamp | string (required)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -445,7 +464,7 @@ service cloud.firestore {
 
     function isValidSystemChoice(data) {
       return !('system' in data) ||
-        (data.system is string && data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'generic']);
+        (data.system is string && data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'generic']);
     }
 
     function isValidThemeChoice(data) {
@@ -1101,7 +1120,7 @@ service cloud.firestore {
         isValidString(data.rollerUid, 1, 128) &&
         isValidString(data.rollerName, 1, 80) &&
         data.system is string &&
-        data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'generic'] &&
+        data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'generic'] &&
         isValidString(data.rollType, 1, 40) &&
         isValidString(data.label, 1, 160) &&
         isValidString(data.summary, 1, 300) &&
@@ -1588,6 +1607,39 @@ service cloud.firestore {
         data.unions.size() <= 50 &&
         isValidString(data.updatedBy, 1, 128) &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidHomebrewItem(data, expectedCampaignId) {
+      let required = [
+        'id',
+        'campaignId',
+        'createdBy',
+        'nome',
+        'sistema',
+        'origem',
+        'categoria',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, required) &&
+        isValidString(data.id, 1, 120) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.createdBy, 1, 128) &&
+        isValidString(data.nome, 1, 140) &&
+        data.sistema is string &&
+        data.sistema in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'generic'] &&
+        data.origem is string &&
+        data.origem == 'homebrew' &&
+        isValidString(data.categoria, 1, 80) &&
+        (!('descricao' in data) || isValidString(data.descricao, 0, 10000)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 30)) &&
+        (!('rolagem' in data) || data.rolagem == null || data.rolagem is map) &&
+        (!('instanciasDanoCura' in data) || (data.instanciasDanoCura is list && data.instanciasDanoCura.size() <= 20)) &&
+        (!('custos' in data) || (data.custos is list && data.custos.size() <= 20)) &&
+        (!('modificadores' in data) || (data.modificadores is list && data.modificadores.size() <= 30)) &&
+        (data.createdAt is timestamp || isValidString(data.createdAt, 1, 64)) &&
+        (data.updatedAt is timestamp || isValidString(data.updatedAt, 1, 64));
     }
 
     // ===============================================================
@@ -2102,6 +2154,24 @@ service cloud.firestore {
           isValidFamilyTreeSecret(request.resource.data, campaignId, treeId);
 
         allow delete: if isStoryteller(campaignId);
+      }
+
+      // 24. Campaign Homebrew Items (shared library for campaign members)
+      match /homebrewItems/{itemId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+
+        allow create: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
+          request.resource.data.campaignId == campaignId &&
+          request.resource.data.createdBy == request.auth.uid &&
+          isValidHomebrewItem(request.resource.data, campaignId);
+
+        allow update: if (isStoryteller(campaignId) ||
+            (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid)) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
+          isValidHomebrewItem(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid);
       }
     }
 

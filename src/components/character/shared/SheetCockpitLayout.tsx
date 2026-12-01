@@ -1,0 +1,193 @@
+"use client";
+
+import { ArrowLeft, BookOpen, Dices, Edit3, Eye, GitBranch, Printer } from "lucide-react";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+export type CockpitMobilePane = "vitals" | "center" | "skills";
+
+interface SheetCockpitLayoutProps {
+  backHref: string;
+  backLabel?: string;
+  saveStatusText?: string;
+  canEdit?: boolean;
+  isEditMode?: boolean;
+  onToggleEditMode?: () => void;
+  onOpenTree?: () => void;
+  onOpenCompendium?: () => void;
+  onOpenDice: () => void;
+  onPrint?: () => void;
+  leftColumn: ReactNode;
+  centerColumn: ReactNode;
+  rightColumn: ReactNode;
+  mobileLabels?: {
+    vitals?: string;
+    center?: string;
+    skills?: string;
+  };
+  dialogs?: ReactNode;
+}
+
+export function SheetCockpitLayout({
+  backHref,
+  backLabel = "Fichas",
+  saveStatusText = "Salvo",
+  canEdit = false,
+  isEditMode = false,
+  onToggleEditMode,
+  onOpenTree,
+  onOpenCompendium,
+  onOpenDice,
+  onPrint,
+  leftColumn,
+  centerColumn,
+  rightColumn,
+  mobileLabels,
+  dialogs,
+}: SheetCockpitLayoutProps) {
+  const [mobilePane, setMobilePane] = useState<CockpitMobilePane>("center");
+
+  const labels = {
+    vitals: mobileLabels?.vitals ?? "Vitais & Atributos",
+    center: mobileLabels?.center ?? "Poderes & Ficha",
+    skills: mobileLabels?.skills ?? "Perícias",
+  };
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 pb-24 sm:px-5 lg:pb-6">
+      {/* Topbar única de 48px */}
+      <header className="no-print flex min-h-[48px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/90 px-3 py-1.5 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <Link
+            href={backHref}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{backLabel}</span>
+          </Link>
+          <span className="h-3.5 w-px bg-[var(--border)]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            {saveStatusText}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onOpenTree ? (
+            <button
+              type="button"
+              onClick={onOpenTree}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Árvore</span>
+            </button>
+          ) : null}
+
+          {canEdit && onToggleEditMode ? (
+            <button
+              type="button"
+              onClick={onToggleEditMode}
+              className={cn(
+                "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition",
+                isEditMode
+                  ? "border-amber-500/60 bg-amber-950/50 text-amber-200"
+                  : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              )}
+            >
+              {isEditMode ? <Edit3 className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              <span>{isEditMode ? "Edição" : "Jogo"}</span>
+            </button>
+          ) : null}
+
+          {onOpenCompendium ? (
+            <button
+              type="button"
+              onClick={onOpenCompendium}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)]/50 hover:text-[var(--text-primary)]"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Compêndio</span>
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={onOpenDice}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white transition hover:opacity-90"
+          >
+            <Dices className="h-3.5 w-3.5" />
+            <span>Dados</span>
+          </button>
+
+          {onPrint ? (
+            <button
+              type="button"
+              onClick={onPrint}
+              aria-label="Imprimir PDF"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">PDF</span>
+            </button>
+          ) : null}
+        </div>
+      </header>
+
+      {/* Mobile (< lg): barra segmentada fixa no topo alternando as 3 colunas */}
+      <div className="no-print grid grid-cols-3 gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden">
+        {(["vitals", "center", "skills"] as const).map((pane) => {
+          const active = mobilePane === pane;
+          return (
+            <button
+              key={pane}
+              type="button"
+              onClick={() => setMobilePane(pane)}
+              className={cn(
+                "min-h-[44px] rounded-lg px-2 text-xs font-semibold transition",
+                active
+                  ? "bg-[var(--accent)] text-white"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              )}
+            >
+              {labels[pane]}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Cockpit Desktop 3 Colunas / Mobile Alternado */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]">
+        <aside
+          className={cn(
+            "min-w-0 space-y-3",
+            mobilePane !== "vitals" && "hidden lg:block"
+          )}
+        >
+          {leftColumn}
+        </aside>
+
+        <main
+          className={cn(
+            "min-w-0 space-y-3",
+            mobilePane !== "center" && "hidden lg:block"
+          )}
+        >
+          {centerColumn}
+        </main>
+
+        <aside
+          className={cn(
+            "min-w-0 space-y-3",
+            mobilePane !== "skills" && "hidden lg:block"
+          )}
+        >
+          {rightColumn}
+        </aside>
+      </div>
+
+      {dialogs}
+    </div>
+  );
+}

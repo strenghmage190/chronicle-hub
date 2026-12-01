@@ -46,6 +46,19 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     incapacitatedLabel: "Enlouquecido / Morrendo",
   },
   {
+    id: "assimilacao",
+    name: "Assimilação RPG",
+    shortName: "Assimilação",
+    tagline: "Instintos (d6), Conhecimentos & Práticas (d10), Cabo de Guerra Determinação/Assimilação, 6 Níveis de Saúde e Mutações.",
+    defaultTheme: "dark-fantasy",
+    accentLabel: "Sobrevivência & Mutação",
+    invitePrefix: "INFEC",
+    campaignNoun: "Crônica",
+    factionLabel: "Refúgios / Grupos",
+    affiliationLabel: "Origem / Geração",
+    incapacitatedLabel: "Assimilado / Morto",
+  },
+  {
     id: "generic",
     name: "Sistema Livre / Customizável",
     shortName: "Sistema Livre",
@@ -181,6 +194,16 @@ export function getSystemWikiLabels(system?: CampaignSystem): SystemWikiLabels {
       rolePlaceholder: "Ex.: Ocultista, Agente, Delegado...",
       locationRulesLabel: "Protocolos / Anomalias da Área",
       incapacitatedLabel: "Enlouquecido / Morrendo",
+    };
+  }
+  if (system === "assimilacao") {
+    return {
+      affiliationLabel: "Origem / Refúgio",
+      groupLabel: "Refúgio / Comunidade",
+      locationLabel: "Bioma / Região",
+      rolePlaceholder: "Ex.: Batedor, Curandeiro, Assimilador, Líder...",
+      locationRulesLabel: "Perigos & Recursos da Região",
+      incapacitatedLabel: "Assimilado / Morto",
     };
   }
   if (system === "vtm_v5" || system === "vtm_v20") {

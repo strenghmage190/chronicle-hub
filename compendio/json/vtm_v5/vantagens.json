@@ -1,0 +1,884 @@
+[
+  {
+    "id": "defeito-analfabeto-illiterate",
+    "nome": "Defeito — Analfabeto (*Illiterate*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Linguística (*Linguistics*)",
+    "descricao": "Não sabe ler nem escrever; Perícias Acadêmicos e Ciência limitadas a 1 e sem especialidades de conhecimento moderno.",
+    "sistema": "Não sabe ler nem escrever; Perícias Acadêmicos e Ciência limitadas a 1 e sem especialidades de conhecimento moderno.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "179"
+  },
+  {
+    "id": "defeito-repulsivo-repulsive",
+    "nome": "Defeito — Repulsivo (*Repulsive*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Aparência (*Looks*)",
+    "descricao": "Perde **2 dados** em todas as paradas Sociais relevantes.",
+    "sistema": "Perde **2 dados** em todas as paradas Sociais relevantes.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "179"
+  },
+  {
+    "id": "defeito-feio-ugly",
+    "nome": "Defeito — Feio (*Ugly*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Aparência (*Looks*)",
+    "descricao": "Perde **1 dado** em todas as paradas Sociais relevantes.",
+    "sistema": "Perde **1 dado** em todas as paradas Sociais relevantes.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "179"
+  },
+  {
+    "id": "bonito-beautiful",
+    "nome": "Bonito (*Beautiful*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Aparência (*Looks*)",
+    "descricao": "Adiciona **+1 dado** às paradas Sociais apropriadas.",
+    "sistema": "Adiciona **+1 dado** às paradas Sociais apropriadas.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "179"
+  },
+  {
+    "id": "deslumbrante-stunning",
+    "nome": "Deslumbrante (*Stunning*, ••••)",
+    "categoria": "Méritos e Defeitos Gerais — Aparência (*Looks*)",
+    "descricao": "Adiciona **+2 dados** às paradas Sociais apropriadas.",
+    "sistema": "Adiciona **+2 dados** às paradas Sociais apropriadas.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "179"
+  },
+  {
+    "id": "defeito-vicio-desesperado-hopeless-addiction",
+    "nome": "Defeito — Vício Desesperado (*Hopeless Addiction*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Uso de Substâncias (*Substance Use*)",
+    "descricao": "Perde **2 dados** em todas as paradas se a última pessoa de quem se alimentou não estava sob efeito da sua droga (exceto ações para obtê-la imediatamente).",
+    "sistema": "Perde **2 dados** em todas as paradas se a última pessoa de quem se alimentou não estava sob efeito da sua droga (exceto ações para obtê-la imediatamente).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "179"
+  },
+  {
+    "id": "defeito-vicio-addiction",
+    "nome": "Defeito — Vício (*Addiction*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Uso de Substâncias (*Substance Use*)",
+    "descricao": "Perde **1 dado** nas mesmas condições.",
+    "sistema": "Perde **1 dado** nas mesmas condições.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "180"
+  },
+  {
+    "id": "viciado-funcional-high-functioning-addict",
+    "nome": "Viciado Funcional (*High-Functioning Addict*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Uso de Substâncias (*Substance Use*)",
+    "descricao": "Adiciona **+1 dado** a uma categoria de paradas (especifique ao escolher a substância) quando a última vítima estava sob efeito da droga.",
+    "sistema": "Adiciona **+1 dado** a uma categoria de paradas (especifique ao escolher a substância) quando a última vítima estava sob efeito da droga.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "180"
+  },
+  {
+    "id": "defeito-arcaico-archaic",
+    "nome": "Defeito — Arcaico (*Archaic*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Arcaico (*Archaic*)",
+    "descricao": "Não sabe usar computadores ou celulares; Tecnologia permanentemente 0; Narrador pode penalizar outras paradas envolvendo tecnologia moderna em 1 dado.",
+    "sistema": "Não sabe usar computadores ou celulares; Tecnologia permanentemente 0; Narrador pode penalizar outras paradas envolvendo tecnologia moderna em 1 dado.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "180"
+  },
+  {
+    "id": "defeito-vivendo-no-passado-living-in-the-past",
+    "nome": "Defeito — Vivendo no Passado (*Living in the Past*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Arcaico (*Archaic*)",
+    "descricao": "Possui Convicções antiquadas; perde **1 dado** em testes Sociais envolvendo tais crenças (exceto com vampiros da mesma idade ou mais velhos).",
+    "sistema": "Possui Convicções antiquadas; perde **1 dado** em testes Sociais envolvendo tais crenças (exceto com vampiros da mesma idade ou mais velhos).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "180"
+  },
+  {
+    "id": "defeito-escravo-de-vinculo-bondslave",
+    "nome": "Defeito — Escravo de Vínculo (*Bondslave*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Vínculo (*Bonding*)",
+    "descricao": "Vincula-se com apenas **1 gole** de *vitae* (em vez de 3).",
+    "sistema": "Vincula-se com apenas **1 gole** de *vitae* (em vez de 3).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "180"
+  },
+  {
+    "id": "defeito-viciado-em-vinculo-bond-junkie",
+    "nome": "Defeito — Viciado em Vínculo (*Bond Junkie*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Vínculo (*Bonding*)",
+    "descricao": "Subtrai **1 dado** de paradas para agir contra um Vínculo de Sangue.",
+    "sistema": "Subtrai **1 dado** de paradas para agir contra um Vínculo de Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181"
+  },
+  {
+    "id": "defeito-vinculo-longo-long-bond",
+    "nome": "Defeito — Vínculo Longo (*Long Bond*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Vínculo (*Bonding*)",
+    "descricao": "Vínculos sobre você perdem força mais lentamente (1 nível a cada 3 meses sem reforço).",
+    "sistema": "Vínculos sobre você perdem força mais lentamente (1 nível a cada 3 meses sem reforço).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181"
+  },
+  {
+    "id": "resistencia-ao-vinculo-bond-resistance-a",
+    "nome": "Resistência ao Vínculo (*Bond Resistance*, • a •••)",
+    "categoria": "Méritos e Defeitos Gerais — Vínculo (*Bonding*)",
+    "descricao": "Adiciona **+1 dado** por nível (máx. 3) para resistir a Vínculos de Sangue.",
+    "sistema": "Adiciona **+1 dado** por nível (máx. 3) para resistir a Vínculos de Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181"
+  },
+  {
+    "id": "vinculo-curto-short-bond",
+    "nome": "Vínculo Curto (*Short Bond*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Vínculo (*Bonding*)",
+    "descricao": "Vínculos sobre você decaem mais rápido (2 níveis por mês — lua cheia e lua nova — se não reforçados).",
+    "sistema": "Vínculos sobre você decaem mais rápido (2 níveis por mês — lua cheia e lua nova — se não reforçados).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181"
+  },
+  {
+    "id": "invinculavel-unbondable",
+    "nome": "Invinculável (*Unbondable*, •••••)",
+    "categoria": "Méritos e Defeitos Gerais — Vínculo (*Bonding*)",
+    "descricao": "Imune ao Vínculo de Sangue.",
+    "sistema": "Imune ao Vínculo de Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181"
+  },
+  {
+    "id": "defeito-vegano-vegan",
+    "nome": "Defeito — Vegano (*Vegan*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Alimentação (*Feeding*)",
+    "descricao": "Só se alimenta de sangue animal; precisa gastar **2 pontos de Força de Vontade** para beber sangue humano. Ventrue não podem escolher.",
+    "sistema": "Só se alimenta de sangue animal; precisa gastar **2 pontos de Força de Vontade** para beber sangue humano. Ventrue não podem escolher.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181"
+  },
+  {
+    "id": "defeito-organivoro-organovore",
+    "nome": "Defeito — Organívoro (*Organovore*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Alimentação (*Feeding*)",
+    "descricao": "Só sacia Fome comendo carne e órgãos humanos (coração, fígado, pulmões, placenta, baço). Apenas o coração fornece Ressonância.",
+    "sistema": "Só sacia Fome comendo carne e órgãos humanos (coração, fígado, pulmões, placenta, baço). Apenas o coração fornece Ressonância.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181"
+  },
+  {
+    "id": "defeito-sede-de-matusalem-methuselah-s-thirst",
+    "nome": "Defeito — Sede de Matusalém (*Methuselah's Thirst*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Alimentação (*Feeding*)",
+    "descricao": "A Fome só é totalmente saciada por sangue sobrenatural; caso contrário, permanece no mínimo em 1 (ou maior, conforme Potência do Sangue).",
+    "sistema": "A Fome só é totalmente saciada por sangue sobrenatural; caso contrário, permanece no mínimo em 1 (ou maior, conforme Potência do Sangue).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181"
+  },
+  {
+    "id": "defeito-exclusao-de-presa-prey-exclusion",
+    "nome": "Defeito — Exclusão de Presa (*Prey Exclusion*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Alimentação (*Feeding*)",
+    "descricao": "Recusa caçar certa classe de presas; alimentar-se delas gera Máculas (*Stains*) como violar um Princípio (*Tenet*).",
+    "sistema": "Recusa caçar certa classe de presas; alimentar-se delas gera Máculas (*Stains*) como violar um Princípio (*Tenet*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "181–182"
+  },
+  {
+    "id": "farejador-de-sangue-bloodhound",
+    "nome": "Farejador de Sangue (*Bloodhound*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Alimentação (*Feeding*)",
+    "descricao": "Sente o cheiro da Ressonância de um humano sem provar, com **Determinação + Prontidão (Dif. 3)**.",
+    "sistema": "Sente o cheiro da Ressonância de um humano sem provar, com **Determinação + Prontidão (Dif. 3)**.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "estomago-de-ferro-iron-gullet",
+    "nome": "Estômago de Ferro (*Iron Gullet*, •••)",
+    "categoria": "Méritos e Defeitos Gerais — Alimentação (*Feeding*)",
+    "descricao": "Pode se alimentar de sangue frio, rançoso e plasma fracionado (sem Ressonância). Ventrue não podem escolher.",
+    "sistema": "Pode se alimentar de sangue frio, rançoso e plasma fracionado (sem Ressonância). Ventrue não podem escolher.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "defeito-isca-de-estaca-stake-bait",
+    "nome": "Defeito — Isca de Estaca (*Stake Bait*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Míticos (*Mythic Merits and Flaws*)",
+    "descricao": "Sofre **Morte Final** ao ser estacado no coração, em vez de entrar em torpor.",
+    "sistema": "Sofre **Morte Final** ao ser estacado no coração, em vez de entrar em torpor.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "defeito-perdicao-folclorica-folkloric-bane",
+    "nome": "Defeito — Perdição Folclórica (*Folkloric Bane*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Míticos (*Mythic Merits and Flaws*)",
+    "descricao": "Sofre dano Agravado de um item folclórico: luz ultravioleta (como sol), prata (toque causa 1 Agravado) ou água benta (como fogo).",
+    "sistema": "Sofre dano Agravado de um item folclórico: luz ultravioleta (como sol), prata (toque causa 1 Agravado) ou água benta (como fogo).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "defeito-bloqueio-folclorico-folkloric-block-cada",
+    "nome": "Defeito — Bloqueio Folclórico (*Folkloric Block*, • cada)",
+    "categoria": "Méritos e Defeitos Gerais — Míticos (*Mythic Merits and Flaws*)",
+    "descricao": "Deve recuar ou gastar **1 Força de Vontade** para atravessar/enfrentar: símbolos sagrados de qualquer crente, água corrente visível, soleira de casa sem convite, animal branco, alho, rosas silvestres ou sementes derramadas não contadas.",
+    "sistema": "Deve recuar ou gastar **1 Força de Vontade** para atravessar/enfrentar: símbolos sagrados de qualquer crente, água corrente visível, soleira de casa sem convite, animal branco, alho, rosas silvestres ou sementes derramadas não contadas.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "defeito-estigma-stigmata",
+    "nome": "Defeito — Estigma (*Stigmata*, •)",
+    "categoria": "Méritos e Defeitos Gerais — Míticos (*Mythic Merits and Flaws*)",
+    "descricao": "Sangra por feridas abertas nas mãos, pés e testa ao atingir **Fome 4**.",
+    "sistema": "Sangra por feridas abertas nas mãos, pés e testa ao atingir **Fome 4**.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "comer-comida-eat-food",
+    "nome": "Comer Comida (*Eat Food*, ••)",
+    "categoria": "Méritos e Defeitos Gerais — Míticos (*Mythic Merits and Flaws*)",
+    "descricao": "Pode consumir comida mortal sem esforço, mas sem nutrição e precisa expeli-la antes do sono diurno.",
+    "sistema": "Pode consumir comida mortal sem esforço, mas sem nutrição e precisa expeli-la antes do sono diurno.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "dentes-de-leite-baby-teeth",
+    "nome": "Dentes de Leite (*Baby Teeth*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Defeitos de Sangue-Ralo",
+    "descricao": "Sem presas funcionais; precisa cortar vítimas ou usar seringa. *(p. 182)*",
+    "sistema": "Sem presas funcionais; precisa cortar vítimas ou usar seringa. *(p. 182)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "temperamento-bestial-bestial-temper",
+    "nome": "Temperamento Bestial (*Bestial Temper*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Defeitos de Sangue-Ralo",
+    "descricao": "Sujeito à Besta e testes de frenesi como vampiro pleno. *(p. 182)*",
+    "sistema": "Sujeito à Besta e testes de frenesi como vampiro pleno. *(p. 182)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182"
+  },
+  {
+    "id": "marcado-pela-camarilla-branded-by-the-camarilla",
+    "nome": "Marcado pela Camarilla (*Branded by the Camarilla*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Defeitos de Sangue-Ralo",
+    "descricao": "Marca incurável de lua crescente; vigiado pela Camarilla. *(pp. 182–183)*",
+    "sistema": "Marca incurável de lua crescente; vigiado pela Camarilla. *(pp. 182–183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "182–183"
+  },
+  {
+    "id": "maldicao-de-cla-clan-curse",
+    "nome": "Maldição de Clã (*Clan Curse*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Defeitos de Sangue-Ralo",
+    "descricao": "Sofre uma Perdição de clã com Severidade 1 (Brujah/Gangrel exigem *Bestial Temper*; Tremere exige *Catenating Blood*). *(p. 183)*",
+    "sistema": "Sofre uma Perdição de clã com Severidade 1 (Brujah/Gangrel exigem *Bestial Temper*; Tremere exige *Catenating Blood*). *(p. 183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183"
+  },
+  {
+    "id": "carne-morta-dead-flesh",
+    "nome": "Carne Morta (*Dead Flesh*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Defeitos de Sangue-Ralo",
+    "descricao": "Putrefação contínua, cheiro de podridão, -1 dado em testes Sociais presenciais com mortais (incompatível com *Lifelike*). *(p. 183)*",
+    "sistema": "Putrefação contínua, cheiro de podridão, -1 dado em testes Sociais presenciais com mortais (incompatível com *Lifelike*). *(p. 183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183"
+  },
+  {
+    "id": "fragilidade-mortal-mortal-frailty",
+    "nome": "Fragilidade Mortal (*Mortal Frailty*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Defeitos de Sangue-Ralo",
+    "descricao": "Não pode usar *Rouse the Blood* para curar; cura como mortal (incompatível com *Vampiric Resilience*). *(p. 183)*",
+    "sistema": "Não pode usar *Rouse the Blood* para curar; cura como mortal (incompatível com *Vampiric Resilience*). *(p. 183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183"
+  },
+  {
+    "id": "rejeitado-pelos-anarquistas-shunned-by-the-anarchs",
+    "nome": "Rejeitado pelos Anarquistas (*Shunned by the Anarchs*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Defeitos de Sangue-Ralo",
+    "descricao": "Odiado pelos Anarquistas locais (incompatível com *Anarch Comrades*). *(p. 183)*",
+    "sistema": "Odiado pelos Anarquistas locais (incompatível com *Anarch Comrades*). *(p. 183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183"
+  },
+  {
+    "id": "dependencia-de-vitae-vitae-dependency",
+    "nome": "Dependência de Vitae (*Vitae Dependency*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Defeitos de Sangue-Ralo",
+    "descricao": "Precisa beber *vitae* vampírica suficiente para saciar 1 Fome por semana ou perde acesso a Disciplinas e Alquimia. *(p. 183)*",
+    "sistema": "Precisa beber *vitae* vampírica suficiente para saciar 1 Fome por semana ou perde acesso a Disciplinas e Alquimia. *(p. 183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183"
+  },
+  {
+    "id": "camaradas-anarquistas-anarch-comrades",
+    "nome": "Camaradas Anarquistas (*Anarch Comrades*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Méritos de Sangue-Ralo",
+    "descricao": "Coterie Anarquista atua como Mawla •. *(p. 183)*",
+    "sistema": "Coterie Anarquista atua como Mawla •. *(p. 183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183"
+  },
+  {
+    "id": "contato-na-camarilla-camarilla-contact",
+    "nome": "Contato na Camarilla (*Camarilla Contact*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Méritos de Sangue-Ralo",
+    "descricao": "Recrutador da Camarilla atua como Mawla • abusivo. *(p. 183)*",
+    "sistema": "Recrutador da Camarilla atua como Mawla • abusivo. *(p. 183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183"
+  },
+  {
+    "id": "sangue-catenante-catenating-blood",
+    "nome": "Sangue Catenante (*Catenating Blood*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Méritos de Sangue-Ralo",
+    "descricao": "Pode criar Vínculos de Sangue e Abraçar (crias nascem Sangue-Ralos). *(p. 183)*",
+    "sistema": "Pode criar Vínculos de Sangue e Abraçar (crias nascem Sangue-Ralos). *(p. 183)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183"
+  },
+  {
+    "id": "bebedor-diurno-day-drinker",
+    "nome": "Bebedor Diurno (*Day Drinker*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Méritos de Sangue-Ralo",
+    "descricao": "Luz solar reduz Saúde pela metade (arred. cima) e desativa poderes vampíricos/Disciplinas, mas **não causa dano**. *(pp. 183–184)*",
+    "sistema": "Luz solar reduz Saúde pela metade (arred. cima) e desativa poderes vampíricos/Disciplinas, mas **não causa dano**. *(pp. 183–184)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "183–184"
+  },
+  {
+    "id": "afinidade-por-disciplina-discipline-affinity",
+    "nome": "Afinidade por Disciplina (*Discipline Affinity*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Méritos de Sangue-Ralo",
+    "descricao": "Ganha 1 ponto permanente em uma Disciplina à escolha (custo de XP fora de clã; não ganha pontos extras temporários por Ressonância nessa Disciplina). *(p. 184)*",
+    "sistema": "Ganha 1 ponto permanente em uma Disciplina à escolha (custo de XP fora de clã; não ganha pontos extras temporários por Ressonância nessa Disciplina). *(p. 184)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "184"
+  },
+  {
+    "id": "aparencia-viva-lifelike",
+    "nome": "Aparência Viva (*Lifelike*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Méritos de Sangue-Ralo",
+    "descricao": "Batimento cardíaco, come e faz sexo como mortal; passa em exames médicos comuns à noite. *(p. 184)*",
+    "sistema": "Batimento cardíaco, come e faz sexo como mortal; passa em exames médicos comuns à noite. *(p. 184)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "184"
+  },
+  {
+    "id": "alquimista-sangue-ralo-thin-blood-alchemist",
+    "nome": "Alquimista Sangue-Ralo (*Thin-Blood Alchemist*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Méritos de Sangue-Ralo",
+    "descricao": "Ganha 1 ponto e 1 fórmula em Alquimia Sangue-Ralo. *(p. 184)*",
+    "sistema": "Ganha 1 ponto e 1 fórmula em Alquimia Sangue-Ralo. *(p. 184)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "184"
+  },
+  {
+    "id": "resiliencia-vampirica-vampiric-resilience",
+    "nome": "Resiliência Vampírica (*Vampiric Resilience*)",
+    "categoria": "Méritos e Defeitos de Sangue-Ralo (*Thin-Blood*) — Méritos de Sangue-Ralo",
+    "descricao": "Sofre dano de armas perfurantes e cortantes como Superficial (como vampiro pleno). *(p. 184)*",
+    "sistema": "Sofre dano de armas perfurantes e cortantes como Superficial (como vampiro pleno). *(p. 184)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "184"
+  },
+  {
+    "id": "aliados-allies-a-defeito-inimigos-enemies",
+    "nome": "Aliados (*Allies*, • a ••••••) / Defeito Inimigos (*Enemies*)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Mortais leais construídos somando **Efetividade** (• Fraco, •• Médio, ••• Talentoso, •••• Mortal/Grupo armado) + **Confiabilidade** (• 50%, •• 1–10h, ••• imediato), máx. 6 pontos por Aliado. Inimigos valem 2 pontos a menos que sua Efetividade (mín. 1).",
+    "sistema": "Mortais leais construídos somando **Efetividade** (• Fraco, •• Médio, ••• Talentoso, •••• Mortal/Grupo armado) + **Confiabilidade** (• 50%, •• 1–10h, ••• imediato), máx. 6 pontos por Aliado. Inimigos valem 2 pontos a menos que sua Efetividade (mín. 1).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "184–185"
+  },
+  {
+    "id": "contatos-contacts-a",
+    "nome": "Contatos (*Contacts*, • a •••)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Fontes de informação mortais (• Recursos 1, •• Recursos 2, ••• Recursos 4).",
+    "sistema": "Fontes de informação mortais (• Recursos 1, •• Recursos 2, ••• Recursos 4).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "185–186"
+  },
+  {
+    "id": "fama-fame-a-defeitos-infamia-infamy-e-segredo-obscuro-dark-secret",
+    "nome": "Fama (*Fame*, • a •••••) / Defeitos Infâmia (*Infamy*) e Segredo Obscuro (*Dark Secret*)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Cada ponto reduz em 1 a Dificuldade de testes Sociais contra fãs e certos testes de caça. *Infamy* (• a ••) aumenta a Dificuldade de testes de reação; *Dark Secret* (• a ••) concede 1 ponto a menos que a Infâmia equivalente.",
+    "sistema": "Cada ponto reduz em 1 a Dificuldade de testes Sociais contra fãs e certos testes de caça. *Infamy* (• a ••) aumenta a Dificuldade de testes de reação; *Dark Secret* (• a ••) concede 1 ponto a menos que a Infâmia equivalente.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "186–187"
+  },
+  {
+    "id": "influencia-influence-a-defeitos-desprezado-despised-e-malquisto-disliked",
+    "nome": "Influência (*Influence*, • a •••••) / Defeitos Desprezado (*Despised*, ••) e Malquisto (*Disliked*, •)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Poder político na comunidade mortal.",
+    "sistema": "Poder político na comunidade mortal.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "187–188"
+  },
+  {
+    "id": "refugio-haven-a-base-meritos-defeitos",
+    "nome": "Refúgio (*Haven*, • a ••• base + Méritos/Defeitos)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Cada ponto base adiciona +1 à Dificuldade de invasão/vigilância (ou +1 dado para resistir) e +1 dado para notar perigo/despertar. Defeitos: *No Haven* (•), *Compromised* (••), *Creepy* (•), *Haunted* (•+). Méritos (•+ cada): *Hidden Armory*, *Cell*, *Watchmen*, *Laboratory*, *Library*, *Location*, *Luxury*, *Postern*, *Security System*, *Surgery*, *Warding*.",
+    "sistema": "Cada ponto base adiciona +1 à Dificuldade de invasão/vigilância (ou +1 dado para resistir) e +1 dado para notar perigo/despertar. Defeitos: *No Haven* (•), *Compromised* (••), *Creepy* (•), *Haunted* (•+). Méritos (•+ cada): *Hidden Armory*, *Cell*, *Watchmen*, *Laboratory*, *Library*, *Location*, *Luxury*, *Postern*, *Security System*, *Surgery*, *Warding*.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "188–189"
+  },
+  {
+    "id": "rebanho-herd-a-defeito-predador-obvio-obvious-predator",
+    "nome": "Rebanho (*Herd*, • a •••••) / Defeito Predador Óbvio (*Obvious Predator*, ••)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Sacia **nível de Rebanho** pontos de Fome por semana sem rolagem. *Obvious Predator* impõe -2 dados para caçar (exceto perseguição/ataque físico), -1 dado Social para acalmar humanos e proíbe manter Rebanho.",
+    "sistema": "Sacia **nível de Rebanho** pontos de Fome por semana sem rolagem. *Obvious Predator* impõe -2 dados para caçar (exceto perseguição/ataque físico), -1 dado Social para acalmar humanos e proíbe manter Rebanho.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "189–190"
+  },
+  {
+    "id": "mascara-mask-a-extras-defeitos-cadaver-conhecido-known-corpse-e-corpo-em-branco-conhecido-known-blankbody",
+    "nome": "Máscara (*Mask*, • a •• + • extras) / Defeitos Cadáver Conhecido (*Known Corpse*, •) e Corpo-em-Branco Conhecido (*Known Blankbody*, ••)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Identidade falsa capaz de passar por checagem estadual (•) ou nacional (••). Com ••, pode comprar *Zeroed* (•) e *Cobbler* (•).",
+    "sistema": "Identidade falsa capaz de passar por checagem estadual (•) ou nacional (••). Com ••, pode comprar *Zeroed* (•) e *Cobbler* (•).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "190–192"
+  },
+  {
+    "id": "mawla-mawla-a-defeito-adversario-adversary",
+    "nome": "Mawla (*Mawla*, • a •••••) / Defeito Adversário (*Adversary*)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Mentor ou aliado Membro (grupo custa +1 ponto). *Adversary* (• Neófito a ••••• Príncipe/Barão).",
+    "sistema": "Mentor ou aliado Membro (grupo custa +1 ponto). *Adversary* (• Neófito a ••••• Príncipe/Barão).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "192–193"
+  },
+  {
+    "id": "recursos-resources-a-defeito-indigente-destitute",
+    "nome": "Recursos (*Resources*, • a •••••) / Defeito Indigente (*Destitute*, •)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Renda e bens materiais.",
+    "sistema": "Renda e bens materiais.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "193"
+  },
+  {
+    "id": "lacaios-retainers-a-defeito-perseguidores-stalkers",
+    "nome": "Lacaios (*Retainers*, • a •••) / Defeito Perseguidores (*Stalkers*, •)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Servos mortais ou carniçais (• Fraco, •• Médio/Carniçal, ••• Talentoso/Carniçal).",
+    "sistema": "Servos mortais ou carniçais (• Fraco, •• Médio/Carniçal, ••• Talentoso/Carniçal).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "194"
+  },
+  {
+    "id": "status-status-a-defeitos-suspeito-suspect-e-rejeitado-shunned",
+    "nome": "Status (*Status*, • a •••••) / Defeitos Suspeito (*Suspect*, •) e Rejeitado (*Shunned*, ••)",
+    "categoria": "Antecedentes (*Backgrounds*)",
+    "descricao": "Posição na seita (• Conhecido, •• Respeitado, ••• Influente, •••• Poderoso, ••••• Luminar). Não transfere entre seitas e cai 1 ponto em outras cidades.",
+    "sistema": "Posição na seita (• Conhecido, •• Respeitado, ••• Influente, •••• Poderoso, ••••• Luminar). Não transfere entre seitas e cai 1 ponto em outras cidades.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "194"
+  },
+  {
+    "id": "caca-chasse-a",
+    "nome": "Caça (*Chasse*, • a •••••)",
+    "categoria": "Criação de Coterie e Domínio",
+    "descricao": "1 ponto dá Dificuldade padrão de caça 6 no domínio; cada ponto extra reduz a Dificuldade em 1. *(pp. 195–196)*",
+    "sistema": "1 ponto dá Dificuldade padrão de caça 6 no domínio; cada ponto extra reduz a Dificuldade em 1. *(pp. 195–196)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "195–196"
+  },
+  {
+    "id": "vinculo-local-lien-a",
+    "nome": "Vínculo Local (*Lien*, • a •••••)",
+    "categoria": "Criação de Coterie e Domínio",
+    "descricao": "+1 dado por ponto para interagir pacificamente ou investigar mortais no domínio (não modifica caça). *(p. 196)*",
+    "sistema": "+1 dado por ponto para interagir pacificamente ou investigar mortais no domínio (não modifica caça). *(p. 196)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "196"
+  },
+  {
+    "id": "portillon-portillon-a",
+    "nome": "Portillon (*Portillon*, • a •••••)",
+    "categoria": "Criação de Coterie e Domínio",
+    "descricao": "Subtrai 1 dado por ponto de intrusos que tentem entrar, investigar ou vigiar o domínio (não protege Refúgios). *(p. 196)*",
+    "sistema": "Subtrai 1 dado por ponto de intrusos que tentem entrar, investigar ou vigiar o domínio (não protege Refúgios). *(p. 196)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "196"
+  },
+  {
+    "id": "tipos-de-coterie",
+    "nome": "Tipos de Coterie",
+    "categoria": "Criação de Coterie e Domínio",
+    "descricao": "*Blood Cult, Cerberus, Champions, Commando, Day Watch, Fang Gang, Hunting Party, Maréchal, Nomads, Plumaires, Questari, Regency, Sbirri, Vehme, Watchmen*. *(pp. 197–199)*",
+    "sistema": "*Blood Cult, Cerberus, Champions, Commando, Day Watch, Fang Gang, Hunting Party, Maréchal, Nomads, Plumaires, Questari, Regency, Sbirri, Vehme, Watchmen*. *(pp. 197–199)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "197–199"
+  },
+  {
+    "id": "os-bahari-the-bahari",
+    "nome": "Os Bahari (*The Bahari*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Seguidores do Caminho de Lilith. *(p. 382)*",
+    "sistema": "Seguidores do Caminho de Lilith. *(p. 382)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "382"
+  },
+  {
+    "id": "theo-bell",
+    "nome": "Theo Bell",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Conexões com o ex-Arconte Brujah desertor. *(p. 383)*",
+    "sistema": "Conexões com o ex-Arconte Brujah desertor. *(p. 383)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "383"
+  },
+  {
+    "id": "heresia-cainita-cainite-heresy",
+    "nome": "Heresia Cainita (*Cainite Heresy*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Conhecimento nodista e herético. *(p. 384)*",
+    "sistema": "Conhecimento nodista e herético. *(p. 384)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "384"
+  },
+  {
+    "id": "carna",
+    "nome": "Carna",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Ligação com a rebelde Tremere e Casa Carna. *(p. 385)*",
+    "sistema": "Ligação com a rebelde Tremere e Casa Carna. *(p. 385)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "385"
+  },
+  {
+    "id": "o-sistema-circulatorio-the-circulatory-system",
+    "nome": "O Sistema Circulatório (*The Circulatory System*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Rede de tráfico de sangue com Ressonâncias raras. *(p. 386)*",
+    "sistema": "Rede de tráfico de sangue com Ressonâncias raras. *(p. 386)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "386"
+  },
+  {
+    "id": "convencao-de-thorns-convention-of-thorns",
+    "nome": "Convenção de Thorns (*Convention of Thorns*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Erudição sobre o tratado fundador da Camarilla. *(p. 387)*",
+    "sistema": "Erudição sobre o tratado fundador da Camarilla. *(p. 387)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "387"
+  },
+  {
+    "id": "a-primeira-inquisicao-the-first-inquisition",
+    "nome": "A Primeira Inquisição (*The First Inquisition*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Conhecimento histórico sobre caçadores. *(p. 388)*",
+    "sistema": "Conhecimento histórico sobre caçadores. *(p. 388)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "388"
+  },
+  {
+    "id": "golconda",
+    "nome": "Golconda",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Busca pela transcendência vampírica. *(p. 389)*",
+    "sistema": "Busca pela transcendência vampírica. *(p. 389)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "389"
+  },
+  {
+    "id": "veterano-da-guerra-das-seitas-sect-war-veteran",
+    "nome": "Veterano da Guerra das Seitas (*Sect War Veteran*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Experiência em conflitos Camarilla/Sabá. *(p. 392)*",
+    "sistema": "Experiência em conflitos Camarilla/Sabá. *(p. 392)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "392"
+  },
+  {
+    "id": "a-trindade-the-trinity",
+    "nome": "A Trindade (*The Trinity*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Conexão com o legado de Constantinopla (Miguel, Dracon, Antonius). *(p. 393)*",
+    "sistema": "Conexão com o legado de Constantinopla (Miguel, Dracon, Antonius). *(p. 393)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "393"
+  },
+  {
+    "id": "jeanette-therese-voerman",
+    "nome": "Jeanette/Therese Voerman",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Ligações com as irmãs Malkavian e o clube *Asylum*. *(p. 394)*",
+    "sistema": "Ligações com as irmãs Malkavian e o clube *Asylum*. *(p. 394)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "394"
+  },
+  {
+    "id": "a-semana-dos-pesadelos-the-week-of-nightmares",
+    "nome": "A Semana dos Pesadelos (*The Week of Nightmares*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Ligação com o despertar do Antediluviano Ravnos (1999). *(p. 395)*",
+    "sistema": "Ligação com o despertar do Antediluviano Ravnos (1999). *(p. 395)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "395"
+  },
+  {
+    "id": "rudi",
+    "nome": "Rudi",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Aliança com o influente líder Gangrel Anarquista. *(p. 396)*",
+    "sistema": "Aliança com o influente líder Gangrel Anarquista. *(p. 396)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "396"
+  },
+  {
+    "id": "cla-alto-high-clan",
+    "nome": "Clã Alto (*High Clan*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Prestígio ancestral entre clãs nobres. *(p. 400)*",
+    "sistema": "Prestígio ancestral entre clãs nobres. *(p. 400)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "400"
+  },
+  {
+    "id": "cla-baixo-low-clan",
+    "nome": "Clã Baixo (*Low Clan*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Resiliência e solidariedade dos clãs marginalizados. *(p. 401)*",
+    "sistema": "Resiliência e solidariedade dos clãs marginalizados. *(p. 401)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "401"
+  },
+  {
+    "id": "ambrus-maropis",
+    "nome": "Ambrus Maropis",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Contatos com o mestre de informação Nosferatu. *(p. 402)*",
+    "sistema": "Contatos com o mestre de informação Nosferatu. *(p. 402)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "402"
+  },
+  {
+    "id": "carmelita-neillson",
+    "nome": "Carmelita Neillson",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Ligações com a arqueóloga Toreador. *(p. 403)*",
+    "sistema": "Ligações com a arqueóloga Toreador. *(p. 403)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "403"
+  },
+  {
+    "id": "fiorenza-savona",
+    "nome": "Fiorenza Savona",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Gerais",
+    "descricao": "Conexões com a influente Ventrue. *(p. 404)*",
+    "sistema": "Conexões com a influente Ventrue. *(p. 404)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "404"
+  },
+  {
+    "id": "descendente-de-hardestadt",
+    "nome": "Descendente de Hardestadt",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Exclusivas de Clã",
+    "descricao": "*(apenas Ventrue)* *(p. 390)*",
+    "sistema": "*(apenas Ventrue)* *(p. 390)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "390"
+  },
+  {
+    "id": "descendente-de-helena",
+    "nome": "Descendente de Helena",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Exclusivas de Clã",
+    "descricao": "*(apenas Toreador)* *(p. 391)*",
+    "sistema": "*(apenas Toreador)* *(p. 391)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "391"
+  },
+  {
+    "id": "descendente-de-tyler",
+    "nome": "Descendente de Tyler",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Exclusivas de Clã",
+    "descricao": "*(apenas Brujah)* *(p. 397)*",
+    "sistema": "*(apenas Brujah)* *(p. 397)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "397"
+  },
+  {
+    "id": "descendente-de-zelios",
+    "nome": "Descendente de Zelios",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Exclusivas de Clã",
+    "descricao": "*(apenas Nosferatu)* *(p. 398)*",
+    "sistema": "*(apenas Nosferatu)* *(p. 398)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "398"
+  },
+  {
+    "id": "descendente-de-vasantasena",
+    "nome": "Descendente de Vasantasena",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Exclusivas de Clã",
+    "descricao": "*(apenas Malkavian)* *(p. 399)*",
+    "sistema": "*(apenas Malkavian)* *(p. 399)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "399"
+  },
+  {
+    "id": "descendente-de-karl-schrekt",
+    "nome": "Descendente de Karl Schrekt",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Exclusivas de Clã",
+    "descricao": "*(apenas Tremere)* *(p. 405)*",
+    "sistema": "*(apenas Tremere)* *(p. 405)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "405"
+  },
+  {
+    "id": "descendente-de-xaviar",
+    "nome": "Descendente de Xaviar",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Exclusivas de Clã",
+    "descricao": "*(apenas Gangrel)* *(p. 406)*",
+    "sistema": "*(apenas Gangrel)* *(p. 406)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "406"
+  },
+  {
+    "id": "salvador-garcia",
+    "nome": "Salvador Garcia",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — V5 Anarch — Folhas de Conhecimento",
+    "descricao": "*(p. 190)* | **Agata Starek** *(p. 191)* | **Hesha Ruhadze** *(p. 192)* | **A Igreja de Set (*The Church of Set*)** *(p. 193)* | **Descendente de Xaviar** *(Gangrel, p. 194)* | **Descendente de Tyler** *(Brujah, p. 195)* | **Ruínas de Cartago (*Ruins of Carthage*)** *(p. 196)* | **Pragueado pelo Sangue (*Blood Plagued*)** *(p. 197)* | **Revolta Anarquista (*Anarch Revolt*)** *(p. 198)*.",
+    "sistema": "*(p. 190)* | **Agata Starek** *(p. 191)* | **Hesha Ruhadze** *(p. 192)* | **A Igreja de Set (*The Church of Set*)** *(p. 193)* | **Descendente de Xaviar** *(Gangrel, p. 194)* | **Descendente de Tyler** *(Brujah, p. 195)* | **Ruínas de Cartago (*Ruins of Carthage*)** *(p. 196)* | **Pragueado pelo Sangue (*Blood Plagued*)** *(p. 197)* | **Revolta Anarquista (*Anarch Revolt*)** *(p. 198)*.",
+    "livro_fonte": "V5 Anarch",
+    "pagina": "190–198"
+  },
+  {
+    "id": "folhas-de-conhecimento-loresheets-v5-core-rulebook-v5-camarilla-folhas-de-conhecimento-carmelita-neillson",
+    "nome": "Carmelita Neillson",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — V5 Camarilla — Folhas de Conhecimento",
+    "descricao": "*(p. 184)* | **Fatima al-Faqadi** *(p. 185)* | **Fiorenza Savona** *(p. 186)* | **Linhagem Ventrue Pura (*Pure Ventrue Lineage*)** *(Ventrue, p. 187)* | **O Culto de Mithras (*The Cult of Mithras*)** *(p. 188)* | **A Pirâmide (*The Pyramid*)** *(p. 189)* | **Victoria Ash** *(p. 190)*.",
+    "sistema": "*(p. 184)* | **Fatima al-Faqadi** *(p. 185)* | **Fiorenza Savona** *(p. 186)* | **Linhagem Ventrue Pura (*Pure Ventrue Lineage*)** *(Ventrue, p. 187)* | **O Culto de Mithras (*The Cult of Mithras*)** *(p. 188)* | **A Pirâmide (*The Pyramid*)** *(p. 189)* | **Victoria Ash** *(p. 190)*.",
+    "livro_fonte": "V5 Camarilla",
+    "pagina": "184–190"
+  },
+  {
+    "id": "arautos-de-ashur-harbingers-of-ashur",
+    "nome": "Arautos de Ashur (*Harbingers of Ashur*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Novo Antecedente: Linhagem (*Bloodline*) — V5 Cults of the Blood Gods",
+    "descricao": "Acesso às máscaras ritualísticas (Cinza, Ouro, Branca, Obsidiana, Lazarena) e imunidade a Máculas ao matar outros Hecata em nível 5.",
+    "sistema": "Acesso às máscaras ritualísticas (Cinza, Ouro, Branca, Obsidiana, Lazarena) e imunidade a Máculas ao matar outros Hecata em nível 5.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "224"
+  },
+  {
+    "id": "la-famiglia-giovanni",
+    "nome": "La Famiglia Giovanni",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Novo Antecedente: Linhagem (*Bloodline*) — V5 Cults of the Blood Gods",
+    "descricao": "Rede de informações familiar (*A Cousin's Ear*), autoridade residual (*Faded Glamour*), recursos (*Petty Cash*), servo espectro (*Spectre Servant*) e acesso aos *Anziani* e ao Capuchinho.",
+    "sistema": "Rede de informações familiar (*A Cousin's Ear*), autoridade residual (*Faded Glamour*), recursos (*Petty Cash*), servo espectro (*Spectre Servant*) e acesso aos *Anziani* e ao Capuchinho.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "225"
+  },
+  {
+    "id": "os-criminosos-puttanesca-the-criminal-puttanesca",
+    "nome": "Os Criminosos Puttanesca (*The Criminal Puttanesca*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Novo Antecedente: Linhagem (*Bloodline*) — V5 Cults of the Blood Gods",
+    "descricao": "Contatos de rua, intimidação, dano desarmado aumentado e gangues criminosas (*Get the Squad Together*, *The Don*).",
+    "sistema": "Contatos de rua, intimidação, dano desarmado aumentado e gangues criminosas (*Get the Squad Together*, *The Don*).",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "226"
+  },
+  {
+    "id": "as-gorgonas-the-gorgons-lamiae",
+    "nome": "As Górgonas (*The Gorgons* / *Lamiae*)",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Novo Antecedente: Linhagem (*Bloodline*) — V5 Cults of the Blood Gods",
+    "descricao": "Mordida infecciosa (*The Serpent's Kiss*), bônus de Bloqueio (*Protection*), manipulação dos quatro humores (*Four Humours*), conversão de crítico bagunçado (*Controlling the Beast*) e paralisia pelo olhar/intimidação (*Medusa's Gaze*).",
+    "sistema": "Mordida infecciosa (*The Serpent's Kiss*), bônus de Bloqueio (*Protection*), manipulação dos quatro humores (*Four Humours*), conversão de crítico bagunçado (*Controlling the Beast*) e paralisia pelo olhar/intimidação (*Medusa's Gaze*).",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "227"
+  },
+  {
+    "id": "outras-linhagens-hecata",
+    "nome": "Outras Linhagens Hecata",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Novo Antecedente: Linhagem (*Bloodline*) — V5 Cults of the Blood Gods",
+    "descricao": "*Bankers of Dunsirn*, *Children of Tenochtitlan* (Pisanob), *Descendants of the Baron* (Samedi) e *Flesh-Eaters* (Nagaraja).",
+    "sistema": "*Bankers of Dunsirn*, *Children of Tenochtitlan* (Pisanob), *Descendants of the Baron* (Samedi) e *Flesh-Eaters* (Nagaraja).",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "219–223"
+  },
+  {
+    "id": "annabelle",
+    "nome": "Annabelle",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 Chicago by Night",
+    "descricao": "*(p. 263)*, **Ballard Industries** *(p. 264)*, **Blacksite 24** *(p. 265)*, **The Blue Velvet** *(p. 267)*, **The Book of Nod** *(p. 268)*, **Capone Gang** *(p. 269)*, **The Cobweb** *(Malkavian, p. 271)*, **Cultivar** *(p. 272)*, **Cult of Shalim** *(p. 273)*, **Descendant of Lodin** *(Ventrue, p. 274)*, **Descendant of Montano** *(Lasombra, p. 275)*, **Fires and Floods and Devil's Night** *(p. 276)*, **Firstlight** *(p. 277)*, **Kevin Jackson** *(p. 278)*, **Kindred Iconography** *(p. 279)*, **The Painted Lady** *(p. 283)*, **Revenant Family: Ducheski** *(Tremere, p. 284)*, **The Society of St. Leopold** *(p. 285)*, **Talley** *(p. 287)*, **Wauneka** *(p. 288)*.",
+    "sistema": "*(p. 263)*, **Ballard Industries** *(p. 264)*, **Blacksite 24** *(p. 265)*, **The Blue Velvet** *(p. 267)*, **The Book of Nod** *(p. 268)*, **Capone Gang** *(p. 269)*, **The Cobweb** *(Malkavian, p. 271)*, **Cultivar** *(p. 272)*, **Cult of Shalim** *(p. 273)*, **Descendant of Lodin** *(Ventrue, p. 274)*, **Descendant of Montano** *(Lasombra, p. 275)*, **Fires and Floods and Devil's Night** *(p. 276)*, **Firstlight** *(p. 277)*, **Kevin Jackson** *(p. 278)*, **Kindred Iconography** *(p. 279)*, **The Painted Lady** *(p. 283)*, **Revenant Family: Ducheski** *(Tremere, p. 284)*, **The Society of St. Leopold** *(p. 285)*, **Talley** *(p. 287)*, **Wauneka** *(p. 288)*.",
+    "livro_fonte": "Malkavian",
+    "pagina": "271"
+  },
+  {
+    "id": "calling-the-family-reunion",
+    "nome": "Calling the Family Reunion",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 Cults of the Blood Gods",
+    "descricao": "*(Hecata, p. 228)*, **Child of the Angel Michael** *(p. 229)*, **Servitor of Irad** *(p. 230)*, **The Promise of 1528** *(p. 231)*.",
+    "sistema": "*(Hecata, p. 228)*, **Child of the Angel Michael** *(p. 229)*, **Servitor of Irad** *(p. 230)*, **The Promise of 1528** *(p. 231)*.",
+    "livro_fonte": "Hecata",
+    "pagina": "228"
+  },
+  {
+    "id": "agent-of-justicar-parr",
+    "nome": "Agent of Justicar Parr",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
+    "descricao": "*(p. 233)*",
+    "sistema": "*(p. 233)*",
+    "livro_fonte": "V5 The Fall of London",
+    "pagina": "233"
+  },
+  {
+    "id": "court-of-shadows",
+    "nome": "Court of Shadows",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
+    "descricao": "*(p. 234)*",
+    "sistema": "*(p. 234)*",
+    "livro_fonte": "V5 The Fall of London",
+    "pagina": "234"
+  },
+  {
+    "id": "hunt-club",
+    "nome": "Hunt Club",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
+    "descricao": "*(p. 235)*",
+    "sistema": "*(p. 235)*",
+    "livro_fonte": "V5 The Fall of London",
+    "pagina": "235"
+  },
+  {
+    "id": "london-under-london",
+    "nome": "London Under London",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
+    "descricao": "*(p. 236)*",
+    "sistema": "*(p. 236)*",
+    "livro_fonte": "V5 The Fall of London",
+    "pagina": "236"
+  },
+  {
+    "id": "operation-antigen",
+    "nome": "Operation Antigen",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
+    "descricao": "*(p. 237)*",
+    "sistema": "*(p. 237)*",
+    "livro_fonte": "V5 The Fall of London",
+    "pagina": "237"
+  },
+  {
+    "id": "oskar-anasov",
+    "nome": "Oskar Anasov",
+    "categoria": "Folhas de Conhecimento (*Loresheets* — V5 Core Rulebook) — Loresheets — V5 The Fall of London",
+    "descricao": "*(p. 238)*",
+    "sistema": "*(p. 238)*",
+    "livro_fonte": "V5 The Fall of London",
+    "pagina": "238"
+  }
+]

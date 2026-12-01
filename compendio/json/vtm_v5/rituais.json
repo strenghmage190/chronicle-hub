@@ -1,0 +1,488 @@
+[
+  {
+    "id": "protecao-ward",
+    "nome": "Proteção (*Ward*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Regras Gerais: Proteções (*Wards*) e Círculos de Proteção (*Warding Circles*)",
+    "descricao": "Cobre ~1m de diâmetro (ex.: volante, arma). Invisível após secar o Sangue; dura até o objeto quebrar. Teste do ritual ocorre quando o intruso toca pela primeira vez: **1 dano Agravado** (3 no crítico). Para tocar novamente: gastar **1 Força de Vontade** e vencer **Vigor + Determinação (Dif. 4, ou 7 no crítico)**.",
+    "sistema": "Cobre ~1m de diâmetro (ex.: volante, arma). Invisível após secar o Sangue; dura até o objeto quebrar. Teste do ritual ocorre quando o intruso toca pela primeira vez: **1 dano Agravado** (3 no crítico). Para tocar novamente: gastar **1 Força de Vontade** e vencer **Vigor + Determinação (Dif. 4, ou 7 no crítico)**.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "275"
+  },
+  {
+    "id": "circulo-de-protecao-warding-circle",
+    "nome": "Círculo de Proteção (*Warding Circle*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Regras Gerais: Proteções (*Wards*) e Círculos de Proteção (*Warding Circles*)",
+    "descricao": "Cobre raio de até 3m no chão; custa **3× os ingredientes** e **3 Checagens de Sangue**; leva **1 noite inteira** (dura até o amanhecer, ou 1 ano e 1 dia com +2 na Dificuldade). Disputa **Inteligência + Feitiçaria de Sangue vs. Força de Vontade** do intruso: vitória causa **3 Superficial** (3 Agravado no crítico) e impede passagem.",
+    "sistema": "Cobre raio de até 3m no chão; custa **3× os ingredientes** e **3 Checagens de Sangue**; leva **1 noite inteira** (dura até o amanhecer, ou 1 ano e 1 dia com +2 na Dificuldade). Disputa **Inteligência + Feitiçaria de Sangue vs. Força de Vontade** do intruso: vitória causa **3 Superficial** (3 Agravado no crítico) e impede passagem.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "275–276"
+  },
+  {
+    "id": "caminhada-do-sangue-blood-walk",
+    "nome": "Caminhada do Sangue (*Blood Walk*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
+    "descricao": "*(p. 276)*",
+    "sistema": "*(p. 276)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "276"
+  },
+  {
+    "id": "aderencia-do-inseto-clinging-of-the-insect",
+    "nome": "Aderência do Inseto (*Clinging of the Insect*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
+    "descricao": "*(p. 276)*",
+    "sistema": "*(p. 276)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "276"
+  },
+  {
+    "id": "forjar-pedra-de-sangue-craft-bloodstone",
+    "nome": "Forjar Pedra de Sangue (*Craft Bloodstone*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
+    "descricao": "*(p. 276)*",
+    "sistema": "*(p. 276)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "276"
+  },
+  {
+    "id": "despertar-com-o-frescor-da-noite-wake-with-evening-s-freshness",
+    "nome": "Despertar com o Frescor da Noite (*Wake with Evening's Freshness*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
+    "descricao": "*(pp. 276–277)*",
+    "sistema": "*(pp. 276–277)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "276–277"
+  },
+  {
+    "id": "protecao-contra-carnicais-ward-against-ghouls",
+    "nome": "Proteção contra Carniçais (*Ward Against Ghouls*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
+    "descricao": "*(p. 277)* — Apenas Sangue do conjurador. Segue regras de *Wards*.",
+    "sistema": "*(p. 277)* — Apenas Sangue do conjurador. Segue regras de *Wards*.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "277"
+  },
+  {
+    "id": "comunicar-se-com-o-senhor-communicate-with-kindred-sire",
+    "nome": "Comunicar-se com o Senhor (*Communicate with Kindred Sire*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
+    "descricao": "*(p. 277)*",
+    "sistema": "*(p. 277)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "277"
+  },
+  {
+    "id": "olhos-de-babel-eyes-of-babel",
+    "nome": "Olhos de Babel (*Eyes of Babel*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
+    "descricao": "*(p. 277)*",
+    "sistema": "*(p. 277)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "277"
+  },
+  {
+    "id": "iluminar-a-trilha-da-presa-illuminate-the-trail-of-prey",
+    "nome": "Iluminar a Trilha da Presa (*Illuminate the Trail of Prey*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
+    "descricao": "*(p. 277)*",
+    "sistema": "*(p. 277)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "277"
+  },
+  {
+    "id": "verdade-do-sangue-truth-of-blood",
+    "nome": "Verdade do Sangue (*Truth of Blood*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
+    "descricao": "*(pp. 277–278)*",
+    "sistema": "*(pp. 277–278)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "277–278"
+  },
+  {
+    "id": "protecao-contra-espiritos-ward-against-spirits",
+    "nome": "Proteção contra Espíritos (*Ward Against Spirits*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
+    "descricao": "*(p. 278)* — Sal ou pó de tijolo com Sangue.",
+    "sistema": "*(p. 278)* — Sal ou pó de tijolo com Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "278"
+  },
+  {
+    "id": "circulo-de-protecao-contra-carnicais-warding-circle-against-ghouls",
+    "nome": "Círculo de Proteção contra Carniçais (*Warding Circle Against Ghouls*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
+    "descricao": "*(p. 278)* — Osso humano mergulhado em Sangue.",
+    "sistema": "*(p. 278)* — Osso humano mergulhado em Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "278"
+  },
+  {
+    "id": "chamado-de-dagon-dagon-s-call",
+    "nome": "Chamado de Dagon (*Dagon's Call*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
+    "descricao": "*(p. 278)*",
+    "sistema": "*(p. 278)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "278"
+  },
+  {
+    "id": "deflexao-da-ruina-de-madeira-deflection-of-wooden-doom",
+    "nome": "Deflexão da Ruína de Madeira (*Deflection of Wooden Doom*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
+    "descricao": "*(p. 278)*",
+    "sistema": "*(p. 278)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "278"
+  },
+  {
+    "id": "essencia-do-ar-essence-of-air",
+    "nome": "Essência do Ar (*Essence of Air*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
+    "descricao": "*(pp. 278–279)*",
+    "sistema": "*(pp. 278–279)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "278–279"
+  },
+  {
+    "id": "andarilho-do-fogo-firewalker",
+    "nome": "Andarilho do Fogo (*Firewalker*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
+    "descricao": "*(p. 279)*",
+    "sistema": "*(p. 279)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "279"
+  },
+  {
+    "id": "protecao-contra-lupinos-ward-against-lupines",
+    "nome": "Proteção contra Lupinos (*Ward Against Lupines*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
+    "descricao": "*(p. 279)* — Punhado de pó de prata com Sangue.",
+    "sistema": "*(p. 279)* — Punhado de pó de prata com Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "279"
+  },
+  {
+    "id": "circulo-de-protecao-contra-espiritos-warding-circle-against-spirits",
+    "nome": "Círculo de Proteção contra Espíritos (*Warding Circle Against Spirits*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
+    "descricao": "*(p. 279)* — Faca de ferro mergulhada em sal e Sangue.",
+    "sistema": "*(p. 279)* — Faca de ferro mergulhada em sal e Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "279"
+  },
+  {
+    "id": "defesa-do-refugio-sagrado-defense-of-the-sacred-haven",
+    "nome": "Defesa do Refúgio Sagrado (*Defense of the Sacred Haven*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 4",
+    "descricao": "*(p. 279)*",
+    "sistema": "*(p. 279)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "279"
+  },
+  {
+    "id": "olhos-do-falcao-noturno-eyes-of-the-nighthawk",
+    "nome": "Olhos do Falcão Noturno (*Eyes of the Nighthawk*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 4",
+    "descricao": "*(pp. 279–280)*",
+    "sistema": "*(pp. 279–280)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "279–280"
+  },
+  {
+    "id": "passagem-incorporea-incorporeal-passage",
+    "nome": "Passagem Incorpórea (*Incorporeal Passage*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 4",
+    "descricao": "*(p. 280)*",
+    "sistema": "*(p. 280)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "280"
+  },
+  {
+    "id": "protecao-contra-cainitas-ward-against-cainites",
+    "nome": "Proteção contra Cainitas (*Ward Against Cainites*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 4",
+    "descricao": "*(p. 280)* — Cinza morna de fogo ainda aceso.",
+    "sistema": "*(p. 280)* — Cinza morna de fogo ainda aceso.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "280"
+  },
+  {
+    "id": "circulo-de-protecao-contra-lupinos-warding-circle-against-lupines",
+    "nome": "Círculo de Proteção contra Lupinos (*Warding Circle Against Lupines*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 4",
+    "descricao": "*(p. 280)* — Faca de prata mergulhada em acônito (*wolfsbane*) e Sangue.",
+    "sistema": "*(p. 280)* — Faca de prata mergulhada em acônito (*wolfsbane*) e Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "280"
+  },
+  {
+    "id": "fuga-para-o-santuario-verdadeiro-escape-to-true-sanctuary",
+    "nome": "Fuga para o Santuário Verdadeiro (*Escape to True Sanctuary*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 5",
+    "descricao": "*(pp. 280–281)*",
+    "sistema": "*(pp. 280–281)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "280–281"
+  },
+  {
+    "id": "coracao-de-pedra-heart-of-stone",
+    "nome": "Coração de Pedra (*Heart of Stone*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 5",
+    "descricao": "*(p. 281)*",
+    "sistema": "*(p. 281)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "281"
+  },
+  {
+    "id": "estaca-da-dissolucao-tardia-shaft-of-belated-dissolution",
+    "nome": "Estaca da Dissolução Tardia (*Shaft of Belated Dissolution*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 5",
+    "descricao": "*(pp. 281–282)*",
+    "sistema": "*(pp. 281–282)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "281–282"
+  },
+  {
+    "id": "circulo-de-protecao-contra-cainitas-warding-circle-against-cainites",
+    "nome": "Círculo de Proteção contra Cainitas (*Warding Circle Against Cainites*)",
+    "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 5",
+    "descricao": "*(p. 282)* — Varinha de sorveira mergulhada em cinza morna e Sangue.",
+    "sistema": "*(p. 282)* — Varinha de sorveira mergulhada em cinza morna e Sangue.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "282"
+  },
+  {
+    "id": "sucessos-na-destilacao",
+    "nome": "Sucessos na Destilação",
+    "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Métodos de Destilação (cada método conta como Disciplina separada)",
+    "descricao": "2 = fraco/atrasado; 4 = normal; 6 = efeito ampliado. *(p. 283)*",
+    "sistema": "2 = fraco/atrasado; 4 = normal; 6 = efeito ampliado. *(p. 283)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "283"
+  },
+  {
+    "id": "nivel-1-alcance-distante-far-reach",
+    "nome": "Nível 1 — Alcance Distante (*Far Reach*)",
+    "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
+    "descricao": "*(pp. 284–285)*",
+    "sistema": "*(pp. 284–285)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "284–285"
+  },
+  {
+    "id": "nivel-1-nevoa-haze",
+    "nome": "Nível 1 — Névoa (*Haze*)",
+    "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
+    "descricao": "*(p. 285)*",
+    "sistema": "*(p. 285)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "285"
+  },
+  {
+    "id": "nivel-1-profane-hieros-gamos",
+    "nome": "Nível 1 — *Profane Hieros Gamos*",
+    "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
+    "descricao": "*(pp. 285–286)*",
+    "sistema": "*(pp. 285–286)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "285–286"
+  },
+  {
+    "id": "nivel-2-envolver-envelop",
+    "nome": "Nível 2 — Envolver (*Envelop*)",
+    "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
+    "descricao": "*(pp. 285–286)*",
+    "sistema": "*(pp. 285–286)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "285–286"
+  },
+  {
+    "id": "nivel-3-desfracionar-defractionate",
+    "nome": "Nível 3 — Desfracionar (*Defractionate*)",
+    "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
+    "descricao": "*(p. 286)*",
+    "sistema": "*(p. 286)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "286"
+  },
+  {
+    "id": "nivel-4-impulso-aereo-airborne-momentum",
+    "nome": "Nível 4 — Impulso Aéreo (*Airborne Momentum*)",
+    "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
+    "descricao": "*(p. 287)*",
+    "sistema": "*(p. 287)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "287"
+  },
+  {
+    "id": "nivel-4-despertar-o-adormecido-awaken-the-sleeper",
+    "nome": "Nível 4 — Despertar o Adormecido (*Awaken the Sleeper*)",
+    "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
+    "descricao": "*(p. 287)*",
+    "sistema": "*(p. 287)*",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "287"
+  },
+  {
+    "id": "nivel-2-toque-de-ishtar-ishtar-s-touch",
+    "nome": "Nível 2 — Toque de Ishtar (*Ishtar's Touch*)",
+    "categoria": "Rituais Adicionais de V5 Camarilla (Banu Haqim)",
+    "descricao": "Nível 2 — Toque de Ishtar (*Ishtar's Touch*)",
+    "sistema": "Nível 2 — Toque de Ishtar (*Ishtar's Touch*)",
+    "livro_fonte": "V5 Camarilla",
+    "pagina": "168"
+  },
+  {
+    "id": "nivel-3-um-com-a-lamina-one-with-the-blade",
+    "nome": "Nível 3 — Um com a Lâmina (*One with the Blade*)",
+    "categoria": "Rituais Adicionais de V5 Camarilla (Banu Haqim)",
+    "descricao": "Nível 3 — Um com a Lâmina (*One with the Blade*)",
+    "sistema": "Nível 3 — Um com a Lâmina (*One with the Blade*)",
+    "livro_fonte": "V5 Camarilla",
+    "pagina": "168–169"
+  },
+  {
+    "id": "nivel-1-coax-the-garden-despertar-o-jardim",
+    "nome": "Nível 1 — Coax the Garden (*Despertar o Jardim*)",
+    "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais Bahari",
+    "descricao": "Nível 1 — Coax the Garden (*Despertar o Jardim*)",
+    "sistema": "Nível 1 — Coax the Garden (*Despertar o Jardim*)",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "N/A"
+  },
+  {
+    "id": "nivel-5-eden-s-bounty-dadiva-do-eden",
+    "nome": "Nível 5 — Eden's Bounty (*Dádiva do Éden*)",
+    "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais Bahari",
+    "descricao": "Nível 5 — Eden's Bounty (*Dádiva do Éden*)",
+    "sistema": "Nível 5 — Eden's Bounty (*Dádiva do Éden*)",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "N/A"
+  },
+  {
+    "id": "nivel-1-dampen-the-fear-abrandar-o-medo",
+    "nome": "Nível 1 — Dampen the Fear (*Abrandar o Medo*)",
+    "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais da Igreja de Caim (*Lure of Flames*)",
+    "descricao": "Nível 1 — Dampen the Fear (*Abrandar o Medo*)",
+    "sistema": "Nível 1 — Dampen the Fear (*Abrandar o Medo*)",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "N/A"
+  },
+  {
+    "id": "nivel-3-fire-in-the-blood-fogo-no-sangue",
+    "nome": "Nível 3 — Fire in the Blood (*Fogo no Sangue*)",
+    "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais da Igreja de Caim (*Lure of Flames*)",
+    "descricao": "Nível 3 — Fire in the Blood (*Fogo no Sangue*)",
+    "sistema": "Nível 3 — Fire in the Blood (*Fogo no Sangue*)",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "N/A"
+  },
+  {
+    "id": "nivel-5-creatio-ignis",
+    "nome": "Nível 5 — Creatio Ignis",
+    "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais da Igreja de Caim (*Lure of Flames*)",
+    "descricao": "Nível 5 — Creatio Ignis",
+    "sistema": "Nível 5 — Creatio Ignis",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "N/A"
+  },
+  {
+    "id": "o-dom-da-vida-falsa-the-gift-of-false-life",
+    "nome": "O Dom da Vida Falsa (*The Gift of False Life*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 1",
+    "descricao": "Anima um cadáver como servo sem mente (*Mindless Corpse*), executando ordens simples.",
+    "sistema": "Anima um cadáver como servo sem mente (*Mindless Corpse*), executando ordens simples.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "208"
+  },
+  {
+    "id": "invocar-espirito-summon-spirit",
+    "nome": "Invocar Espírito (*Summon Spirit*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 1",
+    "descricao": "Atrai um fantasma cujo nome ou grilhão seja conhecido até a presença do conjurador.",
+    "sistema": "Atrai um fantasma cujo nome ou grilhão seja conhecido até a presença do conjurador.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "209"
+  },
+  {
+    "id": "despertar-o-servo-homuncular-awaken-the-homuncular-servant",
+    "nome": "Despertar o Servo Homuncular (*Awaken the Homuncular Servant*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 2",
+    "descricao": "Anima uma parte decepada ou pequeno cadáver (mão, animal pequeno) como espião e mensageiro.",
+    "sistema": "Anima uma parte decepada ou pequeno cadáver (mão, animal pequeno) como espião e mensageiro.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "209"
+  },
+  {
+    "id": "compelir-espirito-compel-spirit",
+    "nome": "Compelir Espírito (*Compel Spirit*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 2",
+    "descricao": "Força um fantasma invocado a obedecer a um comando específico ou responder perguntas.",
+    "sistema": "Força um fantasma invocado a obedecer a um comando específico ou responder perguntas.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "210"
+  },
+  {
+    "id": "hospedar-espirito-host-spirit",
+    "nome": "Hospedar Espírito (*Host Spirit*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 3",
+    "descricao": "Permite que um fantasma possua o corpo do conjurador ou de um hospedeiro voluntário/contido, compartilhando perícias e percepções.",
+    "sistema": "Permite que um fantasma possua o corpo do conjurador ou de um hospedeiro voluntário/contido, compartilhando perícias e percepções.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "210"
+  },
+  {
+    "id": "hordas-cambaleantes-shambling-hordes",
+    "nome": "Hordas Cambaleantes (*Shambling Hordes*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 3",
+    "descricao": "Anima múltiplos cadáveres agressivos (*Aggressive Corpses*) simultaneamente para combate ou guarda.",
+    "sistema": "Anima múltiplos cadáveres agressivos (*Aggressive Corpses*) simultaneamente para combate ou guarda.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "211"
+  },
+  {
+    "id": "vincular-o-espirito-bind-the-spirit",
+    "nome": "Vincular o Espírito (*Bind the Spirit*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 4",
+    "descricao": "Aprisiona um fantasma em um objeto ou local específico de forma duradoura.",
+    "sistema": "Aprisiona um fantasma em um objeto ou local específico de forma duradoura.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "212"
+  },
+  {
+    "id": "rasgar-a-mortalha-split-the-shroud",
+    "nome": "Rasgar a Mortalha (*Split the Shroud*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 4",
+    "descricao": "Reduz drasticamente a Mortalha em uma área grande, permitindo que fantasmas se manifestem e atravessem com facilidade.",
+    "sistema": "Reduz drasticamente a Mortalha em uma área grande, permitindo que fantasmas se manifestem e atravessem com facilidade.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "212"
+  },
+  {
+    "id": "ex-nihilo",
+    "nome": "Ex Nihilo",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 5",
+    "descricao": "Abre um portal físico para as Terras das Sombras (*Shadowlands*), permitindo ao vampiro entrar fisicamente no Submundo (requer Teste de Despertar para sair ou manter-se; sujeito às regras das Terras das Sombras).",
+    "sistema": "Abre um portal físico para as Terras das Sombras (*Shadowlands*), permitindo ao vampiro entrar fisicamente no Submundo (requer Teste de Despertar para sair ou manter-se; sujeito às regras das Terras das Sombras).",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "213"
+  },
+  {
+    "id": "bencao-lazarena-lazarene-blessing",
+    "nome": "Bênção Lazarena (*Lazarene Blessing*)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Nível 5",
+    "descricao": "Restaura um cadáver recém-falecido à não-vida (ou anima um corpo preservado com inteligência/memórias residuais sob controle do necromante).",
+    "sistema": "Restaura um cadáver recém-falecido à não-vida (ou anima um corpo preservado com inteligência/memórias residuais sob controle do necromante).",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "214"
+  },
+  {
+    "id": "nivel-1-unseen-underground-invisivel-no-subterraneo-ritual-de-rea",
+    "nome": "Nível 1 — Unseen Underground (*Invisível no Subterrâneo*, Ritual de Rea)",
+    "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Ritual de Feitiçaria de Sangue — V5 The Fall of London",
+    "descricao": "Nível 1 — Unseen Underground (*Invisível no Subterrâneo*, Ritual de Rea)",
+    "sistema": "Nível 1 — Unseen Underground (*Invisível no Subterrâneo*, Ritual de Rea)",
+    "livro_fonte": "V5 The Fall of London",
+    "pagina": "N/A"
+  }
+]

@@ -14,13 +14,15 @@
 next-env.d.ts
 
 # Env files
-.env
-.env*.local
+.env*
+!.env.example
 
 # Firebase
 .firebase/
 firebase-debug.log
 firestore-debug.log
+*firebase-adminsdk*.json
+service-account*.json
 
 # Local PDF sourcebooks (never commit)
 /pdfs/
@@ -30,7 +32,17 @@ pdfs/
 .DS_Store
 *.log
 .vercel
-.env*
+
+# Tests & Coverage
+coverage/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated snapshots & local agent config
+repomix-*.md
+.impeccable/config.local.json
 
 # Graphify generated output
 graphify-out/

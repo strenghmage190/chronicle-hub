@@ -1,4 +1,9 @@
-export type CampaignSystem = "vtm_v5" | "vtm_v20" | "ordem_paranormal" | "generic";
+export type CampaignSystem =
+  | "vtm_v5"
+  | "vtm_v20"
+  | "ordem_paranormal"
+  | "assimilacao"
+  | "generic";
 
 export type CampaignTheme =
   | "obsidian"

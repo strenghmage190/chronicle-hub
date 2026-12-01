@@ -14,6 +14,8 @@ import {
   Menu,
   Network,
   Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Shield,
   Users,
@@ -105,6 +107,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const base = `/c/${campaign.id}`;
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
+  const isCharacterSheetRoute = /^\/c\/[^/]+\/characters\/[^/]+$/.test(pathname);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(isCharacterSheetRoute);
+
+  useEffect(() => {
+    setSidebarCollapsed(isCharacterSheetRoute);
+  }, [isCharacterSheetRoute]);
 
   const effectiveTheme = preview?.theme ?? normalizeCampaignTheme(campaign.theme);
   const effectiveWallpaperUrl =
@@ -210,6 +218,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             href: `${base}/characters`,
             label: "Fichas",
             icon: FileText,
+          },
+          {
+            type: "link",
+            href: `${base}/compendium`,
+            label: "Compêndio & Homebrew",
+            icon: BookOpen,
           },
           {
             type: "action",
@@ -579,8 +593,92 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       />
 
       {/* Desktop Sidebar */}
-      <aside className="no-print hidden w-[264px] shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] backdrop-blur-xl md:sticky md:top-0 md:flex md:h-screen md:flex-col">
-        {renderSidebarBody(false)}
+      <aside
+        className={cn(
+          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] backdrop-blur-xl transition-all duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
+          sidebarCollapsed ? "w-16" : "w-[264px]"
+        )}
+      >
+        {sidebarCollapsed ? (
+          <div className="flex h-full flex-col items-center justify-between py-3">
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(false)}
+                title="Expandir menu lateral"
+                aria-label="Expandir menu lateral"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+              <div className="my-1 h-px w-8 bg-[var(--border)]" />
+              {navGroups
+                .flatMap((g) => g.items)
+                .map((item) => {
+                  const Icon = item.icon;
+                  if (item.type === "action") {
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={item.onClick}
+                        title={item.label}
+                        aria-label={item.label}
+                        className={cn(
+                          "flex h-10 w-10 items-center justify-center rounded-xl border transition",
+                          item.active
+                            ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                            : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+                        )}
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    );
+                  }
+                  const active =
+                    item.href === base ? pathname === base : pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      title={item.label}
+                      aria-label={item.label}
+                      className={cn(
+                        "flex h-10 w-10 items-center justify-center rounded-xl border transition",
+                        active
+                          ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                          : "border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+                      )}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.75} />
+                    </Link>
+                  );
+                })}
+            </div>
+            <button
+              type="button"
+              onClick={handleOpenAppearance}
+              title="Aparência da Crônica"
+              aria-label="Aparência da Crônica"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-transparent text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+            >
+              <Palette className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
+        ) : (
+          <div className="relative flex h-full flex-col">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(true)}
+              title="Recolher menu lateral"
+              aria-label="Recolher menu lateral"
+              className="absolute right-2 top-3.5 z-10 flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+            {renderSidebarBody(false)}
+          </div>
+        )}
       </aside>
 
       {/* Mobile Top Header */}
