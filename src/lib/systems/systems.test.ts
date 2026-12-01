@@ -31,16 +31,18 @@ describe("Campaign System & Theme Catalog", () => {
       "assimilacao",
       "generic",
     ]);
+    expect(getSystemMeta("assimilacao").defaultTheme).toBe("assimilacao-overgrown");
     expect(getSystemMeta("vtm_v20").invitePrefix).toBe("V20");
   });
 
-  it("exposes all 6 theme presets independently of rule systems", () => {
+  it("exposes all 7 theme presets independently of rule systems", () => {
     expect(CAMPAIGN_THEMES.map((t) => t.id)).toEqual([
       "obsidian",
       "crimson-gothic",
       "terminal-ecdise",
       "victorian-occult",
       "dark-fantasy",
+      "assimilacao-overgrown",
       "cyber-noir",
     ]);
   });
