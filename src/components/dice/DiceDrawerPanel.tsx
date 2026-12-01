@@ -1,5 +1,7 @@
 "use client";
 
+import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
+import { ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
@@ -53,7 +55,7 @@ import {
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
 import { getBloodPotencyInfo } from "@/lib/v5/rules";
-import type { Campaign, CampaignMember, DiceLogEntry } from "@/lib/v5/types";
+import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
 export interface QueuedDiceRollRequest {
   seq: number;
@@ -142,10 +144,13 @@ export function DiceDrawerPanel({
   const [assimD12, setAssimD12] = useState(0);
   const [assimKeep, setAssimKeep] = useState(1);
   const route = useParams<{ characterId?: string }>();
-  const sheetId = rollRequest?.detail.characterId ?? route?.characterId;
+  const sheetId = rollRequest?.detail.characterId ?? route?.characterId ?? (activeCharacter?.campaignId === campaign.id ? activeCharacter.id : undefined);
+  const [sheetDocument, setSheetDocument] = useState<CharacterData | null>(null);
+  const currentSheet = sheetDocument?.id === sheetId ? sheetDocument : null;
+  const sheet = useMemo(() => currentSheet && campaign.system === "assimilacao"
+    ? { id: currentSheet.id, name: currentSheet.name, data: normalizeAssimilacaoData(currentSheet.systemData) }
+    : null, [currentSheet, campaign.system]);
   const [secondInstinct, setSecondInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
-  const [boundSheet, setBoundSheet] = useState<{ id: string; name: string; data: ReturnType<typeof normalizeAssimilacaoData> } | null>(null);
-  const sheet = boundSheet?.id === sheetId ? boundSheet : null;
   const keepAll = rollRequest?.detail.assimKeepAll === true;
   const [instinct, setInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
   const [aptitude, setAptitude] = useState<Aptitude>("sobrevivencia");
@@ -156,13 +161,11 @@ export function DiceDrawerPanel({
   const assimD6 = linked ? sheet.data.instincts[instinct] : manualD6;
   const assimD10 = skill?.value ?? manualD10;
   const assimLabel = linked ? `${firstLabel} + ${skill?.label}` : manualLabel;
-  const appliedAssimRequest = useRef<number | undefined>(undefined);
+  const appliedRequest = useRef<number | undefined>(undefined);
   const assimBusy = useRef(false);
   useEffect(() => {
-    if (campaign.system !== "assimilacao" || !sheetId) return;
-    return subscribeCharacter(campaign.id, sheetId, doc => {
-      setBoundSheet(doc ? { id: doc.id, name: doc.name, data: normalizeAssimilacaoData(doc.systemData) } : null);
-    });
+    if (!sheetId) return;
+    return subscribeCharacter(campaign.id, sheetId, setSheetDocument);
   }, [campaign.id, campaign.system, sheetId]);
 
   const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>([]);
@@ -201,6 +204,34 @@ export function DiceDrawerPanel({
   }, [activeCharacter, campaign.id]);
 
   const system = campaign.system ?? "vtm_v5";
+  const [attributeKey, setAttributeKey] = useState("");
+  const [skillKey, setSkillKey] = useState("");
+  const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);
+
+  function chooseTraits(attribute: string, skill: string) {
+    if (!options) return;
+    setAttributeKey(attribute);
+    setSkillKey(skill);
+    const a = options.attrs.find(item => item.key === attribute);
+    const b = options.skills.find(item => item.key === skill);
+    const label = [a?.label, b?.label].filter(Boolean).join(" + ");
+    const sum = (a?.value ?? 0) + (b?.value ?? 0);
+    if (system === "vtm_v5") {
+      setV5Label(label);
+      setV5Pool(Math.max(1, sum));
+    } else if (system === "vtm_v20") {
+      setV20Label(label);
+      setV20Pool(Math.max(1, sum));
+    } else if (system === "ordem_paranormal") {
+      setOrdemLabel(label);
+      setOrdemAttr(a?.value ?? 1);
+      setOrdemBonus(b?.value ?? 0);
+    } else if (system === "generic") {
+      setGenLabel(label);
+      setGenMod(sum);
+    }
+  }
+
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const bpInfo = useMemo(() => getBloodPotencyInfo(bloodPotency), [bloodPotency]);
   const bloodSurgeBonus = useMemo(() => {
@@ -282,9 +313,11 @@ export function DiceDrawerPanel({
   useEffect(() => {
     if (!rollRequest) return;
     const { detail, seq } = rollRequest;
+    if (appliedRequest.current === seq) return;
+    appliedRequest.current = seq;
+    setAttributeKey(detail.attributeKey ?? "");
+    setSkillKey(detail.skillKey ?? "");
     if (system === "assimilacao") {
-      if (appliedAssimRequest.current === seq) return;
-      appliedAssimRequest.current = seq;
       setInstinct(detail.assimInstinct ?? "percepcao");
       setAptitude(detail.assimAptitude ?? "sobrevivencia");
       setManualPool(!detail.assimInstinct && detail.assimD6 !== undefined);
@@ -795,6 +828,15 @@ export function DiceDrawerPanel({
               mobileTab !== "tray" && "hidden md:flex"
             )}
           >
+            {options && (
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <TraitSelect label="Atributo" options={options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />
+                <TraitSelect label={system === "vtm_v20" ? "Habilidade" : "Perícia"} options={options.skills} value={skillKey} onChange={key => {
+                  chooseTraits(system === "ordem_paranormal" && key ? ORDEM_SKILL_ATTRIBUTE[key] ?? "int" : attributeKey, key);
+                }} />
+                {system === "generic" && <p className="col-span-2 text-[var(--text-muted)]">Os valores inteiros selecionados somam ao modificador da rolagem.</p>}
+              </div>
+            )}
             {system === "vtm_v5" ? (
               <div className="space-y-3">
                 <input
@@ -1629,5 +1671,21 @@ export function DiceDrawerPanel({
         </div>
       </section>
     </div>
+  );
+}
+
+function TraitSelect({ label, options, value, onChange }: {
+  label: string;
+  options: RollOption[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="min-w-0">{label}
+      <select className="mt-1 block min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2" value={value} onChange={event => onChange(event.target.value)}>
+        <option value="">Selecionar</option>
+        {options.map(item => <option key={item.key} value={item.key}>{item.label} ({item.display || "—"})</option>)}
+      </select>
+    </label>
   );
 }

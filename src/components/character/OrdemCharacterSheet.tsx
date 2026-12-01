@@ -49,6 +49,7 @@ import {
   ORDEM_ORIGENS,
   ORDEM_PATENTES,
   ORDEM_SKILLS,
+  ORDEM_SKILL_ATTRIBUTE,
   ORDEM_TRILHAS_BY_CLASS,
   type OrdemAttributeKey,
   type OrdemClass,
@@ -62,37 +63,6 @@ import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
 type OrdemTab = "skills" | "rituals" | "inventory" | "secrets";
-
-const ORDEM_SKILL_ATTRIBUTE: Record<string, OrdemAttributeKey> = {
-  Acrobacia: "agi",
-  Adestramento: "pre",
-  Artes: "pre",
-  Atletismo: "for",
-  Atualidades: "int",
-  Ciências: "int",
-  Crime: "agi",
-  Diplomacia: "pre",
-  Enganação: "pre",
-  Fortitude: "vig",
-  Furtividade: "agi",
-  Iniciativa: "agi",
-  Intimidação: "pre",
-  Intuição: "pre",
-  Investigação: "int",
-  Luta: "for",
-  Medicina: "int",
-  Ocultismo: "int",
-  Percepção: "pre",
-  Pilotagem: "agi",
-  Pontaria: "agi",
-  Profissão: "int",
-  Reflexos: "agi",
-  Religião: "pre",
-  Sobrevivência: "int",
-  Tática: "int",
-  Tecnologia: "int",
-  Vontade: "pre",
-};
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -688,6 +658,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     onClick={() =>
                       requestDiceRoll({
                         label: skill,
+                        attributeKey: attrKey,
+                        skillKey: skill,
+                        characterId,
                         ordemAttr: ordem.attributes[attrKey] ?? 1,
                         ordemBonus: bonus,
                       })

@@ -4,6 +4,8 @@ export interface DiceRollRequest {
   label: string;
   characterId?: string;
   characterName?: string;
+  attributeKey?: string;
+  skillKey?: string;
   v5Pool?: number;
   v5Hunger?: number;
   v5BloodPotency?: number;
