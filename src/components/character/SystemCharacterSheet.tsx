@@ -28,6 +28,13 @@ const OrdemCharacterSheet = dynamic(
   () => import("@/components/character/OrdemCharacterSheet").then((m) => m.OrdemCharacterSheet),
   { loading: () => <SheetLoadingSkeleton /> }
 );
+const AssimilacaoCharacterSheet = dynamic(
+  () =>
+    import("@/components/character/AssimilacaoCharacterSheet").then(
+      (m) => m.AssimilacaoCharacterSheet
+    ),
+  { loading: () => <SheetLoadingSkeleton /> }
+);
 const GenericCharacterSheet = dynamic(
   () => import("@/components/character/GenericCharacterSheet").then((m) => m.GenericCharacterSheet),
   { loading: () => <SheetLoadingSkeleton /> }
@@ -40,6 +47,8 @@ export function SystemCharacterSheet({ characterId }: { characterId: string }) {
   const sheet =
     system === "ordem_paranormal" ? (
       <OrdemCharacterSheet characterId={characterId} />
+    ) : system === "assimilacao" ? (
+      <AssimilacaoCharacterSheet characterId={characterId} />
     ) : system === "vtm_v20" ? (
       <V20CharacterSheet characterId={characterId} />
     ) : system === "generic" ? (

@@ -21,12 +21,15 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { V5_CLAN_COMPENDIUM } from "@/lib/compendium/vtm-v5";
 import type { DiceRollRequest } from "@/lib/dice/dispatch";
 import {
+  formatAssimilacaoFace,
   rerollV5WithWillpower,
+  rollAssimilacaoPool,
   rollGenericDice,
   rollOrdemCheck,
   rollV20Pool,
   rollV5Pool,
   rollV5RouseCheck,
+  type AssimilacaoRollResult,
   type GenericRollResult,
   type OrdemRollResult,
   type V20RollResult,
@@ -83,6 +86,7 @@ type TrayResult =
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
+  | { kind: "assimilacao"; label: string; res: AssimilacaoRollResult }
   | { kind: "generic"; label: string; res: GenericRollResult };
 
 export function DiceDrawerPanel({
@@ -123,6 +127,14 @@ export function DiceDrawerPanel({
   const [ordemLabel, setOrdemLabel] = useState("Teste de Perícia");
   const [ordemAttr, setOrdemAttr] = useState(2);
   const [ordemBonus, setOrdemBonus] = useState(5);
+
+  // Assimilação controls
+  const [assimLabel, setAssimLabel] = useState("Teste de Instinto + Prática");
+  const [assimD6, setAssimD6] = useState(2);
+  const [assimD10, setAssimD10] = useState(1);
+  const [assimD12, setAssimD12] = useState(0);
+  const [assimKeep, setAssimKeep] = useState(1);
+  const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>([]);
 
   // Generic / Damage controls
   const [genLabel, setGenLabel] = useState("Rolagem Livre");
@@ -236,12 +248,17 @@ export function DiceDrawerPanel({
     if (detail.v20Diff !== undefined) setV20Diff(Math.max(2, Math.min(10, detail.v20Diff)));
     if (detail.ordemAttr !== undefined) setOrdemAttr(Math.max(0, detail.ordemAttr));
     if (detail.ordemBonus !== undefined) setOrdemBonus(detail.ordemBonus);
+    if (detail.assimD6 !== undefined) setAssimD6(Math.max(0, detail.assimD6));
+    if (detail.assimD10 !== undefined) setAssimD10(Math.max(0, detail.assimD10));
+    if (detail.assimD12 !== undefined) setAssimD12(Math.max(0, detail.assimD12));
+    if (detail.assimKeep !== undefined) setAssimKeep(Math.max(1, detail.assimKeep));
     if (detail.genCount !== undefined) setGenCount(Math.max(1, detail.genCount));
     if (detail.genSides !== undefined) setGenSides(Math.max(2, detail.genSides));
     if (detail.genMod !== undefined) setGenMod(detail.genMod);
     if (system === "vtm_v5") setV5Label(detail.label);
     else if (system === "vtm_v20") setV20Label(detail.label);
     else if (system === "ordem_paranormal") setOrdemLabel(detail.label);
+    else if (system === "assimilacao") setAssimLabel(detail.label);
     else setGenLabel(detail.label);
 
     setMobileTab("tray");
@@ -464,6 +481,65 @@ export function DiceDrawerPanel({
     } catch (err) {
       pushToast({
         title: "Erro ao rolar dados",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setRolling(false);
+    }
+  };
+
+  const handleRollAssimilacao = async (overrides?: {
+    d6?: number;
+    d10?: number;
+    d12?: number;
+    keep?: number;
+    label?: string;
+  }) => {
+    if (!user) return;
+    setRolling(true);
+    setAssimKeptIndices([]);
+    try {
+      const d6 = overrides?.d6 ?? assimD6;
+      const d10 = overrides?.d10 ?? assimD10;
+      const d12 = overrides?.d12 ?? assimD12;
+      const keep = overrides?.keep ?? assimKeep;
+      const res = rollAssimilacaoPool({
+        d6Count: d6,
+        d10Count: d10,
+        d12Count: d12,
+        keepCount: keep,
+      });
+      const label =
+        (overrides?.label ?? assimLabel).trim() ||
+        `Parada ${d6}d6 ${d10}d10 ${d12}d12`;
+      setTrayResult({ kind: "assimilacao", label, res });
+      setRollAnimKey((k) => k + 1);
+      setMobileTab("tray");
+      await saveRoll({
+        rollerUid: user.uid,
+        rollerName,
+        system: "assimilacao",
+        rollType: "assimilacao_pool",
+        label,
+        summary: res.summary,
+        details: {
+          dice: res.dice.map((d) => `${d.dieType}:${formatAssimilacaoFace(d)}`),
+          keepCount: res.keepCount,
+          sucesso: res.totalSucesso,
+          adaptacao: res.totalAdaptacao,
+          pressao: res.totalPressao,
+        },
+        outcome:
+          res.totalSucesso > 0
+            ? "success"
+            : res.totalPressao > 0
+              ? "pressure"
+              : "neutral",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao rolar dados de Assimilação",
         description: formatFirebaseError(err),
         variant: "error",
       });
@@ -886,6 +962,105 @@ export function DiceDrawerPanel({
                   ))}
                 </div>
               </div>
+            ) : system === "assimilacao" ? (
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={assimLabel}
+                  onChange={(e) => setAssimLabel(e.target.value)}
+                  placeholder="Ex.: Percepção + Sobrevivência..."
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+                <div className="grid grid-cols-4 gap-2">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
+                      d6 Instinto
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={15}
+                      value={assimD6}
+                      onChange={(e) =>
+                        setAssimD6(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-emerald-400 uppercase">
+                      d10 Prática
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={15}
+                      value={assimD10}
+                      onChange={(e) =>
+                        setAssimD10(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-emerald-300"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-amber-400 uppercase">
+                      d12 Assim.
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={15}
+                      value={assimD12}
+                      onChange={(e) =>
+                        setAssimD12(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-amber-300"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
+                      Manter
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={assimKeep}
+                      onChange={(e) =>
+                        setAssimKeep(Math.max(1, Math.min(10, Number(e.target.value) || 1)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={rolling || assimD6 + assimD10 + assimD12 === 0}
+                    onClick={() => void handleRollAssimilacao()}
+                    className="btn-accent min-h-[44px] flex-1 rounded-xl text-xs font-bold disabled:opacity-50"
+                  >
+                    Rolar ({assimD6}d6 · {assimD10}d10 · {assimD12}d12)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={rolling || assimD6 === 0}
+                    onClick={() =>
+                      void handleRollAssimilacao({
+                        d6: 0,
+                        d10: assimD10,
+                        d12: assimD12 + assimD6,
+                        keep: assimKeep + 1,
+                        label: `${assimLabel} (Rolagem Assimilada)`,
+                      })
+                    }
+                    title="Gasta 1 Ponto de Assimilação: troca d6 por d12 e mantém +1 dado"
+                    className="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-950/50 disabled:opacity-40"
+                  >
+                    Agir p/ Instinto
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="space-y-3">
                 <input
@@ -1162,6 +1337,85 @@ export function DiceDrawerPanel({
                         />
                       ))}
                     </div>
+                  </div>
+                ) : trayResult.kind === "assimilacao" ? (
+                  <div className="space-y-3">
+                    {(() => {
+                      const keptDice =
+                        assimKeptIndices.length > 0
+                          ? trayResult.res.dice.filter((_, idx) =>
+                              assimKeptIndices.includes(idx)
+                            )
+                          : trayResult.res.dice;
+                      const sumS = keptDice.reduce((a, d) => a + d.sucesso, 0);
+                      const sumA = keptDice.reduce((a, d) => a + d.adaptacao, 0);
+                      const sumP = keptDice.reduce((a, d) => a + d.pressao, 0);
+                      return (
+                        <>
+                          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+                            <span className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-emerald-300">
+                              ✦ {sumS} Sucesso{sumS === 1 ? "" : "s"}
+                            </span>
+                            <span className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-amber-300">
+                              ◈ {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
+                            </span>
+                            <span className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-rose-300">
+                              ⚠ {sumP} Press{sumP === 1 ? "ão" : "ões"}
+                            </span>
+                          </div>
+                          <p className="text-center text-[11px] text-[var(--text-muted)]">
+                            {assimKeptIndices.length > 0
+                              ? `Mantidos ${assimKeptIndices.length}/${trayResult.res.keepCount} dado(s) — clique nos dados para ajustar`
+                              : `Clique em até ${trayResult.res.keepCount} dado(s) para Manter (mostrando total bruto)`}
+                          </p>
+                          <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
+                            {trayResult.res.dice.map((d, idx) => {
+                              const isKept = assimKeptIndices.includes(idx);
+                              const symbols = formatAssimilacaoFace(d);
+                              return (
+                                <button
+                                  key={`assim-${idx}`}
+                                  type="button"
+                                  onClick={() =>
+                                    setAssimKeptIndices((prev) =>
+                                      prev.includes(idx)
+                                        ? prev.filter((i) => i !== idx)
+                                        : prev.length < trayResult.res.keepCount
+                                          ? [...prev, idx]
+                                          : [...prev.slice(1), idx]
+                                    )
+                                  }
+                                  className={cn(
+                                    "flex min-w-[58px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
+                                    isKept
+                                      ? "border-amber-400 bg-amber-950/40 ring-2 ring-amber-400/60"
+                                      : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--accent)]/60"
+                                  )}
+                                >
+                                  <span className="font-mono-num text-[10px] uppercase text-[var(--text-muted)]">
+                                    {d.dieType}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "mt-0.5 text-sm font-bold tracking-wider",
+                                      d.sucesso > 0
+                                        ? "text-emerald-300"
+                                        : d.adaptacao > 0
+                                          ? "text-amber-300"
+                                          : d.pressao > 0
+                                            ? "text-rose-300"
+                                            : "text-[var(--text-muted)]"
+                                    )}
+                                  >
+                                    {symbols}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 ) : (
                   <div className="space-y-3">

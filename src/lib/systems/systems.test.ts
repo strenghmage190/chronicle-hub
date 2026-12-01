@@ -23,11 +23,12 @@ import {
 } from "./v20";
 
 describe("Campaign System & Theme Catalog", () => {
-  it("exposes all 4 campaign rule systems including V20", () => {
+  it("exposes all 5 campaign rule systems including V20 and Assimilação", () => {
     expect(CAMPAIGN_SYSTEMS.map((s) => s.id)).toEqual([
       "vtm_v5",
       "vtm_v20",
       "ordem_paranormal",
+      "assimilacao",
       "generic",
     ]);
     expect(getSystemMeta("vtm_v20").invitePrefix).toBe("V20");
