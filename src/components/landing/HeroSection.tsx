@@ -3,8 +3,11 @@
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
+
+// Ative para `true` após salvar `public/landing/videos/hero-loop.mp4` (ver FLOW_PROMPTS.md)
+const HERO_VIDEO_ENABLED = false;
 
 const AVATARS = [
   "/landing/assets/avatar-1.svg",
@@ -68,28 +71,14 @@ function AmbientEmbersCanvas() {
 
 export function HeroSection() {
   const { user } = useAuth();
-  const [hasVideo, setHasVideo] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/landing/videos/hero-loop.mp4", { method: "HEAD" })
-      .then((res) => {
-        if (active && res.ok) setHasVideo(true);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const ctaHref = user ? "/campaigns" : "/register";
   const ctaLabel = user ? "Abrir minhas campanhas" : "Criar minha primeira mesa";
 
   return (
     <section className="relative flex min-h-[88vh] items-center justify-center overflow-hidden bg-[#0B111B] px-4 pt-12 pb-24 sm:px-6">
-      {/* Fundo cinematográfico (vídeo do Flow se disponível, ou imagem + movimento sutil) */}
+      {/* Fundo cinematográfico (vídeo do Flow se habilitado, ou imagem + movimento sutil) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        {hasVideo ? (
+        {HERO_VIDEO_ENABLED ? (
           <video
             autoPlay
             loop

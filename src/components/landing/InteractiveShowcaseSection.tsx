@@ -240,16 +240,16 @@ export function InteractiveShowcaseSection() {
               />
 
               {/* Barra de janela estilo estúdio */}
-              <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2.5">
-                <div className="flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                 </div>
-                <div className="rounded-full border border-white/10 bg-black/30 px-3 py-0.5 font-mono text-[11px] text-slate-400">
+                <div className="max-w-[220px] truncate rounded-full border border-white/10 bg-black/30 px-3 py-0.5 font-mono text-[11px] text-slate-400 sm:max-w-none">
                   chroniclehub.app/{activeItem.routeLabel}
                 </div>
-                <div className="w-10" />
+                <div className="hidden w-10 sm:block" />
               </div>
 
               {/* Print real com transição crossfade */}

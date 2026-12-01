@@ -52,16 +52,18 @@ export function FinalCtaFooter() {
         </p>
 
         {/* Fileira de pills/badges interativos */}
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-2.5">
-          {FEATURE_PILLS.map((pill, i) => {
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.4 }}
+          className="mt-9 flex flex-wrap items-center justify-center gap-2.5"
+        >
+          {FEATURE_PILLS.map((pill) => {
             const Icon = pill.icon;
             return (
               <motion.span
                 key={pill.label}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: i * 0.05 }}
                 whileHover={{ y: -2 }}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium ${pill.tone}`}
               >
@@ -70,7 +72,7 @@ export function FinalCtaFooter() {
               </motion.span>
             );
           })}
-        </div>
+        </motion.div>
 
         {/* Botão CTA principal com glow sutil */}
         <div className="mt-10 flex justify-center">
