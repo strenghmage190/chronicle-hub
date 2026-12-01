@@ -61,18 +61,18 @@ export const ASSIMILACAO_HEALTH_LEVELS: {
   penalty: string;
 }[] = [
   { level: 6, label: "Nível 6 — Saudável", penalty: "Sem penalidade; recupera em repouso completo." },
-  { level: 5, label: "Nível 5 — Escoriações", penalty: "Sem penalidade; recupera em repouso completo." },
-  { level: 4, label: "Nível 4 — Ferido", penalty: "Dificuldade para agir; recupera semanalmente." },
-  { level: 3, label: "Nível 3 — Debilitado", penalty: "Dificuldade para agir; recupera semanalmente." },
+  { level: 5, label: "Nível 5 — Escoriação", penalty: "Sem penalidade; recupera em repouso completo." },
+  { level: 4, label: "Nível 4 — Laceração", penalty: "−1 Sucesso em testes. Recuperação após uma semana." },
+  { level: 3, label: "Nível 3 — Ferimentos", penalty: "−1 Sucesso em testes. Recuperação após uma semana." },
   {
     level: 2,
-    label: "Nível 2 — Ferimentos Graves",
-    penalty: "Gaste 1 Determinação para agir sem penalidade; só recupera com Medicina.",
+    label: "Nível 2 — Debilitação",
+    penalty: "Mantém a consciência. Incapaz de agir, −2 Sucessos. Exige tratamento médico.",
   },
   {
     level: 1,
-    label: "Nível 1 — Coma Profundo",
-    penalty: "Gaste 1 Determinação/rodada para manter consciência; só recupera com Medicina. Esgotar = Morte.",
+    label: "Nível 1 — Incapacitação",
+    penalty: "Inconsciente. Ações com teste exigem 2 Adaptações. Exige tratamento médico.",
   },
 ];
 

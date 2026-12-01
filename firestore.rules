@@ -475,6 +475,7 @@ service cloud.firestore {
           'terminal-ecdise',
           'victorian-occult',
           'dark-fantasy',
+          'assimilacao-overgrown',
           'cyber-noir',
           'obsidian_neutral',
           'gothic_crimson',

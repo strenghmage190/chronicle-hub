@@ -10,6 +10,7 @@ export type CampaignTheme =
   | "crimson-gothic"
   | "terminal-ecdise"
   | "victorian-occult"
+  | "assimilacao-overgrown"
   | "dark-fantasy"
   | "cyber-noir";
 
