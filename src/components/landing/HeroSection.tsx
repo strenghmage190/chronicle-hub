@@ -75,7 +75,7 @@ export function HeroSection() {
   const ctaLabel = user ? "Abrir minhas campanhas" : "Abrir minha primeira crônica";
 
   return (
-    <section className="relative flex min-h-[88vh] items-center justify-center overflow-hidden border-b border-[#F3EDE2]/[0.08] bg-[#0C0B0A] px-4 pt-12 pb-24 sm:px-6">
+    <section className="relative flex min-h-[88vh] items-center justify-center overflow-hidden bg-[#111014] px-4 pt-12 pb-24 sm:px-6">
       {/* Fundo cinematográfico full-bleed (vídeo do Flow se habilitado, ou imagem + movimento sutil) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         {HERO_VIDEO_ENABLED ? (
@@ -102,15 +102,15 @@ export function HeroSection() {
 
         <AmbientEmbersCanvas />
 
-        {/* Vinheta e fusão suave com #0C0B0A (Obsidiana) */}
+        {/* Vinheta e fusão suave com #111014 (Obsidiana Chronicle Hub) */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 75% 55% at 50% 35%, rgba(12, 11, 10, 0.28) 0%, rgba(12, 11, 10, 0.80) 72%, #0C0B0A 100%)",
+              "radial-gradient(ellipse 75% 55% at 50% 35%, rgba(17, 16, 20, 0.28) 0%, rgba(17, 16, 20, 0.82) 72%, #111014 100%)",
           }}
         />
-        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0C0B0A] via-[#0C0B0A]/85 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#111014] via-[#111014]/88 to-transparent" />
       </div>
 
       {/* Conteúdo centralizado */}

@@ -1,194 +1,265 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, BookOpen, Compass, Network, Shield, User, X } from "lucide-react";
+import { ArrowUpRight, Compass, Network, Radio, Shield, User, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { RpgPanel } from "@/components/rpg";
 
-interface BentoCard {
-  id: string;
-  index: string;
+const SHEET_SYSTEM_TABS = [
+  {
+    id: "v5",
+    label: "Vampiro V5",
+    highlight: "Fome 0–5 com dados vermelhos, Humanidade, Ressonância e borda pulsante na Fome 5.",
+    image: "/landing/screenshots/01-character-sheet.png",
+    tag: "CRÔNICA // V5",
+  },
+  {
+    id: "v20",
+    label: "V20",
+    highlight: "Parada de Sangue por Geração, 7 níveis de Vitalidade, Virtudes e 30 Habilidades clássicas.",
+    image: "/landing/screenshots/01-character-sheet.png",
+    tag: "CRÔNICA // V20",
+  },
+  {
+    id: "ordem",
+    label: "Ordem Paranormal",
+    highlight: "PV, Sanidade, PE, NEX, Rituais do Outro Lado e integração direta com o Arquivo-Ecdise.",
+    image: "/landing/screenshots/05-diary-documents.png",
+    tag: "OPERAÇÃO // ECDISE",
+  },
+  {
+    id: "generic",
+    label: "Genérico",
+    highlight: "Barras de status customizáveis, atributos livres e poderes próprios para qualquer cenário.",
+    image: "/landing/screenshots/01-character-sheet.png",
+    tag: "CAMPANHA // LIVRE",
+  },
+] as const;
+
+interface LightboxState {
   title: string;
-  description: string;
   image: string;
-  span: string;
-  icon: React.ComponentType<{ className?: string }>;
-  horizontal?: boolean;
+  code: string;
 }
 
-const BENTO_CARDS: BentoCard[] = [
-  {
-    id: "sheets",
-    index: "01",
-    title: "Fichas vivas multi-sistema",
-    description:
-      "Atributos, perícias, Fome, Vitalidade e Sanidade sincronizados ao vivo entre jogador e Narrador, com rolagem direta da parada.",
-    image: "/landing/screenshots/01-character-sheet.png",
-    span: "lg:col-span-7",
-    icon: User,
-  },
-  {
-    id: "session",
-    index: "02",
-    title: "Escudo do Mestre",
-    description:
-      "Ajuste recursos do grupo com atualização otimista, ordene iniciativa e dispare Spotlight de cena.",
-    image: "/landing/screenshots/02-session-dashboard.png",
-    span: "lg:col-span-5",
-    icon: Shield,
-  },
-  {
-    id: "map",
-    index: "03",
-    title: "Mapa & Névoa de Guerra",
-    description:
-      "Domínios desenhados sobre mapa escuro com pincel de névoa, pins sigilosos e token do grupo.",
-    image: "/landing/screenshots/03-territory-map.png",
-    span: "lg:col-span-5",
-    icon: Compass,
-  },
-  {
-    id: "relations",
-    index: "04",
-    title: "Wiki & Grafo de Relações",
-    description:
-      "Teia visual de NPCs, facções e locais com camadas de segredo visíveis somente para quem narra.",
-    image: "/landing/screenshots/04-relations-graph.png",
-    span: "lg:col-span-7",
-    icon: Network,
-  },
-  {
-    id: "diary",
-    index: "05",
-    title: "Diário, Handouts & Ponte Arquivo-Ecdise",
-    description:
-      "Linha do tempo das sessões, documentos compartilhados por permissão e importação sanitizada do Arquivo-Ecdise sem vazar segredos do Mestre.",
-    image: "/landing/screenshots/05-diary-documents.png",
-    span: "lg:col-span-12",
-    icon: BookOpen,
-    horizontal: true,
-  },
-];
-
 export function InteractiveShowcaseSection() {
-  const [selected, setSelected] = useState<BentoCard | null>(null);
+  const [sheetTabId, setSheetTabId] = useState<(typeof SHEET_SYSTEM_TABS)[number]["id"]>("v5");
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+
+  const activeSheet = SHEET_SYSTEM_TABS.find((t) => t.id === sheetTabId) ?? SHEET_SYSTEM_TABS[0];
 
   useEffect(() => {
-    if (!selected) return;
+    if (!lightbox) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelected(null);
+      if (e.key === "Escape") setLightbox(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selected]);
+  }, [lightbox]);
 
   return (
     <section id="recursos" className="relative py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col justify-between gap-6 border-b border-[#F3EDE2]/[0.08] pb-10 md:flex-row md:items-end">
+        <div className="flex flex-col justify-between gap-6 border-b border-[rgba(212,163,89,0.14)] pb-10 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <span className="font-mono text-xs tracking-wider text-[#D4A359] uppercase">
-              Módulos da Aplicação
+            <span className="font-mono text-xs tracking-wider text-[#d4a359] uppercase">
+              V5 • V20 • ORDEM • GENÉRICO
             </span>
             <h2 className="font-display mt-3 text-3xl font-semibold tracking-tight text-[#F3EDE2] sm:text-5xl">
-              Tudo o que a mesa usa, desenhado para rodar junto.
+              Grimório tático para toda a mesa.
             </h2>
           </div>
-          <p className="max-w-sm text-sm leading-relaxed text-[#A89F91]">
-            Telas reais do Chronicle Hub. Clique em qualquer módulo para ampliar o print em alta resolução.
+          <p className="max-w-sm text-sm leading-relaxed text-[#C4BAA8]">
+            Telas reais do Chronicle Hub em produção. Alterne entre sistemas ou clique em qualquer painel para ampliar.
           </p>
         </div>
 
-        {/* Bento Grid assimétrico */}
+        {/* Bento Grid Tático */}
         <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {BENTO_CARDS.map((card, i) => {
-            const Icon = card.icon;
+          {/* Card Grande: Fichas Vivas Multi-Sistema com mini-abas */}
+          <RpgPanel className="flex flex-col lg:col-span-7" interactive>
+            <div className="p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-2 font-mono text-xs text-[#d4a359]">
+                  <User className="h-3.5 w-3.5" />
+                  01 · FICHAS VIVAS MULTI-SISTEMA
+                </span>
 
-            if (card.horizontal) {
-              return (
-                <motion.button
-                  key={card.id}
-                  type="button"
-                  onClick={() => setSelected(card)}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.45, delay: 0.1 }}
-                  className={`group grid cursor-pointer overflow-hidden rounded-2xl border border-[#F3EDE2]/[0.08] bg-[#141210] text-left transition-colors hover:border-[#D4A359]/40 lg:grid-cols-12 ${card.span}`}
-                >
-                  <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5">
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-2 font-mono text-xs text-[#D4A359]">
-                          <Icon className="h-3.5 w-3.5" />
-                          {card.index}
-                        </span>
-                        <ArrowUpRight className="h-4 w-4 text-[#A89F91] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#D4A359]" />
-                      </div>
-                      <h3 className="font-display mt-5 text-2xl font-semibold text-[#F3EDE2]">{card.title}</h3>
-                      <p className="mt-3 text-sm leading-relaxed text-[#A89F91]">{card.description}</p>
-                    </div>
-                    <span className="mt-6 font-mono text-[11px] text-[#A89F91]/80 uppercase">
-                      Clique para ampliar
-                    </span>
-                  </div>
-
-                  <div className="relative aspect-[16/10] overflow-hidden border-t border-[#F3EDE2]/[0.08] bg-[#0C0B0A] lg:col-span-7 lg:border-t-0 lg:border-l">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={card.image}
-                      alt={card.title}
-                      className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
-                  </div>
-                </motion.button>
-              );
-            }
-
-            return (
-              <motion.button
-                key={card.id}
-                type="button"
-                onClick={() => setSelected(card)}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.45, delay: i * 0.06 }}
-                className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-[#F3EDE2]/[0.08] bg-[#141210] text-left transition-colors hover:border-[#D4A359]/40 ${card.span}`}
-              >
-                <div className="p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-2 font-mono text-xs text-[#D4A359]">
-                      <Icon className="h-3.5 w-3.5" />
-                      {card.index}
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 text-[#A89F91] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#D4A359]" />
-                  </div>
-                  <h3 className="font-display mt-4 text-xl font-semibold text-[#F3EDE2]">{card.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#A89F91]">{card.description}</p>
+                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Sistemas de ficha">
+                  {SHEET_SYSTEM_TABS.map((tab) => {
+                    const isSelected = tab.id === sheetTabId;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => setSheetTabId(tab.id)}
+                        className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[11px] transition ${
+                          isSelected
+                            ? "border-[#d4a359]/60 bg-[#d4a359]/15 text-[#e6c488]"
+                            : "border-white/10 bg-black/25 text-[#978c7a] hover:border-white/25 hover:text-[#F3EDE2]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
 
-                <div className="relative mt-auto aspect-[16/10] w-full overflow-hidden border-t border-[#F3EDE2]/[0.08] bg-[#0C0B0A]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={card.image}
-                    alt={card.title}
-                    className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                </div>
-              </motion.button>
-            );
-          })}
+              <h3 className="font-display mt-4 text-2xl font-semibold text-[#F3EDE2]">
+                Sincronizadas ao vivo entre jogador e Mestre
+              </h3>
+              <p className="mt-2 min-h-[2.75rem] text-sm leading-relaxed text-[#C4BAA8]">{activeSheet.highlight}</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setLightbox({
+                  title: `Fichas Vivas — ${activeSheet.label}`,
+                  image: activeSheet.image,
+                  code: activeSheet.tag,
+                })
+              }
+              className="group relative mt-auto aspect-[16/10] w-full cursor-pointer overflow-hidden border-t border-[rgba(212,163,89,0.14)] bg-[#0D0C10]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={activeSheet.image}
+                alt={`Ficha ${activeSheet.label}`}
+                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+              <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full border border-[#d4a359]/35 bg-[#111014]/90 px-3 py-1 font-mono text-[10px] text-[#e6c488] backdrop-blur-md">
+                {activeSheet.tag}
+                <ArrowUpRight className="h-3 w-3" />
+              </span>
+            </button>
+          </RpgPanel>
+
+          {/* Card Médio: Mapa Tático & Territórios */}
+          <RpgPanel className="flex flex-col lg:col-span-5" interactive>
+            <div className="p-6">
+              <span className="inline-flex items-center gap-2 font-mono text-xs text-[#d4a359]">
+                <Compass className="h-3.5 w-3.5" />
+                02 · MAPA TÁTICO & NÉVOA
+              </span>
+              <h3 className="font-display mt-4 text-xl font-semibold text-[#F3EDE2]">
+                Territórios, pins e pincel de Névoa de Guerra
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#C4BAA8]">
+                Desenhe zonas de domínio no mapa noturno, mova o token do grupo e revele locais só quando a cena exigir.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setLightbox({
+                  title: "Mapa Tático & Névoa de Guerra",
+                  image: "/landing/screenshots/03-territory-map.png",
+                  code: "MAPA // TERRITÓRIOS",
+                })
+              }
+              className="group relative mt-auto aspect-[16/10] w-full cursor-pointer overflow-hidden border-t border-[rgba(212,163,89,0.14)] bg-[#0D0C10]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/landing/screenshots/03-territory-map.png"
+                alt="Mapa Tático & Territórios"
+                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            </button>
+          </RpgPanel>
+
+          {/* Card Médio: Teia de Relações & Linhagens */}
+          <RpgPanel className="flex flex-col lg:col-span-5" interactive>
+            <div className="p-6">
+              <span className="inline-flex items-center gap-2 font-mono text-xs text-[#d4a359]">
+                <Network className="h-3.5 w-3.5" />
+                03 · TEIA DE RELAÇÕES
+              </span>
+              <h3 className="font-display mt-4 text-xl font-semibold text-[#F3EDE2]">
+                Grafo interativo de NPCs, facções e linhagens
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#C4BAA8]">
+                Conecte alianças, dívidas de sangue e conspirações em React Flow — com conexões ocultas só para o Mestre.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setLightbox({
+                  title: "Teia de Relações & Linhagens",
+                  image: "/landing/screenshots/04-relations-graph.png",
+                  code: "WIKI // GRAFO",
+                })
+              }
+              className="group relative mt-auto aspect-[16/10] w-full cursor-pointer overflow-hidden border-t border-[rgba(212,163,89,0.14)] bg-[#0D0C10]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/landing/screenshots/04-relations-graph.png"
+                alt="Teia de Relações & Linhagens"
+                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            </button>
+          </RpgPanel>
+
+          {/* Card Largo: Mesa Ao Vivo & Investigação */}
+          <RpgPanel className="flex flex-col lg:col-span-7" interactive>
+            <div className="p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 font-mono text-xs text-[#d4a359]">
+                  <Shield className="h-3.5 w-3.5" />
+                  04 · MESA AO VIVO & ARQUIVO-ECDISE
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-400">
+                  <Radio className="h-3 w-3" />
+                  Spotlight · Iniciativa · Rolagens Secretas
+                </span>
+              </div>
+              <h3 className="font-display mt-4 text-2xl font-semibold text-[#F3EDE2]">
+                Escudo do Mestre, Handouts e Ponte Arquivo-Ecdise
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#C4BAA8]">
+                Ajuste recursos do grupo em tempo real, projete pistas em Spotlight para todos os jogadores e importe
+                dossiês do Arquivo-Ecdise com sanitização automática de segredos.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setLightbox({
+                  title: "Mesa Ao Vivo — Escudo do Mestre",
+                  image: "/landing/screenshots/02-session-dashboard.png",
+                  code: "SESSÃO // AO VIVO",
+                })
+              }
+              className="group relative mt-auto aspect-[16/10] w-full cursor-pointer overflow-hidden border-t border-[rgba(212,163,89,0.14)] bg-[#0D0C10]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/landing/screenshots/02-session-dashboard.png"
+                alt="Escudo do Mestre e Mesa Ao Vivo"
+                className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+            </button>
+          </RpgPanel>
         </div>
       </div>
 
-      {/* Lightbox limpo para ampliar print real */}
+      {/* Lightbox de ampliação */}
       <AnimatePresence>
-        {selected && (
+        {lightbox && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSelected(null)}
+            onClick={() => setLightbox(null)}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
           >
             <motion.div
@@ -196,24 +267,24 @@ export function InteractiveShowcaseSection() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-[#F3EDE2]/15 bg-[#141210] shadow-2xl"
+              className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-[rgba(212,163,89,0.3)] bg-[#1a171c] shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-[#F3EDE2]/10 px-5 py-3.5">
+              <div className="flex items-center justify-between border-b border-[rgba(212,163,89,0.14)] px-5 py-3.5">
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-[#D4A359]">{selected.index}</span>
-                  <span className="font-display text-sm font-semibold text-[#F3EDE2]">{selected.title}</span>
+                  <span className="font-mono text-xs text-[#d4a359]">{lightbox.code}</span>
+                  <span className="font-display text-sm font-semibold text-[#F3EDE2]">{lightbox.title}</span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelected(null)}
+                  onClick={() => setLightbox(null)}
                   aria-label="Fechar visualização"
-                  className="rounded-lg border border-[#F3EDE2]/10 p-1.5 text-[#A89F91] transition hover:text-[#F3EDE2]"
+                  className="rounded-lg border border-white/10 p-1.5 text-[#C4BAA8] transition hover:text-[#F3EDE2]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={selected.image} alt={selected.title} className="w-full object-contain" />
+              <img src={lightbox.image} alt={lightbox.title} className="w-full object-contain" />
             </motion.div>
           </motion.div>
         )}

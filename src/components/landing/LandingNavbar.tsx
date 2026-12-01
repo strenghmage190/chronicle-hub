@@ -5,17 +5,17 @@ import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
 
 const NAV_LINKS = [
-  { href: "#recursos", label: "Módulos" },
-  { href: "#casos-de-uso", label: "Sistemas" },
+  { href: "#recursos", label: "Recursos" },
+  { href: "#nevoa", label: "Névoa de Guerra" },
+  { href: "#temas", label: "Temas" },
   { href: "#manifesto", label: "Manifesto" },
-  { href: "#jornada", label: "Fluxo" },
 ];
 
 export function LandingNavbar() {
   const { user, loading } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#F3EDE2]/[0.08] bg-[#0C0B0A]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-[rgba(212,163,89,0.14)] bg-[#111014]/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-9">
           <Link href="/" className="flex items-center gap-2.5 text-[#F3EDE2] transition-opacity hover:opacity-90">
@@ -29,7 +29,7 @@ export function LandingNavbar() {
               <a
                 key={link.href}
                 href={link.href}
-                className="text-sm text-[#A89F91] transition-colors hover:text-[#F3EDE2]"
+                className="text-sm text-[#C4BAA8] transition-colors hover:text-[#F3EDE2]"
               >
                 {link.label}
               </a>
@@ -41,24 +41,24 @@ export function LandingNavbar() {
           {!loading && user ? (
             <Link
               href="/campaigns"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EDE2] px-4 py-2 text-xs font-semibold text-[#0C0B0A] transition hover:bg-[#E6C488] sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a359] px-4 py-2 text-xs font-semibold text-[#1a1308] transition hover:bg-[#e0b370] sm:text-sm"
             >
-              Ir para Campanhas
+              Minhas Crônicas
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           ) : (
             <>
               <Link
                 href="/login"
-                className="px-3 py-2 text-xs font-medium text-[#A89F91] transition hover:text-[#F3EDE2] sm:text-sm"
+                className="px-3 py-2 text-xs font-medium text-[#C4BAA8] transition hover:text-[#F3EDE2] sm:text-sm"
               >
                 Entrar
               </Link>
               <Link
                 href="/register"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EDE2] px-4 py-2 text-xs font-semibold text-[#0C0B0A] transition hover:bg-[#E6C488] sm:text-sm"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#d4a359] px-4 py-2 text-xs font-semibold text-[#1a1308] transition hover:bg-[#e0b370] sm:text-sm"
               >
-                Criar mesa
+                Criar Crônica
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </>
