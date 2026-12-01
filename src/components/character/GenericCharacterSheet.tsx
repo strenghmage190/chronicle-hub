@@ -23,6 +23,7 @@ import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
+import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
@@ -130,6 +131,22 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   const canEdit = Boolean(
     character && (isStoryteller || (user && character.userId === user.uid))
   );
+
+  useEffect(() => {
+    if (!character) return;
+    setActiveCharacter({
+      id: character.id,
+      campaignId: campaign.id,
+      name: character.name,
+      system: "generic",
+    });
+  }, [character, campaign.id]);
+
+  useEffect(() => {
+    return () => {
+      clearActiveCharacter(characterId);
+    };
+  }, [characterId]);
 
   const queuePatch = useCallback(
     (patch: Partial<CharacterData>, immediate = false) => {

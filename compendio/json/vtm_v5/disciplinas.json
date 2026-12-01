@@ -1,0 +1,1217 @@
+[
+  {
+    "id": "potencia-do-sangue",
+    "nome": "Potência do Sangue",
+    "categoria": "Regras Gerais de Disciplinas",
+    "descricao": "Adicione metade da Potência do Sangue (arred. para baixo) às paradas para usar ou resistir a Disciplinas.",
+    "sistema": "Adicione metade da Potência do Sangue (arred. para baixo) às paradas para usar ou resistir a Disciplinas.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "244"
+  },
+  {
+    "id": "amalgamas",
+    "nome": "Amálgamas",
+    "categoria": "Regras Gerais de Disciplinas",
+    "descricao": "Exigem os pontos listados em uma segunda Disciplina; contam como pertencentes a ambas.",
+    "sistema": "Exigem os pontos listados em uma segunda Disciplina; contam como pertencentes a ambas.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "244"
+  },
+  {
+    "id": "tipo",
+    "nome": "Tipo",
+    "categoria": "Animalismo (*Animalism*)",
+    "descricao": "Mental | **Ameaça à Máscara:** Baixa a Média | **Ressonância:** Sangue Animal (preferencialmente feral).",
+    "sistema": "Mental | **Ameaça à Máscara:** Baixa a Média | **Ressonância:** Sangue Animal (preferencialmente feral).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "245"
+  },
+  {
+    "id": "restricao",
+    "nome": "Restrição",
+    "categoria": "Animalismo (*Animalism*)",
+    "descricao": "Afeta apenas vertebrados por padrão; herbívoros aumentam a Dificuldade em +1.",
+    "sistema": "Afeta apenas vertebrados por padrão; herbívoros aumentam a Dificuldade em +1.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "245"
+  },
+  {
+    "id": "vincular-famulo-bond-famulus",
+    "nome": "Vincular Fâmulo (*Bond Famulus*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 1",
+    "descricao": "Vincular Fâmulo (*Bond Famulus*)",
+    "sistema": "Vincular Fâmulo (*Bond Famulus*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "245"
+  },
+  {
+    "id": "sentir-a-besta-sense-the-beast",
+    "nome": "Sentir a Besta (*Sense the Beast*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 1",
+    "descricao": "Sentir a Besta (*Sense the Beast*)",
+    "sistema": "Sentir a Besta (*Sense the Beast*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "245"
+  },
+  {
+    "id": "sussurros-ferais-feral-whispers",
+    "nome": "Sussurros Ferais (*Feral Whispers*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 2",
+    "descricao": "Sussurros Ferais (*Feral Whispers*)",
+    "sistema": "Sussurros Ferais (*Feral Whispers*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "245–246"
+  },
+  {
+    "id": "suculencia-animal-animal-succulence",
+    "nome": "Suculência Animal (*Animal Succulence*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 3",
+    "descricao": "Suculência Animal (*Animal Succulence*)",
+    "sistema": "Suculência Animal (*Animal Succulence*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "246"
+  },
+  {
+    "id": "aplacar-a-besta-quell-the-beast",
+    "nome": "Aplacar a Besta (*Quell the Beast*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 3",
+    "descricao": "Aplacar a Besta (*Quell the Beast*)",
+    "sistema": "Aplacar a Besta (*Quell the Beast*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "246"
+  },
+  {
+    "id": "colmeia-viva-unliving-hive",
+    "nome": "Colmeia Viva (*Unliving Hive*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 3",
+    "descricao": "Colmeia Viva (*Unliving Hive*)",
+    "sistema": "Colmeia Viva (*Unliving Hive*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "246–247"
+  },
+  {
+    "id": "subsumir-o-espirito-subsume-the-spirit",
+    "nome": "Subsumir o Espírito (*Subsume the Spirit*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 4",
+    "descricao": "Subsumir o Espírito (*Subsume the Spirit*)",
+    "sistema": "Subsumir o Espírito (*Subsume the Spirit*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "247"
+  },
+  {
+    "id": "dominio-animal-animal-dominion",
+    "nome": "Domínio Animal (*Animal Dominion*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 5",
+    "descricao": "Domínio Animal (*Animal Dominion*)",
+    "sistema": "Domínio Animal (*Animal Dominion*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "247"
+  },
+  {
+    "id": "extrair-a-besta-drawing-out-the-beast",
+    "nome": "Extrair a Besta (*Drawing Out the Beast*)",
+    "categoria": "Animalismo (*Animalism*) — Nível 5",
+    "descricao": "Extrair a Besta (*Drawing Out the Beast*)",
+    "sistema": "Extrair a Besta (*Drawing Out the Beast*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "247–248"
+  },
+  {
+    "id": "auspicios-auspex-tipo",
+    "nome": "Tipo",
+    "categoria": "Auspícios (*Auspex*)",
+    "descricao": "Mental | **Ameaça à Máscara:** Baixa | **Ressonância:** Fleumático.",
+    "sistema": "Mental | **Ameaça à Máscara:** Baixa | **Ressonância:** Fleumático.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "249"
+  },
+  {
+    "id": "sentidos-agucados-heightened-senses",
+    "nome": "Sentidos Aguçados (*Heightened Senses*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 1",
+    "descricao": "Sentidos Aguçados (*Heightened Senses*)",
+    "sistema": "Sentidos Aguçados (*Heightened Senses*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "249"
+  },
+  {
+    "id": "sentir-o-oculto-sense-the-unseen",
+    "nome": "Sentir o Oculto (*Sense the Unseen*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 1",
+    "descricao": "Sentir o Oculto (*Sense the Unseen*)",
+    "sistema": "Sentir o Oculto (*Sense the Unseen*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "249–250"
+  },
+  {
+    "id": "premonicao-premonition",
+    "nome": "Premonição (*Premonition*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 2",
+    "descricao": "Premonição (*Premonition*)",
+    "sistema": "Premonição (*Premonition*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "249"
+  },
+  {
+    "id": "ler-a-alma-scry-the-soul",
+    "nome": "Ler a Alma (*Scry the Soul*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 3",
+    "descricao": "Ler a Alma (*Scry the Soul*)",
+    "sistema": "Ler a Alma (*Scry the Soul*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "250"
+  },
+  {
+    "id": "compartilhar-sentidos-share-the-senses",
+    "nome": "Compartilhar Sentidos (*Share the Senses*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 3",
+    "descricao": "Compartilhar Sentidos (*Share the Senses*)",
+    "sistema": "Compartilhar Sentidos (*Share the Senses*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "250"
+  },
+  {
+    "id": "toque-do-espirito-spirit-s-touch",
+    "nome": "Toque do Espírito (*Spirit's Touch*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 4",
+    "descricao": "Toque do Espírito (*Spirit's Touch*)",
+    "sistema": "Toque do Espírito (*Spirit's Touch*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "250–251"
+  },
+  {
+    "id": "clarividencia-clairvoyance",
+    "nome": "Clarividência (*Clairvoyance*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 5",
+    "descricao": "Clarividência (*Clairvoyance*)",
+    "sistema": "Clarividência (*Clairvoyance*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "251"
+  },
+  {
+    "id": "possessao-possession",
+    "nome": "Possessão (*Possession*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 5",
+    "descricao": "Possessão (*Possession*)",
+    "sistema": "Possessão (*Possession*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "251–252"
+  },
+  {
+    "id": "telepatia-telepathy",
+    "nome": "Telepatia (*Telepathy*)",
+    "categoria": "Auspícios (*Auspex*) — Nível 5",
+    "descricao": "Telepatia (*Telepathy*)",
+    "sistema": "Telepatia (*Telepathy*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "252"
+  },
+  {
+    "id": "rapidez-celerity-tipo",
+    "nome": "Tipo",
+    "categoria": "Rapidez (*Celerity*)",
+    "descricao": "Físico | **Ameaça à Máscara:** Média–Alta | **Ressonância:** Colérico.",
+    "sistema": "Físico | **Ameaça à Máscara:** Média–Alta | **Ressonância:** Colérico.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "252"
+  },
+  {
+    "id": "graca-felina-cat-s-grace",
+    "nome": "Graça Felina (*Cat's Grace*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 1",
+    "descricao": "Graça Felina (*Cat's Grace*)",
+    "sistema": "Graça Felina (*Cat's Grace*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "252"
+  },
+  {
+    "id": "reflexos-rapidos-rapid-reflexes",
+    "nome": "Reflexos Rápidos (*Rapid Reflexes*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 1",
+    "descricao": "Reflexos Rápidos (*Rapid Reflexes*)",
+    "sistema": "Reflexos Rápidos (*Rapid Reflexes*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "252–253"
+  },
+  {
+    "id": "velocidade-fleetness",
+    "nome": "Velocidade (*Fleetness*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 2",
+    "descricao": "Velocidade (*Fleetness*)",
+    "sistema": "Velocidade (*Fleetness*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "253"
+  },
+  {
+    "id": "piscar-blink",
+    "nome": "Piscar (*Blink*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 3",
+    "descricao": "Piscar (*Blink*)",
+    "sistema": "Piscar (*Blink*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "253"
+  },
+  {
+    "id": "travessia-traversal",
+    "nome": "Travessia (*Traversal*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 3",
+    "descricao": "Travessia (*Traversal*)",
+    "sistema": "Travessia (*Traversal*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "253–254"
+  },
+  {
+    "id": "gole-de-elegancia-draught-of-elegance",
+    "nome": "Gole de Elegância (*Draught of Elegance*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 4",
+    "descricao": "Gole de Elegância (*Draught of Elegance*)",
+    "sistema": "Gole de Elegância (*Draught of Elegance*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "254"
+  },
+  {
+    "id": "mira-infalivel-unerring-aim",
+    "nome": "Mira Infalível (*Unerring Aim*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 4",
+    "descricao": "Mira Infalível (*Unerring Aim*)",
+    "sistema": "Mira Infalível (*Unerring Aim*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "254"
+  },
+  {
+    "id": "golpe-relampago-lightning-strike",
+    "nome": "Golpe Relâmpago (*Lightning Strike*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 5",
+    "descricao": "Golpe Relâmpago (*Lightning Strike*)",
+    "sistema": "Golpe Relâmpago (*Lightning Strike*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "254"
+  },
+  {
+    "id": "fracao-de-segundo-split-second",
+    "nome": "Fração de Segundo (*Split Second*)",
+    "categoria": "Rapidez (*Celerity*) — Nível 5",
+    "descricao": "Fração de Segundo (*Split Second*)",
+    "sistema": "Fração de Segundo (*Split Second*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "254"
+  },
+  {
+    "id": "dominacao-dominate-tipo",
+    "nome": "Tipo",
+    "categoria": "Dominação (*Dominate*)",
+    "descricao": "Mental | **Ameaça à Máscara:** Baixa | **Ressonância:** Fleumático.",
+    "sistema": "Mental | **Ameaça à Máscara:** Baixa | **Ressonância:** Fleumático.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "255–256"
+  },
+  {
+    "id": "regras-gerais",
+    "nome": "Regras Gerais",
+    "categoria": "Dominação (*Dominate*)",
+    "descricao": "Requer contato visual (disputa: Determinação + Intimidação vs. Raciocínio + Prontidão) e comando verbal compreensível. Sem *Decreto Terminal*, comandos de morte/ferimento grave falham automaticamente. Vampiros de geração menor (mais forte) anulam gastando **1 Força de Vontade**. Falha total torna o alvo imune pelo resto da história.",
+    "sistema": "Requer contato visual (disputa: Determinação + Intimidação vs. Raciocínio + Prontidão) e comando verbal compreensível. Sem *Decreto Terminal*, comandos de morte/ferimento grave falham automaticamente. Vampiros de geração menor (mais forte) anulam gastando **1 Força de Vontade**. Falha total torna o alvo imune pelo resto da história.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "255"
+  },
+  {
+    "id": "nublar-memoria-cloud-memory",
+    "nome": "Nublar Memória (*Cloud Memory*)",
+    "categoria": "Dominação (*Dominate*) — Nível 1",
+    "descricao": "Nublar Memória (*Cloud Memory*)",
+    "sistema": "Nublar Memória (*Cloud Memory*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "256"
+  },
+  {
+    "id": "compelir-compel",
+    "nome": "Compelir (*Compel*)",
+    "categoria": "Dominação (*Dominate*) — Nível 1",
+    "descricao": "Compelir (*Compel*)",
+    "sistema": "Compelir (*Compel*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "256"
+  },
+  {
+    "id": "hipnotismo-mesmerize",
+    "nome": "Hipnotismo (*Mesmerize*)",
+    "categoria": "Dominação (*Dominate*) — Nível 2",
+    "descricao": "Hipnotismo (*Mesmerize*)",
+    "sistema": "Hipnotismo (*Mesmerize*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "256"
+  },
+  {
+    "id": "demencia-dementation",
+    "nome": "Demência (*Dementation*)",
+    "categoria": "Dominação (*Dominate*) — Nível 2",
+    "descricao": "Demência (*Dementation*)",
+    "sistema": "Demência (*Dementation*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "256–257"
+  },
+  {
+    "id": "a-mente-esquecida-the-forgetful-mind",
+    "nome": "A Mente Esquecida (*The Forgetful Mind*)",
+    "categoria": "Dominação (*Dominate*) — Nível 3",
+    "descricao": "A Mente Esquecida (*The Forgetful Mind*)",
+    "sistema": "A Mente Esquecida (*The Forgetful Mind*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "257"
+  },
+  {
+    "id": "diretiva-submersa-submerged-directive",
+    "nome": "Diretiva Submersa (*Submerged Directive*)",
+    "categoria": "Dominação (*Dominate*) — Nível 3",
+    "descricao": "Diretiva Submersa (*Submerged Directive*)",
+    "sistema": "Diretiva Submersa (*Submerged Directive*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "257–258"
+  },
+  {
+    "id": "racionalizar-rationalize",
+    "nome": "Racionalizar (*Rationalize*)",
+    "categoria": "Dominação (*Dominate*) — Nível 4",
+    "descricao": "Racionalizar (*Rationalize*)",
+    "sistema": "Racionalizar (*Rationalize*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "258"
+  },
+  {
+    "id": "manipulacao-em-massa-mass-manipulation",
+    "nome": "Manipulação em Massa (*Mass Manipulation*)",
+    "categoria": "Dominação (*Dominate*) — Nível 5",
+    "descricao": "Manipulação em Massa (*Mass Manipulation*)",
+    "sistema": "Manipulação em Massa (*Mass Manipulation*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "257"
+  },
+  {
+    "id": "decreto-terminal-terminal-decree",
+    "nome": "Decreto Terminal (*Terminal Decree*)",
+    "categoria": "Dominação (*Dominate*) — Nível 5",
+    "descricao": "Decreto Terminal (*Terminal Decree*)",
+    "sistema": "Decreto Terminal (*Terminal Decree*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "257–258"
+  },
+  {
+    "id": "fortitude-fortitude-tipo",
+    "nome": "Tipo",
+    "categoria": "Fortitude (*Fortitude*)",
+    "descricao": "Físico | **Ameaça à Máscara:** Média | **Ressonância:** Melancólico.",
+    "sistema": "Físico | **Ameaça à Máscara:** Média | **Ressonância:** Melancólico.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "258"
+  },
+  {
+    "id": "resiliencia-resilience",
+    "nome": "Resiliência (*Resilience*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 1",
+    "descricao": "Resiliência (*Resilience*)",
+    "sistema": "Resiliência (*Resilience*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "258"
+  },
+  {
+    "id": "mente-inabalavel-unswayable-mind",
+    "nome": "Mente Inabalável (*Unswayable Mind*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 1",
+    "descricao": "Mente Inabalável (*Unswayable Mind*)",
+    "sistema": "Mente Inabalável (*Unswayable Mind*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "258"
+  },
+  {
+    "id": "tenacidade-toughness",
+    "nome": "Tenacidade (*Toughness*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 2",
+    "descricao": "Tenacidade (*Toughness*)",
+    "sistema": "Tenacidade (*Toughness*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "258"
+  },
+  {
+    "id": "bestas-resistentes-enduring-beasts",
+    "nome": "Bestas Resistentes (*Enduring Beasts*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 2",
+    "descricao": "Bestas Resistentes (*Enduring Beasts*)",
+    "sistema": "Bestas Resistentes (*Enduring Beasts*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "258–259"
+  },
+  {
+    "id": "desafiar-perdicao-defy-bane",
+    "nome": "Desafiar Perdição (*Defy Bane*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 3",
+    "descricao": "Desafiar Perdição (*Defy Bane*)",
+    "sistema": "Desafiar Perdição (*Defy Bane*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "259"
+  },
+  {
+    "id": "fortificar-a-fachada-interior-fortify-the-inner-facade",
+    "nome": "Fortificar a Fachada Interior (*Fortify the Inner Façade*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 3",
+    "descricao": "Fortificar a Fachada Interior (*Fortify the Inner Façade*)",
+    "sistema": "Fortificar a Fachada Interior (*Fortify the Inner Façade*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "259"
+  },
+  {
+    "id": "gole-de-resistencia-draught-of-endurance",
+    "nome": "Gole de Resistência (*Draught of Endurance*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 4",
+    "descricao": "Gole de Resistência (*Draught of Endurance*)",
+    "sistema": "Gole de Resistência (*Draught of Endurance*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "259"
+  },
+  {
+    "id": "carne-de-marmore-flesh-of-marble",
+    "nome": "Carne de Mármore (*Flesh of Marble*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 5",
+    "descricao": "Carne de Mármore (*Flesh of Marble*)",
+    "sistema": "Carne de Mármore (*Flesh of Marble*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "259–260"
+  },
+  {
+    "id": "proeza-pela-dor-prowess-from-pain",
+    "nome": "Proeza pela Dor (*Prowess from Pain*)",
+    "categoria": "Fortitude (*Fortitude*) — Nível 5",
+    "descricao": "Proeza pela Dor (*Prowess from Pain*)",
+    "sistema": "Proeza pela Dor (*Prowess from Pain*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "260"
+  },
+  {
+    "id": "ofuscacao-obfuscate-tipo",
+    "nome": "Tipo",
+    "categoria": "Ofuscação (*Obfuscate*)",
+    "descricao": "Mental | **Ameaça à Máscara:** Baixa | **Ressonância:** Melancólico.",
+    "sistema": "Mental | **Ameaça à Máscara:** Baixa | **Ressonância:** Melancólico.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "260–261"
+  },
+  {
+    "id": "ofuscacao-obfuscate-regras-gerais",
+    "nome": "Regras Gerais",
+    "categoria": "Ofuscação (*Obfuscate*)",
+    "descricao": "Hipnotismo ambiental; falha se encurralar o observador, bloquear passagem, falar alto ou atacar. Não engana câmeras automáticas (sem *Fantasma na Máquina*). *Sentir o Oculto* (Auspícios 1) detecta com Raciocínio/Determinação + Auspícios vs. Raciocínio + Ofuscação.",
+    "sistema": "Hipnotismo ambiental; falha se encurralar o observador, bloquear passagem, falar alto ou atacar. Não engana câmeras automáticas (sem *Fantasma na Máquina*). *Sentir o Oculto* (Auspícios 1) detecta com Raciocínio/Determinação + Auspícios vs. Raciocínio + Ofuscação.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "261"
+  },
+  {
+    "id": "manto-das-sombras-cloak-of-shadows",
+    "nome": "Manto das Sombras (*Cloak of Shadows*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 1",
+    "descricao": "Manto das Sombras (*Cloak of Shadows*)",
+    "sistema": "Manto das Sombras (*Cloak of Shadows*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "261"
+  },
+  {
+    "id": "silencio-da-morte-silence-of-death",
+    "nome": "Silêncio da Morte (*Silence of Death*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 1",
+    "descricao": "Silêncio da Morte (*Silence of Death*)",
+    "sistema": "Silêncio da Morte (*Silence of Death*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "261"
+  },
+  {
+    "id": "passagem-invisivel-unseen-passage",
+    "nome": "Passagem Invisível (*Unseen Passage*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 2",
+    "descricao": "Passagem Invisível (*Unseen Passage*)",
+    "sistema": "Passagem Invisível (*Unseen Passage*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "261"
+  },
+  {
+    "id": "fantasma-na-maquina-ghost-in-the-machine",
+    "nome": "Fantasma na Máquina (*Ghost in the Machine*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 3",
+    "descricao": "Fantasma na Máquina (*Ghost in the Machine*)",
+    "sistema": "Fantasma na Máquina (*Ghost in the Machine*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "262"
+  },
+  {
+    "id": "mascara-das-mil-faces-mask-of-a-thousand-faces",
+    "nome": "Máscara das Mil Faces (*Mask of a Thousand Faces*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 3",
+    "descricao": "Máscara das Mil Faces (*Mask of a Thousand Faces*)",
+    "sistema": "Máscara das Mil Faces (*Mask of a Thousand Faces*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "262"
+  },
+  {
+    "id": "ocultar-conceal",
+    "nome": "Ocultar (*Conceal*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 4",
+    "descricao": "Ocultar (*Conceal*)",
+    "sistema": "Ocultar (*Conceal*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "262"
+  },
+  {
+    "id": "desaparecer-vanish",
+    "nome": "Desaparecer (*Vanish*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 4",
+    "descricao": "Desaparecer (*Vanish*)",
+    "sistema": "Desaparecer (*Vanish*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "262–263"
+  },
+  {
+    "id": "ocultar-o-bando-cloak-the-gathering",
+    "nome": "Ocultar o Bando (*Cloak the Gathering*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 5",
+    "descricao": "Ocultar o Bando (*Cloak the Gathering*)",
+    "sistema": "Ocultar o Bando (*Cloak the Gathering*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "263"
+  },
+  {
+    "id": "disfarce-do-impostor-impostor-s-guise",
+    "nome": "Disfarce do Impostor (*Impostor's Guise*)",
+    "categoria": "Ofuscação (*Obfuscate*) — Nível 5",
+    "descricao": "Disfarce do Impostor (*Impostor's Guise*)",
+    "sistema": "Disfarce do Impostor (*Impostor's Guise*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "263"
+  },
+  {
+    "id": "potencia-potence-tipo",
+    "nome": "Tipo",
+    "categoria": "Potência (*Potence*)",
+    "descricao": "Físico | **Ameaça à Máscara:** Média a Alta | **Ressonância:** Colérico.",
+    "sistema": "Físico | **Ameaça à Máscara:** Média a Alta | **Ressonância:** Colérico.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "264"
+  },
+  {
+    "id": "corpo-letal-lethal-body",
+    "nome": "Corpo Letal (*Lethal Body*)",
+    "categoria": "Potência (*Potence*) — Nível 1",
+    "descricao": "Corpo Letal (*Lethal Body*)",
+    "sistema": "Corpo Letal (*Lethal Body*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "264"
+  },
+  {
+    "id": "salto-imponente-soaring-leap",
+    "nome": "Salto Imponente (*Soaring Leap*)",
+    "categoria": "Potência (*Potence*) — Nível 1",
+    "descricao": "Salto Imponente (*Soaring Leap*)",
+    "sistema": "Salto Imponente (*Soaring Leap*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "264"
+  },
+  {
+    "id": "proeza-prowess",
+    "nome": "Proeza (*Prowess*)",
+    "categoria": "Potência (*Potence*) — Nível 2",
+    "descricao": "Proeza (*Prowess*)",
+    "sistema": "Proeza (*Prowess*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "264"
+  },
+  {
+    "id": "alimentacao-brutal-brutal-feed",
+    "nome": "Alimentação Brutal (*Brutal Feed*)",
+    "categoria": "Potência (*Potence*) — Nível 3",
+    "descricao": "Alimentação Brutal (*Brutal Feed*)",
+    "sistema": "Alimentação Brutal (*Brutal Feed*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "264"
+  },
+  {
+    "id": "centelha-de-furia-spark-of-rage",
+    "nome": "Centelha de Fúria (*Spark of Rage*)",
+    "categoria": "Potência (*Potence*) — Nível 3",
+    "descricao": "Centelha de Fúria (*Spark of Rage*)",
+    "sistema": "Centelha de Fúria (*Spark of Rage*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "265"
+  },
+  {
+    "id": "pegada-sobrenatural-uncanny-grip",
+    "nome": "Pegada Sobrenatural (*Uncanny Grip*)",
+    "categoria": "Potência (*Potence*) — Nível 3",
+    "descricao": "Pegada Sobrenatural (*Uncanny Grip*)",
+    "sistema": "Pegada Sobrenatural (*Uncanny Grip*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "265"
+  },
+  {
+    "id": "gole-de-poder-draught-of-might",
+    "nome": "Gole de Poder (*Draught of Might*)",
+    "categoria": "Potência (*Potence*) — Nível 4",
+    "descricao": "Gole de Poder (*Draught of Might*)",
+    "sistema": "Gole de Poder (*Draught of Might*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "265"
+  },
+  {
+    "id": "abalo-sismico-earthshock",
+    "nome": "Abalo Sísmico (*Earthshock*)",
+    "categoria": "Potência (*Potence*) — Nível 5",
+    "descricao": "Abalo Sísmico (*Earthshock*)",
+    "sistema": "Abalo Sísmico (*Earthshock*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "265"
+  },
+  {
+    "id": "punho-de-caine-fist-of-caine",
+    "nome": "Punho de Caine (*Fist of Caine*)",
+    "categoria": "Potência (*Potence*) — Nível 5",
+    "descricao": "Punho de Caine (*Fist of Caine*)",
+    "sistema": "Punho de Caine (*Fist of Caine*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "266"
+  },
+  {
+    "id": "presenca-presence-tipo",
+    "nome": "Tipo",
+    "categoria": "Presença (*Presence*)",
+    "descricao": "Mental | **Ameaça à Máscara:** Baixa–Média | **Ressonância:** Sanguíneo.",
+    "sistema": "Mental | **Ameaça à Máscara:** Baixa–Média | **Ressonância:** Sanguíneo.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "266–267"
+  },
+  {
+    "id": "presenca-presence-regras-gerais",
+    "nome": "Regras Gerais",
+    "categoria": "Presença (*Presence*)",
+    "descricao": "Afeta emoções; requer presença física ou alcance de voz (sem eletrônicos, exceto *Magnetismo Estelar*). Efeitos não se acumulam em paradas Sociais. Em combate, apenas *Olhar Aterrorizante* e *Majestade* funcionam.",
+    "sistema": "Afeta emoções; requer presença física ou alcance de voz (sem eletrônicos, exceto *Magnetismo Estelar*). Efeitos não se acumulam em paradas Sociais. Em combate, apenas *Olhar Aterrorizante* e *Majestade* funcionam.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "266"
+  },
+  {
+    "id": "fascinio-awe",
+    "nome": "Fascínio (*Awe*)",
+    "categoria": "Presença (*Presence*) — Nível 1",
+    "descricao": "Fascínio (*Awe*)",
+    "sistema": "Fascínio (*Awe*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "267"
+  },
+  {
+    "id": "amedrontar-daunt",
+    "nome": "Amedrontar (*Daunt*)",
+    "categoria": "Presença (*Presence*) — Nível 1",
+    "descricao": "Amedrontar (*Daunt*)",
+    "sistema": "Amedrontar (*Daunt*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "267"
+  },
+  {
+    "id": "beijo-persistente-lingering-kiss",
+    "nome": "Beijo Persistente (*Lingering Kiss*)",
+    "categoria": "Presença (*Presence*) — Nível 2",
+    "descricao": "Beijo Persistente (*Lingering Kiss*)",
+    "sistema": "Beijo Persistente (*Lingering Kiss*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "267"
+  },
+  {
+    "id": "olhar-aterrorizante-dread-gaze",
+    "nome": "Olhar Aterrorizante (*Dread Gaze*)",
+    "categoria": "Presença (*Presence*) — Nível 3",
+    "descricao": "Olhar Aterrorizante (*Dread Gaze*)",
+    "sistema": "Olhar Aterrorizante (*Dread Gaze*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "267–268"
+  },
+  {
+    "id": "transe-entrancement",
+    "nome": "Transe (*Entrancement*)",
+    "categoria": "Presença (*Presence*) — Nível 3",
+    "descricao": "Transe (*Entrancement*)",
+    "sistema": "Transe (*Entrancement*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "268"
+  },
+  {
+    "id": "voz-irresistivel-irresistible-voice",
+    "nome": "Voz Irresistível (*Irresistible Voice*)",
+    "categoria": "Presença (*Presence*) — Nível 4",
+    "descricao": "Voz Irresistível (*Irresistible Voice*)",
+    "sistema": "Voz Irresistível (*Irresistible Voice*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "268"
+  },
+  {
+    "id": "convocar-summon",
+    "nome": "Convocar (*Summon*)",
+    "categoria": "Presença (*Presence*) — Nível 4",
+    "descricao": "Convocar (*Summon*)",
+    "sistema": "Convocar (*Summon*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "268"
+  },
+  {
+    "id": "majestade-majesty",
+    "nome": "Majestade (*Majesty*)",
+    "categoria": "Presença (*Presence*) — Nível 5",
+    "descricao": "Majestade (*Majesty*)",
+    "sistema": "Majestade (*Majesty*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "268–269"
+  },
+  {
+    "id": "magnetismo-estelar-star-magnetism",
+    "nome": "Magnetismo Estelar (*Star Magnetism*)",
+    "categoria": "Presença (*Presence*) — Nível 5",
+    "descricao": "Magnetismo Estelar (*Star Magnetism*)",
+    "sistema": "Magnetismo Estelar (*Star Magnetism*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "269"
+  },
+  {
+    "id": "metamorfose-protean-tipo",
+    "nome": "Tipo",
+    "categoria": "Metamorfose (*Protean*)",
+    "descricao": "Físico | **Ameaça à Máscara:** Alta | **Ressonância:** Sangue Animal / Lobisomens.",
+    "sistema": "Físico | **Ameaça à Máscara:** Alta | **Ressonância:** Sangue Animal / Lobisomens.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "269"
+  },
+  {
+    "id": "olhos-da-besta-eyes-of-the-beast",
+    "nome": "Olhos da Besta (*Eyes of the Beast*)",
+    "categoria": "Metamorfose (*Protean*) — Nível 1",
+    "descricao": "Olhos da Besta (*Eyes of the Beast*)",
+    "sistema": "Olhos da Besta (*Eyes of the Beast*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "269"
+  },
+  {
+    "id": "peso-da-pena-weight-of-the-feather",
+    "nome": "Peso da Pena (*Weight of the Feather*)",
+    "categoria": "Metamorfose (*Protean*) — Nível 1",
+    "descricao": "Peso da Pena (*Weight of the Feather*)",
+    "sistema": "Peso da Pena (*Weight of the Feather*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "269–270"
+  },
+  {
+    "id": "armas-ferais-feral-weapons",
+    "nome": "Armas Ferais (*Feral Weapons*)",
+    "categoria": "Metamorfose (*Protean*) — Nível 2",
+    "descricao": "Armas Ferais (*Feral Weapons*)",
+    "sistema": "Armas Ferais (*Feral Weapons*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "270"
+  },
+  {
+    "id": "fusao-com-a-terra-earth-meld",
+    "nome": "Fusão com a Terra (*Earth Meld*)",
+    "categoria": "Metamorfose (*Protean*) — Nível 3",
+    "descricao": "Fusão com a Terra (*Earth Meld*)",
+    "sistema": "Fusão com a Terra (*Earth Meld*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "270"
+  },
+  {
+    "id": "mudar-de-forma-shapechange",
+    "nome": "Mudar de Forma (*Shapechange*)",
+    "categoria": "Metamorfose (*Protean*) — Nível 3",
+    "descricao": "Mudar de Forma (*Shapechange*)",
+    "sistema": "Mudar de Forma (*Shapechange*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "270–271"
+  },
+  {
+    "id": "metamorfose-metamorphosis",
+    "nome": "Metamorfose (*Metamorphosis*)",
+    "categoria": "Metamorfose (*Protean*) — Nível 4",
+    "descricao": "Metamorfose (*Metamorphosis*)",
+    "sistema": "Metamorfose (*Metamorphosis*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "271"
+  },
+  {
+    "id": "forma-de-nevoa-mist-form",
+    "nome": "Forma de Névoa (*Mist Form*)",
+    "categoria": "Metamorfose (*Protean*) — Nível 5",
+    "descricao": "Forma de Névoa (*Mist Form*)",
+    "sistema": "Forma de Névoa (*Mist Form*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "271"
+  },
+  {
+    "id": "coracao-desacorrentado-the-unfettered-heart",
+    "nome": "Coração Desacorrentado (*The Unfettered Heart*)",
+    "categoria": "Metamorfose (*Protean*) — Nível 5",
+    "descricao": "Coração Desacorrentado (*The Unfettered Heart*)",
+    "sistema": "Coração Desacorrentado (*The Unfettered Heart*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "271"
+  },
+  {
+    "id": "feiticaria-de-sangue-blood-sorcery-tipo",
+    "nome": "Tipo",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*)",
+    "descricao": "Feitiçaria | **Ameaça à Máscara:** Baixa–Alta | **Ressonância:** Sanguíneo.",
+    "sistema": "Feitiçaria | **Ameaça à Máscara:** Baixa–Alta | **Ressonância:** Sanguíneo.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "272"
+  },
+  {
+    "id": "feiticaria-de-sangue-blood-sorcery-regras-gerais",
+    "nome": "Regras Gerais",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*)",
+    "descricao": "Requer professor para aprender. Desbloqueia Rituais até o nível da Disciplina (1 Ritual nível 1 grátis se tiver ≥1 ponto na criação; novos rituais custam `nível × 3 XP` e `nível²` semanas).",
+    "sistema": "Requer professor para aprender. Desbloqueia Rituais até o nível da Disciplina (1 Ritual nível 1 grátis se tiver ≥1 ponto na criação; novos rituais custam `nível × 3 XP` e `nível²` semanas).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "272"
+  },
+  {
+    "id": "vitae-corrosiva-corrosive-vitae",
+    "nome": "Vitae Corrosiva (*Corrosive Vitae*)",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*) — Nível 1",
+    "descricao": "Vitae Corrosiva (*Corrosive Vitae*)",
+    "sistema": "Vitae Corrosiva (*Corrosive Vitae*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "272"
+  },
+  {
+    "id": "gosto-pelo-sangue-a-taste-for-blood",
+    "nome": "Gosto pelo Sangue (*A Taste for Blood*)",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*) — Nível 1",
+    "descricao": "Gosto pelo Sangue (*A Taste for Blood*)",
+    "sistema": "Gosto pelo Sangue (*A Taste for Blood*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "272–273"
+  },
+  {
+    "id": "extinguir-vitae-extinguish-vitae",
+    "nome": "Extinguir Vitae (*Extinguish Vitae*)",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*) — Nível 2",
+    "descricao": "Extinguir Vitae (*Extinguish Vitae*)",
+    "sistema": "Extinguir Vitae (*Extinguish Vitae*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "273"
+  },
+  {
+    "id": "sangue-de-potencia-blood-of-potency",
+    "nome": "Sangue de Potência (*Blood of Potency*)",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*) — Nível 3",
+    "descricao": "Sangue de Potência (*Blood of Potency*)",
+    "sistema": "Sangue de Potência (*Blood of Potency*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "273"
+  },
+  {
+    "id": "toque-do-escorpiao-scorpion-s-touch",
+    "nome": "Toque do Escorpião (*Scorpion's Touch*)",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*) — Nível 3",
+    "descricao": "Toque do Escorpião (*Scorpion's Touch*)",
+    "sistema": "Toque do Escorpião (*Scorpion's Touch*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "273–274"
+  },
+  {
+    "id": "roubo-de-vitae-theft-of-vitae",
+    "nome": "Roubo de Vitae (*Theft of Vitae*)",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*) — Nível 4",
+    "descricao": "Roubo de Vitae (*Theft of Vitae*)",
+    "sistema": "Roubo de Vitae (*Theft of Vitae*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "274"
+  },
+  {
+    "id": "caricia-de-baal-baal-s-caress",
+    "nome": "Carícia de Baal (*Baal's Caress*)",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*) — Nível 5",
+    "descricao": "Carícia de Baal (*Baal's Caress*)",
+    "sistema": "Carícia de Baal (*Baal's Caress*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "274"
+  },
+  {
+    "id": "caldeirao-de-sangue-cauldron-of-blood",
+    "nome": "Caldeirão de Sangue (*Cauldron of Blood*)",
+    "categoria": "Feitiçaria de Sangue (*Blood Sorcery*) — Nível 5",
+    "descricao": "Caldeirão de Sangue (*Cauldron of Blood*)",
+    "sistema": "Caldeirão de Sangue (*Cauldron of Blood*)",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "274"
+  },
+  {
+    "id": "nivel-2-obeah",
+    "nome": "Nível 2 — *Obeah*",
+    "categoria": "Poderes Adicionais do V5 Companion — Auspícios (*Auspex*)",
+    "descricao": "Nível 2 — *Obeah*",
+    "sistema": "Nível 2 — *Obeah*",
+    "livro_fonte": "V5 Companion",
+    "pagina": "24"
+  },
+  {
+    "id": "nivel-5-aliviar-a-alma-bestial-unburdening-the-bestial-soul",
+    "nome": "Nível 5 — Aliviar a Alma Bestial (*Unburdening the Bestial Soul*)",
+    "categoria": "Poderes Adicionais do V5 Companion — Auspícios (*Auspex*)",
+    "descricao": "Nível 5 — Aliviar a Alma Bestial (*Unburdening the Bestial Soul*)",
+    "sistema": "Nível 5 — Aliviar a Alma Bestial (*Unburdening the Bestial Soul*)",
+    "livro_fonte": "V5 Companion",
+    "pagina": "24–25"
+  },
+  {
+    "id": "nivel-2-favor-do-domitor-domitor-s-favor",
+    "nome": "Nível 2 — Favor do Domitor (*Domitor's Favor*)",
+    "categoria": "Poderes Adicionais do V5 Companion — Dominação (*Dominate*)",
+    "descricao": "Nível 2 — Favor do Domitor (*Domitor's Favor*)",
+    "sistema": "Nível 2 — Favor do Domitor (*Domitor's Favor*)",
+    "livro_fonte": "V5 Companion",
+    "pagina": "25"
+  },
+  {
+    "id": "nivel-2-valeren",
+    "nome": "Nível 2 — *Valeren*",
+    "categoria": "Poderes Adicionais do V5 Companion — Fortitude (*Fortitude*)",
+    "descricao": "Nível 2 — *Valeren*",
+    "sistema": "Nível 2 — *Valeren*",
+    "livro_fonte": "V5 Companion",
+    "pagina": "25"
+  },
+  {
+    "id": "nivel-2-quimeria-chimerstry",
+    "nome": "Nível 2 — Quimeria (*Chimerstry*)",
+    "categoria": "Poderes Adicionais do V5 Companion — Ofuscação (*Obfuscate*)",
+    "descricao": "Nível 2 — Quimeria (*Chimerstry*)",
+    "sistema": "Nível 2 — Quimeria (*Chimerstry*)",
+    "livro_fonte": "V5 Companion",
+    "pagina": "25–26"
+  },
+  {
+    "id": "nivel-3-fata-morgana",
+    "nome": "Nível 3 — *Fata Morgana*",
+    "categoria": "Poderes Adicionais do V5 Companion — Ofuscação (*Obfuscate*)",
+    "descricao": "Nível 3 — *Fata Morgana*",
+    "sistema": "Nível 3 — *Fata Morgana*",
+    "livro_fonte": "V5 Companion",
+    "pagina": "26"
+  },
+  {
+    "id": "nivel-2-beijo-persistente-lingering-kiss-errata",
+    "nome": "Nível 2 — Beijo Persistente (*Lingering Kiss* — Errata)",
+    "categoria": "Poderes Adicionais do V5 Companion — Presença (*Presence*) — Errata",
+    "descricao": "Nível 2 — Beijo Persistente (*Lingering Kiss* — Errata)",
+    "sistema": "Nível 2 — Beijo Persistente (*Lingering Kiss* — Errata)",
+    "livro_fonte": "V5 Companion",
+    "pagina": "62"
+  },
+  {
+    "id": "nivel-2-vicissitude-vicissitude",
+    "nome": "Nível 2 — Vicissitude (*Vicissitude*)",
+    "categoria": "Poderes Adicionais do V5 Companion — Metamorfose (*Protean*)",
+    "descricao": "Nível 2 — Vicissitude (*Vicissitude*)",
+    "sistema": "Nível 2 — Vicissitude (*Vicissitude*)",
+    "livro_fonte": "V5 Companion",
+    "pagina": "27"
+  },
+  {
+    "id": "nivel-3-moldar-carne-fleshcrafting",
+    "nome": "Nível 3 — Moldar Carne (*Fleshcrafting*)",
+    "categoria": "Poderes Adicionais do V5 Companion — Metamorfose (*Protean*)",
+    "descricao": "Nível 3 — Moldar Carne (*Fleshcrafting*)",
+    "sistema": "Nível 3 — Moldar Carne (*Fleshcrafting*)",
+    "livro_fonte": "V5 Companion",
+    "pagina": "27–28"
+  },
+  {
+    "id": "nivel-4-forma-horrenda-horrid-form",
+    "nome": "Nível 4 — Forma Horrenda (*Horrid Form*)",
+    "categoria": "Poderes Adicionais do V5 Companion — Metamorfose (*Protean*)",
+    "descricao": "Nível 4 — Forma Horrenda (*Horrid Form*)",
+    "sistema": "Nível 4 — Forma Horrenda (*Horrid Form*)",
+    "livro_fonte": "V5 Companion",
+    "pagina": "28"
+  },
+  {
+    "id": "nivel-5-um-com-a-terra-one-with-the-land",
+    "nome": "Nível 5 — Um com a Terra (*One with the Land*)",
+    "categoria": "Poderes Adicionais do V5 Companion — Metamorfose (*Protean*)",
+    "descricao": "Nível 5 — Um com a Terra (*One with the Land*)",
+    "sistema": "Nível 5 — Um com a Terra (*One with the Land*)",
+    "livro_fonte": "V5 Companion",
+    "pagina": "28"
+  },
+  {
+    "id": "nivel-1-olhos-da-serpente-eyes-of-the-serpent",
+    "nome": "Nível 1 — Olhos da Serpente (*Eyes of the Serpent*)",
+    "categoria": "Poderes Adicionais de V5 Anarch — Presença (*Presence*)",
+    "descricao": "Nível 1 — Olhos da Serpente (*Eyes of the Serpent*)",
+    "sistema": "Nível 1 — Olhos da Serpente (*Eyes of the Serpent*)",
+    "livro_fonte": "V5 Anarch",
+    "pagina": "185"
+  },
+  {
+    "id": "manto-das-sombras-shadow-cloak",
+    "nome": "Manto das Sombras (*Shadow Cloak*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 1",
+    "descricao": "*(Lasombra)* Envolve o vampiro em sombras sutis, concedendo +2 dados em Furtividade e Intimidação (contra mortais). Custo: Gratuito. Duração: Passivo/Cena.",
+    "sistema": "*(Lasombra)* Envolve o vampiro em sombras sutis, concedendo +2 dados em Furtividade e Intimidação (contra mortais). Custo: Gratuito. Duração: Passivo/Cena.",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "293"
+  },
+  {
+    "id": "visao-do-oblivio-oblivion-s-sight",
+    "nome": "Visão do Oblívio (*Oblivion's Sight*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 1",
+    "descricao": "*(Lasombra/Geral)* Permite enxergar perfeitamente na escuridão total e perceber fantasmas não ocultos pela Mortalha. Custo: Gratuito. Duração: 1 cena.",
+    "sistema": "*(Lasombra/Geral)* Permite enxergar perfeitamente na escuridão total e perceber fantasmas não ocultos pela Mortalha. Custo: Gratuito. Duração: 1 cena.",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "293"
+  },
+  {
+    "id": "cinzas-as-cinzas-ashes-to-ashes",
+    "nome": "Cinzas às Cinzas (*Ashes to Ashes*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 1",
+    "descricao": "*(Hecata)* Dissolve um cadáver em cinzas em minutos, apagando evidências forenses. Custo: 1 Teste de Despertar. Parada: Vigor + Oblívio vs. Vigor + Determinação (se corpo preservado/sobrenatural).",
+    "sistema": "*(Hecata)* Dissolve um cadáver em cinzas em minutos, apagando evidências forenses. Custo: 1 Teste de Despertar. Parada: Vigor + Oblívio vs. Vigor + Determinação (se corpo preservado/sobrenatural).",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "203"
+  },
+  {
+    "id": "o-grilhao-vinculante-the-binding-fetter",
+    "nome": "O Grilhão Vinculante (*The Binding Fetter*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 1",
+    "descricao": "*(Hecata)* Identifica grilhões (*fetters*) ligados a um fantasma ou local. Custo: Gratuito. Parada: Raciocínio + Oblívio.",
+    "sistema": "*(Hecata)* Identifica grilhões (*fetters*) ligados a um fantasma ou local. Custo: Gratuito. Parada: Raciocínio + Oblívio.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "203"
+  },
+  {
+    "id": "projetar-sombra-shadow-cast",
+    "nome": "Projetar Sombra (*Shadow Cast*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 2",
+    "descricao": "*(Lasombra)* Projeta uma sombra independente de uma fonte de luz, permitindo usar poderes de Oblívio à distância e intimidar alvos. Custo: 1 Teste de Despertar. Duração: 1 cena.",
+    "sistema": "*(Lasombra)* Projeta uma sombra independente de uma fonte de luz, permitindo usar poderes de Oblívio à distância e intimidar alvos. Custo: 1 Teste de Despertar. Duração: 1 cena.",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "294"
+  },
+  {
+    "id": "bracos-de-ahriman-arms-of-ahriman",
+    "nome": "Braços de Ahriman (*Arms of Ahriman*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 2",
+    "descricao": "*(Amálgama: Potência 2)* Invoca tentáculos sombrios de superfícies próximas para agarrar e esmagar alvos. Custo: 1 Teste de Despertar. Parada: Raciocínio + Oblívio (controlando os braços). Dano base igual à Potência do usuário (Agravado contra mortais/superficial contra vampiros conforme regra de briga).",
+    "sistema": "*(Amálgama: Potência 2)* Invoca tentáculos sombrios de superfícies próximas para agarrar e esmagar alvos. Custo: 1 Teste de Despertar. Parada: Raciocínio + Oblívio (controlando os braços). Dano base igual à Potência do usuário (Agravado contra mortais/superficial contra vampiros conforme regra de briga).",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "294"
+  },
+  {
+    "id": "precognicao-fatal-fatal-precognition",
+    "nome": "Precognição Fatal (*Fatal Precognition*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 2",
+    "descricao": "*(Hecata; Amálgama: Auspícios 2)* Prevê a morte iminente de um mortal próximo ou vê como um alvo morrerá. Custo: 1 Teste de Despertar. Parada: Determinação + Oblívio.",
+    "sistema": "*(Hecata; Amálgama: Auspícios 2)* Prevê a morte iminente de um mortal próximo ou vê como um alvo morrerá. Custo: 1 Teste de Despertar. Parada: Determinação + Oblívio.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "204"
+  },
+  {
+    "id": "onde-a-mortalha-afina-where-the-shroud-thins",
+    "nome": "Onde a Mortalha Afina (*Where the Shroud Thins*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 2",
+    "descricao": "*(Hecata)* Avalia a densidade da Mortalha (*Shroud*) na área e reduz sua dificuldade em -1/-2 para Cerimônias. Custo: 1 Teste de Despertar. Parada: Raciocínio + Oblívio.",
+    "sistema": "*(Hecata)* Avalia a densidade da Mortalha (*Shroud*) na área e reduz sua dificuldade em -1/-2 para Cerimônias. Custo: 1 Teste de Despertar. Parada: Raciocínio + Oblívio.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "204–205"
+  },
+  {
+    "id": "perspectiva-sombria-shadow-perspective",
+    "nome": "Perspectiva Sombria (*Shadow Perspective*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 3",
+    "descricao": "*(Lasombra)* Transfere os sentidos do vampiro para qualquer sombra dentro de seu campo de visão (ou alcance ampliado). Custo: 1 Teste de Despertar. Duração: 1 cena.",
+    "sistema": "*(Lasombra)* Transfere os sentidos do vampiro para qualquer sombra dentro de seu campo de visão (ou alcance ampliado). Custo: 1 Teste de Despertar. Duração: 1 cena.",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "295"
+  },
+  {
+    "id": "toque-do-oblivio-touch-of-oblivion",
+    "nome": "Toque do Oblívio (*Touch of Oblivion*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 3",
+    "descricao": "*(Lasombra)* Canaliza entropia pelo toque físico, murchando membros ou causando dano Agravado a mortais e debilitando alvos. Custo: 1 Teste de Despertar. Parada: Força + Briga (ou Destreza + Briga).",
+    "sistema": "*(Lasombra)* Canaliza entropia pelo toque físico, murchando membros ou causando dano Agravado a mortais e debilitando alvos. Custo: 1 Teste de Despertar. Parada: Força + Briga (ou Destreza + Briga).",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "295"
+  },
+  {
+    "id": "aura-de-decadencia-aura-of-decay",
+    "nome": "Aura de Decadência (*Aura of Decay*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 3",
+    "descricao": "*(Hecata)* Emite uma aura que apodrece alimentos, plantas, matéria orgânica e corroi estruturas próximas. Custo: 1 Teste de Despertar. Parada: Vigor + Oblívio. Duração: 1 cena.",
+    "sistema": "*(Hecata)* Emite uma aura que apodrece alimentos, plantas, matéria orgânica e corroi estruturas próximas. Custo: 1 Teste de Despertar. Parada: Vigor + Oblívio. Duração: 1 cena.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "205"
+  },
+  {
+    "id": "banquete-da-paixao-passion-feast",
+    "nome": "Banquete da Paixão (*Passion Feast*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 3",
+    "descricao": "*(Hecata; Amálgama: Fortitude 2)* Permite saciar a Fome alimentando-se da energia passional de fantasmas/aparições em vez de sangue físico. Custo: Gratuito (requer contato/proximidade com o espírito). Parada: Determinação + Oblívio vs. Determinação + Autocontrole/Paixão do espírito.",
+    "sistema": "*(Hecata; Amálgama: Fortitude 2)* Permite saciar a Fome alimentando-se da energia passional de fantasmas/aparições em vez de sangue físico. Custo: Gratuito (requer contato/proximidade com o espírito). Parada: Determinação + Oblívio vs. Determinação + Autocontrole/Paixão do espírito.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "206"
+  },
+  {
+    "id": "mortalha-estigia-stygian-shroud",
+    "nome": "Mortalha Estígia (*Stygian Shroud*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 4",
+    "descricao": "*(Lasombra)* Cria uma nuvem de escuridão sobrenatural que cega todos os que não possuem Visão do Oblívio e sufoca mortais dentro dela. Custo: 1 Teste de Despertar. Duração: 1 cena.",
+    "sistema": "*(Lasombra)* Cria uma nuvem de escuridão sobrenatural que cega todos os que não possuem Visão do Oblívio e sufoca mortais dentro dela. Custo: 1 Teste de Despertar. Duração: 1 cena.",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "295"
+  },
+  {
+    "id": "praga-necrotica-necrotic-plague",
+    "nome": "Praga Necrótica (*Necrotic Plague*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 4",
+    "descricao": "*(Hecata)* Infecta um mortal com uma doença necrotizante sobrenatural que consome carne e Vitalidade. Custo: 1 Teste de Despertar. Parada: Inteligência + Oblívio vs. Vigor + Medicina/Fortitude.",
+    "sistema": "*(Hecata)* Infecta um mortal com uma doença necrotizante sobrenatural que consome carne e Vitalidade. Custo: 1 Teste de Despertar. Parada: Inteligência + Oblívio vs. Vigor + Medicina/Fortitude.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "206"
+  },
+  {
+    "id": "passo-das-sombras-shadow-step",
+    "nome": "Passo das Sombras (*Shadow Step*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 5",
+    "descricao": "*(Lasombra)* Teletransporta-se entrando em uma sombra e emergindo de outra à vista (ou dentro de alcance urbano conhecido). Custo: 1 Teste de Despertar.",
+    "sistema": "*(Lasombra)* Teletransporta-se entrando em uma sombra e emergindo de outra à vista (ou dentro de alcance urbano conhecido). Custo: 1 Teste de Despertar.",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "296"
+  },
+  {
+    "id": "avatar-tenebroso-tenebrous-avatar",
+    "nome": "Avatar Tenebroso (*Tenebrous Avatar*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 5",
+    "descricao": "*(Lasombra)* Transforma o corpo do vampiro em sombra pura bidimensional, imune a dano físico comum (exceto fogo e luz solar). Custo: 2 Testes de Despertar. Duração: 1 cena ou até encerrar.",
+    "sistema": "*(Lasombra)* Transforma o corpo do vampiro em sombra pura bidimensional, imune a dano físico comum (exceto fogo e luz solar). Custo: 2 Testes de Despertar. Duração: 1 cena ou até encerrar.",
+    "livro_fonte": "V5 Chicago by Night",
+    "pagina": "296"
+  },
+  {
+    "id": "skuld-cumprido-skuld-fulfilled",
+    "nome": "Skuld Cumprido (*Skuld Fulfilled*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 5",
+    "descricao": "*(Hecata)* Reaplica uma doença, ferimento ou maldição antiga já curada sobre a vítima. Custo: 2 Testes de Despertar. Parada: Vigor + Oblívio vs. Vigor + Determinação.",
+    "sistema": "*(Hecata)* Reaplica uma doença, ferimento ou maldição antiga já curada sobre a vítima. Custo: 2 Testes de Despertar. Parada: Vigor + Oblívio vs. Vigor + Determinação.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "207"
+  },
+  {
+    "id": "espirito-definhante-withering-spirit",
+    "nome": "Espírito Definhante (*Withering Spirit*)",
+    "categoria": "Oblívio (*Oblivion*) — Nível 5",
+    "descricao": "*(Hecata)* Destrói diretamente a Força de Vontade e a existência espiritual de um alvo ou fantasma. Custo: 2 Testes de Despertar. Parada: Determinação + Oblívio vs. Determinação + Ocultismo.",
+    "sistema": "*(Hecata)* Destrói diretamente a Força de Vontade e a existência espiritual de um alvo ou fantasma. Custo: 2 Testes de Despertar. Parada: Determinação + Oblívio vs. Determinação + Ocultismo.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "208"
+  }
+]

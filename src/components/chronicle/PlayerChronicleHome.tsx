@@ -27,6 +27,7 @@ import {
   subscribeCampaignNpcs,
 } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
+import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { normalizeV20Data } from "@/lib/systems/v20";
@@ -162,6 +163,7 @@ export function PlayerChronicleHome() {
             {myCharacters.map((char) => {
               const charSystem = char.system ?? campaign.system ?? "vtm_v5";
               const ordem = charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
+              const assim = charSystem === "assimilacao" ? normalizeAssimilacaoData(char.systemData) : null;
               const v20 = charSystem === "vtm_v20" ? normalizeV20Data(char.systemData, char.generation) : null;
               const gen = charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
               const healthLeft = Math.max(0, char.healthMax - char.healthSuperficial - char.healthAggravated);
@@ -181,7 +183,9 @@ export function PlayerChronicleHome() {
                           ? `${char.clan} · ${char.generation}ª Geração`
                           : charSystem === "ordem_paranormal" && ordem
                             ? `${ordem.classe} · NEX ${ordem.nex}%`
-                            : gen?.archetype || "Personagem"}
+                            : charSystem === "assimilacao" && assim
+                              ? `${assim.ocupacao || "Infectado"} · Det ${assim.determinationLevel}/Assim ${assim.assimilationLevel}`
+                              : gen?.archetype || "Personagem"}
                       </p>
                       <p className="font-mono-num mt-1.5 text-xs text-[var(--text-muted)]">
                         {charSystem === "vtm_v5"
@@ -190,7 +194,9 @@ export function PlayerChronicleHome() {
                             ? `Sangue ${v20.bloodPoolCurrent}/${v20.bloodPoolMax} · FdV ${v20.willpowerTemp}/${v20.willpowerPerm}`
                             : charSystem === "ordem_paranormal" && ordem
                               ? `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax} · PE ${ordem.peCurrent}/${ordem.peMax}`
-                              : `XP disp.: ${char.xpCurrent}`}
+                              : charSystem === "assimilacao" && assim
+                                ? `Saúde ${Math.max(0, getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao) - assim.healthDamage)}/${getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao)} · Det ${assim.determinationPoints}/${assim.determinationLevel} · Assim ${assim.assimilationPoints}/${assim.assimilationLevel}`
+                                : `XP disp.: ${char.xpCurrent}`}
                       </p>
                     </div>
                     <ArrowRight className="h-5 w-5 shrink-0 text-[var(--accent-muted)]" />

@@ -26,7 +26,9 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
+import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { useToast } from "@/components/ui/ToastProvider";
+import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
@@ -169,6 +171,24 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const canEdit = Boolean(
     character && (isStoryteller || (user && character.userId === user.uid))
   );
+
+  useEffect(() => {
+    if (!character) return;
+    const ordemSnap = normalizeOrdemData(character.systemData);
+    setActiveCharacter({
+      id: character.id,
+      campaignId: campaign.id,
+      name: character.name,
+      system: "ordem_paranormal",
+      ordemPeCurrent: ordemSnap.peCurrent,
+    });
+  }, [character, campaign.id]);
+
+  useEffect(() => {
+    return () => {
+      clearActiveCharacter(characterId);
+    };
+  }, [characterId]);
 
   const queuePatch = useCallback(
     (patch: Partial<CharacterData>, immediate = false) => {
@@ -513,7 +533,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         <section className="grid gap-3 md:grid-cols-3">
           <OrdemBar
             label="Pontos de Vida (PV)"
-            icon={<Heart className="h-4 w-4 text-red-400" />}
+            icon={<TrackerSymbol kind="ordem-pv" className="h-4 w-4" />}
             barClass="bg-red-600"
             current={ordem.pvCurrent}
             max={ordem.pvMax}
@@ -528,7 +548,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           />
           <OrdemBar
             label="Sanidade (SAN)"
-            icon={<Brain className="h-4 w-4 text-cyan-400" />}
+            icon={<TrackerSymbol kind="ordem-san" className="h-4 w-4" />}
             barClass="bg-cyan-500"
             current={ordem.sanCurrent}
             max={ordem.sanMax}
@@ -543,7 +563,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           />
           <OrdemBar
             label="Pontos de Esforço (PE)"
-            icon={<Zap className="h-4 w-4 text-amber-400" />}
+            icon={<TrackerSymbol kind="ordem-pe" className="h-4 w-4" />}
             barClass="bg-amber-500"
             current={ordem.peCurrent}
             max={ordem.peMax}

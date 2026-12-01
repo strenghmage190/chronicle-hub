@@ -1,0 +1,56 @@
+[
+  {
+    "id": "perda-definitiva",
+    "nome": "Perda Definitiva",
+    "categoria": "1. Teste de Assimilação e Perda de Controle",
+    "descricao": "Se o total de **Pressões** acumuladas em Assimilações Inoportunas anteriores somado às Pressões mantidas nessa rolagem atingir **10**, o jogador perde o personagem para sempre para a Assimilação (torna-se NPC irracional).",
+    "sistema": "Se o total de **Pressões** acumuladas em Assimilações Inoportunas anteriores somado às Pressões mantidas nessa rolagem atingir **10**, o jogador perde o personagem para sempre para a Assimilação (torna-se NPC irracional).",
+    "livro_fonte": "Assimilação RPG — Livro Base",
+    "pagina": "N/A"
+  },
+  {
+    "id": "compra-de-cartas-no-proximo-repouso",
+    "nome": "Compra de Cartas no Próximo Repouso",
+    "categoria": "1. Teste de Assimilação e Perda de Controle",
+    "descricao": "Compra de Cartas no Próximo Repouso",
+    "sistema": "Compra de Cartas no Próximo Repouso",
+    "livro_fonte": "Assimilação RPG — Livro Base",
+    "pagina": "N/A"
+  },
+  {
+    "id": "assimilacoes-evolutivas",
+    "nome": "Assimilações Evolutivas",
+    "categoria": "2. Categorias de Assimilação",
+    "descricao": "*(pp. 126–133)*: Evolução harmônica que gera melhorias biológicas puras.",
+    "sistema": "*(pp. 126–133)*: Evolução harmônica que gera melhorias biológicas puras.",
+    "livro_fonte": "Assimilação RPG — Livro Base",
+    "pagina": "126–133"
+  },
+  {
+    "id": "assimilacoes-adaptativas",
+    "nome": "Assimilações Adaptativas",
+    "categoria": "2. Categorias de Assimilação",
+    "descricao": "*(pp. 134–143)*: Vantagens adaptativas acompanhadas de consequências desfavoráveis.",
+    "sistema": "*(pp. 134–143)*: Vantagens adaptativas acompanhadas de consequências desfavoráveis.",
+    "livro_fonte": "Assimilação RPG — Livro Base",
+    "pagina": "134–143"
+  },
+  {
+    "id": "assimilacoes-inoportunas",
+    "nome": "Assimilações Inoportunas",
+    "categoria": "2. Categorias de Assimilação",
+    "descricao": "*(pp. 144–153)*: Mutações inconvenientes, deformações ou perdas de capacidade (acumulam Pressão rumo ao limite de 10).",
+    "sistema": "*(pp. 144–153)*: Mutações inconvenientes, deformações ou perdas de capacidade (acumulam Pressão rumo ao limite de 10).",
+    "livro_fonte": "Assimilação RPG — Livro Base",
+    "pagina": "144–153"
+  },
+  {
+    "id": "assimilacoes-singulares",
+    "nome": "Assimilações Singulares",
+    "categoria": "2. Categorias de Assimilação",
+    "descricao": "*(pp. 154–163)*: Ajustes do corpo assimilado às condições ambientais locais.",
+    "sistema": "*(pp. 154–163)*: Ajustes do corpo assimilado às condições ambientais locais.",
+    "livro_fonte": "Assimilação RPG — Livro Base",
+    "pagina": "154–163"
+  }
+]

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  rerollV5WithWillpower,
   rollGenericDice,
   rollOrdemCheck,
   rollV20Pool,
@@ -25,6 +26,24 @@ describe("Multi-system Dice Engine", () => {
     expect(res.hungerDice).toEqual([10, 3]);
     expect(res.successes).toBe(5); // 3 base successes + 2 bonus from pair of 10s
     expect(res.outcome).toBe("messy_critical");
+    expect(res.summary).toContain("Crítico Bagunçado!");
+  });
+
+  it("rerolls up to 3 selected normal dice with Willpower without touching hunger dice", () => {
+    // Initial: normal [2, 4, 8, 3], hunger [10, 1]
+    // Reroll indices [0, 1, 3, 2] -> capped at first 3 unique valid indices [0, 1, 3]
+    const res = rerollV5WithWillpower({
+      normalDice: [2, 4, 8, 3],
+      hungerDice: [10, 1],
+      difficulty: 3,
+      selectedNormalIndices: [0, 1, 3, 2, 99, -1],
+      rng: seqRng([0.99, 0.65, 0.55]), // 10, 7, 6
+    });
+    expect(res.normalDice).toEqual([10, 7, 8, 6]);
+    expect(res.hungerDice).toEqual([10, 1]); // untouched!
+    expect(res.successes).toBe(7); // 5 successes (10,7,8,6,10) + 2 bonus from pair of 10s
+    expect(res.outcome).toBe("messy_critical");
+    expect(res.summary).toContain("(Re-rolado c/ 1 FdV)");
   });
 
   it("detects V5 Bestial Failure when failing with a 1 on a Hunger die", () => {

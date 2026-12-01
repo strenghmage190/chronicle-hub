@@ -1,18 +1,43 @@
 "use client";
 
-import { Dices, Droplet, EyeOff, Flame, Lock, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  Dices,
+  Droplet,
+  EyeOff,
+  Flame,
+  History,
+  Lock,
+  RotateCcw,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DiceFace } from "@/components/dice/DiceFace";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
+import { V5_CLAN_COMPENDIUM } from "@/lib/compendium/vtm-v5";
+import { useActiveCharacter } from "@/lib/dice/activeCharacter";
 import type { DiceRollRequest } from "@/lib/dice/dispatch";
 import {
+  formatAssimilacaoFace,
+  rerollV5WithWillpower,
+  rollAssimilacaoPool,
   rollGenericDice,
   rollOrdemCheck,
   rollV20Pool,
   rollV5Pool,
   rollV5RouseCheck,
+  type AssimilacaoRollResult,
+  type GenericRollResult,
+  type OrdemRollResult,
+  type V20RollResult,
+  type V5RollResult,
 } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { adjustCharacterTracker } from "@/lib/firebase/characters";
 import {
   deleteDiceLog,
   deleteSecretDiceLog,
@@ -22,6 +47,7 @@ import {
 } from "@/lib/firebase/dice";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
+import { getBloodPotencyInfo } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, DiceLogEntry } from "@/lib/v5/types";
 
 export interface QueuedDiceRollRequest {
@@ -37,6 +63,33 @@ interface DiceDrawerPanelProps {
   onClose: () => void;
 }
 
+const GENERAL_COMPULSIONS = [
+  {
+    name: "Fome",
+    desc: "A Besta exige sangue agora: -2 dados em ações que não envolvam se alimentar até saciar pelo menos 1 ponto de Fome.",
+  },
+  {
+    name: "Dominância",
+    desc: "Precisa impor sua vontade sobre o alvo ou cena; -2 dados até subjugar alguém ou forçar submissão.",
+  },
+  {
+    name: "Dano",
+    desc: "Impulso violento: busca causar dor ou destruição física imediata antes de retomar o controle.",
+  },
+  {
+    name: "Paranoia",
+    desc: "Desconfia de todos ao redor; evita qualquer cooperação ou exposição até garantir uma rota de fuga.",
+  },
+];
+
+type TrayResult =
+  | { kind: "v5"; label: string; res: V5RollResult; bloodSurge: boolean; rerolled: boolean }
+  | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
+  | { kind: "v20"; label: string; res: V20RollResult }
+  | { kind: "ordem"; label: string; res: OrdemRollResult }
+  | { kind: "assimilacao"; label: string; res: AssimilacaoRollResult }
+  | { kind: "generic"; label: string; res: GenericRollResult };
+
 export function DiceDrawerPanel({
   campaign,
   member,
@@ -46,19 +99,25 @@ export function DiceDrawerPanel({
 }: DiceDrawerPanelProps) {
   const { user } = useAuth();
   const { pushToast } = useToast();
+  const activeCharacter = useActiveCharacter();
 
   const [secretLogs, setSecretLogs] = useState<DiceLogEntry[]>([]);
   const [secretRoll, setSecretRoll] = useState(false);
   const [rolling, setRolling] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"tray" | "feed">("tray");
 
-  const system = campaign.system ?? "vtm_v5";
-  const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
+  // Active character context from sheet
+  const [characterId, setCharacterId] = useState<string | undefined>(undefined);
+  const [characterName, setCharacterName] = useState<string | undefined>(undefined);
+  const [bloodPotency, setBloodPotency] = useState<number>(1);
+  const [willpowerAvailable, setWillpowerAvailable] = useState<number>(0);
 
   // V5 controls
   const [v5Label, setV5Label] = useState("Teste de Atributo + Perícia");
   const [v5Pool, setV5Pool] = useState(5);
   const [v5Hunger, setV5Hunger] = useState(1);
   const [v5Diff, setV5Diff] = useState(2);
+  const [v5BloodSurge, setV5BloodSurge] = useState(false);
 
   // V20 controls
   const [v20Label, setV20Label] = useState("Teste de Atributo + Habilidade");
@@ -71,11 +130,54 @@ export function DiceDrawerPanel({
   const [ordemAttr, setOrdemAttr] = useState(2);
   const [ordemBonus, setOrdemBonus] = useState(5);
 
+  // Assimilação controls
+  const [assimLabel, setAssimLabel] = useState("Teste de Instinto + Prática");
+  const [assimD6, setAssimD6] = useState(2);
+  const [assimD10, setAssimD10] = useState(1);
+  const [assimD12, setAssimD12] = useState(0);
+  const [assimKeep, setAssimKeep] = useState(1);
+  const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>([]);
+
   // Generic / Damage controls
   const [genLabel, setGenLabel] = useState("Rolagem Livre");
   const [genCount, setGenCount] = useState(1);
   const [genSides, setGenSides] = useState(20);
   const [genMod, setGenMod] = useState(0);
+
+  // Tray & Interactive Willpower Reroll state
+  const [trayResult, setTrayResult] = useState<TrayResult | null>(null);
+  const [rollAnimKey, setRollAnimKey] = useState(0);
+  const [willpowerMode, setWillpowerMode] = useState(false);
+  const [selectedNormalIndices, setSelectedNormalIndices] = useState<number[]>([]);
+  const [compulsionModal, setCompulsionModal] = useState<{
+    title: string;
+    desc: string;
+  } | null>(null);
+
+  const lastAutoRollSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!activeCharacter || activeCharacter.campaignId !== campaign.id) return;
+    setCharacterId(activeCharacter.id);
+    setCharacterName(activeCharacter.name);
+    if (activeCharacter.v5Hunger !== undefined) {
+      setV5Hunger(Math.max(0, Math.min(5, activeCharacter.v5Hunger)));
+    }
+    if (activeCharacter.v5BloodPotency !== undefined) {
+      setBloodPotency(activeCharacter.v5BloodPotency);
+    }
+    if (activeCharacter.v5WillpowerFree !== undefined) {
+      setWillpowerAvailable(Math.max(0, activeCharacter.v5WillpowerFree));
+    }
+  }, [activeCharacter, campaign.id]);
+
+  const system = campaign.system ?? "vtm_v5";
+  const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
+  const bpInfo = useMemo(() => getBloodPotencyInfo(bloodPotency), [bloodPotency]);
+  const bloodSurgeBonus = useMemo(() => {
+    const m = /\d+/.exec(bpInfo.bloodSurge);
+    return m ? Number(m[0]) : 0;
+  }, [bpInfo.bloodSurge]);
 
   useEffect(() => {
     if (!isStoryteller) {
@@ -85,23 +187,110 @@ export function DiceDrawerPanel({
     return subscribeSecretDiceLogs(campaign.id, setSecretLogs, () => {});
   }, [campaign.id, isStoryteller]);
 
+  const rollerName = characterName || member.displayName || user?.displayName || "Mesa";
+  const saveRoll = useCallback(
+    (input: Parameters<typeof logDiceRoll>[1]) =>
+      isStoryteller && secretRoll
+        ? logSecretDiceRoll(campaign.id, input)
+        : logDiceRoll(campaign.id, input),
+    [campaign.id, isStoryteller, secretRoll]
+  );
+
+  const executeV5Roll = useCallback(
+    async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean }) => {
+      if (!user) return;
+      const basePool = opts?.pool ?? v5Pool;
+      const hunger = opts?.hunger ?? v5Hunger;
+      const diff = opts?.diff ?? v5Diff;
+      const labelText = (opts?.label ?? v5Label).trim() || `Parada ${basePool}d10`;
+      const surge = opts?.surge ?? v5BloodSurge;
+      const effectivePool = basePool + (surge ? bloodSurgeBonus : 0);
+
+      setRolling(true);
+      setWillpowerMode(false);
+      setSelectedNormalIndices([]);
+      setCompulsionModal(null);
+      try {
+        const res = rollV5Pool(effectivePool, hunger, diff);
+        setTrayResult({
+          kind: "v5",
+          label: surge ? `${labelText} (+${bloodSurgeBonus} Surto)` : labelText,
+          res,
+          bloodSurge: surge,
+          rerolled: false,
+        });
+        setRollAnimKey((k) => k + 1);
+        setMobileTab("tray");
+
+        await saveRoll({
+          rollerUid: user.uid,
+          rollerName,
+          system: "vtm_v5",
+          rollType: "v5_pool",
+          label: surge ? `${labelText} (Surto +${bloodSurgeBonus}d)` : labelText,
+          summary: res.summary,
+          details: {
+            normalDice: res.normalDice,
+            hungerDice: res.hungerDice,
+            successes: res.successes,
+            difficulty: res.difficulty,
+          },
+          outcome: res.outcome,
+        });
+      } catch (err) {
+        pushToast({
+          title: "Erro ao rolar dados",
+          description: formatFirebaseError(err),
+          variant: "error",
+        });
+      } finally {
+        setRolling(false);
+      }
+    },
+    [bloodSurgeBonus, pushToast, rollerName, saveRoll, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
+  );
+
   useEffect(() => {
     if (!rollRequest) return;
-    const { detail } = rollRequest;
+    const { detail, seq } = rollRequest;
+    setCharacterId(detail.characterId);
+    setCharacterName(detail.characterName);
+    if (detail.v5BloodPotency !== undefined) setBloodPotency(detail.v5BloodPotency);
+    if (detail.v5WillpowerAvailable !== undefined) {
+      setWillpowerAvailable(Math.max(0, detail.v5WillpowerAvailable));
+    }
     if (detail.v5Pool !== undefined) setV5Pool(Math.max(1, detail.v5Pool));
     if (detail.v5Hunger !== undefined) setV5Hunger(Math.max(0, Math.min(5, detail.v5Hunger)));
     if (detail.v20Pool !== undefined) setV20Pool(Math.max(1, detail.v20Pool));
     if (detail.v20Diff !== undefined) setV20Diff(Math.max(2, Math.min(10, detail.v20Diff)));
     if (detail.ordemAttr !== undefined) setOrdemAttr(Math.max(0, detail.ordemAttr));
     if (detail.ordemBonus !== undefined) setOrdemBonus(detail.ordemBonus);
+    if (detail.assimD6 !== undefined) setAssimD6(Math.max(0, detail.assimD6));
+    if (detail.assimD10 !== undefined) setAssimD10(Math.max(0, detail.assimD10));
+    if (detail.assimD12 !== undefined) setAssimD12(Math.max(0, detail.assimD12));
+    if (detail.assimKeep !== undefined) setAssimKeep(Math.max(1, detail.assimKeep));
     if (detail.genCount !== undefined) setGenCount(Math.max(1, detail.genCount));
     if (detail.genSides !== undefined) setGenSides(Math.max(2, detail.genSides));
     if (detail.genMod !== undefined) setGenMod(detail.genMod);
     if (system === "vtm_v5") setV5Label(detail.label);
     else if (system === "vtm_v20") setV20Label(detail.label);
     else if (system === "ordem_paranormal") setOrdemLabel(detail.label);
+    else if (system === "assimilacao") setAssimLabel(detail.label);
     else setGenLabel(detail.label);
-  }, [rollRequest, system]);
+
+    setMobileTab("tray");
+    setWillpowerMode(false);
+    setSelectedNormalIndices([]);
+
+    if (detail.autoRoll && system === "vtm_v5" && lastAutoRollSeqRef.current !== seq) {
+      lastAutoRollSeqRef.current = seq;
+      void executeV5Roll({
+        pool: detail.v5Pool ?? v5Pool,
+        hunger: detail.v5Hunger ?? v5Hunger,
+        label: detail.label,
+      });
+    }
+  }, [rollRequest, system, executeV5Roll, v5Pool, v5Hunger]);
 
   const combinedLogs = useMemo(() => {
     if (secretLogs.length === 0) return logs;
@@ -114,48 +303,23 @@ export function DiceDrawerPanel({
     return [...logs, ...secretLogs].sort((a, b) => stamp(b.createdAt) - stamp(a.createdAt));
   }, [logs, secretLogs]);
 
-  const rollerName = member.displayName || user?.displayName || "Mesa";
-  const saveRoll = (input: Parameters<typeof logDiceRoll>[1]) =>
-    isStoryteller && secretRoll
-      ? logSecretDiceRoll(campaign.id, input)
-      : logDiceRoll(campaign.id, input);
-
-  const handleRollV5 = async () => {
-    if (!user) return;
-    setRolling(true);
-    try {
-      const res = rollV5Pool(v5Pool, v5Hunger, v5Diff);
-      await saveRoll({
-        rollerUid: user.uid,
-        rollerName,
-        system: "vtm_v5",
-        rollType: "v5_pool",
-        label: v5Label.trim() || `Parada ${v5Pool}d10`,
-        summary: res.summary,
-        details: {
-          normalDice: res.normalDice,
-          hungerDice: res.hungerDice,
-          successes: res.successes,
-          difficulty: res.difficulty,
-        },
-        outcome: res.outcome,
-      });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao rolar dados",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setRolling(false);
-    }
-  };
-
   const handleRouseCheck = async () => {
     if (!user) return;
     setRolling(true);
+    setWillpowerMode(false);
+    setSelectedNormalIndices([]);
     try {
       const res = rollV5RouseCheck();
+      setTrayResult({
+        kind: "rouse",
+        label: "Teste de Sangue (Rouse Check)",
+        die: res.die,
+        passed: res.passed,
+        summary: res.summary,
+        hungerApplied: false,
+      });
+      setRollAnimKey((k) => k + 1);
+      setMobileTab("tray");
       await saveRoll({
         rollerUid: user.uid,
         rollerName,
@@ -177,17 +341,150 @@ export function DiceDrawerPanel({
     }
   };
 
+  const handleApplyRouseHunger = async () => {
+    if (!characterId || trayResult?.kind !== "rouse" || trayResult.passed || trayResult.hungerApplied) {
+      return;
+    }
+    setRolling(true);
+    try {
+      await adjustCharacterTracker(campaign.id, characterId, "hunger", 1);
+      const nextHunger = Math.min(5, v5Hunger + 1);
+      setV5Hunger(nextHunger);
+      setTrayResult({ ...trayResult, hungerApplied: true });
+      pushToast({
+        title: "+1 Fome aplicada",
+        description: `${characterName ?? "Personagem"} agora está com Fome ${nextHunger}/5.`,
+        variant: "blood",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao aplicar Fome",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setRolling(false);
+    }
+  };
+
+  const toggleSelectNormalDie = (idx: number) => {
+    setSelectedNormalIndices((prev) => {
+      if (prev.includes(idx)) return prev.filter((i) => i !== idx);
+      if (prev.length >= 3) {
+        pushToast({
+          title: "Máximo de 3 dados",
+          description: "Força de Vontade permite re-rolar até 3 dados normais.",
+          variant: "info",
+        });
+        return prev;
+      }
+      return [...prev, idx];
+    });
+  };
+
+  const handleConfirmWillpowerReroll = async () => {
+    if (!user || trayResult?.kind !== "v5" || selectedNormalIndices.length === 0) return;
+    if (!characterId) {
+      pushToast({
+        title: "Ficha não vinculada",
+        description: "Abra o rolador a partir da ficha para gastar Força de Vontade.",
+        variant: "error",
+      });
+      return;
+    }
+    if (willpowerAvailable <= 0) {
+      pushToast({
+        title: "Sem Força de Vontade disponível",
+        description: "Todas as caixas de Força de Vontade estão preenchidas.",
+        variant: "error",
+      });
+      return;
+    }
+
+    setRolling(true);
+    try {
+      await adjustCharacterTracker(campaign.id, characterId, "willpower_superficial", 1);
+      setWillpowerAvailable((w) => Math.max(0, w - 1));
+
+      const rerolled = rerollV5WithWillpower({
+        normalDice: trayResult.res.normalDice,
+        hungerDice: trayResult.res.hungerDice,
+        difficulty: trayResult.res.difficulty,
+        selectedNormalIndices,
+      });
+
+      setTrayResult({
+        kind: "v5",
+        label: trayResult.label,
+        res: rerolled,
+        bloodSurge: trayResult.bloodSurge,
+        rerolled: true,
+      });
+      setRollAnimKey((k) => k + 1);
+      setWillpowerMode(false);
+      setSelectedNormalIndices([]);
+
+      await saveRoll({
+        rollerUid: user.uid,
+        rollerName,
+        system: "vtm_v5",
+        rollType: "v5_pool",
+        label: trayResult.label,
+        summary: rerolled.summary,
+        details: {
+          normalDice: rerolled.normalDice,
+          hungerDice: rerolled.hungerDice,
+          successes: rerolled.successes,
+          difficulty: rerolled.difficulty,
+          rerolledWithWillpower: true,
+        },
+        outcome: rerolled.outcome,
+      });
+
+      pushToast({
+        title: "1 Força de Vontade gasta",
+        description: "Dados selecionados re-rolados com sucesso.",
+        variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao gastar Força de Vontade",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setRolling(false);
+    }
+  };
+
+  const handleDrawCompulsion = () => {
+    const clanPool = V5_CLAN_COMPENDIUM.map((c) => ({
+      title: `Compulsão (${c.name})`,
+      desc: c.compulsion,
+    }));
+    const all = [
+      ...GENERAL_COMPULSIONS.map((g) => ({ title: `Compulsão: ${g.name}`, desc: g.desc })),
+      ...clanPool,
+    ];
+    const picked = all[Math.floor(Math.random() * all.length)];
+    setCompulsionModal(picked);
+  };
+
   const handleRollV20 = async () => {
     if (!user) return;
     setRolling(true);
     try {
       const res = rollV20Pool(v20Pool, v20Diff, v20Specialty);
+      const label = v20Label.trim() || `Parada ${v20Pool}d10 (Dif ${v20Diff})`;
+      setTrayResult({ kind: "v20", label, res });
+      setRollAnimKey((k) => k + 1);
+      setMobileTab("tray");
       await saveRoll({
         rollerUid: user.uid,
         rollerName,
         system: "vtm_v20",
         rollType: "v20_pool",
-        label: v20Label.trim() || `Parada ${v20Pool}d10 (Dif ${v20Diff})`,
+        label,
         summary: res.summary,
         details: {
           dice: res.dice,
@@ -209,17 +506,80 @@ export function DiceDrawerPanel({
     }
   };
 
+  const handleRollAssimilacao = async (overrides?: {
+    d6?: number;
+    d10?: number;
+    d12?: number;
+    keep?: number;
+    label?: string;
+  }) => {
+    if (!user) return;
+    setRolling(true);
+    setAssimKeptIndices([]);
+    try {
+      const d6 = overrides?.d6 ?? assimD6;
+      const d10 = overrides?.d10 ?? assimD10;
+      const d12 = overrides?.d12 ?? assimD12;
+      const keep = overrides?.keep ?? assimKeep;
+      const res = rollAssimilacaoPool({
+        d6Count: d6,
+        d10Count: d10,
+        d12Count: d12,
+        keepCount: keep,
+      });
+      const label =
+        (overrides?.label ?? assimLabel).trim() ||
+        `Parada ${d6}d6 ${d10}d10 ${d12}d12`;
+      setTrayResult({ kind: "assimilacao", label, res });
+      setRollAnimKey((k) => k + 1);
+      setMobileTab("tray");
+      await saveRoll({
+        rollerUid: user.uid,
+        rollerName,
+        system: "assimilacao",
+        rollType: "assimilacao_pool",
+        label,
+        summary: res.summary,
+        details: {
+          dice: res.dice.map((d) => `${d.dieType}:${formatAssimilacaoFace(d)}`),
+          keepCount: res.keepCount,
+          sucesso: res.totalSucesso,
+          adaptacao: res.totalAdaptacao,
+          pressao: res.totalPressao,
+        },
+        outcome:
+          res.totalSucesso > 0
+            ? "success"
+            : res.totalPressao > 0
+              ? "pressure"
+              : "neutral",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao rolar dados de Assimilação",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setRolling(false);
+    }
+  };
+
   const handleRollOrdem = async () => {
     if (!user) return;
     setRolling(true);
     try {
       const res = rollOrdemCheck(ordemAttr, ordemBonus);
+      const label = ordemLabel.trim() || `${ordemAttr}d20 + ${ordemBonus}`;
+      setTrayResult({ kind: "ordem", label, res });
+      setRollAnimKey((k) => k + 1);
+      setMobileTab("tray");
       await saveRoll({
         rollerUid: user.uid,
         rollerName,
         system: "ordem_paranormal",
         rollType: "ordem_check",
-        label: ordemLabel.trim() || `${ordemAttr}d20 + ${ordemBonus}`,
+        label,
         summary: res.summary,
         details: {
           dice: res.dice,
@@ -253,12 +613,16 @@ export function DiceDrawerPanel({
       const s = customSides ?? genSides;
       const m = customMod ?? genMod;
       const res = rollGenericDice(c, s, m);
+      const label = customLabel ?? (genLabel.trim() || `${c}d${s}`);
+      setTrayResult({ kind: "generic", label, res });
+      setRollAnimKey((k) => k + 1);
+      setMobileTab("tray");
       await saveRoll({
         rollerUid: user.uid,
         rollerName,
         system,
         rollType: "generic",
-        label: customLabel ?? (genLabel.trim() || `${c}d${s}`),
+        label,
         summary: res.summary,
         details: { dice: res.dice, sides: res.sides, modifier: res.modifier, total: res.total },
         outcome: "normal",
@@ -291,416 +655,914 @@ export function DiceDrawerPanel({
     }
   };
 
+  const effectiveV5Pool = v5Pool + (v5BloodSurge ? bloodSurgeBonus : 0);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm md:items-center md:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <aside className="flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--bg-sidebar)] shadow-2xl backdrop-blur-xl">
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3.5">
-          <div className="flex items-center gap-2">
-            <Dices className="h-5 w-5 text-[var(--accent-muted)]" strokeWidth={1.75} />
-            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
-              Rolador & Feed em Tempo Real
-            </h2>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Rolador de Dados e Feed da Mesa"
+        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88vh] md:max-w-4xl md:rounded-2xl"
+      >
+        {/* Modal Header */}
+        <header className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Dices className="h-5 w-5 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
+                  Bandeja de Dados
+                </h2>
+                {characterName ? (
+                  <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                    Vinculado: {characterName}
+                    {system === "vtm_v5" ? ` · Fome ${v5Hunger}` : ""}
+                  </span>
+                ) : null}
+              </div>
+            </div>
           </div>
+
+          <div className="flex items-center gap-2">
+            {isStoryteller ? (
+              <label
+                className={cn(
+                  "flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs transition",
+                  secretRoll
+                    ? "border-amber-500/60 bg-amber-950/40 text-amber-200"
+                    : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
+                )}
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Secreta</span>
+                <input
+                  type="checkbox"
+                  checked={secretRoll}
+                  onChange={(e) => setSecretRoll(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--accent)]"
+                />
+              </label>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--text-muted)] transition hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]"
+              aria-label="Fechar rolador de dados"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile Tabs */}
+        <div className="grid grid-cols-2 border-b border-[var(--border)] bg-[var(--bg-base)] md:hidden">
           <button
             type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-elevated)] hover:text-[var(--text-primary)]"
-            aria-label="Fechar rolador de dados"
+            onClick={() => setMobileTab("tray")}
+            className={cn(
+              "flex min-h-[44px] items-center justify-center gap-1.5 text-xs font-semibold transition",
+              mobileTab === "tray"
+                ? "border-b-2 border-[var(--accent)] text-[var(--text-primary)]"
+                : "text-[var(--text-muted)]"
+            )}
           >
-            <X className="h-4 w-4" />
+            <Dices className="h-4 w-4" />
+            Bandeja
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("feed")}
+            className={cn(
+              "flex min-h-[44px] items-center justify-center gap-1.5 text-xs font-semibold transition",
+              mobileTab === "feed"
+                ? "border-b-2 border-[var(--accent)] text-[var(--text-primary)]"
+                : "text-[var(--text-muted)]"
+            )}
+          >
+            <History className="h-4 w-4" />
+            Histórico ({combinedLogs.length})
           </button>
         </div>
 
-        <div className="space-y-4 border-b border-[var(--border)] p-4">
-          {isStoryteller ? (
-            <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 py-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
-                <EyeOff className="h-3.5 w-3.5 text-amber-400" />
-                Rolagem secreta (só o Mestre vê)
-              </span>
-              <input
-                type="checkbox"
-                checked={secretRoll}
-                onChange={(e) => setSecretRoll(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent)]"
-              />
-            </label>
-          ) : null}
-          {system === "vtm_v5" ? (
-            <div className="space-y-3">
-              <input
-                type="text"
-                value={v5Label}
-                onChange={(e) => setV5Label(e.target.value)}
-                placeholder="Nome do teste (ex.: Destreza + Furtividade)"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
-              />
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-zinc-400 uppercase">Parada (d10)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={25}
-                    value={v5Pool}
-                    onChange={(e) => setV5Pool(Math.max(1, Number(e.target.value) || 1))}
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-white"
-                  />
-                </div>
-                <div className="rounded-xl border border-red-900/50 bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-red-400 uppercase">Fome (0–5)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={5}
-                    value={v5Hunger}
-                    onChange={(e) =>
-                      setV5Hunger(Math.max(0, Math.min(5, Number(e.target.value) || 0)))
-                    }
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-red-400"
-                  />
-                </div>
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-zinc-400 uppercase">Dificuldade</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={v5Diff}
-                    onChange={(e) => setV5Diff(Math.max(1, Number(e.target.value) || 1))}
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-white"
-                  />
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={rolling}
-                  onClick={handleRollV5}
-                  className="btn-accent flex-1 rounded-xl py-2.5 text-xs font-bold"
-                >
-                  Rolar {v5Pool}d10 ({Math.min(v5Pool, v5Hunger)} Fome)
-                </button>
-                <button
-                  type="button"
-                  disabled={rolling}
-                  onClick={handleRouseCheck}
-                  className="inline-flex items-center gap-1 rounded-xl border border-red-800/60 bg-red-950/60 px-3 py-2.5 text-xs font-semibold text-red-200 hover:bg-red-900/70"
-                >
-                  <Droplet className="h-3.5 w-3.5" /> Sangue
-                </button>
-              </div>
-            </div>
-          ) : system === "vtm_v20" ? (
-            <div className="space-y-3">
-              <input
-                type="text"
-                value={v20Label}
-                onChange={(e) => setV20Label(e.target.value)}
-                placeholder="Nome do teste (ex.: Destreza + Furtividade)"
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-zinc-400 uppercase">Parada (d10)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={30}
-                    value={v20Pool}
-                    onChange={(e) => setV20Pool(Math.max(1, Number(e.target.value) || 1))}
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-white"
-                  />
-                </div>
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-zinc-400 uppercase">Dificuldade (2–10)</label>
-                  <input
-                    type="number"
-                    min={2}
-                    max={10}
-                    value={v20Diff}
-                    onChange={(e) =>
-                      setV20Diff(Math.max(2, Math.min(10, Number(e.target.value) || 6)))
-                    }
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-amber-300"
-                  />
-                </div>
-              </div>
-              <label className="flex items-center gap-2 text-xs text-zinc-300">
+        {/* Body: 2 columns on desktop */}
+        <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1.25fr_0.95fr]">
+          {/* Left Column: Controls + Visual Dice Tray */}
+          <div
+            className={cn(
+              "flex flex-col gap-4 overflow-y-auto p-4 sm:p-5",
+              mobileTab !== "tray" && "hidden md:flex"
+            )}
+          >
+            {system === "vtm_v5" ? (
+              <div className="space-y-3">
                 <input
-                  type="checkbox"
-                  checked={v20Specialty}
-                  onChange={(e) => setV20Specialty(e.target.checked)}
-                  className="h-4 w-4"
+                  type="text"
+                  value={v5Label}
+                  onChange={(e) => setV5Label(e.target.value)}
+                  placeholder="Nome do teste (ex.: Destreza + Furtividade)"
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
-                Especialização ativa (10 conta 2 sucessos)
-              </label>
-              <button
-                type="button"
-                disabled={rolling}
-                onClick={handleRollV20}
-                className="btn-accent w-full rounded-xl py-2.5 text-xs font-bold"
-              >
-                Rolar {v20Pool}d10 (Dif {v20Diff})
-              </button>
-            </div>
-          ) : system === "ordem_paranormal" ? (
-            <div className="space-y-3">
-              <input
-                type="text"
-                value={ordemLabel}
-                onChange={(e) => setOrdemLabel(e.target.value)}
-                placeholder="Ex.: Investigação, Pontaria, Ocultismo..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-cyan-400 uppercase">
-                    Dados Atributo (d20)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={8}
-                    value={ordemAttr}
-                    onChange={(e) =>
-                      setOrdemAttr(Math.max(0, Math.min(8, Number(e.target.value) || 0)))
-                    }
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-cyan-300"
-                  />
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] font-medium text-[var(--text-muted)] uppercase">
+                      Parada (d10)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={25}
+                      value={v5Pool}
+                      onChange={(e) => setV5Pool(Math.max(1, Number(e.target.value) || 1))}
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)] focus:outline-none"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-red-900/60 bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] font-medium text-red-400 uppercase">
+                      Fome (0–5)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={5}
+                      value={v5Hunger}
+                      onChange={(e) =>
+                        setV5Hunger(Math.max(0, Math.min(5, Number(e.target.value) || 0)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-red-400 focus:outline-none"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] font-medium text-[var(--text-muted)] uppercase">
+                      Dificuldade
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={v5Diff}
+                      onChange={(e) => setV5Diff(Math.max(1, Number(e.target.value) || 1))}
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)] focus:outline-none"
+                    />
+                  </div>
                 </div>
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-zinc-400 uppercase">
-                    Bônus Perícia
+
+                {/* Blood Surge Toggle */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 px-3 py-2">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={v5BloodSurge}
+                      onChange={(e) => setV5BloodSurge(e.target.checked)}
+                      className="h-4 w-4 accent-[var(--accent)]"
+                    />
+                    <span>
+                      Surto de Sangue{" "}
+                      <strong className="text-[var(--text-primary)]">
+                        (+{bloodSurgeBonus}d)
+                      </strong>
+                    </span>
                   </label>
-                  <select
-                    value={ordemBonus}
-                    onChange={(e) => setOrdemBonus(Number(e.target.value))}
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-sm font-bold text-white"
-                  >
-                    <option value={0}>+0 (Destreinado)</option>
-                    <option value={5}>+5 (Treinado)</option>
-                    <option value={10}>+10 (Veterano)</option>
-                    <option value={15}>+15 (Expert)</option>
-                  </select>
+                  {v5BloodSurge ? (
+                    <button
+                      type="button"
+                      disabled={rolling}
+                      onClick={handleRouseCheck}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-red-800/60 bg-red-950/60 px-2.5 text-[11px] font-semibold text-red-200 hover:bg-red-900/70"
+                    >
+                      <Droplet className="h-3 w-3" /> Rolar Sangue do Surto
+                    </button>
+                  ) : null}
                 </div>
-              </div>
-              <button
-                type="button"
-                disabled={rolling}
-                onClick={handleRollOrdem}
-                className="btn-accent w-full rounded-xl py-2.5 text-xs font-bold"
-              >
-                Rolar {ordemAttr <= 0 ? "2d20 (menor)" : `${ordemAttr}d20 (maior)`} +{" "}
-                {ordemBonus}
-              </button>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {[4, 6, 8, 10, 12, 100].map((s) => (
+
+                <div className="flex gap-2">
                   <button
-                    key={s}
                     type="button"
                     disabled={rolling}
-                    onClick={() => handleRollGeneric(1, s, 0, `Dano / Rolagem 1d${s}`)}
-                    className="font-mono-num rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1 text-[11px] text-zinc-300 hover:border-cyan-600"
+                    onClick={() => void executeV5Roll()}
+                    className="btn-accent min-h-[44px] flex-1 rounded-xl px-4 text-xs font-bold"
                   >
-                    1d{s}
+                    Rolar {effectiveV5Pool}d10 ({Math.min(effectiveV5Pool, v5Hunger)} Fome)
                   </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <input
-                type="text"
-                value={genLabel}
-                onChange={(e) => setGenLabel(e.target.value)}
-                placeholder="Nome do teste..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-xs text-zinc-100"
-              />
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-zinc-400 uppercase">Qtd</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={30}
-                    value={genCount}
-                    onChange={(e) => setGenCount(Math.max(1, Number(e.target.value) || 1))}
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-white"
-                  />
-                </div>
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-zinc-400 uppercase">Dado</label>
-                  <select
-                    value={genSides}
-                    onChange={(e) => setGenSides(Number(e.target.value))}
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-sm font-bold text-white"
+                  <button
+                    type="button"
+                    disabled={rolling}
+                    onClick={handleRouseCheck}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-800/60 bg-red-950/60 px-3.5 text-xs font-semibold text-red-200 transition hover:bg-red-900/70"
                   >
-                    {[4, 6, 8, 10, 12, 20, 100].map((s) => (
-                      <option key={s} value={s}>
-                        d{s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-2 text-center">
-                  <label className="text-[10px] text-zinc-400 uppercase">Mod</label>
-                  <input
-                    type="number"
-                    value={genMod}
-                    onChange={(e) => setGenMod(Number(e.target.value) || 0)}
-                    className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-white"
-                  />
+                    <Droplet className="h-4 w-4" /> Sangue
+                  </button>
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={rolling}
-                onClick={() => handleRollGeneric()}
-                className="btn-accent w-full rounded-xl py-2.5 text-xs font-bold"
-              >
-                Rolar {genCount}d{genSides}
-                {genMod !== 0 ? (genMod > 0 ? ` + ${genMod}` : ` - ${Math.abs(genMod)}`) : ""}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Live Feed */}
-        <div className="flex-1 space-y-2 overflow-y-auto p-4">
-          {combinedLogs.length === 0 ? (
-            <p className="py-8 text-center text-xs text-zinc-500">
-              Nenhuma rolagem registrada nesta sessão ainda.
-            </p>
-          ) : (
-            combinedLogs.map((entry) => {
-              const normalDice = Array.isArray(entry.details?.normalDice)
-                ? (entry.details.normalDice as number[])
-                : null;
-              const hungerDice = Array.isArray(entry.details?.hungerDice)
-                ? (entry.details.hungerDice as number[])
-                : null;
-              const v20Dice =
-                entry.rollType === "v20_pool" && Array.isArray(entry.details?.dice)
-                  ? (entry.details.dice as number[])
-                  : null;
-              const v20Target =
-                typeof entry.details?.difficulty === "number" ? entry.details.difficulty : 6;
-
-              const isMessy = entry.outcome === "messy_critical";
-              const isBestial =
-                entry.outcome === "bestial_failure" || entry.outcome === "botch";
-
-              return (
-                <div
-                  key={entry.id}
-                  className={cn(
-                    "space-y-1.5 rounded-xl border bg-[#161618] p-3",
-                    isMessy || isBestial
-                      ? "border-red-700/70 bg-red-950/20"
-                      : entry.outcome === "critical"
-                        ? "border-amber-600/60"
-                        : "border-[#2a2a2e]"
-                  )}
+            ) : system === "vtm_v20" ? (
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={v20Label}
+                  onChange={(e) => setV20Label(e.target.value)}
+                  placeholder="Nome do teste (ex.: Destreza + Furtividade)"
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
+                      Parada (d10)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={v20Pool}
+                      onChange={(e) => setV20Pool(Math.max(1, Number(e.target.value) || 1))}
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
+                      Dificuldade (2–10)
+                    </label>
+                    <input
+                      type="number"
+                      min={2}
+                      max={10}
+                      value={v20Diff}
+                      onChange={(e) =>
+                        setV20Diff(Math.max(2, Math.min(10, Number(e.target.value) || 6)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-amber-300"
+                    />
+                  </div>
+                </div>
+                <label className="flex min-h-[36px] items-center gap-2 text-xs text-[var(--text-secondary)]">
+                  <input
+                    type="checkbox"
+                    checked={v20Specialty}
+                    onChange={(e) => setV20Specialty(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                  Especialização ativa (10 conta 2 sucessos)
+                </label>
+                <button
+                  type="button"
+                  disabled={rolling}
+                  onClick={handleRollV20}
+                  className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-zinc-100">
-                        <span>{entry.rollerName}</span>
-                        <span className="font-normal text-zinc-400">· {entry.label}</span>
-                        {entry.isSecret ? (
-                          <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
-                            <Lock className="h-2.5 w-2.5" /> Secreta
-                          </span>
-                        ) : null}
-                      </p>
-                      <p className="font-mono-num mt-0.5 text-xs font-medium text-zinc-200">
-                        {(isMessy || isBestial) && (
-                          <Flame className="mr-1 inline h-3.5 w-3.5 text-red-400" />
-                        )}
-                        {entry.summary}
-                      </p>
+                  Rolar {v20Pool}d10 (Dif {v20Diff})
+                </button>
+              </div>
+            ) : system === "ordem_paranormal" ? (
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={ordemLabel}
+                  onChange={(e) => setOrdemLabel(e.target.value)}
+                  placeholder="Ex.: Investigação, Pontaria, Ocultismo..."
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-cyan-400 uppercase">
+                      Dados Atributo (d20)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={8}
+                      value={ordemAttr}
+                      onChange={(e) =>
+                        setOrdemAttr(Math.max(0, Math.min(8, Number(e.target.value) || 0)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-cyan-300"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
+                      Bônus Perícia
+                    </label>
+                    <select
+                      value={ordemBonus}
+                      onChange={(e) => setOrdemBonus(Number(e.target.value))}
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-sm font-bold text-[var(--text-primary)]"
+                    >
+                      <option value={0}>+0 (Destreinado)</option>
+                      <option value={5}>+5 (Treinado)</option>
+                      <option value={10}>+10 (Veterano)</option>
+                      <option value={15}>+15 (Expert)</option>
+                    </select>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={rolling}
+                  onClick={handleRollOrdem}
+                  className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
+                >
+                  Rolar {ordemAttr <= 0 ? "2d20 (menor)" : `${ordemAttr}d20 (maior)`} +{" "}
+                  {ordemBonus}
+                </button>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[4, 6, 8, 10, 12, 100].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      disabled={rolling}
+                      onClick={() => handleRollGeneric(1, s, 0, `Dano / Rolagem 1d${s}`)}
+                      className="font-mono-num min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 text-xs text-[var(--text-secondary)] hover:border-cyan-500"
+                    >
+                      1d{s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : system === "assimilacao" ? (
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={assimLabel}
+                  onChange={(e) => setAssimLabel(e.target.value)}
+                  placeholder="Ex.: Percepção + Sobrevivência..."
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+                <div className="grid grid-cols-4 gap-2">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
+                      d6 Instinto
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={15}
+                      value={assimD6}
+                      onChange={(e) =>
+                        setAssimD6(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-emerald-400 uppercase">
+                      d10 Prática
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={15}
+                      value={assimD10}
+                      onChange={(e) =>
+                        setAssimD10(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-emerald-300"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-amber-400 uppercase">
+                      d12 Assim.
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={15}
+                      value={assimD12}
+                      onChange={(e) =>
+                        setAssimD12(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-amber-300"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
+                      Manter
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={assimKeep}
+                      onChange={(e) =>
+                        setAssimKeep(Math.max(1, Math.min(10, Number(e.target.value) || 1)))
+                      }
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={rolling || assimD6 + assimD10 + assimD12 === 0}
+                    onClick={() => void handleRollAssimilacao()}
+                    className="btn-accent min-h-[44px] flex-1 rounded-xl text-xs font-bold disabled:opacity-50"
+                  >
+                    Rolar ({assimD6}d6 · {assimD10}d10 · {assimD12}d12)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={rolling || assimD6 === 0}
+                    onClick={() =>
+                      void handleRollAssimilacao({
+                        d6: 0,
+                        d10: assimD10,
+                        d12: assimD12 + assimD6,
+                        keep: assimKeep + 1,
+                        label: `${assimLabel} (Rolagem Assimilada)`,
+                      })
+                    }
+                    title="Gasta 1 Ponto de Assimilação: troca d6 por d12 e mantém +1 dado"
+                    className="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-950/50 disabled:opacity-40"
+                  >
+                    Agir p/ Instinto
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={genLabel}
+                  onChange={(e) => setGenLabel(e.target.value)}
+                  placeholder="Nome do teste..."
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">Qtd</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={genCount}
+                      onChange={(e) => setGenCount(Math.max(1, Number(e.target.value) || 1))}
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
+                    />
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">Dado</label>
+                    <select
+                      value={genSides}
+                      onChange={(e) => setGenSides(Number(e.target.value))}
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-sm font-bold text-[var(--text-primary)]"
+                    >
+                      {[4, 6, 8, 10, 12, 20, 100].map((s) => (
+                        <option key={s} value={s}>
+                          d{s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
+                    <label className="text-[10px] text-[var(--text-muted)] uppercase">Mod</label>
+                    <input
+                      type="number"
+                      value={genMod}
+                      onChange={(e) => setGenMod(Number(e.target.value) || 0)}
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={rolling}
+                  onClick={() => handleRollGeneric()}
+                  className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
+                >
+                  Rolar {genCount}d{genSides}
+                  {genMod !== 0 ? (genMod > 0 ? ` + ${genMod}` : ` - ${Math.abs(genMod)}`) : ""}
+                </button>
+              </div>
+            )}
+
+            {/* Visual Dice Tray Stage */}
+            <div
+              className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
+              style={{
+                backgroundImage: "url('/images/dice/tray-texture.png')",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            >
+              <div className="relative z-10 space-y-4">
+                {!trayResult ? (
+                  <div className="flex min-h-[140px] flex-col items-center justify-center gap-2 text-center">
+                    <Dices className="h-8 w-8 text-[var(--text-muted)]/60" />
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Clique em <strong>Rolar</strong> para lançar os dados na bandeja.
+                    </p>
+                  </div>
+                ) : trayResult.kind === "v5" ? (
+                  <>
+                    {/* Outcome Banner */}
+                    <div
+                      className={cn(
+                        "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5",
+                        trayResult.res.outcome === "messy_critical" ||
+                          trayResult.res.outcome === "bestial_failure"
+                          ? "border-red-600/80 bg-red-950/70 text-red-100"
+                          : trayResult.res.outcome === "critical"
+                            ? "border-amber-400/70 bg-amber-950/50 text-amber-100"
+                            : trayResult.res.outcome === "success"
+                              ? "border-[var(--accent)]/60 bg-[var(--bg-surface-elevated)]/90 text-[var(--text-primary)]"
+                              : "border-[var(--border)] bg-[var(--bg-surface)]/90 text-[var(--text-secondary)]"
+                      )}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono-num text-2xl font-extrabold">
+                          {trayResult.res.successes}
+                        </span>
+                        <div className="text-xs leading-tight">
+                          <p className="font-bold">
+                            {trayResult.res.outcome === "messy_critical"
+                              ? "Crítico Bagunçado!"
+                              : trayResult.res.outcome === "bestial_failure"
+                                ? "Falha Bestial!"
+                                : trayResult.res.outcome === "critical"
+                                  ? "Crítico!"
+                                  : trayResult.res.outcome === "success"
+                                    ? "Sucesso"
+                                    : "Falha"}
+                          </p>
+                          <p className="text-[11px] opacity-80">
+                            {trayResult.label} · Dif {trayResult.res.difficulty}
+                            {trayResult.rerolled ? " · Re-rolado c/ 1 FdV" : ""}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    {isStoryteller ? (
+
+                    {/* Dice Grid */}
+                    <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5 py-2">
+                      {trayResult.res.normalDice.map((val, idx) => (
+                        <DiceFace
+                          key={`tray-n-${idx}`}
+                          value={val}
+                          kind="v5-normal"
+                          animate
+                          delayMs={idx * 45}
+                          selectable={willpowerMode}
+                          selected={selectedNormalIndices.includes(idx)}
+                          onToggleSelect={() => toggleSelectNormalDie(idx)}
+                        />
+                      ))}
+                      {trayResult.res.hungerDice.map((val, idx) => (
+                        <DiceFace
+                          key={`tray-h-${idx}`}
+                          value={val}
+                          kind="v5-hunger"
+                          animate
+                          delayMs={(trayResult.res.normalDice.length + idx) * 45}
+                          selectable={willpowerMode}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Interactive Willpower Reroll & Compulsion Controls */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                      {!willpowerMode ? (
+                        <button
+                          type="button"
+                          disabled={
+                            rolling ||
+                            trayResult.res.normalDice.length === 0 ||
+                            !characterId ||
+                            willpowerAvailable <= 0
+                          }
+                          onClick={() => {
+                            setWillpowerMode(true);
+                            setSelectedNormalIndices([]);
+                          }}
+                          title={
+                            !characterId
+                              ? "Abra a rolagem a partir da ficha para gastar Força de Vontade"
+                              : willpowerAvailable <= 0
+                                ? "Sem Força de Vontade disponível"
+                                : "Selecionar até 3 dados normais para re-rolar"
+                          }
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-950/40 px-3 text-xs font-semibold text-amber-200 transition hover:bg-amber-900/50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Gastar 1 Força de Vontade (Re-rolar até 3 dados)
+                        </button>
+                      ) : (
+                        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs text-amber-200">
+                            Selecione até 3 dados normais ({selectedNormalIndices.length}/3)
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWillpowerMode(false);
+                                setSelectedNormalIndices([]);
+                              }}
+                              className="min-h-[38px] rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)]"
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={rolling || selectedNormalIndices.length === 0}
+                              onClick={() => void handleConfirmWillpowerReroll()}
+                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-amber-500 px-3 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-50"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              Confirmar (-1 FdV Superficial)
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {(trayResult.res.outcome === "messy_critical" ||
+                        trayResult.res.outcome === "bestial_failure") && (
+                        <button
+                          type="button"
+                          onClick={handleDrawCompulsion}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/60 bg-red-950/60 px-3 text-xs font-semibold text-red-200 hover:bg-red-900/70"
+                        >
+                          <ShieldAlert className="h-3.5 w-3.5" />
+                          Consultar / Sortear Compulsão
+                        </button>
+                      )}
+                    </div>
+
+                    {compulsionModal ? (
+                      <div className="rounded-xl border border-red-700/60 bg-red-950/50 p-3 text-xs text-red-100">
+                        <p className="font-bold">{compulsionModal.title}</p>
+                        <p className="mt-1 text-red-200/90">{compulsionModal.desc}</p>
+                      </div>
+                    ) : null}
+                  </>
+                ) : trayResult.kind === "rouse" ? (
+                  <div className="flex flex-col items-center gap-3 py-2 text-center">
+                    <div key={rollAnimKey}>
+                      <DiceFace value={trayResult.die} kind="v5-hunger" animate />
+                    </div>
+                    <p
+                      className={cn(
+                        "text-sm font-bold",
+                        trayResult.passed ? "text-emerald-300" : "text-red-300"
+                      )}
+                    >
+                      {trayResult.summary}
+                    </p>
+                    {!trayResult.passed && characterId ? (
                       <button
                         type="button"
-                        onClick={() => void handleDeleteLog(entry)}
-                        className="text-zinc-600 hover:text-red-400"
-                        title="Remover do log"
+                        disabled={rolling || trayResult.hungerApplied}
+                        onClick={() => void handleApplyRouseHunger()}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/70 bg-red-700 px-4 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-60"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Flame className="h-4 w-4" />
+                        {trayResult.hungerApplied
+                          ? "Fome aplicada (+1)"
+                          : `Aplicar +1 Fome em ${characterName ?? "Ficha"}`}
                       </button>
                     ) : null}
                   </div>
+                ) : trayResult.kind === "v20" ? (
+                  <div className="space-y-3">
+                    <p className="text-center text-xs font-semibold text-[var(--text-primary)]">
+                      {trayResult.res.summary}
+                    </p>
+                    <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
+                      {trayResult.res.dice.map((val, idx) => (
+                        <DiceFace
+                          key={`v20-${idx}`}
+                          value={val}
+                          kind="v20"
+                          animate
+                          delayMs={idx * 40}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : trayResult.kind === "ordem" ? (
+                  <div className="space-y-3">
+                    <p className="text-center text-xs font-semibold text-cyan-200">
+                      {trayResult.res.summary}
+                    </p>
+                    <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5">
+                      {trayResult.res.dice.map((val, idx) => (
+                        <DiceFace
+                          key={`ord-${idx}`}
+                          value={val}
+                          kind="ordem"
+                          animate
+                          delayMs={idx * 55}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : trayResult.kind === "assimilacao" ? (
+                  <div className="space-y-3">
+                    {(() => {
+                      const keptDice =
+                        assimKeptIndices.length > 0
+                          ? trayResult.res.dice.filter((_, idx) =>
+                              assimKeptIndices.includes(idx)
+                            )
+                          : trayResult.res.dice;
+                      const sumS = keptDice.reduce((a, d) => a + d.sucesso, 0);
+                      const sumA = keptDice.reduce((a, d) => a + d.adaptacao, 0);
+                      const sumP = keptDice.reduce((a, d) => a + d.pressao, 0);
+                      return (
+                        <>
+                          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+                            <span className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-emerald-300">
+                              ✦ {sumS} Sucesso{sumS === 1 ? "" : "s"}
+                            </span>
+                            <span className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-amber-300">
+                              ◈ {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
+                            </span>
+                            <span className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-rose-300">
+                              ⚠ {sumP} Press{sumP === 1 ? "ão" : "ões"}
+                            </span>
+                          </div>
+                          <p className="text-center text-[11px] text-[var(--text-muted)]">
+                            {assimKeptIndices.length > 0
+                              ? `Mantidos ${assimKeptIndices.length}/${trayResult.res.keepCount} dado(s) — clique nos dados para ajustar`
+                              : `Clique em até ${trayResult.res.keepCount} dado(s) para Manter (mostrando total bruto)`}
+                          </p>
+                          <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
+                            {trayResult.res.dice.map((d, idx) => {
+                              const isKept = assimKeptIndices.includes(idx);
+                              const symbols = formatAssimilacaoFace(d);
+                              return (
+                                <button
+                                  key={`assim-${idx}`}
+                                  type="button"
+                                  onClick={() =>
+                                    setAssimKeptIndices((prev) =>
+                                      prev.includes(idx)
+                                        ? prev.filter((i) => i !== idx)
+                                        : prev.length < trayResult.res.keepCount
+                                          ? [...prev, idx]
+                                          : [...prev.slice(1), idx]
+                                    )
+                                  }
+                                  className={cn(
+                                    "flex min-w-[58px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
+                                    isKept
+                                      ? "border-amber-400 bg-amber-950/40 ring-2 ring-amber-400/60"
+                                      : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--accent)]/60"
+                                  )}
+                                >
+                                  <span className="font-mono-num text-[10px] uppercase text-[var(--text-muted)]">
+                                    {d.dieType}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "mt-0.5 text-sm font-bold tracking-wider",
+                                      d.sucesso > 0
+                                        ? "text-emerald-300"
+                                        : d.adaptacao > 0
+                                          ? "text-amber-300"
+                                          : d.pressao > 0
+                                            ? "text-rose-300"
+                                            : "text-[var(--text-muted)]"
+                                    )}
+                                  >
+                                    {symbols}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-center text-xs font-semibold text-[var(--text-primary)]">
+                      {trayResult.res.summary}
+                    </p>
+                    <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
+                      {trayResult.res.dice.map((val, idx) => (
+                        <DiceFace
+                          key={`gen-${idx}`}
+                          value={val}
+                          kind="generic"
+                          animate
+                          delayMs={idx * 40}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
 
-                  {normalDice || hungerDice ? (
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {(normalDice ?? []).map((d, i) => (
-                        <span
-                          key={`n-${i}`}
-                          className={cn(
-                            "font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border text-[11px] font-bold",
-                            d === 10
-                              ? "border-amber-400 bg-amber-950/60 text-amber-200"
-                              : d >= 6
-                                ? "border-zinc-400 bg-zinc-800 text-white"
-                                : "border-[#2a2a2e] bg-[#0d0d0d] text-zinc-500"
-                          )}
-                        >
-                          {d}
-                        </span>
-                      ))}
-                      {(hungerDice ?? []).map((d, i) => (
-                        <span
-                          key={`h-${i}`}
-                          className={cn(
-                            "font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border text-[11px] font-bold",
-                            d === 10
-                              ? "border-red-400 bg-red-600 text-white"
-                              : d === 1
-                                ? "border-red-500 bg-red-950 text-red-300"
-                                : d >= 6
-                                  ? "border-red-700 bg-[#8a0303] text-white"
-                                  : "border-red-900/60 bg-red-950/40 text-red-400"
-                          )}
-                          title="Dado de Fome"
-                        >
-                          {d}
-                        </span>
-                      ))}
+          {/* Right Column: Live Table Feed */}
+          <div
+            className={cn(
+              "flex flex-col border-t border-[var(--border)] bg-[var(--bg-base)]/60 md:border-t-0 md:border-l",
+              mobileTab !== "feed" && "hidden md:flex"
+            )}
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+                Histórico da Mesa
+              </span>
+              <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                {combinedLogs.length} registros
+              </span>
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
+              {combinedLogs.length === 0 ? (
+                <p className="py-10 text-center text-xs text-[var(--text-muted)]">
+                  Nenhuma rolagem registrada nesta sessão ainda.
+                </p>
+              ) : (
+                combinedLogs.map((entry) => {
+                  const normalDice = Array.isArray(entry.details?.normalDice)
+                    ? (entry.details.normalDice as number[])
+                    : null;
+                  const hungerDice = Array.isArray(entry.details?.hungerDice)
+                    ? (entry.details.hungerDice as number[])
+                    : null;
+                  const v20Dice =
+                    entry.rollType === "v20_pool" && Array.isArray(entry.details?.dice)
+                      ? (entry.details.dice as number[])
+                      : null;
+
+                  const isMessy = entry.outcome === "messy_critical";
+                  const isBestial =
+                    entry.outcome === "bestial_failure" || entry.outcome === "botch";
+
+                  return (
+                    <div
+                      key={entry.id}
+                      className={cn(
+                        "space-y-1.5 rounded-xl border bg-[var(--bg-surface)] p-3",
+                        isMessy || isBestial
+                          ? "border-red-700/70 bg-red-950/20"
+                          : entry.outcome === "critical"
+                            ? "border-amber-500/60"
+                            : "border-[var(--border)]"
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                            <span>{entry.rollerName}</span>
+                            <span className="font-normal text-[var(--text-muted)]">
+                              · {entry.label}
+                            </span>
+                            {entry.isSecret ? (
+                              <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+                                <Lock className="h-2.5 w-2.5" /> Secreta
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="font-mono-num mt-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                            {(isMessy || isBestial) && (
+                              <Flame className="mr-1 inline h-3.5 w-3.5 text-red-400" />
+                            )}
+                            {entry.summary}
+                          </p>
+                        </div>
+                        {isStoryteller ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteLog(entry)}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-red-400"
+                            title="Remover do log"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {normalDice || hungerDice ? (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {(normalDice ?? []).map((d, i) => (
+                            <DiceFace key={`n-${i}`} value={d} kind="v5-normal" size="sm" />
+                          ))}
+                          {(hungerDice ?? []).map((d, i) => (
+                            <DiceFace key={`h-${i}`} value={d} kind="v5-hunger" size="sm" />
+                          ))}
+                        </div>
+                      ) : v20Dice ? (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {v20Dice.map((d, i) => (
+                            <DiceFace key={`v20-${i}`} value={d} kind="v20" size="sm" />
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
-                  ) : v20Dice ? (
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {v20Dice.map((d, i) => (
-                        <span
-                          key={`v20-${i}`}
-                          className={cn(
-                            "font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border text-[11px] font-bold",
-                            d === 10
-                              ? "border-amber-400 bg-amber-950/60 text-amber-200"
-                              : d === 1
-                                ? "border-red-600 bg-red-950/60 text-red-300"
-                                : d >= v20Target
-                                  ? "border-zinc-400 bg-zinc-800 text-white"
-                                  : "border-[#2a2a2e] bg-[#0d0d0d] text-zinc-500"
-                          )}
-                        >
-                          {d}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })
-          )}
+                  );
+                })
+              )}
+            </div>
+          </div>
         </div>
-      </aside>
+      </section>
     </div>
   );
 }

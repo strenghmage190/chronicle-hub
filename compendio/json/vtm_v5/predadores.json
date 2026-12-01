@@ -1,0 +1,407 @@
+[
+  {
+    "id": "especialidade",
+    "nome": "Especialidade",
+    "categoria": "1. Beco (*Alleycat*)",
+    "descricao": "Intimidação (*Stickups* / Assaltos) ou Briga (*Grappling* / Agarramento).",
+    "sistema": "Intimidação (*Stickups* / Assaltos) ou Briga (*Grappling* / Agarramento).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "disciplina",
+    "nome": "Disciplina",
+    "categoria": "1. Beco (*Alleycat*)",
+    "descricao": "+1 ponto em Rapidez (*Celerity*) ou Potência (*Potence*).",
+    "sistema": "+1 ponto em Rapidez (*Celerity*) ou Potência (*Potence*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "humanidade",
+    "nome": "Humanidade",
+    "categoria": "1. Beco (*Alleycat*)",
+    "descricao": "-1 ponto em Humanidade.",
+    "sistema": "-1 ponto em Humanidade.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "vantagens",
+    "nome": "Vantagens",
+    "categoria": "1. Beco (*Alleycat*)",
+    "descricao": "Contatos (*Contacts*) ••• (criminosos).",
+    "sistema": "Contatos (*Contacts*) ••• (criminosos).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "defeitos",
+    "nome": "Defeitos",
+    "categoria": "1. Beco (*Alleycat*)",
+    "descricao": "Nenhum adicional.",
+    "sistema": "Nenhum adicional.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "2-ensacador-bagger-especialidade",
+    "nome": "Especialidade",
+    "categoria": "2. Ensacador (*Bagger*)",
+    "descricao": "Furto (*Larceny: Lockpicking*) ou Manha (*Streetwise: Black Market*).",
+    "sistema": "Furto (*Larceny: Lockpicking*) ou Manha (*Streetwise: Black Market*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "2-ensacador-bagger-disciplina",
+    "nome": "Disciplina",
+    "categoria": "2. Ensacador (*Bagger*)",
+    "descricao": "+1 ponto em Feitiçaria de Sangue (*Blood Sorcery* — apenas Tremere) ou Ofuscação (*Obfuscate*).",
+    "sistema": "+1 ponto em Feitiçaria de Sangue (*Blood Sorcery* — apenas Tremere) ou Ofuscação (*Obfuscate*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "2-ensacador-bagger-vantagens",
+    "nome": "Vantagens",
+    "categoria": "2. Ensacador (*Bagger*)",
+    "descricao": "Mérito de Alimentação **Estômago de Ferro (*Iron Gullet*)** •••.",
+    "sistema": "Mérito de Alimentação **Estômago de Ferro (*Iron Gullet*)** •••.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "2-ensacador-bagger-defeitos",
+    "nome": "Defeitos",
+    "categoria": "2. Ensacador (*Bagger*)",
+    "descricao": "**Inimigo (*Enemy*)** ••.",
+    "sistema": "**Inimigo (*Enemy*)** ••.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "3-sanguessuga-de-sangue-blood-leech-especialidade",
+    "nome": "Especialidade",
+    "categoria": "3. Sanguessuga de Sangue (*Blood Leech*)",
+    "descricao": "Briga (*Kindred*) ou Furtividade (*against Kindred*).",
+    "sistema": "Briga (*Kindred*) ou Furtividade (*against Kindred*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "3-sanguessuga-de-sangue-blood-leech-disciplina",
+    "nome": "Disciplina",
+    "categoria": "3. Sanguessuga de Sangue (*Blood Leech*)",
+    "descricao": "+1 ponto em Rapidez (*Celerity*) ou Metamorfose (*Protean*).",
+    "sistema": "+1 ponto em Rapidez (*Celerity*) ou Metamorfose (*Protean*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "3-sanguessuga-de-sangue-blood-leech-humanidade",
+    "nome": "Humanidade",
+    "categoria": "3. Sanguessuga de Sangue (*Blood Leech*)",
+    "descricao": "-1 ponto em Humanidade.",
+    "sistema": "-1 ponto em Humanidade.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "potencia-do-sangue",
+    "nome": "Potência do Sangue",
+    "categoria": "3. Sanguessuga de Sangue (*Blood Leech*)",
+    "descricao": "+1 ponto em Potência do Sangue (*Blood Potency*).",
+    "sistema": "+1 ponto em Potência do Sangue (*Blood Potency*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "3-sanguessuga-de-sangue-blood-leech-defeitos",
+    "nome": "Defeitos",
+    "categoria": "3. Sanguessuga de Sangue (*Blood Leech*)",
+    "descricao": "Segredo Obscuro (*Dark Secret: Diablerist*) •• ou Rejeitado (*Shunned*) ••; **Exclusão de Presa (*Prey Exclusion: Mortals*)** ••.",
+    "sistema": "Segredo Obscuro (*Dark Secret: Diablerist*) •• ou Rejeitado (*Shunned*) ••; **Exclusão de Presa (*Prey Exclusion: Mortals*)** ••.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "4-cutelo-cleaver-especialidade",
+    "nome": "Especialidade",
+    "categoria": "4. Cutelo (*Cleaver*)",
+    "descricao": "Persuasão (*Gaslighting*) ou Lábia (*Subterfuge: Coverups*).",
+    "sistema": "Persuasão (*Gaslighting*) ou Lábia (*Subterfuge: Coverups*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "4-cutelo-cleaver-disciplina",
+    "nome": "Disciplina",
+    "categoria": "4. Cutelo (*Cleaver*)",
+    "descricao": "+1 ponto em Dominação (*Dominate*) ou Animalismo (*Animalism*).",
+    "sistema": "+1 ponto em Dominação (*Dominate*) ou Animalismo (*Animalism*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "4-cutelo-cleaver-vantagens",
+    "nome": "Vantagens",
+    "categoria": "4. Cutelo (*Cleaver*)",
+    "descricao": "Rebanho (*Herd*) ••.",
+    "sistema": "Rebanho (*Herd*) ••.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "4-cutelo-cleaver-defeitos",
+    "nome": "Defeitos",
+    "categoria": "4. Cutelo (*Cleaver*)",
+    "descricao": "Segredo Obscuro (*Dark Secret: Cleaver*) •.",
+    "sistema": "Segredo Obscuro (*Dark Secret: Cleaver*) •.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "5-consensualista-consensualist-especialidade",
+    "nome": "Especialidade",
+    "categoria": "5. Consensualista (*Consensualist*)",
+    "descricao": "Medicina (*Phlebotomy* / Flebotomia) ou Persuasão (*Victims* / Vítimas).",
+    "sistema": "Medicina (*Phlebotomy* / Flebotomia) ou Persuasão (*Victims* / Vítimas).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "5-consensualista-consensualist-disciplina",
+    "nome": "Disciplina",
+    "categoria": "5. Consensualista (*Consensualist*)",
+    "descricao": "+1 ponto em Auspícios (*Auspex*) ou Fortitude (*Fortitude*).",
+    "sistema": "+1 ponto em Auspícios (*Auspex*) ou Fortitude (*Fortitude*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "5-consensualista-consensualist-humanidade",
+    "nome": "Humanidade",
+    "categoria": "5. Consensualista (*Consensualist*)",
+    "descricao": "+1 ponto em Humanidade.",
+    "sistema": "+1 ponto em Humanidade.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "5-consensualista-consensualist-defeitos",
+    "nome": "Defeitos",
+    "categoria": "5. Consensualista (*Consensualist*)",
+    "descricao": "Segredo Obscuro (*Dark Secret: Masquerade Breacher*) •; **Exclusão de Presa (*Prey Exclusion: Non-consenting*)** •.",
+    "sistema": "Segredo Obscuro (*Dark Secret: Masquerade Breacher*) •; **Exclusão de Presa (*Prey Exclusion: Non-consenting*)** •.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "6-fazendeiro-farmer-especialidade",
+    "nome": "Especialidade",
+    "categoria": "6. Fazendeiro (*Farmer*)",
+    "descricao": "Empatia com Animais (*Animal Ken: Specific Animal*) ou Sobrevivência (*Survival: Hunting*).",
+    "sistema": "Empatia com Animais (*Animal Ken: Specific Animal*) ou Sobrevivência (*Survival: Hunting*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "6-fazendeiro-farmer-disciplina",
+    "nome": "Disciplina",
+    "categoria": "6. Fazendeiro (*Farmer*)",
+    "descricao": "+1 ponto em Animalismo (*Animalism*) ou Metamorfose (*Protean*).",
+    "sistema": "+1 ponto em Animalismo (*Animalism*) ou Metamorfose (*Protean*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "6-fazendeiro-farmer-humanidade",
+    "nome": "Humanidade",
+    "categoria": "6. Fazendeiro (*Farmer*)",
+    "descricao": "+1 ponto em Humanidade.",
+    "sistema": "+1 ponto em Humanidade.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "6-fazendeiro-farmer-defeitos",
+    "nome": "Defeitos",
+    "categoria": "6. Fazendeiro (*Farmer*)",
+    "descricao": "**Vegano (*Vegan*)** ••.",
+    "sistema": "**Vegano (*Vegan*)** ••.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "7-osiris-osiris-especialidade",
+    "nome": "Especialidade",
+    "categoria": "7. Osíris (*Osiris*)",
+    "descricao": "Ocultismo (*specific tradition*) ou Performance (*specific entertainment field*).",
+    "sistema": "Ocultismo (*specific tradition*) ou Performance (*specific entertainment field*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "7-osiris-osiris-disciplina",
+    "nome": "Disciplina",
+    "categoria": "7. Osíris (*Osiris*)",
+    "descricao": "+1 ponto em Feitiçaria de Sangue (*Blood Sorcery* — apenas Tremere) ou Presença (*Presence*).",
+    "sistema": "+1 ponto em Feitiçaria de Sangue (*Blood Sorcery* — apenas Tremere) ou Presença (*Presence*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "7-osiris-osiris-vantagens",
+    "nome": "Vantagens",
+    "categoria": "7. Osíris (*Osiris*)",
+    "descricao": "Gaste **3 pontos** divididos entre **Fama (*Fame*)** e **Rebanho (*Herd*)**.",
+    "sistema": "Gaste **3 pontos** divididos entre **Fama (*Fame*)** e **Rebanho (*Herd*)**.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "7-osiris-osiris-defeitos",
+    "nome": "Defeitos",
+    "categoria": "7. Osíris (*Osiris*)",
+    "descricao": "Gaste **2 pontos** divididos entre **Inimigos (*Enemies*)** e **Mítico (*Mythic*)**.",
+    "sistema": "Gaste **2 pontos** divididos entre **Inimigos (*Enemies*)** e **Mítico (*Mythic*)**.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "8-joao-pestana-sandman-especialidade",
+    "nome": "Especialidade",
+    "categoria": "8. João-Pestana (*Sandman*)",
+    "descricao": "Medicina (*Anesthetics*) ou Furtividade (*Break-in* / Invasão).",
+    "sistema": "Medicina (*Anesthetics*) ou Furtividade (*Break-in* / Invasão).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "8-joao-pestana-sandman-disciplina",
+    "nome": "Disciplina",
+    "categoria": "8. João-Pestana (*Sandman*)",
+    "descricao": "+1 ponto em Auspícios (*Auspex*) ou Ofuscação (*Obfuscate*).",
+    "sistema": "+1 ponto em Auspícios (*Auspex*) ou Ofuscação (*Obfuscate*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "8-joao-pestana-sandman-vantagens",
+    "nome": "Vantagens",
+    "categoria": "8. João-Pestana (*Sandman*)",
+    "descricao": "Recursos (*Resources*) •.",
+    "sistema": "Recursos (*Resources*) •.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "8-joao-pestana-sandman-defeitos",
+    "nome": "Defeitos",
+    "categoria": "8. João-Pestana (*Sandman*)",
+    "descricao": "Nenhum adicional.",
+    "sistema": "Nenhum adicional.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "9-rainha-da-cena-scene-queen-especialidade",
+    "nome": "Especialidade",
+    "categoria": "9. Rainha da Cena (*Scene Queen*)",
+    "descricao": "Etiqueta (*specific scene*), Liderança (*specific scene*) ou Manha (*specific scene*).",
+    "sistema": "Etiqueta (*specific scene*), Liderança (*specific scene*) ou Manha (*specific scene*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "9-rainha-da-cena-scene-queen-disciplina",
+    "nome": "Disciplina",
+    "categoria": "9. Rainha da Cena (*Scene Queen*)",
+    "descricao": "+1 ponto em Dominação (*Dominate*) ou Potência (*Potence*).",
+    "sistema": "+1 ponto em Dominação (*Dominate*) ou Potência (*Potence*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "9-rainha-da-cena-scene-queen-vantagens",
+    "nome": "Vantagens",
+    "categoria": "9. Rainha da Cena (*Scene Queen*)",
+    "descricao": "Fama (*Fame*) •; Contato (*Contact*) •.",
+    "sistema": "Fama (*Fame*) •; Contato (*Contact*) •.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "9-rainha-da-cena-scene-queen-defeitos",
+    "nome": "Defeitos",
+    "categoria": "9. Rainha da Cena (*Scene Queen*)",
+    "descricao": "Desprezado (*Disliked: outside your subculture*) • ou **Exclusão de Presa (*Prey Exclusion: a different subculture from yours*)** •.",
+    "sistema": "Desprezado (*Disliked: outside your subculture*) • ou **Exclusão de Presa (*Prey Exclusion: a different subculture from yours*)** •.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "10-sereia-siren-especialidade",
+    "nome": "Especialidade",
+    "categoria": "10. Sereia (*Siren*)",
+    "descricao": "Persuasão (*Seduction*) ou Lábia (*Seduction*).",
+    "sistema": "Persuasão (*Seduction*) ou Lábia (*Seduction*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "10-sereia-siren-disciplina",
+    "nome": "Disciplina",
+    "categoria": "10. Sereia (*Siren*)",
+    "descricao": "+1 ponto em Fortitude (*Fortitude*) ou Presença (*Presence*).",
+    "sistema": "+1 ponto em Fortitude (*Fortitude*) ou Presença (*Presence*).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "10-sereia-siren-vantagens",
+    "nome": "Vantagens",
+    "categoria": "10. Sereia (*Siren*)",
+    "descricao": "Mérito de Aparência **Bonito (*Beautiful*)** ••.",
+    "sistema": "Mérito de Aparência **Bonito (*Beautiful*)** ••.",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "10-sereia-siren-defeitos",
+    "nome": "Defeitos",
+    "categoria": "10. Sereia (*Siren*)",
+    "descricao": "**Inimigo (*Enemy*)** • (ex-amante rejeitado ou parceiro ciumento).",
+    "sistema": "**Inimigo (*Enemy*)** • (ex-amante rejeitado ou parceiro ciumento).",
+    "livro_fonte": "V5 Core Rulebook",
+    "pagina": "N/A"
+  },
+  {
+    "id": "bagger-opcao-hecata",
+    "nome": "Bagger (Opção Hecata)",
+    "categoria": "10. Sereia (*Siren*) — Novos Tipos de Predador — V5 Cults of the Blood Gods",
+    "descricao": "Pode escolher **Oblívio** no lugar de Ofuscação como a Disciplina obtida pelo Tipo de Predador *Bagger*.",
+    "sistema": "Pode escolher **Oblívio** no lugar de Ofuscação como a Disciplina obtida pelo Tipo de Predador *Bagger*.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "150"
+  },
+  {
+    "id": "extorquista-extortionist",
+    "nome": "Extorquista (*Extortionist*)",
+    "categoria": "10. Sereia (*Siren*) — Novos Tipos de Predador — V5 Cults of the Blood Gods",
+    "descricao": "O vampiro usa força, chantagem ou intimidação para exigir sangue (ou dinheiro/favores acompanhados de sangue) de suas vítimas.",
+    "sistema": "O vampiro usa força, chantagem ou intimidação para exigir sangue (ou dinheiro/favores acompanhados de sangue) de suas vítimas.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "N/A"
+  },
+  {
+    "id": "ladrao-de-tumulos-graverobber",
+    "nome": "Ladrão de Túmulos (*Graverobber*)",
+    "categoria": "10. Sereia (*Siren*) — Novos Tipos de Predador — V5 Cults of the Blood Gods",
+    "descricao": "O vampiro se alimenta de enlutados em cemitérios, funerárias ou hospitais, ou extrai vitae residual/sangue preservado de mortos recentes.",
+    "sistema": "O vampiro se alimenta de enlutados em cemitérios, funerárias ou hospitais, ou extrai vitae residual/sangue preservado de mortos recentes.",
+    "livro_fonte": "V5 Cults of the Blood Gods",
+    "pagina": "N/A"
+  }
+]

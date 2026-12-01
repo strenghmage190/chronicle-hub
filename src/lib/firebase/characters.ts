@@ -15,6 +15,7 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import { createDefaultAssimilacaoData } from "@/lib/systems/assimilacao";
 import {
   applyGenericResourceDelta,
   createDefaultGenericData,
@@ -153,6 +154,11 @@ export async function createCharacter(params: {
   } else if (system === "vtm_v20") {
     systemData = {
       ...createDefaultV20Data(payload.generation),
+      ...(params.initialSystemData ?? {}),
+    };
+  } else if (system === "assimilacao") {
+    systemData = {
+      ...createDefaultAssimilacaoData(),
       ...(params.initialSystemData ?? {}),
     };
   } else if (system === "generic") {
