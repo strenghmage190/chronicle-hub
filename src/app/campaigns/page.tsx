@@ -296,6 +296,12 @@ export default function CampaignsLobbyPage() {
       text: "Fome, Humanidade e intriga de Elysium. Tema de códice gótico.",
     },
     {
+      system: "assimilacao",
+      theme: "dark-fantasy",
+      title: "Assimilação RPG",
+      text: "Instintos, Práticas, Cabo de Guerra e Mutações pós-Colapso.",
+    },
+    {
       system: "generic",
       theme: "victorian-occult",
       title: "Oculto e sistema livre",

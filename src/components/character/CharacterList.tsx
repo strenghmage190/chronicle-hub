@@ -23,6 +23,7 @@ import {
   createCharacter,
   subscribeCampaignCharacters,
 } from "@/lib/firebase/characters";
+import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
@@ -159,6 +160,8 @@ export function CharacterList() {
               charSystem === "vtm_v20"
                 ? normalizeV20Data(char.systemData, char.generation)
                 : null;
+            const assimData =
+              charSystem === "assimilacao" ? normalizeAssimilacaoData(char.systemData) : null;
             const genericData =
               charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
 
@@ -219,6 +222,13 @@ export function CharacterList() {
                         <p className="text-xs font-medium text-cyan-300">
                           {ordemData.classe} ·{" "}
                           <span className="font-mono-num">NEX {ordemData.nex}%</span>
+                        </p>
+                      ) : charSystem === "assimilacao" && assimData ? (
+                        <p className="text-xs font-medium text-amber-300">
+                          {assimData.ocupacao || "Infectado"} ·{" "}
+                          <span className="font-mono-num">
+                            Det {assimData.determinationLevel} / Assim {assimData.assimilationLevel}
+                          </span>
                         </p>
                       ) : (
                         <p className="text-xs font-medium text-[var(--text-secondary)]">
@@ -333,6 +343,41 @@ export function CharacterList() {
                         </p>
                         <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                           {ordemData.peCurrent}/{ordemData.peMax}
+                        </p>
+                      </div>
+                    </div>
+                  ) : charSystem === "assimilacao" && assimData ? (
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                          <Heart className="h-3 w-3 text-rose-400" />
+                          Saúde
+                        </p>
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                          {Math.max(
+                            0,
+                            getTotalHealthMax(
+                              assimData.instincts.potencia,
+                              assimData.instincts.resolucao
+                            ) - assimData.healthDamage
+                          )}
+                          /
+                          {getTotalHealthMax(
+                            assimData.instincts.potencia,
+                            assimData.instincts.resolucao
+                          )}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="text-[10px] text-cyan-300">Determinação</p>
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                          {assimData.determinationPoints}/{assimData.determinationLevel}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+                        <p className="text-[10px] text-amber-300">Assimilação</p>
+                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                          {assimData.assimilationPoints}/{assimData.assimilationLevel}
                         </p>
                       </div>
                     </div>

@@ -50,6 +50,7 @@ import {
   subscribeCampaignCharacters,
   updateCharacter,
 } from "@/lib/firebase/characters";
+import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import {
   subscribeCampaignLocations,
   subscribeCampaignNpcs,
@@ -555,6 +556,8 @@ export function SessionDashboard() {
 
             const ordem =
               charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
+            const assim =
+              charSystem === "assimilacao" ? normalizeAssimilacaoData(char.systemData) : null;
             const generic =
               charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
 
@@ -594,7 +597,9 @@ export function SessionDashboard() {
                           ? `${char.clan} · ${char.playerName || "Sem jogador"}`
                           : charSystem === "ordem_paranormal" && ordem
                             ? `${ordem.classe} · NEX ${ordem.nex}% · ${char.playerName}`
-                            : `${generic?.archetype || "Livre"} · ${char.playerName}`}
+                            : charSystem === "assimilacao" && assim
+                              ? `${assim.ocupacao || "Infectado"} · ${char.playerName}`
+                              : `${generic?.archetype || "Livre"} · ${char.playerName}`}
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {charSystem === "vtm_v5" && char.hunger >= 5 ? (
@@ -830,6 +835,38 @@ export function SessionDashboard() {
                       max={ordem.peMax}
                       onDelta={(d) => void handleAdjustOrdem(char.id, "pe", d)}
                     />
+                  </div>
+                ) : charSystem === "assimilacao" && assim ? (
+                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
+                      <p className="text-[10px] text-[var(--text-muted)]">Saúde</p>
+                      <p className="font-mono-num font-bold text-[var(--text-primary)]">
+                        {Math.max(
+                          0,
+                          getTotalHealthMax(
+                            assim.instincts.potencia,
+                            assim.instincts.resolucao
+                          ) - assim.healthDamage
+                        )}
+                        /
+                        {getTotalHealthMax(
+                          assim.instincts.potencia,
+                          assim.instincts.resolucao
+                        )}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
+                      <p className="text-[10px] text-cyan-300">Determinação</p>
+                      <p className="font-mono-num font-bold text-cyan-200">
+                        {assim.determinationPoints}/{assim.determinationLevel}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
+                      <p className="text-[10px] text-amber-300">Assimilação</p>
+                      <p className="font-mono-num font-bold text-amber-200">
+                        {assim.assimilationPoints}/{assim.assimilationLevel}
+                      </p>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-2.5">

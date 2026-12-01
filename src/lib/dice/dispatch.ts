@@ -14,6 +14,10 @@ export interface DiceRollRequest {
   genCount?: number;
   genSides?: number;
   genMod?: number;
+  assimD6?: number;
+  assimD10?: number;
+  assimD12?: number;
+  assimKeep?: number;
 }
 
 export const DICE_REQUEST_EVENT = "chronicle:roll-request";

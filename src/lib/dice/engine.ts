@@ -272,3 +272,126 @@ export function rollGenericDice(
     summary: `${safeCount}d${safeSides}${modText}: [${dice.join(", ")}] = ${total}`,
   };
 }
+
+export type AssimilacaoDieType = "d6" | "d10" | "d12";
+
+export interface AssimilacaoFace {
+  sucesso: number;
+  adaptacao: number;
+  pressao: number;
+}
+
+const ASSIMILACAO_D6_FACES: AssimilacaoFace[] = [
+  { sucesso: 0, adaptacao: 0, pressao: 0 },
+  { sucesso: 0, adaptacao: 0, pressao: 1 },
+  { sucesso: 0, adaptacao: 0, pressao: 1 },
+  { sucesso: 0, adaptacao: 0, pressao: 1 },
+  { sucesso: 0, adaptacao: 1, pressao: 0 },
+  { sucesso: 1, adaptacao: 0, pressao: 0 },
+];
+
+const ASSIMILACAO_D10_FACES: AssimilacaoFace[] = [
+  { sucesso: 0, adaptacao: 0, pressao: 0 },
+  { sucesso: 0, adaptacao: 0, pressao: 0 },
+  { sucesso: 2, adaptacao: 0, pressao: 0 },
+  { sucesso: 2, adaptacao: 0, pressao: 0 },
+  { sucesso: 1, adaptacao: 0, pressao: 1 },
+  { sucesso: 1, adaptacao: 0, pressao: 1 },
+  { sucesso: 1, adaptacao: 1, pressao: 0 },
+  { sucesso: 0, adaptacao: 1, pressao: 1 },
+  { sucesso: 0, adaptacao: 1, pressao: 1 },
+  { sucesso: 0, adaptacao: 0, pressao: 1 },
+];
+
+const ASSIMILACAO_D12_FACES: AssimilacaoFace[] = [
+  { sucesso: 0, adaptacao: 0, pressao: 0 },
+  { sucesso: 0, adaptacao: 0, pressao: 0 },
+  { sucesso: 0, adaptacao: 0, pressao: 0 },
+  { sucesso: 2, adaptacao: 0, pressao: 0 },
+  { sucesso: 2, adaptacao: 0, pressao: 0 },
+  { sucesso: 1, adaptacao: 0, pressao: 2 },
+  { sucesso: 1, adaptacao: 0, pressao: 1 },
+  { sucesso: 1, adaptacao: 0, pressao: 1 },
+  { sucesso: 1, adaptacao: 1, pressao: 1 },
+  { sucesso: 0, adaptacao: 2, pressao: 1 },
+  { sucesso: 0, adaptacao: 1, pressao: 1 },
+  { sucesso: 0, adaptacao: 1, pressao: 1 },
+];
+
+export const ASSIMILACAO_FACE_TABLES: Record<AssimilacaoDieType, AssimilacaoFace[]> = {
+  d6: ASSIMILACAO_D6_FACES,
+  d10: ASSIMILACAO_D10_FACES,
+  d12: ASSIMILACAO_D12_FACES,
+};
+
+export interface AssimilacaoDieRoll {
+  dieType: AssimilacaoDieType;
+  faceIndex: number;
+  sucesso: number;
+  adaptacao: number;
+  pressao: number;
+}
+
+export interface AssimilacaoRollResult {
+  dice: AssimilacaoDieRoll[];
+  keepCount: number;
+  totalSucesso: number;
+  totalAdaptacao: number;
+  totalPressao: number;
+  summary: string;
+}
+
+export function formatAssimilacaoFace(face: AssimilacaoFace): string {
+  const tokens: string[] = [];
+  if (face.sucesso > 0) tokens.push("✦".repeat(face.sucesso));
+  if (face.adaptacao > 0) tokens.push("◈".repeat(face.adaptacao));
+  if (face.pressao > 0) tokens.push("⚠".repeat(face.pressao));
+  return tokens.length > 0 ? tokens.join(" ") : "○";
+}
+
+export function rollAssimilacaoPool(
+  params: {
+    d6Count?: number;
+    d10Count?: number;
+    d12Count?: number;
+    keepCount?: number;
+    rng?: RngFn;
+  }
+): AssimilacaoRollResult {
+  const rng = params.rng ?? Math.random;
+  const d6 = Math.max(0, Math.min(15, Math.trunc(params.d6Count ?? 0)));
+  const d10 = Math.max(0, Math.min(15, Math.trunc(params.d10Count ?? 0)));
+  const d12 = Math.max(0, Math.min(15, Math.trunc(params.d12Count ?? 0)));
+  const keepCount = Math.max(1, Math.min(10, Math.trunc(params.keepCount ?? 1)));
+
+  const dice: AssimilacaoDieRoll[] = [];
+  const rollType = (dieType: AssimilacaoDieType, count: number) => {
+    const table = ASSIMILACAO_FACE_TABLES[dieType];
+    for (let i = 0; i < count; i++) {
+      const faceIndex = Math.floor(rng() * table.length);
+      const face = table[faceIndex];
+      dice.push({ dieType, faceIndex, ...face });
+    }
+  };
+
+  rollType("d6", d6);
+  rollType("d10", d10);
+  rollType("d12", d12);
+
+  if (dice.length === 0) {
+    rollType("d6", 1);
+  }
+
+  const totalSucesso = dice.reduce((acc, d) => acc + d.sucesso, 0);
+  const totalAdaptacao = dice.reduce((acc, d) => acc + d.adaptacao, 0);
+  const totalPressao = dice.reduce((acc, d) => acc + d.pressao, 0);
+
+  return {
+    dice,
+    keepCount,
+    totalSucesso,
+    totalAdaptacao,
+    totalPressao,
+    summary: `Assimilação (${d6}d6 ${d10}d10 ${d12}d12, manter ${keepCount}): ${totalSucesso}✦ Sucesso · ${totalAdaptacao}◈ Adaptação · ${totalPressao}⚠ Pressão`,
+  };
+}
