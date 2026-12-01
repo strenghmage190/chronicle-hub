@@ -332,14 +332,21 @@ export default function CampaignsLobbyPage() {
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090D]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5 text-white transition-opacity hover:opacity-90">
+            <Link
+              href="/"
+              title="Voltar para a página inicial"
+              className="flex items-center gap-2.5 text-white transition-opacity hover:opacity-90"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icon.svg" alt="Chronicle Hub" className="h-7 w-7 rounded-lg" />
               <span className="landing-heading text-base font-semibold tracking-tight">Chronicle Hub</span>
             </Link>
-            <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-400 sm:inline-flex">
-              Estúdio do Cronista
-            </span>
+            <Link
+              href="/"
+              className="hidden text-xs font-medium text-zinc-400 transition hover:text-white sm:inline-flex"
+            >
+              Início
+            </Link>
           </div>
           <div className="flex items-center gap-2.5">
             <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 sm:flex">

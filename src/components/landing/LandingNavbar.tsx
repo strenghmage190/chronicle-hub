@@ -43,7 +43,7 @@ export function LandingNavbar() {
               href="/campaigns"
               className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#09090D] transition hover:bg-[#d4a359] sm:text-sm"
             >
-              Ir para Campanhas
+              Minhas Crônicas
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : (
