@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   rerollV5WithWillpower,
+  rollAssimilacaoPool,
+  summarizeKeptDice,
   rollGenericDice,
   rollOrdemCheck,
   rollV20Pool,
@@ -87,5 +89,30 @@ describe("Multi-system Dice Engine", () => {
     // Botch: 0 raw successes and at least one 1
     const botchRes = rollV20Pool(3, 6, false, seqRng([0.3, 0.02, 0.4]));
     expect(botchRes.outcome).toBe("botch");
+  });
+});
+
+describe("Assimilação · Roll & Keep", () => {
+  it("soma somente as faces mantidas e começa em zero sem seleção", () => {
+    const roll = rollAssimilacaoPool({ d6Count: 2, d10Count: 1, rng: seqRng([0, .5, .99]) });
+    expect(roll.keepCount).toBe(1);
+    expect(summarizeKeptDice(roll, [])).toEqual({ dice: [], sucesso: 0, adaptacao: 0, pressao: 0 });
+    const face = roll.dice[2];
+    expect(summarizeKeptDice(roll, [2, 2, 99, 1])).toEqual({
+      dice: [face], sucesso: face.sucesso, adaptacao: face.adaptacao, pressao: face.pressao,
+    });
+  });
+
+  it("troca a aptidão por outro instinto, converte todos os d6 e mantém um dado extra", () => {
+    const pool = { d6Count: 3, d10Count: 5, d12Count: 1, secondInstinct: 3 };
+    const roll = rollAssimilacaoPool(pool);
+    expect(roll.dice.map(d => d.dieType)).toEqual(Array(7).fill("d12"));
+    expect(roll.keepCount).toBe(2);
+    expect(rollAssimilacaoPool({ ...pool, keepCount: 4 }).keepCount).toBe(4);
+  });
+
+  it("limita Manter ao tamanho da parada e preserva o teste especial que mantém tudo", () => {
+    expect(rollAssimilacaoPool({ d6Count: 2, keepCount: 4 }).keepCount).toBe(2);
+    expect(rollAssimilacaoPool({ d10Count: 1, d12Count: 10, keepAll: true }).keepCount).toBe(11);
   });
 });

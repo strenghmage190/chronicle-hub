@@ -1,5 +1,7 @@
 "use client";
 
+import { useParams } from "next/navigation";
+import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilationGlyph } from "./AssimilationGlyph";
 import {
   Check,
@@ -26,6 +28,7 @@ import {
   formatAssimilacaoFace,
   rerollV5WithWillpower,
   rollAssimilacaoPool,
+  summarizeKeptDice,
   rollGenericDice,
   rollOrdemCheck,
   rollV20Pool,
@@ -38,7 +41,7 @@ import {
   type V5RollResult,
 } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { adjustCharacterTracker } from "@/lib/firebase/characters";
+import { adjustCharacterTracker, subscribeCharacter, spendAssimilacaoRollPoints } from "@/lib/firebase/characters";
 import {
   deleteDiceLog,
   deleteSecretDiceLog,
@@ -88,7 +91,7 @@ type TrayResult =
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
-  | { kind: "assimilacao"; label: string; res: AssimilacaoRollResult }
+  | { kind: "assimilacao"; label: string; res: AssimilacaoRollResult; confirmed: boolean; owner: string; secret: boolean; sheetId?: string; keepAll: boolean }
   | { kind: "generic"; label: string; res: GenericRollResult };
 
 export function DiceDrawerPanel({
@@ -137,6 +140,20 @@ export function DiceDrawerPanel({
   const [assimD10, setAssimD10] = useState(1);
   const [assimD12, setAssimD12] = useState(0);
   const [assimKeep, setAssimKeep] = useState(1);
+  const route = useParams<{ characterId?: string }>();
+  const sheetId = rollRequest?.detail.characterId ?? route?.characterId;
+  const [secondInstinct, setSecondInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
+  const [boundSheet, setBoundSheet] = useState<{ id: string; name: string; data: ReturnType<typeof normalizeAssimilacaoData> } | null>(null);
+  const sheet = boundSheet?.id === sheetId ? boundSheet : null;
+  const keepAll = rollRequest?.detail.assimKeepAll === true;
+  const assimBusy = useRef(false);
+  useEffect(() => {
+    if (campaign.system !== "assimilacao" || !sheetId) return;
+    return subscribeCharacter(campaign.id, sheetId, doc => {
+      setBoundSheet(doc ? { id: doc.id, name: doc.name, data: normalizeAssimilacaoData(doc.systemData) } : null);
+    });
+  }, [campaign.id, campaign.system, sheetId]);
+
   const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>([]);
 
   // Generic / Damage controls
@@ -507,61 +524,61 @@ export function DiceDrawerPanel({
     }
   };
 
-  const handleRollAssimilacao = async (overrides?: {
-    d6?: number;
-    d10?: number;
-    d12?: number;
-    keep?: number;
-    label?: string;
-  }) => {
-    if (!user) return;
+  const handleRollAssimilacao = async (byInstinct = false) => {
+    if (!user || assimBusy.current || (byInstinct && !sheet)) return;
+    assimBusy.current = true;
     setRolling(true);
-    setAssimKeptIndices([]);
     try {
-      const d6 = overrides?.d6 ?? assimD6;
-      const d10 = overrides?.d10 ?? assimD10;
-      const d12 = overrides?.d12 ?? assimD12;
-      const keep = overrides?.keep ?? assimKeep;
       const res = rollAssimilacaoPool({
-        d6Count: d6,
-        d10Count: d10,
-        d12Count: d12,
-        keepCount: keep,
+        d6Count: assimD6, d10Count: assimD10, d12Count: assimD12,
+        keepCount: assimKeep, keepAll,
+        secondInstinct: byInstinct ? sheet!.data.instincts[secondInstinct] : undefined,
       });
-      const label =
-        (overrides?.label ?? assimLabel).trim() ||
-        `Parada ${d6}d6 ${d10}d10 ${d12}d12`;
-      setTrayResult({ kind: "assimilacao", label, res });
-      setRollAnimKey((k) => k + 1);
+      const determinationCost = keepAll ? 0 : Math.max(0, res.keepCount - (byInstinct ? 2 : 1));
+      if (sheetId && (byInstinct || determinationCost > 0)) {
+        await spendAssimilacaoRollPoints(campaign.id, sheetId, determinationCost, byInstinct ? 1 : 0);
+      }
+      const instinctName = ASSIMILACAO_INSTINCTS.find(i => i.key === secondInstinct)?.label;
+      const label = byInstinct ? `Agir por Instinto · ${assimD6}d6 + ${instinctName}` : assimLabel.trim() || "Teste de Assimilação";
+      setTrayResult({ kind: "assimilacao", label, res, confirmed: false, owner: sheet?.name ?? rollerName, secret: isStoryteller && secretRoll, sheetId, keepAll });
+      setAssimKeptIndices(res.dice.length <= res.keepCount ? res.dice.map((_, i) => i) : []);
+      setRollAnimKey(k => k + 1);
       setMobileTab("tray");
-      await saveRoll({
-        rollerUid: user.uid,
-        rollerName,
-        system: "assimilacao",
-        rollType: "assimilacao_pool",
-        label,
-        summary: res.summary,
-        details: {
-          dice: res.dice.map((d) => `${d.dieType}:${formatAssimilacaoFace(d)}`),
-          keepCount: res.keepCount,
-          sucesso: res.totalSucesso,
-          adaptacao: res.totalAdaptacao,
-          pressao: res.totalPressao,
-        },
-        outcome:
-          res.totalSucesso > 0
-            ? "success"
-            : res.totalPressao > 0
-              ? "pressure"
-              : "neutral",
-      });
     } catch (err) {
-      pushToast({
-        title: "Erro ao rolar dados de Assimilação",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+      pushToast({ title: "Erro ao rolar dados", description: formatFirebaseError(err), variant: "error" });
     } finally {
+      assimBusy.current = false;
+      setRolling(false);
+    }
+  };
+
+  const handleAssimSelection = async (empenho = false) => {
+    if (!user || trayResult?.kind !== "assimilacao" || trayResult.confirmed || assimBusy.current) return;
+    const { res } = trayResult;
+    const kept = summarizeKeptDice(res, assimKeptIndices);
+    if (!empenho && !kept.dice.length) return;
+    assimBusy.current = true;
+    setRolling(true);
+    try {
+      if (empenho) {
+        if (!trayResult.sheetId || trayResult.keepAll || res.keepCount >= Math.min(4, res.dice.length)) return;
+        await spendAssimilacaoRollPoints(campaign.id, trayResult.sheetId, 1, 0);
+        setTrayResult({ ...trayResult, res: { ...res, keepCount: res.keepCount + 1 } });
+      } else {
+        const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
+        await log(campaign.id, {
+          rollerUid: user.uid, rollerName: trayResult.owner, system: "assimilacao",
+          rollType: "assimilacao_pool", label: trayResult.label,
+          summary: `${kept.dice.length}/${res.dice.length} mantidos · Sucesso ${kept.sucesso} · Adaptação ${kept.adaptacao} · Pressão ${kept.pressao}`,
+          details: { dice: kept.dice.map(d => `${d.dieType}:${formatAssimilacaoFace(d)}`), keptIndices: assimKeptIndices, keepCount: res.keepCount, sucesso: kept.sucesso, adaptacao: kept.adaptacao, pressao: kept.pressao },
+          outcome: kept.sucesso ? "success" : kept.pressao ? "pressure" : "neutral",
+        });
+        setTrayResult({ ...trayResult, confirmed: true });
+      }
+    } catch (err) {
+      pushToast({ title: empenho ? "Erro ao aplicar Empenho" : "Erro ao confirmar seleção", description: formatFirebaseError(err), variant: "error" });
+    } finally {
+      assimBusy.current = false;
       setRolling(false);
     }
   };
@@ -1038,20 +1055,29 @@ export function DiceDrawerPanel({
                   </div>
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
                     <label className="text-[10px] text-[var(--text-muted)] uppercase">
-                      Manter
+                      Manter{sheetId && !keepAll && assimKeep > 1 ? " (Empenho)" : ""}
                     </label>
                     <input
                       type="number"
                       min={1}
-                      max={10}
+                      max={keepAll ? undefined : 4}
+                      disabled={keepAll}
                       value={assimKeep}
                       onChange={(e) =>
-                        setAssimKeep(Math.max(1, Math.min(10, Number(e.target.value) || 1)))
+                        setAssimKeep(Math.max(1, Math.min(4, Math.trunc(Number(e.target.value) || 1))))
                       }
                       className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
                     />
                   </div>
                 </div>
+                {sheet && !keepAll && (
+                  <label className="flex items-center gap-2 text-xs">
+                    Segundo instinto
+                    <select value={secondInstinct} onChange={e => setSecondInstinct(e.target.value as AssimilacaoInstinctKey)} className="rounded border bg-[var(--bg-base)] p-1">
+                      {ASSIMILACAO_INSTINCTS.map(i => <option key={i.key} value={i.key}>{i.label} ({sheet.data.instincts[i.key]})</option>)}
+                    </select>
+                  </label>
+                )}
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -1063,16 +1089,8 @@ export function DiceDrawerPanel({
                   </button>
                   <button
                     type="button"
-                    disabled={rolling || assimD6 === 0}
-                    onClick={() =>
-                      void handleRollAssimilacao({
-                        d6: 0,
-                        d10: assimD10,
-                        d12: assimD12 + assimD6,
-                        keep: assimKeep + 1,
-                        label: `${assimLabel} (Rolagem Assimilada)`,
-                      })
-                    }
+                    disabled={rolling || keepAll || !sheet?.data.assimilationPoints || !assimD6}
+                    onClick={() => void handleRollAssimilacao(true)}
                     title="Gasta 1 Ponto de Assimilação: troca d6 por d12 e mantém +1 dado"
                     className="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-950/50 disabled:opacity-40"
                   >
@@ -1360,15 +1378,7 @@ export function DiceDrawerPanel({
                 ) : trayResult.kind === "assimilacao" ? (
                   <div className="space-y-3">
                     {(() => {
-                      const keptDice =
-                        assimKeptIndices.length > 0
-                          ? trayResult.res.dice.filter((_, idx) =>
-                              assimKeptIndices.includes(idx)
-                            )
-                          : trayResult.res.dice;
-                      const sumS = keptDice.reduce((a, d) => a + d.sucesso, 0);
-                      const sumA = keptDice.reduce((a, d) => a + d.adaptacao, 0);
-                      const sumP = keptDice.reduce((a, d) => a + d.pressao, 0);
+                      const { sucesso: sumS, adaptacao: sumA, pressao: sumP } = summarizeKeptDice(trayResult.res, assimKeptIndices);
                       return (
                         <>
                           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
@@ -1382,10 +1392,8 @@ export function DiceDrawerPanel({
                               <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
                             </span>
                           </div>
-                          <p className="text-center text-[11px] text-[var(--text-muted)]">
-                            {assimKeptIndices.length > 0
-                              ? `Mantidos ${assimKeptIndices.length}/${trayResult.res.keepCount} dado(s) — clique nos dados para ajustar`
-                              : `Clique em até ${trayResult.res.keepCount} dado(s) para Manter (mostrando total bruto)`}
+                          <p aria-live="polite" className="text-center text-[11px] text-[var(--text-muted)]">
+                            {trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : "Selecione os dados para manter"} · {assimKeptIndices.length}/{trayResult.res.keepCount}
                           </p>
                           <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
                             {trayResult.res.dice.map((d, idx) => {
@@ -1394,6 +1402,7 @@ export function DiceDrawerPanel({
                               return (
                                 <button
                                   key={`assim-${idx}`}
+                                  disabled={rolling || trayResult.confirmed || trayResult.keepAll}
                                   aria-pressed={isKept}
                                   type="button"
                                   onClick={() =>
@@ -1406,7 +1415,7 @@ export function DiceDrawerPanel({
                                     )
                                   }
                                   className={cn(
-                                    "assim-die flex min-w-[58px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
+                                    "assim-die relative z-10 cursor-pointer flex min-w-[58px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
                                     isKept
                                       ? "border-amber-400 bg-amber-950/40 ring-2 ring-amber-400/60"
                                       : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--accent)]/60"
@@ -1438,6 +1447,18 @@ export function DiceDrawerPanel({
                               );
                             })}
                           </div>
+                          {!trayResult.confirmed && (
+                            <div className="flex flex-wrap justify-center gap-2">
+                              {trayResult.sheetId && !trayResult.keepAll && trayResult.res.keepCount < Math.min(4, trayResult.res.dice.length) && (
+                                <button type="button" disabled={rolling || !sheet?.data.determinationPoints} onClick={() => void handleAssimSelection(true)} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-40">
+                                  +1 Manter (Empenho)
+                                </button>
+                              )}
+                              <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
+                                Confirmar Seleção
+                              </button>
+                            </div>
+                          )}
                         </>
                       );
                     })()}
