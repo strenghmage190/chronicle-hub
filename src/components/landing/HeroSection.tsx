@@ -72,11 +72,11 @@ function AmbientEmbersCanvas() {
 export function HeroSection() {
   const { user } = useAuth();
   const ctaHref = user ? "/campaigns" : "/register";
-  const ctaLabel = user ? "Abrir minhas campanhas" : "Abrir minha primeira crônica";
+  const ctaLabel = user ? "Abrir minhas campanhas" : "Criar minha primeira mesa";
 
   return (
-    <section className="relative flex min-h-[88vh] items-center justify-center overflow-hidden bg-[#111014] px-4 pt-12 pb-24 sm:px-6">
-      {/* Fundo cinematográfico full-bleed (vídeo do Flow se habilitado, ou imagem + movimento sutil) */}
+    <section className="relative flex min-h-[88vh] items-center justify-center overflow-hidden bg-[#09090D] px-4 pt-12 pb-24 sm:px-6">
+      {/* Fundo cinematográfico (vídeo do Flow se habilitado, ou imagem + movimento sutil) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         {HERO_VIDEO_ENABLED ? (
           <video
@@ -102,47 +102,47 @@ export function HeroSection() {
 
         <AmbientEmbersCanvas />
 
-        {/* Vinheta e fusão suave com #111014 (Obsidiana Chronicle Hub) */}
+        {/* Vinheta e fusão suave com #09090D */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse 75% 55% at 50% 35%, rgba(17, 16, 20, 0.28) 0%, rgba(17, 16, 20, 0.82) 72%, #111014 100%)",
+              "radial-gradient(ellipse 75% 55% at 50% 35%, rgba(9, 9, 13, 0.25) 0%, rgba(9, 9, 13, 0.80) 72%, #09090D 100%)",
           }}
         />
-        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#111014] via-[#111014]/88 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#09090D] via-[#09090D]/88 to-transparent" />
       </div>
 
-      {/* Conteúdo centralizado */}
+      {/* Conteúdo central */}
       <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="mb-6 inline-flex items-center gap-2 border border-[#F3EDE2]/15 bg-[#141210]/80 px-3.5 py-1.5 font-mono text-[11px] tracking-wider text-[#D4A359] uppercase backdrop-blur-md"
+          className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#d4a359]/25 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-200 backdrop-blur-md"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#D4A359]" />
-          Estúdio de Campanhas · Tempo Real
+          <span className="h-1.5 w-1.5 rounded-full bg-[#d4a359]" />
+          Estúdio em tempo real para mesas de RPG
         </motion.div>
 
         <motion.h1
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, delay: 0.08 }}
-          className="font-display text-4xl font-semibold tracking-tight text-[#F3EDE2] sm:text-6xl sm:leading-[1.08]"
+          className="landing-heading text-balance text-4xl font-semibold tracking-tight text-white sm:text-6xl sm:leading-[1.08]"
         >
           Sua crônica inteira,{" "}
-          <span className="text-[#D4A359] italic">viva</span> na mesma mesa.
+          <span className="text-[#d4a359]">viva</span> na mesma mesa.
         </motion.h1>
 
         <motion.p
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.65, delay: 0.16 }}
-          className="mt-5 max-w-xl text-base leading-relaxed text-[#D6CEC2]/90 sm:text-lg"
+          className="mt-5 max-w-xl text-base leading-relaxed text-zinc-300/90 sm:text-lg"
         >
           Fichas sincronizadas, Escudo do Mestre, mapa com Névoa de Guerra e grafo de relações. Tudo em um só lugar para
-          Vampiro V5, V20, Ordem Paranormal e mundos próprios.
+          Vampiro V5, V20, Ordem Paranormal e sistemas próprios.
         </motion.p>
 
         <motion.div
@@ -153,16 +153,16 @@ export function HeroSection() {
         >
           <Link
             href={ctaHref}
-            className="group inline-flex items-center gap-2.5 rounded-full bg-[#F3EDE2] px-6 py-3.5 text-sm font-semibold text-[#0C0B0A] shadow-[0_12px_40px_rgba(212,163,89,0.18)] transition hover:bg-[#D4A359]"
+            className="group inline-flex items-center gap-2.5 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-[#09090D] shadow-[0_12px_40px_rgba(212,163,89,0.18)] transition hover:bg-[#d4a359]"
           >
             {ctaLabel}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
           <a
             href="#recursos"
-            className="inline-flex items-center rounded-full border border-[#F3EDE2]/15 bg-[#141210]/70 px-5 py-3.5 text-sm font-medium text-[#F3EDE2] backdrop-blur-md transition hover:border-[#D4A359]/40 hover:bg-[#141210]"
+            className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.04] px-5 py-3.5 text-sm font-medium text-zinc-200 backdrop-blur-md transition hover:border-[#d4a359]/40 hover:bg-white/[0.08]"
           >
-            Explorar módulos
+            Ver por dentro
           </a>
         </motion.div>
 
@@ -171,7 +171,7 @@ export function HeroSection() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.7, delay: 0.36 }}
-          className="mt-10 flex items-center gap-3 text-xs text-[#A89F91]"
+          className="mt-10 flex items-center gap-3 text-xs text-zinc-400"
         >
           <div className="flex -space-x-2">
             {AVATARS.map((src, i) => (
@@ -180,11 +180,11 @@ export function HeroSection() {
                 key={src}
                 src={src}
                 alt={`Narrador ${i + 1}`}
-                className="h-7 w-7 rounded-full border border-[#0C0B0A] object-cover"
+                className="h-7 w-7 rounded-full border border-[#09090D] object-cover"
               />
             ))}
           </div>
-          <span>Para narradores e grupos que jogam toda semana</span>
+          <span>Feito para narradores e grupos que jogam semanalmente</span>
         </motion.div>
       </div>
     </section>

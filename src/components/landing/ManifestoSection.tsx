@@ -1,101 +1,79 @@
 "use client";
 
-import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { Compass, Dices, EyeOff, Flame } from "lucide-react";
 import { useRef } from "react";
-import { OrnamentDivider } from "@/components/rpg";
 
-const MANIFESTO_TOKENS = [
-  { text: "Narrar", accent: true },
-  { text: "uma", accent: false },
-  { text: "crônica", accent: false },
-  { text: "exige", accent: false },
-  { text: "presença.", accent: true },
-  { text: "Sem", accent: false },
-  { text: "quebrar", accent: false },
-  { text: "a", accent: false },
-  { text: "imersão", accent: false },
-  { text: "em", accent: false },
-  { text: "planilhas", accent: false },
-  { text: "espalhadas,", accent: false },
-  { text: "sem", accent: false },
-  { text: "spoilers", accent: true },
-  { text: "acidentais", accent: true },
-  { text: "na", accent: false },
-  { text: "tela", accent: false },
-  { text: "e", accent: false },
-  { text: "com", accent: false },
-  { text: "cada", accent: false },
-  { text: "ficha,", accent: false },
-  { text: "mapa", accent: false },
-  { text: "e", accent: false },
-  { text: "segredo", accent: true },
-  { text: "vivo", accent: false },
-  { text: "no", accent: false },
-  { text: "mesmo", accent: false },
-  { text: "grimório.", accent: true },
-];
+interface ManifestoLineProps {
+  children: React.ReactNode;
+}
 
-function RevealWord({
-  word,
-  accent,
-  progress,
-  range,
-}: {
-  word: string;
-  accent: boolean;
-  progress: MotionValue<number>;
-  range: [number, number];
-}) {
-  const opacity = useTransform(progress, range, [0.16, 1]);
+function ManifestoLine({ children }: ManifestoLineProps) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 0.88", "center 0.5"],
+  });
+
+  const opacity = useTransform(scrollYProgress, [0, 1], [0.16, 1]);
+  const blurValue = useTransform(scrollYProgress, [0, 1], [10, 0]);
+  const filter = useTransform(blurValue, (v) => `blur(${v}px)`);
+  const y = useTransform(scrollYProgress, [0, 1], [20, 0]);
 
   return (
-    <motion.span
-      style={{ opacity }}
-      className={`mr-[0.26em] inline-block ${accent ? "text-[#d4a359]" : "text-[#F3EDE2]"}`}
-    >
-      {word}
-    </motion.span>
+    <motion.div ref={ref} style={{ opacity, filter, y }} className="will-change-transform">
+      {children}
+    </motion.div>
   );
 }
 
 export function ManifestoSection() {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start 0.8", "end 0.55"],
-  });
-
   return (
-    <section
-      ref={sectionRef}
-      id="manifesto"
-      className="relative bg-[#0E0D11] py-24 sm:py-36"
-    >
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <OrnamentDivider className="mb-12" />
+    <section id="manifesto" className="relative bg-black text-white">
+      {/* Transição suave de #09090D -> #000000 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none h-28 w-full bg-gradient-to-b from-[#09090D] to-black"
+      />
 
-        <span className="font-mono text-xs tracking-wider text-[#978c7a] uppercase">
-          Para Mestres & Jogadores
-        </span>
+      <div className="mx-auto flex max-w-4xl flex-col gap-20 px-4 py-24 text-center sm:gap-28 sm:px-6 sm:py-32">
+        <ManifestoLine>
+          <p className="landing-heading text-balance text-3xl leading-snug font-light tracking-tight text-white/95 sm:text-5xl sm:leading-tight">
+            Menos tempo procurando regras em{" "}
+            <span className="font-medium text-[#d4a359]">abas perdidas</span>.
+          </p>
+        </ManifestoLine>
 
-        <p className="font-display mt-6 text-3xl leading-[1.22] font-medium tracking-tight sm:text-5xl">
-          {MANIFESTO_TOKENS.map((token, idx) => {
-            const start = idx / MANIFESTO_TOKENS.length;
-            const end = Math.min(1, start + 1.4 / MANIFESTO_TOKENS.length);
-            return (
-              <RevealWord
-                key={`${token.text}-${idx}`}
-                word={token.text}
-                accent={token.accent}
-                progress={scrollYProgress}
-                range={[start, end]}
-              />
-            );
-          })}
-        </p>
+        <ManifestoLine>
+          <p className="landing-heading text-balance text-3xl leading-snug font-light tracking-tight text-white/95 sm:text-5xl sm:leading-tight">
+            Mais <Flame className="mx-1 inline h-7 w-7 text-rose-500 sm:h-9 sm:w-9" /> tensão na cena, quando cada{" "}
+            <span className="font-medium text-rose-400">rolagem</span>{" "}
+            <Dices className="mx-1 inline h-7 w-7 text-[#d4a359] sm:h-9 sm:w-9" /> muda o destino.
+          </p>
+        </ManifestoLine>
 
-        <OrnamentDivider className="mt-12" />
+        <ManifestoLine>
+          <p className="landing-heading text-balance text-3xl leading-snug font-light tracking-tight text-white/95 sm:text-5xl sm:leading-tight">
+            Segredos que permanecem ocultos{" "}
+            <EyeOff className="mx-1 inline h-7 w-7 text-zinc-400 sm:h-9 sm:w-9" /> até o grupo cruzar a{" "}
+            <span className="font-medium text-[#d4a359]">névoa</span>{" "}
+            <Compass className="mx-1 inline h-7 w-7 text-[#d4a359] sm:h-9 sm:w-9" /> certa.
+          </p>
+        </ManifestoLine>
+
+        <ManifestoLine>
+          <p className="landing-heading text-balance text-3xl leading-snug font-light tracking-tight text-white/95 sm:text-5xl sm:leading-tight">
+            Uma crônica viva, construída{" "}
+            <span className="font-medium text-[#d4a359]">em tempo real</span> por toda a mesa.
+          </p>
+        </ManifestoLine>
       </div>
+
+      {/* Transição suave de #000000 -> #09090D */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none h-28 w-full bg-gradient-to-b from-black to-[#09090D]"
+      />
     </section>
   );
 }

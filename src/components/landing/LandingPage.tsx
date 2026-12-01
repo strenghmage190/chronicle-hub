@@ -1,24 +1,23 @@
 "use client";
 
 import { FinalCtaFooter } from "./FinalCtaFooter";
-import { FogOfWarDemoSection } from "./FogOfWarDemoSection";
 import { HeroSection } from "./HeroSection";
 import { InteractiveShowcaseSection } from "./InteractiveShowcaseSection";
 import { LandingNavbar } from "./LandingNavbar";
 import { ManifestoSection } from "./ManifestoSection";
-import { ThemeShowcaseSection } from "./ThemeShowcaseSection";
+import { ScrollytellingSection } from "./ScrollytellingSection";
+import { UseCasesSection } from "./UseCasesSection";
 
 export function LandingPage() {
   return (
-    <div data-theme="obsidian" className="relative min-h-screen overflow-x-clip bg-[#111014] text-[#F3EDE2]">
-      <div className="atmo-grain pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
+    <div className="landing-dot-grid min-h-screen overflow-x-clip text-slate-100">
       <LandingNavbar />
       <main>
         <HeroSection />
         <InteractiveShowcaseSection />
-        <FogOfWarDemoSection />
-        <ThemeShowcaseSection />
+        <UseCasesSection />
         <ManifestoSection />
+        <ScrollytellingSection />
       </main>
       <FinalCtaFooter />
     </div>

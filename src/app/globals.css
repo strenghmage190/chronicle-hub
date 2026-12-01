@@ -913,18 +913,15 @@
 }
 
 /* ==========================================================================
-   Landing Page — Dark Obsidiana & Âmbar Editorial Canvas
+   Landing Page — Slate-Blue Dot Grid & Utilities
    ========================================================================== */
 
-.landing-obsidian-canvas {
-  background-color: #0c0b0a;
-  background-image:
-    radial-gradient(ellipse 70% 45% at 75% 0%, rgba(212, 163, 89, 0.08), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 10% 35%, rgba(155, 44, 59, 0.05), transparent 60%);
+.landing-dot-grid {
+  background-color: #09090d;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-.landing-film-grain {
-  background-image: url("/images/grain.jpg");
-  background-repeat: repeat;
-  background-size: 320px 320px;
+.landing-heading {
+  font-family: var(--font-space-grotesk), var(--font-inter), sans-serif;
 }
