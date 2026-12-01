@@ -109,7 +109,10 @@ export const DiceDrawer = memo(function DiceDrawer({
           member={member}
           logs={logs}
           rollRequest={rollRequest}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setRollRequest(null);
+            setOpen(false);
+          }}
         />
       ) : null}
     </>

@@ -53,12 +53,11 @@ import {
   getTotalHealthMax,
   normalizeAssimilacaoData,
   type AssimilacaoInstinctKey,
-  type AssimilacaoKnowledgeKey,
   type AssimilacaoMutationCategory,
-  type AssimilacaoPracticeKey,
   type AssimilacaoSheetData,
 } from "@/lib/systems/assimilacao";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
+import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "@/components/dice/AssimilacaoPoolSelector";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
@@ -79,13 +78,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
 
   // Dice builder selection
   const [selInstinct, setSelInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
-  const [selSecondKind, setSelSecondKind] = useState<"knowledge" | "practice" | "instinct">(
-    "practice"
-  );
-  const [selKnowledge, setSelKnowledge] = useState<AssimilacaoKnowledgeKey>("biologia");
-  const [selPractice, setSelPractice] = useState<AssimilacaoPracticeKey>("sobrevivencia");
-  const [selSecondInstinct, setSelSecondInstinct] =
-    useState<AssimilacaoInstinctKey>("reacao");
+  const [aptitude, setAptitude] = useState<Aptitude>("sobrevivencia");
 
   // Compendium drawer
   const [compendiumOpen, setCompendiumOpen] = useState(false);
@@ -213,44 +206,19 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const instLabel =
     ASSIMILACAO_INSTINCTS.find((i) => i.key === selInstinct)?.label ?? selInstinct;
   const instDice = data.instincts[selInstinct] ?? 1;
-  const secondLabel =
-    selSecondKind === "knowledge"
-      ? ASSIMILACAO_KNOWLEDGES.find((k) => k.key === selKnowledge)?.label ?? selKnowledge
-      : selSecondKind === "practice"
-        ? ASSIMILACAO_PRACTICES.find((p) => p.key === selPractice)?.label ?? selPractice
-        : ASSIMILACAO_INSTINCTS.find((i) => i.key === selSecondInstinct)?.label ??
-          selSecondInstinct;
-  const secondDice =
-    selSecondKind === "knowledge"
-      ? data.knowledges[selKnowledge] ?? 0
-      : selSecondKind === "practice"
-        ? data.practices[selPractice] ?? 0
-        : data.instincts[selSecondInstinct] ?? 1;
-
-  const isAssimilatedRoll = selSecondKind === "instinct";
+  const { label: secondLabel, value: secondDice } = readAptitude(data, aptitude);
 
   const handleRollSelectedPool = (useEmpenho = false) => {
-    const keep = 1 + (useEmpenho ? 1 : 0) + (isAssimilatedRoll ? 1 : 0);
-    if (useEmpenho && data.determinationPoints > 0 && canEdit) {
-      patchData((prev) => ({
-        ...prev,
-        determinationPoints: Math.max(0, prev.determinationPoints - 1),
-      }));
-    }
-    if (isAssimilatedRoll && data.assimilationPoints > 0 && canEdit) {
-      patchData((prev) => ({
-        ...prev,
-        assimilationPoints: Math.max(0, prev.assimilationPoints - 1),
-      }));
-    }
     requestDiceRoll({
-      label: `${instLabel} + ${secondLabel}${isAssimilatedRoll ? " (Assimilada)" : ""}${useEmpenho ? " (+Empenho)" : ""}`,
+      label: `${instLabel} + ${secondLabel}${useEmpenho ? " (+Empenho)" : ""}`,
       characterId: character.id,
       characterName: character.name,
-      assimD6: isAssimilatedRoll ? 0 : instDice,
-      assimD10: isAssimilatedRoll ? 0 : secondDice,
-      assimD12: isAssimilatedRoll ? instDice + secondDice : 0,
-      assimKeep: keep,
+      assimInstinct: selInstinct,
+      assimAptitude: aptitude,
+      assimD6: instDice,
+      assimD10: secondDice,
+      assimD12: 0,
+      assimKeep: useEmpenho ? 2 : 1,
     });
   };
 
@@ -262,7 +230,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       assimD6: 0,
       assimD10: 1,
       assimD12: data.assimilationLevel,
-      assimKeep: Math.max(1, 1 + data.assimilationLevel),
+      assimKeepAll: true,
+      assimKeep: 1 + data.assimilationLevel,
     });
   };
 
@@ -1261,12 +1230,10 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           <p className="text-xs font-bold text-[var(--text-primary)]">
             Parada Selecionada: {instLabel} ({instDice}d6) + {secondLabel} (
             {secondDice}
-            {isAssimilatedRoll ? "d6→d12" : "d10"})
-          </p>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            Clique em qualquer Instinto e em qualquer Conhecimento/Prática para montar a parada.
+            d10)
           </p>
         </div>
+        <AssimilacaoPoolSelector sheet={data} instinct={selInstinct} aptitude={aptitude} onInstinct={setSelInstinct} onAptitude={setAptitude} />
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -1294,7 +1261,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         <div className="space-y-2">
           {ASSIMILACAO_KNOWLEDGES.map(({ key, label }) => {
             const val = data.knowledges[key];
-            const isSelected = selSecondKind === "knowledge" && selKnowledge === key;
+            const isSelected = aptitude === key;
             return (
               <div
                 key={key}
@@ -1307,10 +1274,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               >
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelSecondKind("knowledge");
-                    setSelKnowledge(key);
-                  }}
+                  onClick={() => setAptitude(key)}
                   className="text-left text-xs font-semibold text-[var(--text-primary)] hover:text-emerald-300"
                 >
                   {label}
@@ -1360,7 +1324,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         <div className="space-y-2">
           {ASSIMILACAO_PRACTICES.map(({ key, label }) => {
             const val = data.practices[key];
-            const isSelected = selSecondKind === "practice" && selPractice === key;
+            const isSelected = aptitude === key;
             return (
               <div
                 key={key}
@@ -1373,10 +1337,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               >
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelSecondKind("practice");
-                    setSelPractice(key);
-                  }}
+                  onClick={() => setAptitude(key)}
                   className="text-left text-xs font-semibold text-[var(--text-primary)] hover:text-cyan-300"
                 >
                   {label}

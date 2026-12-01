@@ -349,11 +349,22 @@ export function formatAssimilacaoFace(face: AssimilacaoFace): string {
   return tokens.length > 0 ? tokens.join(" ") : "○";
 }
 
+export function summarizeKeptDice(roll: AssimilacaoRollResult, indices: number[]) {
+  const unique = [...new Set(indices)].filter(i => Number.isInteger(i) && i >= 0 && i < roll.dice.length);
+  const dice = unique.slice(0, roll.keepCount).map(i => roll.dice[i]);
+  const sucesso = dice.reduce((sum, die) => sum + die.sucesso, 0);
+  const adaptacao = dice.reduce((sum, die) => sum + die.adaptacao, 0);
+  const pressao = dice.reduce((sum, die) => sum + die.pressao, 0);
+  return { dice, sucesso, adaptacao, pressao };
+}
+
 export function rollAssimilacaoPool(
   params: {
     d6Count?: number;
     d10Count?: number;
     d12Count?: number;
+    secondInstinct?: number;
+    keepAll?: boolean;
     keepCount?: number;
     rng?: RngFn;
   }
@@ -362,7 +373,8 @@ export function rollAssimilacaoPool(
   const d6 = Math.max(0, Math.min(15, Math.trunc(params.d6Count ?? 0)));
   const d10 = Math.max(0, Math.min(15, Math.trunc(params.d10Count ?? 0)));
   const d12 = Math.max(0, Math.min(15, Math.trunc(params.d12Count ?? 0)));
-  const keepCount = Math.max(1, Math.min(10, Math.trunc(params.keepCount ?? 1)));
+  const instinct = params.secondInstinct;
+  const instinctDice = instinct === undefined ? 0 : Math.max(1, Math.min(8, Math.trunc(instinct)));
 
   const dice: AssimilacaoDieRoll[] = [];
   const rollType = (dieType: AssimilacaoDieType, count: number) => {
@@ -374,14 +386,19 @@ export function rollAssimilacaoPool(
     }
   };
 
-  rollType("d6", d6);
-  rollType("d10", d10);
-  rollType("d12", d12);
+  if (instinct === undefined) {
+    rollType("d6", d6);
+    rollType("d10", d10);
+    rollType("d12", d12);
+  } else {
+    rollType("d12", d12 + d6 + instinctDice);
+  }
 
   if (dice.length === 0) {
     rollType("d6", 1);
   }
 
+  const keepCount = params.keepAll ? dice.length : Math.min(dice.length, 4, Math.max(1, Math.trunc(params.keepCount ?? 1)) + (instinct === undefined ? 0 : 1));
   const totalSucesso = dice.reduce((acc, d) => acc + d.sucesso, 0);
   const totalAdaptacao = dice.reduce((acc, d) => acc + d.adaptacao, 0);
   const totalPressao = dice.reduce((acc, d) => acc + d.pressao, 0);
