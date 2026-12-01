@@ -1,6 +1,8 @@
 import type {
   FamilyTreeMember,
   FamilyTreeMode,
+  FamilyTreeRecord,
+  FamilyTreeSecretRecord,
   FamilyTreeUnion,
 } from "@/lib/v5/types";
 
@@ -14,6 +16,9 @@ export const TREE_METRICS = {
   PADDING: 48,
 } as const;
 
+export const CARD_WIDTH = TREE_METRICS.CARD_W;
+export const CARD_HEIGHT = TREE_METRICS.CARD_H;
+
 export interface LayoutNode {
   memberId: string;
   member: FamilyTreeMember;
@@ -25,6 +30,9 @@ export interface LayoutNode {
   isSecret: boolean;
   isCollapsed: boolean;
   hiddenDescendantCount: number;
+  hiddenDescendantsCount: number;
+  hasChildren: boolean;
+  inferredGeneration: number | null;
 }
 
 export interface LayoutUnionNode {
@@ -328,6 +336,9 @@ function layoutNaryTree(input: TreeLayoutInput): TreeLayoutResult {
     const hiddenDescendantCount = isCollapsed
       ? countAllDirectDescendants(id, childrenMap, new Set([id]))
       : 0;
+    const hasChildren = (childrenMap.get(id)?.length ?? 0) > 0;
+    const inferredGeneration =
+      member.generation ?? (minGen !== null ? minGen + row : null);
 
     const layoutNode: LayoutNode = {
       memberId: id,
@@ -340,6 +351,9 @@ function layoutNaryTree(input: TreeLayoutInput): TreeLayoutResult {
       isSecret: secretMembers.has(id),
       isCollapsed,
       hiddenDescendantCount,
+      hiddenDescendantsCount: hiddenDescendantCount,
+      hasChildren,
+      inferredGeneration,
     };
     nodes.push(layoutNode);
     nodeMap.set(id, layoutNode);
@@ -606,6 +620,11 @@ function layoutFamilyTree(input: TreeLayoutInput): TreeLayoutResult {
       const hiddenDescendantCount = isCollapsed
         ? countHiddenFamilyDescendants(mid, new Set([mid]))
         : 0;
+      const hasChildren =
+        isAnchor &&
+        (unionsOfMember.get(mid) ?? []).some(
+          (u) => (childrenOfUnion.get(u.id)?.length ?? 0) > 0
+        );
 
       const node: LayoutNode = {
         memberId: mid,
@@ -618,6 +637,9 @@ function layoutFamilyTree(input: TreeLayoutInput): TreeLayoutResult {
         isSecret: secretMembers.has(mid),
         isCollapsed,
         hiddenDescendantCount,
+        hiddenDescendantsCount: hiddenDescendantCount,
+        hasChildren,
+        inferredGeneration: member.generation ?? null,
       };
       nodes.push(node);
       nodeMap.set(mid, node);
@@ -774,3 +796,152 @@ export function computeFamilyTreeLayout(input: TreeLayoutInput): TreeLayoutResul
   }
   return layoutNaryTree(input);
 }
+
+// ============================================================================
+// 3. Compatibilidade com StructuredTreeCanvas e FamilyTreesHub
+// ============================================================================
+
+export interface LegacyLayoutEdge {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  pathD: string;
+  kind: "parent-child" | "union-link" | "divorced" | "secret";
+  label?: string;
+}
+
+export interface LegacyTreeLayoutResult {
+  nodes: LayoutNode[];
+  unionNodes: LayoutUnionNode[];
+  edges: LegacyLayoutEdge[];
+  bands: Array<{ depth: number; label: string; y: number; height: number }>;
+  bounds: {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+    width: number;
+    height: number;
+  };
+}
+
+export function computeTreeLayout(input: {
+  members: FamilyTreeMember[];
+  unions: FamilyTreeUnion[];
+  mode: FamilyTreeMode;
+  collapsedIds?: ReadonlySet<string>;
+  secretMemberIds?: ReadonlySet<string>;
+  secretUnionIds?: ReadonlySet<string>;
+}): LegacyTreeLayoutResult {
+  const result = computeFamilyTreeLayout({
+    mode: input.mode,
+    members: input.members,
+    unions: input.unions,
+    collapsedMemberIds: input.collapsedIds,
+    secretMemberIds: input.secretMemberIds,
+    secretUnionIds: input.secretUnionIds,
+  });
+
+  const minX =
+    result.nodes.length > 0
+      ? result.nodes.reduce((acc, n) => Math.min(acc, n.x), Infinity)
+      : 0;
+  const minY =
+    result.nodes.length > 0
+      ? result.nodes.reduce((acc, n) => Math.min(acc, n.y), Infinity)
+      : 0;
+  const maxX =
+    result.nodes.length > 0
+      ? result.nodes.reduce((acc, n) => Math.max(acc, n.x + n.width), 0)
+      : result.width;
+  const maxY =
+    result.nodes.length > 0
+      ? result.nodes.reduce((acc, n) => Math.max(acc, n.y + n.height), 0)
+      : result.height;
+
+  return {
+    nodes: result.nodes,
+    unionNodes: result.unions,
+    edges: result.edges.map((e) => ({
+      id: e.id,
+      sourceId: e.fromId,
+      targetId: e.toId,
+      pathD: e.path,
+      kind: e.isSecret
+        ? "secret"
+        : e.kind === "partner" || e.kind === "cross-partner"
+          ? e.dashed
+            ? "divorced"
+            : "union-link"
+          : "parent-child",
+      label: e.label,
+    })),
+    bands: result.generationBands.map((b) => ({
+      depth: b.generation,
+      label: b.label,
+      y: b.y,
+      height: b.height,
+    })),
+    bounds: {
+      minX,
+      minY,
+      maxX,
+      maxY,
+      width: Math.max(0, maxX - minX),
+      height: Math.max(0, maxY - minY),
+    },
+  };
+}
+
+export function getAncestryAndDescendants(
+  selectedMemberId: string | null,
+  members: FamilyTreeMember[],
+  unions: FamilyTreeUnion[]
+): Set<string> {
+  if (!selectedMemberId) return new Set<string>();
+  const combined = getHighlightedLineage("bloodline", members, unions, selectedMemberId);
+  const familySet = getHighlightedLineage("family", members, unions, selectedMemberId);
+  for (const id of familySet) combined.add(id);
+  return combined;
+}
+
+export function mergePublicAndSecretTree(
+  tree: FamilyTreeRecord,
+  secret: FamilyTreeSecretRecord | null
+): {
+  members: FamilyTreeMember[];
+  unions: FamilyTreeUnion[];
+  secretMemberIds: Set<string>;
+  secretUnionIds: Set<string>;
+} {
+  const memberMap = new Map<string, FamilyTreeMember>();
+  for (const m of tree.members) memberMap.set(m.id, m);
+
+  const secretMemberIds = new Set<string>();
+  if (secret) {
+    for (const m of secret.members) {
+      memberMap.set(m.id, m);
+      secretMemberIds.add(m.id);
+    }
+  }
+
+  const unionMap = new Map<string, FamilyTreeUnion>();
+  for (const u of tree.unions) unionMap.set(u.id, u);
+
+  const secretUnionIds = new Set<string>();
+  if (secret) {
+    for (const u of secret.unions) {
+      unionMap.set(u.id, u);
+      secretUnionIds.add(u.id);
+    }
+  }
+
+  return {
+    members: Array.from(memberMap.values()),
+    unions: Array.from(unionMap.values()),
+    secretMemberIds,
+    secretUnionIds,
+  };
+}
+
+export const removeMemberCleanly = deleteMemberAndCleanTree;
