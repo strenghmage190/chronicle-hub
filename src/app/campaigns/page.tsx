@@ -297,7 +297,7 @@ export default function CampaignsLobbyPage() {
     },
     {
       system: "assimilacao",
-      theme: "dark-fantasy",
+      theme: "assimilacao-overgrown",
       title: "Assimilação RPG",
       text: "Instintos, Práticas, Cabo de Guerra e Mutações pós-Colapso.",
     },
@@ -805,14 +805,14 @@ export default function CampaignsLobbyPage() {
             </div>
           </div>
 
-          {/* 6 Independent Visual Theme Presets */}
+          {/* Independent Visual Theme Presets */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 Tema visual (independente do sistema)
               </span>
               <span className="text-[11px] text-[var(--text-muted)]">
-                6 presets
+                {CAMPAIGN_THEMES.length} temas
               </span>
             </div>
             <div className="grid gap-2 sm:grid-cols-3">

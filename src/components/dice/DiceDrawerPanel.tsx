@@ -1,5 +1,6 @@
 "use client";
 
+import { AssimilationGlyph } from "./AssimilationGlyph";
 import {
   Check,
   Dices,
@@ -1372,13 +1373,13 @@ export function DiceDrawerPanel({
                         <>
                           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
                             <span className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-emerald-300">
-                              ✦ {sumS} Sucesso{sumS === 1 ? "" : "s"}
+                              <AssimilationGlyph kind="sucesso" /> {sumS} Sucesso{sumS === 1 ? "" : "s"}
                             </span>
                             <span className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-amber-300">
-                              ◈ {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
+                              <AssimilationGlyph kind="adaptacao" /> {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
                             </span>
                             <span className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-rose-300">
-                              ⚠ {sumP} Press{sumP === 1 ? "ão" : "ões"}
+                              <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
                             </span>
                           </div>
                           <p className="text-center text-[11px] text-[var(--text-muted)]">
@@ -1389,10 +1390,11 @@ export function DiceDrawerPanel({
                           <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
                             {trayResult.res.dice.map((d, idx) => {
                               const isKept = assimKeptIndices.includes(idx);
-                              const symbols = formatAssimilacaoFace(d);
+                              const kinds = ["sucesso", "adaptacao", "pressao"] as const;
                               return (
                                 <button
                                   key={`assim-${idx}`}
+                                  aria-pressed={isKept}
                                   type="button"
                                   onClick={() =>
                                     setAssimKeptIndices((prev) =>
@@ -1404,7 +1406,7 @@ export function DiceDrawerPanel({
                                     )
                                   }
                                   className={cn(
-                                    "flex min-w-[58px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
+                                    "assim-die flex min-w-[58px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
                                     isKept
                                       ? "border-amber-400 bg-amber-950/40 ring-2 ring-amber-400/60"
                                       : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--accent)]/60"
@@ -1425,7 +1427,12 @@ export function DiceDrawerPanel({
                                             : "text-[var(--text-muted)]"
                                     )}
                                   >
-                                    {symbols}
+                                    {kinds.flatMap((kind) =>
+                                      Array.from({ length: d[kind] }, (_, i) =>
+                                        <AssimilationGlyph key={`${kind}-${i}`} kind={kind} />
+                                      )
+                                    )}
+                                    {d.sucesso + d.adaptacao + d.pressao === 0 && "○"}
                                   </span>
                                 </button>
                               );

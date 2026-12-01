@@ -1,5 +1,6 @@
 "use client";
 
+import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -236,7 +237,7 @@ export function AssimilacaoCompendiumDrawer({
                         ) : null}
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        {trait.description}
+                        <AssimilationRuleText text={trait.description} />
                       </p>
                     </div>
                     {canEdit ? (
@@ -293,7 +294,7 @@ export function AssimilacaoCompendiumDrawer({
                         </span>
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        {mut.description}
+                        <AssimilationRuleText text={mut.description} />
                       </p>
                       {mut.levelOne ? (
                         <p className="mt-1 text-[11px] text-[var(--text-muted)]">

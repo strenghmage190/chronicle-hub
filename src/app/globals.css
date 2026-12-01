@@ -960,3 +960,191 @@
 .landing-heading {
   font-family: var(--font-space-grotesk), var(--font-inter), sans-serif;
 }
+
+/* Assimilação · caderno de campo */
+[data-theme="assimilacao-overgrown"] {
+  --bg-base: #10130f;
+  --bg-base-rgb: 16, 19, 15;
+  --bg-surface: #171b15;
+  --bg-surface-elevated: #20251d;
+  --bg-sidebar: rgb(16 19 15 / 94%);
+  --accent: #b86b3a;
+  --accent-hover: #ce8250;
+  --accent-foreground: #100e0a;
+  --accent-muted: #e4ac83;
+  --accent-soft: rgb(184 107 58 / 20%);
+  --border: rgb(196 178 146 / 16%);
+  --border-strong: rgb(196 178 146 / 38%);
+  --text-primary: #eee9da;
+  --text-secondary: #c7c9b8;
+  --text-muted: #a8ae9c;
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --display-tracking: .01em;
+  --bg-pattern: radial-gradient(ellipse at 75% 12%, #273a2c60, transparent 65%);
+}
+
+[data-theme="assimilacao-overgrown"], .assim-sheet {
+  --assim-moss: #74804c;
+  --assim-rust: #a65e32;
+  --assim-blood: #8c2d23;
+  --assim-teal: #2ea1a8;
+}
+
+[data-theme="assimilacao-overgrown"] .rpg-panel,
+.assim-sheet section {
+  border-radius: 3px 13px 4px 10px;
+  background-image: linear-gradient(135deg, rgb(169 161 119 / 6%), transparent 45%);
+}
+[data-theme="assimilacao-overgrown"] .rpg-corner {
+  display: block;
+  width: 14px;
+  height: 12px;
+  background: var(--assim-moss);
+  clip-path: polygon(0 0, 100% 0, 40% 13%, 30% 36%, 47% 60%, 25% 48%, 0 100%, 12% 37%);
+}
+[data-theme="assimilacao-overgrown"] .rpg-corner[data-pos="tr"] { scale: -1 1; }
+[data-theme="assimilacao-overgrown"] .rpg-corner[data-pos="bl"] { scale: 1 -1; }
+[data-theme="assimilacao-overgrown"] .rpg-corner[data-pos="br"] { scale: -1 -1; }
+
+.assim-sheet :is(h2, h3) {
+  color: var(--text-primary);
+  font: 600 1.23rem/1.15 var(--font-cormorant), Georgia, serif;
+  text-transform: none;
+  letter-spacing: .01em;
+}
+.assim-sheet :focus-visible, .assim-die:focus-visible {
+  outline: 2px solid var(--accent-muted);
+  outline-offset: 2px;
+}
+.assim-track {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  margin-block: 1rem;
+}
+.assim-track button { height: 30px; }
+.assim-track button::before {
+  display: block;
+  content: "";
+  height: 16px;
+  background: var(--assim-teal);
+  clip-path: polygon(0 0, 50% 44%, 100% 0, 100% 100%, 50% 56%, 0 100%);
+}
+.assim-track [data-human="true"]::before { background: var(--assim-blood); }
+.assim-resource {
+  --resource: var(--assim-teal);
+  border-inline-start: 3px solid var(--resource);
+  background: color-mix(in srgb, var(--resource) 9%, var(--bg-base));
+}
+.assim-resource[data-resource="determination"] { --resource: var(--assim-blood); }
+.assim-resource .font-mono-num, .assim-resource .uppercase {
+  color: color-mix(in srgb, var(--resource) 44%, #fff3de);
+}
+.assim-health { display: grid; gap: .45rem; }
+.assim-health [data-band] {
+  --band: var(--assim-moss);
+  flex-wrap: wrap;
+  border-inline-start: 3px solid var(--band);
+  background: color-mix(in srgb, var(--band) 12%, var(--bg-base));
+}
+.assim-health [data-band="rust"] { --band: var(--assim-rust); }
+.assim-health [data-band="blood"] { --band: var(--assim-blood); }
+.assim-drop { width: 24px; height: 26px; background: transparent; border: 0; }
+.assim-drop::before {
+  display: block;
+  content: "";
+  width: 13px;
+  height: 15px;
+  margin: auto;
+  border-radius: 75% 0 67% 50%;
+  transform: rotate(-34deg);
+  border: 1px solid color-mix(in srgb, var(--band) 58%, #ddd);
+}
+.assim-drop:first-child::before { scale: 1.14; }
+.assim-drop[aria-pressed="true"]::before {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--band) 65%, white), var(--band) 60%);
+}
+.assim-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.assim-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  min-height: 40px;
+  padding-inline: .6rem;
+}
+.assim-tabs [aria-pressed="true"] { border-color: var(--assim-teal); color: var(--text-primary); }
+.assim-rating { color: var(--accent-muted); font: .76rem/1 monospace; letter-spacing: .02em; }
+.assim-die[aria-pressed="true"] {
+  border-color: #75c7c9;
+  background: #193639;
+  box-shadow: inset 0 -3px #55adb2;
+}
+@media (min-width: 64rem) {
+  .assim-pool { position: sticky; top: .75rem; z-index: 2; }
+}
+@media (min-width: 80rem) {
+  .assim-health { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@page assim-field { size: A4 portrait; margin: 12mm; }
+@media print {
+  .assim-sheet {
+    page: assim-field;
+    --bg-base: #fffdf8;
+    --bg-surface: #fffdf8;
+    --bg-surface-elevated: #efe6d2;
+    --text-primary: #25251e;
+    --text-secondary: #383a30;
+    --text-muted: #4f5045;
+    --accent-muted: #6a3d23;
+    --border: #ada690;
+    background: #fffdf8;
+  }
+  .assim-sheet > div { padding: 0; }
+  .assim-sheet > div > .grid:not(.no-print) { display: block; }
+  .assim-sheet :is(aside, main) { display: block; }
+  .assim-sheet section, .assim-sheet .assim-health [data-band] { break-inside: avoid; }
+  .assim-sheet button:not(.assim-drop, .text-left, [data-human]), .assim-sheet input[type="file"] { display: none; }
+  .assim-sheet .assim-resource :is(.font-mono-num, .uppercase) { color: #292c24; }
+  .assim-sheet .assim-health { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.assim-glyph {
+  display: inline-block;
+  width: 1.45em;
+  height: 1.45em;
+  vertical-align: -.28em;
+}
+.assim-glyph[data-kind="sucesso"] { color: #b1c38a; }
+.assim-glyph[data-kind="adaptacao"] { color: #e5ad75; }
+.assim-glyph[data-kind="pressao"] { color: #ed9a88; }
+@media screen {
+  .assim-sheet [data-inactive="true"] { display: none; }
+}
+@media print {
+  .assim-sheet .assim-glyph { color: #363c30; }
+}
+.assim-rule {
+  color: var(--text-secondary);
+  margin-top: .5rem;
+  font-size: .82rem;
+  line-height: 1.55;
+}
+.assim-rule summary { cursor: pointer; color: var(--accent-muted); }
+.assim-rule p { margin-top: .4rem; }
+@media print {
+  .assim-rule { display: none; }
+}
+@media print {
+  .assim-portrait :is(label, input, p) { display: none; }
+}
+.assim-sheet .assim-rating { white-space: nowrap; }
+@media screen {
+  .assim-sheet header button.bg-\[var\(--accent\)\],
+  .assim-sheet .no-print button.bg-\[var\(--accent\)\] { color: var(--accent-foreground); }
+  .assim-die[aria-pressed="false"]:has(~ .assim-die[aria-pressed="true"]),
+  .assim-die[aria-pressed="true"] ~ .assim-die[aria-pressed="false"] { opacity: .65; }
+}
+@media print {
+  .assim-sheet :is(input, textarea, select, strong, span, small, p) { color: #32362d; }
+}
