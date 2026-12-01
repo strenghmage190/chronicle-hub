@@ -111,15 +111,20 @@ export function ScrollytellingSection() {
               className="relative rounded-2xl border border-white/15 bg-[#0E1624] p-3 shadow-[0_32px_90px_rgba(0,0,0,0.7)]"
             >
               <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-[#0B111B]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={current.image}
-                  alt={current.title}
-                  className="h-full w-full object-cover object-top transition-opacity duration-500"
-                />
+                {STAGES.map((stage, idx) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={stage.step}
+                    src={stage.image}
+                    alt={stage.title}
+                    className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
+                      idx === activeStage ? "opacity-100" : "pointer-events-none opacity-0"
+                    }`}
+                  />
+                ))}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#080C14]/90 via-transparent to-transparent"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080C14]/90 via-transparent to-transparent"
                 />
 
                 {/* Card sobreposto com detalhe real */}
