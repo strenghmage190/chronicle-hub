@@ -37,7 +37,7 @@
 - [x] **Livro 1: Assimilação Livro Base (`assimilacao_livro_base`)**
 
 ## Fase 3: Exportação JSON (`compendio/json/`)
-- [ ] `vtm_v5/` (`clas.json`, `disciplinas.json`, `rituais.json`, `vantagens.json`, `regras.json`)
-- [ ] `ordem_paranormal/`
-- [ ] `assimilacao/`
-- [ ] Validação automatizada (`validate_json.py`)
+- [x] `vtm_v5/` (`clas.json`, `disciplinas.json`, `rituais.json`, `vantagens.json`, `regras.json`, `predadores.json`)
+- [x] `ordem_paranormal/` (`classes.json`, `poderes_e_origens.json`, `rituais.json`, `regras.json`)
+- [x] `assimilacao/` (`assimilacoes.json`, `regras.json`)
+- [x] Validação automatizada (`build_and_validate_json.py` — 438 entradas validadas, 0 links quebrados)

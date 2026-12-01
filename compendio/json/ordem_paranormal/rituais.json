@@ -1,0 +1,263 @@
+[
+  {
+    "id": "custo-em-pe-por-circulo",
+    "nome": "Custo em PE por Círculo",
+    "categoria": "1. Regras de Conjuração",
+    "descricao": "1º Círculo = **1 PE** | 2º Círculo = **3 PE** | 3º Círculo = **6 PE** | 4º Círculo = **10 PE**. *(Tabela 5.2, p. 119)*",
+    "sistema": "1º Círculo = **1 PE** | 2º Círculo = **3 PE** | 3º Círculo = **6 PE** | 4º Círculo = **10 PE**. *(Tabela 5.2, p. 119)*",
+    "livro_fonte": "Tabela 5.2",
+    "pagina": "119"
+  },
+  {
+    "id": "gestos-e-componentes",
+    "nome": "Gestos e Componentes",
+    "categoria": "1. Regras de Conjuração",
+    "descricao": "Exige pelo menos uma mão livre para gesticular e componentes ritualísticos do elemento (exceto Medo ou com Afinidade).",
+    "sistema": "Exige pelo menos uma mão livre para gesticular e componentes ritualísticos do elemento (exceto Medo ou com Afinidade).",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "N/A"
+  },
+  {
+    "id": "concentracao",
+    "nome": "Concentração",
+    "categoria": "1. Regras de Conjuração",
+    "descricao": "Condição ruim (ex.: proteção leve) exige Vontade `DT 15 + custo em PE`; condição terrível (proteção pesada, agarrado) exige `DT 20 + custo em PE`; ferido durante execução exige `DT = dano`.",
+    "sistema": "Condição ruim (ex.: proteção leve) exige Vontade `DT 15 + custo em PE`; condição terrível (proteção pesada, agarrado) exige `DT 20 + custo em PE`; ferido durante execução exige `DT = dano`.",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "N/A"
+  },
+  {
+    "id": "dt-de-resistencia",
+    "nome": "DT de Resistência",
+    "categoria": "1. Regras de Conjuração",
+    "descricao": "`10 + Limite de PE + Presença`.",
+    "sistema": "`10 + Limite de PE + Presença`.",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "N/A"
+  },
+  {
+    "id": "formas-avancadas",
+    "nome": "Formas Avançadas",
+    "categoria": "1. Regras de Conjuração",
+    "descricao": "*Discente* e *Verdadeira* aumentam o custo em PE e alteram o efeito (máximo 1 aprimoramento por conjuração, respeitando o Limite de PE).",
+    "sistema": "*Discente* e *Verdadeira* aumentam o custo em PE e alteram o efeito (máximo 1 aprimoramento por conjuração, respeitando o Limite de PE).",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "N/A"
+  },
+  {
+    "id": "conhecimento",
+    "nome": "Conhecimento",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 1º Círculo (1 PE)",
+    "descricao": "*Amaldiçoar Arma*, *Compreensão Paranormal*, *Enfeitiçar*, *Perturbação*, *Ouvir os Sussurros*, *Tecer Ilusão*, *Terceiro Olho*. *(p. 122)*",
+    "sistema": "*Amaldiçoar Arma*, *Compreensão Paranormal*, *Enfeitiçar*, *Perturbação*, *Ouvir os Sussurros*, *Tecer Ilusão*, *Terceiro Olho*. *(p. 122)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "122"
+  },
+  {
+    "id": "energia",
+    "nome": "Energia",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 1º Círculo (1 PE)",
+    "descricao": "*Amaldiçoar Arma*, *Amaldiçoar Tecnologia*, *Coincidência Forçada*, *Eletrocussão*, *Embaralhar*, *Luz*, *Polarização Caótica*. *(p. 122)*",
+    "sistema": "*Amaldiçoar Arma*, *Amaldiçoar Tecnologia*, *Coincidência Forçada*, *Eletrocussão*, *Embaralhar*, *Luz*, *Polarização Caótica*. *(p. 122)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "122"
+  },
+  {
+    "id": "morte",
+    "nome": "Morte",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 1º Círculo (1 PE)",
+    "descricao": "*Amaldiçoar Arma*, *Cicatrização*, *Consumir Manancial*, *Decadência*, *Definhar*, *Espirais da Perdição*, *Nuvem de Cinzas*. *(p. 122)*",
+    "sistema": "*Amaldiçoar Arma*, *Cicatrização*, *Consumir Manancial*, *Decadência*, *Definhar*, *Espirais da Perdição*, *Nuvem de Cinzas*. *(p. 122)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "122"
+  },
+  {
+    "id": "sangue",
+    "nome": "Sangue",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 1º Círculo (1 PE)",
+    "descricao": "*Amaldiçoar Arma*, *Arma Atroz*, *Armadura de Sangue*, *Corpo Adaptado*, *Distorcer Aparência*, *Fortalecimento Sensorial*, *Ódio Incontrolável*. *(p. 122)*",
+    "sistema": "*Amaldiçoar Arma*, *Arma Atroz*, *Armadura de Sangue*, *Corpo Adaptado*, *Distorcer Aparência*, *Fortalecimento Sensorial*, *Ódio Incontrolável*. *(p. 122)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "122"
+  },
+  {
+    "id": "medo",
+    "nome": "Medo",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 1º Círculo (1 PE)",
+    "descricao": "*Cinerária*. *(p. 122)*",
+    "sistema": "*Cinerária*. *(p. 122)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "122"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-2o-circulo-3-pe-conhecimento",
+    "nome": "Conhecimento",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 2º Círculo (3 PE)",
+    "descricao": "*Aprimorar Mente*, *Detecção de Ameaças*, *Esconder dos Olhos*, *Invadir Mente*, *Localização*. *(p. 122)*",
+    "sistema": "*Aprimorar Mente*, *Detecção de Ameaças*, *Esconder dos Olhos*, *Invadir Mente*, *Localização*. *(p. 122)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "122"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-2o-circulo-3-pe-energia",
+    "nome": "Energia",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 2º Círculo (3 PE)",
+    "descricao": "*Chamas do Caos*, *Contenção Fantasmagórica*, *Dissonância Acústica*, *Sopro do Caos*, *Tela de Ruído*. *(p. 122)*",
+    "sistema": "*Chamas do Caos*, *Contenção Fantasmagórica*, *Dissonância Acústica*, *Sopro do Caos*, *Tela de Ruído*. *(p. 122)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "122"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-2o-circulo-3-pe-morte",
+    "nome": "Morte",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 2º Círculo (3 PE)",
+    "descricao": "*Desacelerar Impacto*, *Eco Espiral*, *Paradoxo*, *Miasma Entrópico*, *Velocidade Mortal*. *(p. 122)*",
+    "sistema": "*Desacelerar Impacto*, *Eco Espiral*, *Paradoxo*, *Miasma Entrópico*, *Velocidade Mortal*. *(p. 122)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "122"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-2o-circulo-3-pe-sangue",
+    "nome": "Sangue",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 2º Círculo (3 PE)",
+    "descricao": "*Aprimorar Físico*, *Descarnar*, *Flagelo de Sangue*, *Hemofagia*, *Transfusão Vital*. *(p. 123)*",
+    "sistema": "*Aprimorar Físico*, *Descarnar*, *Flagelo de Sangue*, *Hemofagia*, *Transfusão Vital*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-2o-circulo-3-pe-medo",
+    "nome": "Medo",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 2º Círculo (3 PE)",
+    "descricao": "*Proteção contra Rituais*, *Rejeitar Névoa*. *(p. 123)*",
+    "sistema": "*Proteção contra Rituais*, *Rejeitar Névoa*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-3o-circulo-6-pe-conhecimento",
+    "nome": "Conhecimento",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 3º Círculo (6 PE)",
+    "descricao": "*Alterar Memória*, *Contato Paranormal*, *Mergulho Mental*, *Vidência*. *(p. 123)*",
+    "sistema": "*Alterar Memória*, *Contato Paranormal*, *Mergulho Mental*, *Vidência*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-3o-circulo-6-pe-energia",
+    "nome": "Energia",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 3º Círculo (6 PE)",
+    "descricao": "*Convocação Instantânea*, *Salto Fantasma*, *Transfigurar Água*, *Transfigurar Terra*. *(p. 123)*",
+    "sistema": "*Convocação Instantânea*, *Salto Fantasma*, *Transfigurar Água*, *Transfigurar Terra*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-3o-circulo-6-pe-morte",
+    "nome": "Morte",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 3º Círculo (6 PE)",
+    "descricao": "*Âncora Temporal*, *Poeira da Podridão*, *Tentáculos de Lodo*, *Zerar Entropia*. *(p. 123)*",
+    "sistema": "*Âncora Temporal*, *Poeira da Podridão*, *Tentáculos de Lodo*, *Zerar Entropia*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-3o-circulo-6-pe-sangue",
+    "nome": "Sangue",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 3º Círculo (6 PE)",
+    "descricao": "*Ferver Sangue*, *Forma Monstruosa*, *Purgatório*, *Vomitar Pestes*. *(p. 123)*",
+    "sistema": "*Ferver Sangue*, *Forma Monstruosa*, *Purgatório*, *Vomitar Pestes*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-3o-circulo-6-pe-medo",
+    "nome": "Medo",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 3º Círculo (6 PE)",
+    "descricao": "*Dissipar Ritual*. *(p. 123)*",
+    "sistema": "*Dissipar Ritual*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-4o-circulo-10-pe-conhecimento",
+    "nome": "Conhecimento",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 4º Círculo (10 PE)",
+    "descricao": "*Controle Mental*, *Inexistir*, *Possessão*. *(p. 123)*",
+    "sistema": "*Controle Mental*, *Inexistir*, *Possessão*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-4o-circulo-10-pe-energia",
+    "nome": "Energia",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 4º Círculo (10 PE)",
+    "descricao": "*Alterar Destino*, *Deflagração de Energia*, *Teletransporte*. *(p. 123)*",
+    "sistema": "*Alterar Destino*, *Deflagração de Energia*, *Teletransporte*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-4o-circulo-10-pe-morte",
+    "nome": "Morte",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 4º Círculo (10 PE)",
+    "descricao": "*Convocar o Algoz*, *Distorção Temporal*, *Fim Inevitável*. *(p. 123)*",
+    "sistema": "*Convocar o Algoz*, *Distorção Temporal*, *Fim Inevitável*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-4o-circulo-10-pe-sangue",
+    "nome": "Sangue",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 4º Círculo (10 PE)",
+    "descricao": "*Capturar o Coração*, *Invólucro de Carne*, *Vínculo de Sangue*. *(p. 123)*",
+    "sistema": "*Capturar o Coração*, *Invólucro de Carne*, *Vínculo de Sangue*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "2-lista-de-rituais-livro-basico-v1-3-4o-circulo-10-pe-medo",
+    "nome": "Medo",
+    "categoria": "2. Lista de Rituais — Livro Básico v1.3 — 4º Círculo (10 PE)",
+    "descricao": "*(exige poder de trilha específico)*: *Canalizar o Medo*, *Conhecendo o Medo*, *Lâmina do Medo*, *Medo Tangível*, *Presença do Medo*. *(p. 123)*",
+    "sistema": "*(exige poder de trilha específico)*: *Canalizar o Medo*, *Conhecendo o Medo*, *Lâmina do Medo*, *Medo Tangível*, *Presença do Medo*. *(p. 123)*",
+    "livro_fonte": "Ordem Paranormal Livro Básico v1.3",
+    "pagina": "123"
+  },
+  {
+    "id": "3-novos-rituais-sobrevivendo-ao-horror-sangue",
+    "nome": "Sangue",
+    "categoria": "3. Novos Rituais — *Sobrevivendo ao Horror*",
+    "descricao": "*Esfolar* (1º, p. 48), *Sede de Adrenalina* (2º, p. 49), *Odor da Caçada* (3º, p. 49), *Martírio de Sangue* (4º, p. 50).",
+    "sistema": "*Esfolar* (1º, p. 48), *Sede de Adrenalina* (2º, p. 49), *Odor da Caçada* (3º, p. 49), *Martírio de Sangue* (4º, p. 50).",
+    "livro_fonte": "Ordem Paranormal — Sobrevivendo ao Horror",
+    "pagina": "N/A"
+  },
+  {
+    "id": "3-novos-rituais-sobrevivendo-ao-horror-morte",
+    "nome": "Morte",
+    "categoria": "3. Novos Rituais — *Sobrevivendo ao Horror*",
+    "descricao": "*Apagar as Luzes* (1º, p. 50), *Língua Morta* (2º, p. 51), *Fedor Pútrido* (3º, p. 52), *Singularidade Temporal* (4º, p. 52).",
+    "sistema": "*Apagar as Luzes* (1º, p. 50), *Língua Morta* (2º, p. 51), *Fedor Pútrido* (3º, p. 52), *Singularidade Temporal* (4º, p. 52).",
+    "livro_fonte": "Ordem Paranormal — Sobrevivendo ao Horror",
+    "pagina": "N/A"
+  },
+  {
+    "id": "3-novos-rituais-sobrevivendo-ao-horror-conhecimento",
+    "nome": "Conhecimento",
+    "categoria": "3. Novos Rituais — *Sobrevivendo ao Horror*",
+    "descricao": "*Desfazer Sinapses* (1º, p. 53), *Aurora da Verdade* (2º, p. 53), *Relembrar Fragmento* (3º, p. 54), *Pronunciar Sigilo* (4º, p. 54).",
+    "sistema": "*Desfazer Sinapses* (1º, p. 53), *Aurora da Verdade* (2º, p. 53), *Relembrar Fragmento* (3º, p. 54), *Pronunciar Sigilo* (4º, p. 54).",
+    "livro_fonte": "Ordem Paranormal — Sobrevivendo ao Horror",
+    "pagina": "N/A"
+  },
+  {
+    "id": "3-novos-rituais-sobrevivendo-ao-horror-energia",
+    "nome": "Energia",
+    "categoria": "3. Novos Rituais — *Sobrevivendo ao Horror*",
+    "descricao": "*Overclock* (1º, p. 55), *Tremeluzir* (2º, p. 55), *Mutar* (3º, p. 56), *Milagre Ionizante* (3º, p. 56).",
+    "sistema": "*Overclock* (1º, p. 55), *Tremeluzir* (2º, p. 55), *Mutar* (3º, p. 56), *Milagre Ionizante* (3º, p. 56).",
+    "livro_fonte": "Ordem Paranormal — Sobrevivendo ao Horror",
+    "pagina": "N/A"
+  }
+]

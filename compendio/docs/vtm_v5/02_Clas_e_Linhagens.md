@@ -130,7 +130,7 @@
 
 ---
 
-### Lasombra
+## Lasombra
 *(Fonte: V5 Chicago by Night, pp. 290–293)*
 
 Conhecidos como os Guardiões (*Keepers*), os Lasombra são mestres das sombras, da manipulação social implacável e do darwinismo social. Muitos desertaram do Sabá para negociar entrada na Camarilla.
@@ -141,7 +141,7 @@ Conhecidos como os Guardiões (*Keepers*), os Lasombra são mestres das sombras,
 
 ---
 
-### Hecata (O Clã da Morte)
+## Hecata (O Clã da Morte)
 *(Fonte: V5 Cults of the Blood Gods, pp. 200–203)*
 
 Formados pela "Reunião de Família" (*Family Reunion*), os Hecata reúnem os antigos Giovanni, Capadócios, Arautos das Caveiras (*Harbingers of Skulls*), Samedi, Lâmia (*Gorgons*), Nagaraja e outras linhagens necromânticas sob um único clã unido pelo estudo da morte e pelo controle de espíritos.
