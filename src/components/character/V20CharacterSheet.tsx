@@ -884,6 +884,8 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                         onClick={() =>
                           requestDiceRoll({
                             label: ab.label,
+                            characterId,
+                            skillKey: ab.key,
                             v20Pool: Math.max(1, v20.abilities[ab.key] ?? 1),
                           })
                         }

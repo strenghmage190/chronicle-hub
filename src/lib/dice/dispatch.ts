@@ -1,7 +1,11 @@
+import type { AssimilacaoInstinctKey, AssimilacaoKnowledgeKey, AssimilacaoPracticeKey } from "@/lib/systems/assimilacao";
+
 export interface DiceRollRequest {
   label: string;
   characterId?: string;
   characterName?: string;
+  attributeKey?: string;
+  skillKey?: string;
   v5Pool?: number;
   v5Hunger?: number;
   v5BloodPotency?: number;
@@ -14,9 +18,12 @@ export interface DiceRollRequest {
   genCount?: number;
   genSides?: number;
   genMod?: number;
+  assimInstinct?: AssimilacaoInstinctKey;
+  assimAptitude?: AssimilacaoKnowledgeKey | AssimilacaoPracticeKey;
   assimD6?: number;
   assimD10?: number;
   assimD12?: number;
+  assimKeepAll?: boolean;
   assimKeep?: number;
 }
 

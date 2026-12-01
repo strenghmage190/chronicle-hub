@@ -127,6 +127,37 @@ export const ORDEM_SKILLS = [
   "Vontade",
 ] as const;
 
+export const ORDEM_SKILL_ATTRIBUTE: Record<string, OrdemAttributeKey> = {
+  Acrobacia: "agi",
+  Adestramento: "pre",
+  Artes: "pre",
+  Atletismo: "for",
+  Atualidades: "int",
+  Ciências: "int",
+  Crime: "agi",
+  Diplomacia: "pre",
+  Enganação: "pre",
+  Fortitude: "vig",
+  Furtividade: "agi",
+  Iniciativa: "agi",
+  Intimidação: "pre",
+  Intuição: "pre",
+  Investigação: "int",
+  Luta: "for",
+  Medicina: "int",
+  Ocultismo: "int",
+  Percepção: "pre",
+  Pilotagem: "agi",
+  Pontaria: "agi",
+  Profissão: "int",
+  Reflexos: "agi",
+  Religião: "pre",
+  Sobrevivência: "int",
+  Tática: "int",
+  Tecnologia: "int",
+  Vontade: "pre",
+};
+
 export type OrdemSkillName = (typeof ORDEM_SKILLS)[number];
 export type OrdemTrainingBonus = 0 | 5 | 10 | 15;
 

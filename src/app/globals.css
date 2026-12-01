@@ -1076,7 +1076,7 @@
 .assim-tabs [aria-pressed="true"] { border-color: var(--assim-teal); color: var(--text-primary); }
 .assim-rating { color: var(--accent-muted); font: .76rem/1 monospace; letter-spacing: .02em; }
 .assim-die[aria-pressed="true"] {
-  border-color: #75c7c9;
+  border-color: var(--accent);
   background: #193639;
   box-shadow: inset 0 -3px #55adb2;
 }
@@ -1142,8 +1142,7 @@
 @media screen {
   .assim-sheet header button.bg-\[var\(--accent\)\],
   .assim-sheet .no-print button.bg-\[var\(--accent\)\] { color: var(--accent-foreground); }
-  .assim-die[aria-pressed="false"]:has(~ .assim-die[aria-pressed="true"]),
-  .assim-die[aria-pressed="true"] ~ .assim-die[aria-pressed="false"] { opacity: .65; }
+  .assim-die[aria-pressed="false"] { opacity: .4; }
 }
 @media print {
   .assim-sheet :is(input, textarea, select, strong, span, small, p) { color: #32362d; }
