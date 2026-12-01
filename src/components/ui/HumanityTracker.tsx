@@ -1,6 +1,7 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
+import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { cn } from "@/lib/utils";
 
 interface HumanityTrackerProps {
@@ -40,38 +41,95 @@ export function HumanityTracker({
   };
 
   return (
-    <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
-            Humanidade & Manchas
-          </span>
-          <span className="font-mono-num rounded bg-[var(--bg-base)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
-            {humanity}/10
-          </span>
-          {stains > 0 ? (
-            <span className="font-mono-num rounded bg-violet-950/70 px-1.5 py-0.5 text-[11px] text-violet-300">
-              {stains} Manchas
-            </span>
-          ) : null}
-          {stains > 0 && onRollRemorse ? (
-            <button
-              type="button"
-              onClick={onRollRemorse}
-              className="rounded-lg border border-violet-600/50 bg-violet-950/50 px-2 py-0.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-900/60"
-            >
-              Rolar Remorso
-            </button>
-          ) : null}
+    <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-3">
+      {/* Cabeçalho estilo Humanidade X ◆ Y Manchas */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <span className="text-amber-200/90 uppercase tracking-wider">Humanidade {humanity}</span>
+          <span className="text-[var(--text-muted)]">◆</span>
+          <span className="text-violet-300 uppercase tracking-wider">{stains} Manchas</span>
         </div>
 
-        {!disabled && onChange ? (
-          <div className="flex flex-nowrap items-center gap-1 text-[11px]">
-            <span className="text-[var(--text-muted)]">Hum:</span>
+        {stains > 0 && onRollRemorse ? (
+          <button
+            type="button"
+            onClick={onRollRemorse}
+            className="rounded-md border border-violet-500/50 bg-violet-950/60 px-2 py-0.5 text-[10px] font-semibold text-violet-200 transition hover:bg-violet-900/70"
+          >
+            Remorso
+          </button>
+        ) : null}
+      </div>
+
+      {/* Barra dupla dourada/roxa */}
+      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-black/60">
+        <div
+          className="bg-gradient-to-r from-amber-500/80 to-amber-200/90 transition-all"
+          style={{ width: `${humanity * 10}%` }}
+        />
+        <div className="flex-1" />
+        <div
+          className="bg-gradient-to-l from-violet-500 to-fuchsia-500/80 transition-all"
+          style={{ width: `${stains * 10}%` }}
+        />
+      </div>
+
+      {/* 10 selos de Ankh */}
+      <div className="flex flex-wrap gap-1">
+        {boxes.map((box) => {
+          const kind = box.isHumanity
+            ? "humanity-full"
+            : box.isStained
+              ? "humanity-stain"
+              : "humanity-empty";
+          return (
+            <button
+              key={box.position}
+              type="button"
+              disabled={disabled || !onChange}
+              onClick={() => {
+                if (!onChange || disabled) return;
+                if (box.position <= humanity) {
+                  const nextH = box.position === humanity ? box.position - 1 : box.position;
+                  onChange({ humanity: nextH, stains: Math.min(stains, 10 - nextH) });
+                } else {
+                  const nextStains = 10 - box.position + 1;
+                  onChange({
+                    humanity,
+                    stains:
+                      nextStains === stains ? stains - 1 : Math.min(10 - humanity, nextStains),
+                  });
+                }
+              }}
+              aria-label={
+                box.isHumanity
+                  ? `Humanidade ${box.position}`
+                  : box.isStained
+                    ? `Mancha ${box.position}`
+                    : `Espaço vazio ${box.position}`
+              }
+              className={cn(
+                "flex h-7 w-7 items-center justify-center rounded-md border transition-all",
+                disabled ? "cursor-default" : "cursor-pointer hover:scale-105",
+                box.isHumanity && "border-amber-400/50 bg-amber-950/30",
+                box.isStained && "border-violet-500/70 bg-violet-950/60",
+                !box.isHumanity && !box.isStained && "border-white/10 bg-black/50"
+              )}
+            >
+              <TrackerSymbol kind={kind} className="h-4 w-4" />
+            </button>
+          );
+        })}
+      </div>
+
+      {!disabled && onChange ? (
+        <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+          <div className="flex items-center gap-1">
+            <span className="text-[var(--text-muted)]">Hum</span>
             <button
               type="button"
               onClick={() => adjustHumanity(-1)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
+              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]"
               aria-label="Diminuir Humanidade"
             >
               <Minus className="h-3 w-3" />
@@ -79,17 +137,19 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => adjustHumanity(1)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
+              className="flex h-6 w-6 items-center justify-center rounded border border-amber-500/40 bg-amber-950/40 text-amber-200 hover:bg-amber-900/60"
               aria-label="Aumentar Humanidade"
             >
               <Plus className="h-3 w-3" />
             </button>
+          </div>
 
-            <span className="ml-1 text-[var(--text-muted)]">Manchas:</span>
+          <div className="flex items-center gap-1">
+            <span className="text-[var(--text-muted)]">Manchas</span>
             <button
               type="button"
               onClick={() => adjustStains(-1)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
+              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]"
               aria-label="Remover Mancha"
             >
               <Minus className="h-3 w-3" />
@@ -97,53 +157,14 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => adjustStains(1)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-violet-700/60 bg-violet-950/60 text-violet-200 hover:bg-violet-900/70"
+              className="flex h-6 w-6 items-center justify-center rounded border border-violet-700/60 bg-violet-950/60 text-violet-200 hover:bg-violet-900/70"
               aria-label="Adicionar Mancha"
             >
               <Plus className="h-3 w-3" />
             </button>
           </div>
-        ) : null}
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        {boxes.map((box) => (
-          <button
-            key={box.position}
-            type="button"
-            disabled={disabled || !onChange}
-            onClick={() => {
-              if (!onChange || disabled) return;
-              if (box.position <= humanity) {
-                const nextH = box.position === humanity ? box.position - 1 : box.position;
-                onChange({ humanity: nextH, stains: Math.min(stains, 10 - nextH) });
-              } else {
-                const nextStains = 10 - box.position + 1;
-                onChange({
-                  humanity,
-                  stains: nextStains === stains ? stains - 1 : Math.min(10 - humanity, nextStains),
-                });
-              }
-            }}
-            className={cn(
-              "flex h-7 w-7 items-center justify-center rounded border text-xs font-medium transition-all",
-              disabled ? "cursor-default" : "cursor-pointer hover:border-zinc-400",
-              box.isHumanity && "border-zinc-300 bg-zinc-200 text-zinc-950",
-              box.isStained && "border-violet-500 bg-violet-950/70 text-violet-200",
-              !box.isHumanity && !box.isStained && "border-zinc-700 bg-zinc-950 text-zinc-700"
-            )}
-            title={
-              box.isHumanity
-                ? `Humanidade ${box.position}`
-                : box.isStained
-                  ? "Mancha"
-                  : `Espaço livre ${box.position}`
-            }
-          >
-            {box.isHumanity ? "●" : box.isStained ? "/" : ""}
-          </button>
-        ))}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

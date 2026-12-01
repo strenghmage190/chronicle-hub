@@ -1,6 +1,7 @@
 "use client";
 
 import { Flame } from "lucide-react";
+import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { cn } from "@/lib/utils";
 
 interface HungerTrackerProps {
@@ -8,6 +9,7 @@ interface HungerTrackerProps {
   disabled?: boolean;
   onChange?: (next: number) => void;
   compact?: boolean;
+  showMaxBadge?: boolean;
 }
 
 export function HungerTracker({
@@ -15,6 +17,7 @@ export function HungerTracker({
   disabled = false,
   onChange,
   compact = false,
+  showMaxBadge = false,
 }: HungerTrackerProps) {
   const drops = [1, 2, 3, 4, 5];
 
@@ -36,33 +39,25 @@ export function HungerTracker({
               aria-pressed={active}
               className={cn(
                 "flex items-center justify-center rounded-lg border transition-all",
-                compact ? "h-7 w-7" : "h-9 w-9",
+                compact ? "h-7 w-7" : "h-8 w-8",
                 disabled ? "cursor-default" : "cursor-pointer hover:scale-105 active:scale-95",
                 active
-                  ? "border-red-500/80 bg-[#8a0303]/80 shadow-[0_0_12px_rgba(220,38,38,0.5)]"
-                  : "border-[#2a2a2e] bg-zinc-950/90 hover:border-zinc-600"
+                  ? "border-red-500/75 bg-red-950/75 shadow-[0_0_10px_rgba(220,38,38,0.45)]"
+                  : "border-white/10 bg-black/50 hover:border-white/25",
+                value >= 5 && active && "animate-pulse"
               )}
             >
-              <svg
-                viewBox="0 0 24 24"
-                className={cn(
-                  compact ? "h-4 w-4" : "h-5 w-5",
-                  active ? "text-red-200" : "text-zinc-600"
-                )}
-                fill={active ? "currentColor" : "none"}
-                stroke="currentColor"
-                strokeWidth="1.8"
-                aria-hidden="true"
-              >
-                <path d="M12 2.5C12 2.5 5.5 10.2 5.5 14.5C5.5 18.09 8.41 21 12 21C15.59 21 18.5 18.09 18.5 14.5C18.5 10.2 12 2.5 12 2.5Z" />
-              </svg>
+              <TrackerSymbol
+                kind={active ? "hunger-full" : "hunger-empty"}
+                className={compact ? "h-4 w-4" : "h-5 w-5"}
+              />
             </button>
           );
         })}
       </div>
 
-      {value >= 5 ? (
-        <span className="inline-flex items-center gap-1 rounded-full border border-red-500/70 bg-red-950/80 px-2 py-0.5 text-[11px] font-semibold text-red-200">
+      {showMaxBadge && value >= 5 ? (
+        <span className="inline-flex items-center gap-1 rounded-full border border-red-500/60 bg-red-950/80 px-2 py-0.5 text-[10px] font-semibold text-red-200">
           <Flame className="h-3 w-3 text-red-400" />
           Fome Máxima
         </span>
