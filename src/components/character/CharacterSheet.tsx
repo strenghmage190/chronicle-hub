@@ -78,6 +78,50 @@ function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function normalizeToken(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function estimateV5PoolFromFormula(
+  formula: string,
+  character: CharacterData,
+  disciplineRating: number
+): number {
+  const parts = formula
+    .split("+")
+    .map((p) => normalizeToken(p))
+    .filter(Boolean);
+  if (parts.length === 0) return Math.max(1, disciplineRating);
+
+  let total = 0;
+  for (const part of parts) {
+    const attr = ATTRIBUTES.find((a) => normalizeToken(a.label) === part);
+    if (attr) {
+      total += character.attributes[attr.key] ?? 1;
+      continue;
+    }
+    const skill = SKILLS.find((s) => normalizeToken(s.label) === part);
+    if (skill) {
+      total += character.skills[skill.key] ?? 0;
+      continue;
+    }
+    const disc = character.disciplines.find((d) => normalizeToken(d.name) === part);
+    if (disc) {
+      total += disc.level ?? 0;
+      continue;
+    }
+    const num = Number(part);
+    if (Number.isFinite(num) && num > 0) {
+      total += Math.trunc(num);
+    }
+  }
+  return Math.max(1, total || disciplineRating);
+}
+
 export function CharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
@@ -800,6 +844,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
         {activeTab === "disciplines" ? (
           <DisciplinesTab
+            character={character}
             disciplines={character.disciplines}
             canEdit={canEdit}
             onChange={(disciplines) => queuePatch({ disciplines }, true)}
@@ -1032,8 +1077,17 @@ function AttributesAndSkillsTab({
                         onClick={() =>
                           requestDiceRoll({
                             label: skill.label,
+                            characterId: character.id,
+                            characterName: character.name,
                             v5Pool: Math.max(1, character.skills[skill.key] ?? 0),
                             v5Hunger: character.hunger,
+                            v5BloodPotency: character.bloodPotency,
+                            v5WillpowerAvailable: Math.max(
+                              0,
+                              character.willpowerMax -
+                                character.willpowerSuperficial -
+                                character.willpowerAggravated
+                            ),
                           })
                         }
                         title={`Rolar ${skill.label} no rolador`}
@@ -1129,10 +1183,12 @@ function AttributesAndSkillsTab({
 }
 
 function DisciplinesTab({
+  character,
   disciplines,
   canEdit,
   onChange,
 }: {
+  character: CharacterData;
   disciplines: Discipline[];
   canEdit: boolean;
   onChange: (next: Discipline[]) => void;
@@ -1338,8 +1394,21 @@ function DisciplinesTab({
                             onClick={() =>
                               requestDiceRoll({
                                 label: `${disc.name}: ${power.name || "Poder"} (${power.dicePool})`,
-                                v5Pool: 5,
-                                v5Hunger: 1,
+                                characterId: character.id,
+                                characterName: character.name,
+                                v5Pool: estimateV5PoolFromFormula(
+                                  power.dicePool,
+                                  character,
+                                  disc.level
+                                ),
+                                v5Hunger: character.hunger,
+                                v5BloodPotency: character.bloodPotency,
+                                v5WillpowerAvailable: Math.max(
+                                  0,
+                                  character.willpowerMax -
+                                    character.willpowerSuperficial -
+                                    character.willpowerAggravated
+                                ),
                               })
                             }
                             title={`Abrir rolador para ${power.name || disc.name}`}

@@ -20,22 +20,13 @@ export interface V5RollResult {
   summary: string;
 }
 
-export function rollV5Pool(
-  poolSize: number,
-  hunger: number,
-  difficulty = 1,
-  rng: RngFn = Math.random
+function evaluateV5Dice(
+  normalDice: number[],
+  hungerDice: number[],
+  difficulty: number,
+  isReroll = false
 ): V5RollResult {
-  const safePool = Math.max(1, Math.min(30, Math.trunc(poolSize)));
-  const safeHunger = Math.max(0, Math.min(5, Math.trunc(hunger)));
   const safeDiff = Math.max(1, Math.min(15, Math.trunc(difficulty)));
-
-  const hungerCount = Math.min(safePool, safeHunger);
-  const normalCount = safePool - hungerCount;
-
-  const normalDice = Array.from({ length: normalCount }, () => rollDie(10, rng));
-  const hungerDice = Array.from({ length: hungerCount }, () => rollDie(10, rng));
-
   const allDice = [...normalDice, ...hungerDice];
   const baseSuccesses = allDice.filter((d) => d >= 6).length;
   const totalTens = allDice.filter((d) => d === 10).length;
@@ -56,12 +47,14 @@ export function rollV5Pool(
   }
 
   const outcomeLabel: Record<V5Outcome, string> = {
-    messy_critical: "Crítico Bestial!",
+    messy_critical: "Crítico Bagunçado!",
     critical: "Crítico!",
     success: "Sucesso",
     failure: "Falha",
     bestial_failure: "Falha Bestial!",
   };
+
+  const rerollTag = isReroll ? " (Re-rolado c/ 1 FdV)" : "";
 
   return {
     normalDice,
@@ -69,8 +62,61 @@ export function rollV5Pool(
     successes,
     difficulty: safeDiff,
     outcome,
-    summary: `${successes} sucesso(s) vs Dif ${safeDiff} — ${outcomeLabel[outcome]}`,
+    summary: `${successes} sucesso(s) vs Dif ${safeDiff} — ${outcomeLabel[outcome]}${rerollTag}`,
   };
+}
+
+export function rollV5Pool(
+  poolSize: number,
+  hunger: number,
+  difficulty = 1,
+  rng: RngFn = Math.random
+): V5RollResult {
+  const safePool = Math.max(1, Math.min(30, Math.trunc(poolSize)));
+  const safeHunger = Math.max(0, Math.min(5, Math.trunc(hunger)));
+
+  const hungerCount = Math.min(safePool, safeHunger);
+  const normalCount = safePool - hungerCount;
+
+  const normalDice = Array.from({ length: normalCount }, () => rollDie(10, rng));
+  const hungerDice = Array.from({ length: hungerCount }, () => rollDie(10, rng));
+
+  return evaluateV5Dice(normalDice, hungerDice, difficulty, false);
+}
+
+/**
+ * Re-rolls up to 3 selected normal dice using 1 point of Willpower.
+ * Hunger dice are never eligible for Willpower rerolls per V5 rules.
+ */
+export function rerollV5WithWillpower(params: {
+  normalDice: number[];
+  hungerDice: number[];
+  difficulty: number;
+  selectedNormalIndices: number[];
+  rng?: RngFn;
+}): V5RollResult {
+  const {
+    normalDice,
+    hungerDice,
+    difficulty,
+    selectedNormalIndices,
+    rng = Math.random,
+  } = params;
+
+  const uniqueValidIndices = Array.from(
+    new Set(
+      selectedNormalIndices
+        .map((i) => Math.trunc(i))
+        .filter((i) => i >= 0 && i < normalDice.length)
+    )
+  ).slice(0, 3);
+
+  const rerolledNormal = [...normalDice];
+  for (const idx of uniqueValidIndices) {
+    rerolledNormal[idx] = rollDie(10, rng);
+  }
+
+  return evaluateV5Dice(rerolledNormal, [...hungerDice], difficulty, true);
 }
 
 export function rollV5RouseCheck(rng: RngFn = Math.random): {

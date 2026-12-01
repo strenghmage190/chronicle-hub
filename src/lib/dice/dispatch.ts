@@ -1,7 +1,12 @@
 export interface DiceRollRequest {
   label: string;
+  characterId?: string;
+  characterName?: string;
   v5Pool?: number;
   v5Hunger?: number;
+  v5BloodPotency?: number;
+  v5WillpowerAvailable?: number;
+  autoRoll?: boolean;
   v20Pool?: number;
   v20Diff?: number;
   ordemAttr?: number;
