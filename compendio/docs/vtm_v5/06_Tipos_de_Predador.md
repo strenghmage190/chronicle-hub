@@ -75,3 +75,20 @@ Alimenta-se exclusivamente durante sexo ou sedução, ocultando o Beijo no êxta
 - **Disciplina:** +1 ponto em Fortitude (*Fortitude*) ou Presença (*Presence*).
 - **Vantagens:** Mérito de Aparência **Bonito (*Beautiful*)** ••.
 - **Defeitos:** **Inimigo (*Enemy*)** • (ex-amante rejeitado ou parceiro ciumento).
+
+---
+
+### Novos Tipos de Predador — V5 Cults of the Blood Gods
+*(Fonte: V5 Cults of the Blood Gods, pp. 150–151)*
+
+- **Bagger (Opção Hecata):** Pode escolher **Oblívio** no lugar de Ofuscação como a Disciplina obtida pelo Tipo de Predador *Bagger*. *(Fonte: V5 Cults of the Blood Gods, p. 150)*
+- **Extorquista (*Extortionist*):** O vampiro usa força, chantagem ou intimidação para exigir sangue (ou dinheiro/favores acompanhados de sangue) de suas vítimas.
+  - **Especialidade:** Intimidação (Coerção) ou Segurança (Arrombamento).
+  - **Disciplina:** Dominação ou Potência.
+  - **Vantagens:** Contatos (••) e Recursos (••).
+  - **Defeito:** Inimigo (••) (um antigo alvo de extorsão ou autoridade que o investiga). *(Fonte: V5 Cults of the Blood Gods, p. 151)*
+- **Ladrão de Túmulos (*Graverobber*):** O vampiro se alimenta de enlutados em cemitérios, funerárias ou hospitais, ou extrai vitae residual/sangue preservado de mortos recentes.
+  - **Especialidade:** Ocultismo (Rituais Funerários) ou Medicina (Cadáveres).
+  - **Disciplina:** Fortitude ou Oblívio.
+  - **Vantagens:** Refúgio (•) (próximo a cemitério/necrotério) e Rebanho (••) ou Recursos (••).
+  - **Defeito:** Segredo Obscuro (•) (Profanador de Túmulos) ou Defeito de Alimentação (••) (*Orgânico/Frescor limitado* conforme narrativa). *(Fonte: V5 Cults of the Blood Gods, p. 151)*

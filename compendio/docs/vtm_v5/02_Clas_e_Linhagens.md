@@ -85,3 +85,68 @@
   - **Aparência Viva (*Life-Like*):** Contam sempre como tendo ativado **Rubor de Vida (*Blush of Life*)**, com efeito dependente de sua Humanidade. *(Fonte: V5 Core Rulebook, p. 114)*
   - **Luz Solar:** Sofrem apenas **1 nível de dano Superficial por turno** sob luz solar direta (ou a cada 3 turnos / 1 vez por minuto sob nuvens pesadas, roupas protetoras ou protetor solar espesso). *(Fonte: V5 Core Rulebook, pp. 113–114)*
   - **Saídas (*Ways Out*):** Podem se tornar Membros plenos de 13ª geração do clã da vítima ao cometer **diablerie** em um vampiro "verdadeiro", ou (segundo rumores) retornar à mortalidade mantendo a Humanidade e destruindo seu senhor. *(Fonte: V5 Core Rulebook, p. 113)*
+
+---
+
+## Ravnos *(Daredevils / Rogues)*
+- **Descrição:** Nômades, trapaceiros, espiões e sabotadores que raramente se fixam em um domínio. Muitos se passam por Caitiff ou vendem seus serviços à maior oferta entre as seitas. *(Fonte: V5 Companion, pp. 6–8)*
+- **Disciplinas de Clã:** Animalismo (*Animalism* — afinidade com corvos, raposas, coiotes, aranhas e macacos: -1 Dif., +1 para outros animais), Ofuscação (*Obfuscate*), Presença (*Presence*). *(Fonte: V5 Companion, pp. 8–9)*
+- **Perdição (*Bane*):** Se dormir no mesmo local (menos de ~1,6 km / 1 milha de distância) mais de uma vez em **7 noites**, role dados iguais à **Severidade da Perdição**: sofre **1 dano Agravado por cada `10` (crítico)** rolado, queimado pelo fogo solar em seu Sangue. Refúgios móveis (ex.: caminhão) são seguros se estacionados a pelo menos 1 milha do local anterior. Ravnos **não podem** escolher o Defeito *Sem Refúgio (No Haven)* na criação. *(Fonte: V5 Companion, p. 9)*
+- **Compulsão — Tentar o Destino (*Tempting Fate*):** Qualquer tentativa de resolver o próximo problema que não seja a mais ousada ou perigosa sofre **-2 dados** (tentativas arriscadas/chamativas podem ganhar dados bônus). Persiste até o problema ser resolvido ou tornar-se impossível. *(Fonte: V5 Companion, p. 9)*
+
+---
+
+## Salubri *(Cyclops / Soul-Thieves)*
+- **Descrição:** Clã quase extinto, buscadores de sabedoria e da Golconda marcados por um **terceiro olho** na testa e odiados por rumores de roubo de almas. *(Fonte: V5 Companion, pp. 12–14)*
+- **Disciplinas de Clã:** Auspícios (*Auspex*), Dominação (*Dominate*), Fortitude (*Fortitude*). *(Fonte: V5 Companion, p. 14)*
+- **Perdição (*Bane*):**
+  1. Sua *vitae* é irresistível: qualquer não-Salubri que beba o suficiente para saciar ≥1 Fome deve testar **Frenesi de Fome** (Dif. **2 + Severidade da Perdição** do Salubri; Dif. **3 + Severidade** para Banu Haqim) ou continua bebendo compulsivamente.
+  2. Possuem um **terceiro olho** na testa que nunca pode ser ocultado por meios sobrenaturais (apenas fisicamente, com lenço/capuz). Toda vez que ativam um poder de Disciplina, o terceiro olho **chora *vitae***, disparando testes de Frenesi de Fome em vampiros próximos com Fome 4+. *(Fonte: V5 Companion, p. 15)*
+- **Compulsão — Empatia Afetiva (*Affective Empathy*):** Fica dominado pela empatia por um problema pessoal de alguém na cena; sofre **-2 dados** em ações não voltadas a aliviar esse sofrimento até o fardo ser aliviado, surgir crise maior ou a cena terminar. *(Fonte: V5 Companion, p. 15)*
+
+---
+
+## Tzimisce *(Dragons / Voivodes)*
+- **Descrição:** Senhores possessivos e territorialistas, ligados historicamente ao Sabá e aos Anarquistas, que consideram terras, organizações, crias e até seus próprios corpos como propriedade absoluta. *(Fonte: V5 Companion, pp. 16–18)*
+- **Disciplinas de Clã:** Animalismo (*Animalism*), Dominação (*Dominate*), Metamorfose (*Protean*). *(Fonte: V5 Companion, p. 18)*
+- **Perdição (*Bane*):** Cada Tzimisce deve escolher um **encargo (*charge*)** específico e limitado (território físico, grupo de pessoas, organização, etc.) e dormir o sono diurno cercado por ele (ex.: terra natal, seu grupo/edifício). Se não o fizer, sofre **dano Agravado à Força de Vontade** igual à **Severidade da Perdição** ao despertar na noite seguinte. *(Fonte: V5 Companion, pp. 18–19)*
+- **Compulsão — Cobiça (*Covetousness*):** Fica obcecado em possuir algo/alguém na cena; sofre **-2 dados** em ações não voltadas a esse fim até estabelecer posse ou o alvo tornar-se inatingível. *(Fonte: V5 Companion, p. 19)*
+
+---
+
+## O Ministério (*The Ministry / Setites*)
+- **Descrição:** Antigos Seguidores de Set, agora operando sob a bandeira do Ministério entre os Anarquistas (e independentes). Buscam libertar mentes e espíritos das "correntes" da moralidade e das instituições através da tentação, vício e revelação. *(Fonte: V5 Anarch, pp. 177–184)*
+- **Disciplinas de Clã:** Ofuscação (*Obfuscate*), Presença (*Presence*), Metamorfose (*Protean* / *Serpentis*). *(Fonte: V5 Anarch, p. 184)*
+- **Perdição (*Bane*):** O Sangue do Ministério abomina a luz. Quando expostos a **iluminação direta** (natural ou artificial), sofrem penalidade igual à **Severidade da Perdição** em todas as paradas de dados. Além disso, somam sua **Severidade da Perdição** ao dano Agravado sofrido pela luz solar. *(Fonte: V5 Anarch, p. 184)*
+- **Compulsão — Transgressão (*Transgression*):** Sofre **-2 dados** em todas as paradas não voltadas a persuadir alguém (incluindo a si mesmo) a violar um Princípio da Crônica ou Convicção pessoal, causando ao menos **1 Mácula (*Stain*)** e encerrando a Compulsão. *(Fonte: V5 Anarch, p. 185)*
+
+---
+
+## Banu Haqim *(Assamitas / Os Juízes)*
+- **Descrição:** Antigo clã de juízes, guerreiros, vizires e feiticeiros de sangue do Oriente Médio, recentemente aceito na Camarilla através do Pacto de Odense. Julgam e punem transgressores, mas lutam contra sua própria sede pelo Sangue de outros Membros. *(Fonte: V5 Camarilla, pp. 160–167)*
+- **Disciplinas de Clã:** Feitiçaria de Sangue (*Blood Sorcery / Quietus*), Rapidez (*Celerity*), Ofuscação (*Obfuscate*). *(Fonte: V5 Camarilla, pp. 167–168)*
+- **Perdição (*Bane*):** Ao saciar ao menos **1 ponto de Fome** com *vitae* de outro vampiro, deve testar **Frenesi de Fome** (Dif. **2 + Severidade da Perdição**). Se falhar, tenta se empanturrar do sangue da vítima, arriscando cometer **diablerie**. *(Fonte: V5 Camarilla, p. 168)*
+- **Compulsão — Julgamento (*Judgment*):** Por uma cena, precisa saciar ao menos **1 Fome** de alguém (amigo ou inimigo) que aja contra uma de suas **Convicções**. Não fazê-lo impõe **-3 dados** em todas as rolagens até satisfazer a Compulsão ou a cena terminar. *(Fonte: V5 Camarilla, pp. 168–169)*
+
+---
+
+### Lasombra
+*(Fonte: V5 Chicago by Night, pp. 290–293)*
+
+Conhecidos como os Guardiões (*Keepers*), os Lasombra são mestres das sombras, da manipulação social implacável e do darwinismo social. Muitos desertaram do Sabá para negociar entrada na Camarilla.
+
+- **Disciplinas de Clã:** Dominação (*Dominate*), Oblívio (*Oblivion*), Potência (*Potence*).
+- **Perdição (Bane):** *Reflexos Distorcidos e Tecnologia Hostil* — O reflexo de um Lasombra em espelhos, água ou superfícies refletoras aparece distorcido, piscando ou transparente (o mesmo ocorre em fotografias e gravações de vídeo/áudio, embora ainda possam ser detectados por observadores atentos). Além disso, qualquer sistema de comunicação moderna (como chamadas telefônicas ou envio de mensagens) ou aparelho eletrônico operado diretamente pelo Lasombra exige um teste de **Tecnologia** (Dificuldade `2 + Severidade da Perdição`), e sistemas automáticos de detecção eletrônica sofrem ou causam interferência (-Severidade da Perdição para evitar detecção eletrônica vampírica). *(Fonte: V5 Chicago by Night, p. 293)*
+- **Compulsão:** *Implacabilidade (Ruthlessness)* — Para o Lasombra, o fracasso não é uma opção. Após falhar em qualquer ação, o vampiro sofre uma penalidade de **-2 dados** em todas as paradas de dados subsequentes até que obtenha sucesso em uma tentativa futura da **mesma ação** (ou uma ação equivalente que corrija a falha). *(Fonte: V5 Chicago by Night, p. 293)*
+
+---
+
+### Hecata (O Clã da Morte)
+*(Fonte: V5 Cults of the Blood Gods, pp. 200–203)*
+
+Formados pela "Reunião de Família" (*Family Reunion*), os Hecata reúnem os antigos Giovanni, Capadócios, Arautos das Caveiras (*Harbingers of Skulls*), Samedi, Lâmia (*Gorgons*), Nagaraja e outras linhagens necromânticas sob um único clã unido pelo estudo da morte e pelo controle de espíritos.
+
+- **Disciplinas de Clã:** Auspícios (*Auspex*), Fortitude (*Fortitude*), Oblívio (*Oblivion*). *(Fonte: V5 Cults of the Blood Gods, p. 202)*
+  - **Variações no Sangue (*Shifts in the Blood*):** Com permissão do Narrador, personagens de linhagens específicas podem trocar uma Disciplina de Clã na criação: **Giovanni** (Dominação no lugar de Auspícios); **Samedi** (Ofuscação no lugar de Auspícios); **Lâmia** (Potência no lugar de Auspícios); **Nagaraja** (Dominação no lugar de Fortitude). *(Fonte: V5 Cults of the Blood Gods, p. 202)*
+- **Perdição (Bane):** *Beijo Doloroso (Painful Kiss)* — O Beijo de um Hecata não causa êxtase, mas **agonia excruciante**. Mortais dos quais o Hecata se alimenta sofrem dano equivalente ao de um ataque violento e precisam ser contidos (ou o vampiro precisa vencer um teste de **Vigor + Determinação**, Dificuldade `2 + Severidade da Perdição`, para não causar dano letal/grave ao recipiente). Mortais frequentemente entram em choque ou morrem se drenados descuidadamente; vampiros mordidos por um Hecata devem testar contra **frenesi** (Dificuldade 3). *(Fonte: V5 Cults of the Blood Gods, p. 202)*
+- **Compulsão:** *Morbidade (Morbidity)* — O vampiro fica obcecado pela morte, cadáveres ou pelo além-túmulo. Ele sofre **-3 dados** em todas as paradas que não estejam ligadas à investigação ou contemplação da morte, até que consiga prever uma morte de forma mundana ou desvendar a causa de uma morte local. *(Fonte: V5 Cults of the Blood Gods, pp. 201–202)*

@@ -113,3 +113,79 @@ Exclusiva de Sangue-Ralos. Requer *vitae* do alquimista (custo de destilação =
 - **Nível 4 — Despertar o Adormecido (*Awaken the Sleeper*):** *(p. 287)*
   - *Ingredientes:* Sangue colérico/sanguíneo, adrenalina, carbonato de amônio, cafeína/benzedrina, melatonina.
   - *Sistema:* Misturado a sangue humano, desperta vampiro em torpor de Potência do Sangue ≤ `sucessos - 2`.
+
+---
+
+## Rituais Adicionais de V5 Camarilla (Banu Haqim)
+- **Nível 2 — Toque de Ishtar (*Ishtar's Touch*):** *(Fonte: V5 Camarilla, p. 168)*
+  - *Ingredientes:* Pequena quantidade de haxixe ou outro narcótico. | *Processo:* Mistura com Sangue e esfrega nos dedos (~2 min).
+  - *Sistema:* Teste do Ritual vs. **Vigor + Determinação** após contato. Pela cena, vítima sofre penalidade igual à margem em todas as paradas de resistência envolvendo Autocontrole ou Determinação.
+- **Nível 3 — Um com a Lâmina (*One with the Blade*):** *(Fonte: V5 Camarilla, pp. 168–169)*
+  - *Ingredientes:* Arma branca e *vitae* suficiente para submergi-la até o nascer do sol.
+  - *Sistema:* Dedica misticamente a arma (nunca enferruja/perde o fio; máx. 1 por vez). Ao ungir com Sangue (1 turno, 1 Checagem), concede **+2 dados** em combate pela cena. Se roubada e usada contra o dono original, causa dano **Agravado** nele.
+
+---
+
+## Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods)
+
+### Rituais Bahari
+*(Fonte: V5 Cults of the Blood Gods, pp. 55–56)*
+
+- **Nível 1 — Coax the Garden (*Despertar o Jardim*):**
+  - **Ingredientes:** Sangue humano e sementes de papoula.
+  - **Processo:** Despejar a mistura na terra, animando toda a vegetação em um diâmetro de 5 metros.
+  - **Sistema:** Teste de Ritual. A flora animada impõe **-2 dados** em paradas físicas na área; quem permanecer mais de 1 turno deve vencer **Destreza + Atletismo (Dif 3)** ou ser agarrado e sofrer **1 de dano Superficial por turno** (dobrado em crítico; em falha total, as plantas atacam o conjurador). Dura até o fim da cena. *(Fonte: V5 Cults of the Blood Gods, pp. 55–56)*
+- **Nível 5 — Eden's Bounty (*Dádiva do Éden*):**
+  - **Ingredientes:** Um cadáver, uma árvore viva, uma maçã fresca e uma maçã podre.
+  - **Processo:** Colocar o cadáver aos pés da árvore com a maçã fresca em sua boca, e a maçã podre na boca do vampiro; o sangue dos mortais em até 1 km drena pela terra até a maçã podre.
+  - **Sistema:** Teste de Ritual. Sucesso reduz a **Fome para 1** (ignorando penalidades de Potência do Sangue); crítico reduz para **0** sem matar; falha total provoca frenesi de fome. Mortais na área sofrem **1 de dano Agravado** e **-1 dado** em testes físicos pelo resto do capítulo. Pode gerar Máculas dependendo das vítimas (ex.: Exclusão de Presa). *(Fonte: V5 Cults of the Blood Gods, p. 56)*
+
+### Rituais da Igreja de Caim (*Lure of Flames*)
+*(Fonte: V5 Cults of the Blood Gods, pp. 67–68)*
+
+- **Nível 1 — Dampen the Fear (*Abrandar o Medo*):**
+  - **Ingredientes:** Objeto sagrado (crucifixo, Bíblia, Alcorão).
+  - **Sistema:** Queimar o objeto antes de interagir com fogo e vencer o teste de Ritual concede **+2 dados** para resistir a *Rötschreck* pela cena (crítico dispensa testes de frenesi de terror). *(Fonte: V5 Cults of the Blood Gods, p. 67)*
+- **Nível 3 — Fire in the Blood (*Fogo no Sangue*):**
+  - **Ingredientes:** Amostra de sangue do alvo, representação visual do alvo (foto/vídeo) e vela de cera vermelha ou isqueiro de ferro.
+  - **Sistema:** Teste de Ritual vs. **Determinação + Ocultismo** (ou **Determinação + Fortitude**). Cada ponto de margem causa **1 de dano Superficial** e dor intensa (**-2 dados** em paradas físicas pela cena; **-3** em crítico). Alvos vampiros fazem 1 Teste de Despertar pelo dano à vitae. *(Fonte: V5 Cults of the Blood Gods, p. 67)*
+- **Nível 5 — Creatio Ignis:**
+  - **Ingredientes:** Vitae suficiente (de qualquer vampiro) para cobrir os braços do conjurador até os cotovelos e uma fonte de chama.
+  - **Sistema:** Se estiver com Fome 4+, testa frenesi de fome (Dif 3). Ao expor a vitae ao fogo na mesma noite e vencer o teste de Ritual, chamas envolvem mãos e braços, provocando teste de **Rötschreck (Dif 2)** em vampiros próximos. Ataques com **Destreza + Briga** causam **2 de dano Agravado**; agarrar incendeia roupas (dano contínuo por turno até vencer **Autocontrole + Sobrevivência Dif 3**). O conjurador tem os braços imunes a esse fogo, mas o resto do corpo queima normalmente. *(Fonte: V5 Cults of the Blood Gods, pp. 67–68)*
+
+---
+
+## Cerimônias de Oblívio (*Oblivion Ceremonies*)
+*(Fonte: V5 Cults of the Blood Gods, pp. 208–214)*
+
+Diferente dos Rituais de Feitiçaria de Sangue, as Cerimônias de Oblívio exigem o poder de Oblívio correspondente como pré-requisito, **1 Teste de Despertar** (sujeito à regra de Mácula em 1 ou 10) e um teste de **Determinação + Oblívio** (Dificuldade `1 + Nível da Cerimônia`, ou modificada pela densidade da Mortalha).
+
+### Nível 1
+- **O Dom da Vida Falsa (*The Gift of False Life*):** Anima um cadáver como servo sem mente (*Mindless Corpse*), executando ordens simples. *(Fonte: V5 Cults of the Blood Gods, p. 208)*
+- **Invocar Espírito (*Summon Spirit*):** Atrai um fantasma cujo nome ou grilhão seja conhecido até a presença do conjurador. *(Fonte: V5 Cults of the Blood Gods, p. 209)*
+
+### Nível 2
+- **Despertar o Servo Homuncular (*Awaken the Homuncular Servant*):** Anima uma parte decepada ou pequeno cadáver (mão, animal pequeno) como espião e mensageiro. *(Fonte: V5 Cults of the Blood Gods, p. 209)*
+- **Compelir Espírito (*Compel Spirit*):** Força um fantasma invocado a obedecer a um comando específico ou responder perguntas. *(Fonte: V5 Cults of the Blood Gods, p. 210)*
+
+### Nível 3
+- **Hospedar Espírito (*Host Spirit*):** Permite que um fantasma possua o corpo do conjurador ou de um hospedeiro voluntário/contido, compartilhando perícias e percepções. *(Fonte: V5 Cults of the Blood Gods, p. 210)*
+- **Hordas Cambaleantes (*Shambling Hordes*):** Anima múltiplos cadáveres agressivos (*Aggressive Corpses*) simultaneamente para combate ou guarda. *(Fonte: V5 Cults of the Blood Gods, p. 211)*
+
+### Nível 4
+- **Vincular o Espírito (*Bind the Spirit*):** Aprisiona um fantasma em um objeto ou local específico de forma duradoura. *(Fonte: V5 Cults of the Blood Gods, p. 212)*
+- **Rasgar a Mortalha (*Split the Shroud*):** Reduz drasticamente a Mortalha em uma área grande, permitindo que fantasmas se manifestem e atravessem com facilidade. *(Fonte: V5 Cults of the Blood Gods, p. 212)*
+
+### Nível 5
+- **Ex Nihilo:** Abre um portal físico para as Terras das Sombras (*Shadowlands*), permitindo ao vampiro entrar fisicamente no Submundo (requer Teste de Despertar para sair ou manter-se; sujeito às regras das Terras das Sombras). *(Fonte: V5 Cults of the Blood Gods, p. 213)*
+- **Bênção Lazarena (*Lazarene Blessing*):** Restaura um cadáver recém-falecido à não-vida (ou anima um corpo preservado com inteligência/memórias residuais sob controle do necromante). *(Fonte: V5 Cults of the Blood Gods, p. 214)*
+
+---
+
+### Ritual de Feitiçaria de Sangue — V5 The Fall of London
+*(Fonte: V5 The Fall of London, p. 128)*
+
+- **Nível 1 — Unseen Underground (*Invisível no Subterrâneo*, Ritual de Rea):**
+  - **Ingredientes:** Sangue e olhos de um rato.
+  - **Processo:** O conjurador drena completamente um rato, remove seus olhos e os arremessa no ponto mais próximo de escuridão ou sombra. Só pode ser executado em si mesmo.
+  - **Sistema:** Sucesso no teste de Ritual torna o usuário completamente invisível (inclusive ao se mover ou interagir com objetos) e silencioso por **1 hora**, enquanto permanecer no subterrâneo. O efeito termina imediatamente se o conjurador subir à superfície. *(Fonte: V5 The Fall of London, p. 128)*

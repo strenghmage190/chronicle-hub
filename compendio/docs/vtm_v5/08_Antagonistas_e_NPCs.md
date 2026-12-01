@@ -50,3 +50,22 @@ Não-vampiros sofrem **1 dano Superficial** (Saúde ou FV) se falharem na "Checa
 - **Mago (*Magician*):** For 2, Des 3, Vig 2; Car 3, Man 4, Aut 5; Int 5, Rac 4, Det 5 | Saúde 5, FV 10 | Disciplinas equiv.: Auspícios 4, Feitiçaria de Sangue 5, Dominação 4, Ofuscação 3, Presença 2 | Defesas ad-hoc com 1 FV por encantamento; sujeito ao Paradoxo. *(p. 377)*
 - **Espectro (*Spectre*):** For 4, Des 4, Vig 4; Car 1, Man 3, Aut 2; Int 3, Rac 3, Det 2 | Saúde 7, FV 4 | Disciplinas equiv.: Auspícios 4, Rapidez 2, Dominação 2, Ofuscação 2 | Só atingido em forma sólida ou por magia/exorcismo; possui mortais como *Possessão*. *(p. 377)*
 - **Fada (*Faerie / Sidhe*):** For 2, Des 4, Vig 3; Car 7, Man 5, Aut 3; Int 3, Rac 4, Det 4 | Saúde 6, FV 7 | Disciplinas equiv.: Rapidez 1, Dominação 4, Ofuscação 4, Presença 5 | Sofre Agravado apenas de **fogo** e **ferro frio**; ilusões difíceis de perfurar. *(p. 377)*
+
+---
+
+## Carniçais de Guerra Tzimisce (*Servitor Ghouls*)
+- **Szlachta:** Físico 4, Social 2, Mental 4 | Saúde 10, FV 4 | 1 Perícia esp.: 8 | Disciplinas: 2 poderes de nível 1 | Esporões ósseos como *Armas Ferais*; alguns imunes a Dominação/Presença. *(Fonte: V5 Companion, p. 22)*
+- **Vozhd:** Leviatã enxertado de dezenas de szlachta. Físico 10, Social 0, Mental 4 | Saúde 14, FV 6 | Briga 12, Armas Brancas 12 | Disciplinas: Potência 3, Fortitude 3 | Armas naturais causam dano Superficial não-dividido (+4 dano), Armadura 4+, imune a poderes mentais. *(Fonte: V5 Companion, p. 23)*
+
+---
+
+### Criaturas e Espíritos — V5 Cults of the Blood Gods
+*(Fonte: V5 Cults of the Blood Gods, pp. 208–217)*
+
+- **Cadáver Sem Mente (*Mindless Corpse*):** Invocado por *The Gift of False Life* (Oblívio Nível 1). Servo lento, sem vontade própria, obedece a comandos simples até ser destruído. *(Fonte: V5 Cults of the Blood Gods, p. 208)*
+- **Cadáver Agressivo (*Aggressive Corpse*):** Invocado por *Shambling Hordes* (Oblívio Nível 3). Morto-vivo voltado ao combate físico em grupo. *(Fonte: V5 Cults of the Blood Gods, p. 211)*
+- **Aparições / Fantasmas (*Wraith SPCs*):** *(Fonte: V5 Cults of the Blood Gods, pp. 216–217)*
+  - **Fantasma na Máquina (*Ghost in the Machine*):** Espírito capaz de interferir e manifestar-se através de dispositivos eletrônicos e redes.
+  - **Poltergeist:** Espírito focado em telecinese violenta e arremesso de objetos físicos.
+  - **Titereiro (*Puppeteer*):** Espírito especializado em possessão de corpos vivos ou mortos.
+  - **Gritador (*Screamer*):** Espírito cujo lamento sobrenatural causa terror, dor psíquica e quebra de concentração/vidros.

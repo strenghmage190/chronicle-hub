@@ -154,3 +154,11 @@ Efeitos duram 1 a 2 cenas ao beber de recipiente intoxicado *(Fonte: V5 Core Rul
 - **Heroína / Opiáceos:** -2 dados em paradas Físicas; -1 Dificuldade para resistir/controlar frenesi.
 - **Maconha:** -1 dado em Raciocínio; -1 Dificuldade para resistir a frenesi.
 - **Veneno:** -1 dado em todas as paradas e 1–3 de dano Superficial por cena (ou turno).
+
+---
+
+## Errata e Atualizações Oficiais (V5 Companion)
+*(Fonte: V5 Companion, pp. 61–63)*
+- **Ímpeto do Sangue (*Blood Surge*) e Severidade da Perdição (*Bane Severity*) +1:** Aumentam em +1 em todos os níveis de Potência do Sangue (Ímpeto vai de 1–6; Severidade vai de 0 em Potência 0 e 2–6 em Potência 1–10).
+- **Compulsões por Crítico Bestial:** Compulsões podem ser disparadas tanto por **Críticos Bestiais** quanto por **Falhas Bestiais**.
+- **Tomar Metade (*Taking Half*) para Jogadores:** Além de Vitórias Automáticas, jogadores podem optar por *Tomar Metade* (metade da parada como sucessos) em testes fáceis ou para evitar riscos de Dados de Fome.

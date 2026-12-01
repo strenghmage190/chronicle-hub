@@ -133,3 +133,47 @@ Cada nível (• a •••••) de uma Folha de Conhecimento é independente
 - **Descendente de Vasantasena** *(apenas Malkavian)* *(p. 399)*
 - **Descendente de Karl Schrekt** *(apenas Tremere)* *(p. 405)*
 - **Descendente de Xaviar** *(apenas Gangrel)* *(p. 406)*
+
+### V5 Anarch — Folhas de Conhecimento
+- **Salvador Garcia** *(p. 190)* | **Agata Starek** *(p. 191)* | **Hesha Ruhadze** *(p. 192)* | **A Igreja de Set (*The Church of Set*)** *(p. 193)* | **Descendente de Xaviar** *(Gangrel, p. 194)* | **Descendente de Tyler** *(Brujah, p. 195)* | **Ruínas de Cartago (*Ruins of Carthage*)** *(p. 196)* | **Pragueado pelo Sangue (*Blood Plagued*)** *(p. 197)* | **Revolta Anarquista (*Anarch Revolt*)** *(p. 198)*. *(Fonte: V5 Anarch, pp. 190–198)*
+
+### V5 Camarilla — Folhas de Conhecimento
+- **Carmelita Neillson** *(p. 184)* | **Fatima al-Faqadi** *(p. 185)* | **Fiorenza Savona** *(p. 186)* | **Linhagem Ventrue Pura (*Pure Ventrue Lineage*)** *(Ventrue, p. 187)* | **O Culto de Mithras (*The Cult of Mithras*)** *(p. 188)* | **A Pirâmide (*The Pyramid*)** *(p. 189)* | **Victoria Ash** *(p. 190)*. *(Fonte: V5 Camarilla, pp. 184–190)*
+
+---
+
+### Novo Antecedente: Linhagem (*Bloodline*) — V5 Cults of the Blood Gods
+*(Fonte: V5 Cults of the Blood Gods, p. 218)*
+
+Permite que um personagem Hecata pertença a uma família ou linhagem específica dentro do Clã da Morte (funciona mecanicamente como uma *Loresheet* exclusiva de linhagem, comprada com pontos de Vantagem/Experiência):
+- **Arautos de Ashur (*Harbingers of Ashur*):** Acesso às máscaras ritualísticas (Cinza, Ouro, Branca, Obsidiana, Lazarena) e imunidade a Máculas ao matar outros Hecata em nível 5. *(Fonte: V5 Cults of the Blood Gods, p. 224)*
+- **La Famiglia Giovanni:** Rede de informações familiar (*A Cousin's Ear*), autoridade residual (*Faded Glamour*), recursos (*Petty Cash*), servo espectro (*Spectre Servant*) e acesso aos *Anziani* e ao Capuchinho. *(Fonte: V5 Cults of the Blood Gods, p. 225)*
+- **Os Criminosos Puttanesca (*The Criminal Puttanesca*):** Contatos de rua, intimidação, dano desarmado aumentado e gangues criminosas (*Get the Squad Together*, *The Don*). *(Fonte: V5 Cults of the Blood Gods, p. 226)*
+- **As Górgonas (*The Gorgons* / *Lamiae*):** Mordida infecciosa (*The Serpent's Kiss*), bônus de Bloqueio (*Protection*), manipulação dos quatro humores (*Four Humours*), conversão de crítico bagunçado (*Controlling the Beast*) e paralisia pelo olhar/intimidação (*Medusa's Gaze*). *(Fonte: V5 Cults of the Blood Gods, p. 227)*
+- **Outras Linhagens Hecata:** *Bankers of Dunsirn*, *Children of Tenochtitlan* (Pisanob), *Descendants of the Baron* (Samedi) e *Flesh-Eaters* (Nagaraja). *(Fonte: V5 Cults of the Blood Gods, pp. 219–223)*
+
+---
+
+### Loresheets — V5 Chicago by Night
+*(Fonte: V5 Chicago by Night, pp. 263–288)*
+
+- **Annabelle** *(p. 263)*, **Ballard Industries** *(p. 264)*, **Blacksite 24** *(p. 265)*, **The Blue Velvet** *(p. 267)*, **The Book of Nod** *(p. 268)*, **Capone Gang** *(p. 269)*, **The Cobweb** *(Malkavian, p. 271)*, **Cultivar** *(p. 272)*, **Cult of Shalim** *(p. 273)*, **Descendant of Lodin** *(Ventrue, p. 274)*, **Descendant of Montano** *(Lasombra, p. 275)*, **Fires and Floods and Devil's Night** *(p. 276)*, **Firstlight** *(p. 277)*, **Kevin Jackson** *(p. 278)*, **Kindred Iconography** *(p. 279)*, **The Painted Lady** *(p. 283)*, **Revenant Family: Ducheski** *(Tremere, p. 284)*, **The Society of St. Leopold** *(p. 285)*, **Talley** *(p. 287)*, **Wauneka** *(p. 288)*.
+
+---
+
+### Loresheets — V5 Cults of the Blood Gods
+*(Fonte: V5 Cults of the Blood Gods, pp. 228–231)*
+
+- **Calling the Family Reunion** *(Hecata, p. 228)*, **Child of the Angel Michael** *(p. 229)*, **Servitor of Irad** *(p. 230)*, **The Promise of 1528** *(p. 231)*.
+
+---
+
+### Loresheets — V5 The Fall of London
+*(Fonte: V5 The Fall of London, pp. 233–238)*
+
+- **Agent of Justicar Parr** *(p. 233)*
+- **Court of Shadows** *(p. 234)*
+- **Hunt Club** *(p. 235)*
+- **London Under London** *(p. 236)*
+- **Operation Antigen** *(p. 237)*
+- **Oskar Anasov** *(p. 238)*

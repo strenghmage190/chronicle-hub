@@ -408,3 +408,97 @@
 - **Caldeirão de Sangue (*Cauldron of Blood*):** *(Fonte: V5 Core Rulebook, p. 274)*
   - **Custo:** 1 Checagem de Sangue + 1+ Mácula(s). | **Parada:** Determinação + Feitiçaria de Sangue vs. Autocontrole + Ocultismo (ou Fortitude).
   - **Sistema:** Ao tocar o alvo, ferve seu sangue: margem em dano **Agravado** (mortal morre gritando se sofrer 1+; vampiro ganha +1 Fome por dano até Fome 5). | **Duração:** 1 turno.
+
+---
+
+## Poderes Adicionais do V5 Companion
+
+### Auspícios (*Auspex*)
+- **Nível 2 — *Obeah*:** *(Fonte: V5 Companion, p. 24)*
+  - **Amálgama:** Fortitude 1. | **Custo:** 1 Checagem de Sangue (+ Força de Vontade se houver). | **Parada:** Autocontrole + Auspícios (Dif. 2; 0 se gastar 1 cena).
+  - **Sistema:** Restaura níveis de dano Superficial à Força de Vontade iguais à margem (ou 1 Agravado a cada 3 sucessos na margem) em outro alvo (1×/noite por alvo). Mais de 1 alvo por noite causa dano Superficial à FV igual à metade da margem.
+- **Nível 5 — Aliviar a Alma Bestial (*Unburdening the Bestial Soul*):** *(Fonte: V5 Companion, pp. 24–25)*
+  - **Amálgama:** Dominação 3. | **Pré-requisito:** *Obeah*. | **Custo:** 2 Checagens de Sangue + 1 Mácula. | **Parada:** Autocontrole + Auspícios vs. Humanidade do alvo (apenas vampiros com Humanidade menor).
+  - **Sistema:** Em 1 cena isolada, cada sucesso na margem remove 1 Mácula ou cria escudo contra 1 Mácula futura na sessão; crítico pode restaurar 1 ponto de Humanidade (1× na vida do alvo). Pelo resto da sessão, Dominação do usuário contra o alvo sucede automaticamente sem contato visual. | **Duração:** 1 sessão.
+
+### Dominação (*Dominate*)
+- **Nível 2 — Favor do Domitor (*Domitor's Favor*):** *(Fonte: V5 Companion, p. 25)*
+  - **Custo:** 1 Checagem de Sangue. | **Sistema:** Servos sob Vínculo de Sangue sofrem **-3 dados** em testes de desafio e não podem gastar Força de Vontade neles; falha total impede o Vínculo de enfraquecer naquele mês. | **Duração:** 1 mês.
+
+### Fortitude (*Fortitude*)
+- **Nível 2 — *Valeren*:** *(Fonte: V5 Companion, p. 25)*
+  - **Amálgama:** Auspícios 1. | **Custo:** 1 Checagem de Sangue. | **Parada:** Inteligência + Fortitude (Dif. 2; 0 se gastar 1 cena).
+  - **Sistema:** Cura níveis de dano Superficial na Saúde iguais à margem (ou 1 Agravado a cada 3 sucessos) em outro vampiro (1×/noite por alvo; mais de 1 alvo causa dano Superficial igual à metade da margem ao usuário).
+
+### Ofuscação (*Obfuscate*)
+- **Nível 2 — Quimeria (*Chimerstry*):** *(Fonte: V5 Companion, pp. 25–26)*
+  - **Amálgama:** Presença 1. | **Custo:** 1 Checagem de Sangue. | **Parada:** Manipulação + Ofuscação vs. Autocontrole + Raciocínio.
+  - **Sistema:** Cria breve alucinação em 1 sentido; quem falhar perde a próxima ação ativa e sofre -2 dados na próxima ação (não pode ser gravada). | **Duração:** 1 turno.
+- **Nível 3 — *Fata Morgana*:** *(Fonte: V5 Companion, p. 26)*
+  - **Amálgama:** Presença 2. | **Custo:** 1 Checagem de Sangue. | **Parada:** Manipulação + Ofuscação (Dif. `1 + nº de sentidos`, +1 tamanho de sala, +2 casa).
+  - **Sistema:** Cria alucinações complexas multissensoriais sem limite de alvos (não causam dano nem são gravadas). Desacreditar exige Inteligência + Prontidão vs. Manipulação + Presença. | **Duração:** 1 cena.
+
+### Presença (*Presence*) — Errata
+- **Nível 2 — Beijo Persistente (*Lingering Kiss* — Errata):** *(Fonte: V5 Companion, p. 62)*
+  - **Sistema:** Ao saciar ≥1 Fome, a vítima ganha bônus de **⌈Presença / 2⌉** em um Atributo Social por 1 noite; depois sofre abstinência (-mesmo valor em ações não voltadas a obter nova dose, por `Presença` noites; gastar 1 FV ignora por 1 cena). Não pode ser usado em vampiros se o usuário estiver sob Vínculo de Sangue; *Invinculáveis* não podem adquirir.
+
+### Metamorfose (*Protean*)
+- **Nível 2 — Vicissitude (*Vicissitude*):** *(Fonte: V5 Companion, p. 27)*
+  - **Amálgama:** Dominação 2. | **Custo:** 1 Checagem de Sangue. | **Parada:** Determinação + Metamorfose.
+  - **Sistema:** Cada sucesso permite 1 alteração permanente no próprio corpo (máx. total de alterações = pontos em Metamorfose), custando **1 ponto de Atributo Físico** cada (mín. 1): *Redistribuição* (+1 Atributo Físico, máx. 5), *Armas* (esporões +2 dano mundano, 1×), *Armadura* (+2 armadura por ponto, máx. 6), *Aparência* (Destreza + Ofícios Dif. 3–5). Alterações curam como dano Agravado. | **Duração:** Permanente.
+- **Nível 3 — Moldar Carne (*Fleshcrafting*):** *(Fonte: V5 Companion, pp. 27–28)*
+  - **Amálgama:** Dominação 2. | **Pré-requisito:** *Vicissitude*. | **Custo:** 1 Checagem de Sangue. | **Parada:** Determinação + Metamorfose vs. Vigor + Determinação (1 cena).
+  - **Sistema:** Aplica alterações de *Vicissitude* em outros alvos dispostos ou imobilizados (máx. alterações = Metamorfose do usuário). | **Duração:** Permanente.
+- **Nível 4 — Forma Horrenda (*Horrid Form*):** *(Fonte: V5 Companion, p. 28)*
+  - **Amálgama:** Dominação 2. | **Pré-requisito:** *Vicissitude*. | **Custo:** 1 Checagem de Sangue.
+  - **Sistema:** Transforma-se em 1 turno, ganhando alterações gratuitas de *Vicissitude* = Metamorfose (sem perder Atributos). Porém, **todos os críticos contam como Críticos Bestiais**, testes de Frenesi têm **+2 Dificuldade** e não consegue falar. | **Duração:** 1 cena.
+- **Nível 5 — Um com a Terra (*One with the Land*):** *(Fonte: V5 Companion, p. 28)*
+  - **Amálgama:** Animalismo 2. | **Pré-requisito:** *Fusão com a Terra*. | **Custo:** 2 Checagens de Sangue.
+  - **Sistema:** Afunda em qualquer superfície (paredes, tábuas, água parada) e percebe estímulos sensoriais através de animais a até **1 milha (~1,6 km)** (Raciocínio + Animalismo se oculto). Despertar antes do anoitecer seguinte exige Determinação + Metamorfose (Dif. 4). | **Duração:** 1+ dia.
+
+---
+
+## Poderes Adicionais de V5 Anarch
+
+### Presença (*Presence*)
+- **Nível 1 — Olhos da Serpente (*Eyes of the Serpent*):** *(Fonte: V5 Anarch, p. 185)*
+  - **Amálgama:** Metamorfose 1. | **Custo:** Gratuito. | **Parada de Dados:** Carisma + Presença vs. Raciocínio + Autocontrole.
+  - **Sistema:** Ao capturar o olhar de um mortal, imobiliza-o completamente enquanto mantiver contato visual (1 alvo por vez; termina se sofrer dano ou for removido à força; pode falar, não gritar). Contra vampiro, exige disputa; vítima pode escapar em turnos seguintes gastando 1 Força de Vontade. | **Duração:** Até quebrar contato visual ou fim da cena.
+
+---
+
+## Oblívio (*Oblivion*)
+*(Fonte: V5 Chicago by Night, pp. 293–296; V5 Cults of the Blood Gods, pp. 203–208)*
+
+Disciplina que manipula tanto as sombras físicas do Abismo (tradição **Lasombra**) quanto os espíritos dos mortos e a entropia das Terras das Sombras (tradição **Hecata**).
+
+> **Regra Geral de Mácula (Rouse Check de Oblívio):** Sempre que o jogador rolar **1 ou 10** no Teste de Despertar (*Rouse Check*) para ativar um poder de Oblívio ou uma Cerimônia de Oblívio, o personagem recebe **1 Mácula (*Stain*)** em sua Humanidade. *(Fonte: V5 Chicago by Night, p. 293; V5 Cults of the Blood Gods, p. 203)*
+
+### Nível 1
+- **Manto das Sombras (*Shadow Cloak*):** *(Lasombra)* Envolve o vampiro em sombras sutis, concedendo +2 dados em Furtividade e Intimidação (contra mortais). Custo: Gratuito. Duração: Passivo/Cena. *(Fonte: V5 Chicago by Night, p. 293)*
+- **Visão do Oblívio (*Oblivion's Sight*):** *(Lasombra/Geral)* Permite enxergar perfeitamente na escuridão total e perceber fantasmas não ocultos pela Mortalha. Custo: Gratuito. Duração: 1 cena. *(Fonte: V5 Chicago by Night, p. 293)*
+- **Cinzas às Cinzas (*Ashes to Ashes*):** *(Hecata)* Dissolve um cadáver em cinzas em minutos, apagando evidências forenses. Custo: 1 Teste de Despertar. Parada: Vigor + Oblívio vs. Vigor + Determinação (se corpo preservado/sobrenatural). *(Fonte: V5 Cults of the Blood Gods, p. 203)*
+- **O Grilhão Vinculante (*The Binding Fetter*):** *(Hecata)* Identifica grilhões (*fetters*) ligados a um fantasma ou local. Custo: Gratuito. Parada: Raciocínio + Oblívio. *(Fonte: V5 Cults of the Blood Gods, p. 203)*
+
+### Nível 2
+- **Projetar Sombra (*Shadow Cast*):** *(Lasombra)* Projeta uma sombra independente de uma fonte de luz, permitindo usar poderes de Oblívio à distância e intimidar alvos. Custo: 1 Teste de Despertar. Duração: 1 cena. *(Fonte: V5 Chicago by Night, p. 294)*
+- **Braços de Ahriman (*Arms of Ahriman*):** *(Amálgama: Potência 2)* Invoca tentáculos sombrios de superfícies próximas para agarrar e esmagar alvos. Custo: 1 Teste de Despertar. Parada: Raciocínio + Oblívio (controlando os braços). Dano base igual à Potência do usuário (Agravado contra mortais/superficial contra vampiros conforme regra de briga). *(Fonte: V5 Chicago by Night, p. 294)*
+- **Precognição Fatal (*Fatal Precognition*):** *(Hecata; Amálgama: Auspícios 2)* Prevê a morte iminente de um mortal próximo ou vê como um alvo morrerá. Custo: 1 Teste de Despertar. Parada: Determinação + Oblívio. *(Fonte: V5 Cults of the Blood Gods, p. 204)*
+- **Onde a Mortalha Afina (*Where the Shroud Thins*):** *(Hecata)* Avalia a densidade da Mortalha (*Shroud*) na área e reduz sua dificuldade em -1/-2 para Cerimônias. Custo: 1 Teste de Despertar. Parada: Raciocínio + Oblívio. *(Fonte: V5 Cults of the Blood Gods, pp. 204–205)*
+  - **Tabela de Densidade da Mortalha:** *Impenetrável* (Dif 6+), *Espessa* (Dif 5), *Normal* (Dif 4), *Fina* (Dif 3), *Ausente/Rasgada* (Dif 2). *(Fonte: V5 Cults of the Blood Gods, p. 205)*
+
+### Nível 3
+- **Perspectiva Sombria (*Shadow Perspective*):** *(Lasombra)* Transfere os sentidos do vampiro para qualquer sombra dentro de seu campo de visão (ou alcance ampliado). Custo: 1 Teste de Despertar. Duração: 1 cena. *(Fonte: V5 Chicago by Night, p. 295)*
+- **Toque do Oblívio (*Touch of Oblivion*):** *(Lasombra)* Canaliza entropia pelo toque físico, murchando membros ou causando dano Agravado a mortais e debilitando alvos. Custo: 1 Teste de Despertar. Parada: Força + Briga (ou Destreza + Briga). *(Fonte: V5 Chicago by Night, p. 295)*
+- **Aura de Decadência (*Aura of Decay*):** *(Hecata)* Emite uma aura que apodrece alimentos, plantas, matéria orgânica e corroi estruturas próximas. Custo: 1 Teste de Despertar. Parada: Vigor + Oblívio. Duração: 1 cena. *(Fonte: V5 Cults of the Blood Gods, p. 205)*
+- **Banquete da Paixão (*Passion Feast*):** *(Hecata; Amálgama: Fortitude 2)* Permite saciar a Fome alimentando-se da energia passional de fantasmas/aparições em vez de sangue físico. Custo: Gratuito (requer contato/proximidade com o espírito). Parada: Determinação + Oblívio vs. Determinação + Autocontrole/Paixão do espírito. *(Fonte: V5 Cults of the Blood Gods, p. 206)*
+
+### Nível 4
+- **Mortalha Estígia (*Stygian Shroud*):** *(Lasombra)* Cria uma nuvem de escuridão sobrenatural que cega todos os que não possuem Visão do Oblívio e sufoca mortais dentro dela. Custo: 1 Teste de Despertar. Duração: 1 cena. *(Fonte: V5 Chicago by Night, p. 295)*
+- **Praga Necrótica (*Necrotic Plague*):** *(Hecata)* Infecta um mortal com uma doença necrotizante sobrenatural que consome carne e Vitalidade. Custo: 1 Teste de Despertar. Parada: Inteligência + Oblívio vs. Vigor + Medicina/Fortitude. *(Fonte: V5 Cults of the Blood Gods, p. 206)*
+
+### Nível 5
+- **Passo das Sombras (*Shadow Step*):** *(Lasombra)* Teletransporta-se entrando em uma sombra e emergindo de outra à vista (ou dentro de alcance urbano conhecido). Custo: 1 Teste de Despertar. *(Fonte: V5 Chicago by Night, p. 296)*
+- **Avatar Tenebroso (*Tenebrous Avatar*):** *(Lasombra)* Transforma o corpo do vampiro em sombra pura bidimensional, imune a dano físico comum (exceto fogo e luz solar). Custo: 2 Testes de Despertar. Duração: 1 cena ou até encerrar. *(Fonte: V5 Chicago by Night, p. 296)*
+- **Skuld Cumprido (*Skuld Fulfilled*):** *(Hecata)* Reaplica uma doença, ferimento ou maldição antiga já curada sobre a vítima. Custo: 2 Testes de Despertar. Parada: Vigor + Oblívio vs. Vigor + Determinação. *(Fonte: V5 Cults of the Blood Gods, p. 207)*
+- **Espírito Definhante (*Withering Spirit*):** *(Hecata)* Destrói diretamente a Força de Vontade e a existência espiritual de um alvo ou fantasma. Custo: 2 Testes de Despertar. Parada: Determinação + Oblívio vs. Determinação + Ocultismo. *(Fonte: V5 Cults of the Blood Gods, p. 208)*

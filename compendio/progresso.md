@@ -22,12 +22,12 @@
   - [x] Vampiros, Fome, Sangue, Ressonância, Vínculo, Diablerie, Humanidade (pp. 203–244)
   - [x] Disciplinas, Rituais e Alquimia Sangue-Ralo (pp. 245–290)
   - [x] Regras Avançadas, Cidades, Crônicas, Antagonistas e Itens (pp. 291–390)
-- [ ] **Livro 2: V5 Companion (`v5_companion`)**
-- [ ] **Livro 3: V5 Anarch (`v5_anarch`)**
-- [ ] **Livro 4: V5 Camarilla (`v5_camarilla`)**
-- [ ] **Livro 5: V5 Chicago by Night (`v5_chicago_by_night`)**
-- [ ] **Livro 6: V5 Cults of the Blood Gods (`v5_cults_of_the_blood_gods`)**
-- [ ] **Livro 7: V5 The Fall of London (`v5_fall_of_london`)**
+- [x] **Livro 2: V5 Companion (`v5_companion`)**
+- [x] **Livro 3: V5 Anarch (`v5_anarch`)**
+- [x] **Livro 4: V5 Camarilla (`v5_camarilla`)**
+- [x] **Livro 5: V5 Chicago by Night (`v5_chicago_by_night`)**
+- [x] **Livro 6: V5 Cults of the Blood Gods (`v5_cults_of_the_blood_gods`)**
+- [x] **Livro 7: V5 The Fall of London (`v5_fall_of_london`)**
 
 ### Sistema 2: Ordem Paranormal RPG
 - [ ] **Livro 1: Livro Básico 1.3 (`op_livro_basico`)**

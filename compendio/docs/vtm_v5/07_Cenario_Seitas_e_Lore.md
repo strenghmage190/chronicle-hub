@@ -78,3 +78,14 @@ Nome coletivo dado pelos Membros à ofensiva secreta e coordenada de agências d
 - **Senhor (*Sire*) / Cria (*Childe*):** Criador e cria no Abraço. *(Fonte: V5 Core Rulebook, pp. 59, 61)*
 - **Vitae:** O Sangue sobrenatural do vampiro. *(Fonte: V5 Core Rulebook, p. 61)*
 - **Wight:** Vampiro totalmente perdido para a Besta. *(Fonte: V5 Core Rulebook, p. 61)*
+
+---
+
+### Crônica de Londres e Operação Antigen — V5 The Fall of London
+*(Fonte: V5 The Fall of London, pp. 9–31, 214–221)*
+
+- **O Culto de Mitras (*Heralds of the Sun* / *Mithraic Mysteries*):** O retorno de Mitras em Londres (2012) após a tentativa de diablerie e o *Ritual of Transferring the Soul* envolvendo cinco relíquias (*Ceramic Goblet*, *Phrygian Cap*, *Ruby Ring*, *Egyptian Dagger*, *The Seal*). *(Fonte: V5 The Fall of London, pp. 9–16)*
+- **Operação Antigen (Segunda Inquisição):** Força-tarefa britânica (GCHQ, ECTU, Arcanum) que expurgou Londres. Utiliza uma escala de **Níveis de Ameaça (*Threat Levels* 0 a 5)**:
+  - **Nível 0 (Baseline)** e **Nível 1 (Curiosity):** Vigilância padrão.
+  - **Nível 2 (Suspicion)** e **Nível 3 (Paranoia):** Patrulhas e bloqueios intensificados.
+  - **Nível 4 (Panic)** e **Nível 5 (Disaster):** Expurgo total; em Nível 5, todos os Aliados, Contatos e Influência dos Membros caem permanentemente em 1 nível. *(Fonte: V5 The Fall of London, pp. 22–31)*
