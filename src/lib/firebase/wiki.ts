@@ -14,6 +14,8 @@ import {
 import type {
   CampaignFaction,
   CampaignLocation,
+  EntityGalleryImage,
+  LocationType,
   NpcComposite,
   NpcDetail,
   NpcLifeStatus,
@@ -23,6 +25,32 @@ import type {
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
+
+function sanitizeTags(tags?: string[]): string[] {
+  if (!Array.isArray(tags)) return [];
+  return Array.from(
+    new Set(tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean))
+  ).slice(0, 15);
+}
+
+function sanitizeIdList(ids?: string[]): string[] {
+  if (!Array.isArray(ids)) return [];
+  return Array.from(
+    new Set(ids.map((id) => String(id).trim().slice(0, 128)).filter(Boolean))
+  ).slice(0, 30);
+}
+
+function sanitizeGallery(gallery?: EntityGalleryImage[]): EntityGalleryImage[] {
+  if (!Array.isArray(gallery)) return [];
+  return gallery
+    .filter((item) => item && typeof item.url === "string" && item.url.trim().length > 0)
+    .slice(0, 12)
+    .map((item, idx) => ({
+      id: String(item.id || `img_${idx}`).trim().slice(0, 64),
+      url: item.url.trim().slice(0, 1500),
+      caption: String(item.caption || "").trim().slice(0, 200),
+    }));
+}
 
 export interface CreateNpcInput {
   name: string;
@@ -35,6 +63,16 @@ export interface CreateNpcInput {
   factionId: string | null;
   locationId: string | null;
   publicBio: string;
+  coverUrl?: string | null;
+  quote?: string;
+  appearance?: string;
+  personality?: string;
+  motivations?: string;
+  quickStats?: string;
+  secondaryFactionIds?: string[];
+  frequentLocationIds?: string[];
+  tags?: string[];
+  gallery?: EntityGalleryImage[];
 }
 
 export async function createNpc(
@@ -57,16 +95,34 @@ export async function createNpc(
     updatedAt: serverTimestamp(),
   });
 
-  batch.set(detailRef, {
+  const detailPayload: Record<string, unknown> = {
     campaignId,
     npcId: npcRef.id,
     roleTitle: input.roleTitle.trim().slice(0, 120),
     affiliation: input.affiliation.trim().slice(0, 120),
     factionId: input.factionId || null,
     locationId: input.locationId || null,
-    publicBio: input.publicBio.trim().slice(0, 10000),
+    publicBio: input.publicBio.trim().slice(0, 25000),
     updatedAt: serverTimestamp(),
-  });
+  };
+  if (input.coverUrl !== undefined) {
+    detailPayload.coverUrl = input.coverUrl?.trim() ? input.coverUrl.trim().slice(0, 1500) : null;
+  }
+  if (input.quote !== undefined) detailPayload.quote = input.quote.trim().slice(0, 400);
+  if (input.appearance !== undefined) detailPayload.appearance = input.appearance.trim().slice(0, 5000);
+  if (input.personality !== undefined) detailPayload.personality = input.personality.trim().slice(0, 5000);
+  if (input.motivations !== undefined) detailPayload.motivations = input.motivations.trim().slice(0, 5000);
+  if (input.quickStats !== undefined) detailPayload.quickStats = input.quickStats.trim().slice(0, 4000);
+  if (input.secondaryFactionIds !== undefined) {
+    detailPayload.secondaryFactionIds = sanitizeIdList(input.secondaryFactionIds);
+  }
+  if (input.frequentLocationIds !== undefined) {
+    detailPayload.frequentLocationIds = sanitizeIdList(input.frequentLocationIds);
+  }
+  if (input.tags !== undefined) detailPayload.tags = sanitizeTags(input.tags);
+  if (input.gallery !== undefined) detailPayload.gallery = sanitizeGallery(input.gallery);
+
+  batch.set(detailRef, detailPayload);
 
   await batch.commit();
   return npcRef.id;
@@ -79,7 +135,24 @@ export async function updateNpc(
     Pick<NpcPublic, "name" | "avatarUrl" | "visibilityState" | "status" | "relationship">
   >,
   detailPatch?: Partial<
-    Pick<NpcDetail, "roleTitle" | "affiliation" | "factionId" | "locationId" | "publicBio">
+    Pick<
+      NpcDetail,
+      | "roleTitle"
+      | "affiliation"
+      | "factionId"
+      | "locationId"
+      | "publicBio"
+      | "coverUrl"
+      | "quote"
+      | "appearance"
+      | "personality"
+      | "motivations"
+      | "quickStats"
+      | "secondaryFactionIds"
+      | "frequentLocationIds"
+      | "tags"
+      | "gallery"
+    >
   >
 ): Promise<void> {
   const db = requireFirebaseDb();
@@ -124,7 +197,39 @@ export async function updateNpc(
       sanitizedDetail.locationId = detailPatch.locationId?.trim().slice(0, 128) || null;
     }
     if (detailPatch.publicBio !== undefined) {
-      sanitizedDetail.publicBio = detailPatch.publicBio.trim().slice(0, 10000);
+      sanitizedDetail.publicBio = detailPatch.publicBio.trim().slice(0, 25000);
+    }
+    if (detailPatch.coverUrl !== undefined) {
+      sanitizedDetail.coverUrl = detailPatch.coverUrl?.trim()
+        ? detailPatch.coverUrl.trim().slice(0, 1500)
+        : null;
+    }
+    if (detailPatch.quote !== undefined) {
+      sanitizedDetail.quote = detailPatch.quote.trim().slice(0, 400);
+    }
+    if (detailPatch.appearance !== undefined) {
+      sanitizedDetail.appearance = detailPatch.appearance.trim().slice(0, 5000);
+    }
+    if (detailPatch.personality !== undefined) {
+      sanitizedDetail.personality = detailPatch.personality.trim().slice(0, 5000);
+    }
+    if (detailPatch.motivations !== undefined) {
+      sanitizedDetail.motivations = detailPatch.motivations.trim().slice(0, 5000);
+    }
+    if (detailPatch.quickStats !== undefined) {
+      sanitizedDetail.quickStats = detailPatch.quickStats.trim().slice(0, 4000);
+    }
+    if (detailPatch.secondaryFactionIds !== undefined) {
+      sanitizedDetail.secondaryFactionIds = sanitizeIdList(detailPatch.secondaryFactionIds);
+    }
+    if (detailPatch.frequentLocationIds !== undefined) {
+      sanitizedDetail.frequentLocationIds = sanitizeIdList(detailPatch.frequentLocationIds);
+    }
+    if (detailPatch.tags !== undefined) {
+      sanitizedDetail.tags = sanitizeTags(detailPatch.tags);
+    }
+    if (detailPatch.gallery !== undefined) {
+      sanitizedDetail.gallery = sanitizeGallery(detailPatch.gallery);
     }
     batch.update(doc(db, "campaigns", campaignId, "npcDetails", npcId), {
       ...sanitizedDetail,
@@ -315,17 +420,38 @@ export async function createFaction(
   input: Omit<CampaignFaction, "id" | "campaignId" | "createdAt" | "updatedAt">
 ): Promise<string> {
   const db = requireFirebaseDb();
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "factions"), {
+  const payload: Record<string, unknown> = {
     campaignId,
     name: input.name.trim().slice(0, 120),
     crestUrl: input.crestUrl?.trim() ? input.crestUrl.trim().slice(0, 1500) : null,
-    philosophy: input.philosophy.trim().slice(0, 5000),
+    philosophy: input.philosophy.trim().slice(0, 25000),
     leaderName: input.leaderName.trim().slice(0, 120),
     territories: input.territories.trim().slice(0, 1000),
     isVisible: input.isVisible,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  });
+  };
+  if (input.coverUrl !== undefined) {
+    payload.coverUrl = input.coverUrl?.trim() ? input.coverUrl.trim().slice(0, 1500) : null;
+  }
+  if (input.motto !== undefined) payload.motto = input.motto.trim().slice(0, 300);
+  if (input.leaderNpcId !== undefined) payload.leaderNpcId = input.leaderNpcId || null;
+  if (input.headquartersLocationId !== undefined) {
+    payload.headquartersLocationId = input.headquartersLocationId || null;
+  }
+  if (input.territoryLocationIds !== undefined) {
+    payload.territoryLocationIds = sanitizeIdList(input.territoryLocationIds);
+  }
+  if (input.alliedFactionIds !== undefined) {
+    payload.alliedFactionIds = sanitizeIdList(input.alliedFactionIds);
+  }
+  if (input.rivalFactionIds !== undefined) {
+    payload.rivalFactionIds = sanitizeIdList(input.rivalFactionIds);
+  }
+  if (input.tags !== undefined) payload.tags = sanitizeTags(input.tags);
+  if (input.gallery !== undefined) payload.gallery = sanitizeGallery(input.gallery);
+
+  const ref = await addDoc(collection(db, "campaigns", campaignId, "factions"), payload);
   return ref.id;
 }
 
@@ -335,7 +461,21 @@ export async function updateFaction(
   patch: Partial<
     Pick<
       CampaignFaction,
-      "name" | "crestUrl" | "philosophy" | "leaderName" | "territories" | "isVisible"
+      | "name"
+      | "crestUrl"
+      | "philosophy"
+      | "leaderName"
+      | "territories"
+      | "isVisible"
+      | "coverUrl"
+      | "motto"
+      | "leaderNpcId"
+      | "headquartersLocationId"
+      | "territoryLocationIds"
+      | "alliedFactionIds"
+      | "rivalFactionIds"
+      | "tags"
+      | "gallery"
     >
   >
 ): Promise<void> {
@@ -352,7 +492,7 @@ export async function updateFaction(
       : null;
   }
   if (patch.philosophy !== undefined) {
-    sanitized.philosophy = patch.philosophy.trim().slice(0, 5000);
+    sanitized.philosophy = patch.philosophy.trim().slice(0, 25000);
   }
   if (patch.leaderName !== undefined) {
     sanitized.leaderName = patch.leaderName.trim().slice(0, 120);
@@ -362,6 +502,33 @@ export async function updateFaction(
   }
   if (patch.isVisible !== undefined) {
     sanitized.isVisible = patch.isVisible;
+  }
+  if (patch.coverUrl !== undefined) {
+    sanitized.coverUrl = patch.coverUrl?.trim() ? patch.coverUrl.trim().slice(0, 1500) : null;
+  }
+  if (patch.motto !== undefined) {
+    sanitized.motto = patch.motto.trim().slice(0, 300);
+  }
+  if (patch.leaderNpcId !== undefined) {
+    sanitized.leaderNpcId = patch.leaderNpcId?.trim().slice(0, 128) || null;
+  }
+  if (patch.headquartersLocationId !== undefined) {
+    sanitized.headquartersLocationId = patch.headquartersLocationId?.trim().slice(0, 128) || null;
+  }
+  if (patch.territoryLocationIds !== undefined) {
+    sanitized.territoryLocationIds = sanitizeIdList(patch.territoryLocationIds);
+  }
+  if (patch.alliedFactionIds !== undefined) {
+    sanitized.alliedFactionIds = sanitizeIdList(patch.alliedFactionIds);
+  }
+  if (patch.rivalFactionIds !== undefined) {
+    sanitized.rivalFactionIds = sanitizeIdList(patch.rivalFactionIds);
+  }
+  if (patch.tags !== undefined) {
+    sanitized.tags = sanitizeTags(patch.tags);
+  }
+  if (patch.gallery !== undefined) {
+    sanitized.gallery = sanitizeGallery(patch.gallery);
   }
   await updateDoc(doc(db, "campaigns", campaignId, "factions", factionId), {
     ...sanitized,
@@ -415,7 +582,7 @@ export async function createLocation(
   input: Omit<CampaignLocation, "id" | "campaignId" | "createdAt" | "updatedAt">
 ): Promise<string> {
   const db = requireFirebaseDb();
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "locations"), {
+  const payload: Record<string, unknown> = {
     campaignId,
     name: input.name.trim().slice(0, 120),
     district: input.district.trim().slice(0, 120),
@@ -423,11 +590,30 @@ export async function createLocation(
     factionId: input.factionId || null,
     controllerNpcId: input.controllerNpcId || null,
     rules: input.rules.trim().slice(0, 3000),
-    description: input.description.trim().slice(0, 10000),
+    description: input.description.trim().slice(0, 25000),
     isVisible: input.isVisible,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  });
+  };
+  if (input.parentLocationId !== undefined) {
+    payload.parentLocationId = input.parentLocationId || null;
+  }
+  if (input.locationType !== undefined) {
+    payload.locationType = input.locationType as LocationType;
+  }
+  if (input.atmosphere !== undefined) {
+    payload.atmosphere = input.atmosphere.trim().slice(0, 5000);
+  }
+  if (input.hooks !== undefined) {
+    payload.hooks = input.hooks.trim().slice(0, 5000);
+  }
+  if (input.linkedSubMapId !== undefined) {
+    payload.linkedSubMapId = input.linkedSubMapId || null;
+  }
+  if (input.tags !== undefined) payload.tags = sanitizeTags(input.tags);
+  if (input.gallery !== undefined) payload.gallery = sanitizeGallery(input.gallery);
+
+  const ref = await addDoc(collection(db, "campaigns", campaignId, "locations"), payload);
   return ref.id;
 }
 
@@ -445,6 +631,13 @@ export async function updateLocation(
       | "rules"
       | "description"
       | "isVisible"
+      | "parentLocationId"
+      | "locationType"
+      | "atmosphere"
+      | "hooks"
+      | "linkedSubMapId"
+      | "tags"
+      | "gallery"
     >
   >
 ): Promise<void> {
@@ -473,10 +666,31 @@ export async function updateLocation(
     sanitized.rules = patch.rules.trim().slice(0, 3000);
   }
   if (patch.description !== undefined) {
-    sanitized.description = patch.description.trim().slice(0, 10000);
+    sanitized.description = patch.description.trim().slice(0, 25000);
   }
   if (patch.isVisible !== undefined) {
     sanitized.isVisible = patch.isVisible;
+  }
+  if (patch.parentLocationId !== undefined) {
+    sanitized.parentLocationId = patch.parentLocationId?.trim().slice(0, 128) || null;
+  }
+  if (patch.locationType !== undefined) {
+    sanitized.locationType = patch.locationType;
+  }
+  if (patch.atmosphere !== undefined) {
+    sanitized.atmosphere = patch.atmosphere.trim().slice(0, 5000);
+  }
+  if (patch.hooks !== undefined) {
+    sanitized.hooks = patch.hooks.trim().slice(0, 5000);
+  }
+  if (patch.linkedSubMapId !== undefined) {
+    sanitized.linkedSubMapId = patch.linkedSubMapId?.trim().slice(0, 128) || null;
+  }
+  if (patch.tags !== undefined) {
+    sanitized.tags = sanitizeTags(patch.tags);
+  }
+  if (patch.gallery !== undefined) {
+    sanitized.gallery = sanitizeGallery(patch.gallery);
   }
   await updateDoc(doc(db, "campaigns", campaignId, "locations", locationId), {
     ...sanitized,

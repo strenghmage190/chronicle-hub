@@ -794,6 +794,16 @@ service cloud.firestore {
         'factionId',
         'locationId',
         'publicBio',
+        'coverUrl',
+        'quote',
+        'appearance',
+        'personality',
+        'motivations',
+        'quickStats',
+        'secondaryFactionIds',
+        'frequentLocationIds',
+        'tags',
+        'gallery',
         'updatedAt'
       ];
       let required = [
@@ -814,7 +824,17 @@ service cloud.firestore {
         isValidString(data.affiliation, 0, 120) &&
         isValidOptionalNullableString(data, 'factionId', 128) &&
         isValidOptionalNullableString(data, 'locationId', 128) &&
-        isValidString(data.publicBio, 0, 10000) &&
+        isValidString(data.publicBio, 0, 25000) &&
+        isValidOptionalNullableString(data, 'coverUrl', 1500) &&
+        (!('quote' in data) || isValidString(data.quote, 0, 400)) &&
+        (!('appearance' in data) || isValidString(data.appearance, 0, 5000)) &&
+        (!('personality' in data) || isValidString(data.personality, 0, 5000)) &&
+        (!('motivations' in data) || isValidString(data.motivations, 0, 5000)) &&
+        (!('quickStats' in data) || isValidString(data.quickStats, 0, 4000)) &&
+        (!('secondaryFactionIds' in data) || (data.secondaryFactionIds is list && data.secondaryFactionIds.size() <= 30)) &&
+        (!('frequentLocationIds' in data) || (data.frequentLocationIds is list && data.frequentLocationIds.size() <= 30)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
         data.updatedAt is timestamp;
     }
 
@@ -823,9 +843,18 @@ service cloud.firestore {
         'campaignId',
         'name',
         'crestUrl',
+        'coverUrl',
+        'motto',
         'philosophy',
         'leaderName',
+        'leaderNpcId',
+        'headquartersLocationId',
         'territories',
+        'territoryLocationIds',
+        'alliedFactionIds',
+        'rivalFactionIds',
+        'tags',
+        'gallery',
         'isVisible',
         'createdAt',
         'updatedAt'
@@ -846,9 +875,18 @@ service cloud.firestore {
         data.campaignId == expectedCampaignId &&
         isValidString(data.name, 1, 120) &&
         isValidOptionalNullableString(data, 'crestUrl', 1500) &&
-        isValidString(data.philosophy, 0, 5000) &&
+        isValidOptionalNullableString(data, 'coverUrl', 1500) &&
+        (!('motto' in data) || isValidString(data.motto, 0, 300)) &&
+        isValidString(data.philosophy, 0, 25000) &&
         isValidString(data.leaderName, 0, 120) &&
+        isValidOptionalNullableString(data, 'leaderNpcId', 128) &&
+        isValidOptionalNullableString(data, 'headquartersLocationId', 128) &&
         isValidString(data.territories, 0, 1000) &&
+        (!('territoryLocationIds' in data) || (data.territoryLocationIds is list && data.territoryLocationIds.size() <= 30)) &&
+        (!('alliedFactionIds' in data) || (data.alliedFactionIds is list && data.alliedFactionIds.size() <= 30)) &&
+        (!('rivalFactionIds' in data) || (data.rivalFactionIds is list && data.rivalFactionIds.size() <= 30)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
         data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -859,11 +897,18 @@ service cloud.firestore {
         'campaignId',
         'name',
         'district',
+        'parentLocationId',
+        'locationType',
         'imageUrl',
         'factionId',
         'controllerNpcId',
         'rules',
         'description',
+        'atmosphere',
+        'hooks',
+        'linkedSubMapId',
+        'tags',
+        'gallery',
         'isVisible',
         'createdAt',
         'updatedAt'
@@ -884,11 +929,18 @@ service cloud.firestore {
         data.campaignId == expectedCampaignId &&
         isValidString(data.name, 1, 120) &&
         isValidString(data.district, 0, 120) &&
+        isValidOptionalNullableString(data, 'parentLocationId', 128) &&
+        (!('locationType' in data) || (data.locationType is string && data.locationType in ['world', 'region', 'city', 'district', 'building', 'room', 'landmark'])) &&
         isValidOptionalNullableString(data, 'imageUrl', 1500) &&
         isValidOptionalNullableString(data, 'factionId', 128) &&
         isValidOptionalNullableString(data, 'controllerNpcId', 128) &&
         isValidString(data.rules, 0, 3000) &&
-        isValidString(data.description, 0, 10000) &&
+        isValidString(data.description, 0, 25000) &&
+        (!('atmosphere' in data) || isValidString(data.atmosphere, 0, 5000)) &&
+        (!('hooks' in data) || isValidString(data.hooks, 0, 5000)) &&
+        isValidOptionalNullableString(data, 'linkedSubMapId', 128) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 15)) &&
+        (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 12)) &&
         data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;

@@ -3,6 +3,7 @@ import {
   assertNoUndefinedPayload,
   buildMapConfigData,
   buildMapFogData,
+  buildMapLabelCreateData,
   buildMapPinCreateData,
   buildMapRouteCreateData,
   buildMapZoneCreateData,
@@ -212,5 +213,24 @@ describe("map Firestore payload sanitization", () => {
     );
     expect(geoDist).toBeGreaterThan(900);
     expect(geoDist).toBeLessThan(1200);
+  });
+
+  it("builds valid map label payloads and zoom/display options without undefined", () => {
+    const label = buildMapLabelCreateData("campaign-1", {
+      text: "OLD BELLGRAVE",
+      lat: -23.55,
+      lng: -46.63,
+      size: "lg",
+      font: "serif",
+      outline: true,
+      minZoom: 10,
+      maxZoom: 18,
+    });
+    expect(label.text).toBe("OLD BELLGRAVE");
+    expect(label.size).toBe("lg");
+    expect(label.font).toBe("serif");
+    expect(label.minZoom).toBe(10);
+    expect(label.maxZoom).toBe(18);
+    expect(() => assertNoUndefinedPayload(label, "label")).not.toThrow();
   });
 });

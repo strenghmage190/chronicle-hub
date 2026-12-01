@@ -232,6 +232,21 @@ export interface NpcPublic {
   updatedAt?: unknown;
 }
 
+export interface EntityGalleryImage {
+  id: string;
+  url: string;
+  caption: string;
+}
+
+export type LocationType =
+  | "world"
+  | "region"
+  | "city"
+  | "district"
+  | "building"
+  | "room"
+  | "landmark";
+
 export interface NpcDetail {
   campaignId: string;
   npcId: string;
@@ -240,6 +255,16 @@ export interface NpcDetail {
   factionId: string | null;
   locationId: string | null;
   publicBio: string;
+  coverUrl?: string | null;
+  quote?: string;
+  appearance?: string;
+  personality?: string;
+  motivations?: string;
+  quickStats?: string;
+  secondaryFactionIds?: string[];
+  frequentLocationIds?: string[];
+  tags?: string[];
+  gallery?: EntityGalleryImage[];
   updatedAt?: unknown;
 }
 
@@ -256,6 +281,15 @@ export interface CampaignFaction {
   leaderName: string;
   territories: string;
   isVisible: boolean;
+  coverUrl?: string | null;
+  motto?: string;
+  leaderNpcId?: string | null;
+  headquartersLocationId?: string | null;
+  territoryLocationIds?: string[];
+  alliedFactionIds?: string[];
+  rivalFactionIds?: string[];
+  tags?: string[];
+  gallery?: EntityGalleryImage[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -271,6 +305,13 @@ export interface CampaignLocation {
   rules: string;
   description: string;
   isVisible: boolean;
+  parentLocationId?: string | null;
+  locationType?: LocationType;
+  atmosphere?: string;
+  hooks?: string;
+  linkedSubMapId?: string | null;
+  tags?: string[];
+  gallery?: EntityGalleryImage[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }

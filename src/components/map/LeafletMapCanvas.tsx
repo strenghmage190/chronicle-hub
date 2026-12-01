@@ -8,6 +8,7 @@ import type {
   CampaignMapBounds,
   CampaignMapConfig,
   CampaignMapFog,
+  CampaignMapLabel,
   CampaignMapPin,
   CampaignMapPing,
   CampaignMapPoint,
@@ -19,6 +20,7 @@ import type {
 export type MapPlacingMode =
   | "none"
   | "pin"
+  | "label"
   | "zone"
   | "polygon"
   | "route"
@@ -127,9 +129,17 @@ interface LeafletMapCanvasProps {
   pins: CampaignMapPin[];
   zones: CampaignMapZone[];
   routes?: CampaignMapRoute[];
+  labels?: CampaignMapLabel[];
   selectedPinId: string | null;
   selectedRouteId?: string | null;
+  selectedLabelId?: string | null;
   focusTarget: MapFocusTarget | null;
+  zoomCommand?: { delta: number; seq: number } | null;
+  editingGeometry?: {
+    kind: "zone" | "route";
+    id: string;
+    points: CampaignMapPoint[];
+  } | null;
   isStoryteller: boolean;
   currentUserId: string | null;
   placingMode: MapPlacingMode;
@@ -143,10 +153,19 @@ interface LeafletMapCanvasProps {
   onSelectPin: (pinId: string) => void;
   onSelectZone: (zoneId: string) => void;
   onSelectRoute?: (routeId: string) => void;
+  onSelectLabel?: (labelId: string) => void;
   onPinMove: (pinId: string, lat: number, lng: number) => void;
+  onLabelMove?: (labelId: string, lat: number, lng: number) => void;
+  onGeometryPointsChange?: (points: CampaignMapPoint[]) => void;
   onPartyTokenMove?: (lat: number, lng: number) => void;
   onFogBrushStroke?: (lat: number, lng: number, mode: "reveal" | "hide") => void;
   onMapClick: (lat: number, lng: number) => void;
+  onMapContextMenu?: (info: {
+    lat: number;
+    lng: number;
+    clientX: number;
+    clientY: number;
+  }) => void;
   onMapPing?: (lat: number, lng: number) => void;
   onCalibrateScale?: (pixelDistance: number) => void;
   onViewportChange?: (snapshot: MapViewportSnapshot) => void;
@@ -300,9 +319,13 @@ export function LeafletMapCanvas({
   pins,
   zones,
   routes = [],
+  labels = [],
   selectedPinId,
   selectedRouteId = null,
+  selectedLabelId = null,
   focusTarget,
+  zoomCommand = null,
+  editingGeometry = null,
   isStoryteller,
   currentUserId,
   placingMode,
@@ -316,10 +339,14 @@ export function LeafletMapCanvas({
   onSelectPin,
   onSelectZone,
   onSelectRoute,
+  onSelectLabel,
   onPinMove,
+  onLabelMove,
+  onGeometryPointsChange,
   onPartyTokenMove,
   onFogBrushStroke,
   onMapClick,
+  onMapContextMenu,
   onMapPing,
   onCalibrateScale,
   onViewportChange,
@@ -346,6 +373,7 @@ export function LeafletMapCanvas({
     locked: boolean;
   } | null>(null);
   const [calibrateStart, setCalibrateStart] = useState<CampaignMapPoint | null>(null);
+  const [currentZoom, setCurrentZoom] = useState<number>(config.zoom ?? 13);
   const [offscreenPing, setOffscreenPing] = useState<{
     angleDeg: number;
     leftPct: number;
@@ -360,10 +388,14 @@ export function LeafletMapCanvas({
     onSelectPin,
     onSelectZone,
     onSelectRoute,
+    onSelectLabel,
     onPinMove,
+    onLabelMove,
+    onGeometryPointsChange,
     onPartyTokenMove,
     onFogBrushStroke,
     onMapClick,
+    onMapContextMenu,
     onMapPing,
     onCalibrateScale,
     onViewportChange,
@@ -378,10 +410,14 @@ export function LeafletMapCanvas({
     onSelectPin,
     onSelectZone,
     onSelectRoute,
+    onSelectLabel,
     onPinMove,
+    onLabelMove,
+    onGeometryPointsChange,
     onPartyTokenMove,
     onFogBrushStroke,
     onMapClick,
+    onMapContextMenu,
     onMapPing,
     onCalibrateScale,
     onViewportChange,
@@ -514,8 +550,6 @@ export function LeafletMapCanvas({
         maxBoundsViscosity: !useImage && hasTerrainBounds ? 0.85 : 0,
       });
 
-      L.control.zoom({ position: "bottomleft" }).addTo(map);
-
       if (useImage && config.imageUrl) {
         const bounds: LType.LatLngBoundsExpression = [
           [0, 0],
@@ -602,10 +636,12 @@ export function LeafletMapCanvas({
 
       const redrawFog = () => drawFogRef.current();
       emitViewport();
+      setCurrentZoom(map.getZoom());
       redrawFog();
 
       map.on("move zoom viewreset resize", redrawFog);
       map.on("moveend zoomend", () => {
+        setCurrentZoom(map.getZoom());
         emitViewport();
         redrawFog();
       });
@@ -663,6 +699,15 @@ export function LeafletMapCanvas({
 
       map.on("contextmenu", (ev: LType.LeafletMouseEvent) => {
         ev.originalEvent.preventDefault();
+        if (callbacksRef.current.onMapContextMenu) {
+          callbacksRef.current.onMapContextMenu({
+            lat: ev.latlng.lat,
+            lng: ev.latlng.lng,
+            clientX: ev.originalEvent.clientX,
+            clientY: ev.originalEvent.clientY,
+          });
+          return;
+        }
         callbacksRef.current.onMapPing?.(ev.latlng.lat, ev.latlng.lng);
       });
 
@@ -811,14 +856,25 @@ export function LeafletMapCanvas({
     group.clearLayers();
     const isBrushMode = placingMode === "fog-reveal" || placingMode === "fog-hide";
 
+    const isVisibleAtZoom = (minZoom?: number | null, maxZoom?: number | null) => {
+      if (typeof minZoom === "number" && currentZoom < minZoom) return false;
+      if (typeof maxZoom === "number" && currentZoom > maxZoom) return false;
+      return true;
+    };
+
     for (const zone of zones) {
+      if (!isVisibleAtZoom(zone.minZoom, zone.maxZoom)) continue;
       const safeColor = zone.color || "#9f1239";
+      const isHoverOnly = zone.displayMode === "hover";
+      const baseStrokeOpacity = zone.isVisible ? (isHoverOnly ? 0.28 : 0.9) : 0.45;
+      const baseFillOpacity = zone.isVisible ? (isHoverOnly ? 0.03 : 0.16) : 0.08;
       const commonStyle: LType.PathOptions = {
         color: safeColor,
         weight: zone.isVisible ? 2 : 1.5,
         dashArray: zone.isVisible ? undefined : "6 6",
+        opacity: baseStrokeOpacity,
         fillColor: safeColor,
-        fillOpacity: zone.isVisible ? 0.16 : 0.08,
+        fillOpacity: baseFillOpacity,
         interactive: !isBrushMode,
       };
 
@@ -835,6 +891,14 @@ export function LeafletMapCanvas({
         `${zone.name}${!zone.isVisible ? " (Oculto)" : ""}`,
         { sticky: true }
       );
+      if (isHoverOnly) {
+        shapeLayer.on("mouseover", () => {
+          shapeLayer.setStyle({ opacity: 0.95, fillOpacity: 0.22 });
+        });
+        shapeLayer.on("mouseout", () => {
+          shapeLayer.setStyle({ opacity: baseStrokeOpacity, fillOpacity: baseFillOpacity });
+        });
+      }
       shapeLayer.on("click", (ev) => {
         L.DomEvent.stopPropagation(ev);
         if (callbacksRef.current.placingMode !== "none") {
@@ -946,6 +1010,7 @@ export function LeafletMapCanvas({
     }
 
     for (const pin of pins) {
+      if (!isVisibleAtZoom(pin.minZoom, pin.maxZoom)) continue;
       const isSelected = pin.id === selectedPinId;
       const svg = CATEGORY_SVG[pin.category] ?? CATEGORY_SVG.custom;
       const safeColor = pin.color || "#d4a359";
@@ -1034,16 +1099,23 @@ export function LeafletMapCanvas({
 
     // Render saved routes (polylines)
     for (const route of routes) {
+      if (!isVisibleAtZoom(route.minZoom, route.maxZoom)) continue;
       const routeLatLngs = toLeafletLatLngs(route.points);
       if (routeLatLngs.length < 2) continue;
       const isSelected = route.id === selectedRouteId;
+      const isHoverOnly = route.displayMode === "hover" && !isSelected;
+      const baseOpacity = route.isVisible ? (isSelected ? 1 : isHoverOnly ? 0.25 : 0.88) : 0.45;
       const line = L.polyline(routeLatLngs, {
         color: route.color || "#f59e0b",
         weight: isSelected ? Math.min(14, (route.weight || 3) + 2) : route.weight || 3,
         dashArray: route.style === "dashed" ? "10 8" : undefined,
-        opacity: route.isVisible ? (isSelected ? 1 : 0.88) : 0.45,
+        opacity: baseOpacity,
         interactive: !isBrushMode && placingMode !== "ruler",
       });
+      if (isHoverOnly) {
+        line.on("mouseover", () => line.setStyle({ opacity: 0.95 }));
+        line.on("mouseout", () => line.setStyle({ opacity: baseOpacity }));
+      }
       line.bindTooltip(
         `${route.name}${!route.isVisible ? " (Oculta)" : ""}`,
         { sticky: true }
@@ -1114,13 +1186,83 @@ export function LeafletMapCanvas({
         vertex.addTo(group);
       });
     }
+
+    // Render Map Typography Labels
+    for (const lbl of labels) {
+      if (!isVisibleAtZoom(lbl.minZoom, lbl.maxZoom)) continue;
+      const isSelected = lbl.id === selectedLabelId;
+      const fontSize = lbl.size === "lg" ? "20px" : lbl.size === "sm" ? "11px" : "15px";
+      const fontFamily =
+        lbl.font === "serif"
+          ? "'Cinzel', 'Marcellus', Georgia, serif"
+          : lbl.font === "mono"
+            ? "ui-monospace, SFMono-Regular, Menlo, monospace"
+            : "inherit";
+      const textShadow = lbl.outline
+        ? "0 1px 3px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.85)"
+        : "none";
+      const labelIcon = L.divIcon({
+        className: "chronicle-leaflet-pin",
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+        html: `<div style="transform:translate(-50%,-50%);white-space:nowrap;font-size:${fontSize};font-family:${fontFamily};font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${escapeHtml(lbl.color || "#eee9e2")};text-shadow:${textShadow};opacity:${lbl.isVisible ? 0.92 : 0.45};border:${isSelected ? "1px dashed #fbbf24" : "none"};padding:2px 6px;border-radius:6px;">${escapeHtml(lbl.text)}</div>`,
+      });
+      const lblMarker = L.marker([lbl.lat, lbl.lng], {
+        icon: labelIcon,
+        draggable: isStoryteller && placingMode === "none",
+        interactive: !isBrushMode,
+      });
+      lblMarker.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        if (callbacksRef.current.placingMode !== "none") {
+          callbacksRef.current.onMapClick(ev.latlng.lat, ev.latlng.lng);
+          return;
+        }
+        callbacksRef.current.onSelectLabel?.(lbl.id);
+      });
+      lblMarker.on("dragend", () => {
+        const pos = lblMarker.getLatLng();
+        callbacksRef.current.onLabelMove?.(lbl.id, pos.lat, pos.lng);
+      });
+      lblMarker.addTo(group);
+    }
+
+    // Render live draggable vertices when editing a polygon or route
+    if (editingGeometry && editingGeometry.points.length > 0) {
+      editingGeometry.points.forEach((pt, idx) => {
+        const handleIcon = L.divIcon({
+          className: "",
+          iconSize: [14, 14],
+          iconAnchor: [7, 7],
+          html: `<div style="width:14px;height:14px;border-radius:9999px;background:#f59e0b;border:2px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.8);cursor:grab;"></div>`,
+        });
+        const vMarker = L.marker([pt.lat, pt.lng], {
+          icon: handleIcon,
+          draggable: true,
+          pane: "alwaysVisiblePane",
+        });
+        vMarker.bindTooltip(`Vértice ${idx + 1} (arraste)`, { direction: "top" });
+        vMarker.on("dragend", () => {
+          const pos = vMarker.getLatLng();
+          const next = editingGeometry.points.map((p, i) =>
+            i === idx ? { lat: pos.lat, lng: pos.lng } : p
+          );
+          callbacksRef.current.onGeometryPointsChange?.(next);
+        });
+        vMarker.addTo(group);
+      });
+    }
   }, [
     pins,
     zones,
     routes,
+    labels,
     fog.partyToken,
     selectedPinId,
     selectedRouteId,
+    selectedLabelId,
+    editingGeometry,
+    currentZoom,
     isStoryteller,
     currentUserId,
     placingMode,
@@ -1128,6 +1270,14 @@ export function LeafletMapCanvas({
     draftRoutePoints,
     draftCursor,
   ]);
+
+  // Imperative zoom command from custom bottom-left zoom pill
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !zoomCommand) return;
+    if (zoomCommand.delta > 0) map.zoomIn();
+    else if (zoomCommand.delta < 0) map.zoomOut();
+  }, [zoomCommand]);
 
   // Render distance & travel-time ruler overlay (line or radius) + calibration marker
   useEffect(() => {
