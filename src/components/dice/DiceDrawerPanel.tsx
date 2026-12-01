@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
+import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
 import { AssimilationGlyph } from "./AssimilationGlyph";
 import {
   Check,
@@ -135,9 +136,9 @@ export function DiceDrawerPanel({
   const [ordemBonus, setOrdemBonus] = useState(5);
 
   // Assimilação controls
-  const [assimLabel, setAssimLabel] = useState("Teste de Instinto + Prática");
-  const [assimD6, setAssimD6] = useState(2);
-  const [assimD10, setAssimD10] = useState(1);
+  const [manualLabel, setAssimLabel] = useState("Teste de Instinto + Prática");
+  const [manualD6, setAssimD6] = useState(2);
+  const [manualD10, setAssimD10] = useState(1);
   const [assimD12, setAssimD12] = useState(0);
   const [assimKeep, setAssimKeep] = useState(1);
   const route = useParams<{ characterId?: string }>();
@@ -146,6 +147,16 @@ export function DiceDrawerPanel({
   const [boundSheet, setBoundSheet] = useState<{ id: string; name: string; data: ReturnType<typeof normalizeAssimilacaoData> } | null>(null);
   const sheet = boundSheet?.id === sheetId ? boundSheet : null;
   const keepAll = rollRequest?.detail.assimKeepAll === true;
+  const [instinct, setInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
+  const [aptitude, setAptitude] = useState<Aptitude>("sobrevivencia");
+  const [manualPool, setManualPool] = useState(false);
+  const linked = sheet && !keepAll && !manualPool;
+  const firstLabel = ASSIMILACAO_INSTINCTS.find(i => i.key === instinct)?.label;
+  const skill = linked ? readAptitude(sheet.data, aptitude) : null;
+  const assimD6 = linked ? sheet.data.instincts[instinct] : manualD6;
+  const assimD10 = skill?.value ?? manualD10;
+  const assimLabel = linked ? `${firstLabel} + ${skill?.label}` : manualLabel;
+  const appliedAssimRequest = useRef<number | undefined>(undefined);
   const assimBusy = useRef(false);
   useEffect(() => {
     if (campaign.system !== "assimilacao" || !sheetId) return;
@@ -271,6 +282,13 @@ export function DiceDrawerPanel({
   useEffect(() => {
     if (!rollRequest) return;
     const { detail, seq } = rollRequest;
+    if (system === "assimilacao") {
+      if (appliedAssimRequest.current === seq) return;
+      appliedAssimRequest.current = seq;
+      setInstinct(detail.assimInstinct ?? "percepcao");
+      setAptitude(detail.assimAptitude ?? "sobrevivencia");
+      setManualPool(!detail.assimInstinct && detail.assimD6 !== undefined);
+    }
     setCharacterId(detail.characterId);
     setCharacterName(detail.characterName);
     if (detail.v5BloodPotency !== undefined) setBloodPotency(detail.v5BloodPotency);
@@ -539,7 +557,7 @@ export function DiceDrawerPanel({
         await spendAssimilacaoRollPoints(campaign.id, sheetId, determinationCost, byInstinct ? 1 : 0);
       }
       const instinctName = ASSIMILACAO_INSTINCTS.find(i => i.key === secondInstinct)?.label;
-      const label = byInstinct ? `Agir por Instinto · ${assimD6}d6 + ${instinctName}` : assimLabel.trim() || "Teste de Assimilação";
+      const label = byInstinct ? `Agir por Instinto · ${linked ? firstLabel : `${assimD6}d6`} + ${instinctName}` : assimLabel.trim() || "Teste de Assimilação";
       setTrayResult({ kind: "assimilacao", label, res, confirmed: false, owner: sheet?.name ?? rollerName, secret: isStoryteller && secretRoll, sheetId, keepAll });
       setAssimKeptIndices(res.dice.length <= res.keepCount ? res.dice.map((_, i) => i) : []);
       setRollAnimKey(k => k + 1);
@@ -1000,9 +1018,26 @@ export function DiceDrawerPanel({
               </div>
             ) : system === "assimilacao" ? (
               <div className="space-y-3">
+                {sheet && !keepAll && (
+                  <>
+                    <label className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" checked={manualPool} onChange={e => {
+                        if (e.target.checked) {
+                          setAssimD6(assimD6);
+                          setAssimD10(assimD10);
+                          setAssimLabel(assimLabel);
+                        }
+                        setManualPool(e.target.checked);
+                      }} />
+                      Ajustar dados manualmente
+                    </label>
+                    {!manualPool && <AssimilacaoPoolSelector sheet={sheet.data} instinct={instinct} aptitude={aptitude} onInstinct={setInstinct} onAptitude={setAptitude} />}
+                  </>
+                )}
                 <input
                   type="text"
-                  value={assimLabel}
+                  readOnly={Boolean(linked)}
+                      value={assimLabel}
                   onChange={(e) => setAssimLabel(e.target.value)}
                   placeholder="Ex.: Percepção + Sobrevivência..."
                   className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
@@ -1016,6 +1051,7 @@ export function DiceDrawerPanel({
                       type="number"
                       min={0}
                       max={15}
+                      readOnly={Boolean(linked)}
                       value={assimD6}
                       onChange={(e) =>
                         setAssimD6(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
@@ -1031,6 +1067,7 @@ export function DiceDrawerPanel({
                       type="number"
                       min={0}
                       max={15}
+                      readOnly={Boolean(linked)}
                       value={assimD10}
                       onChange={(e) =>
                         setAssimD10(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
