@@ -30,8 +30,8 @@
 - [x] **Livro 7: V5 The Fall of London (`v5_fall_of_london`)**
 
 ### Sistema 2: Ordem Paranormal RPG
-- [ ] **Livro 1: Livro Básico 1.3 (`op_livro_basico`)**
-- [ ] **Livro 2: Sobrevivendo ao Horror (`op_sobrevivendo_ao_horror`)**
+- [x] **Livro 1: Livro Básico 1.3 (`op_livro_basico`)**
+- [x] **Livro 2: Sobrevivendo ao Horror (`op_sobrevivendo_ao_horror`)**
 
 ### Sistema 3: Assimilação RPG
 - [ ] **Livro 1: Assimilação Livro Base (`assimilacao_livro_base`)**
