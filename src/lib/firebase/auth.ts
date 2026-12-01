@@ -1,5 +1,6 @@
 import {
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
@@ -37,6 +38,11 @@ export async function loginWithEmail(email: string, password: string): Promise<U
   const auth = requireFirebaseAuth();
   const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
   return credential.user;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const auth = requireFirebaseAuth();
+  await sendPasswordResetEmail(auth, email.trim());
 }
 
 export async function logoutUser(): Promise<void> {

@@ -53,7 +53,7 @@ export function RichWikiEditor({
     e.target.value = "";
     if (!file || disabled) return;
 
-    if (!isCloudinaryConfigured()) {
+    if (!isCloudinaryConfigured) {
       pushToast({
         title: "Upload de imagem não configurado",
         description: "Configure o Cloudinary ou cole ![legenda](url) diretamente.",

@@ -1,20 +1,27 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Lock, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
-import { formatFirebaseError, loginWithEmail } from "@/lib/firebase/auth";
+import {
+  formatFirebaseError,
+  loginWithEmail,
+  requestPasswordReset,
+} from "@/lib/firebase/auth";
 
 export default function LoginPage() {
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && user) {
@@ -25,6 +32,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setResetMessage(null);
     setSubmitting(true);
     try {
       await loginWithEmail(email, password);
@@ -33,6 +41,27 @@ export default function LoginPage() {
       setError(formatFirebaseError(err));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError(null);
+    setResetMessage(null);
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError("Informe seu e-mail acima para receber o link de redefinição.");
+      return;
+    }
+    setResetting(true);
+    try {
+      await requestPasswordReset(cleanEmail);
+      setResetMessage(
+        "Se este e-mail estiver cadastrado, enviaremos um link para redefinir sua senha."
+      );
+    } catch (err) {
+      setError(formatFirebaseError(err));
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -114,9 +143,19 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="password" className="block text-xs font-medium text-zinc-300">
-                Senha
-              </label>
+              <div className="flex items-center justify-between">
+                <label htmlFor="password" className="block text-xs font-medium text-zinc-300">
+                  Senha
+                </label>
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  disabled={resetting || submitting || !isConfigured}
+                  className="text-xs font-medium text-[#d4a359] transition hover:text-[#e6be7d] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {resetting ? "Enviando..." : "Esqueci minha senha"}
+                </button>
+              </div>
               <div className="relative">
                 <Lock
                   className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500"
@@ -124,16 +163,37 @@ export default function LoginPage() {
                 />
                 <input
                   id="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   required
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-10 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-500 transition hover:text-zinc-300"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={1.75} />
+                  )}
+                </button>
               </div>
             </div>
+
+            {resetMessage ? (
+              <div
+                role="status"
+                className="rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-2.5 text-xs text-emerald-200"
+              >
+                {resetMessage}
+              </div>
+            ) : null}
 
             {error ? (
               <div
