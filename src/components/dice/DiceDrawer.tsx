@@ -110,7 +110,7 @@ export const DiceDrawer = memo(function DiceDrawer({
           logs={logs}
           rollRequest={rollRequest}
           onClose={() => {
-            if (campaign.system === "assimilacao") setRollRequest(null);
+            setRollRequest(null);
             setOpen(false);
           }}
         />
