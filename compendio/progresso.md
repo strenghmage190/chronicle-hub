@@ -34,7 +34,7 @@
 - [x] **Livro 2: Sobrevivendo ao Horror (`op_sobrevivendo_ao_horror`)**
 
 ### Sistema 3: Assimilação RPG
-- [ ] **Livro 1: Assimilação Livro Base (`assimilacao_livro_base`)**
+- [x] **Livro 1: Assimilação Livro Base (`assimilacao_livro_base`)**
 
 ## Fase 3: Exportação JSON (`compendio/json/`)
 - [ ] `vtm_v5/` (`clas.json`, `disciplinas.json`, `rituais.json`, `vantagens.json`, `regras.json`)
