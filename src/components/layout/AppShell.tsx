@@ -212,6 +212,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             icon: FileText,
           },
           {
+            type: "link",
+            href: `${base}/compendium`,
+            label: "Compêndio & Homebrew",
+            icon: BookOpen,
+          },
+          {
             type: "action",
             id: "dice-roller",
             label: "Rolador / Feed",
