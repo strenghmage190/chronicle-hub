@@ -19,7 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { CopyCode, CoverArt, RpgPanel, WorldHero } from "@/components/rpg";
+import { CopyCode, CoverArt } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
@@ -318,35 +318,35 @@ export default function CampaignsLobbyPage() {
   );
 
   return (
-    <div data-theme="obsidian" className="relative min-h-screen overflow-hidden bg-[var(--bg-base)] pb-20">
+    <div data-theme="obsidian" className="landing-dot-grid relative min-h-screen overflow-x-clip pb-20 text-zinc-100">
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/themes/chronicle-obsidian.jpg"
-          alt=""
-          className="h-full w-full scale-105 object-cover opacity-30"
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 75% 40% at 50% 0%, rgba(212, 163, 89, 0.08), transparent 70%)",
+          }}
         />
-        <div className="atmo-vignette absolute inset-0" />
-        <div className="absolute inset-0 bg-[var(--bg-base)]/55" />
-        <div className="atmo-grain absolute inset-0" />
       </div>
 
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg-sidebar)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon.svg" alt="" className="h-9 w-9 rounded-lg" />
-            <div>
-              <span className="font-display text-base font-semibold text-[var(--text-primary)]">Chronicle Hub</span>
-              <p className="text-[11px] text-[var(--text-muted)]">Estúdio do Cronista</p>
-            </div>
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090D]/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-6">
+            <Link href="/" className="flex items-center gap-2.5 text-white transition-opacity hover:opacity-90">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icon.svg" alt="Chronicle Hub" className="h-7 w-7 rounded-lg" />
+              <span className="landing-heading text-base font-semibold tracking-tight">Chronicle Hub</span>
+            </Link>
+            <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-400 sm:inline-flex">
+              Estúdio do Cronista
+            </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <div className="hidden items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 sm:flex">
-              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent-muted)]">
+            <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 sm:flex">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#d4a359]/20 text-[11px] font-semibold text-[#e6c488]">
                 {userInitial}
               </span>
-              <span className="max-w-[160px] truncate text-xs font-medium text-[var(--text-secondary)]">
+              <span className="max-w-[160px] truncate text-xs font-medium text-zinc-300">
                 {user.displayName || user.email}
               </span>
             </div>
@@ -354,7 +354,7 @@ export default function CampaignsLobbyPage() {
               type="button"
               onClick={handleLogout}
               aria-label="Sair da conta"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span className="hidden sm:inline">Sair</span>
@@ -363,69 +363,86 @@ export default function CampaignsLobbyPage() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-6xl space-y-8 px-4 pt-6 sm:px-6 sm:pt-8">
+      <main className="relative z-10 mx-auto max-w-6xl space-y-10 px-4 pt-8 sm:px-6 sm:pt-10">
         {!isConfigured ? <FirebaseSetupBanner /> : null}
 
-        <WorldHero
-          title={`${greeting}, ${firstName}`}
-          epigraph="Sua mesa está posta. Abra uma crônica, retome a sessão ou comece um mundo novo."
-          systemLabel="Estúdio do Cronista"
-          eyebrowIcon={<BookOpenCheck className="h-7 w-7" strokeWidth={1.5} />}
-          theme="obsidian"
-          stats={[
-            { label: "mestrando", value: asStoryteller.length },
-            { label: "jogando", value: asPlayer.length },
-          ]}
-          actions={
-            <>
-              <button
-                type="button"
-                onClick={() => openCreate()}
-                className="btn-accent inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
-              >
-                <Plus className="h-4 w-4" strokeWidth={2} />
-                Nova crônica
-              </button>
-              <button
-                type="button"
-                onClick={() => setJoinOpen(true)}
-                className="btn-ghost-glass inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium"
-              >
-                <KeyRound className="h-4 w-4" strokeWidth={1.75} />
-                Entrar com código
-              </button>
-            </>
-          }
-        />
+        {/* Banner de boas-vindas limpo alinhado à Landing Page */}
+        <section className="flex flex-col justify-between gap-6 rounded-2xl border border-white/10 bg-[#101016]/80 p-6 backdrop-blur-xl sm:p-8 lg:flex-row lg:items-end">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#d4a359]/25 bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#d4a359]">
+              <BookOpenCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Lobby de Crônicas
+            </div>
+            <h1 className="landing-heading text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              {greeting}, {firstName}
+            </h1>
+            <p className="max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+              Sua mesa está posta. Abra uma crônica, retome a sessão ou comece um mundo novo.
+            </p>
+            <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-zinc-400">
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className="font-mono-num text-sm font-semibold text-white">{asStoryteller.length}</span>
+                mestrando
+              </span>
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className="font-mono-num text-sm font-semibold text-white">{asPlayer.length}</span>
+                jogando
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => openCreate()}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359]"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2} />
+              Nova crônica
+            </button>
+            <button
+              type="button"
+              onClick={() => setJoinOpen(true)}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 text-sm font-medium text-zinc-200 transition hover:border-[#d4a359]/40 hover:bg-white/[0.08]"
+            >
+              <KeyRound className="h-4 w-4" strokeWidth={1.75} />
+              Entrar com código
+            </button>
+          </div>
+        </section>
 
         {/* Spotlight: continue session */}
         {spotlight ? (
-          <section aria-label="Continuar sessão" className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">Continuar de onde parou</h2>
+          <section aria-label="Continuar sessão" className="space-y-3.5">
+            <h2 className="landing-heading text-xl font-semibold tracking-tight text-white">Continuar de onde parou</h2>
             {(() => {
               const isGm = spotlight.storytellerId === user.uid;
               const sys = getSystemMeta(spotlight.system);
               const base = `/c/${spotlight.id}`;
               const themeId = normalizeCampaignTheme(spotlight.theme);
               return (
-                <div data-theme={themeId} className="world-hero">
-                  <div className="world-hero-art" aria-hidden="true">
+                <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#101016]">
+                  <div className="pointer-events-none absolute inset-0" aria-hidden="true">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={spotlight.wallpaperUrl || getThemeMeta(themeId).defaultBackdrop} alt="" />
-                    <div className="atmo-grain absolute inset-0" />
+                    <img
+                      src={spotlight.wallpaperUrl || getThemeMeta(themeId).defaultBackdrop}
+                      alt=""
+                      className="h-full w-full object-cover opacity-35"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#09090D] via-[#09090D]/75 to-transparent" />
                   </div>
-                  <div className="relative flex min-h-[220px] flex-col justify-end gap-4 p-5 sm:p-7">
+                  <div className="relative flex min-h-[220px] flex-col justify-end gap-4 p-6 sm:p-8">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-100">
+                      <span className="rounded-full border border-white/15 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-200 backdrop-blur-sm">
                         {sys.shortName}
                       </span>
                       {roleBadge(isGm)}
                     </div>
                     <div className="max-w-2xl">
-                      <h3 className="font-display text-balance text-3xl font-semibold text-[var(--text-primary)] sm:text-4xl">
+                      <h3 className="landing-heading text-balance text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                         {spotlight.name}
                       </h3>
-                      <p className="rpg-prose mt-1.5 line-clamp-2 text-base text-[var(--text-secondary)]">
+                      <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-300/90 sm:text-base">
                         {spotlight.description || sys.tagline}
                       </p>
                     </div>
@@ -434,7 +451,7 @@ export default function CampaignsLobbyPage() {
                         <Link
                           href={`${base}/session`}
                           onClick={() => rememberCampaign(spotlight.id)}
-                          className="btn-accent inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
+                          className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359]"
                         >
                           <Shield className="h-4 w-4" strokeWidth={1.75} />
                           Abrir escudo
@@ -444,8 +461,10 @@ export default function CampaignsLobbyPage() {
                         href={`${base}/characters`}
                         onClick={() => rememberCampaign(spotlight.id)}
                         className={cn(
-                          "inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium",
-                          isGm ? "btn-ghost-glass" : "btn-accent font-semibold"
+                          "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition",
+                          isGm
+                            ? "border border-white/15 bg-white/[0.06] text-zinc-200 hover:border-white/30 hover:bg-white/[0.1]"
+                            : "bg-white font-semibold text-[#09090D] hover:bg-[#d4a359]"
                         )}
                       >
                         <ScrollText className="h-4 w-4" strokeWidth={1.75} />
@@ -454,12 +473,12 @@ export default function CampaignsLobbyPage() {
                       <Link
                         href={`${base}/npcs`}
                         onClick={() => rememberCampaign(spotlight.id)}
-                        className="btn-ghost-glass inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium"
+                        className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:bg-white/[0.1]"
                       >
                         <Library className="h-4 w-4" strokeWidth={1.75} />
                         Wiki
                       </Link>
-                      {isGm ? <CopyCode code={spotlight.inviteCode} label="Código de convite" className="ml-auto h-11" /> : null}
+                      {isGm ? <CopyCode code={spotlight.inviteCode} label="Código de convite" className="ml-auto h-10" /> : null}
                     </div>
                   </div>
                 </div>
@@ -471,9 +490,9 @@ export default function CampaignsLobbyPage() {
         {/* Campaign library */}
         <section aria-label="Suas crônicas" className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">Suas crônicas</h2>
+            <h2 className="landing-heading text-2xl font-semibold tracking-tight text-white">Suas crônicas</h2>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div role="tablist" aria-label="Filtrar por papel" className="flex rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
+              <div role="tablist" aria-label="Filtrar por papel" className="flex rounded-xl border border-white/10 bg-[#101016] p-1">
                 {TABS.map((t) => (
                   <button
                     key={t.id}
@@ -484,8 +503,8 @@ export default function CampaignsLobbyPage() {
                     className={cn(
                       "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition sm:flex-none",
                       tab === t.id
-                        ? "bg-[var(--accent-soft)] text-[var(--accent-muted)]"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        ? "bg-[#d4a359]/15 text-[#e6c488]"
+                        : "text-zinc-400 hover:text-white"
                     )}
                   >
                     {t.label}
@@ -494,14 +513,14 @@ export default function CampaignsLobbyPage() {
                 ))}
               </div>
               <div className="relative sm:w-56">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" strokeWidth={1.75} />
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" strokeWidth={1.75} />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Buscar crônica"
                   aria-label="Buscar crônica"
-                  className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] pr-3 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-white/10 bg-[#101016] pr-3 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-[#d4a359] focus:outline-none"
                 />
               </div>
             </div>
@@ -514,23 +533,23 @@ export default function CampaignsLobbyPage() {
               ))}
             </div>
           ) : campaigns.length === 0 ? (
-            <div className="rpg-panel flex flex-col items-center px-6 py-14 text-center">
-              <BookOpenCheck className="mb-3 h-10 w-10 text-[var(--accent-muted)]" strokeWidth={1.5} />
-              <p className="font-display text-2xl text-[var(--text-primary)]">Sua estante está vazia</p>
-              <p className="mt-1 max-w-md text-sm text-[var(--text-secondary)]">
+            <div className="rounded-2xl border border-white/10 bg-[#101016] flex flex-col items-center px-6 py-14 text-center">
+              <BookOpenCheck className="mb-3 h-10 w-10 text-[#d4a359]" strokeWidth={1.5} />
+              <p className="landing-heading text-2xl font-semibold text-white">Sua estante está vazia</p>
+              <p className="mt-1 max-w-md text-sm text-zinc-400">
                 Comece uma crônica como Mestre ou entre na mesa de um amigo com o código de convite.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => openCreate()} className="btn-accent inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                <button type="button" onClick={() => openCreate()} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359]">
                   <Plus className="h-4 w-4" strokeWidth={2} /> Nova crônica
                 </button>
-                <button type="button" onClick={() => setJoinOpen(true)} className="btn-ghost-glass inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium">
+                <button type="button" onClick={() => setJoinOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30">
                   <KeyRound className="h-4 w-4" strokeWidth={1.75} /> Entrar com código
                 </button>
               </div>
             </div>
           ) : visible.length === 0 ? (
-            <p className="rpg-panel px-6 py-10 text-center text-sm text-[var(--text-secondary)]">
+            <p className="rounded-2xl border border-white/10 bg-[#101016] px-6 py-10 text-center text-sm text-zinc-400">
               Nenhuma crônica corresponde ao filtro. Troque a aba ou limpe a busca.
             </p>
           ) : (
@@ -540,19 +559,19 @@ export default function CampaignsLobbyPage() {
                 const sys = getSystemMeta(camp.system);
                 const themeId = normalizeCampaignTheme(camp.theme);
                 return (
-                  <li key={camp.id} data-theme={themeId}>
-                    <RpgPanel as="article" interactive className="group relative flex h-full flex-col">
+                  <li key={camp.id}>
+                    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#101016] transition hover:border-[#d4a359]/35">
                       <CoverArt url={camp.wallpaperUrl} theme={themeId} seed={camp.id}>
                         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-100 backdrop-blur-sm">
+                          <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-100 backdrop-blur-sm">
                             {sys.shortName}
                           </span>
                           {roleBadge(isGm)}
                         </div>
                       </CoverArt>
-                      <div className="flex flex-1 flex-col gap-3 p-4">
+                      <div className="flex flex-1 flex-col gap-3 p-5">
                         <div>
-                          <h3 className="font-display text-balance text-xl leading-tight font-semibold text-[var(--text-primary)]">
+                          <h3 className="landing-heading text-balance text-xl leading-tight font-semibold text-white">
                             <Link
                               href={isGm ? `/c/${camp.id}/session` : `/c/${camp.id}`}
                               onClick={() => rememberCampaign(camp.id)}
@@ -561,11 +580,11 @@ export default function CampaignsLobbyPage() {
                               {camp.name}
                             </Link>
                           </h3>
-                          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-400">
                             {camp.description || sys.tagline}
                           </p>
                         </div>
-                        <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
+                        <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs text-zinc-400">
                           <span className="inline-flex items-center gap-3">
                             <span className="inline-flex items-center gap-1.5">
                               <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -576,13 +595,13 @@ export default function CampaignsLobbyPage() {
                           {isGm ? (
                             <CopyCode code={camp.inviteCode} label="Código de convite" className="relative z-10 h-8" />
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[var(--text-secondary)] transition group-hover:text-[var(--accent-muted)]">
+                            <span className="inline-flex items-center gap-1 text-zinc-300 transition group-hover:text-[#d4a359]">
                               Abrir mesa <ArrowRight className="h-3.5 w-3.5" />
                             </span>
                           )}
                         </div>
                       </div>
-                    </RpgPanel>
+                    </article>
                   </li>
                 );
               })}
@@ -593,30 +612,29 @@ export default function CampaignsLobbyPage() {
         {/* Quick start */}
         <section aria-label="Iniciar nova crônica por sistema" className="space-y-4">
           <div>
-            <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
+            <h2 className="landing-heading text-2xl font-semibold tracking-tight text-white">
               Iniciar nova crônica por sistema
             </h2>
-            <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
+            <p className="mt-0.5 text-sm text-zinc-400">
               O sistema e o tema já vêm combinados. Você ajusta tudo antes de criar.
             </p>
           </div>
           <ul className="grid gap-5 md:grid-cols-3">
             {QUICK_STARTS.map((qs) => (
-              <li key={qs.title} data-theme={qs.theme}>
+              <li key={qs.title}>
                 <button
                   type="button"
                   onClick={() => openCreate({ system: qs.system, theme: qs.theme })}
-                  className="rpg-panel group relative block w-full text-left"
-                  data-interactive="true"
+                  className="group relative block w-full overflow-hidden rounded-2xl border border-white/10 bg-[#101016] text-left transition hover:border-[#d4a359]/35"
                 >
                   <CoverArt theme={qs.theme} seed={qs.title} className="aspect-[16/8]">
                     <div className="absolute right-4 bottom-3 left-4">
-                      <h3 className="font-display text-xl font-semibold text-white">{qs.title}</h3>
+                      <h3 className="landing-heading text-xl font-semibold text-white">{qs.title}</h3>
                     </div>
                   </CoverArt>
                   <div className="flex items-start justify-between gap-3 p-4">
-                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{qs.text}</p>
-                    <Plus className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-muted)] transition group-hover:rotate-90" strokeWidth={1.75} />
+                    <p className="text-sm leading-relaxed text-zinc-400">{qs.text}</p>
+                    <Plus className="mt-0.5 h-5 w-5 shrink-0 text-[#d4a359] transition group-hover:rotate-90" strokeWidth={1.75} />
                   </div>
                 </button>
               </li>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, Lock, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -39,54 +39,65 @@ export default function LoginPage() {
   return (
     <div
       data-theme="obsidian"
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-base)] px-4 py-12"
+      className="landing-dot-grid relative flex min-h-screen flex-col justify-between overflow-hidden px-4 py-8 text-zinc-100 sm:px-6"
     >
-      <img
-        src="/images/themes/chronicle-obsidian.jpg"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2px]"
-      />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 65% 50% at 50% 0%, rgba(212, 163, 89, 0.14), rgba(17, 16, 20, 0.84) 74%, #111014 100%)",
-        }}
-        aria-hidden="true"
-      />
-      <div className="atmo-grain pointer-events-none absolute inset-0" aria-hidden="true" />
+      {/* Fundo atmosférico escurecido sem chuvisco */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/landing/assets/hero-bg.png"
+          alt=""
+          className="h-full w-full object-cover opacity-20"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 65% 50% at 50% 0%, rgba(212, 163, 89, 0.1), rgba(9, 9, 13, 0.88) 68%, #09090D 100%)",
+          }}
+        />
+      </div>
 
-      <div className="relative z-10 w-full max-w-[420px] space-y-6">
-        <div className="flex flex-col items-center text-center">
+      {/* Topo discreto com link de volta para a Landing */}
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 transition hover:text-white sm:text-sm"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Voltar para o início
+        </Link>
+        <Link href="/" className="flex items-center gap-2 text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" className="mb-4 h-12 w-12 rounded-xl shadow-lg" />
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            Chronicle Hub
+          <img src="/icon.svg" alt="Chronicle Hub" className="h-6 w-6 rounded-md" />
+          <span className="landing-heading text-sm font-semibold tracking-tight">Chronicle Hub</span>
+        </Link>
+      </div>
+
+      {/* Card centralizado */}
+      <div className="relative z-10 mx-auto my-auto w-full max-w-[420px] py-10">
+        <div className="mb-7 flex flex-col items-center text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" className="mb-4 h-11 w-11 rounded-xl shadow-lg" />
+          <h1 className="landing-heading text-balance text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+            Entrar no Chronicle Hub
           </h1>
-          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-            Estúdio multi-sistema para mesas, fichas e investigação.
+          <p className="mt-2 text-sm text-zinc-400">
+            Acesse suas campanhas como Mestre ou Jogador.
           </p>
         </div>
 
         {!isConfigured ? <FirebaseSetupBanner /> : null}
 
-        <div className="rpg-panel p-6 backdrop-blur-xl sm:p-7">
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            Entrar na sua conta
-          </h2>
-          <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Acesse suas campanhas como Mestre ou Jogador.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <div className="rounded-2xl border border-white/10 bg-[#101016]/85 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-7">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="email" className="block text-xs font-medium text-[var(--text-secondary)]">
+              <label htmlFor="email" className="block text-xs font-medium text-zinc-300">
                 E-mail
               </label>
               <div className="relative">
                 <Mail
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500"
                   strokeWidth={1.75}
                 />
                 <input
@@ -97,18 +108,18 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu@email.com"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2.5 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition focus:border-[var(--accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="password" className="block text-xs font-medium text-[var(--text-secondary)]">
+              <label htmlFor="password" className="block text-xs font-medium text-zinc-300">
                 Senha
               </label>
               <div className="relative">
                 <Lock
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500"
                   strokeWidth={1.75}
                 />
                 <input
@@ -119,7 +130,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] py-2.5 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition focus:border-[var(--accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
                 />
               </div>
             </div>
@@ -136,22 +147,27 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting || !isConfigured}
-              className="btn-accent h-11 w-full rounded-xl text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="group inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? "Entrando..." : "Entrar"}
+              {!submitting && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
             </button>
           </form>
 
-          <p className="mt-5 border-t border-[var(--border)] pt-4 text-center text-xs text-[var(--text-secondary)]">
+          <p className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
             Ainda não tem conta?{" "}
             <Link
               href="/register"
-              className="font-medium text-[var(--accent-muted)] underline-offset-4 hover:underline"
+              className="font-medium text-[#d4a359] underline-offset-4 hover:underline"
             >
               Criar conta
             </Link>
           </p>
         </div>
+      </div>
+
+      <div className="relative z-10 text-center text-[11px] text-zinc-500">
+        Estúdio multi-sistema · Vampiro V5, V20, Ordem Paranormal e Genérico
       </div>
     </div>
   );
