@@ -5,13 +5,18 @@ import {
   ArrowLeft,
   Backpack,
   BookMarked,
+  BookOpen,
   Check,
+  ChevronDown,
   Dices,
   Droplet,
+  Eye,
   Flame,
+  GitBranch,
   Info,
   Loader2,
   Lock,
+  Pencil,
   Plus,
   Printer,
   RefreshCw,
@@ -23,6 +28,10 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  CompendiumDrawer,
+  type CompendiumMode,
+} from "@/components/character/CompendiumDrawer";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -41,10 +50,7 @@ import {
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
-import {
-  getV5PowersByDiscipline,
-  V5_ADVANTAGES_CATALOG,
-} from "@/lib/compendium/vtm-v5";
+import { V5_CLAN_COMPENDIUM } from "@/lib/compendium/vtm-v5";
 import { cn } from "@/lib/utils";
 import {
   ATTRIBUTE_CATEGORY_LABELS,
@@ -132,6 +138,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<SheetTab>("attributes");
+  const [editMode, setEditMode] = useState(false);
+  const [baneOpen, setBaneOpen] = useState(false);
+  const [compendium, setCompendium] = useState<{
+    open: boolean;
+    mode: CompendiumMode;
+    initialDiscipline?: string;
+    maxLevel?: number;
+  }>({ open: false, mode: "powers" });
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [bpModalOpen, setBpModalOpen] = useState(false);
 
@@ -288,6 +302,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   const bpInfo = getBloodPotencyInfo(character.bloodPotency);
   const clanDef = V5_CLANS.find((c) => c.name === character.clan);
+  const clanCompendium = V5_CLAN_COMPENDIUM.find((c) => c.name === character.clan);
+  const effectiveCanEdit = canEdit && editMode;
+  const willpowerAvailable = Math.max(
+    0,
+    character.willpowerMax - character.willpowerSuperficial - character.willpowerAggravated
+  );
 
   // Use the latest optimistic values so rapid +/- clicks never overwrite each other.
   const currentCharacter = {
@@ -382,21 +402,21 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-24 sm:px-6 print:max-w-none print:p-0">
       {/* Top Action Bar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print flex flex-wrap items-center justify-between gap-2.5">
         <Link
           href={`/c/${campaign.id}/characters`}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Voltar para Fichas
+          Fichas
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {isStoryteller && members.length > 0 ? (
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
-              <span className="text-zinc-500">Dono:</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {isStoryteller && members.length > 0 && effectiveCanEdit ? (
+            <label className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 text-[11px] text-[var(--text-secondary)]">
+              <span className="text-[var(--text-muted)]">Dono:</span>
               <select
                 value={character.userId}
                 onChange={(e) => {
@@ -410,10 +430,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     true
                   );
                 }}
-                className="bg-transparent font-medium text-zinc-100 focus:outline-none"
+                className="bg-transparent font-medium text-[var(--text-primary)] focus:outline-none"
               >
                 {members.map((m) => (
-                  <option key={m.uid} value={m.uid} className="bg-zinc-900">
+                  <option key={m.uid} value={m.uid} className="bg-[var(--bg-surface)]">
                     {m.displayName} {m.role === "storyteller" ? "(Mestre)" : ""}
                   </option>
                 ))}
@@ -421,81 +441,117 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             </label>
           ) : null}
 
-          {!canEdit ? (
-            <span className="rounded-full border border-[#2a2a2e] bg-zinc-900 px-3 py-1 text-xs text-zinc-400">
-              Somente Leitura
-            </span>
-          ) : saveState === "saving" ? (
-            <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-red-400" />
+          {saveState === "saving" ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
               Salvando...
             </span>
           ) : saveState === "saved" ? (
             <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400">
               <Check className="h-3.5 w-3.5" />
-              Salvo em tempo real
+              Salvo
             </span>
           ) : null}
+
+          <Link
+            href={`/c/${campaign.id}/relations`}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+          >
+            <GitBranch className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Árvore</span>
+          </Link>
+
+          {canEdit ? (
+            <div
+              role="group"
+              aria-label="Modo da ficha"
+              className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setEditMode(false)}
+                className={cn(
+                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition",
+                  !editMode
+                    ? "bg-[var(--accent)] text-white shadow"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                Jogo
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditMode(true)}
+                className={cn(
+                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition",
+                  editMode
+                    ? "bg-[var(--accent)] text-white shadow"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edição
+              </button>
+            </div>
+          ) : (
+            <span className="inline-flex min-h-[40px] items-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-muted)]">
+              Somente Leitura
+            </span>
+          )}
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
             title="Imprimir ou salvar ficha como PDF"
           >
             <Printer className="h-3.5 w-3.5" />
-            Imprimir / PDF
+            <span className="hidden sm:inline">Imprimir / PDF</span>
           </button>
 
-          {canEdit ? (
+          {effectiveCanEdit ? (
             <button
               type="button"
               onClick={handleDeleteCharacter}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-400 hover:border-red-800 hover:text-red-300"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-muted)] transition hover:border-red-700 hover:text-red-300"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Excluir
+              <span className="hidden sm:inline">Excluir</span>
             </button>
           ) : null}
         </div>
       </div>
 
-      {/* Main Sheet Container with Hunger 5 Pulsing Border + Realtime Flash */}
+      {/* Main Interactive Sheet Container */}
       <div
         className={cn(
-          "space-y-6 rounded-2xl border bg-[#161618]/95 p-4 shadow-2xl transition-all sm:p-6",
-          character.hunger >= 5 ? "animate-hunger-pulse border-red-600" : "border-[#2a2a2e]",
+          "print:hidden space-y-6 rounded-2xl border bg-[var(--bg-surface)]/95 p-4 shadow-2xl transition-all sm:p-6",
+          character.hunger >= 5
+            ? "border-red-600/80 shadow-[0_0_24px_rgba(185,28,28,0.2)]"
+            : "border-[var(--border)]",
           flashEffect === "damage" && "animate-damage-flash",
           flashEffect === "xp" && "animate-xp-glow"
         )}
       >
-        {character.hunger >= 5 ? (
-          <div className="flex items-center gap-2 rounded-xl border border-red-600/70 bg-red-950/70 px-3.5 py-2 text-xs font-semibold text-red-100">
-            <Flame className="h-4 w-4 shrink-0 text-red-400" />
-            <span>
-              A Besta Ruge (Fome 5): você precisa se alimentar antes de sucumbir ao frenesi de fome.
-            </span>
-          </div>
-        ) : null}
-
         {/* 1. Character Header */}
-        <section className="grid gap-5 lg:grid-cols-[200px_1fr]">
+        <section className="grid gap-5 lg:grid-cols-[180px_1fr]">
           <div className="space-y-2.5">
             {character.avatarUrl ? (
               <img
                 src={character.avatarUrl}
                 alt={character.name}
-                className="aspect-square w-full max-w-[200px] rounded-2xl border border-[#2a2a2e] object-cover shadow-lg"
+                className="rpg-portrait aspect-square w-full max-w-[180px] rounded-2xl border border-[var(--border)] object-cover shadow-lg"
               />
             ) : (
-              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-2xl border border-red-900/50 bg-gradient-to-br from-[#8a0303]/30 to-[#0d0d0d] p-4 text-center">
-                <span className="font-display text-5xl font-bold text-red-300">
+              <div className="rpg-portrait flex aspect-square w-full max-w-[180px] flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-gradient-to-br from-[var(--accent)]/25 to-[var(--bg-base)] p-4 text-center">
+                <span className="font-display text-5xl font-bold text-[var(--text-primary)]">
                   {character.name.slice(0, 1).toUpperCase()}
                 </span>
-                <span className="mt-1 text-xs text-zinc-400">{character.clan}</span>
+                <span className="mt-1 text-xs text-[var(--text-muted)]">{character.clan}</span>
               </div>
             )}
-            {canEdit ? (
+            {effectiveCanEdit ? (
               <ImageUpload
                 label=""
                 value={character.avatarUrl}
@@ -506,136 +562,243 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             ) : null}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <FieldInput
-              label="Nome do Personagem"
-              value={character.name}
-              disabled={!canEdit}
-              onChange={(v) => queuePatch({ name: v })}
-              bold
-            />
-            <FieldInput
-              label="Jogador"
-              value={character.playerName}
-              disabled={!canEdit}
-              onChange={(v) => queuePatch({ playerName: v })}
-            />
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                Clã
-              </label>
-              <select
-                disabled={!canEdit}
-                value={character.clan}
-                onChange={(e) => queuePatch({ clan: e.target.value }, true)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100 focus:border-red-700 focus:outline-none disabled:opacity-75"
-              >
-                {V5_CLANS.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              {clanDef ? (
-                <p className="text-[10px] text-zinc-500">
-                  Afinidades: {clanDef.disciplines.join(", ")}
-                </p>
-              ) : null}
-            </div>
+          {!effectiveCanEdit ? (
+            <div className="flex flex-col justify-between gap-3">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+                      {character.name}
+                    </h1>
+                    <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)] sm:text-sm">
+                      {character.clan} • {character.generation}ª Geração •{" "}
+                      {character.predatorType || "Sem Predador"} • Potência de Sangue{" "}
+                      <span className="font-mono-num font-bold text-[var(--text-primary)]">
+                        {character.bloodPotency}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCompendium({ open: true, mode: "clan_predator" })
+                      }
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      Consultar Clã & Predador
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBpModalOpen(true)}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                      Tabela Potência
+                    </button>
+                  </div>
+                </div>
 
-            <FieldInput
-              label="Conceito"
-              value={character.concept}
-              disabled={!canEdit}
-              onChange={(v) => queuePatch({ concept: v })}
-            />
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                Predador
-              </label>
-              <select
-                disabled={!canEdit}
-                value={character.predatorType}
-                onChange={(e) => queuePatch({ predatorType: e.target.value }, true)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100 focus:border-red-700 focus:outline-none disabled:opacity-75"
-              >
-                {PREDATOR_TYPES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <FieldInput
-              label="Senhor (Sire)"
-              value={character.sire}
-              disabled={!canEdit}
-              onChange={(v) => queuePatch({ sire: v })}
-            />
-
-            <FieldInput
-              label="Ambição"
-              value={character.ambition}
-              disabled={!canEdit}
-              onChange={(v) => queuePatch({ ambition: v })}
-            />
-            <FieldInput
-              label="Desejo"
-              value={character.desire}
-              disabled={!canEdit}
-              onChange={(v) => queuePatch({ desire: v })}
-            />
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                  Geração
-                </label>
-                <input
-                  type="number"
-                  min={4}
-                  max={16}
-                  disabled={!canEdit}
-                  value={character.generation}
-                  onChange={(e) =>
-                    queuePatch({
-                      generation: Math.max(4, Math.min(16, Number(e.target.value) || 13)),
-                    })
-                  }
-                  className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100 focus:border-red-700 focus:outline-none disabled:opacity-75"
-                />
+                <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-xs text-[var(--text-secondary)]">
+                  {character.concept ? (
+                    <span>
+                      <strong className="text-[var(--text-muted)]">Conceito:</strong>{" "}
+                      {character.concept}
+                    </span>
+                  ) : null}
+                  {character.sire ? (
+                    <span>
+                      <strong className="text-[var(--text-muted)]">Senhor:</strong>{" "}
+                      {character.sire}
+                    </span>
+                  ) : null}
+                  {character.ambition ? (
+                    <span>
+                      <strong className="text-[var(--text-muted)]">Ambição:</strong>{" "}
+                      {character.ambition}
+                    </span>
+                  ) : null}
+                  {character.desire ? (
+                    <span>
+                      <strong className="text-[var(--text-muted)]">Desejo:</strong>{" "}
+                      {character.desire}
+                    </span>
+                  ) : null}
+                  {character.playerName ? (
+                    <span>
+                      <strong className="text-[var(--text-muted)]">Jogador:</strong>{" "}
+                      {character.playerName}
+                    </span>
+                  ) : null}
+                </div>
               </div>
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                    Pot. Sangue
-                  </label>
+              {clanCompendium ? (
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80">
                   <button
                     type="button"
-                    onClick={() => setBpModalOpen(true)}
-                    className="text-zinc-400 hover:text-red-300"
-                    title="Ver tabela de Potência do Sangue V5"
+                    onClick={() => setBaneOpen((v) => !v)}
+                    className="flex min-h-[40px] w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
-                    <Info className="h-3.5 w-3.5" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Flame className="h-3.5 w-3.5 text-red-400" />
+                      Perdição & Compulsão ({clanCompendium.name})
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 transition-transform",
+                        baneOpen && "rotate-180"
+                      )}
+                    />
                   </button>
+                  {baneOpen ? (
+                    <div className="space-y-1.5 border-t border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
+                      <p>
+                        <strong className="text-red-300">Perdição:</strong>{" "}
+                        {clanCompendium.bane}
+                      </p>
+                      <p>
+                        <strong className="text-amber-300">Compulsão:</strong>{" "}
+                        {clanCompendium.compulsion}
+                      </p>
+                    </div>
+                  ) : null}
                 </div>
-                <input
-                  type="number"
-                  min={0}
-                  max={10}
-                  disabled={!canEdit}
-                  value={character.bloodPotency}
-                  onChange={(e) =>
-                    queuePatch({
-                      bloodPotency: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
-                    })
-                  }
-                  className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100 focus:border-red-700 focus:outline-none disabled:opacity-75"
-                />
+              ) : null}
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <FieldInput
+                label="Nome do Personagem"
+                value={character.name}
+                disabled={!effectiveCanEdit}
+                onChange={(v) => queuePatch({ name: v })}
+                bold
+              />
+              <FieldInput
+                label="Jogador"
+                value={character.playerName}
+                disabled={!effectiveCanEdit}
+                onChange={(v) => queuePatch({ playerName: v })}
+              />
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                  Clã
+                </label>
+                <select
+                  disabled={!effectiveCanEdit}
+                  value={character.clan}
+                  onChange={(e) => queuePatch({ clan: e.target.value }, true)}
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75"
+                >
+                  {V5_CLANS.map((c) => (
+                    <option key={c.name} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                {clanDef ? (
+                  <p className="text-[10px] text-[var(--text-muted)]">
+                    Afinidades: {clanDef.disciplines.join(", ")}
+                  </p>
+                ) : null}
+              </div>
+
+              <FieldInput
+                label="Conceito"
+                value={character.concept}
+                disabled={!effectiveCanEdit}
+                onChange={(v) => queuePatch({ concept: v })}
+              />
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                  Predador
+                </label>
+                <select
+                  disabled={!effectiveCanEdit}
+                  value={character.predatorType}
+                  onChange={(e) => queuePatch({ predatorType: e.target.value }, true)}
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75"
+                >
+                  {PREDATOR_TYPES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <FieldInput
+                label="Senhor (Sire)"
+                value={character.sire}
+                disabled={!effectiveCanEdit}
+                onChange={(v) => queuePatch({ sire: v })}
+              />
+
+              <FieldInput
+                label="Ambição"
+                value={character.ambition}
+                disabled={!effectiveCanEdit}
+                onChange={(v) => queuePatch({ ambition: v })}
+              />
+              <FieldInput
+                label="Desejo"
+                value={character.desire}
+                disabled={!effectiveCanEdit}
+                onChange={(v) => queuePatch({ desire: v })}
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    Geração
+                  </label>
+                  <input
+                    type="number"
+                    min={4}
+                    max={16}
+                    disabled={!effectiveCanEdit}
+                    value={character.generation}
+                    onChange={(e) =>
+                      queuePatch({
+                        generation: Math.max(4, Math.min(16, Number(e.target.value) || 13)),
+                      })
+                    }
+                    className="font-mono-num min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                      Pot. Sangue
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setBpModalOpen(true)}
+                      className="text-[var(--text-muted)] hover:text-[var(--accent)]"
+                      title="Ver tabela de Potência do Sangue V5"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    disabled={!effectiveCanEdit}
+                    value={character.bloodPotency}
+                    onChange={(e) =>
+                      queuePatch({
+                        bloodPotency: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
+                      })
+                    }
+                    className="font-mono-num min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </section>
 
         {/* 2. Dynamic V5 Trackers Bar */}
@@ -660,19 +823,51 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             onQuickDelta={(kind, delta) => handleTrackerQuickDelta("willpower", kind, delta)}
           />
 
-          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5">
+          <div
+            className={cn(
+              "flex flex-col justify-between gap-3 rounded-xl border bg-[var(--bg-surface)] p-3.5",
+              character.hunger >= 5
+                ? "animate-hunger-pulse border-red-600/80"
+                : "border-[var(--border)]"
+            )}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Droplet className="h-4 w-4 text-red-500" />
-                <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase">
+                <span className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
                   Fome ({character.hunger}/5)
                 </span>
+                {character.hunger >= 5 ? (
+                  <span className="rounded-full border border-red-600/70 bg-red-950/70 px-2 py-0.5 text-[10px] font-bold text-red-200">
+                    Fome Máxima
+                  </span>
+                ) : null}
               </div>
-              <span className="text-[11px] text-zinc-500">
-                Surto de Sangue: <strong className="text-zinc-300">{bpInfo.bloodSurge}</strong> ·
-                Severidade da Perdição:{" "}
-                <strong className="text-red-300">{bpInfo.baneSeverity}</strong>
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="rounded-md border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[var(--text-secondary)]">
+                  Surto {bpInfo.bloodSurge}
+                </span>
+                <span className="rounded-md border border-red-900/50 bg-red-950/30 px-2 py-0.5 text-red-300">
+                  Perdição {bpInfo.baneSeverity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestDiceRoll({
+                      label: "Teste de Sangue (Rouse Check)",
+                      characterId: character.id,
+                      characterName: character.name,
+                      v5Pool: 1,
+                      v5Hunger: character.hunger,
+                      v5BloodPotency: character.bloodPotency,
+                      v5WillpowerAvailable: willpowerAvailable,
+                    })
+                  }
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-red-800/60 bg-red-950/50 px-2 text-[11px] font-semibold text-red-200 hover:bg-red-900/60"
+                >
+                  <Droplet className="h-3 w-3" /> Sangue
+                </button>
+              </div>
             </div>
             <HungerTracker
               value={character.hunger}
@@ -688,49 +883,61 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             onChange={(next) =>
               queuePatch({ humanity: next.humanity, stains: next.stains }, true)
             }
+            onRollRemorse={() =>
+              requestDiceRoll({
+                label: "Teste de Remorso",
+                characterId: character.id,
+                characterName: character.name,
+                v5Pool: Math.max(1, 10 - character.humanity - character.stains),
+                v5Hunger: 0,
+                v5BloodPotency: character.bloodPotency,
+                v5WillpowerAvailable: willpowerAvailable,
+                autoRoll: true,
+              })
+            }
           />
         </section>
 
         {/* XP Summary Strip */}
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-700/30 bg-[#141310] px-4 py-3">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-700/30 bg-[var(--bg-base)]/80 px-4 py-3">
           <div className="flex flex-wrap items-center gap-5">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-amber-400" />
-              <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase">
+              <span className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
                 Experiência (XP)
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <label className="text-xs text-zinc-400">
+              <label className="text-xs text-[var(--text-muted)]">
                 Disponível:
                 <input
                   type="number"
                   min={0}
-                  disabled={!canEdit}
+                  disabled={!effectiveCanEdit}
                   value={character.xpCurrent}
                   onChange={(e) =>
                     queuePatch({ xpCurrent: Math.max(0, Number(e.target.value) || 0) })
                   }
-                  className="font-mono-num ml-2 w-20 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1 text-sm font-bold text-amber-300 focus:border-amber-500 focus:outline-none disabled:opacity-75"
+                  className="font-mono-num ml-2 w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-sm font-bold text-amber-300 focus:border-amber-500 focus:outline-none disabled:opacity-75"
                 />
               </label>
-              <label className="text-xs text-zinc-400">
-                Total Acumulado:
+              <label className="text-xs text-[var(--text-muted)]">
+                Total:
                 <input
                   type="number"
                   min={0}
-                  disabled={!canEdit}
+                  disabled={!effectiveCanEdit}
                   value={character.xpTotal}
                   onChange={(e) =>
                     queuePatch({ xpTotal: Math.max(0, Number(e.target.value) || 0) })
                   }
-                  className="font-mono-num ml-2 w-20 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1 text-sm text-zinc-200 focus:border-amber-500 focus:outline-none disabled:opacity-75"
+                  className="font-mono-num ml-2 w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-sm text-[var(--text-primary)] focus:border-amber-500 focus:outline-none disabled:opacity-75"
                 />
               </label>
             </div>
           </div>
 
-          {canEdit ? (
+          {effectiveCanEdit ? (
             <div className="flex items-center gap-2 text-xs">
               <button
                 type="button"
@@ -747,7 +954,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     true
                   );
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#2a2a2e] bg-zinc-900 px-2.5 py-1.5 text-zinc-300 hover:border-zinc-500"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 text-[var(--text-secondary)] hover:border-[var(--accent)]"
                 title="Recalcular Vitalidade Máxima = Vigor + 3"
               >
                 <RefreshCw className="h-3 w-3" />
@@ -771,7 +978,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     true
                   );
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#2a2a2e] bg-zinc-900 px-2.5 py-1.5 text-zinc-300 hover:border-zinc-500"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 text-[var(--text-secondary)] hover:border-[var(--accent)]"
                 title="Recalcular Força de Vontade Máxima = Autocontrole + Perseverança"
               >
                 <RefreshCw className="h-3 w-3" />
@@ -787,7 +994,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         </section>
 
         {/* 3. Sheet Navigation Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[#2a2a2e] pb-2">
+        <div className="flex gap-1.5 overflow-x-auto border-b border-[var(--border)] pb-2">
           <TabButton
             active={activeTab === "attributes"}
             onClick={() => setActiveTab("attributes")}
@@ -827,7 +1034,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         {activeTab === "attributes" ? (
           <AttributesAndSkillsTab
             character={character}
-            canEdit={canEdit}
+            canEdit={effectiveCanEdit}
             onAttributeChange={(key, val) =>
               queuePatch({
                 attributes: { ...character.attributes, [key]: val },
@@ -846,8 +1053,16 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           <DisciplinesTab
             character={character}
             disciplines={character.disciplines}
-            canEdit={canEdit}
+            canEdit={effectiveCanEdit}
             onChange={(disciplines) => queuePatch({ disciplines }, true)}
+            onOpenCompendium={(disciplineName, level) =>
+              setCompendium({
+                open: true,
+                mode: "powers",
+                initialDiscipline: disciplineName,
+                maxLevel: level,
+              })
+            }
           />
         ) : null}
 
@@ -855,9 +1070,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           <AdvantagesAndTouchstonesTab
             advantages={character.advantages}
             touchstones={character.touchstones}
-            canEdit={canEdit}
+            canEdit={effectiveCanEdit}
             onAdvantagesChange={(advantages) => queuePatch({ advantages }, true)}
             onTouchstonesChange={(touchstones) => queuePatch({ touchstones }, true)}
+            onOpenCompendium={() =>
+              setCompendium({ open: true, mode: "advantages" })
+            }
           />
         ) : null}
 
@@ -865,7 +1083,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           <InventoryAndNotesTab
             inventory={character.inventory}
             personalNotes={character.personalNotes}
-            canEdit={canEdit}
+            canEdit={effectiveCanEdit}
             onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
             onNotesChange={(personalNotes) => queuePatch({ personalNotes })}
           />
@@ -880,6 +1098,271 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           />
         ) : null}
       </div>
+
+      {/* Clean 2-Page A4 Print View (Never includes Master Secrets) */}
+      <div className="hidden print:block print:text-black">
+        {/* Page 1: Identity, Trackers, Attributes & Skills */}
+        <section className="space-y-4">
+          <div className="flex items-start justify-between border-b-2 border-zinc-800 pb-3">
+            <div>
+              <h1 className="font-display text-2xl font-bold text-black">{character.name}</h1>
+              <p className="text-xs text-zinc-700">
+                {character.clan} · {character.generation}ª Geração · Predador:{" "}
+                {character.predatorType || "—"} · Potência de Sangue: {character.bloodPotency}
+              </p>
+              <p className="mt-1 text-[11px] text-zinc-600">
+                Jogador: {character.playerName || "—"} · Conceito: {character.concept || "—"} ·
+                Senhor: {character.sire || "—"}
+              </p>
+              <p className="text-[11px] text-zinc-600">
+                Ambição: {character.ambition || "—"} · Desejo: {character.desire || "—"}
+              </p>
+            </div>
+            <div className="text-right text-[11px] text-zinc-700">
+              <p>
+                <strong>Vitalidade:</strong> {character.healthMax} (Sup:{" "}
+                {character.healthSuperficial} / Agr: {character.healthAggravated})
+              </p>
+              <p>
+                <strong>Força de Vontade:</strong> {character.willpowerMax} (Sup:{" "}
+                {character.willpowerSuperficial} / Agr: {character.willpowerAggravated})
+              </p>
+              <p>
+                <strong>Fome:</strong> {character.hunger}/5 · <strong>Humanidade:</strong>{" "}
+                {character.humanity}/10 (Manchas: {character.stains})
+              </p>
+              <p>
+                <strong>XP:</strong> {character.xpCurrent} disp. / {character.xpTotal} total
+              </p>
+            </div>
+          </div>
+
+          <div className="break-inside-avoid">
+            <h2 className="font-display mb-2 border-b border-zinc-400 pb-0.5 text-sm font-bold uppercase">
+              Atributos
+            </h2>
+            <div className="grid grid-cols-3 gap-4 text-xs">
+              {(["physical", "social", "mental"] as const).map((cat) => (
+                <div key={cat} className="space-y-1">
+                  <p className="font-bold text-zinc-700 uppercase">
+                    {ATTRIBUTE_CATEGORY_LABELS[cat]}
+                  </p>
+                  {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => (
+                    <div key={attr.key} className="flex justify-between">
+                      <span>{attr.label}</span>
+                      <span className="font-mono-num">
+                        {"●".repeat(character.attributes[attr.key] ?? 1)}
+                        {"○".repeat(Math.max(0, 5 - (character.attributes[attr.key] ?? 1)))}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="break-inside-avoid">
+            <h2 className="font-display mb-2 border-b border-zinc-400 pb-0.5 text-sm font-bold uppercase">
+              Perícias & Especializações
+            </h2>
+            <div className="grid grid-cols-3 gap-4 text-xs">
+              {(["physical", "social", "mental"] as const).map((cat) => (
+                <div key={cat} className="space-y-1">
+                  <p className="font-bold text-zinc-700 uppercase">
+                    {ATTRIBUTE_CATEGORY_LABELS[cat]}
+                  </p>
+                  {SKILLS.filter((s) => s.category === cat).map((skill) => {
+                    const val = character.skills[skill.key] ?? 0;
+                    const specs = character.specialties.filter((sp) => sp.skill === skill.key);
+                    return (
+                      <div key={skill.key}>
+                        <div className="flex justify-between">
+                          <span>{skill.label}</span>
+                          <span className="font-mono-num">
+                            {"●".repeat(val)}
+                            {"○".repeat(Math.max(0, 5 - val))}
+                          </span>
+                        </div>
+                        {specs.length > 0 ? (
+                          <p className="text-[10px] text-zinc-600 italic">
+                            Esp.: {specs.map((s) => s.label).join(", ")}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Page 2: Disciplines, Advantages, Touchstones & Inventory */}
+        <section className="mt-6 space-y-4 break-before-page">
+          {character.disciplines.length > 0 ? (
+            <div className="break-inside-avoid space-y-2">
+              <h2 className="font-display border-b border-zinc-400 pb-0.5 text-sm font-bold uppercase">
+                Disciplinas & Poderes
+              </h2>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                {character.disciplines.map((disc) => (
+                  <div key={disc.id} className="rounded border border-zinc-300 p-2.5">
+                    <p className="font-bold">
+                      {disc.name} ({"●".repeat(disc.level)})
+                    </p>
+                    <ul className="mt-1 space-y-1">
+                      {disc.powers.map((p) => (
+                        <li key={p.id}>
+                          <strong>
+                            Nv.{p.level} {p.name}
+                          </strong>
+                          {p.cost ? ` · ${p.cost}` : ""}
+                          {p.dicePool ? ` · ${p.dicePool}` : ""}
+                          {p.description ? ` — ${p.description}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-4 text-xs">
+            <div className="break-inside-avoid space-y-1.5">
+              <h2 className="font-display border-b border-zinc-400 pb-0.5 text-sm font-bold uppercase">
+                Vantagens, Qualidades & Defeitos
+              </h2>
+              {character.advantages.length === 0 ? (
+                <p className="text-zinc-500">Nenhum item.</p>
+              ) : (
+                character.advantages.map((adv) => (
+                  <p key={adv.id}>
+                    <strong>{adv.name}</strong> ({"●".repeat(adv.dots)})
+                    {adv.description ? ` — ${adv.description}` : ""}
+                  </p>
+                ))
+              )}
+            </div>
+
+            <div className="break-inside-avoid space-y-1.5">
+              <h2 className="font-display border-b border-zinc-400 pb-0.5 text-sm font-bold uppercase">
+                Pilares & Convicções
+              </h2>
+              {character.touchstones.length === 0 ? (
+                <p className="text-zinc-500">Nenhum Pilar.</p>
+              ) : (
+                character.touchstones.map((ts) => (
+                  <p key={ts.id}>
+                    <strong>{ts.name}</strong>
+                    {ts.conviction ? ` — "${ts.conviction}"` : ""}
+                  </p>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="break-inside-avoid space-y-1.5 text-xs">
+            <h2 className="font-display border-b border-zinc-400 pb-0.5 text-sm font-bold uppercase">
+              Inventário & Anotações Pessoais
+            </h2>
+            {character.inventory.length > 0 ? (
+              <ul className="list-disc pl-4">
+                {character.inventory.map((item) => (
+                  <li key={item.id}>
+                    {item.quantity}x <strong>{item.name}</strong> ({item.category})
+                    {item.notes ? ` — ${item.notes}` : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {character.personalNotes ? (
+              <p className="whitespace-pre-wrap text-zinc-700">{character.personalNotes}</p>
+            ) : null}
+          </div>
+        </section>
+      </div>
+
+      {/* Navigable Compendium Drawer */}
+      <CompendiumDrawer
+        open={compendium.open}
+        onClose={() => setCompendium((s) => ({ ...s, open: false }))}
+        system="vtm_v5"
+        mode={compendium.mode}
+        initialDiscipline={compendium.initialDiscipline}
+        maxDisciplineLevel={compendium.maxLevel}
+        ownedPowerNames={character.disciplines.flatMap((d) => d.powers.map((p) => p.name))}
+        ownedAdvantageNames={character.advantages.map((a) => a.name)}
+        activeClan={character.clan}
+        activePredator={character.predatorType}
+        canEdit={effectiveCanEdit}
+        onAddPower={(power) => {
+          const existingDisc = character.disciplines.find(
+            (d) => d.name.toLowerCase() === power.discipline.toLowerCase()
+          );
+          const newPower = {
+            id: makeId(),
+            level: power.level,
+            name: power.name,
+            cost: power.cost,
+            dicePool: power.dicePool,
+            description: power.description,
+          };
+          if (existingDisc) {
+            queuePatch(
+              {
+                disciplines: character.disciplines.map((d) =>
+                  d.id === existingDisc.id
+                    ? { ...d, powers: [...d.powers, newPower] }
+                    : d
+                ),
+              },
+              true
+            );
+          } else {
+            queuePatch(
+              {
+                disciplines: [
+                  ...character.disciplines,
+                  {
+                    id: makeId(),
+                    name: power.discipline,
+                    level: Math.max(1, power.level),
+                    powers: [newPower],
+                  },
+                ],
+              },
+              true
+            );
+          }
+          pushToast({
+            title: `${power.name} adicionado`,
+            description: `${power.discipline} Nv.${power.level}`,
+            variant: "success",
+          });
+        }}
+        onAddAdvantage={(adv) => {
+          queuePatch(
+            {
+              advantages: [
+                ...character.advantages,
+                {
+                  id: makeId(),
+                  type: adv.type,
+                  name: adv.name,
+                  dots: adv.dots,
+                  description: adv.description,
+                },
+              ],
+            },
+            true
+          );
+          pushToast({
+            title: `${adv.name} adicionado à ficha`,
+            variant: "success",
+          });
+        }}
+      />
 
       {/* Blood Potency Table Modal */}
       <Modal
@@ -944,7 +1427,7 @@ function FieldInput({
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+      <label className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
         {label}
       </label>
       <input
@@ -953,7 +1436,7 @@ function FieldInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100 focus:border-red-700 focus:outline-none disabled:opacity-75",
+          "min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75",
           bold && "font-display font-semibold"
         )}
       />
@@ -979,12 +1462,12 @@ function TabButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
+        "inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
         active
           ? purple
             ? "border-violet-600 bg-violet-950/70 text-violet-100"
-            : "border-red-700 bg-[#8a0303]/30 text-white"
-          : "border-transparent bg-zinc-900/60 text-zinc-400 hover:text-zinc-100"
+            : "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+          : "border-transparent bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
       )}
     >
       <Icon className="h-3.5 w-3.5" />
@@ -1009,6 +1492,12 @@ function AttributesAndSkillsTab({
   const categories = ["physical", "social", "mental"] as const;
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
   const [specLabel, setSpecLabel] = useState("");
+  const [selectedAttr, setSelectedAttr] = useState<AttributeKey | null>(null);
+  const [includeSpecialtyBonus, setIncludeSpecialtyBonus] = useState(false);
+
+  const selectedAttrDef = selectedAttr
+    ? ATTRIBUTES.find((a) => a.key === selectedAttr)
+    : null;
 
   const addSpecialty = () => {
     if (!specLabel.trim()) return;
@@ -1021,33 +1510,94 @@ function AttributesAndSkillsTab({
 
   return (
     <div className="space-y-6">
+      {/* Pool Builder Bar */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <Dices className="h-4 w-4 text-[var(--accent)]" />
+          {selectedAttrDef ? (
+            <>
+              <span className="text-[var(--text-secondary)]">
+                Parada:{" "}
+                <strong className="text-[var(--text-primary)]">
+                  {selectedAttrDef.label} ({character.attributes[selectedAttrDef.key] ?? 1})
+                </strong>{" "}
+                + clique em uma <strong>Perícia</strong> para rolar
+              </span>
+              <button
+                type="button"
+                onClick={() => setIncludeSpecialtyBonus((v) => !v)}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition",
+                  includeSpecialtyBonus
+                    ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                    : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                +1d Especialidade
+              </button>
+            </>
+          ) : (
+            <span className="text-[var(--text-muted)]">
+              <strong className="text-[var(--text-secondary)]">Pool Builder:</strong> clique em um{" "}
+              <strong>Atributo</strong> e depois em uma <strong>Perícia</strong> para montar a parada em 2 cliques.
+            </span>
+          )}
+        </div>
+        {selectedAttrDef ? (
+          <button
+            type="button"
+            onClick={() => setSelectedAttr(null)}
+            className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          >
+            Limpar seleção
+          </button>
+        ) : null}
+      </div>
+
       {/* Attributes 3 columns */}
       <div>
-        <h3 className="font-display mb-3 text-base font-semibold text-zinc-200">
+        <h3 className="font-display mb-3 text-base font-semibold text-[var(--text-primary)]">
           Atributos
         </h3>
         <div className="grid gap-4 md:grid-cols-3">
           {categories.map((cat) => (
             <div
               key={cat}
-              className="space-y-2.5 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5"
+              className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-3.5"
             >
-              <p className="border-b border-[#2a2a2e] pb-1.5 text-xs font-semibold tracking-wider text-red-400 uppercase">
+              <p className="border-b border-[var(--border)] pb-1.5 text-xs font-semibold tracking-wider text-[var(--accent)] uppercase">
                 {ATTRIBUTE_CATEGORY_LABELS[cat]}
               </p>
-              {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => (
-                <div key={attr.key} className="flex items-center justify-between gap-2">
-                  <span className="text-sm text-zinc-200">{attr.label}</span>
-                  <DotRating
-                    value={character.attributes[attr.key] ?? 1}
-                    min={1}
-                    max={5}
-                    disabled={!canEdit}
-                    label={attr.label}
-                    onChange={(v) => onAttributeChange(attr.key, v)}
-                  />
-                </div>
-              ))}
+              {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => {
+                const isSelected = selectedAttr === attr.key;
+                return (
+                  <div key={attr.key} className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedAttr((prev) => (prev === attr.key ? null : attr.key))
+                      }
+                      className={cn(
+                        "min-w-0 flex-1 truncate rounded-lg px-2 py-1 text-left text-sm transition",
+                        isSelected
+                          ? "bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)] ring-1 ring-[var(--accent)]"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                      )}
+                      title={`Selecionar ${attr.label} para Pool Builder`}
+                    >
+                      {attr.label}
+                    </button>
+                    <DotRating
+                      value={character.attributes[attr.key] ?? 1}
+                      min={1}
+                      max={5}
+                      disabled={!canEdit}
+                      label={attr.label}
+                      onChange={(v) => onAttributeChange(attr.key, v)}
+                    />
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
@@ -1055,20 +1605,33 @@ function AttributesAndSkillsTab({
 
       {/* Skills 3 columns */}
       <div>
-        <h3 className="font-display mb-3 text-base font-semibold text-zinc-200">
+        <h3 className="font-display mb-3 text-base font-semibold text-[var(--text-primary)]">
           Perícias
         </h3>
         <div className="grid gap-4 md:grid-cols-3">
           {categories.map((cat) => (
             <div
               key={cat}
-              className="space-y-2.5 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5"
+              className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-3.5"
             >
-              <p className="border-b border-[#2a2a2e] pb-1.5 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+              <p className="border-b border-[var(--border)] pb-1.5 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
                 {ATTRIBUTE_CATEGORY_LABELS[cat]}
               </p>
               {SKILLS.filter((s) => s.category === cat).map((skill) => {
                 const specs = character.specialties.filter((sp) => sp.skill === skill.key);
+                const skillVal = character.skills[skill.key] ?? 0;
+                const attrVal = selectedAttrDef
+                  ? character.attributes[selectedAttrDef.key] ?? 1
+                  : 0;
+                const specBonus =
+                  selectedAttrDef && includeSpecialtyBonus && specs.length > 0 ? 1 : 0;
+                const combinedPool = selectedAttrDef
+                  ? Math.max(1, attrVal + skillVal + specBonus)
+                  : Math.max(1, skillVal);
+                const rollLabel = selectedAttrDef
+                  ? `${selectedAttrDef.label} + ${skill.label}${specBonus ? ` (${specs[0].label})` : ""}`
+                  : skill.label;
+
                 return (
                   <div key={skill.key} className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
@@ -1076,10 +1639,10 @@ function AttributesAndSkillsTab({
                         type="button"
                         onClick={() =>
                           requestDiceRoll({
-                            label: skill.label,
+                            label: rollLabel,
                             characterId: character.id,
                             characterName: character.name,
-                            v5Pool: Math.max(1, character.skills[skill.key] ?? 0),
+                            v5Pool: combinedPool,
                             v5Hunger: character.hunger,
                             v5BloodPotency: character.bloodPotency,
                             v5WillpowerAvailable: Math.max(
@@ -1090,14 +1653,14 @@ function AttributesAndSkillsTab({
                             ),
                           })
                         }
-                        title={`Rolar ${skill.label} no rolador`}
-                        className="inline-flex items-center gap-1.5 text-left text-sm text-zinc-200 transition hover:text-red-300"
+                        title={`Rolar ${rollLabel} (${combinedPool}d10)`}
+                        className="inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-left text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                       >
-                        <Dices className="no-print h-3.5 w-3.5 text-zinc-500" />
-                        <span>{skill.label}</span>
+                        <Dices className="no-print h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                        <span className="truncate">{skill.label}</span>
                       </button>
                       <DotRating
-                        value={character.skills[skill.key] ?? 0}
+                        value={skillVal}
                         min={0}
                         max={5}
                         disabled={!canEdit}
@@ -1187,11 +1750,13 @@ function DisciplinesTab({
   disciplines,
   canEdit,
   onChange,
+  onOpenCompendium,
 }: {
   character: CharacterData;
   disciplines: Discipline[];
   canEdit: boolean;
   onChange: (next: Discipline[]) => void;
+  onOpenCompendium: (disciplineName?: string, level?: number) => void;
 }) {
   const [newDiscipline, setNewDiscipline] = useState<string>(V5_DISCIPLINES[0]);
 
@@ -1247,29 +1812,40 @@ function DisciplinesTab({
 
   return (
     <div className="space-y-4">
-      {canEdit ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5">
-          <select
-            value={newDiscipline}
-            onChange={(e) => setNewDiscipline(e.target.value)}
-            className="rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
-          >
-            {V5_DISCIPLINES.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={addDiscipline}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-violet-800 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-700"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Adicionar Disciplina
-          </button>
-        </div>
-      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onOpenCompendium()}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+        >
+          <BookOpen className="h-4 w-4 text-[var(--accent)]" />
+          Compêndio de Poderes
+        </button>
+
+        {canEdit ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={newDiscipline}
+              onChange={(e) => setNewDiscipline(e.target.value)}
+              className="min-h-[40px] rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
+            >
+              {V5_DISCIPLINES.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={addDiscipline}
+              className="btn-accent inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Adicionar Disciplina
+            </button>
+          </div>
+        ) : null}
+      </div>
 
       {disciplines.length === 0 ? (
         <p className="rounded-xl border border-dashed border-[#2a2a2e] p-6 text-center text-sm text-zinc-500">
@@ -1437,57 +2013,20 @@ function DisciplinesTab({
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
+                      onClick={() => onOpenCompendium(disc.name, disc.level)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      Compêndio de {disc.name}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => addPower(disc.id)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-violet-300 hover:text-violet-200"
+                      className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Poder manual
                     </button>
-                    {(() => {
-                      const catalog = getV5PowersByDiscipline(disc.name);
-                      if (catalog.length === 0) return null;
-                      return (
-                        <select
-                          aria-label={`Adicionar poder de ${disc.name} do compêndio`}
-                          value=""
-                          onChange={(e) => {
-                            const pow = catalog.find((p) => p.id === e.target.value);
-                            if (!pow) return;
-                            onChange(
-                              disciplines.map((d) =>
-                                d.id === disc.id
-                                  ? {
-                                      ...d,
-                                      powers: [
-                                        ...d.powers,
-                                        {
-                                          id: makeId(),
-                                          name: pow.name,
-                                          level: pow.level,
-                                          cost: pow.cost,
-                                          dicePool: pow.dicePool,
-                                          description: pow.amalgam
-                                            ? `[Amálgama: ${pow.amalgam}] ${pow.summary}`
-                                            : pow.summary,
-                                        },
-                                      ],
-                                    }
-                                  : d
-                              )
-                            );
-                          }}
-                          className="rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1 text-xs text-zinc-200"
-                        >
-                          <option value="">+ Adicionar do Compêndio...</option>
-                          {catalog.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              Nv.{p.level} · {p.name}
-                              {p.level > disc.level ? " (acima do nível atual)" : ""}
-                            </option>
-                          ))}
-                        </select>
-                      );
-                    })()}
                   </div>
                 ) : null}
               </div>
@@ -1505,18 +2044,22 @@ function AdvantagesAndTouchstonesTab({
   canEdit,
   onAdvantagesChange,
   onTouchstonesChange,
+  onOpenCompendium,
 }: {
   advantages: CharacterData["advantages"];
   touchstones: CharacterData["touchstones"];
   canEdit: boolean;
   onAdvantagesChange: (next: CharacterData["advantages"]) => void;
   onTouchstonesChange: (next: CharacterData["touchstones"]) => void;
+  onOpenCompendium: () => void;
 }) {
+  const [showAddAdv, setShowAddAdv] = useState(false);
   const [type, setType] = useState<AdvantageType>("merit");
   const [name, setName] = useState("");
   const [dots, setDots] = useState(1);
   const [description, setDescription] = useState("");
 
+  const [showAddTs, setShowAddTs] = useState(false);
   const [tsName, setTsName] = useState("");
   const [tsConviction, setTsConviction] = useState("");
 
@@ -1530,42 +2073,90 @@ function AdvantagesAndTouchstonesTab({
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {/* Vantagens, Antecedentes e Defeitos */}
-      <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-        <h4 className="font-display text-base font-semibold text-zinc-200">
-          Vantagens, Qualidades & Defeitos
-        </h4>
-
-        {canEdit ? (
-          <div className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3">
-            <select
-              aria-label="Escolher vantagem ou defeito do compêndio"
-              value=""
-              onChange={(e) => {
-                const entry = V5_ADVANTAGES_CATALOG.find((a) => a.id === e.target.value);
-                if (!entry) return;
-                setType(entry.type);
-                setName(entry.name);
-                setDots(entry.minDots);
-                setDescription(entry.summary);
-              }}
-              className="w-full rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
+      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+            Vantagens, Qualidades & Defeitos
+          </h4>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenCompendium}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
             >
-              <option value="">Escolher do Compêndio (preenche os campos abaixo)...</option>
-              {V5_ADVANTAGES_CATALOG.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  [{typeLabel[entry.type]}] {entry.name} (
-                  {entry.minDots === entry.maxDots
-                    ? `${entry.minDots}●`
-                    : `${entry.minDots}–${entry.maxDots}●`}
-                  )
-                </option>
-              ))}
-            </select>
+              <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+              Compêndio
+            </button>
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() => setShowAddAdv((v) => !v)}
+                className="btn-accent inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Adicionar
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {advantages.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)]">Nenhum item cadastrado.</p>
+          ) : (
+            advantages.map((adv) => (
+              <div
+                key={adv.id}
+                className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        "rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                        adv.type === "flaw"
+                          ? "bg-red-950 text-red-300"
+                          : "bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)]"
+                      )}
+                    >
+                      {typeLabel[adv.type]}
+                    </span>
+                    <span className="text-sm font-medium text-[var(--text-primary)]">
+                      {adv.name}
+                    </span>
+                    <span className="font-mono-num text-xs text-red-400">
+                      {"●".repeat(adv.dots)}
+                    </span>
+                  </div>
+                  {adv.description ? (
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {adv.description}
+                    </p>
+                  ) : null}
+                </div>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAdvantagesChange(advantages.filter((a) => a.id !== adv.id))
+                    }
+                    className="text-[var(--text-muted)] hover:text-red-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+
+        {canEdit && showAddAdv ? (
+          <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3">
             <div className="flex flex-wrap gap-2">
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as AdvantageType)}
-                className="rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-100"
+                className="min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
               >
                 <option value="merit">Qualidade</option>
                 <option value="background">Antecedente</option>
@@ -1576,8 +2167,8 @@ function AdvantagesAndTouchstonesTab({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Recursos, Refúgio, Segredo Sombrio..."
-                className="min-w-[150px] flex-1 rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-100"
+                placeholder="Nome (ex.: Recursos, Refúgio...)"
+                className="min-h-[36px] min-w-[150px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
               />
               <DotRating value={dots} min={1} max={5} onChange={setDots} />
             </div>
@@ -1587,7 +2178,7 @@ function AdvantagesAndTouchstonesTab({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Notas / efeito..."
-                className="flex-1 rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
+                className="min-h-[36px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
               />
               <button
                 type="button"
@@ -1600,52 +2191,59 @@ function AdvantagesAndTouchstonesTab({
                   setName("");
                   setDescription("");
                   setDots(1);
+                  setShowAddAdv(false);
                 }}
-                className="rounded-lg bg-[#8a0303] px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-800"
+                className="btn-accent min-h-[36px] rounded-lg px-3 text-xs font-semibold"
               >
-                Adicionar
+                Salvar
               </button>
             </div>
           </div>
         ) : null}
+      </div>
+
+      {/* Pilares e Convicções */}
+      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+            Pilares & Convicções (Touchstones)
+          </h4>
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={() => setShowAddTs((v) => !v)}
+              className="btn-accent inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Adicionar
+            </button>
+          ) : null}
+        </div>
 
         <div className="space-y-2">
-          {advantages.length === 0 ? (
-            <p className="text-xs text-zinc-500">Nenhum item cadastrado.</p>
+          {touchstones.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)]">Nenhum Pilar cadastrado.</p>
           ) : (
-            advantages.map((adv) => (
+            touchstones.map((ts) => (
               <div
-                key={adv.id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-2.5"
+                key={ts.id}
+                className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3"
               >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "rounded px-1.5 py-0.5 text-[10px] font-semibold",
-                        adv.type === "flaw"
-                          ? "bg-red-950 text-red-300"
-                          : "bg-zinc-800 text-zinc-300"
-                      )}
-                    >
-                      {typeLabel[adv.type]}
-                    </span>
-                    <span className="text-sm font-medium text-zinc-100">{adv.name}</span>
-                    <span className="font-mono-num text-xs text-red-400">
-                      {"●".repeat(adv.dots)}
-                    </span>
-                  </div>
-                  {adv.description ? (
-                    <p className="mt-1 text-xs text-zinc-400">{adv.description}</p>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">{ts.name}</p>
+                  {ts.conviction ? (
+                    <p className="text-xs text-[var(--text-secondary)] italic">
+                      &ldquo;{ts.conviction}&rdquo;
+                    </p>
                   ) : null}
                 </div>
                 {canEdit ? (
                   <button
                     type="button"
                     onClick={() =>
-                      onAdvantagesChange(advantages.filter((a) => a.id !== adv.id))
+                      onTouchstonesChange(touchstones.filter((t) => t.id !== ts.id))
                     }
-                    className="text-zinc-500 hover:text-red-400"
+                    className="text-[var(--text-muted)] hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1654,22 +2252,15 @@ function AdvantagesAndTouchstonesTab({
             ))
           )}
         </div>
-      </div>
 
-      {/* Pilares e Convicções */}
-      <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-        <h4 className="font-display text-base font-semibold text-zinc-200">
-          Pilares & Convicções (Touchstones)
-        </h4>
-
-        {canEdit ? (
-          <div className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3">
+        {canEdit && showAddTs ? (
+          <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3">
             <input
               type="text"
               value={tsName}
               onChange={(e) => setTsName(e.target.value)}
               placeholder="Nome do Pilar mortal..."
-              className="w-full rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-100"
+              className="min-h-[36px] w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
             />
             <div className="flex gap-2">
               <input
@@ -1677,7 +2268,7 @@ function AdvantagesAndTouchstonesTab({
                 value={tsConviction}
                 onChange={(e) => setTsConviction(e.target.value)}
                 placeholder="Convicção ligada a ele..."
-                className="flex-1 rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
+                className="min-h-[36px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
               />
               <button
                 type="button"
@@ -1689,47 +2280,15 @@ function AdvantagesAndTouchstonesTab({
                   ]);
                   setTsName("");
                   setTsConviction("");
+                  setShowAddTs(false);
                 }}
-                className="rounded-lg bg-violet-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700"
+                className="btn-accent min-h-[36px] rounded-lg px-3 text-xs font-semibold"
               >
-                Adicionar
+                Salvar
               </button>
             </div>
           </div>
         ) : null}
-
-        <div className="space-y-2">
-          {touchstones.length === 0 ? (
-            <p className="text-xs text-zinc-500">Nenhum Pilar cadastrado.</p>
-          ) : (
-            touchstones.map((ts) => (
-              <div
-                key={ts.id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-2.5"
-              >
-                <div>
-                  <p className="text-sm font-medium text-zinc-100">{ts.name}</p>
-                  {ts.conviction ? (
-                    <p className="text-xs text-zinc-400 italic">
-                      &ldquo;{ts.conviction}&rdquo;
-                    </p>
-                  ) : null}
-                </div>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onTouchstonesChange(touchstones.filter((t) => t.id !== ts.id))
-                    }
-                    className="text-zinc-500 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                ) : null}
-              </div>
-            ))
-          )}
-        </div>
       </div>
     </div>
   );
@@ -1748,6 +2307,7 @@ function InventoryAndNotesTab({
   onInventoryChange: (next: CharacterData["inventory"]) => void;
   onNotesChange: (next: string) => void;
 }) {
+  const [showAddItem, setShowAddItem] = useState(false);
   const [itemName, setItemName] = useState("");
   const [itemCategory, setItemCategory] = useState("Equipamento");
   const [itemQty, setItemQty] = useState(1);
@@ -1755,27 +2315,78 @@ function InventoryAndNotesTab({
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-        <h4 className="font-display text-base font-semibold text-zinc-200">
-          Inventário & Pertences
-        </h4>
+      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+            Inventário & Pertences
+          </h4>
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={() => setShowAddItem((v) => !v)}
+              className="btn-accent inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Adicionar
+            </button>
+          ) : null}
+        </div>
 
-        {canEdit ? (
-          <div className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3">
+        <div className="space-y-2">
+          {inventory.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)]">Inventário vazio.</p>
+          ) : (
+            inventory.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+              >
+                <div>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">
+                    <span className="font-mono-num mr-1.5 text-xs text-red-400">
+                      {item.quantity}x
+                    </span>
+                    {item.name}
+                    <span className="ml-2 rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                      {item.category}
+                    </span>
+                  </p>
+                  {item.notes ? (
+                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{item.notes}</p>
+                  ) : null}
+                </div>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onInventoryChange(inventory.filter((i) => i.id !== item.id))
+                    }
+                    className="text-[var(--text-muted)] hover:text-red-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+
+        {canEdit && showAddItem ? (
+          <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3">
             <div className="flex flex-wrap gap-2">
               <input
                 type="text"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
                 placeholder="Item (ex.: Pistola 9mm, Celular descartável)"
-                className="min-w-[160px] flex-1 rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-100"
+                className="min-h-[36px] min-w-[160px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
               />
               <input
                 type="text"
                 value={itemCategory}
                 onChange={(e) => setItemCategory(e.target.value)}
                 placeholder="Categoria"
-                className="w-28 rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
+                className="min-h-[36px] w-28 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
               />
               <input
                 type="number"
@@ -1783,7 +2394,7 @@ function InventoryAndNotesTab({
                 max={999}
                 value={itemQty}
                 onChange={(e) => setItemQty(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num w-16 rounded-lg border border-[#2a2a2e] bg-[#161618] px-2 py-1.5 text-center text-xs text-zinc-100"
+                className="font-mono-num min-h-[36px] w-16 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 text-center text-xs text-[var(--text-primary)]"
               />
             </div>
             <div className="flex gap-2">
@@ -1792,7 +2403,7 @@ function InventoryAndNotesTab({
                 value={itemNotes}
                 onChange={(e) => setItemNotes(e.target.value)}
                 placeholder="Observações..."
-                className="flex-1 rounded-lg border border-[#2a2a2e] bg-[#161618] px-2.5 py-1.5 text-xs text-zinc-200"
+                className="min-h-[36px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
               />
               <button
                 type="button"
@@ -1811,59 +2422,21 @@ function InventoryAndNotesTab({
                   setItemName("");
                   setItemNotes("");
                   setItemQty(1);
+                  setShowAddItem(false);
                 }}
-                className="rounded-lg bg-[#8a0303] px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-800"
+                className="btn-accent min-h-[36px] rounded-lg px-3 text-xs font-semibold"
               >
-                Adicionar
+                Salvar
               </button>
             </div>
           </div>
         ) : null}
-
-        <div className="space-y-2">
-          {inventory.length === 0 ? (
-            <p className="text-xs text-zinc-500">Inventário vazio.</p>
-          ) : (
-            inventory.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-2.5"
-              >
-                <div>
-                  <p className="text-sm font-medium text-zinc-100">
-                    <span className="font-mono-num mr-1.5 text-xs text-red-400">
-                      {item.quantity}x
-                    </span>
-                    {item.name}
-                    <span className="ml-2 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">
-                      {item.category}
-                    </span>
-                  </p>
-                  {item.notes ? (
-                    <p className="mt-0.5 text-xs text-zinc-400">{item.notes}</p>
-                  ) : null}
-                </div>
-                {canEdit ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onInventoryChange(inventory.filter((i) => i.id !== item.id))
-                    }
-                    className="text-zinc-500 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                ) : null}
-              </div>
-            ))
-          )}
-        </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
+      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex items-center gap-2">
-          <BookMarked className="h-4 w-4 text-zinc-400" />
-          <h4 className="font-display text-base font-semibold text-zinc-200">
+          <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
+          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
             Anotações Pessoais do Jogador
           </h4>
         </div>
@@ -1874,12 +2447,12 @@ function InventoryAndNotesTab({
           onChange={(e) => onNotesChange(e.target.value)}
           maxLength={20000}
           placeholder="Diário pessoal, contatos, dívidas de favores (Boons), pistas..."
-          className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3 text-sm text-zinc-200 placeholder:text-zinc-600 focus:border-red-700 focus:outline-none disabled:opacity-75"
+          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75"
         />
         {!canEdit ? (
-          <p className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+          <p className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
             <AlertTriangle className="h-3.5 w-3.5" />
-            Apenas o dono da ficha ou o Mestre pode editar estas notas.
+            Alterne para o Modo Edição para editar estas notas.
           </p>
         ) : null}
       </div>

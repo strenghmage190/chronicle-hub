@@ -4,14 +4,17 @@ import {
   ArrowLeft,
   Backpack,
   BookMarked,
+  BookOpen,
   Check,
   Dices,
   Droplet,
+  Eye,
   Flame,
   Heart,
   Loader2,
   Lock,
   Minus,
+  Pencil,
   Plus,
   Printer,
   Shield,
@@ -21,6 +24,10 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  CompendiumDrawer,
+  type CompendiumMode,
+} from "@/components/character/CompendiumDrawer";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -98,6 +105,13 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<V20Tab>("traits");
+  const [editMode, setEditMode] = useState(false);
+  const [compendium, setCompendium] = useState<{
+    open: boolean;
+    mode: CompendiumMode;
+    initialDiscipline?: string;
+    maxLevel?: number;
+  }>({ open: false, mode: "powers" });
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
@@ -279,17 +293,17 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-24 sm:px-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
           <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
         </Link>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {isStoryteller && members.length > 0 ? (
+          {isStoryteller && members.length > 0 && editMode ? (
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
               <span>Dono:</span>
               <select
@@ -326,20 +340,55 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </span>
           ) : null}
 
+          {canEdit ? (
+            <div
+              role="group"
+              aria-label="Modo da ficha"
+              className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setEditMode(false)}
+                className={cn(
+                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition",
+                  !editMode
+                    ? "bg-[var(--accent)] text-white shadow"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                Jogo
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditMode(true)}
+                className={cn(
+                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition",
+                  editMode
+                    ? "bg-[var(--accent)] text-white shadow"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Edição
+              </button>
+            </div>
+          ) : null}
+
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             title="Imprimir ou salvar ficha como PDF"
           >
             <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
           </button>
 
-          {canEdit ? (
+          {canEdit && editMode ? (
             <button
               type="button"
               onClick={handleDelete}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-red-800 hover:text-red-300"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-red-800 hover:text-red-300"
             >
               <Trash2 className="h-3.5 w-3.5" /> Excluir
             </button>
@@ -1072,47 +1121,22 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                           </div>
                         ) : null}
 
-                        {canEdit && catalogPowers.length > 0 ? (
-                          <select
-                            aria-label={`Adicionar poder de ${disc.name}`}
-                            value=""
-                            onChange={(e) => {
-                              const pow = catalogPowers.find((p) => p.id === e.target.value);
-                              if (!pow) return;
-                              if (disc.powers?.some((p) => p.name === pow.name)) return;
-                              queuePatch(
-                                {
-                                  disciplines: character.disciplines.map((d) =>
-                                    d.id === disc.id
-                                      ? {
-                                          ...d,
-                                          powers: [
-                                            ...(d.powers ?? []),
-                                            {
-                                              id: makeId(),
-                                              name: pow.name,
-                                              level: pow.level,
-                                              cost: "",
-                                              dicePool: "",
-                                              description: pow.summary,
-                                            },
-                                          ],
-                                        }
-                                      : d
-                                  ),
-                                },
-                                true
-                              );
-                            }}
-                            className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-[11px] text-[var(--text-secondary)]"
+                        {canEdit && editMode && catalogPowers.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCompendium({
+                                open: true,
+                                mode: "powers",
+                                initialDiscipline: disc.name,
+                                maxLevel: disc.level,
+                              })
+                            }
+                            className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                           >
-                            <option value="">+ Poder do Compêndio ({disc.name} 1–{disc.level})...</option>
-                            {catalogPowers.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.level}● {p.name} — {p.summary}
-                              </option>
-                            ))}
-                          </select>
+                            <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
+                            Compêndio de {disc.name}
+                          </button>
                         ) : null}
                       </div>
                     );
@@ -1186,6 +1210,79 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           />
         ) : null}
       </div>
+
+      <CompendiumDrawer
+        open={compendium.open}
+        onClose={() => setCompendium((s) => ({ ...s, open: false }))}
+        system="vtm_v20"
+        mode={compendium.mode}
+        initialDiscipline={compendium.initialDiscipline}
+        maxDisciplineLevel={compendium.maxLevel}
+        ownedPowerNames={character.disciplines.flatMap((d) => (d.powers ?? []).map((p) => p.name))}
+        ownedAdvantageNames={[
+          ...v20.backgrounds.map((b) => b.name),
+          ...v20.merits.map((m) => m.name),
+          ...v20.flaws.map((f) => f.name),
+        ]}
+        canEdit={canEdit && editMode}
+        onAddPower={(pow) => {
+          const existing = character.disciplines.find(
+            (d) => d.name.toLowerCase() === pow.discipline.toLowerCase()
+          );
+          const newPower = {
+            id: makeId(),
+            name: pow.name,
+            level: pow.level,
+            cost: "",
+            dicePool: "",
+            description: pow.description,
+          };
+          if (existing) {
+            queuePatch(
+              {
+                disciplines: character.disciplines.map((d) =>
+                  d.id === existing.id
+                    ? { ...d, powers: [...(d.powers ?? []), newPower] }
+                    : d
+                ),
+              },
+              true
+            );
+          } else {
+            queuePatch(
+              {
+                disciplines: [
+                  ...character.disciplines,
+                  {
+                    id: makeId(),
+                    name: pow.discipline,
+                    level: Math.max(1, pow.level),
+                    powers: [newPower],
+                  },
+                ],
+              },
+              true
+            );
+          }
+          pushToast({ title: `${pow.name} adicionado`, variant: "success" });
+        }}
+        onAddAdvantage={(adv) => {
+          const item = {
+            id: makeId(),
+            name: adv.name,
+            rating: adv.dots,
+            notes: adv.description,
+          };
+          if (adv.type === "background") {
+            updateV20({ backgrounds: [...v20.backgrounds, item] }, true);
+          } else if (adv.type === "flaw") {
+            updateV20({ flaws: [...v20.flaws, item] }, true);
+          } else {
+            updateV20({ merits: [...v20.merits, item] }, true);
+          }
+          pushToast({ title: `${adv.name} adicionado`, variant: "success" });
+        }}
+      />
     </div>
   );
 }

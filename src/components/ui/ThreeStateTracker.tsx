@@ -33,13 +33,13 @@ export function ThreeStateTracker({
   });
 
   return (
-    <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5">
+    <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase">
+          <span className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
             {label}
           </span>
-          <span className="font-mono-num rounded bg-zinc-900 px-1.5 py-0.5 text-[11px] text-zinc-400">
+          <span className="font-mono-num rounded bg-[var(--bg-base)] px-1.5 py-0.5 text-[11px] text-[var(--text-muted)]">
             {remaining}/{safeMax} livres
           </span>
           {impaired ? (
@@ -51,12 +51,12 @@ export function ThreeStateTracker({
         </div>
 
         {!disabled && onQuickDelta ? (
-          <div className="flex items-center gap-1.5 text-[11px]">
-            <span className="text-zinc-500">Sup:</span>
+          <div className="flex flex-nowrap items-center gap-1 text-[11px]">
+            <span className="text-[var(--text-muted)]">Sup:</span>
             <button
               type="button"
               onClick={() => onQuickDelta("superficial", -1)}
-              className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-white"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
               aria-label={`Remover dano superficial de ${label}`}
             >
               <Minus className="h-3 w-3" />
@@ -64,16 +64,16 @@ export function ThreeStateTracker({
             <button
               type="button"
               onClick={() => onQuickDelta("superficial", 1)}
-              className="flex h-7 w-7 items-center justify-center rounded border border-red-900/60 bg-red-950/50 text-red-200 hover:bg-red-900/70"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-red-900/60 bg-red-950/50 text-red-200 hover:bg-red-900/70"
               aria-label={`Adicionar dano superficial em ${label}`}
             >
               <Plus className="h-3 w-3" />
             </button>
-            <span className="ml-1 text-zinc-500">Agr:</span>
+            <span className="ml-1 text-[var(--text-muted)]">Agr:</span>
             <button
               type="button"
               onClick={() => onQuickDelta("aggravated", -1)}
-              className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-zinc-900 text-zinc-300 hover:border-zinc-500 hover:text-white"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
               aria-label={`Remover dano agravado de ${label}`}
             >
               <Minus className="h-3 w-3" />
@@ -81,7 +81,7 @@ export function ThreeStateTracker({
             <button
               type="button"
               onClick={() => onQuickDelta("aggravated", 1)}
-              className="flex h-7 w-7 items-center justify-center rounded border border-red-600/60 bg-[#8a0303]/80 text-white hover:bg-red-700"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-red-600/60 bg-red-900/80 text-white hover:bg-red-700"
               aria-label={`Adicionar dano agravado em ${label}`}
             >
               <Plus className="h-3 w-3" />

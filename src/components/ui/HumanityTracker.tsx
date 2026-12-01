@@ -8,6 +8,7 @@ interface HumanityTrackerProps {
   stains: number;
   disabled?: boolean;
   onChange?: (next: { humanity: number; stains: number }) => void;
+  onRollRemorse?: () => void;
 }
 
 export function HumanityTracker({
@@ -15,6 +16,7 @@ export function HumanityTracker({
   stains,
   disabled = false,
   onChange,
+  onRollRemorse,
 }: HumanityTrackerProps) {
   const boxes = Array.from({ length: 10 }, (_, idx) => {
     const position = idx + 1;
@@ -38,13 +40,13 @@ export function HumanityTracker({
   };
 
   return (
-    <div className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5">
+    <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold tracking-wider text-zinc-300 uppercase">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
             Humanidade & Manchas
           </span>
-          <span className="font-mono-num rounded bg-zinc-900 px-1.5 py-0.5 text-[11px] text-zinc-300">
+          <span className="font-mono-num rounded bg-[var(--bg-base)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
             {humanity}/10
           </span>
           {stains > 0 ? (
@@ -52,15 +54,24 @@ export function HumanityTracker({
               {stains} Manchas
             </span>
           ) : null}
+          {stains > 0 && onRollRemorse ? (
+            <button
+              type="button"
+              onClick={onRollRemorse}
+              className="rounded-lg border border-violet-600/50 bg-violet-950/50 px-2 py-0.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-900/60"
+            >
+              Rolar Remorso
+            </button>
+          ) : null}
         </div>
 
         {!disabled && onChange ? (
-          <div className="flex items-center gap-1.5 text-[11px]">
-            <span className="text-zinc-500">Hum:</span>
+          <div className="flex flex-nowrap items-center gap-1 text-[11px]">
+            <span className="text-[var(--text-muted)]">Hum:</span>
             <button
               type="button"
               onClick={() => adjustHumanity(-1)}
-              className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-zinc-900 text-zinc-300 hover:border-zinc-500"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
               aria-label="Diminuir Humanidade"
             >
               <Minus className="h-3 w-3" />
@@ -68,17 +79,17 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => adjustHumanity(1)}
-              className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-zinc-900 text-zinc-300 hover:border-zinc-500"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
               aria-label="Aumentar Humanidade"
             >
               <Plus className="h-3 w-3" />
             </button>
 
-            <span className="ml-1 text-zinc-500">Manchas:</span>
+            <span className="ml-1 text-[var(--text-muted)]">Manchas:</span>
             <button
               type="button"
               onClick={() => adjustStains(-1)}
-              className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-zinc-900 text-zinc-300 hover:border-zinc-500"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
               aria-label="Remover Mancha"
             >
               <Minus className="h-3 w-3" />
@@ -86,7 +97,7 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => adjustStains(1)}
-              className="flex h-7 w-7 items-center justify-center rounded border border-violet-700/60 bg-violet-950/60 text-violet-200 hover:bg-violet-900/70"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-violet-700/60 bg-violet-950/60 text-violet-200 hover:bg-violet-900/70"
               aria-label="Adicionar Mancha"
             >
               <Plus className="h-3 w-3" />
