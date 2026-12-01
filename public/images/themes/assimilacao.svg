@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="mist" cx=".65" cy=".3" r=".8"><stop stop-color="#657056"/><stop offset=".5" stop-color="#324238"/><stop offset="1" stop-color="#10130f"/></radialGradient>
+    <linearGradient id="vine"><stop stop-color="#794f35"/><stop offset=".46" stop-color="#445039"/><stop offset="1" stop-color="#32888b"/></linearGradient>
+    <path id="root" d="M0 0q55 41 97 37t78 34q44 36 110 18t110 25m-220-43q14 22 16 55t49 47m-49-47q-34 3-57-21m151-16q35-8 60-42t71-23m-319 13q4 35 37 53"/>
+    <pattern id="arches" width="200" height="330" patternUnits="userSpaceOnUse"><path fill="#1a251e" fill-rule="evenodd" d="M0 0h200v330H0z M26 330h148V145Q173 85 100 61q-74 24-74 84z"/></pattern>
+  </defs>
+  <path fill="url(#mist)" d="M0 0h1200v600H0z"/>
+  <path fill="url(#arches)" d="m0 137 180-12 95 9 24-48 134 4 63 41 66-6 21-42 184 19 95 53 97-12 241-37v409H0z"/>
+  <path fill="#162019" d="m0 460 175-42 110 49 184-16 122 42 149-30 169 15 144-62 147-28v212H0z"/>
+  <g fill="none" stroke="url(#vine)" stroke-linecap="round">
+    <use href="#root" transform="translate(-35 52) scale(1.7)" stroke-width="7"/>
+    <use href="#root" transform="translate(1230 27) scale(-1.8 1.9)" stroke-width="5"/>
+    <use href="#root" transform="translate(1190 575) rotate(167) scale(1.5)" stroke-width="3"/>
+    <use href="#root" transform="translate(80 -40) rotate(41) scale(1.45)" stroke-width="3"/>
+  </g>
+</svg>
