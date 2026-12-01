@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   Building2,
   Check,
+  ChevronLeft,
+  ChevronRight,
   CloudFog,
   Compass,
   Crosshair,
@@ -14,15 +16,18 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Filter,
   Landmark,
   Layers,
   Leaf,
+  Link2,
   List,
   Lock,
   Map as MapIcon,
   MapPin,
   Maximize2,
   Minimize2,
+  Minus,
   MousePointer2,
   Navigation,
   Paintbrush,
@@ -38,6 +43,7 @@ import {
   Spline,
   Tent,
   Trash2,
+  Type,
   Undo2,
   Unlock,
   Users,
@@ -59,6 +65,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { MentionText } from "@/components/wiki/MentionText";
 import { MentionTextarea } from "@/components/wiki/MentionTextarea";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { runOptimisticWrite } from "@/lib/firebase/optimisticWrite";
 import {
   publishMapCamera,
   publishMapPing,
@@ -68,11 +75,13 @@ import {
 } from "@/lib/firebase/live";
 import {
   computeRouteLengthMeters,
+  createMapLabel,
   createMapPin,
   createMapRoute,
   createMapZone,
   DEFAULT_MAP_CONFIG,
   DEFAULT_MAP_FOG,
+  deleteMapLabel,
   deleteMapPin,
   deleteMapRoute,
   deleteMapZone,
@@ -84,9 +93,11 @@ import {
   saveMapFog,
   subscribeMapConfig,
   subscribeMapFog,
+  subscribeMapLabels,
   subscribeMapPins,
   subscribeMapRoutes,
   subscribeMapZones,
+  updateMapLabel,
   updateMapPin,
   updateMapRoute,
   updateMapZone,
@@ -104,11 +115,15 @@ import type {
   CampaignMapConfig,
   CampaignMapFog,
   CampaignMapFogStroke,
+  CampaignMapLabel,
   CampaignMapPin,
   CampaignMapPing,
   CampaignMapPoint,
   CampaignMapRoute,
   CampaignMapZone,
+  MapDisplayMode,
+  MapLabelFont,
+  MapLabelSize,
   MapLabelsVisibility,
   MapLayerId,
   MapPinCategory,
@@ -366,6 +381,7 @@ export function TerritoryMapHub() {
   const [allPins, setAllPins] = useState<CampaignMapPin[]>([]);
   const [allZones, setAllZones] = useState<CampaignMapZone[]>([]);
   const [allRoutes, setAllRoutes] = useState<CampaignMapRoute[]>([]);
+  const [allLabels, setAllLabels] = useState<CampaignMapLabel[]>([]);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
@@ -384,7 +400,20 @@ export function TerritoryMapHub() {
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [selectedLabelId, setSelectedLabelId] = useState<string | null>(null);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
+  const [zoomCommand, setZoomCommand] = useState<{ delta: number; seq: number } | null>(null);
+  const [editingGeometry, setEditingGeometry] = useState<{
+    kind: "zone" | "route";
+    id: string;
+    points: CampaignMapPoint[];
+  } | null>(null);
+  const [radialMenu, setRadialMenu] = useState<{
+    x: number;
+    y: number;
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [currentViewport, setCurrentViewport] = useState<MapViewportSnapshot | null>(null);
   const [livePing, setLivePing] = useState<CampaignMapPing | null>(null);
 
@@ -392,6 +421,8 @@ export function TerritoryMapHub() {
   const [rulerShape, setRulerShape] = useState<"line" | "radius">("line");
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [layersPopoverOpen, setLayersPopoverOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [leftTab, setLeftTab] = useState<"legend" | "list" | "dossier">("legend");
   const [draftPolygonPoints, setDraftPolygonPoints] = useState<CampaignMapPoint[]>([]);
   const [draftRoutePoints, setDraftRoutePoints] = useState<CampaignMapPoint[]>([]);
   const [pendingLocationId, setPendingLocationId] = useState<string | null>(null);
@@ -517,6 +548,7 @@ export function TerritoryMapHub() {
     const u3 = subscribeMapPins(campaign.id, isStoryteller, setAllPins);
     const u4 = subscribeMapZones(campaign.id, isStoryteller, setAllZones);
     const u5 = subscribeMapRoutes(campaign.id, isStoryteller, setAllRoutes);
+    const u5b = subscribeMapLabels(campaign.id, isStoryteller, setAllLabels);
     const u6 = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
     const u7 = subscribeCampaignFactions(campaign.id, isStoryteller, setFactions);
     const u8 = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
@@ -552,6 +584,7 @@ export function TerritoryMapHub() {
       u3();
       u4();
       u5();
+      u5b();
       u6();
       u7();
       u8();
@@ -571,6 +604,10 @@ export function TerritoryMapHub() {
   const routes = useMemo(
     () => allRoutes.filter((r) => normalizeMapId(r.mapId) === activeMapId),
     [allRoutes, activeMapId]
+  );
+  const labels = useMemo(
+    () => allLabels.filter((l) => normalizeMapId(l.mapId) === activeMapId),
+    [allLabels, activeMapId]
   );
   const subMapParentPin = useMemo(
     () =>
@@ -663,6 +700,18 @@ export function TerritoryMapHub() {
           target.isContentEditable);
 
       if (e.key === "Escape") {
+        if (radialMenu) {
+          setRadialMenu(null);
+          return;
+        }
+        if (editingGeometry) {
+          setEditingGeometry(null);
+          return;
+        }
+        if (filtersOpen) {
+          setFiltersOpen(false);
+          return;
+        }
         if (pinCategoryPopoverOpen) {
           setPinCategoryPopoverOpen(false);
           return;
@@ -693,10 +742,27 @@ export function TerritoryMapHub() {
       }
 
       if (isTyping || hasOverlayOpen) return;
-      if (e.key === "v" || e.key === "V") {
+      const k = e.key.toLowerCase();
+      if (k === "v") {
         setPlacingMode("none");
         setCreateMenuOpen(false);
-      } else if (e.key === "m" || e.key === "M") {
+      } else if (k === "p") {
+        setPlacingMode("pin");
+        setCreateMenuOpen(false);
+      } else if (k === "t" && isStoryteller) {
+        setPlacingMode("label");
+        setCreateMenuOpen(false);
+      } else if (k === "r" && isStoryteller) {
+        setDraftPolygonPoints([]);
+        setPlacingMode("polygon");
+        setCreateMenuOpen(false);
+      } else if (k === "l" && isStoryteller) {
+        setDraftRoutePoints([]);
+        setPlacingMode("route");
+        setCreateMenuOpen(false);
+      } else if (k === "f" && isStoryteller) {
+        setFogPanelOpen((v) => !v);
+      } else if (k === "m") {
         setPlacingMode((m) => (m === "ruler" ? "none" : "ruler"));
         setCreateMenuOpen(false);
       }
@@ -705,11 +771,15 @@ export function TerritoryMapHub() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     isFullscreen,
+    isStoryteller,
     placingMode,
     cityPopoverOpen,
     pinCategoryPopoverOpen,
     createMenuOpen,
     layersPopoverOpen,
+    filtersOpen,
+    radialMenu,
+    editingGeometry,
     hasOverlayOpen,
   ]);
 
@@ -804,6 +874,17 @@ export function TerritoryMapHub() {
     });
   }, [routes, activeLayers, hiddenLayersSet, isStoryteller, search]);
 
+  const filteredLabels = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return labels.filter((l) => {
+      const lLayer = normalizeMapLayer(l.layer, "general");
+      if (!activeLayers[lLayer]) return false;
+      if (!isStoryteller && hiddenLayersSet.has(lLayer)) return false;
+      if (q && !l.text.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [labels, activeLayers, hiddenLayersSet, isStoryteller, search]);
+
   const selectedPin = useMemo(
     () => (selectedPinId ? pins.find((p) => p.id === selectedPinId) ?? null : null),
     [pins, selectedPinId]
@@ -815,6 +896,10 @@ export function TerritoryMapHub() {
   const selectedRoute = useMemo(
     () => (selectedRouteId ? routes.find((r) => r.id === selectedRouteId) ?? null : null),
     [routes, selectedRouteId]
+  );
+  const selectedLabel = useMemo(
+    () => (selectedLabelId ? labels.find((l) => l.id === selectedLabelId) ?? null : null),
+    [labels, selectedLabelId]
   );
 
   const pendingLocation = pendingLocationId ? locationMap.get(pendingLocationId) ?? null : null;
@@ -1154,24 +1239,30 @@ export function TerritoryMapHub() {
     setSavingPin(true);
     try {
       if (editingPin) {
-        await updateMapPin(campaign.id, editingPin.id, {
-          label: pinLabel,
-          subtitle: pinSubtitle,
-          description: pinDesc,
-          lat: pinLat,
-          lng: pinLng,
-          category: pinCategory,
-          color: pinColor,
-          locationId: pinLocationId || null,
-          factionId: pinFactionId || null,
-          npcId: pinNpcId || null,
-          layer: pinLayer,
-          inGameDate: pinInGameDate,
-          visibilityMode: effectiveMode,
-          isSecret: effectiveSecret,
-          isVisible: !effectiveSecret,
-        });
+        runOptimisticWrite(
+          updateMapPin(campaign.id, editingPin.id, {
+            label: pinLabel,
+            subtitle: pinSubtitle,
+            description: pinDesc,
+            lat: pinLat,
+            lng: pinLng,
+            category: pinCategory,
+            color: pinColor,
+            locationId: pinLocationId || null,
+            factionId: pinFactionId || null,
+            npcId: pinNpcId || null,
+            layer: pinLayer,
+            inGameDate: pinInGameDate,
+            visibilityMode: effectiveMode,
+            isSecret: effectiveSecret,
+            isVisible: !effectiveSecret,
+          }),
+          (err) => reportWriteError("Erro ao salvar marcador", err)
+        );
         pushToast({ title: "Marcador atualizado!", variant: "success" });
+        setPinModalOpen(false);
+        setSavingPin(false);
+        return;
       } else {
         const authorName =
           user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
@@ -1269,20 +1360,26 @@ export function TerritoryMapHub() {
       const effectiveShape =
         zoneShape === "polygon" && zonePoints.length >= 3 ? "polygon" : "circle";
       if (editingZone) {
-        await updateMapZone(campaign.id, editingZone.id, {
-          name: zoneName,
-          factionId: zoneFactionId || null,
-          color: zoneColor,
-          lat: zoneLat,
-          lng: zoneLng,
-          radius: zoneRadius,
-          shape: effectiveShape,
-          points: effectiveShape === "polygon" ? zonePoints : [],
-          layer: zoneLayer,
-          notes: zoneNotes,
-          isVisible: zoneVisible,
-        });
+        runOptimisticWrite(
+          updateMapZone(campaign.id, editingZone.id, {
+            name: zoneName,
+            factionId: zoneFactionId || null,
+            color: zoneColor,
+            lat: zoneLat,
+            lng: zoneLng,
+            radius: zoneRadius,
+            shape: effectiveShape,
+            points: effectiveShape === "polygon" ? zonePoints : [],
+            layer: zoneLayer,
+            notes: zoneNotes,
+            isVisible: zoneVisible,
+          }),
+          (err) => reportWriteError("Erro ao salvar território", err)
+        );
         pushToast({ title: "Território atualizado!", variant: "success" });
+        setZoneModalOpen(false);
+        setSavingZone(false);
+        return;
       } else {
         const id = await createMapZone(campaign.id, {
           mapId: activeMapId,
@@ -1508,6 +1605,54 @@ export function TerritoryMapHub() {
     }
   };
 
+  const clearSelections = () => {
+    setSelectedPinId(null);
+    setSelectedZoneId(null);
+    setSelectedRouteId(null);
+    setSelectedLabelId(null);
+    setEditingGeometry(null);
+  };
+
+  const handleCreateLabelAt = async (lat: number, lng: number) => {
+    if (!isStoryteller) return;
+    try {
+      const id = await createMapLabel(campaign.id, {
+        mapId: activeMapId,
+        layer: "general",
+        text: "Novo Rótulo",
+        lat,
+        lng,
+        size: "md",
+        font: "serif",
+        color: "#eee9e2",
+        outline: true,
+        isVisible: true,
+      });
+      clearSelections();
+      setSelectedLabelId(id);
+    } catch (err) {
+      reportWriteError("Erro ao criar rótulo", err);
+    }
+  };
+
+  const handleGeometryPointsChange = (nextPoints: CampaignMapPoint[]) => {
+    if (!editingGeometry) return;
+    setEditingGeometry({ ...editingGeometry, points: nextPoints });
+    if (editingGeometry.kind === "zone") {
+      const summary = computePolygonSummary(nextPoints, config.mode === "image");
+      void updateMapZone(campaign.id, editingGeometry.id, {
+        points: nextPoints,
+        lat: summary.lat,
+        lng: summary.lng,
+        radius: summary.radius,
+      }).catch((err) => reportWriteError("Erro ao atualizar vértices do território", err));
+    } else {
+      void updateMapRoute(campaign.id, editingGeometry.id, {
+        points: nextPoints,
+      }).catch((err) => reportWriteError("Erro ao atualizar vértices da rota", err));
+    }
+  };
+
   const linkedLocation = selectedPin?.locationId
     ? locationMap.get(selectedPin.locationId)
     : undefined;
@@ -1539,9 +1684,13 @@ export function TerritoryMapHub() {
             pins={filteredPins}
             zones={filteredZones}
             routes={filteredRoutes}
+            labels={filteredLabels}
             selectedPinId={selectedPinId}
             selectedRouteId={selectedRouteId}
+            selectedLabelId={selectedLabelId}
             focusTarget={focusTarget}
+            zoomCommand={zoomCommand}
+            editingGeometry={editingGeometry}
             isStoryteller={isStoryteller}
             currentUserId={user?.uid ?? null}
             placingMode={placingMode}
@@ -1555,29 +1704,42 @@ export function TerritoryMapHub() {
             onCalibrateScale={(px) => void handleCalibrateScale(px)}
             onViewportChange={setCurrentViewport}
             onSelectPin={(id) => {
-              setSelectedZoneId(null);
-              setSelectedRouteId(null);
+              clearSelections();
               setSelectedPinId(id);
             }}
             onSelectZone={(id) => {
-              setSelectedPinId(null);
-              setSelectedRouteId(null);
+              clearSelections();
               setSelectedZoneId(id);
             }}
             onSelectRoute={(id) => {
-              setSelectedPinId(null);
-              setSelectedZoneId(null);
+              clearSelections();
               setSelectedRouteId(id);
+            }}
+            onSelectLabel={(id) => {
+              clearSelections();
+              setSelectedLabelId(id);
             }}
             onPinMove={(pinId, lat, lng) => {
               void updateMapPin(campaign.id, pinId, { lat, lng })
                 .then(() => pushToast({ title: "Posição do pin atualizada", variant: "info" }))
                 .catch((err) => reportWriteError("Erro ao mover marcador", err));
             }}
+            onLabelMove={(labelId, lat, lng) => {
+              void updateMapLabel(campaign.id, labelId, { lat, lng })
+                .catch((err) => reportWriteError("Erro ao mover rótulo", err));
+            }}
+            onGeometryPointsChange={handleGeometryPointsChange}
             onPartyTokenMove={handlePartyTokenMove}
             onFogBrushStroke={handleFogBrushStroke}
             onMapPing={handleMapPing}
+            onMapContextMenu={(info) => {
+              setRadialMenu({ x: info.clientX, y: info.clientY, lat: info.lat, lng: info.lng });
+            }}
             onMapClick={(lat, lng) => {
+              if (radialMenu) {
+                setRadialMenu(null);
+                return;
+              }
               if (placingMode === "polygon") {
                 setDraftPolygonPoints((prev) => [...prev, { lat, lng }]);
                 return;
@@ -1596,42 +1758,53 @@ export function TerritoryMapHub() {
               setPlacingMode("none");
               setPendingLocationId(null);
               if (mode === "pin") {
-                // Jogadores podem marcar pontos de exploração em qualquer área;
-                // a névoa apenas controla a visibilidade, não a criação.
                 openCreatePin(lat, lng, locId, pendingPinCategory);
+              } else if (mode === "label") {
+                void handleCreateLabelAt(lat, lng);
+              } else if (mode === "zone") {
+                openCreateZone(lat, lng);
               }
-              if (mode === "zone") openCreateZone(lat, lng);
             }}
           />
         </div>
 
-        {/* Top Floating HUD Bar */}
-        <div className="pointer-events-none absolute top-3 right-3 left-3 z-[500] flex flex-wrap items-start justify-between gap-2">
-          {activeMapId !== "main" ? (
-            <div className="pointer-events-auto flex w-full items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-950/85 px-3 py-1.5 text-xs text-amber-100 shadow-lg backdrop-blur-md">
-              <div className="flex flex-wrap items-center gap-1.5 truncate">
+        {/* Top Floating HUD Bar — 1 clean row (Left: Brand/Breadcrumb, Right: Context/Config) */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-center justify-between gap-2">
+          <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[#111314]/92 px-2.5 py-1.5 shadow-xl backdrop-blur-md">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-950/60 text-rose-400">
+              <Compass className="h-4 w-4" />
+            </div>
+            {activeMapId === "main" ? (
+              <div className="hidden min-w-0 flex-col sm:flex">
+                <span className="text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                  Atlas Tático
+                </span>
+                <strong className="font-display truncate text-xs text-[var(--text-primary)]">
+                  {campaign.name}
+                </strong>
+              </div>
+            ) : (
+              <div className="flex min-w-0 items-center gap-1.5 text-xs">
                 <DoorOpen className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                 {mapHistory.map((item, idx) => {
                   const isLast = idx === mapHistory.length - 1;
                   return (
-                    <span key={item.mapId} className="inline-flex items-center gap-1.5">
+                    <span key={item.mapId} className="inline-flex min-w-0 items-center gap-1">
                       {idx > 0 ? <span className="text-amber-500">›</span> : null}
                       {isLast ? (
-                        <span className="truncate font-semibold">
+                        <span className="truncate font-semibold text-amber-100">
                           {subMapParentPin?.label ?? item.label}
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedPinId(null);
-                            setSelectedZoneId(null);
-                            setSelectedRouteId(null);
+                            clearSelections();
                             setPlacingMode("none");
                             setMapHistory((prev) => prev.slice(0, idx + 1));
                             setActiveMapId(item.mapId);
                           }}
-                          className="text-amber-300/90 underline-offset-2 hover:text-white hover:underline"
+                          className="truncate text-amber-300/90 hover:text-white hover:underline"
                         >
                           {item.label}
                         </button>
@@ -1640,223 +1813,57 @@ export function TerritoryMapHub() {
                   );
                 })}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedPinId(null);
-                  setSelectedZoneId(null);
-                  setSelectedRouteId(null);
-                  setPlacingMode("none");
-                  setMapHistory([{ mapId: "main", label: "Mapa Principal" }]);
-                  setActiveMapId("main");
-                }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-900/60 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-800/70"
-              >
-                <ArrowLeft className="h-3 w-3" /> Mapa Principal
-              </button>
-            </div>
-          ) : null}
-          <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 px-3 py-2 shadow-2xl backdrop-blur-md">
-            <span className="inline-flex items-center gap-1.5 pr-1 text-xs font-semibold text-[var(--text-primary)]">
-              <Compass className="h-4 w-4 text-[var(--accent-muted)]" />
-              <span className="font-display hidden sm:inline">Mapa</span>
-              <span className="font-mono-num rounded-full border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
-                {pins.length}
-                {zones.length > 0 ? `+${zones.length}` : ""}
-              </span>
-            </span>
-
-            <div className="relative min-w-[140px] flex-1 sm:w-48 sm:flex-none">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar marcador..."
-                aria-label="Buscar marcador"
-                className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/90 pr-2.5 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-              />
-            </div>
-
-            {factions.length > 0 ? (
-              <select
-                value={filterFaction}
-                onChange={(e) => setFilterFaction(e.target.value)}
-                aria-label="Filtrar por organização"
-                className="h-8 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/90 px-2.5 text-xs text-[var(--text-secondary)]"
-              >
-                <option value="all">Todas facções</option>
-                {factions.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-
-            {config.mode === "geo" && config.bounds ? (
-              <span
-                className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-950/60 px-2 py-0.5 text-[10px] font-medium text-amber-200"
-                title="Navegação limitada à área configurada pelo Mestre"
-              >
-                <Lock className="h-2.5 w-2.5" />
-                Área limitada
-              </span>
-            ) : null}
+            )}
           </div>
 
-          <div className="pointer-events-auto relative flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-1.5 shadow-2xl backdrop-blur-md">
+          <div className="pointer-events-auto relative flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[#111314]/92 p-1 shadow-xl backdrop-blur-md">
             {config.mode === "geo" ? (
               <button
                 type="button"
                 onClick={() => setCityPopoverOpen((v) => !v)}
                 className={cn(
-                  "btn-ghost-glass inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium",
-                  cityPopoverOpen && "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]",
+                  cityPopoverOpen && "bg-white/10 text-[var(--text-primary)]"
                 )}
-                title="Escolher cidade, endereço ou limitar área do mapa"
+                title="Escolher cidade ou limitar área"
               >
-                <Navigation className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                {config.bounds ? (
+                  <Lock className="h-3 w-3 text-amber-400" />
+                ) : (
+                  <Navigation className="h-3 w-3 text-[var(--accent-muted)]" />
+                )}
                 <span className="hidden sm:inline">
-                  {isStoryteller ? "Escolher Cidade" : "Ir para cidade"}
+                  {config.bounds ? "Área limitada" : isStoryteller ? "Cidade" : "Ir para"}
                 </span>
               </button>
             ) : null}
 
-            {/* Collaborative Pin Button (GM + Players) */}
-            <button
-              type="button"
-              onClick={() => {
-                setPendingLocationId(null);
-                setDraftPolygonPoints([]);
-                setPlacingMode("none");
-                setPinCategoryPopoverOpen((v) => !v);
-              }}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition",
-                pinCategoryPopoverOpen || placingMode === "pin"
-                  ? "border border-amber-400 bg-amber-950 text-amber-100"
-                  : "btn-accent"
-              )}
-              title="Escolha a categoria e clique no mapa para adicionar um pin de exploração"
-            >
-              <Crosshair className="h-3.5 w-3.5" />
-              {placingMode === "pin" ? "Clique no mapa..." : "Adicionar Pin"}
-            </button>
-
-            {pinCategoryPopoverOpen ? (
-              <div className="absolute top-12 left-1/2 z-[520] w-[330px] max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3 shadow-2xl backdrop-blur-xl">
-                <div className="mb-2 flex items-center justify-between border-b border-[var(--border)] pb-2">
-                  <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
-                    Tipo de marcador
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPinCategoryPopoverOpen(false)}
-                    aria-label="Fechar categorias de marcador"
-                    className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <p className="mb-2 text-[10px] text-[var(--text-muted)]">
-                  Escolha uma categoria e clique no mapa no ponto exato.
-                </p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {PRIMARY_PIN_CATEGORIES.map((cat) => {
-                    const meta = PIN_CATEGORY_META[cat];
-                    const Icon = meta.icon;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => {
-                          setPendingPinCategory(cat);
-                          setPinCategory(cat);
-                          setPinColor(meta.defaultColor);
-                          setPinCategoryPopoverOpen(false);
-                          setPendingLocationId(null);
-                          setDraftPolygonPoints([]);
-                          setPlacingMode("pin");
-                        }}
-                        title={meta.label}
-                        className="flex flex-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/70 px-1.5 py-2 text-[10px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-                      >
-                        <span
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-full"
-                          style={{ backgroundColor: `${meta.defaultColor}22`, color: meta.defaultColor }}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                        </span>
-                        <span aria-hidden="true">{meta.emoji}</span>
-                        <span className="truncate">{meta.shortLabel}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+            {isStoryteller ? (
+              <>
+                <div className="h-4 w-px bg-[var(--border)]" />
                 <button
                   type="button"
-                  onClick={() => {
-                    setPinCategoryPopoverOpen(false);
-                    setPlacingMode("none");
-                  }}
-                  className="mt-2 w-full rounded-lg border border-[var(--border)] py-1 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  onClick={openConfigModal}
+                  className="grid h-8 w-8 place-items-center rounded-lg text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
+                  title="Configurar mapa, imagem ou limite"
+                  aria-label="Configurar mapa"
                 >
-                  Cancelar
+                  <Settings2 className="h-4 w-4" />
                 </button>
-              </div>
+              </>
             ) : null}
-
-            {isStoryteller ? (
-              <button
-                type="button"
-                onClick={openConfigModal}
-                className="btn-ghost-glass inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium"
-                title="Configurar mapa, imagem ou limite"
-              >
-                <Settings2 className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">Configurar</span>
-              </button>
-            ) : null}
-
-            <button
-              type="button"
-              onClick={() => setListOpen((prev) => !prev)}
-              className={cn(
-                "btn-ghost-glass inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium",
-                listOpen && "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-              )}
-              title="Pontos, territórios e locais da Wiki"
-            >
-              <List className="h-3.5 w-3.5" />
-              <span>Pontos</span>
-              <span className="font-mono-num text-[10px] opacity-80">
-                {filteredPins.length + filteredZones.length}
-              </span>
-              {isStoryteller && unplacedLocations.length > 0 ? (
-                <span
-                  className="h-2 w-2 rounded-full bg-amber-400"
-                  title={`${unplacedLocations.length} local(is) da Wiki sem pin no mapa`}
-                />
-              ) : null}
-            </button>
 
             <button
               type="button"
               onClick={() => setIsFullscreen((prev) => !prev)}
-              className="btn-ghost-glass inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium"
+              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
               title={isFullscreen ? "Sair da tela cheia (Esc)" : "Expandir em tela cheia"}
+              aria-label="Tela cheia"
             >
               {isFullscreen ? (
-                <>
-                  <Minimize2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Sair</span>
-                </>
+                <Minimize2 className="h-4 w-4" />
               ) : (
-                <>
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Tela cheia</span>
-                </>
+                <Maximize2 className="h-4 w-4" />
               )}
             </button>
 
@@ -2312,346 +2319,643 @@ export function TerritoryMapHub() {
               </div>
             ) : null}
           </div>
-
-          {/* Floating Category Filter Chips (SVG only, multi-select) */}
-          <div className="pointer-events-auto flex w-full flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedCategories([])}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition",
-                selectedCategories.length === 0
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)] shadow"
-                  : "border-[var(--border)] bg-[var(--bg-surface)]/80 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              )}
-            >
-              Todas
-            </button>
-            {PRIMARY_PIN_CATEGORIES.map((cat) => {
-              const meta = PIN_CATEGORY_META[cat];
-              const Icon = meta.icon;
-              const active = selectedCategories.includes(cat);
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => handleToggleCategoryChip(cat)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition",
-                    active
-                      ? "border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow"
-                      : "border-[var(--border)] bg-[var(--bg-surface)]/75 text-[var(--text-secondary)] hover:border-[var(--accent)]/60 hover:text-[var(--text-primary)]"
-                  )}
-                >
-                  <span
-                    className="inline-flex h-2 w-2 rounded-full"
-                    style={{ backgroundColor: meta.defaultColor }}
-                  />
-                  <Icon className="h-3 w-3" />
-                  <span aria-hidden="true">{meta.emoji}</span>
-                  <span>{meta.shortLabel}</span>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
-        {/* Left Vertical Dock (Exclusive Modes: V, M, +, Fog) */}
-        <div className="pointer-events-auto absolute top-28 left-3 z-[500] flex flex-col items-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/92 p-1.5 shadow-2xl backdrop-blur-md">
+        {/* Collapsible Left Panel (Legend / List / Wiki Dossier + Filters + Manage Layers) */}
+        <section
+          className={cn(
+            "pointer-events-auto absolute z-[500] flex flex-col rounded-xl border border-[var(--border)] bg-[#141617]/95 shadow-2xl backdrop-blur-md transition-all duration-200",
+            listOpen
+              ? "top-16 bottom-24 left-3 w-[264px] max-w-[calc(100vw-24px)]"
+              : "top-16 left-3 h-[42px] w-[42px] items-center justify-center p-1"
+          )}
+        >
+          {listOpen ? (
+            <>
+              <div className="flex items-center gap-1.5 px-2.5 pt-2.5 pb-1">
+                <div className="grid flex-1 grid-cols-2 rounded-lg bg-white/[0.04] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setLeftTab("legend")}
+                    className={cn(
+                      "h-7 rounded-md text-[11px] font-semibold transition",
+                      leftTab === "legend"
+                        ? "bg-[#2c2e2f] text-[var(--text-primary)] shadow"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    )}
+                  >
+                    Legenda
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLeftTab("list")}
+                    className={cn(
+                      "h-7 rounded-md text-[11px] font-semibold transition",
+                      leftTab === "list"
+                        ? "bg-[#2c2e2f] text-[var(--text-primary)] shadow"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    )}
+                  >
+                    Lista ({filteredPins.length + filteredZones.length + filteredRoutes.length})
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setListOpen(false)}
+                  aria-label="Recolher painel"
+                  className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              </div>
+
+              {leftTab === "dossier" && selectedPin ? (
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setLeftTab("legend")}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-muted)] hover:underline"
+                  >
+                    <ArrowLeft className="h-3 w-3" /> Voltar à Legenda
+                  </button>
+                  <div>
+                    <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                      {linkedLocation?.name ?? selectedPin.label}
+                    </h3>
+                    {selectedPin.subtitle || linkedLocation?.district ? (
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        {selectedPin.subtitle || linkedLocation?.district}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="rpg-prose text-xs">
+                    <MentionText
+                      text={selectedPin.description || linkedLocation?.description || ""}
+                      targets={mentionTargets}
+                      emptyFallback="Sem descrição registrada."
+                    />
+                  </div>
+                  {linkedLocation ? (
+                    <Link
+                      href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(linkedLocation.id)}`}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--accent-muted)] hover:underline"
+                    >
+                      <Link2 className="h-3 w-3" /> Abrir página completa na Wiki
+                    </Link>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+                  <div className="relative mx-2.5 mt-1.5 flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-black/40 px-2.5 py-1.5">
+                    <Search className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Buscar no mapa..."
+                      aria-label="Buscar marcador"
+                      className="min-w-0 flex-1 bg-transparent text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFiltersOpen((v) => !v)}
+                      aria-label="Abrir filtros"
+                      className={cn(
+                        "grid h-6 w-6 place-items-center rounded-md transition",
+                        filtersOpen || selectedCategories.length > 0
+                          ? "bg-[#b83f55]/35 text-white"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      )}
+                    >
+                      <Filter className="h-3.5 w-3.5" />
+                    </button>
+
+                    {filtersOpen ? (
+                      <div className="absolute top-10 right-0 left-0 z-[530] space-y-1.5 rounded-xl border border-[var(--border)] bg-[#1c1e20] p-2.5 shadow-2xl">
+                        <div className="flex items-center justify-between text-[10px]">
+                          <strong className="text-[var(--text-primary)]">Filtrar categorias</strong>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCategories([])}
+                            className="text-[var(--accent-muted)] hover:underline"
+                          >
+                            Limpar
+                          </button>
+                        </div>
+                        <div className="max-h-56 space-y-0.5 overflow-y-auto">
+                          {PRIMARY_PIN_CATEGORIES.map((cat) => {
+                            const meta = PIN_CATEGORY_META[cat];
+                            const CatIcon = meta.icon;
+                            const active =
+                              selectedCategories.length === 0 || selectedCategories.includes(cat);
+                            return (
+                              <button
+                                key={cat}
+                                type="button"
+                                onClick={() => handleToggleCategoryChip(cat)}
+                                className={cn(
+                                  "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] transition",
+                                  active
+                                    ? "bg-white/5 text-[var(--text-primary)]"
+                                    : "text-[var(--text-muted)] opacity-55 hover:opacity-100"
+                                )}
+                              >
+                                <span className="inline-flex shrink-0" style={{ color: meta.defaultColor }}>
+                                  <CatIcon className="h-3.5 w-3.5" />
+                                </span>
+                                <span className="flex-1 truncate">{meta.shortLabel}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 py-2">
+                    {leftTab === "legend" ? (
+                      <>
+                        {PRIMARY_PIN_CATEGORIES.map((cat) => {
+                          const catPins = filteredPins.filter((p) => p.category === cat);
+                          if (catPins.length === 0) return null;
+                          const meta = PIN_CATEGORY_META[cat];
+                          const CatIcon = meta.icon;
+                          return (
+                            <div key={cat} className="space-y-0.5">
+                              <div className="flex items-center justify-between px-1.5 py-1 text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <span className="inline-flex shrink-0" style={{ color: meta.defaultColor }}>
+                                    <CatIcon className="h-3 w-3" />
+                                  </span>
+                                  {meta.shortLabel}
+                                </span>
+                                <span>{catPins.length}</span>
+                              </div>
+                              {catPins.map((pin) => (
+                                <button
+                                  key={pin.id}
+                                  type="button"
+                                  onClick={() => {
+                                    clearSelections();
+                                    setSelectedPinId(pin.id);
+                                    setFocusTarget({
+                                      lat: pin.lat,
+                                      lng: pin.lng,
+                                      zoom: config.mode === "image" ? 1 : 16,
+                                      seq: Date.now(),
+                                    });
+                                  }}
+                                  className={cn(
+                                    "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition",
+                                    selectedPinId === pin.id
+                                      ? "bg-white/10 text-[var(--text-primary)]"
+                                      : "text-[var(--text-secondary)] hover:bg-white/5"
+                                  )}
+                                >
+                                  <MapPin
+                                    className="h-3.5 w-3.5 shrink-0"
+                                    style={{ color: pin.color }}
+                                  />
+                                  <span className="min-w-0 flex-1">
+                                    <b className="block truncate text-[11px] font-medium">
+                                      {pin.label}
+                                    </b>
+                                    {pin.subtitle ? (
+                                      <small className="block truncate text-[9px] text-[var(--text-muted)]">
+                                        {pin.subtitle}
+                                      </small>
+                                    ) : null}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })}
+                      </>
+                    ) : (
+                      <div className="space-y-1">
+                        {filteredPins.map((pin) => (
+                          <button
+                            key={pin.id}
+                            type="button"
+                            onClick={() => {
+                              clearSelections();
+                              setSelectedPinId(pin.id);
+                              setFocusTarget({
+                                lat: pin.lat,
+                                lng: pin.lng,
+                                zoom: config.mode === "image" ? 1 : 16,
+                                seq: Date.now(),
+                              });
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] text-[var(--text-secondary)] hover:bg-white/5"
+                          >
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: pin.color }}
+                            />
+                            <span className="truncate font-medium">{pin.label}</span>
+                          </button>
+                        ))}
+                        {filteredZones.map((zone) => (
+                          <button
+                            key={zone.id}
+                            type="button"
+                            onClick={() => {
+                              clearSelections();
+                              setSelectedZoneId(zone.id);
+                              setFocusTarget(zoneFocusTarget(zone, config.mode === "image"));
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] text-[var(--text-secondary)] hover:bg-white/5"
+                          >
+                            <Layers className="h-3 w-3 shrink-0" style={{ color: zone.color }} />
+                            <span className="truncate font-medium">{zone.name}</span>
+                          </button>
+                        ))}
+                        {filteredRoutes.map((route) => (
+                          <button
+                            key={route.id}
+                            type="button"
+                            onClick={() => {
+                              clearSelections();
+                              setSelectedRouteId(route.id);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] text-[var(--text-secondary)] hover:bg-white/5"
+                          >
+                            <Spline className="h-3 w-3 shrink-0" style={{ color: route.color }} />
+                            <span className="truncate font-medium">{route.name}</span>
+                          </button>
+                        ))}
+                        {filteredLabels.map((lbl) => (
+                          <button
+                            key={lbl.id}
+                            type="button"
+                            onClick={() => {
+                              clearSelections();
+                              setSelectedLabelId(lbl.id);
+                              setFocusTarget({ lat: lbl.lat, lng: lbl.lng, seq: Date.now() });
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] text-[var(--text-secondary)] hover:bg-white/5"
+                          >
+                            <Type className="h-3 w-3 shrink-0" style={{ color: lbl.color }} />
+                            <span className="truncate font-medium">{lbl.text}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="relative border-t border-[var(--border)] p-2">
+                    <button
+                      type="button"
+                      onClick={() => setLayersPopoverOpen((v) => !v)}
+                      className="flex w-full items-center gap-2 rounded-lg border border-[var(--border)] bg-white/[0.03] px-2.5 py-2 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-primary)]"
+                    >
+                      <Layers className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                      <span className="flex-1 text-left">Gerenciar camadas</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+
+                    {layersPopoverOpen ? (
+                      <div className="absolute bottom-12 left-0 z-[530] w-64 space-y-1.5 rounded-xl border border-[var(--border)] bg-[#1c1e20] p-3 shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
+                          <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
+                            Camadas Temáticas
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setLayersPopoverOpen(false)}
+                            className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        {MAP_LAYERS.filter(
+                          (layer) => isStoryteller || !hiddenLayersSet.has(layer.id)
+                        ).map((layer) => {
+                          const active = activeLayers[layer.id];
+                          const locked = hiddenLayersSet.has(layer.id);
+                          return (
+                            <div
+                              key={layer.id}
+                              className="flex items-center justify-between gap-2 rounded-lg px-1.5 py-1 hover:bg-white/5"
+                            >
+                              <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                                <input
+                                  type="checkbox"
+                                  checked={active}
+                                  onChange={() =>
+                                    setActiveLayers((prev) => ({
+                                      ...prev,
+                                      [layer.id]: !prev[layer.id],
+                                    }))
+                                  }
+                                  className="h-3.5 w-3.5 accent-[#b83f55]"
+                                />
+                                <span className={cn(locked && "opacity-60")}>{layer.label}</span>
+                              </label>
+                              {isStoryteller ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleToggleLayerLock(layer.id)}
+                                  title={
+                                    locked
+                                      ? "Oculta para jogadores — clique para revelar"
+                                      : "Visível para jogadores — clique para ocultar"
+                                  }
+                                  className={cn(
+                                    "rounded-md p-1 transition",
+                                    locked
+                                      ? "bg-rose-950/70 text-rose-300"
+                                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                                  )}
+                                >
+                                  {locked ? (
+                                    <Lock className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <Unlock className="h-3.5 w-3.5" />
+                                  )}
+                                </button>
+                              ) : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setListOpen(true)}
+              aria-label="Abrir painel do mapa"
+              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+            >
+              <List className="h-4 w-4" />
+            </button>
+          )}
+        </section>
+
+        {/* Bottom-Center Icon Dock (Felt + LegendKeeper style) */}
+        <nav
+          aria-label="Ferramentas do mapa"
+          className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 p-1 shadow-2xl backdrop-blur-md md:bottom-5"
+        >
           <button
             type="button"
-            onClick={() => {
-              setPlacingMode("none");
-              setCreateMenuOpen(false);
-              setPinCategoryPopoverOpen(false);
-            }}
+            onClick={() => setPlacingMode("none")}
             className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-xl transition",
-              placingMode === "none" && !createMenuOpen && !pinCategoryPopoverOpen
-                ? "bg-[var(--accent)] text-zinc-950 shadow"
-                : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+              "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+              placingMode === "none"
+                ? "bg-[#b83f55] text-white shadow"
+                : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
             )}
-            title="Navegar / Selecionar (V) — Alt+Clique para Ping Tático"
+            title="Selecionar / Navegar (V) — Alt+Clique para Ping"
           >
             <MousePointer2 className="h-4 w-4" />
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              setCreateMenuOpen(false);
-              setPinCategoryPopoverOpen(false);
-              setPlacingMode((m) => (m === "ruler" ? "none" : "ruler"));
-            }}
+            onClick={() => setPlacingMode((m) => (m === "pin" ? "none" : "pin"))}
             className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-xl transition",
+              "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+              placingMode === "pin"
+                ? "bg-[#b83f55] text-white shadow"
+                : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+            )}
+            title="Novo Pin (P)"
+          >
+            <MapPin className="h-4 w-4" />
+          </button>
+
+          {isStoryteller ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPlacingMode((m) => (m === "label" ? "none" : "label"))}
+                className={cn(
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                  placingMode === "label"
+                    ? "bg-[#b83f55] text-white shadow"
+                    : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                )}
+                title="Rótulo de Texto (T)"
+              >
+                <Type className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftPolygonPoints([]);
+                  setPlacingMode((m) => (m === "polygon" ? "none" : "polygon"));
+                }}
+                className={cn(
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                  placingMode === "polygon" || placingMode === "zone"
+                    ? "bg-[#b83f55] text-white shadow"
+                    : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                )}
+                title="Território / Região (R)"
+              >
+                <Layers className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftRoutePoints([]);
+                  setPlacingMode((m) => (m === "route" ? "none" : "route"));
+                }}
+                className={cn(
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                  placingMode === "route"
+                    ? "bg-[#b83f55] text-white shadow"
+                    : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                )}
+                title="Rota / Investigação (L)"
+              >
+                <Spline className="h-4 w-4" />
+              </button>
+              <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--border)]" />
+              <button
+                type="button"
+                onClick={() => setFogPanelOpen((v) => !v)}
+                className={cn(
+                  "relative grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                  fogPanelOpen || placingMode === "fog-reveal" || placingMode === "fog-hide"
+                    ? "bg-[#b83f55] text-white shadow"
+                    : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                )}
+                title="Névoa de Guerra (F)"
+              >
+                <CloudFog className="h-4 w-4" />
+                <span
+                  className={cn(
+                    "absolute right-1 bottom-1 h-1.5 w-1.5 rounded-full",
+                    fog.enabled ? "bg-emerald-400" : "bg-zinc-600"
+                  )}
+                />
+              </button>
+            </>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => setPlacingMode((m) => (m === "ruler" ? "none" : "ruler"))}
+            className={cn(
+              "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
               placingMode === "ruler" || placingMode === "calibrate"
-                ? "border border-amber-400 bg-amber-950/80 text-amber-200"
-                : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                ? "bg-[#b83f55] text-white shadow"
+                : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
             )}
             title="Régua de Distância & Tempo (M)"
           >
             <Ruler className="h-4 w-4" />
           </button>
 
-          <div className="relative">
+          {isStoryteller ? (
+            <>
+              <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--border)]" />
+              <button
+                type="button"
+                onClick={() => void handlePullTableGaze()}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-amber-400 transition hover:bg-white/5 hover:text-amber-300"
+                title="Puxar olhar da mesa (sincronizar câmera)"
+              >
+                <Eye className="h-4 w-4" />
+              </button>
+            </>
+          ) : null}
+        </nav>
+
+        {/* Bottom-Left Custom Zoom Pill */}
+        <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center rounded-xl border border-[var(--border)] bg-[#141617]/95 p-1 shadow-xl backdrop-blur-md sm:flex md:bottom-5">
+          <div className="flex items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)]">
+            <span className="font-mono-num">
+              {Math.round(currentViewport?.zoom ?? config.zoom)}z
+            </span>
+            <span className="h-3 w-px bg-[var(--border)]" />
+            <span>
+              {config.mode === "image"
+                ? config.pixelsPerMeter
+                  ? `${config.pixelsPerMeter} px/m`
+                  : "Planta"
+                : "500m"}
+            </span>
+          </div>
+          <div className="flex items-center border-l border-[var(--border)] pl-1">
             <button
               type="button"
-              onClick={() => {
-                setFogPanelOpen(false);
-                setPinCategoryPopoverOpen(false);
-                setCreateMenuOpen((v) => !v);
-              }}
-              className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl transition",
-                createMenuOpen ||
-                  placingMode === "pin" ||
-                  placingMode === "zone" ||
-                  placingMode === "polygon" ||
-                  placingMode === "route"
-                  ? "border border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-              title="Criar Pin, Território ou Rota"
+              onClick={() => setZoomCommand({ delta: -1, seq: Date.now() })}
+              aria-label="Diminuir zoom"
+              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
             >
-              <Plus className="h-4 w-4" />
+              <Minus className="h-3.5 w-3.5" />
             </button>
+            <button
+              type="button"
+              onClick={() => setZoomCommand({ delta: 1, seq: Date.now() })}
+              aria-label="Aumentar zoom"
+              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setFocusTarget({
+                  lat: config.centerLat,
+                  lng: config.centerLng,
+                  zoom: config.zoom,
+                  seq: Date.now(),
+                })
+              }
+              aria-label="Centralizar mapa"
+              title="Centralizar mapa"
+              className="grid h-7 w-7 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
 
-            {createMenuOpen ? (
-              <div className="absolute top-0 left-12 z-[520] w-52 space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-2 shadow-2xl backdrop-blur-xl">
+        {/* Right-Click Radial Context Menu */}
+        {radialMenu ? (
+          <div
+            className="chronicle-radial-menu"
+            style={{ left: radialMenu.x, top: radialMenu.y }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="chronicle-radial-0"
+              onClick={() => {
+                const { lat, lng } = radialMenu;
+                setRadialMenu(null);
+                openCreatePin(lat, lng, null, pendingPinCategory);
+              }}
+            >
+              <MapPin className="h-4 w-4" />
+              <span>Pin</span>
+            </button>
+            {isStoryteller ? (
+              <>
                 <button
                   type="button"
+                  className="chronicle-radial-1"
                   onClick={() => {
-                    setCreateMenuOpen(false);
-                    setPendingLocationId(null);
-                    setDraftPolygonPoints([]);
-                    setPlacingMode("none");
-                    setPinCategoryPopoverOpen(true);
+                    const { lat, lng } = radialMenu;
+                    setRadialMenu(null);
+                    setDraftPolygonPoints([{ lat, lng }]);
+                    setPlacingMode("polygon");
                   }}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-white/5"
                 >
-                  <MapPin className="h-3.5 w-3.5 text-amber-400" />
-                  Novo Marcador (Pin)
+                  <Layers className="h-4 w-4" />
+                  <span>Região</span>
                 </button>
-                {isStoryteller ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        setPendingLocationId(null);
-                        setEditingZone(null);
-                        setPlacingMode("zone");
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-white/5"
-                    >
-                      <Crosshair className="h-3.5 w-3.5 text-rose-400" />
-                      Zona Circular
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        setPendingLocationId(null);
-                        setEditingZone(null);
-                        setDraftPolygonPoints([]);
-                        setPlacingMode("polygon");
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-white/5"
-                    >
-                      <Layers className="h-3.5 w-3.5 text-rose-400" />
-                      Território (Polígono)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        setEditingRoute(null);
-                        setDraftRoutePoints([]);
-                        setPlacingMode("route");
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-white/5"
-                    >
-                      <Spline className="h-3.5 w-3.5 text-amber-400" />
-                      Rota / Linha de Investigação
-                    </button>
-                  </>
-                ) : null}
-              </div>
+                <button
+                  type="button"
+                  className="chronicle-radial-2"
+                  onClick={() => {
+                    const { lat, lng } = radialMenu;
+                    setRadialMenu(null);
+                    setDraftRoutePoints([{ lat, lng }]);
+                    setPlacingMode("route");
+                  }}
+                >
+                  <Spline className="h-4 w-4" />
+                  <span>Rota</span>
+                </button>
+                <button
+                  type="button"
+                  className="chronicle-radial-3"
+                  onClick={() => {
+                    const { lat, lng } = radialMenu;
+                    setRadialMenu(null);
+                    void handleCreateLabelAt(lat, lng);
+                  }}
+                >
+                  <Type className="h-4 w-4" />
+                  <span>Texto</span>
+                </button>
+              </>
             ) : null}
-
-            {pinCategoryPopoverOpen ? (
-              <div className="absolute top-0 left-12 z-[520] w-[310px] max-w-[calc(100vw-80px)] rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3 shadow-2xl backdrop-blur-xl">
-                <div className="mb-2 flex items-center justify-between border-b border-[var(--border)] pb-2">
-                  <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
-                    Tipo de marcador
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPinCategoryPopoverOpen(false)}
-                    aria-label="Fechar categorias de marcador"
-                    className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {PRIMARY_PIN_CATEGORIES.map((cat) => {
-                    const meta = PIN_CATEGORY_META[cat];
-                    const Icon = meta.icon;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => {
-                          setPendingPinCategory(cat);
-                          setPinCategoryPopoverOpen(false);
-                          setPlacingMode("pin");
-                        }}
-                        className="flex flex-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/70 px-1.5 py-2 text-[10px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-                      >
-                        <span
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-full"
-                          style={{ backgroundColor: `${meta.defaultColor}22`, color: meta.defaultColor }}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                        </span>
-                        <span className="truncate">{meta.shortLabel}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {isStoryteller ? (
             <button
               type="button"
+              className="chronicle-radial-center"
+              title="Disparar Ping Tático aqui"
               onClick={() => {
-                setCreateMenuOpen(false);
-                setFogPanelOpen((v) => !v);
+                const { lat, lng } = radialMenu;
+                setRadialMenu(null);
+                handleMapPing(lat, lng);
               }}
-              className={cn(
-                "relative flex h-9 w-9 items-center justify-center rounded-xl transition",
-                fogPanelOpen ||
-                  placingMode === "fog-reveal" ||
-                  placingMode === "fog-hide" ||
-                  placingMode === "party"
-                  ? "border border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-              title="Névoa de Guerra & Token do Grupo"
             >
-              <CloudFog className="h-4 w-4" />
-              <span
-                className={cn(
-                  "absolute right-1.5 bottom-1.5 h-1.5 w-1.5 rounded-full",
-                  fog.enabled ? "bg-emerald-400" : "bg-zinc-500"
-                )}
-              />
+              <Radio className="h-3.5 w-3.5 text-amber-400" />
             </button>
-          ) : null}
-        </div>
-
-        {/* Bottom-Right Visualization Controls (Layers Popover + Pull Table Gaze) */}
-        <div className="pointer-events-auto absolute right-3 bottom-4 z-[500] flex items-center gap-2">
-          {isStoryteller ? (
-            <button
-              type="button"
-              onClick={() => void handlePullTableGaze()}
-              className="btn-ghost-glass inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/92 px-3 text-xs font-medium shadow-2xl backdrop-blur-md"
-              title="Puxar olhar da mesa (sincronizar câmera de todos os jogadores)"
-            >
-              <Crosshair className="h-3.5 w-3.5 text-amber-400" />
-              <span className="hidden sm:inline">Puxar olhar</span>
-            </button>
-          ) : null}
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setLayersPopoverOpen((v) => !v)}
-              className={cn(
-                "btn-ghost-glass inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/92 px-3 text-xs font-medium shadow-2xl backdrop-blur-md",
-                layersPopoverOpen && "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-              )}
-              title="Camadas Temáticas"
-            >
-              <Layers className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
-              <span>Camadas</span>
-            </button>
-
-            {layersPopoverOpen ? (
-              <div className="absolute right-0 bottom-11 z-[520] w-64 space-y-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3 shadow-2xl backdrop-blur-xl">
-                <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
-                  <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
-                    Camadas Temáticas
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setLayersPopoverOpen(false)}
-                    className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="space-y-1">
-                  {MAP_LAYERS.filter((layer) => isStoryteller || !hiddenLayersSet.has(layer.id)).map(
-                    (layer) => {
-                      const active = activeLayers[layer.id];
-                      const locked = hiddenLayersSet.has(layer.id);
-                      return (
-                        <div
-                          key={layer.id}
-                          className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 hover:bg-white/5"
-                        >
-                          <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
-                            <input
-                              type="checkbox"
-                              checked={active}
-                              onChange={() =>
-                                setActiveLayers((prev) => ({
-                                  ...prev,
-                                  [layer.id]: !prev[layer.id],
-                                }))
-                              }
-                              className="h-3.5 w-3.5 accent-[var(--accent)]"
-                            />
-                            <span className={cn(locked && "opacity-60")}>{layer.label}</span>
-                          </label>
-                          {isStoryteller ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleToggleLayerLock(layer.id)}
-                              title={
-                                locked
-                                  ? "Oculta para jogadores — clique para revelar"
-                                  : "Visível para jogadores — clique para ocultar"
-                              }
-                              className={cn(
-                                "rounded-lg p-1 transition",
-                                locked
-                                  ? "bg-rose-950/70 text-rose-300"
-                                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                              )}
-                            >
-                              {locked ? (
-                                <Lock className="h-3.5 w-3.5" />
-                              ) : (
-                                <Unlock className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                          ) : null}
-                        </div>
-                      );
-                    }
-                  )}
-                </div>
-              </div>
-            ) : null}
           </div>
-        </div>
+        ) : null}
 
         {/* Placing / Polygon Drawing / Fog Brush Banner */}
         {placingMode !== "none" ? (
@@ -2823,6 +3127,10 @@ export function TerritoryMapHub() {
                     <>
                       <strong>Pincel Revelar:</strong> clique e arraste no mapa para abrir a névoa
                     </>
+                  ) : placingMode === "label" ? (
+                    <>
+                      <strong>Novo Rótulo:</strong> clique no mapa para posicionar o texto
+                    </>
                   ) : placingMode === "fog-hide" ? (
                     <>
                       <strong>Pincel Ocultar:</strong> clique e arraste no mapa para fechar a névoa
@@ -2867,538 +3175,587 @@ export function TerritoryMapHub() {
           </div>
         ) : null}
 
-        {/* Slide-Over Index Panel */}
-        {listOpen ? (
-          <aside className="absolute top-16 right-3 bottom-4 z-[500] flex w-80 max-w-[calc(100vw-24px)] flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3.5 shadow-2xl backdrop-blur-xl">
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
-              <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
-                Pontos & Territórios
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="font-mono-num text-xs text-[var(--text-muted)]">
-                  {filteredPins.length + filteredZones.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setListOpen(false)}
-                  aria-label="Fechar lista"
-                  className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
-              {filteredPins.length === 0 &&
-              filteredZones.length === 0 &&
-              (!isStoryteller || unplacedLocations.length === 0) ? (
-                <div className="py-8 text-center text-xs text-[var(--text-muted)]">
-                  <MapIcon className="mx-auto mb-2 h-7 w-7 opacity-40" />
-                  {isStoryteller
-                    ? "Use 'Novo Pin' ou 'Delimitar Terreno' para marcar o mapa."
-                    : "Nenhum ponto revelado no mapa ainda."}
-                </div>
-              ) : null}
-
-              {filteredPins.map((pin) => {
-                const active = selectedPinId === pin.id;
-                return (
+        {/* Floating Right Contextual Inspector (Felt + LegendKeeper style) */}
+        {(selectedPin || selectedZone || selectedRoute || selectedLabel) ? (
+          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[276px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-3.5 shadow-2xl backdrop-blur-md">
+            {selectedPin ? (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#d25a6f] shadow-[0_0_8px_#b83f55]" />
+                    {PIN_CATEGORY_META[selectedPin.category].shortLabel}
+                  </span>
                   <button
-                    key={pin.id}
+                    type="button"
+                    onClick={clearSelections}
+                    aria-label="Fechar inspetor"
+                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <input
+                  key={`pin-title-${selectedPin.id}`}
+                  defaultValue={selectedPin.label}
+                  disabled={!isStoryteller && selectedPin.createdBy !== user?.uid}
+                  onBlur={(e) => {
+                    const next = e.target.value.trim();
+                    if (next && next !== selectedPin.label) {
+                      void updateMapPin(campaign.id, selectedPin.id, { label: next });
+                    }
+                  }}
+                  className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
+                />
+
+                {linkedLocation ? (
+                  <button
                     type="button"
                     onClick={() => {
-                      setSelectedZoneId(null);
-                      setSelectedPinId(pin.id);
-                      setFocusTarget({
-                        lat: pin.lat,
-                        lng: pin.lng,
-                        zoom: config.mode === "image" ? 1 : 16,
-                        seq: Date.now(),
-                      });
+                      setListOpen(true);
+                      setLeftTab("dossier");
                     }}
-                    className={cn(
-                      "flex w-full items-start gap-2.5 rounded-xl border p-2.5 text-left transition",
-                      active
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-transparent bg-[var(--bg-base)]/60 hover:border-[var(--border)]"
-                    )}
+                    className="flex w-full items-center gap-2 rounded-lg border border-[var(--border)] bg-white/[0.03] px-2.5 py-2 text-left hover:bg-white/[0.06]"
                   >
-                    <span
-                      className="mt-1 h-3 w-3 shrink-0 rounded-full border border-black/40"
-                      style={{ backgroundColor: pin.color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                          {pin.label}
-                        </span>
-                        {!pin.isVisible && isStoryteller ? (
-                          <EyeOff className="h-3 w-3 shrink-0 text-amber-400" />
-                        ) : null}
-                      </div>
-                      <p className="truncate text-[11px] text-[var(--text-muted)]">
-                        {pin.subtitle || PIN_CATEGORY_META[pin.category].label}
-                      </p>
-                    </div>
+                    <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]" />
+                    <span className="min-w-0 flex-1">
+                      <small className="block text-[8px] text-[var(--text-muted)] uppercase">
+                        Vínculo da Wiki
+                      </small>
+                      <span className="block truncate text-[11px] font-medium text-[var(--text-primary)]">
+                        Dossiê: {linkedLocation.name}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                   </button>
-                );
-              })}
+                ) : null}
 
-              {filteredZones.length > 0 ? (
-                <div className="pt-2">
-                  <p className="mb-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                    Zonas & Terrenos
-                  </p>
-                  <div className="space-y-1.5">
-                    {filteredZones.map((zone) => {
-                      const isPoly =
-                        zone.shape === "polygon" && (zone.points?.length ?? 0) >= 3;
-                      return (
-                        <button
-                          key={zone.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedPinId(null);
-                            setSelectedZoneId(zone.id);
-                            setFocusTarget(zoneFocusTarget(zone, config.mode === "image"));
+                {activeMapId === "main" && (selectedPin.subMapId || isStoryteller) ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleEnterSubMap(selectedPin)}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/60 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-900/70"
+                  >
+                    <DoorOpen className="h-3.5 w-3.5" />
+                    {selectedPin.subMapId ? "Entrar no Mapa Interno" : "Criar Mapa Interno"}
+                  </button>
+                ) : null}
+
+                {(isStoryteller || selectedPin.createdBy === user?.uid) ? (
+                  <>
+                    <div className="space-y-1.5 border-y border-[var(--border)] py-2.5">
+                      <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                        Cor do marcador
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {["#cf5268", "#c99a62", "#8f7bd9", "#5fa6a0", "#6e93c5", "#dad2c4"].map(
+                          (swatch) => (
+                            <button
+                              key={swatch}
+                              type="button"
+                              onClick={() =>
+                                void updateMapPin(campaign.id, selectedPin.id, { color: swatch })
+                              }
+                              style={{ backgroundColor: swatch }}
+                              className={cn(
+                                "h-6 w-6 rounded-md border border-white/15 transition",
+                                selectedPin.color.toLowerCase() === swatch.toLowerCase() &&
+                                  "ring-2 ring-[#d25a6f] ring-offset-1 ring-offset-[#141617]"
+                              )}
+                              aria-label={`Cor ${swatch}`}
+                            />
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 border-b border-[var(--border)] pb-2.5">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="text-[var(--text-muted)]">Zoom mínimo / máximo</span>
+                        <span className="font-mono-num text-[#ba7783]">
+                          {selectedPin.minZoom ?? 0} — {selectedPin.maxZoom ?? 20}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          max={20}
+                          placeholder="Min (0)"
+                          defaultValue={selectedPin.minZoom ?? ""}
+                          onBlur={(e) => {
+                            const val = e.target.value === "" ? null : Number(e.target.value);
+                            void updateMapPin(campaign.id, selectedPin.id, { minZoom: val });
                           }}
+                          className="input-dark rounded-md px-2 py-1 text-[11px]"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          max={20}
+                          placeholder="Max (20)"
+                          defaultValue={selectedPin.maxZoom ?? ""}
+                          onBlur={(e) => {
+                            const val = e.target.value === "" ? null : Number(e.target.value);
+                            void updateMapPin(campaign.id, selectedPin.id, { maxZoom: val });
+                          }}
+                          className="input-dark rounded-md px-2 py-1 text-[11px]"
+                        />
+                      </div>
+                    </div>
+
+                    <textarea
+                      key={`pin-desc-${selectedPin.id}`}
+                      rows={3}
+                      defaultValue={selectedPin.description}
+                      placeholder="Nota rápida sobre este local..."
+                      onBlur={(e) => {
+                        if (e.target.value !== selectedPin.description) {
+                          void updateMapPin(campaign.id, selectedPin.id, {
+                            description: e.target.value,
+                          });
+                        }
+                      }}
+                      className="w-full resize-none rounded-lg border border-[var(--border)] bg-black/35 p-2 text-[11px] text-[var(--text-secondary)] focus:outline-none"
+                    />
+                  </>
+                ) : (
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    {selectedPin.description || "Sem notas."}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between gap-1.5 pt-1">
+                  <div className="flex items-center gap-1">
+                    {isStoryteller || selectedPin.createdBy === user?.uid ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditPin(selectedPin)}
+                          className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+                        >
+                          Mais opções
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!window.confirm(`Remover "${selectedPin.label}"?`)) return;
+                            await deleteMapPin(campaign.id, selectedPin.id);
+                            clearSelections();
+                          }}
+                          aria-label="Excluir pin"
+                          className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearSelections}
+                    className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
+                  >
+                    Concluído
+                  </button>
+                </div>
+              </>
+            ) : selectedZone ? (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#d25a6f]" />
+                    Região / Território
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearSelections}
+                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <input
+                  key={`zone-title-${selectedZone.id}`}
+                  defaultValue={selectedZone.name}
+                  disabled={!isStoryteller}
+                  onBlur={(e) => {
+                    const next = e.target.value.trim();
+                    if (next && next !== selectedZone.name) {
+                      void updateMapZone(campaign.id, selectedZone.id, { name: next });
+                    }
+                  }}
+                  className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
+                />
+
+                {isStoryteller ? (
+                  <>
+                    <div className="flex items-center gap-1.5 border-y border-[var(--border)] py-2.5">
+                      {["#cf5268", "#c99a62", "#8f7bd9", "#5fa6a0", "#6e93c5", "#dad2c4"].map(
+                        (swatch) => (
+                          <button
+                            key={swatch}
+                            type="button"
+                            onClick={() =>
+                              void updateMapZone(campaign.id, selectedZone.id, { color: swatch })
+                            }
+                            style={{ backgroundColor: swatch }}
+                            className={cn(
+                              "h-6 w-6 rounded-md border border-white/15",
+                              selectedZone.color.toLowerCase() === swatch.toLowerCase() &&
+                                "ring-2 ring-[#d25a6f] ring-offset-1 ring-offset-[#141617]"
+                            )}
+                          />
+                        )
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[var(--text-muted)]">Exibição</span>
+                      <select
+                        value={selectedZone.displayMode ?? "always"}
+                        onChange={(e) =>
+                          void updateMapZone(campaign.id, selectedZone.id, {
+                            displayMode: e.target.value as MapDisplayMode,
+                          })
+                        }
+                        className="input-dark rounded-md px-2 py-1 text-[11px]"
+                      >
+                        <option value="always">Sempre visível</option>
+                        <option value="hover">Ao passar o mouse</option>
+                      </select>
+                    </div>
+
+                    {selectedZone.shape === "polygon" && (selectedZone.points?.length ?? 0) >= 3 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingGeometry((prev) =>
+                            prev?.id === selectedZone.id
+                              ? null
+                              : {
+                                  kind: "zone",
+                                  id: selectedZone.id,
+                                  points: selectedZone.points ?? [],
+                                }
+                          )
+                        }
+                        className={cn(
+                          "flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium",
+                          editingGeometry?.id === selectedZone.id
+                            ? "border-amber-400 bg-amber-950/70 text-amber-200"
+                            : "border-[var(--border)] bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.06]"
+                        )}
+                      >
+                        <Pencil className="h-3 w-3" />
+                        {editingGeometry?.id === selectedZone.id
+                          ? "Concluir edição de pontos"
+                          : "Editar pontos no mapa"}
+                      </button>
+                    ) : null}
+                  </>
+                ) : null}
+
+                <div className="flex items-center justify-between gap-1.5 pt-1">
+                  <div className="flex items-center gap-1">
+                    {isStoryteller ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditZone(selectedZone)}
+                          className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--text-secondary)] hover:bg-white/5"
+                        >
+                          Mais opções
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!window.confirm(`Remover "${selectedZone.name}"?`)) return;
+                            await deleteMapZone(campaign.id, selectedZone.id);
+                            clearSelections();
+                          }}
+                          className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearSelections}
+                    className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
+                  >
+                    Concluído
+                  </button>
+                </div>
+              </>
+            ) : selectedRoute ? (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                    Rota / Caminho
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearSelections}
+                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <input
+                  key={`route-title-${selectedRoute.id}`}
+                  defaultValue={selectedRoute.name}
+                  disabled={!isStoryteller}
+                  onBlur={(e) => {
+                    const next = e.target.value.trim();
+                    if (next && next !== selectedRoute.name) {
+                      void updateMapRoute(campaign.id, selectedRoute.id, { name: next });
+                    }
+                  }}
+                  className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
+                />
+
+                <div className="rounded-lg border border-[var(--border)] bg-black/30 px-2.5 py-2 text-[11px]">
+                  <span className="block text-[9px] text-[var(--text-muted)] uppercase">
+                    Extensão estimada
+                  </span>
+                  <strong className="font-mono-num text-amber-300">
+                    {(() => {
+                      const meters = computeRouteLengthMeters(
+                        selectedRoute.points,
+                        config.mode === "image" && Boolean(config.imageUrl),
+                        config.pixelsPerMeter
+                      );
+                      if (meters < 1000) return `${Math.round(meters)} m`;
+                      const km = meters / 1000;
+                      const walkMin = Math.max(1, Math.round((km / 5) * 60));
+                      return `${km.toFixed(2)} km (~${walkMin} min a pé)`;
+                    })()}
+                  </strong>
+                </div>
+
+                {isStoryteller ? (
+                  <>
+                    <div className="flex items-center gap-1.5 border-y border-[var(--border)] py-2.5">
+                      {["#cf5268", "#c99a62", "#8f7bd9", "#5fa6a0", "#6e93c5", "#dad2c4"].map(
+                        (swatch) => (
+                          <button
+                            key={swatch}
+                            type="button"
+                            onClick={() =>
+                              void updateMapRoute(campaign.id, selectedRoute.id, { color: swatch })
+                            }
+                            style={{ backgroundColor: swatch }}
+                            className={cn(
+                              "h-6 w-6 rounded-md border border-white/15",
+                              selectedRoute.color.toLowerCase() === swatch.toLowerCase() &&
+                                "ring-2 ring-[#d25a6f] ring-offset-1 ring-offset-[#141617]"
+                            )}
+                          />
+                        )
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[var(--text-muted)]">Estilo</span>
+                      <select
+                        value={selectedRoute.style}
+                        onChange={(e) =>
+                          void updateMapRoute(campaign.id, selectedRoute.id, {
+                            style: e.target.value as MapRouteStyle,
+                          })
+                        }
+                        className="input-dark rounded-md px-2 py-1 text-[11px]"
+                      >
+                        <option value="solid">Contínua</option>
+                        <option value="dashed">Tracejada</option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingGeometry((prev) =>
+                          prev?.id === selectedRoute.id
+                            ? null
+                            : {
+                                kind: "route",
+                                id: selectedRoute.id,
+                                points: selectedRoute.points,
+                              }
+                        )
+                      }
+                      className={cn(
+                        "flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium",
+                        editingGeometry?.id === selectedRoute.id
+                          ? "border-amber-400 bg-amber-950/70 text-amber-200"
+                          : "border-[var(--border)] bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.06]"
+                      )}
+                    >
+                      <Pencil className="h-3 w-3" />
+                      {editingGeometry?.id === selectedRoute.id
+                        ? "Concluir edição de pontos"
+                        : "Editar pontos no mapa"}
+                    </button>
+                  </>
+                ) : null}
+
+                <div className="flex items-center justify-between gap-1.5 pt-1">
+                  <div className="flex items-center gap-1">
+                    {isStoryteller ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditRoute(selectedRoute)}
+                          className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--text-secondary)] hover:bg-white/5"
+                        >
+                          Mais opções
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!window.confirm(`Remover "${selectedRoute.name}"?`)) return;
+                            await deleteMapRoute(campaign.id, selectedRoute.id);
+                            clearSelections();
+                          }}
+                          className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearSelections}
+                    className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
+                  >
+                    Concluído
+                  </button>
+                </div>
+              </>
+            ) : selectedLabel ? (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                    <Type className="h-3 w-3 text-amber-400" />
+                    Rótulo de Texto
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearSelections}
+                    className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <input
+                  key={`lbl-text-${selectedLabel.id}`}
+                  defaultValue={selectedLabel.text}
+                  disabled={!isStoryteller}
+                  onBlur={(e) => {
+                    const next = e.target.value.trim();
+                    if (next && next !== selectedLabel.text) {
+                      void updateMapLabel(campaign.id, selectedLabel.id, { text: next });
+                    }
+                  }}
+                  className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
+                />
+
+                {isStoryteller ? (
+                  <>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(["sm", "md", "lg"] as MapLabelSize[]).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() =>
+                            void updateMapLabel(campaign.id, selectedLabel.id, { size: sz })
+                          }
                           className={cn(
-                            "flex w-full items-center justify-between gap-2 rounded-xl border p-2 text-left text-xs transition",
-                            selectedZoneId === zone.id
-                              ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                              : "border-transparent bg-[var(--bg-base)]/50 hover:border-[var(--border)]"
+                            "rounded-md border py-1 text-[10px] font-semibold uppercase",
+                            selectedLabel.size === sz
+                              ? "border-[#d25a6f] bg-[#9f3448] text-white"
+                              : "border-[var(--border)] text-[var(--text-secondary)]"
                           )}
                         >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span
-                              className="h-3 w-3 shrink-0 rounded-full border border-white/25"
-                              style={{ backgroundColor: zone.color }}
-                            />
-                            <span className="min-w-0">
-                              <span className="block truncate font-medium text-[var(--text-primary)]">
-                                {zone.name}
-                              </span>
-                              <span className="block text-[10px] text-[var(--text-muted)]">
-                                {isPoly
-                                  ? `Polígono (${zone.points?.length} cantos)`
-                                  : `Círculo (${zone.radius}${config.mode === "geo" ? "m" : "u"})`}
-                              </span>
-                            </span>
-                          </span>
-                          {!zone.isVisible && isStoryteller ? (
-                            <EyeOff className="h-3 w-3 shrink-0 text-amber-400" />
-                          ) : null}
+                          {sz}
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : null}
+                      ))}
+                    </div>
 
-              {isStoryteller && unplacedLocations.length > 0 ? (
-                <div className="border-t border-[var(--border)] pt-2.5">
-                  <p className="mb-1.5 text-[11px] font-semibold text-amber-300">
-                    Locais da Wiki (sem pin)
-                  </p>
-                  <div className="space-y-1.5">
-                    {unplacedLocations.map((loc) => (
-                      <div
-                        key={loc.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)]/70 bg-[var(--bg-base)]/70 px-2.5 py-2"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-medium text-[var(--text-primary)]">
-                            {loc.name}
-                          </p>
-                          {loc.district ? (
-                            <p className="truncate text-[10px] text-[var(--text-muted)]">
-                              {loc.district}
-                            </p>
-                          ) : null}
-                        </div>
+                    <div className="grid grid-cols-3 gap-1">
+                      {(["sans", "serif", "mono"] as MapLabelFont[]).map((ft) => (
                         <button
+                          key={ft}
                           type="button"
-                          onClick={() => {
-                            setPendingLocationId(loc.id);
-                            setDraftPolygonPoints([]);
-                            setPlacingMode("pin");
-                            if (typeof window !== "undefined" && window.innerWidth < 768) {
-                              setListOpen(false);
-                            }
-                          }}
-                          className="shrink-0 rounded-lg border border-amber-500/40 bg-amber-950/60 px-2 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-900"
+                          onClick={() =>
+                            void updateMapLabel(campaign.id, selectedLabel.id, { font: ft })
+                          }
+                          className={cn(
+                            "rounded-md border py-1 text-[10px] font-semibold capitalize",
+                            selectedLabel.font === ft
+                              ? "border-[#d25a6f] bg-[#9f3448] text-white"
+                              : "border-[var(--border)] text-[var(--text-secondary)]"
+                          )}
                         >
-                          Colocar
+                          {ft}
                         </button>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+
+                    <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                      <span>Contorno legível</span>
+                      <input
+                        type="checkbox"
+                        checked={selectedLabel.outline}
+                        onChange={(e) =>
+                          void updateMapLabel(campaign.id, selectedLabel.id, {
+                            outline: e.target.checked,
+                          })
+                        }
+                        className="h-3.5 w-3.5 accent-[#b83f55]"
+                      />
+                    </label>
+                  </>
+                ) : null}
+
+                <div className="flex items-center justify-between gap-1.5 pt-1">
+                  {isStoryteller ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await deleteMapLabel(campaign.id, selectedLabel.id);
+                        clearSelections();
+                      }}
+                      className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="button"
+                    onClick={clearSelections}
+                    className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
+                  >
+                    Concluído
+                  </button>
                 </div>
-              ) : null}
-            </div>
+              </>
+            ) : null}
           </aside>
         ) : null}
+
       </div>
 
-      {/* Pin Detail Drawer */}
-      {selectedPin ? (
-        <DetailDrawer
-          open={Boolean(selectedPin)}
-          onClose={() => setSelectedPinId(null)}
-          title={selectedPin.label}
-          subtitle={selectedPin.subtitle || PIN_CATEGORY_META[selectedPin.category].label}
-          seed={selectedPin.id}
-          coverUrl={linkedLocation?.imageUrl}
-          coverFallbackIcon={<MapPin className="h-20 w-20" strokeWidth={1.25} />}
-          badges={
-            <>
-              <span
-                className="rounded-full border border-black/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#111014]"
-                style={{ backgroundColor: selectedPin.color }}
-              >
-                {PIN_CATEGORY_META[selectedPin.category].label}
-              </span>
-              {isStoryteller ? (
-                <FogSeal state={selectedPin.isVisible ? "revealed" : "hidden"} />
-              ) : null}
-            </>
-          }
-          headerActions={
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  setFocusTarget({
-                    lat: selectedPin.lat,
-                    lng: selectedPin.lng,
-                    zoom: config.mode === "image" ? 2 : 17,
-                    seq: Date.now(),
-                  })
-                }
-                className="inline-flex h-10 items-center gap-1 rounded-xl border border-white/[0.14] bg-black/60 px-3 text-xs font-medium text-zinc-100 hover:bg-black/80"
-              >
-                <ZoomIn className="h-3.5 w-3.5 text-[var(--accent-muted)]" /> Dar zoom
-              </button>
-              {activeMapId === "main" && (selectedPin.subMapId || isStoryteller) ? (
-                <button
-                  type="button"
-                  onClick={() => void handleEnterSubMap(selectedPin)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/70 px-3 text-xs font-medium text-emerald-200 transition hover:bg-emerald-900"
-                >
-                  <DoorOpen className="h-3.5 w-3.5" />
-                  {selectedPin.subMapId ? "Entrar no Mapa Interno" : "Criar Mapa Interno"}
-                </button>
-              ) : null}
-              {isStoryteller ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!user) return;
-                      void publishSpotlight(campaign.id, {
-                        kind: "location",
-                        title: selectedPin.label,
-                        subtitle:
-                          selectedPin.subtitle || PIN_CATEGORY_META[selectedPin.category].label,
-                        imageUrl: linkedLocation?.imageUrl ?? null,
-                        body: selectedPin.description || linkedLocation?.description || "",
-                        triggeredBy: user.uid,
-                      });
-                      pushToast({ title: "Exibido para toda a mesa!", variant: "success" });
-                    }}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-950/70 px-3 text-xs font-medium text-amber-200 transition hover:bg-amber-900"
-                  >
-                    <Radio className="h-3.5 w-3.5" /> Mostrar p/ mesa
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextSecret = !(Boolean(selectedPin.isSecret) || !selectedPin.isVisible);
-                      void updateMapPin(campaign.id, selectedPin.id, {
-                        isSecret: nextSecret,
-                        isVisible: !nextSecret,
-                      });
-                    }}
-                    className="inline-flex h-10 items-center gap-1 rounded-xl border border-white/[0.14] bg-black/60 px-3 text-xs font-medium text-zinc-200 hover:bg-black/80"
-                  >
-                    {selectedPin.isSecret || !selectedPin.isVisible ? (
-                      <Eye className="h-3.5 w-3.5" />
-                    ) : (
-                      <EyeOff className="h-3.5 w-3.5" />
-                    )}
-                    {selectedPin.isSecret || !selectedPin.isVisible ? "Revelar" : "Ocultar"}
-                  </button>
-                </>
-              ) : null}
-              {isStoryteller || (user?.uid && selectedPin.createdBy === user.uid) ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => openEditPin(selectedPin)}
-                    className="inline-flex h-10 items-center gap-1 rounded-xl border border-white/[0.14] bg-black/60 px-3 text-xs font-medium text-zinc-200 hover:bg-black/80"
-                  >
-                    <Pencil className="h-3.5 w-3.5" /> Editar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (!window.confirm(`Remover o pin "${selectedPin.label}"?`)) return;
-                      await deleteMapPin(campaign.id, selectedPin.id);
-                      setSelectedPinId(null);
-                    }}
-                    aria-label="Excluir pin"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.14] bg-black/60 text-zinc-300 hover:text-red-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </>
-              ) : null}
-            </>
-          }
-          infobox={
-            <>
-              <InfoboxRow label="Categoria">
-                {PIN_CATEGORY_META[selectedPin.category]?.label ?? "Nota Geral"}
-              </InfoboxRow>
-              <InfoboxRow label="Camada">
-                {MAP_LAYERS.find((l) => l.id === normalizeMapLayer(selectedPin.layer, "general"))
-                  ?.label ?? "Geral"}
-              </InfoboxRow>
-              {selectedPin.createdByName ? (
-                <InfoboxRow label="Autor">
-                  {selectedPin.createdByName}
-                </InfoboxRow>
-              ) : null}
-              {selectedPin.inGameDate ? (
-                <InfoboxRow label="Data In-Game">
-                  {selectedPin.inGameDate}
-                </InfoboxRow>
-              ) : null}
-              <InfoboxRow label="Local na Wiki">
-                {linkedLocation ? (
-                  <Link
-                    href={`/c/${campaign.id}/locations?selected=${encodeURIComponent(linkedLocation.id)}`}
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--accent-muted)] hover:underline"
-                  >
-                    <MapPin className="h-3 w-3" /> {linkedLocation.name}
-                  </Link>
-                ) : (
-                  "—"
-                )}
-              </InfoboxRow>
-              <InfoboxRow label="Facção / Domínio">
-                {linkedFaction ? (
-                  <Link
-                    href={`/c/${campaign.id}/factions?selected=${encodeURIComponent(linkedFaction.id)}`}
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--accent-muted)] hover:underline"
-                  >
-                    <Building2 className="h-3 w-3" /> {linkedFaction.name}
-                  </Link>
-                ) : (
-                  "—"
-                )}
-              </InfoboxRow>
-              <InfoboxRow label="Responsável (NPC)">
-                {linkedNpc ? (
-                  <Link
-                    href={`/c/${campaign.id}/npcs?selected=${encodeURIComponent(linkedNpc.id)}`}
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--accent-muted)] hover:underline"
-                  >
-                    <Users className="h-3 w-3" /> {linkedNpc.name}
-                  </Link>
-                ) : (
-                  "—"
-                )}
-              </InfoboxRow>
-              <InfoboxRow label="Coordenadas">
-                <span className="font-mono-num text-xs">
-                  {selectedPin.lat.toFixed(4)}, {selectedPin.lng.toFixed(4)}
-                </span>
-              </InfoboxRow>
-            </>
-          }
-        >
-          <div className="space-y-4">
-            <section className="rpg-prose">
-              <h3 className="font-display">Notas do Ponto</h3>
-              <MentionText
-                text={selectedPin.description || linkedLocation?.description || ""}
-                targets={mentionTargets}
-                emptyFallback="Sem descrição registrada para este marcador."
-              />
-            </section>
-          </div>
-        </DetailDrawer>
-      ) : null}
-
-      {/* Route Detail Drawer */}
-      {selectedRoute ? (
-        <DetailDrawer
-          open={Boolean(selectedRoute)}
-          onClose={() => setSelectedRouteId(null)}
-          title={selectedRoute.name}
-          subtitle={
-            selectedRoute.style === "dashed"
-              ? "Rota Tracejada / Investigação"
-              : "Rota Contínua / Trajeto"
-          }
-          seed={selectedRoute.id}
-          coverFallbackIcon={<Spline className="h-20 w-20" strokeWidth={1.25} />}
-          badges={
-            <>
-              <span
-                className="rounded-full border border-black/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#111014]"
-                style={{ backgroundColor: selectedRoute.color }}
-              >
-                {MAP_LAYERS.find(
-                  (l) => l.id === normalizeMapLayer(selectedRoute.layer, "general")
-                )?.label ?? "Geral"}
-              </span>
-              {isStoryteller ? (
-                <FogSeal state={selectedRoute.isVisible ? "revealed" : "hidden"} />
-              ) : null}
-            </>
-          }
-          headerActions={
-            isStoryteller ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openEditRoute(selectedRoute)}
-                  className="inline-flex h-10 items-center gap-1 rounded-xl border border-white/[0.14] bg-black/60 px-3 text-xs font-medium text-zinc-200 hover:bg-black/80"
-                >
-                  <Pencil className="h-3.5 w-3.5" /> Editar
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!window.confirm(`Remover a rota "${selectedRoute.name}"?`)) return;
-                    await deleteMapRoute(campaign.id, selectedRoute.id);
-                    setSelectedRouteId(null);
-                  }}
-                  aria-label="Excluir rota"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.14] bg-black/60 text-zinc-300 hover:text-red-400"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </>
-            ) : undefined
-          }
-          infobox={
-            <>
-              <InfoboxRow label="Estilo">
-                {selectedRoute.style === "dashed" ? "Tracejada" : "Contínua"}
-                {selectedRoute.directional ? " (→ Direcional)" : ""}
-              </InfoboxRow>
-              <InfoboxRow label="Extensão">
-                {(() => {
-                  const meters = computeRouteLengthMeters(
-                    selectedRoute.points,
-                    config.mode === "image" && Boolean(config.imageUrl),
-                    config.pixelsPerMeter
-                  );
-                  if (meters < 1000) return `${Math.round(meters)} m`;
-                  const km = meters / 1000;
-                  const walkMin = Math.max(1, Math.round((km / 5) * 60));
-                  return `${km.toFixed(2)} km (~${walkMin} min a pé)`;
-                })()}
-              </InfoboxRow>
-              <InfoboxRow label="Pontos">{selectedRoute.points.length}</InfoboxRow>
-              <InfoboxRow label="Camada">
-                {MAP_LAYERS.find(
-                  (l) => l.id === normalizeMapLayer(selectedRoute.layer, "general")
-                )?.label ?? "Geral"}
-              </InfoboxRow>
-            </>
-          }
-        >
-          <div className="space-y-4">
-            <section className="rpg-prose">
-              <h3 className="font-display">Notas da Rota</h3>
-              <MentionText
-                text={selectedRoute.notes}
-                targets={mentionTargets}
-                emptyFallback="Sem notas registradas para esta rota."
-              />
-            </section>
-          </div>
-        </DetailDrawer>
-      ) : null}
-
-      {/* Selected Zone Modal */}
-      {selectedZone ? (
-        <Modal
-          open={Boolean(selectedZone)}
-          onClose={() => setSelectedZoneId(null)}
-          title={selectedZone.name}
-          subtitle={
-            selectedZone.shape === "polygon" && (selectedZone.points?.length ?? 0) >= 3
-              ? `Terreno delimitado (${selectedZone.points?.length} cantos)`
-              : "Zona circular de domínio"
-          }
-          footer={
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setFocusTarget(zoneFocusTarget(selectedZone, config.mode === "image"));
-                  setSelectedZoneId(null);
-                }}
-                className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium"
-              >
-                <ZoomIn className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
-                Dar zoom no terreno
-              </button>
-              {isStoryteller ? (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (!window.confirm(`Remover a zona "${selectedZone.name}"?`)) return;
-                      await deleteMapZone(campaign.id, selectedZone.id);
-                      setSelectedZoneId(null);
-                    }}
-                    className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2 text-xs font-medium text-rose-200"
-                  >
-                    Excluir
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const z = selectedZone;
-                      setSelectedZoneId(null);
-                      openEditZone(z);
-                    }}
-                    className="btn-accent rounded-xl px-4 py-2 text-xs font-semibold"
-                  >
-                    Editar Terreno
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          }
-        >
-          <div className="space-y-3 text-sm">
-            {selectedZone.factionId && factionMap.get(selectedZone.factionId) ? (
-              <p className="text-xs text-[var(--text-secondary)]">
-                Facção:{" "}
-                <Link
-                  href={`/c/${campaign.id}/factions?selected=${encodeURIComponent(selectedZone.factionId)}`}
-                  className="font-semibold text-[var(--accent-muted)] hover:underline"
-                >
-                  {factionMap.get(selectedZone.factionId)?.name}
-                </Link>
-              </p>
-            ) : null}
-            <MentionText
-              text={selectedZone.notes}
-              targets={mentionTargets}
-              emptyFallback="Sem observações sobre este território."
-            />
-          </div>
-        </Modal>
-      ) : null}
 
       {/* Map Configuration Modal */}
       {configOpen ? (

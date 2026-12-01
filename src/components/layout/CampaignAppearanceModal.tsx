@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { runOptimisticWrite } from "@/lib/firebase/optimisticWrite";
 import {
   exportCampaignSnapshot,
   regenerateCampaignInviteCode,
@@ -71,7 +72,6 @@ export function CampaignAppearanceModal({
   const [description, setDescription] = useState(campaign.description ?? "");
   const [ecdiseCaseUrl, setEcdiseCaseUrl] = useState(campaign.ecdiseCaseUrl ?? "");
   const [copied, setCopied] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   // Sync draft state when modal opens
   useEffect(() => {
@@ -198,9 +198,8 @@ export function CampaignAppearanceModal({
       return;
     }
 
-    setSaving(true);
-    try {
-      await updateCampaignSettings(campaign.id, {
+    runOptimisticWrite(
+      updateCampaignSettings(campaign.id, {
         name: name.trim() || campaign.name,
         description: description.trim(),
         theme,
@@ -208,22 +207,21 @@ export function CampaignAppearanceModal({
         wallpaperOpacity,
         wallpaperBlur,
         ecdiseCaseUrl: ecdiseCaseUrl.trim() || null,
-      });
-      pushToast({
-        title: "Aparência e configurações salvas!",
-        variant: "success",
-      });
-      onPreviewChange(null);
-      onClose();
-    } catch (err) {
-      pushToast({
-        title: "Erro ao salvar alterações",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setSaving(false);
-    }
+      }),
+      (err) => {
+        pushToast({
+          title: "Erro ao salvar alterações",
+          description: formatFirebaseError(err),
+          variant: "error",
+        });
+      }
+    );
+    pushToast({
+      title: "Aparência e configurações salvas!",
+      variant: "success",
+    });
+    onPreviewChange(null);
+    onClose();
   };
 
   return (
@@ -245,10 +243,9 @@ export function CampaignAppearanceModal({
           <button
             type="submit"
             form="appearance-settings-form"
-            disabled={saving}
-            className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+            className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold"
           >
-            {saving ? "Salvando..." : "Salvar aparência"}
+            Salvar aparência
           </button>
         </div>
       }

@@ -29,6 +29,7 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   deleteCharacter,
@@ -98,12 +99,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<V20Tab>("traits");
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
   const prevRef = useRef<CharacterData | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRef = useRef<Partial<CharacterData>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -156,7 +154,6 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     return () => {
       unsub();
       unsubMembers();
-      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -164,36 +161,17 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     character && (isStoryteller || (user && character.userId === user.uid))
   );
 
-  const queuePatch = useCallback(
-    (patch: Partial<CharacterData>, immediate = false) => {
-      if (!character || !canEdit) return;
-      setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-      pendingRef.current = { ...pendingRef.current, ...patch };
-      setSaveState("saving");
-      if (timerRef.current) clearTimeout(timerRef.current);
+  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
+    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
 
-      const flush = async () => {
-        const toSave = { ...pendingRef.current };
-        pendingRef.current = {};
-        try {
-          await updateCharacter(campaign.id, character.id, toSave);
-          setSaveState("saved");
-          setTimeout(() => setSaveState("idle"), 1500);
-        } catch (err) {
-          setSaveState("idle");
-          pushToast({
-            title: "Erro ao salvar",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
-        }
-      };
-
-      if (immediate) void flush();
-      else timerRef.current = setTimeout(() => void flush(), 550);
-    },
-    [campaign.id, canEdit, character, pushToast]
-  );
+  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
+    campaignId: campaign.id,
+    characterId: character?.id,
+    canEdit,
+    onOptimisticPatch: handleOptimisticPatch,
+    pushToast,
+  });
 
   if (loading) {
     return (

@@ -35,6 +35,7 @@ import { ThreeStateTracker } from "@/components/ui/ThreeStateTracker";
 import { useToast } from "@/components/ui/ToastProvider";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   deleteCharacter,
@@ -88,14 +89,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<SheetTab>("attributes");
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [bpModalOpen, setBpModalOpen] = useState(false);
 
   // Realtime visual feedback animations
   const [flashEffect, setFlashEffect] = useState<"none" | "damage" | "xp">("none");
   const prevSnapshotRef = useRef<CharacterData | null>(null);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingPatchRef = useRef<Partial<CharacterData>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -158,7 +156,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     return () => {
       unsub();
       unsubMembers();
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -166,40 +163,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     character && (isStoryteller || (user && character.userId === user.uid))
   );
 
-  const queuePatch = useCallback(
-    (patch: Partial<CharacterData>, immediate = false) => {
-      if (!character || !canEdit) return;
-      setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-      pendingPatchRef.current = { ...pendingPatchRef.current, ...patch };
-      setSaveState("saving");
+  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
+    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
 
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-
-      const flush = async () => {
-        const toSave = { ...pendingPatchRef.current };
-        pendingPatchRef.current = {};
-        try {
-          await updateCharacter(campaign.id, character.id, toSave);
-          setSaveState("saved");
-          setTimeout(() => setSaveState("idle"), 1600);
-        } catch (err) {
-          setSaveState("idle");
-          pushToast({
-            title: "Falha ao salvar alteração",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
-        }
-      };
-
-      if (immediate) {
-        void flush();
-      } else {
-        saveTimerRef.current = setTimeout(() => void flush(), 550);
-      }
-    },
-    [campaign.id, canEdit, character, pushToast]
-  );
+  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
+    campaignId: campaign.id,
+    characterId: character?.id,
+    canEdit,
+    onOptimisticPatch: handleOptimisticPatch,
+    pushToast,
+  });
 
   const handleDeleteCharacter = async () => {
     if (!character || !canEdit) return;
@@ -248,7 +222,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   // Use the latest optimistic values so rapid +/- clicks never overwrite each other.
   const currentCharacter = {
     ...character,
-    ...pendingPatchRef.current,
+    ...pendingRef.current,
   } as CharacterData;
 
   const handleTrackerQuickDelta = (

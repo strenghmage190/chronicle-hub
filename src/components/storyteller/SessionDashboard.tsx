@@ -43,6 +43,7 @@ const VampireCreationWizard = dynamic(
   { ssr: false }
 );
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   createCharacter,
@@ -155,14 +156,26 @@ export function SessionDashboard() {
     const unsubLocs = subscribeCampaignLocations(campaign.id, true, setLocations, () => {});
     const flushTimers = flushTimersRef.current;
     const clearTimers = clearTimersRef.current;
+    const flushAllPending = () => {
+      for (const [charId, timer] of Array.from(flushTimers.entries())) {
+        clearTimeout(timer);
+        flushTimers.delete(charId);
+        const patch = pendingPatchesRef.current.get(charId);
+        if (patch) {
+          void updateCharacter(campaign.id, charId, patch).catch(() => {});
+          pendingPatchesRef.current.delete(charId);
+        }
+      }
+    };
+    const detachTabFlush = attachTabHideFlush(flushAllPending);
     return () => {
+      detachTabFlush();
+      flushAllPending();
       unsubChars();
       unsubMembers();
       unsubNpcs();
       unsubLocs();
-      flushTimers.forEach((timer) => clearTimeout(timer));
       clearTimers.forEach((timer) => clearTimeout(timer));
-      flushTimers.clear();
       clearTimers.clear();
     };
   }, [campaign.id, pushToast]);
