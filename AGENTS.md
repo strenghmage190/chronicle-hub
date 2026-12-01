@@ -1,0 +1,29 @@
+# Memória e Navegação do Projeto
+
+## 1. Economia de Tokens (Graphify)
+- ANTES de usar `grep`, `glob` ou ler vários arquivos para entender o projeto, consulte `graphify-out/GRAPH_REPORT.md` e use o grafo do Graphify (`graphify-out/graph.json`) para identificar exatamente quais arquivos/funções são relevantes.
+- Só abra os arquivos de código necessários após localizar os nós no grafo.
+
+## 2. Segundo Cérebro (Obsidian)
+- O Vault do projeto fica em: `/home/guaxinim/Meu-Cerebro/01-Projetos/vampiras/`
+- **Início de tarefa complexa:** Leia `CONTEXTO.md` (índice curto) e, se precisar de histórico recente, as últimas entradas de `SESSOES.md`. Abra subnotas de `Arquitetura/` ou `Modulos/` somente se a tarefa envolver aquele assunto.
+- **Fim de tarefa importante:** Quando tomarmos uma decisão de arquitetura, resolvermos um bug difícil ou mudarmos regras de negócio, sugira ou adicione um resumo objetivo (3 a 5 linhas com data) em `SESSOES.md` e atualize `CONTEXTO.md` se necessário.
+- **Regra de ouro:** NUNCA edite nem crie arquivos dentro de `02-Notas-Pessoais/`.
+
+## 3. Memória sob demanda (Obsidian)
+- Por padrão, leia apenas `CONTEXTO.md` — ele é o índice curto com `[[wikilinks]]` para as demais notas.
+- Abra `Arquitetura/Stack-e-Rotas.md` para stack, rotas, temas e ADR-001; `Arquitetura/Firebase-e-Dados.md` para Auth, Firestore, regras e uploads.
+- Abra `Modulos/Fichas-RPG.md`, `Modulos/Mapa-Territorios.md`, `Modulos/Wiki-e-Relacoes.md` ou `Modulos/Sessao-e-Dados.md` somente quando a tarefa envolver aquele módulo. Use `Ideias-e-Roadmap.md` para bugs conhecidos e ideias futuras.
+- NÃO carregue todas as notas de uma vez: isso gasta tokens à toa.
+- Continue consultando `graphify-out/GRAPH_REPORT.md` e o grafo antes de `grep`/`glob`, e nunca edite nada em `02-Notas-Pessoais/`.
+
+## Economia de Tokens (Antigravity)
+- Consulte `graphify-out/GRAPH_REPORT.md` e `CONTEXTO.md` ANTES de usar grep/find.
+- Leia apenas os arquivos e trechos (linhas) estritamente necessários; nunca varra o projeto inteiro.
+- NÃO abra o Browser Subagent nem gere artefatos/walkthroughs longos a menos que eu peça explicitamente.
+- Ao rodar testes, rode apenas o arquivo afetado (ex: `npx vitest run <arquivo>`), nunca a suíte inteira sem eu pedir.
+- Responda de forma telegráfica (sem introduções, sem repetir código intacto, apenas resumo curto do que mudou).
+
+## Git e Controle de Versão
+- **Sempre crie uma branch:** Antes de iniciar qualquer mudança no código, crie e mude para uma nova branch a partir da `main` (ex: `git checkout -b feat/nome-da-mudanca` ou `fix/nome-do-bug`). Nunca trabalhe diretamente na `main`.
+- **Commit a cada atualização:** Toda atualização ou etapa concluída deve ser commitada com mensagem clara e descritiva (`git add ... && git commit -m "..."`).

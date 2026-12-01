@@ -4,7 +4,11 @@ import {
   buildMapConfigData,
   buildMapFogData,
   buildMapPinCreateData,
+  buildMapRouteCreateData,
   buildMapZoneCreateData,
+  computeRouteLengthMeters,
+  normalizeMapId,
+  normalizeMapLayer,
   normalizeMapPinCategory,
   sanitizeMapPoints,
 } from "./map";
@@ -109,5 +113,104 @@ describe("map Firestore payload sanitization", () => {
     expect(() =>
       assertNoUndefinedPayload({ points: [{ lat: 1, lng: undefined }] }, "teste")
     ).toThrow(/undefined/);
+  });
+
+  it("normalizes mapId and thematic layers safely", () => {
+    expect(normalizeMapId("main")).toBe("main");
+    expect(normalizeMapId("sub_pin123")).toBe("sub_pin123");
+    expect(normalizeMapId("invalid/id")).toBe("main");
+    expect(normalizeMapId(undefined)).toBe("main");
+
+    expect(normalizeMapLayer("political")).toBe("political");
+    expect(normalizeMapLayer("underground")).toBe("underground");
+    expect(normalizeMapLayer("paranormal")).toBe("paranormal");
+    expect(normalizeMapLayer("player_notes")).toBe("player_notes");
+    expect(normalizeMapLayer("unknown")).toBe("general");
+  });
+
+  it("sanitizes pin subMapId, mapId, and layer without undefined", () => {
+    const data = buildMapPinCreateData("campaign-1", {
+      label: "Elísio",
+      lat: -23.55,
+      lng: -46.63,
+      mapId: "sub_abc",
+      layer: "political",
+      subMapId: undefined,
+    });
+
+    expect(data.mapId).toBe("sub_abc");
+    expect(data.layer).toBe("political");
+    expect(data.subMapId).toBeNull();
+    expect(() => assertNoUndefinedPayload(data, "pin")).not.toThrow();
+  });
+
+  it("builds valid route payloads and rejects routes with fewer than 2 points", () => {
+    const route = buildMapRouteCreateData("campaign-1", {
+      name: "Rota de Patrulha",
+      style: "dashed",
+      layer: "underground",
+      points: [
+        { lat: -23.55, lng: -46.63 },
+        [-23.56, -46.64] as unknown as { lat: number; lng: number },
+      ],
+    });
+
+    expect(route.style).toBe("dashed");
+    expect(route.layer).toBe("underground");
+    expect(route.mapId).toBe("main");
+    expect(route.points).toEqual([
+      { lat: -23.55, lng: -46.63 },
+      { lat: -23.56, lng: -46.64 },
+    ]);
+    expect(() => assertNoUndefinedPayload(route, "rota")).not.toThrow();
+
+    expect(() =>
+      buildMapRouteCreateData("campaign-1", {
+        name: "Curta",
+        points: [{ lat: 0, lng: 0 }],
+      })
+    ).toThrow(/2 pontos/);
+  });
+
+  it("sanitizes pixelsPerMeter, hiddenLayers, directional, and computes route length", () => {
+    const cfg = buildMapConfigData({
+      mode: "image",
+      pixelsPerMeter: 25,
+      hiddenLayers: ["underground", "invalid" as unknown as "general", "underground"],
+    });
+    expect(cfg.pixelsPerMeter).toBe(25);
+    expect(cfg.hiddenLayers).toEqual(["underground"]);
+    expect(() => assertNoUndefinedPayload(cfg, "config")).not.toThrow();
+
+    const route = buildMapRouteCreateData("campaign-1", {
+      name: "Investigação",
+      directional: true,
+      points: [
+        { lat: 0, lng: 0 },
+        { lat: 0, lng: 100 },
+      ],
+    });
+    expect(route.directional).toBe(true);
+
+    expect(
+      computeRouteLengthMeters(
+        [
+          { lat: 0, lng: 0 },
+          { lat: 0, lng: 100 },
+        ],
+        true,
+        25
+      )
+    ).toBeCloseTo(4, 2);
+
+    const geoDist = computeRouteLengthMeters(
+      [
+        { lat: -23.55, lng: -46.63 },
+        { lat: -23.55, lng: -46.62 },
+      ],
+      false
+    );
+    expect(geoDist).toBeGreaterThan(900);
+    expect(geoDist).toBeLessThan(1200);
   });
 });

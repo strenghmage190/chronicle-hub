@@ -1,0 +1,1050 @@
+"use client";
+
+import {
+  BookOpen,
+  Edit3,
+  Eye,
+  EyeOff,
+  GitFork,
+  Lock,
+  Network,
+  Plus,
+  Radio,
+  Sparkles,
+  Trash2,
+  User,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { useCampaign } from "@/components/providers/CampaignProvider";
+import { DetailDrawer, InfoboxRow } from "@/components/ui/DetailDrawer";
+import { Modal } from "@/components/ui/Modal";
+import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { useToast } from "@/components/ui/ToastProvider";
+import {
+  StructuredTreeCanvas,
+  type ResolvedMemberDisplay,
+  type TreeQuickActionDirection,
+} from "@/components/wiki/StructuredTreeCanvas";
+import {
+  TreeMemberModal,
+  type TreeMemberSavePayload,
+} from "@/components/wiki/TreeMemberModal";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import {
+  createFamilyTree,
+  deleteFamilyTree,
+  saveFamilyTreeSecret,
+  subscribeFamilyTreeSecrets,
+  subscribeFamilyTrees,
+  updateFamilyTree,
+} from "@/lib/firebase/familyTrees";
+import { publishSpotlight } from "@/lib/firebase/live";
+import {
+  createNpc,
+  subscribeCampaignFactions,
+  subscribeCampaignNpcs,
+} from "@/lib/firebase/wiki";
+import { isCampaignStoryteller } from "@/lib/systems/permissions";
+import type {
+  CampaignFaction,
+  CharacterData,
+  FamilyTreeMember,
+  FamilyTreeMode,
+  FamilyTreeRecord,
+  FamilyTreeScope,
+  FamilyTreeSecretRecord,
+  FamilyTreeUnion,
+  NpcPublic,
+} from "@/lib/v5/types";
+import { mergePublicAndSecretTree, removeMemberCleanly } from "@/lib/wiki/treeLayout";
+
+const MODE_LABELS: Record<FamilyTreeMode, string> = {
+  family: "Família (Casais)",
+  bloodline: "Linhagem (Sangue)",
+  hierarchy: "Hierarquia",
+};
+
+function makeLocalId(prefix: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function FamilyTreesHub() {
+  const { campaign, member } = useCampaign();
+  const { user } = useAuth();
+  const { pushToast } = useToast();
+  const searchParams = useSearchParams();
+  const isStoryteller = isCampaignStoryteller(campaign, member);
+  const currentUid = user?.uid ?? member.uid;
+
+  const [trees, setTrees] = useState<FamilyTreeRecord[]>([]);
+  const [secretsMap, setSecretsMap] = useState<Record<string, FamilyTreeSecretRecord>>({});
+  const [characters, setCharacters] = useState<CharacterData[]>([]);
+  const [npcs, setNpcs] = useState<NpcPublic[]>([]);
+  const [factions, setFactions] = useState<CampaignFaction[]>([]);
+
+  const [activeTreeId, setActiveTreeId] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState(false);
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [inspectedMemberId, setInspectedMemberId] = useState<string | null>(null);
+
+  // New Tree Modal
+  const [newTreeOpen, setNewTreeOpen] = useState(false);
+  const [newTreeName, setNewTreeName] = useState("");
+  const [newTreeDesc, setNewTreeDesc] = useState("");
+  const [newTreeMode, setNewTreeMode] = useState<FamilyTreeMode>("family");
+  const [newTreeScope, setNewTreeScope] = useState<FamilyTreeScope>(
+    isStoryteller ? "campaign" : "character"
+  );
+  const [newTreeCharId, setNewTreeCharId] = useState<string>("");
+  const [newTreeVisible, setNewTreeVisible] = useState<boolean>(isStoryteller);
+  const [creatingTree, setCreatingTree] = useState(false);
+
+  // Member Modal state
+  const [memberModalState, setMemberModalState] = useState<{
+    open: boolean;
+    kind: "root" | "edit" | TreeQuickActionDirection;
+    anchorMember?: FamilyTreeMember;
+    editingMember?: FamilyTreeMember;
+  }>({ open: false, kind: "root" });
+
+  useEffect(() => {
+    const unsubTrees = subscribeFamilyTrees(campaign.id, isStoryteller, currentUid, setTrees);
+    const unsubSecrets = subscribeFamilyTreeSecrets(
+      campaign.id,
+      isStoryteller,
+      setSecretsMap
+    );
+    const unsubChars = subscribeCampaignCharacters(campaign.id, setCharacters);
+    const unsubNpcs = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
+    const unsubFactions = subscribeCampaignFactions(
+      campaign.id,
+      isStoryteller,
+      setFactions
+    );
+
+    return () => {
+      unsubTrees();
+      unsubSecrets();
+      unsubChars();
+      unsubNpcs();
+      unsubFactions();
+    };
+  }, [campaign.id, isStoryteller, currentUid]);
+
+  // Sync deep link params (?tree=...&focus=...)
+  useEffect(() => {
+    const paramTree = searchParams.get("tree");
+    const paramFocus = searchParams.get("focus");
+    if (paramTree && trees.some((t) => t.id === paramTree)) {
+      setActiveTreeId(paramTree);
+    } else if (!activeTreeId && trees.length > 0) {
+      setActiveTreeId(trees[0].id);
+    } else if (activeTreeId && !trees.some((t) => t.id === activeTreeId)) {
+      setActiveTreeId(trees[0]?.id ?? null);
+    }
+    if (paramFocus) {
+      setSelectedMemberId(paramFocus);
+    }
+  }, [trees, searchParams, activeTreeId]);
+
+  const activeTree = useMemo(
+    () => trees.find((t) => t.id === activeTreeId) ?? null,
+    [trees, activeTreeId]
+  );
+
+  const canEditActiveTree = useMemo(() => {
+    if (!activeTree) return false;
+    if (isStoryteller) return true;
+    return activeTree.scope === "character" && activeTree.createdBy === currentUid;
+  }, [activeTree, isStoryteller, currentUid]);
+
+  useEffect(() => {
+    if (!canEditActiveTree && editMode) {
+      setEditMode(false);
+    }
+  }, [canEditActiveTree, editMode]);
+
+  const mergedTree = useMemo(() => {
+    if (!activeTree) {
+      return {
+        members: [] as FamilyTreeMember[],
+        unions: [] as FamilyTreeUnion[],
+        secretMemberIds: new Set<string>(),
+        secretUnionIds: new Set<string>(),
+      };
+    }
+    const secret = isStoryteller ? secretsMap[activeTree.id] : null;
+    return mergePublicAndSecretTree(activeTree, secret);
+  }, [activeTree, isStoryteller, secretsMap]);
+
+  const charById = useMemo(
+    () => new Map(characters.map((c) => [c.id, c])),
+    [characters]
+  );
+  const npcById = useMemo(() => new Map(npcs.map((n) => [n.id, n])), [npcs]);
+  const factionById = useMemo(
+    () => new Map(factions.map((f) => [f.id, f])),
+    [factions]
+  );
+
+  const resolveDisplay = useCallback(
+    (m: FamilyTreeMember): ResolvedMemberDisplay => {
+      if (m.linkedType === "character" && m.linkedId) {
+        const c = charById.get(m.linkedId);
+        if (c) {
+          return {
+            name: c.name,
+            avatarUrl: c.avatarUrl ?? m.avatarUrl,
+            subtitle: c.clan || "Personagem",
+          };
+        }
+      }
+      if (m.linkedType === "npc" && m.linkedId) {
+        const n = npcById.get(m.linkedId);
+        if (n) {
+          return {
+            name: n.name,
+            avatarUrl: n.avatarUrl ?? m.avatarUrl,
+            subtitle: "NPC",
+          };
+        }
+      }
+      if (m.linkedType === "faction" && m.linkedId) {
+        const f = factionById.get(m.linkedId);
+        if (f) {
+          return {
+            name: f.name,
+            avatarUrl: f.crestUrl ?? m.avatarUrl,
+            subtitle: "Facção",
+          };
+        }
+      }
+      return { name: m.name, avatarUrl: m.avatarUrl };
+    },
+    [charById, npcById, factionById]
+  );
+
+  const ownCharacters = useMemo(
+    () =>
+      isStoryteller
+        ? characters
+        : characters.filter((c) => c.userId === currentUid),
+    [characters, isStoryteller, currentUid]
+  );
+
+  const campaignTrees = useMemo(
+    () => trees.filter((t) => t.scope === "campaign"),
+    [trees]
+  );
+  const characterTrees = useMemo(
+    () => trees.filter((t) => t.scope === "character"),
+    [trees]
+  );
+
+  const persistMergedChanges = async (
+    nextMembers: FamilyTreeMember[],
+    nextUnions: FamilyTreeUnion[],
+    nextSecretMemberIds: Set<string>,
+    nextSecretUnionIds: Set<string>
+  ) => {
+    if (!activeTree) return;
+    const publicMembers = nextMembers.filter((m) => !nextSecretMemberIds.has(m.id));
+    const publicUnions = nextUnions.filter((u) => !nextSecretUnionIds.has(u.id));
+
+    await updateFamilyTree(campaign.id, activeTree.id, {
+      members: publicMembers,
+      unions: publicUnions,
+    });
+
+    if (isStoryteller) {
+      const secretMembers = nextMembers.filter((m) => nextSecretMemberIds.has(m.id));
+      const secretUnions = nextUnions.filter((u) => nextSecretUnionIds.has(u.id));
+      await saveFamilyTreeSecret(campaign.id, activeTree.id, {
+        members: secretMembers,
+        unions: secretUnions,
+        updatedBy: currentUid,
+      });
+    }
+  };
+
+  const handleSaveMember = async (payload: TreeMemberSavePayload) => {
+    if (!activeTree) return;
+    const { kind, anchorMember, editingMember } = memberModalState;
+
+    const nextMembers = [...mergedTree.members];
+    const nextUnions = [...mergedTree.unions];
+    const nextSecretMembers = new Set(mergedTree.secretMemberIds);
+    const nextSecretUnions = new Set(mergedTree.secretUnionIds);
+
+    if (kind === "edit" && editingMember) {
+      const idx = nextMembers.findIndex((m) => m.id === editingMember.id);
+      if (idx >= 0) {
+        nextMembers[idx] = {
+          ...nextMembers[idx],
+          ...payload.member,
+        };
+      }
+      if (isStoryteller) {
+        if (payload.isSecret) nextSecretMembers.add(editingMember.id);
+        else nextSecretMembers.delete(editingMember.id);
+      }
+    } else {
+      const newId = makeLocalId("mem");
+      if (isStoryteller && payload.isSecret) {
+        nextSecretMembers.add(newId);
+      }
+
+      if (kind === "root") {
+        nextMembers.push({
+          id: newId,
+          ...payload.member,
+          parentMemberId: null,
+          parentUnionId: null,
+        });
+      } else if (kind === "parent" && anchorMember) {
+        const anchorIdx = nextMembers.findIndex((m) => m.id === anchorMember.id);
+        nextMembers.push({
+          id: newId,
+          ...payload.member,
+          parentMemberId: null,
+          parentUnionId: null,
+        });
+
+        if (activeTree.mode === "family") {
+          const unionId = makeLocalId("uni");
+          nextUnions.push({
+            id: unionId,
+            partnerIds: [newId],
+            status: "partners",
+          });
+          if (payload.isSecret) nextSecretUnions.add(unionId);
+          if (anchorIdx >= 0) {
+            nextMembers[anchorIdx] = {
+              ...nextMembers[anchorIdx],
+              parentMemberId: null,
+              parentUnionId: unionId,
+            };
+          }
+        } else if (anchorIdx >= 0) {
+          nextMembers[anchorIdx] = {
+            ...nextMembers[anchorIdx],
+            parentMemberId: newId,
+          };
+        }
+      } else if (kind === "partner" && anchorMember) {
+        nextMembers.push({
+          id: newId,
+          ...payload.member,
+          parentMemberId: null,
+          parentUnionId: null,
+        });
+
+        // If anchor already has a solo union, complete it; otherwise create a new union
+        const soloUnionIdx = nextUnions.findIndex(
+          (u) => u.partnerIds.length === 1 && u.partnerIds.includes(anchorMember.id)
+        );
+        if (soloUnionIdx >= 0) {
+          nextUnions[soloUnionIdx] = {
+            ...nextUnions[soloUnionIdx],
+            partnerIds: [anchorMember.id, newId],
+            status: payload.unionStatus ?? nextUnions[soloUnionIdx].status,
+          };
+        } else {
+          const unionId = makeLocalId("uni");
+          nextUnions.push({
+            id: unionId,
+            partnerIds: [anchorMember.id, newId],
+            status: payload.unionStatus ?? "married",
+          });
+          if (payload.isSecret) nextSecretUnions.add(unionId);
+        }
+      } else if (kind === "child" && anchorMember) {
+        let parentUnionId: string | null = null;
+        let parentMemberId: string | null = anchorMember.id;
+
+        if (activeTree.mode === "family") {
+          if (payload.selectedUnionId) {
+            parentUnionId = payload.selectedUnionId;
+            parentMemberId = null;
+          } else {
+            const existingUnion = nextUnions.find((u) =>
+              u.partnerIds.includes(anchorMember.id)
+            );
+            if (existingUnion && payload.selectedUnionId !== "") {
+              parentUnionId = existingUnion.id;
+              parentMemberId = null;
+            }
+          }
+        }
+
+        const autoGen =
+          activeTree.mode === "bloodline" &&
+          payload.member.generation == null &&
+          typeof anchorMember.generation === "number"
+            ? anchorMember.generation + 1
+            : payload.member.generation;
+
+        nextMembers.push({
+          id: newId,
+          ...payload.member,
+          generation: autoGen,
+          parentMemberId,
+          parentUnionId,
+        });
+      }
+
+      setSelectedMemberId(newId);
+    }
+
+    await persistMergedChanges(
+      nextMembers,
+      nextUnions,
+      nextSecretMembers,
+      nextSecretUnions
+    );
+    pushToast({ title: "Árvore atualizada", variant: "success" });
+  };
+
+  const handleDeleteMember = async (target: FamilyTreeMember) => {
+    if (!activeTree) return;
+    const cleaned = removeMemberCleanly(
+      mergedTree.members,
+      mergedTree.unions,
+      target.id
+    );
+    const nextSecretMembers = new Set(mergedTree.secretMemberIds);
+    nextSecretMembers.delete(target.id);
+    const remainingUnionIds = new Set(cleaned.unions.map((u) => u.id));
+    const nextSecretUnions = new Set(
+      Array.from(mergedTree.secretUnionIds).filter((uid) => remainingUnionIds.has(uid))
+    );
+
+    await persistMergedChanges(
+      cleaned.members,
+      cleaned.unions,
+      nextSecretMembers,
+      nextSecretUnions
+    );
+    if (selectedMemberId === target.id) setSelectedMemberId(null);
+    if (inspectedMemberId === target.id) setInspectedMemberId(null);
+    pushToast({ title: `${resolveDisplay(target).name} removido(a)`, variant: "info" });
+  };
+
+  const handlePromoteToNpc = async (target: FamilyTreeMember) => {
+    if (!activeTree || !isStoryteller || target.linkedType !== "custom") return;
+    try {
+      const npcId = await createNpc(campaign.id, {
+        name: target.name,
+        avatarUrl: target.avatarUrl,
+        visibilityState: mergedTree.secretMemberIds.has(target.id)
+          ? "hidden"
+          : "revealed",
+        status: target.status === "unknown" ? "alive" : target.status,
+        relationship: "neutral",
+        roleTitle: target.roleLabel,
+        affiliation: activeTree.name,
+        factionId: null,
+        locationId: null,
+        publicBio: target.notes,
+      });
+
+      const nextMembers = mergedTree.members.map((m) =>
+        m.id === target.id
+          ? { ...m, linkedType: "npc" as const, linkedId: npcId }
+          : m
+      );
+      await persistMergedChanges(
+        nextMembers,
+        mergedTree.unions,
+        mergedTree.secretMemberIds,
+        mergedTree.secretUnionIds
+      );
+      pushToast({
+        title: "Promovido para NPC da Wiki",
+        description: `${target.name} agora existe na aba NPCs.`,
+        variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao promover NPC",
+        description: err instanceof Error ? err.message : "Falha inesperada.",
+        variant: "error",
+      });
+    }
+  };
+
+  const handleCreateTree = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTreeName.trim()) return;
+    setCreatingTree(true);
+    try {
+      const initialMembers: FamilyTreeMember[] = [];
+      const effectiveScope: FamilyTreeScope = isStoryteller ? newTreeScope : "character";
+      const ownerChar =
+        effectiveScope === "character" && newTreeCharId
+          ? charById.get(newTreeCharId) ?? null
+          : null;
+
+      if (ownerChar) {
+        initialMembers.push({
+          id: makeLocalId("mem"),
+          linkedType: "character",
+          linkedId: ownerChar.id,
+          name: ownerChar.name,
+          roleLabel: ownerChar.clan || "Personagem",
+          avatarUrl: ownerChar.avatarUrl ?? null,
+          status: "alive",
+          generation:
+            typeof ownerChar.generation === "number" ? ownerChar.generation : null,
+          notes: "",
+          parentMemberId: null,
+          parentUnionId: null,
+        });
+      }
+
+      const id = await createFamilyTree(campaign.id, {
+        name: newTreeName.trim(),
+        description: newTreeDesc.trim(),
+        mode: newTreeMode,
+        scope: effectiveScope,
+        ownerCharacterId: ownerChar ? ownerChar.id : null,
+        createdBy: currentUid,
+        isVisible: newTreeVisible,
+        members: initialMembers,
+        unions: [],
+      });
+      setActiveTreeId(id);
+      setEditMode(true);
+      setNewTreeOpen(false);
+      setNewTreeName("");
+      setNewTreeDesc("");
+      pushToast({ title: "Árvore criada", variant: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Não foi possível criar a árvore",
+        description: err instanceof Error ? err.message : "Verifique as permissões.",
+        variant: "error",
+      });
+    } finally {
+      setCreatingTree(false);
+    }
+  };
+
+  const handleToggleVisibility = async () => {
+    if (!activeTree || !canEditActiveTree) return;
+    await updateFamilyTree(campaign.id, activeTree.id, {
+      isVisible: !activeTree.isVisible,
+    });
+    pushToast({
+      title: activeTree.isVisible
+        ? "Árvore agora está privada"
+        : "Árvore visível para a mesa",
+      variant: "info",
+    });
+  };
+
+  const handleDeleteTree = async () => {
+    if (!activeTree || !canEditActiveTree) return;
+    await deleteFamilyTree(campaign.id, activeTree.id, isStoryteller);
+    setActiveTreeId(null);
+    pushToast({ title: "Árvore removida", variant: "info" });
+  };
+
+  const anchorUnionsForModal = useMemo(() => {
+    if (
+      memberModalState.kind !== "child" ||
+      !memberModalState.anchorMember ||
+      activeTree?.mode !== "family"
+    ) {
+      return [];
+    }
+    const anchor = memberModalState.anchorMember;
+    return mergedTree.unions
+      .filter((u) => u.partnerIds.includes(anchor.id))
+      .map((u) => {
+        const names = u.partnerIds
+          .map((pid) => {
+            const m = mergedTree.members.find((mem) => mem.id === pid);
+            return m ? resolveDisplay(m).name : "?";
+          })
+          .join(" + ");
+        return { union: u, label: names || "União" };
+      });
+  }, [memberModalState, activeTree?.mode, mergedTree, resolveDisplay]);
+
+  const inspectedMember = useMemo(
+    () => mergedTree.members.find((m) => m.id === inspectedMemberId) ?? null,
+    [mergedTree.members, inspectedMemberId]
+  );
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6 sm:py-6">
+      <PageHeroHeader
+        title="Árvores & Linhagens"
+        subtitle="Monte árvores genealógicas com múltiplos casamentos, linhagens de sangue por geração ou hierarquias de facção."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {activeTree && canEditActiveTree && (
+              <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-1">
+                <button
+                  type="button"
+                  onClick={() => setEditMode(false)}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
+                    !editMode
+                      ? "bg-[var(--accent)] text-white"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  Leitura
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditMode(true)}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
+                    editMode
+                      ? "bg-[var(--accent)] text-white"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  Edição
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setNewTreeScope(isStoryteller ? "campaign" : "character");
+                setNewTreeVisible(isStoryteller);
+                setNewTreeCharId(ownCharacters[0]?.id ?? "");
+                setNewTreeOpen(true);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 text-xs font-semibold text-white shadow-sm hover:opacity-90"
+            >
+              <Plus className="h-4 w-4" />
+              Nova Árvore
+            </button>
+          </div>
+        }
+      />
+
+      {/* Horizontal Scrollable Tree Selector */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {campaignTrees.map((t) => {
+          const active = t.id === activeTree?.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setActiveTreeId(t.id);
+                setSelectedMemberId(null);
+              }}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                active
+                  ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                  : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <GitFork className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span>{t.name}</span>
+              {!t.isVisible && <Lock className="h-3 w-3 text-[var(--text-muted)]" />}
+            </button>
+          );
+        })}
+
+        {characterTrees.map((t) => {
+          const active = t.id === activeTree?.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setActiveTreeId(t.id);
+                setSelectedMemberId(null);
+              }}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                active
+                  ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
+                  : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <User className="h-3.5 w-3.5 text-sky-400" />
+              <span>{t.name}</span>
+              {!t.isVisible && <Lock className="h-3 w-3 text-[var(--text-muted)]" />}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Tree Info & Controls Bar */}
+      {activeTree ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-bold text-[var(--text-primary)]">
+                  {activeTree.name}
+                </h2>
+                <span className="rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                  {MODE_LABELS[activeTree.mode]}
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  {mergedTree.members.length} membro(s)
+                </span>
+              </div>
+              {activeTree.description && (
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  {activeTree.description}
+                </p>
+              )}
+            </div>
+
+            {canEditActiveTree && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {editMode && (
+                  <button
+                    type="button"
+                    onClick={() => setMemberModalState({ open: true, kind: "root" })}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-raised)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Nova Raiz
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleToggleVisibility}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-raised)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {activeTree.isVisible ? (
+                    <>
+                      <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                      Visível à mesa
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5 text-amber-400" />
+                      {activeTree.scope === "character"
+                        ? "Só Você + Mestre"
+                        : "Oculta (Mestre)"}
+                    </>
+                  )}
+                </button>
+
+                {editMode && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteTree}
+                    title="Apagar esta árvore"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 text-xs font-medium text-red-400 hover:bg-red-500/20"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <StructuredTreeCanvas
+            members={mergedTree.members}
+            unions={mergedTree.unions}
+            mode={activeTree.mode}
+            editMode={editMode && canEditActiveTree}
+            isStoryteller={isStoryteller}
+            secretMemberIds={mergedTree.secretMemberIds}
+            secretUnionIds={mergedTree.secretUnionIds}
+            selectedMemberId={selectedMemberId}
+            onSelectMember={setSelectedMemberId}
+            onInspectMember={(m) => setInspectedMemberId(m.id)}
+            onQuickAdd={(anchor, direction) =>
+              setMemberModalState({ open: true, kind: direction, anchorMember: anchor })
+            }
+            onEditMember={(m) =>
+              setMemberModalState({ open: true, kind: "edit", editingMember: m })
+            }
+            onDeleteMember={handleDeleteMember}
+            onPromoteToNpc={handlePromoteToNpc}
+            onAddRootMember={() => setMemberModalState({ open: true, kind: "root" })}
+            resolveDisplay={resolveDisplay}
+          />
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
+          <Users className="h-10 w-10 text-[var(--text-muted)]" />
+          <h3 className="mt-3 text-base font-semibold text-[var(--text-primary)]">
+            Nenhuma árvore criada ainda
+          </h3>
+          <p className="mt-1 max-w-md text-xs text-[var(--text-secondary)]">
+            Crie a primeira árvore genealógica, linhagem vampírica ou organograma da campanha. Jogadores também podem montar a árvore de seus personagens.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setNewTreeScope(isStoryteller ? "campaign" : "character");
+              setNewTreeVisible(isStoryteller);
+              setNewTreeCharId(ownCharacters[0]?.id ?? "");
+              setNewTreeOpen(true);
+            }}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" />
+            Criar Primeira Árvore
+          </button>
+        </div>
+      )}
+
+      {/* Create New Tree Modal */}
+      <Modal
+        open={newTreeOpen}
+        onClose={() => setNewTreeOpen(false)}
+        title="Nova Árvore / Linhagem"
+        maxWidthClass="max-w-lg"
+      >
+        <form onSubmit={handleCreateTree} className="space-y-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
+              Nome da Árvore *
+            </span>
+            <input
+              type="text"
+              required
+              maxLength={120}
+              value={newTreeName}
+              onChange={(e) => setNewTreeName(e.target.value)}
+              placeholder="Ex: Família Moretti ou Linhagem do Príncipe"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">Modo</span>
+            <select
+              value={newTreeMode}
+              onChange={(e) => setNewTreeMode(e.target.value as FamilyTreeMode)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            >
+              <option value="family">Família (Casais, múltiplos casamentos e filhos)</option>
+              <option value="bloodline">Linhagem de Sangue (Senhor → Crias por Geração)</option>
+              {isStoryteller && (
+                <option value="hierarchy">Hierarquia / Organograma de Facção</option>
+              )}
+            </select>
+          </label>
+
+          {isStoryteller && (
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">Escopo</span>
+              <select
+                value={newTreeScope}
+                onChange={(e) => setNewTreeScope(e.target.value as FamilyTreeScope)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              >
+                <option value="campaign">Árvore da Crônica (Mestre)</option>
+                <option value="character">Árvore de Personagem</option>
+              </select>
+            </label>
+          )}
+
+          {(newTreeScope === "character" || !isStoryteller) && ownCharacters.length > 0 && (
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                Personagem (card inicial)
+              </span>
+              <select
+                value={newTreeCharId}
+                onChange={(e) => setNewTreeCharId(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              >
+                <option value="">Começar vazia</option>
+                {ownCharacters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.clan || "Ficha"})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
+              Descrição (opcional)
+            </span>
+            <textarea
+              rows={2}
+              maxLength={1000}
+              value={newTreeDesc}
+              onChange={(e) => setNewTreeDesc(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            />
+          </label>
+
+          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2.5">
+            <span className="text-xs font-medium text-[var(--text-primary)]">
+              {newTreeVisible
+                ? "Visível para toda a mesa"
+                : "Privada (Só Você e o Mestre)"}
+            </span>
+            <input
+              type="checkbox"
+              checked={newTreeVisible}
+              onChange={(e) => setNewTreeVisible(e.target.checked)}
+              className="h-4 w-4 accent-[var(--accent)]"
+            />
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setNewTreeOpen(false)}
+              className="min-h-[42px] rounded-xl border border-[var(--border)] px-4 text-sm font-medium text-[var(--text-secondary)]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={creatingTree || !newTreeName.trim()}
+              className="min-h-[42px] rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {creatingTree ? "Criando..." : "Criar Árvore"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add / Edit Member Modal */}
+      {activeTree && (
+        <TreeMemberModal
+          open={memberModalState.open}
+          onClose={() => setMemberModalState({ open: false, kind: "root" })}
+          title={
+            memberModalState.kind === "edit"
+              ? "Editar Membro"
+              : memberModalState.kind === "parent"
+                ? activeTree.mode === "family"
+                  ? "Adicionar Pai / Mãe"
+                  : activeTree.mode === "bloodline"
+                    ? "Adicionar Senhor"
+                    : "Adicionar Superior"
+                : memberModalState.kind === "partner"
+                  ? "Adicionar Parceiro(a)"
+                  : memberModalState.kind === "child"
+                    ? activeTree.mode === "family"
+                      ? "Adicionar Filho(a)"
+                      : activeTree.mode === "bloodline"
+                        ? "Adicionar Cria"
+                        : "Adicionar Subordinado"
+                    : "Adicionar Membro Raiz"
+          }
+          mode={activeTree.mode}
+          isStoryteller={isStoryteller}
+          initialMember={memberModalState.editingMember ?? null}
+          initialSecret={
+            memberModalState.editingMember
+              ? mergedTree.secretMemberIds.has(memberModalState.editingMember.id)
+              : false
+          }
+          showUnionStatus={memberModalState.kind === "partner"}
+          anchorUnions={anchorUnionsForModal}
+          characters={characters}
+          npcs={npcs}
+          factions={factions}
+          onSave={handleSaveMember}
+        />
+      )}
+
+      {/* Read Mode Detail Drawer */}
+      <DetailDrawer
+        open={Boolean(inspectedMember)}
+        onClose={() => setInspectedMemberId(null)}
+        title={inspectedMember ? resolveDisplay(inspectedMember).name : ""}
+        subtitle={
+          inspectedMember?.roleLabel ||
+          (inspectedMember ? resolveDisplay(inspectedMember).subtitle : undefined)
+        }
+        coverUrl={inspectedMember ? resolveDisplay(inspectedMember).avatarUrl : null}
+        seed={inspectedMember?.id}
+        headerActions={
+          inspectedMember && (
+            <div className="flex flex-wrap gap-2">
+              {inspectedMember.linkedType === "character" && inspectedMember.linkedId && (
+                <Link
+                  href={`/c/${campaign.id}/characters/${inspectedMember.linkedId}`}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-raised)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  Abrir Ficha
+                </Link>
+              )}
+              {inspectedMember.linkedType === "npc" && inspectedMember.linkedId && (
+                <Link
+                  href={`/c/${campaign.id}/npcs`}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-raised)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  Ver nos NPCs
+                </Link>
+              )}
+              {isStoryteller && inspectedMember.linkedType === "custom" && (
+                <button
+                  type="button"
+                  onClick={() => handlePromoteToNpc(inspectedMember)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-3 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/25"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Promover para NPC
+                </button>
+              )}
+              {isStoryteller && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const disp = resolveDisplay(inspectedMember);
+                    await publishSpotlight(campaign.id, {
+                      kind: "npc",
+                      title: disp.name,
+                      subtitle: inspectedMember.roleLabel || disp.subtitle,
+                      imageUrl: disp.avatarUrl,
+                      body: inspectedMember.notes,
+                      triggeredBy: currentUid,
+                    });
+                    pushToast({ title: "Spotlight enviado para a mesa", variant: "success" });
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  <Radio className="h-3.5 w-3.5" />
+                  Spotlight
+                </button>
+              )}
+            </div>
+          )
+        }
+        infobox={
+          inspectedMember && (
+            <>
+              <InfoboxRow label="Status">{inspectedMember.status}</InfoboxRow>
+              {inspectedMember.generation && (
+                <InfoboxRow label="Geração">{inspectedMember.generation}ª Geração</InfoboxRow>
+              )}
+              {inspectedMember.relationTag && (
+                <InfoboxRow label="Vínculo">{inspectedMember.relationTag}</InfoboxRow>
+              )}
+            </>
+          )
+        }
+      >
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]">
+          {inspectedMember?.notes || "Nenhuma nota registrada para este membro."}
+        </p>
+      </DetailDrawer>
+    </div>
+  );
+}

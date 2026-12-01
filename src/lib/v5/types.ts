@@ -332,6 +332,60 @@ export interface RelationEdgeRecord {
   updatedAt?: unknown;
 }
 
+export type FamilyTreeMode = "family" | "bloodline" | "hierarchy";
+export type FamilyTreeScope = "campaign" | "character";
+export type FamilyTreeMemberLinkType = "custom" | "character" | "npc" | "faction";
+export type FamilyTreeMemberStatus = "alive" | "dead" | "missing" | "torpor" | "unknown";
+export type FamilyTreeUnionStatus = "married" | "partners" | "divorced" | "secret";
+
+export interface FamilyTreeMember {
+  id: string;
+  linkedType: FamilyTreeMemberLinkType;
+  linkedId: string | null;
+  name: string;
+  roleLabel: string;
+  avatarUrl: string | null;
+  status: FamilyTreeMemberStatus;
+  generation?: number | null;
+  relationTag?: string;
+  notes: string;
+  parentMemberId: string | null;
+  parentUnionId: string | null;
+}
+
+export interface FamilyTreeUnion {
+  id: string;
+  partnerIds: string[];
+  status: FamilyTreeUnionStatus;
+  label?: string;
+}
+
+export interface FamilyTreeRecord {
+  id: string;
+  campaignId: string;
+  name: string;
+  description: string;
+  mode: FamilyTreeMode;
+  scope: FamilyTreeScope;
+  ownerCharacterId: string | null;
+  createdBy: string;
+  isVisible: boolean;
+  members: FamilyTreeMember[];
+  unions: FamilyTreeUnion[];
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface FamilyTreeSecretRecord {
+  id: string;
+  campaignId: string;
+  treeId: string;
+  members: FamilyTreeMember[];
+  unions: FamilyTreeUnion[];
+  updatedBy: string;
+  updatedAt?: unknown;
+}
+
 export type TimelineEventType =
   | "milestone"
   | "mystery"
@@ -426,6 +480,16 @@ export type MapPinCategory =
 
 export type MapLabelsVisibility = "off" | "gm_only" | "all";
 export type MapPinVisibilityMode = "hidden" | "fog_dependent" | "always_visible";
+export type MapLayerId =
+  | "general"
+  | "political"
+  | "underground"
+  | "paranormal"
+  | "player_notes";
+export type MapRouteStyle = "solid" | "dashed";
+export type MapDisplayMode = "always" | "hover";
+export type MapLabelSize = "sm" | "md" | "lg";
+export type MapLabelFont = "sans" | "serif" | "mono";
 
 export interface CampaignMapBounds {
   south: number;
@@ -451,6 +515,8 @@ export interface CampaignMapConfig {
   labelsVisibility?: MapLabelsVisibility;
   showRoads?: boolean;
   bounds?: CampaignMapBounds | null;
+  pixelsPerMeter?: number | null;
+  hiddenLayers?: MapLayerId[];
   updatedAt?: unknown;
 }
 
@@ -479,6 +545,9 @@ export interface CampaignMapFog {
 export interface CampaignMapPin {
   id: string;
   campaignId: string;
+  mapId?: string;
+  layer?: MapLayerId;
+  subMapId?: string | null;
   label: string;
   subtitle: string;
   description: string;
@@ -492,6 +561,9 @@ export interface CampaignMapPin {
   isVisible: boolean;
   isSecret?: boolean;
   visibilityMode?: MapPinVisibilityMode;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  displayMode?: MapDisplayMode;
   createdBy?: string | null;
   createdByName?: string;
   inGameDate?: string;
@@ -502,6 +574,8 @@ export interface CampaignMapPin {
 export interface CampaignMapZone {
   id: string;
   campaignId: string;
+  mapId?: string;
+  layer?: MapLayerId;
   name: string;
   factionId: string | null;
   color: string;
@@ -512,6 +586,71 @@ export interface CampaignMapZone {
   points?: CampaignMapPoint[];
   notes: string;
   isVisible: boolean;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  displayMode?: MapDisplayMode;
   createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapRoute {
+  id: string;
+  campaignId: string;
+  mapId?: string;
+  name: string;
+  points: CampaignMapPoint[];
+  color: string;
+  style: MapRouteStyle;
+  weight: number;
+  layer?: MapLayerId;
+  directional?: boolean;
+  notes: string;
+  isVisible: boolean;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  displayMode?: MapDisplayMode;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapLabel {
+  id: string;
+  campaignId: string;
+  mapId?: string;
+  layer?: MapLayerId;
+  text: string;
+  lat: number;
+  lng: number;
+  size: MapLabelSize;
+  font: MapLabelFont;
+  color: string;
+  outline: boolean;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  isVisible: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapPing {
+  id: string;
+  mapId: string;
+  lat: number;
+  lng: number;
+  userId: string;
+  userName: string;
+  color: string;
+  createdAtMs: number;
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapCameraSync {
+  mapId: string;
+  lat: number;
+  lng: number;
+  zoom: number;
+  seq: number;
+  triggeredBy: string;
+  triggeredByName: string;
   updatedAt?: unknown;
 }

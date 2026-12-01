@@ -144,4 +144,78 @@ describe("Chronicle Markdown Backup Exporter", () => {
     expect(md).toContain("- [x] Escapar da Vigília");
     expect(md).toContain("**MASP — Elísio** (elysium) — Território neutro");
   });
+
+  it("formats family trees, unions, and generations in Markdown", () => {
+    const payload: CampaignExportPayload = {
+      exportedAt: "2026-12-01T12:00:00.000Z",
+      campaign: {
+        id: "camp-1",
+        name: "Crônica Teste",
+        description: "",
+        inviteCode: "TEST12",
+        storytellerId: "uid-1",
+        memberIds: ["uid-1"],
+        chronicleTenets: [],
+        createdAt: null,
+      },
+      characters: [],
+      npcs: [],
+      factions: [],
+      locations: [],
+      sessions: [],
+      timelineEvents: [],
+      documents: [],
+      mapPins: [],
+      mapZones: [],
+      familyTrees: [
+        {
+          id: "tree-1",
+          campaignId: "camp-1",
+          name: "Linhagem Ventrue",
+          description: "Descendência do Príncipe",
+          mode: "bloodline",
+          scope: "campaign",
+          ownerCharacterId: null,
+          createdBy: "uid-1",
+          isVisible: true,
+          members: [
+            {
+              id: "m1",
+              linkedType: "npc",
+              linkedId: "npc-1",
+              name: "Príncipe Otávio",
+              roleLabel: "Senhor",
+              avatarUrl: null,
+              status: "alive",
+              generation: 7,
+              notes: "",
+              parentMemberId: null,
+              parentUnionId: null,
+            },
+            {
+              id: "m2",
+              linkedType: "custom",
+              linkedId: null,
+              name: "Clarice",
+              roleLabel: "Cria",
+              avatarUrl: null,
+              status: "torpor",
+              generation: 8,
+              relationTag: "Primogênita",
+              notes: "",
+              parentMemberId: "m1",
+              parentUnionId: null,
+            },
+          ],
+          unions: [],
+        },
+      ],
+    };
+
+    const md = buildChronicleMarkdown(payload);
+    expect(md).toContain("## Árvores de Família & Linhagens");
+    expect(md).toContain("### Linhagem Ventrue (Linhagem)");
+    expect(md).toContain("**Príncipe Otávio** (Senhor) · 7ª Ger. — alive");
+    expect(md).toContain("  - **Clarice** (Cria) · 8ª Ger. [Primogênita] — torpor");
+  });
 });

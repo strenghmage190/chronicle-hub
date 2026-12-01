@@ -7,6 +7,8 @@ import {
 } from "firebase/firestore";
 import type {
   CampaignInitiativeState,
+  CampaignMapCameraSync,
+  CampaignMapPing,
   CampaignSpotlight,
   SpotlightKind,
 } from "@/lib/v5/types";
@@ -128,6 +130,97 @@ export function subscribeInitiativeState(
         return;
       }
       onData(snap.data() as CampaignInitiativeState);
+    },
+    (err) => onError?.(err)
+  );
+}
+
+function normalizeLiveMapId(value: unknown): string {
+  if (typeof value !== "string") return "main";
+  const trimmed = value.trim().slice(0, 80);
+  if (/^(main|sub_[a-zA-Z0-9_-]+)$/.test(trimmed)) return trimmed;
+  return "main";
+}
+
+export async function publishMapPing(
+  campaignId: string,
+  input: Omit<CampaignMapPing, "updatedAt">
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const safeId = (input.id || `ping_${Date.now()}`).trim().slice(0, 64) || "ping";
+  await setDoc(doc(db, "campaigns", campaignId, "liveState", "mapPing"), {
+    id: safeId,
+    mapId: normalizeLiveMapId(input.mapId),
+    lat: Number.isFinite(input.lat) ? input.lat : 0,
+    lng: Number.isFinite(input.lng) ? input.lng : 0,
+    userId: input.userId.slice(0, 128),
+    userName: (input.userName ?? "").trim().slice(0, 80) || "Jogador",
+    color: (input.color ?? "").trim().slice(0, 32) || "#f59e0b",
+    createdAtMs: Number.isFinite(input.createdAtMs) ? Math.trunc(input.createdAtMs) : Date.now(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export function subscribeMapPing(
+  campaignId: string,
+  onData: (ping: CampaignMapPing | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData(null);
+    return () => {};
+  }
+
+  return onSnapshot(
+    doc(db, "campaigns", campaignId, "liveState", "mapPing"),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(snap.data() as CampaignMapPing);
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export async function publishMapCamera(
+  campaignId: string,
+  input: Omit<CampaignMapCameraSync, "updatedAt">
+): Promise<void> {
+  const db = requireFirebaseDb();
+  await setDoc(doc(db, "campaigns", campaignId, "liveState", "mapCamera"), {
+    mapId: normalizeLiveMapId(input.mapId),
+    lat: Number.isFinite(input.lat) ? input.lat : 0,
+    lng: Number.isFinite(input.lng) ? input.lng : 0,
+    zoom: Number.isFinite(input.zoom) ? Math.max(0, Math.min(20, input.zoom)) : 12,
+    seq: Number.isFinite(input.seq) ? Math.max(1, Math.trunc(input.seq)) : Math.max(1, Date.now()),
+    triggeredBy: input.triggeredBy.slice(0, 128),
+    triggeredByName: (input.triggeredByName ?? "").trim().slice(0, 80),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export function subscribeMapCamera(
+  campaignId: string,
+  onData: (camera: CampaignMapCameraSync | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData(null);
+    return () => {};
+  }
+
+  return onSnapshot(
+    doc(db, "campaigns", campaignId, "liveState", "mapCamera"),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(snap.data() as CampaignMapCameraSync);
     },
     (err) => onError?.(err)
   );

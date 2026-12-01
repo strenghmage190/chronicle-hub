@@ -789,3 +789,71 @@
 .leaflet-control-attribution a {
   color: rgba(212, 163, 89, 0.85) !important;
 }
+
+@keyframes chronicle-ping-wave {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.95;
+  }
+  75% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+.chronicle-map-ping {
+  position: relative;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.chronicle-map-ping-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 3px solid var(--ping-color, #f59e0b);
+  box-shadow: 0 0 12px var(--ping-color, #f59e0b);
+  animation: chronicle-ping-wave 1.3s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.chronicle-map-ping-ring--delayed {
+  animation-delay: 0.45s;
+}
+
+.chronicle-map-ping-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: var(--ping-color, #f59e0b);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+}
+
+.chronicle-map-ping-label {
+  position: absolute;
+  left: 0;
+  top: -22px;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(12, 12, 16, 0.92);
+  border: 1px solid var(--ping-color, #f59e0b);
+  color: #f4f4f5;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}

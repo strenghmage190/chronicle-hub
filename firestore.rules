@@ -244,7 +244,7 @@ rules_version = '2';
 //   - createdAt: timestamp (required)
 //
 // Subcollection: campaigns/{campaignId}/liveState
-// Document ID: 'spotlight' | 'initiative'
+// Document ID: 'spotlight' | 'initiative' | 'mapCamera' | 'mapPing'
 // Fields (spotlight):
 //   - kind: string (required, 'npc' | 'location' | 'faction' | 'document' | 'custom')
 //   - title: string (required, 0..160 chars)
@@ -261,9 +261,28 @@ rules_version = '2';
 //   - turnIndex: int (required, 0..100)
 //   - entries: list (required, max 60 items)
 //   - updatedAt: timestamp (required)
+// Fields (mapCamera):
+//   - mapId: string (required, 1..80 chars, ^(main|sub_[a-zA-Z0-9_-]+)$)
+//   - lat: number (required)
+//   - lng: number (required)
+//   - zoom: number (required, 0..20)
+//   - seq: int (required, >= 1)
+//   - triggeredBy: string (required, 1..128 chars)
+//   - triggeredByName: string (required, 0..80 chars)
+//   - updatedAt: timestamp (required)
+// Fields (mapPing):
+//   - id: string (required, 1..64 chars)
+//   - mapId: string (required, 1..80 chars, ^(main|sub_[a-zA-Z0-9_-]+)$)
+//   - lat: number (required)
+//   - lng: number (required)
+//   - userId: string (required, must equal request.auth.uid)
+//   - userName: string (required, 1..80 chars)
+//   - color: string (required, 1..32 chars)
+//   - createdAtMs: number (required)
+//   - updatedAt: timestamp (required)
 //
 // Subcollection: campaigns/{campaignId}/mapConfig
-// Document ID: 'main'
+// Document ID: 'main' | 'sub_{id}' (matches ^(main|sub_[a-zA-Z0-9_-]+)$)
 // Fields:
 //   - mode: string (required, 'geo' | 'image')
 //   - imageUrl: string | null (required key, nullable, max 1500 chars if string)
@@ -279,7 +298,7 @@ rules_version = '2';
 //   - updatedAt: timestamp (required)
 //
 // Subcollection: campaigns/{campaignId}/mapFog
-// Document ID: 'main'
+// Document ID: 'main' | 'sub_{id}' (matches ^(main|sub_[a-zA-Z0-9_-]+)$)
 // Fields:
 //   - enabled: bool (required)
 //   - partyToken: map | null (required key, nullable; { enabled: bool, lat: number, lng: number, radius: number 20..200000 })
@@ -306,6 +325,9 @@ rules_version = '2';
 //   - createdBy: string | null (optional, max 128 chars if string, immutable on update for non-storyteller members)
 //   - createdByName: string (optional, 0..80 chars)
 //   - inGameDate: string (optional, 0..80 chars)
+//   - mapId: string (optional, 1..80 chars, ^(main|sub_[a-zA-Z0-9_-]+)$)
+//   - layer: string (optional, 'general' | 'political' | 'underground' | 'paranormal' | 'player_notes')
+//   - subMapId: string | null (optional, 1..80 chars, ^sub_[a-zA-Z0-9_-]+$; storyteller-only)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -323,6 +345,8 @@ rules_version = '2';
 //   - points: list (optional, max 100 items; each item is a map { lat: number, lng: number })
 //   - notes: string (required, 0..2000 chars)
 //   - isVisible: bool (required)
+//   - mapId: string (optional, 1..80 chars, ^(main|sub_[a-zA-Z0-9_-]+)$)
+//   - layer: string (optional, 'general' | 'political' | 'underground' | 'paranormal' | 'player_notes')
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -330,9 +354,51 @@ rules_version = '2';
 // Document ID: {territoryId}
 // Fields: same as mapZones
 //
+// Subcollection: campaigns/{campaignId}/mapRoutes
+// Document ID: {routeId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - name: string (required, 1..120 chars)
+//   - points: list (required, 2..200 items)
+//   - color: string (required, 1..32 chars)
+//   - style: string (required, 'solid' | 'dashed')
+//   - weight: number (required, 1..12)
+//   - notes: string (required, 0..2000 chars)
+//   - isVisible: bool (required)
+//   - mapId: string (optional, 1..80 chars, ^(main|sub_[a-zA-Z0-9_-]+)$)
+//   - layer: string (optional, 'general' | 'political' | 'underground' | 'paranormal' | 'player_notes')
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
 // Subcollection: campaigns/{campaignId}/secretDiceLogs
 // Document ID: {rollId} (storyteller-only append-only; delete by storyteller only)
 // Fields: same as diceLogs
+//
+// Subcollection: campaigns/{campaignId}/familyTrees
+// Document ID: {treeId}
+// Fields:
+//   - campaignId: string (required, must match {campaignId}, immutable on update)
+//   - name: string (required, 1..120 chars)
+//   - description: string (required, 0..1000 chars)
+//   - mode: string (required, 'family' | 'bloodline' | 'hierarchy')
+//   - scope: string (required, 'campaign' | 'character', immutable on update)
+//   - ownerCharacterId: string | null (required key, nullable, 1..128 chars if string, immutable on update)
+//   - createdBy: string (required, 1..128 chars, immutable on update)
+//   - isVisible: bool (required)
+//   - members: list (required, max 80 items)
+//   - unions: list (required, max 50 items)
+//   - createdAt: timestamp (required, immutable on update)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: campaigns/{campaignId}/familyTreeSecrets
+// Document ID: {treeId} (storyteller-only)
+// Fields:
+//   - campaignId: string (required, must match {campaignId})
+//   - treeId: string (required, must match {treeId})
+//   - members: list (required, max 80 items)
+//   - unions: list (required, max 50 items)
+//   - updatedBy: string (required, 1..128 chars)
+//   - updatedAt: timestamp (required)
 //
 // ===============================================================
 
@@ -407,6 +473,12 @@ service cloud.firestore {
       return isAuthenticated() &&
         exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
         get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid;
+    }
+
+    function ownsCharacter(campaignId, characterId) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)) &&
+        get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data.userId == request.auth.uid;
     }
 
     // ===============================================================
@@ -1031,6 +1103,60 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidMapPing(data) {
+      let fields = [
+        'id',
+        'mapId',
+        'lat',
+        'lng',
+        'userId',
+        'userName',
+        'color',
+        'createdAtMs',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        isValidString(data.id, 1, 64) &&
+        isValidString(data.mapId, 1, 80) &&
+        data.mapId.matches('^(main|sub_[a-zA-Z0-9_-]+)$') &&
+        data.lat is number &&
+        data.lng is number &&
+        data.userId is string &&
+        data.userId == request.auth.uid &&
+        isValidString(data.userName, 1, 80) &&
+        isValidString(data.color, 1, 32) &&
+        data.createdAtMs is number &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMapCamera(data) {
+      let fields = [
+        'mapId',
+        'lat',
+        'lng',
+        'zoom',
+        'seq',
+        'triggeredBy',
+        'triggeredByName',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        isValidString(data.mapId, 1, 80) &&
+        data.mapId.matches('^(main|sub_[a-zA-Z0-9_-]+)$') &&
+        data.lat is number &&
+        data.lng is number &&
+        data.zoom is number &&
+        data.zoom >= 0 &&
+        data.zoom <= 20 &&
+        data.seq is int &&
+        data.seq >= 1 &&
+        isValidString(data.triggeredBy, 1, 128) &&
+        isValidString(data.triggeredByName, 0, 80) &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidMapConfig(data) {
       let allowed = [
         'mode',
@@ -1044,6 +1170,8 @@ service cloud.firestore {
         'bounds',
         'labelsVisibility',
         'showRoads',
+        'pixelsPerMeter',
+        'hiddenLayers',
         'updatedAt'
       ];
       let required = [
@@ -1082,6 +1210,8 @@ service cloud.firestore {
         )) &&
         (!('labelsVisibility' in data) || (data.labelsVisibility is string && data.labelsVisibility in ['off', 'gm_only', 'all'])) &&
         (!('showRoads' in data) || data.showRoads is bool) &&
+        (!('pixelsPerMeter' in data) || data.pixelsPerMeter == null || (data.pixelsPerMeter is number && data.pixelsPerMeter >= 0.1 && data.pixelsPerMeter <= 5000)) &&
+        (!('hiddenLayers' in data) || (data.hiddenLayers is list && data.hiddenLayers.size() <= 5)) &&
         data.updatedAt is timestamp;
     }
 
@@ -1128,6 +1258,12 @@ service cloud.firestore {
         'createdBy',
         'createdByName',
         'inGameDate',
+        'mapId',
+        'layer',
+        'subMapId',
+        'minZoom',
+        'maxZoom',
+        'displayMode',
         'createdAt',
         'updatedAt'
       ];
@@ -1165,6 +1301,12 @@ service cloud.firestore {
         isValidOptionalNullableString(data, 'createdBy', 128) &&
         (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
         (!('inGameDate' in data) || (data.inGameDate is string && data.inGameDate.size() <= 80)) &&
+        (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && data.mapId.matches('^(main|sub_[a-zA-Z0-9_-]+)$'))) &&
+        (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
+        (!('subMapId' in data) || data.subMapId == null || (isValidString(data.subMapId, 1, 80) && data.subMapId.matches('^sub_[a-zA-Z0-9_-]+$'))) &&
+        (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
+        (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
+        (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1182,6 +1324,11 @@ service cloud.firestore {
         'points',
         'notes',
         'isVisible',
+        'mapId',
+        'layer',
+        'minZoom',
+        'maxZoom',
+        'displayMode',
         'createdAt',
         'updatedAt'
       ];
@@ -1213,7 +1360,181 @@ service cloud.firestore {
         (!('points' in data) || (data.points is list && data.points.size() <= 100)) &&
         isValidString(data.notes, 0, 2000) &&
         data.isVisible is bool &&
+        (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && data.mapId.matches('^(main|sub_[a-zA-Z0-9_-]+)$'))) &&
+        (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
+        (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
+        (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
+        (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMapRoute(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'name',
+        'points',
+        'color',
+        'style',
+        'weight',
+        'notes',
+        'isVisible',
+        'mapId',
+        'layer',
+        'directional',
+        'minZoom',
+        'maxZoom',
+        'displayMode',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'name',
+        'points',
+        'color',
+        'style',
+        'weight',
+        'notes',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.name, 1, 120) &&
+        data.points is list &&
+        data.points.size() >= 2 &&
+        data.points.size() <= 200 &&
+        isValidString(data.color, 1, 32) &&
+        data.style is string &&
+        data.style in ['solid', 'dashed'] &&
+        data.weight is number &&
+        data.weight >= 1 &&
+        data.weight <= 12 &&
+        isValidString(data.notes, 0, 2000) &&
+        data.isVisible is bool &&
+        (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && data.mapId.matches('^(main|sub_[a-zA-Z0-9_-]+)$'))) &&
+        (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
+        (!('directional' in data) || data.directional is bool) &&
+        (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
+        (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
+        (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMapLabel(data, expectedCampaignId) {
+      let allowed = [
+        'campaignId',
+        'text',
+        'lat',
+        'lng',
+        'size',
+        'font',
+        'color',
+        'outline',
+        'isVisible',
+        'mapId',
+        'layer',
+        'minZoom',
+        'maxZoom',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'text',
+        'lat',
+        'lng',
+        'size',
+        'font',
+        'color',
+        'outline',
+        'isVisible',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.text, 1, 120) &&
+        data.lat is number &&
+        data.lng is number &&
+        data.size is string &&
+        data.size in ['sm', 'md', 'lg'] &&
+        data.font is string &&
+        data.font in ['sans', 'serif', 'mono'] &&
+        isValidString(data.color, 1, 32) &&
+        data.outline is bool &&
+        data.isVisible is bool &&
+        (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && data.mapId.matches('^(main|sub_[a-zA-Z0-9_-]+)$'))) &&
+        (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
+        (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
+        (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyTree(data, expectedCampaignId) {
+      let fields = [
+        'campaignId',
+        'name',
+        'description',
+        'mode',
+        'scope',
+        'ownerCharacterId',
+        'createdBy',
+        'isVisible',
+        'members',
+        'unions',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.description, 0, 1000) &&
+        data.mode is string &&
+        data.mode in ['family', 'bloodline', 'hierarchy'] &&
+        data.scope is string &&
+        data.scope in ['campaign', 'character'] &&
+        (data.ownerCharacterId == null || isValidString(data.ownerCharacterId, 1, 128)) &&
+        isValidString(data.createdBy, 1, 128) &&
+        data.isVisible is bool &&
+        data.members is list &&
+        data.members.size() <= 80 &&
+        data.unions is list &&
+        data.unions.size() <= 50 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyTreeSecret(data, expectedCampaignId, expectedTreeId) {
+      let fields = [
+        'campaignId',
+        'treeId',
+        'members',
+        'unions',
+        'updatedBy',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, fields) &&
+        hasRequiredFields(data, fields) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        data.treeId is string &&
+        data.treeId == expectedTreeId &&
+        data.members is list &&
+        data.members.size() <= 80 &&
+        data.unions is list &&
+        data.unions.size() <= 50 &&
+        isValidString(data.updatedBy, 1, 128) &&
         data.updatedAt is timestamp;
     }
 
@@ -1541,15 +1862,20 @@ service cloud.firestore {
         allow delete: if isStoryteller(campaignId);
       }
 
-      // 17. Live State (Spotlight & Initiative Tracker)
+      // 17. Live State (Spotlight, Initiative Tracker, Map Camera & Map Ping)
       match /liveState/{docId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create, update: if isStoryteller(campaignId) &&
-          (
-            (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
-            (docId == 'initiative' && isValidLiveInitiative(request.resource.data))
-          );
+        allow create, update: if (isStoryteller(campaignId) &&
+            (
+              (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
+              (docId == 'initiative' && isValidLiveInitiative(request.resource.data)) ||
+              (docId == 'mapCamera' && isValidMapCamera(request.resource.data)) ||
+              (docId == 'mapPing' && isValidMapPing(request.resource.data))
+            )) ||
+          (isCampaignMember(campaignId) &&
+            docId == 'mapPing' &&
+            isValidMapPing(request.resource.data));
 
         allow delete: if isStoryteller(campaignId);
       }
@@ -1559,7 +1885,7 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create, update: if isStoryteller(campaignId) &&
-          configId == 'main' &&
+          configId.matches('^(main|sub_[a-zA-Z0-9_-]+)$') &&
           isValidMapConfig(request.resource.data);
 
         allow delete: if isStoryteller(campaignId);
@@ -1570,7 +1896,7 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create, update: if isStoryteller(campaignId) &&
-          fogId == 'main' &&
+          fogId.matches('^(main|sub_[a-zA-Z0-9_-]+)$') &&
           isValidMapFog(request.resource.data);
 
         allow delete: if isStoryteller(campaignId);
@@ -1589,14 +1915,15 @@ service cloud.firestore {
             request.resource.data.createdBy == request.auth.uid &&
             request.resource.data.isVisible == true &&
             (!('isSecret' in request.resource.data) || request.resource.data.isSecret == false) &&
-            (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent'));
+            (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent') &&
+            (!('subMapId' in request.resource.data) || request.resource.data.subMapId == null));
 
         allow update: if (isStoryteller(campaignId) &&
             areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
             isValidMapPin(request.resource.data, campaignId)) ||
           (isCampaignMember(campaignId) &&
             resource.data.createdBy == request.auth.uid &&
-            areImmutableFieldsUnchanged(['campaignId', 'createdAt', 'createdBy']) &&
+            areImmutableFieldsUnchanged(['campaignId', 'createdAt', 'createdBy', 'subMapId']) &&
             isValidMapPin(request.resource.data, campaignId) &&
             request.resource.data.isVisible == true &&
             (!('isSecret' in request.resource.data) || request.resource.data.isSecret == false) &&
@@ -1636,6 +1963,36 @@ service cloud.firestore {
         allow delete: if isStoryteller(campaignId);
       }
 
+      // 20c. Campaign Tactical Map Routes
+      match /mapRoutes/{routeId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidMapRoute(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidMapRoute(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
+      // 20d. Campaign Tactical Map Labels
+      match /mapLabels/{labelId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisible == true);
+
+        allow create: if isStoryteller(campaignId) &&
+          isValidMapLabel(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+          isValidMapLabel(request.resource.data, campaignId);
+
+        allow delete: if isStoryteller(campaignId);
+      }
+
       // 21. Storyteller-only Secret Dice Logs (zero player access)
       match /secretDiceLogs/{rollId} {
         allow read, delete: if isStoryteller(campaignId);
@@ -1646,6 +2003,53 @@ service cloud.firestore {
           isValidDiceLog(request.resource.data, campaignId);
 
         allow update: if false;
+      }
+
+      // 22. Interactive Family / Bloodline / Hierarchy Trees
+      match /familyTrees/{treeId} {
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) &&
+            (resource.data.isVisible == true || resource.data.createdBy == request.auth.uid));
+
+        allow create: if isValidFamilyTree(request.resource.data, campaignId) &&
+          (
+            isStoryteller(campaignId) ||
+            (
+              isCampaignMember(campaignId) &&
+              request.resource.data.scope == 'character' &&
+              request.resource.data.createdBy == request.auth.uid &&
+              (request.resource.data.ownerCharacterId == null ||
+                ownsCharacter(campaignId, request.resource.data.ownerCharacterId))
+            )
+          );
+
+        allow update: if isValidFamilyTree(request.resource.data, campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'scope', 'ownerCharacterId', 'createdAt']) &&
+          (
+            isStoryteller(campaignId) ||
+            (
+              isCampaignMember(campaignId) &&
+              resource.data.scope == 'character' &&
+              resource.data.createdBy == request.auth.uid
+            )
+          );
+
+        allow delete: if isStoryteller(campaignId) ||
+          (
+            isCampaignMember(campaignId) &&
+            resource.data.scope == 'character' &&
+            resource.data.createdBy == request.auth.uid
+          );
+      }
+
+      // 23. Storyteller-only Family Tree Secrets (zero player access)
+      match /familyTreeSecrets/{treeId} {
+        allow read: if isStoryteller(campaignId);
+
+        allow create, update: if isStoryteller(campaignId) &&
+          isValidFamilyTreeSecret(request.resource.data, campaignId, treeId);
+
+        allow delete: if isStoryteller(campaignId);
       }
     }
 

@@ -1,0 +1,9 @@
+.agents/
+.opencode/
+.claude/
+.gemini/
+.codex/
+.impeccable/
+*.min.js
+*.umd.js
+graphify-out/

@@ -31,3 +31,6 @@ pdfs/
 *.log
 .vercel
 .env*
+
+# Graphify generated output
+graphify-out/

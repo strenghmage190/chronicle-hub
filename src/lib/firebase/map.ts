@@ -17,12 +17,19 @@ import type {
   CampaignMapConfig,
   CampaignMapFog,
   CampaignMapFogStroke,
+  CampaignMapLabel,
   CampaignMapPartyToken,
   CampaignMapPin,
   CampaignMapPoint,
+  CampaignMapRoute,
   CampaignMapZone,
+  MapDisplayMode,
+  MapLabelFont,
+  MapLabelSize,
+  MapLayerId,
   MapPinCategory,
   MapPinVisibilityMode,
+  MapRouteStyle,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { subscribeCached } from "./liveStore";
@@ -58,6 +65,16 @@ export const MAP_PIN_CATEGORIES: MapPinCategory[] = [
   "location",
   "note",
 ];
+
+export const MAP_LAYERS: { id: MapLayerId; label: string }[] = [
+  { id: "general", label: "Geral" },
+  { id: "political", label: "Política" },
+  { id: "underground", label: "Subterrânea" },
+  { id: "paranormal", label: "Paranormal" },
+  { id: "player_notes", label: "Anotações dos Jogadores" },
+];
+
+const VALID_MAP_LAYERS = new Set<MapLayerId>(MAP_LAYERS.map((layer) => layer.id));
 
 const LEGACY_CATEGORY_ALIASES: Partial<Record<MapPinCategory, MapPinCategory>> = {
   region: "city",
@@ -143,6 +160,48 @@ export function normalizeMapVisibilityMode(value: unknown): MapPinVisibilityMode
   return value === "hidden" || value === "always_visible" ? value : "fog_dependent";
 }
 
+export function normalizeMapLayer(value: unknown, fallback: MapLayerId = "general"): MapLayerId {
+  if (typeof value === "string" && VALID_MAP_LAYERS.has(value as MapLayerId)) {
+    return value as MapLayerId;
+  }
+  return fallback;
+}
+
+export function normalizeMapId(value: unknown): string {
+  if (typeof value !== "string") return "main";
+  const trimmed = value.trim().slice(0, 80);
+  if (/^(main|sub_[a-zA-Z0-9_-]+)$/.test(trimmed)) return trimmed;
+  return "main";
+}
+
+export function normalizeSubMapId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().slice(0, 80);
+  if (/^sub_[a-zA-Z0-9_-]+$/.test(trimmed)) return trimmed;
+  return null;
+}
+
+export function normalizeRouteStyle(value: unknown): MapRouteStyle {
+  return value === "dashed" ? "dashed" : "solid";
+}
+
+export function normalizeDisplayMode(value: unknown): MapDisplayMode {
+  return value === "hover" ? "hover" : "always";
+}
+
+function sanitizeOptionalZoom(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.max(0, Math.min(20, Math.round(value)));
+}
+
+function normalizeLabelSize(value: unknown): MapLabelSize {
+  return value === "sm" || value === "lg" ? value : "md";
+}
+
+function normalizeLabelFont(value: unknown): MapLabelFont {
+  return value === "serif" || value === "mono" ? value : "sans";
+}
+
 /**
  * Accepts both the canonical Firestore shape ({ lat, lng }) and the legacy
  * array shape ([lat, lng]) so old documents never break Leaflet rendering.
@@ -161,12 +220,12 @@ export function normalizeMapPoint(value: unknown): CampaignMapPoint | null {
 }
 
 /** Always returns objects, never tuples — this is the persisted Firestore format. */
-export function sanitizeMapPoints(points: unknown): CampaignMapPoint[] {
+export function sanitizeMapPoints(points: unknown, maxPoints = 100): CampaignMapPoint[] {
   if (!Array.isArray(points)) return [];
   return points
     .map(normalizeMapPoint)
     .filter((point): point is CampaignMapPoint => point !== null)
-    .slice(0, 100)
+    .slice(0, maxPoints)
     .map((point) => ({ lat: point.lat, lng: point.lng }));
 }
 
@@ -188,7 +247,61 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
+function sanitizePixelsPerMeter(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+  return Math.max(0.1, Math.min(5000, Math.round(value * 100) / 100));
+}
+
+function sanitizeHiddenLayers(value: unknown): MapLayerId[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<MapLayerId>();
+  for (const item of value) {
+    if (typeof item === "string" && VALID_MAP_LAYERS.has(item as MapLayerId)) {
+      seen.add(item as MapLayerId);
+    }
+  }
+  return Array.from(seen).slice(0, 5);
+}
+
+/**
+ * Computes total polyline length in meters (geo Haversine or calibrated image pixels).
+ */
+export function computeRouteLengthMeters(
+  points: CampaignMapPoint[],
+  isImageMode: boolean,
+  pixelsPerMeter?: number | null
+): number {
+  if (!Array.isArray(points) || points.length < 2) return 0;
+  let total = 0;
+  if (isImageMode) {
+    const scale = sanitizePixelsPerMeter(pixelsPerMeter) ?? 10;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      total += Math.hypot(b.lat - a.lat, b.lng - a.lng) / scale;
+    }
+    return total;
+  }
+  const R = 6371000;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+    const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+    const lat1 = (a.lat * Math.PI) / 180;
+    const lat2 = (b.lat * Math.PI) / 180;
+    const sinLat = Math.sin(dLat / 2);
+    const sinLng = Math.sin(dLng / 2);
+    const h = sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLng * sinLng;
+    total += 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+  return total;
+}
+
 interface MapPinCreateInput {
+  mapId?: string;
+  layer?: MapLayerId;
+  subMapId?: string | null;
   label: string;
   subtitle?: string;
   description?: string;
@@ -202,6 +315,9 @@ interface MapPinCreateInput {
   isVisible?: boolean;
   isSecret?: boolean;
   visibilityMode?: MapPinVisibilityMode;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  displayMode?: MapDisplayMode;
   createdBy?: string | null;
   createdByName?: string;
   inGameDate?: string;
@@ -223,6 +339,9 @@ export function buildMapPinCreateData(
 
   const data: Record<string, unknown> = {
     campaignId,
+    mapId: normalizeMapId(input.mapId),
+    layer: normalizeMapLayer(input.layer, "general"),
+    subMapId: normalizeSubMapId(input.subMapId),
     label: cleanString(input.label, "Marcador", 120) || "Marcador",
     subtitle: cleanString(input.subtitle, "", 160),
     description: cleanString(input.description, "", 4000),
@@ -236,6 +355,9 @@ export function buildMapPinCreateData(
     isVisible: !isSecret,
     isSecret,
     visibilityMode,
+    minZoom: sanitizeOptionalZoom(input.minZoom),
+    maxZoom: sanitizeOptionalZoom(input.maxZoom),
+    displayMode: normalizeDisplayMode(input.displayMode),
     createdBy: cleanNullableString(input.createdBy),
     createdByName: cleanString(input.createdByName, "", 80),
     inGameDate: cleanString(input.inGameDate, "", 80),
@@ -247,6 +369,8 @@ export function buildMapPinCreateData(
 }
 
 interface MapZoneCreateInput {
+  mapId?: string;
+  layer?: MapLayerId;
   name: string;
   factionId?: string | null;
   color?: string;
@@ -257,6 +381,9 @@ interface MapZoneCreateInput {
   points?: CampaignMapPoint[];
   notes?: string;
   isVisible?: boolean;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  displayMode?: MapDisplayMode;
 }
 
 export function buildMapZoneCreateData(
@@ -268,6 +395,8 @@ export function buildMapZoneCreateData(
 
   const data: Record<string, unknown> = {
     campaignId,
+    mapId: normalizeMapId(input.mapId),
+    layer: normalizeMapLayer(input.layer, "general"),
     name: cleanString(input.name, "Território", 120) || "Território",
     factionId: cleanNullableString(input.factionId),
     color: cleanString(input.color, "#9f1239", 32) || "#9f1239",
@@ -279,6 +408,9 @@ export function buildMapZoneCreateData(
     points: shape === "polygon" ? points : [],
     notes: cleanString(input.notes, "", 2000),
     isVisible: input.isVisible !== false,
+    minZoom: sanitizeOptionalZoom(input.minZoom),
+    maxZoom: sanitizeOptionalZoom(input.maxZoom),
+    displayMode: normalizeDisplayMode(input.displayMode),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -303,6 +435,8 @@ export function buildMapConfigData(config: Partial<CampaignMapConfig>): Record<s
         : "all",
     showRoads: merged.showRoads !== false,
     bounds: sanitizeBounds(config.bounds !== undefined ? config.bounds : merged.bounds),
+    pixelsPerMeter: sanitizePixelsPerMeter(merged.pixelsPerMeter),
+    hiddenLayers: sanitizeHiddenLayers(merged.hiddenLayers),
     updatedAt: serverTimestamp(),
   };
   assertNoUndefinedPayload(data, "configuração do mapa");
@@ -365,10 +499,12 @@ function normalizeMapFogData(fog: Partial<CampaignMapFog>): CampaignMapFog {
 
 export async function saveMapConfig(
   campaignId: string,
-  config: Partial<CampaignMapConfig>
+  config: Partial<CampaignMapConfig>,
+  mapId = "main"
 ): Promise<void> {
   const db = requireFirebaseDb();
-  await setDoc(doc(db, "campaigns", campaignId, "mapConfig", "main"), buildMapConfigData(config));
+  const safeMapId = normalizeMapId(mapId);
+  await setDoc(doc(db, "campaigns", campaignId, "mapConfig", safeMapId), buildMapConfigData(config));
 }
 
 function normalizePinDocument(
@@ -385,6 +521,9 @@ function normalizePinDocument(
   return {
     id,
     campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    mapId: normalizeMapId(data.mapId),
+    layer: normalizeMapLayer(data.layer, "general"),
+    subMapId: normalizeSubMapId(data.subMapId),
     label: cleanString(data.label, "Marcador", 120) || "Marcador",
     subtitle: cleanString(data.subtitle, "", 160),
     description: cleanString(data.description, "", 4000),
@@ -398,6 +537,9 @@ function normalizePinDocument(
     isVisible,
     isSecret,
     visibilityMode,
+    minZoom: sanitizeOptionalZoom(data.minZoom),
+    maxZoom: sanitizeOptionalZoom(data.maxZoom),
+    displayMode: normalizeDisplayMode(data.displayMode),
     createdBy: cleanNullableString(data.createdBy),
     createdByName: cleanString(data.createdByName, "", 80),
     inGameDate: cleanString(data.inGameDate, "", 80),
@@ -415,6 +557,8 @@ function normalizeZoneDocument(
   return {
     id,
     campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    mapId: normalizeMapId(data.mapId),
+    layer: normalizeMapLayer(data.layer, "general"),
     name: cleanString(data.name, "Território", 120) || "Território",
     factionId: cleanNullableString(data.factionId),
     color: cleanString(data.color, "#9f1239", 32) || "#9f1239",
@@ -425,6 +569,9 @@ function normalizeZoneDocument(
     points,
     notes: cleanString(data.notes, "", 2000),
     isVisible: data.isVisible !== false,
+    minZoom: sanitizeOptionalZoom(data.minZoom),
+    maxZoom: sanitizeOptionalZoom(data.maxZoom),
+    displayMode: normalizeDisplayMode(data.displayMode),
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   };
@@ -459,6 +606,12 @@ export async function updateMapPin(
   if (patch.locationId !== undefined) sanitized.locationId = cleanNullableString(patch.locationId);
   if (patch.factionId !== undefined) sanitized.factionId = cleanNullableString(patch.factionId);
   if (patch.npcId !== undefined) sanitized.npcId = cleanNullableString(patch.npcId);
+  if (patch.mapId !== undefined) sanitized.mapId = normalizeMapId(patch.mapId);
+  if (patch.layer !== undefined) sanitized.layer = normalizeMapLayer(patch.layer, "general");
+  if (patch.subMapId !== undefined) sanitized.subMapId = normalizeSubMapId(patch.subMapId);
+  if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
+  if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
+  if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
   if (patch.inGameDate !== undefined) sanitized.inGameDate = cleanString(patch.inGameDate, "", 80);
   if (patch.visibilityMode !== undefined) {
     sanitized.visibilityMode = normalizeMapVisibilityMode(patch.visibilityMode);
@@ -490,22 +643,36 @@ export async function deleteMapPin(campaignId: string, pinId: string): Promise<v
 export function subscribeMapConfig(
   campaignId: string,
   onData: (config: CampaignMapConfig) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  mapId = "main"
 ): Unsubscribe {
+  const safeMapId = normalizeMapId(mapId);
+  const fallbackConfig: CampaignMapConfig =
+    safeMapId === "main"
+      ? DEFAULT_MAP_CONFIG
+      : {
+          ...DEFAULT_MAP_CONFIG,
+          mode: "image",
+          imageUrl: null,
+          centerLat: 500,
+          centerLng: 800,
+          zoom: 0,
+        };
+
   const db = getFirebaseDb();
   if (!db) {
-    onData(DEFAULT_MAP_CONFIG);
+    onData(fallbackConfig);
     return () => {};
   }
 
   return subscribeCached<CampaignMapConfig>(
-    `mapConfig:${campaignId}`,
+    `mapConfig:${campaignId}:${safeMapId}`,
     (emitData, emitError) =>
       onSnapshot(
-        doc(db, "campaigns", campaignId, "mapConfig", "main"),
+        doc(db, "campaigns", campaignId, "mapConfig", safeMapId),
         (snap) => {
           if (!snap.exists()) {
-            emitData(DEFAULT_MAP_CONFIG);
+            emitData(fallbackConfig);
             return;
           }
           const data = snap.data();
@@ -514,9 +681,9 @@ export function subscribeMapConfig(
             imageUrl: cleanNullableString(data.imageUrl, 1500),
             imageWidth: clampInt(finiteNumber(data.imageWidth, DEFAULT_MAP_CONFIG.imageWidth), 100, 20000),
             imageHeight: clampInt(finiteNumber(data.imageHeight, DEFAULT_MAP_CONFIG.imageHeight), 100, 20000),
-            centerLat: finiteNumber(data.centerLat, DEFAULT_MAP_CONFIG.centerLat),
-            centerLng: finiteNumber(data.centerLng, DEFAULT_MAP_CONFIG.centerLng),
-            zoom: clampInt(finiteNumber(data.zoom, DEFAULT_MAP_CONFIG.zoom), 0, 20),
+            centerLat: finiteNumber(data.centerLat, fallbackConfig.centerLat),
+            centerLng: finiteNumber(data.centerLng, fallbackConfig.centerLng),
+            zoom: clampInt(finiteNumber(data.zoom, fallbackConfig.zoom), 0, 20),
             tileStyle: sanitizeTileStyle(data.tileStyle),
             labelsVisibility:
               data.labelsVisibility === "off" || data.labelsVisibility === "gm_only"
@@ -524,6 +691,8 @@ export function subscribeMapConfig(
                 : "all",
             showRoads: data.showRoads !== false,
             bounds: sanitizeBounds(data.bounds as CampaignMapBounds | null | undefined),
+            pixelsPerMeter: sanitizePixelsPerMeter(data.pixelsPerMeter),
+            hiddenLayers: sanitizeHiddenLayers(data.hiddenLayers),
             updatedAt: data.updatedAt,
           });
         },
@@ -568,6 +737,150 @@ export function subscribeMapPins(
   );
 }
 
+interface MapLabelCreateInput {
+  mapId?: string;
+  layer?: MapLayerId;
+  text: string;
+  lat: number;
+  lng: number;
+  size?: MapLabelSize;
+  font?: MapLabelFont;
+  color?: string;
+  outline?: boolean;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  isVisible?: boolean;
+}
+
+export function buildMapLabelCreateData(
+  campaignId: string,
+  input: MapLabelCreateInput
+): Record<string, unknown> {
+  const data: Record<string, unknown> = {
+    campaignId,
+    mapId: normalizeMapId(input.mapId),
+    layer: normalizeMapLayer(input.layer, "general"),
+    text: cleanString(input.text, "Rótulo", 120) || "Rótulo",
+    lat: finiteNumber(input.lat, 0),
+    lng: finiteNumber(input.lng, 0),
+    size: normalizeLabelSize(input.size),
+    font: normalizeLabelFont(input.font),
+    color: cleanString(input.color, "#eee9e2", 32) || "#eee9e2",
+    outline: input.outline !== false,
+    minZoom: sanitizeOptionalZoom(input.minZoom),
+    maxZoom: sanitizeOptionalZoom(input.maxZoom),
+    isVisible: input.isVisible !== false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "rótulo do mapa");
+  return data;
+}
+
+function normalizeLabelDocument(
+  campaignId: string,
+  id: string,
+  data: DocumentData
+): CampaignMapLabel {
+  return {
+    id,
+    campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    mapId: normalizeMapId(data.mapId),
+    layer: normalizeMapLayer(data.layer, "general"),
+    text: cleanString(data.text, "Rótulo", 120) || "Rótulo",
+    lat: finiteNumber(data.lat, 0),
+    lng: finiteNumber(data.lng, 0),
+    size: normalizeLabelSize(data.size),
+    font: normalizeLabelFont(data.font),
+    color: cleanString(data.color, "#eee9e2", 32) || "#eee9e2",
+    outline: data.outline !== false,
+    minZoom: sanitizeOptionalZoom(data.minZoom),
+    maxZoom: sanitizeOptionalZoom(data.maxZoom),
+    isVisible: data.isVisible !== false,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function createMapLabel(
+  campaignId: string,
+  input: MapLabelCreateInput
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(
+    collection(db, "campaigns", campaignId, "mapLabels"),
+    buildMapLabelCreateData(campaignId, input)
+  );
+  return ref.id;
+}
+
+export async function updateMapLabel(
+  campaignId: string,
+  labelId: string,
+  patch: Partial<Omit<CampaignMapLabel, "id" | "campaignId" | "createdAt">>
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.text !== undefined) {
+    const clean = cleanString(patch.text, "", 120);
+    if (clean) sanitized.text = clean;
+  }
+  if (patch.mapId !== undefined) sanitized.mapId = normalizeMapId(patch.mapId);
+  if (patch.layer !== undefined) sanitized.layer = normalizeMapLayer(patch.layer, "general");
+  if (patch.lat !== undefined && Number.isFinite(patch.lat)) sanitized.lat = patch.lat;
+  if (patch.lng !== undefined && Number.isFinite(patch.lng)) sanitized.lng = patch.lng;
+  if (patch.size !== undefined) sanitized.size = normalizeLabelSize(patch.size);
+  if (patch.font !== undefined) sanitized.font = normalizeLabelFont(patch.font);
+  if (patch.color !== undefined) sanitized.color = cleanString(patch.color, "#eee9e2", 32) || "#eee9e2";
+  if (patch.outline !== undefined) sanitized.outline = Boolean(patch.outline);
+  if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
+  if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
+  if (patch.isVisible !== undefined) sanitized.isVisible = Boolean(patch.isVisible);
+  sanitized.updatedAt = serverTimestamp();
+
+  assertNoUndefinedPayload(sanitized, "rótulo do mapa");
+  await updateDoc(doc(db, "campaigns", campaignId, "mapLabels", labelId), sanitized);
+}
+
+export async function deleteMapLabel(campaignId: string, labelId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "mapLabels", labelId));
+}
+
+export function subscribeMapLabels(
+  campaignId: string,
+  isStoryteller: boolean,
+  onData: (labels: CampaignMapLabel[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  return subscribeCached<CampaignMapLabel[]>(
+    `mapLabels:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "mapLabels");
+      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+
+      return onSnapshot(
+        q,
+        (snap) => {
+          const items = snap.docs
+            .map((d) => normalizeLabelDocument(campaignId, d.id, d.data()))
+            .sort((a, b) => a.text.localeCompare(b.text, "pt-BR"));
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
+    },
+    onData,
+    onError
+  );
+}
+
 export async function createMapZone(campaignId: string, input: MapZoneCreateInput): Promise<string> {
   const db = requireFirebaseDb();
   const ref = await addDoc(
@@ -597,8 +910,13 @@ export async function updateMapZone(
   }
   if (patch.points !== undefined) sanitized.points = sanitizeMapPoints(patch.points);
   if (patch.shape !== undefined) sanitized.shape = patch.shape === "polygon" ? "polygon" : "circle";
+  if (patch.mapId !== undefined) sanitized.mapId = normalizeMapId(patch.mapId);
+  if (patch.layer !== undefined) sanitized.layer = normalizeMapLayer(patch.layer, "general");
   if (patch.notes !== undefined) sanitized.notes = cleanString(patch.notes, "", 2000);
   if (patch.isVisible !== undefined) sanitized.isVisible = Boolean(patch.isVisible);
+  if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
+  if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
+  if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
   sanitized.updatedAt = serverTimestamp();
 
   assertNoUndefinedPayload(sanitized, "território");
@@ -644,19 +962,167 @@ export function subscribeMapZones(
   );
 }
 
-export async function saveMapFog(
+interface MapLabelCreateInput {
+  mapId?: string;
+  layer?: MapLayerId;
+  text: string;
+  lat: number;
+  lng: number;
+  size?: MapLabelSize;
+  font?: MapLabelFont;
+  color?: string;
+  outline?: boolean;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  isVisible?: boolean;
+}
+
+export function buildMapLabelCreateData(
   campaignId: string,
-  fog: Partial<CampaignMapFog>
+  input: MapLabelCreateInput
+): Record<string, unknown> {
+  const data: Record<string, unknown> = {
+    campaignId,
+    mapId: normalizeMapId(input.mapId),
+    layer: normalizeMapLayer(input.layer, "general"),
+    text: cleanString(input.text, "Rótulo", 120) || "Rótulo",
+    lat: finiteNumber(input.lat, 0),
+    lng: finiteNumber(input.lng, 0),
+    size: normalizeLabelSize(input.size),
+    font: normalizeLabelFont(input.font),
+    color: cleanString(input.color, "#eee9e2", 32) || "#eee9e2",
+    outline: input.outline !== false,
+    minZoom: sanitizeOptionalZoom(input.minZoom),
+    maxZoom: sanitizeOptionalZoom(input.maxZoom),
+    isVisible: input.isVisible !== false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "rótulo do mapa");
+  return data;
+}
+
+function normalizeLabelDocument(
+  campaignId: string,
+  id: string,
+  data: DocumentData
+): CampaignMapLabel {
+  return {
+    id,
+    campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    mapId: normalizeMapId(data.mapId),
+    layer: normalizeMapLayer(data.layer, "general"),
+    text: cleanString(data.text, "Rótulo", 120) || "Rótulo",
+    lat: finiteNumber(data.lat, 0),
+    lng: finiteNumber(data.lng, 0),
+    size: normalizeLabelSize(data.size),
+    font: normalizeLabelFont(data.font),
+    color: cleanString(data.color, "#eee9e2", 32) || "#eee9e2",
+    outline: data.outline !== false,
+    minZoom: sanitizeOptionalZoom(data.minZoom),
+    maxZoom: sanitizeOptionalZoom(data.maxZoom),
+    isVisible: data.isVisible !== false,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function createMapLabel(
+  campaignId: string,
+  input: MapLabelCreateInput
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(
+    collection(db, "campaigns", campaignId, "mapLabels"),
+    buildMapLabelCreateData(campaignId, input)
+  );
+  return ref.id;
+}
+
+export async function updateMapLabel(
+  campaignId: string,
+  labelId: string,
+  patch: Partial<Omit<CampaignMapLabel, "id" | "campaignId" | "createdAt">>
 ): Promise<void> {
   const db = requireFirebaseDb();
-  await setDoc(doc(db, "campaigns", campaignId, "mapFog", "main"), buildMapFogData(fog));
+  const sanitized: Record<string, unknown> = {};
+  if (patch.text !== undefined) {
+    const clean = cleanString(patch.text, "", 120);
+    if (clean) sanitized.text = clean;
+  }
+  if (patch.mapId !== undefined) sanitized.mapId = normalizeMapId(patch.mapId);
+  if (patch.layer !== undefined) sanitized.layer = normalizeMapLayer(patch.layer, "general");
+  if (patch.lat !== undefined && Number.isFinite(patch.lat)) sanitized.lat = patch.lat;
+  if (patch.lng !== undefined && Number.isFinite(patch.lng)) sanitized.lng = patch.lng;
+  if (patch.size !== undefined) sanitized.size = normalizeLabelSize(patch.size);
+  if (patch.font !== undefined) sanitized.font = normalizeLabelFont(patch.font);
+  if (patch.color !== undefined) sanitized.color = cleanString(patch.color, "#eee9e2", 32) || "#eee9e2";
+  if (patch.outline !== undefined) sanitized.outline = Boolean(patch.outline);
+  if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
+  if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
+  if (patch.isVisible !== undefined) sanitized.isVisible = Boolean(patch.isVisible);
+  sanitized.updatedAt = serverTimestamp();
+
+  assertNoUndefinedPayload(sanitized, "rótulo do mapa");
+  await updateDoc(doc(db, "campaigns", campaignId, "mapLabels", labelId), sanitized);
+}
+
+export async function deleteMapLabel(campaignId: string, labelId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "mapLabels", labelId));
+}
+
+export function subscribeMapLabels(
+  campaignId: string,
+  isStoryteller: boolean,
+  onData: (labels: CampaignMapLabel[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  return subscribeCached<CampaignMapLabel[]>(
+    `mapLabels:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "mapLabels");
+      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+
+      return onSnapshot(
+        q,
+        (snap) => {
+          const items = snap.docs
+            .map((d) => normalizeLabelDocument(campaignId, d.id, d.data()))
+            .sort((a, b) => a.text.localeCompare(b.text, "pt-BR"));
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
+    },
+    onData,
+    onError
+  );
+}
+
+export async function saveMapFog(
+  campaignId: string,
+  fog: Partial<CampaignMapFog>,
+  mapId = "main"
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const safeMapId = normalizeMapId(mapId);
+  await setDoc(doc(db, "campaigns", campaignId, "mapFog", safeMapId), buildMapFogData(fog));
 }
 
 export function subscribeMapFog(
   campaignId: string,
   onData: (fog: CampaignMapFog) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  mapId = "main"
 ): Unsubscribe {
+  const safeMapId = normalizeMapId(mapId);
   const db = getFirebaseDb();
   if (!db) {
     onData(DEFAULT_MAP_FOG);
@@ -664,10 +1130,10 @@ export function subscribeMapFog(
   }
 
   return subscribeCached<CampaignMapFog>(
-    `mapFog:${campaignId}`,
+    `mapFog:${campaignId}:${safeMapId}`,
     (emitData, emitError) =>
       onSnapshot(
-        doc(db, "campaigns", campaignId, "mapFog", "main"),
+        doc(db, "campaigns", campaignId, "mapFog", safeMapId),
         (snap) => {
           if (!snap.exists()) {
             emitData(DEFAULT_MAP_FOG);
@@ -707,4 +1173,306 @@ export function isPointRevealedByFog(
     }
   }
   return revealed;
+}
+
+interface MapRouteCreateInput {
+  mapId?: string;
+  layer?: MapLayerId;
+  name: string;
+  points: CampaignMapPoint[];
+  color?: string;
+  style?: MapRouteStyle;
+  weight?: number;
+  directional?: boolean;
+  notes?: string;
+  isVisible?: boolean;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  displayMode?: MapDisplayMode;
+}
+
+export function buildMapRouteCreateData(
+  campaignId: string,
+  input: MapRouteCreateInput
+): Record<string, unknown> {
+  const points = sanitizeMapPoints(input.points, 200);
+  if (points.length < 2) {
+    throw new Error("Uma rota precisa de pelo menos 2 pontos.");
+  }
+
+  const data: Record<string, unknown> = {
+    campaignId,
+    mapId: normalizeMapId(input.mapId),
+    layer: normalizeMapLayer(input.layer, "general"),
+    name: cleanString(input.name, "Rota", 120) || "Rota",
+    points,
+    color: cleanString(input.color, "#f59e0b", 32) || "#f59e0b",
+    style: normalizeRouteStyle(input.style),
+    weight: Math.max(1, Math.min(12, finiteNumber(input.weight, 3))),
+    directional: Boolean(input.directional),
+    notes: cleanString(input.notes, "", 2000),
+    isVisible: input.isVisible !== false,
+    minZoom: sanitizeOptionalZoom(input.minZoom),
+    maxZoom: sanitizeOptionalZoom(input.maxZoom),
+    displayMode: normalizeDisplayMode(input.displayMode),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "rota do mapa");
+  return data;
+}
+
+function normalizeRouteDocument(
+  campaignId: string,
+  id: string,
+  data: DocumentData
+): CampaignMapRoute {
+  return {
+    id,
+    campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    mapId: normalizeMapId(data.mapId),
+    layer: normalizeMapLayer(data.layer, "general"),
+    name: cleanString(data.name, "Rota", 120) || "Rota",
+    points: sanitizeMapPoints(data.points, 200),
+    color: cleanString(data.color, "#f59e0b", 32) || "#f59e0b",
+    style: normalizeRouteStyle(data.style),
+    weight: Math.max(1, Math.min(12, finiteNumber(data.weight, 3))),
+    directional: Boolean(data.directional),
+    notes: cleanString(data.notes, "", 2000),
+    isVisible: data.isVisible !== false,
+    minZoom: sanitizeOptionalZoom(data.minZoom),
+    maxZoom: sanitizeOptionalZoom(data.maxZoom),
+    displayMode: normalizeDisplayMode(data.displayMode),
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function createMapRoute(
+  campaignId: string,
+  input: MapRouteCreateInput
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(
+    collection(db, "campaigns", campaignId, "mapRoutes"),
+    buildMapRouteCreateData(campaignId, input)
+  );
+  return ref.id;
+}
+
+export async function updateMapRoute(
+  campaignId: string,
+  routeId: string,
+  patch: Partial<Omit<CampaignMapRoute, "id" | "campaignId" | "createdAt">>
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.name !== undefined) {
+    const clean = cleanString(patch.name, "", 120);
+    if (clean) sanitized.name = clean;
+  }
+  if (patch.mapId !== undefined) sanitized.mapId = normalizeMapId(patch.mapId);
+  if (patch.layer !== undefined) sanitized.layer = normalizeMapLayer(patch.layer, "general");
+  if (patch.points !== undefined) {
+    const pts = sanitizeMapPoints(patch.points, 200);
+    if (pts.length >= 2) sanitized.points = pts;
+  }
+  if (patch.color !== undefined) sanitized.color = cleanString(patch.color, "#f59e0b", 32) || "#f59e0b";
+  if (patch.style !== undefined) sanitized.style = normalizeRouteStyle(patch.style);
+  if (patch.weight !== undefined && Number.isFinite(patch.weight)) {
+    sanitized.weight = Math.max(1, Math.min(12, patch.weight));
+  }
+  if (patch.directional !== undefined) sanitized.directional = Boolean(patch.directional);
+  if (patch.notes !== undefined) sanitized.notes = cleanString(patch.notes, "", 2000);
+  if (patch.isVisible !== undefined) sanitized.isVisible = Boolean(patch.isVisible);
+  if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
+  if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
+  if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
+  sanitized.updatedAt = serverTimestamp();
+
+  assertNoUndefinedPayload(sanitized, "rota do mapa");
+  await updateDoc(doc(db, "campaigns", campaignId, "mapRoutes", routeId), sanitized);
+}
+
+export async function deleteMapRoute(campaignId: string, routeId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "mapRoutes", routeId));
+}
+
+export function subscribeMapRoutes(
+  campaignId: string,
+  isStoryteller: boolean,
+  onData: (routes: CampaignMapRoute[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  return subscribeCached<CampaignMapRoute[]>(
+    `mapRoutes:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "mapRoutes");
+      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+
+      return onSnapshot(
+        q,
+        (snap) => {
+          const items = snap.docs
+            .map((d) => normalizeRouteDocument(campaignId, d.id, d.data()))
+            .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
+    },
+    onData,
+    onError
+  );
+}
+
+interface MapLabelCreateInput {
+  mapId?: string;
+  layer?: MapLayerId;
+  text: string;
+  lat: number;
+  lng: number;
+  size?: MapLabelSize;
+  font?: MapLabelFont;
+  color?: string;
+  outline?: boolean;
+  minZoom?: number | null;
+  maxZoom?: number | null;
+  isVisible?: boolean;
+}
+
+export function buildMapLabelCreateData(
+  campaignId: string,
+  input: MapLabelCreateInput
+): Record<string, unknown> {
+  const data: Record<string, unknown> = {
+    campaignId,
+    mapId: normalizeMapId(input.mapId),
+    layer: normalizeMapLayer(input.layer, "general"),
+    text: cleanString(input.text, "Rótulo", 120) || "Rótulo",
+    lat: finiteNumber(input.lat, 0),
+    lng: finiteNumber(input.lng, 0),
+    size: normalizeLabelSize(input.size),
+    font: normalizeLabelFont(input.font),
+    color: cleanString(input.color, "#eee9e2", 32) || "#eee9e2",
+    outline: input.outline !== false,
+    minZoom: sanitizeOptionalZoom(input.minZoom),
+    maxZoom: sanitizeOptionalZoom(input.maxZoom),
+    isVisible: input.isVisible !== false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "rótulo do mapa");
+  return data;
+}
+
+function normalizeLabelDocument(
+  campaignId: string,
+  id: string,
+  data: DocumentData
+): CampaignMapLabel {
+  return {
+    id,
+    campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    mapId: normalizeMapId(data.mapId),
+    layer: normalizeMapLayer(data.layer, "general"),
+    text: cleanString(data.text, "Rótulo", 120) || "Rótulo",
+    lat: finiteNumber(data.lat, 0),
+    lng: finiteNumber(data.lng, 0),
+    size: normalizeLabelSize(data.size),
+    font: normalizeLabelFont(data.font),
+    color: cleanString(data.color, "#eee9e2", 32) || "#eee9e2",
+    outline: data.outline !== false,
+    minZoom: sanitizeOptionalZoom(data.minZoom),
+    maxZoom: sanitizeOptionalZoom(data.maxZoom),
+    isVisible: data.isVisible !== false,
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function createMapLabel(
+  campaignId: string,
+  input: MapLabelCreateInput
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(
+    collection(db, "campaigns", campaignId, "mapLabels"),
+    buildMapLabelCreateData(campaignId, input)
+  );
+  return ref.id;
+}
+
+export async function updateMapLabel(
+  campaignId: string,
+  labelId: string,
+  patch: Partial<Omit<CampaignMapLabel, "id" | "campaignId" | "createdAt">>
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const sanitized: Record<string, unknown> = {};
+  if (patch.text !== undefined) {
+    const clean = cleanString(patch.text, "", 120);
+    if (clean) sanitized.text = clean;
+  }
+  if (patch.mapId !== undefined) sanitized.mapId = normalizeMapId(patch.mapId);
+  if (patch.layer !== undefined) sanitized.layer = normalizeMapLayer(patch.layer, "general");
+  if (patch.lat !== undefined && Number.isFinite(patch.lat)) sanitized.lat = patch.lat;
+  if (patch.lng !== undefined && Number.isFinite(patch.lng)) sanitized.lng = patch.lng;
+  if (patch.size !== undefined) sanitized.size = normalizeLabelSize(patch.size);
+  if (patch.font !== undefined) sanitized.font = normalizeLabelFont(patch.font);
+  if (patch.color !== undefined) sanitized.color = cleanString(patch.color, "#eee9e2", 32) || "#eee9e2";
+  if (patch.outline !== undefined) sanitized.outline = Boolean(patch.outline);
+  if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
+  if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
+  if (patch.isVisible !== undefined) sanitized.isVisible = Boolean(patch.isVisible);
+  sanitized.updatedAt = serverTimestamp();
+
+  assertNoUndefinedPayload(sanitized, "rótulo do mapa");
+  await updateDoc(doc(db, "campaigns", campaignId, "mapLabels", labelId), sanitized);
+}
+
+export async function deleteMapLabel(campaignId: string, labelId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "mapLabels", labelId));
+}
+
+export function subscribeMapLabels(
+  campaignId: string,
+  isStoryteller: boolean,
+  onData: (labels: CampaignMapLabel[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  return subscribeCached<CampaignMapLabel[]>(
+    `mapLabels:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "mapLabels");
+      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+
+      return onSnapshot(
+        q,
+        (snap) => {
+          const items = snap.docs
+            .map((d) => normalizeLabelDocument(campaignId, d.id, d.data()))
+            .sort((a, b) => a.text.localeCompare(b.text, "pt-BR"));
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
+    },
+    onData,
+    onError
+  );
 }

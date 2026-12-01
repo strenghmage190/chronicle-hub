@@ -28,6 +28,7 @@ import type {
   CampaignRole,
   CharacterData,
   DiscoveredDocument,
+  FamilyTreeRecord,
   NpcPublic,
   SessionEntry,
   TimelineEvent,
@@ -423,7 +424,7 @@ export async function exportCampaignSnapshot(
   const db = requireFirebaseDb();
   const cId = campaign.id;
 
-  const [charsSnap, npcsSnap, facsSnap, locsSnap, sessSnap, evSnap, docsSnap, pinsSnap, zonesSnap] =
+  const [charsSnap, npcsSnap, facsSnap, locsSnap, sessSnap, evSnap, docsSnap, pinsSnap, zonesSnap, treesSnap] =
     await Promise.all([
       getDocs(collection(db, "campaigns", cId, "characters")),
       getDocs(collection(db, "campaigns", cId, "npcs")),
@@ -434,6 +435,7 @@ export async function exportCampaignSnapshot(
       getDocs(collection(db, "campaigns", cId, "documents")),
       getDocs(collection(db, "campaigns", cId, "mapPins")),
       getDocs(collection(db, "campaigns", cId, "mapZones")),
+      getDocs(collection(db, "campaigns", cId, "familyTrees")),
     ]);
 
   const json: CampaignExportPayload = {
@@ -448,6 +450,7 @@ export async function exportCampaignSnapshot(
     documents: docsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DiscoveredDocument, "id">) })),
     mapPins: pinsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignMapPin, "id">) })),
     mapZones: zonesSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignMapZone, "id">) })),
+    familyTrees: treesSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyTreeRecord, "id">) })),
   };
 
   return {

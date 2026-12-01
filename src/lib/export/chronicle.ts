@@ -6,6 +6,7 @@ import type {
   CampaignMapZone,
   CharacterData,
   DiscoveredDocument,
+  FamilyTreeRecord,
   NpcPublic,
   SessionEntry,
   TimelineEvent,
@@ -23,6 +24,7 @@ export interface CampaignExportPayload {
   documents: DiscoveredDocument[];
   mapPins: CampaignMapPin[];
   mapZones: CampaignMapZone[];
+  familyTrees?: FamilyTreeRecord[];
 }
 
 export function buildChronicleMarkdown(payload: CampaignExportPayload): string {
@@ -109,6 +111,78 @@ export function buildChronicleMarkdown(payload: CampaignExportPayload): string {
       lines.push(`- **${p.label}** (${p.category}) — ${p.subtitle || `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`}`);
     }
     lines.push("");
+  }
+
+  if ((payload.familyTrees ?? []).length > 0) {
+    lines.push("## Árvores de Família & Linhagens");
+    const modeLabel: Record<string, string> = {
+      family: "Família",
+      bloodline: "Linhagem",
+      hierarchy: "Hierarquia",
+    };
+    for (const tree of payload.familyTrees ?? []) {
+      lines.push(`### ${tree.name} (${modeLabel[tree.mode] ?? tree.mode})`);
+      if (tree.description) lines.push(tree.description);
+      const memberById = new Map(tree.members.map((m) => [m.id, m]));
+      const unionById = new Map(tree.unions.map((u) => [u.id, u]));
+
+      if (tree.unions.length > 0) {
+        lines.push("**Uniões / Casamentos:**");
+        for (const u of tree.unions) {
+          const partners = u.partnerIds.map((pid) => memberById.get(pid)?.name ?? pid).join(" + ");
+          lines.push(`- ${partners} (${u.status}${u.label ? ` · ${u.label}` : ""})`);
+        }
+      }
+
+      const childrenByParent = new Map<string, typeof tree.members>();
+      const roots: typeof tree.members = [];
+      for (const m of tree.members) {
+        const parentKey = m.parentMemberId
+          ? `m:${m.parentMemberId}`
+          : m.parentUnionId
+            ? `u:${m.parentUnionId}`
+            : null;
+        if (!parentKey) {
+          roots.push(m);
+        } else {
+          const list = childrenByParent.get(parentKey) ?? [];
+          list.push(m);
+          childrenByParent.set(parentKey, list);
+        }
+      }
+
+      const visited = new Set<string>();
+      const renderNode = (m: (typeof tree.members)[number], depth: number) => {
+        if (visited.has(m.id)) return;
+        visited.add(m.id);
+        const indent = "  ".repeat(depth);
+        const gen = m.generation ? ` · ${m.generation}ª Ger.` : "";
+        const role = m.roleLabel ? ` (${m.roleLabel})` : "";
+        const tag = m.relationTag ? ` [${m.relationTag}]` : "";
+        lines.push(`${indent}- **${m.name}**${role}${gen}${tag} — ${m.status}`);
+
+        for (const child of childrenByParent.get(`m:${m.id}`) ?? []) {
+          renderNode(child, depth + 1);
+        }
+        for (const u of tree.unions) {
+          if (u.partnerIds.includes(m.id)) {
+            for (const child of childrenByParent.get(`u:${u.id}`) ?? []) {
+              renderNode(child, depth + 1);
+            }
+          }
+        }
+      };
+
+      for (const r of roots) renderNode(r, 0);
+      for (const m of tree.members) {
+        if (!visited.has(m.id)) {
+          const union = m.parentUnionId ? unionById.get(m.parentUnionId) : undefined;
+          const prefix = union ? `(união ${union.partnerIds.map((id) => memberById.get(id)?.name ?? id).join(" + ")}) ` : "";
+          lines.push(`- ${prefix}**${m.name}** — ${m.status}`);
+        }
+      }
+      lines.push("");
+    }
   }
 
   return lines.join("\n");

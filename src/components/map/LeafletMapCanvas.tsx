@@ -9,7 +9,9 @@ import type {
   CampaignMapConfig,
   CampaignMapFog,
   CampaignMapPin,
+  CampaignMapPing,
   CampaignMapPoint,
+  CampaignMapRoute,
   CampaignMapZone,
   MapPinCategory,
 } from "@/lib/v5/types";
@@ -19,6 +21,9 @@ export type MapPlacingMode =
   | "pin"
   | "zone"
   | "polygon"
+  | "route"
+  | "ruler"
+  | "calibrate"
   | "party"
   | "fog-reveal"
   | "fog-hide";
@@ -121,19 +126,29 @@ interface LeafletMapCanvasProps {
   fog: CampaignMapFog;
   pins: CampaignMapPin[];
   zones: CampaignMapZone[];
+  routes?: CampaignMapRoute[];
   selectedPinId: string | null;
+  selectedRouteId?: string | null;
   focusTarget: MapFocusTarget | null;
   isStoryteller: boolean;
   currentUserId: string | null;
   placingMode: MapPlacingMode;
+  rulerShape?: "line" | "radius";
+  campaignSystem?: string;
+  atmosphere?: "none" | "paranormal" | "underground";
   brushRadius: number;
   draftPolygonPoints?: CampaignMapPoint[];
+  draftRoutePoints?: CampaignMapPoint[];
+  livePing?: CampaignMapPing | null;
   onSelectPin: (pinId: string) => void;
   onSelectZone: (zoneId: string) => void;
+  onSelectRoute?: (routeId: string) => void;
   onPinMove: (pinId: string, lat: number, lng: number) => void;
   onPartyTokenMove?: (lat: number, lng: number) => void;
   onFogBrushStroke?: (lat: number, lng: number, mode: "reveal" | "hide") => void;
   onMapClick: (lat: number, lng: number) => void;
+  onMapPing?: (lat: number, lng: number) => void;
+  onCalibrateScale?: (pixelDistance: number) => void;
   onViewportChange?: (snapshot: MapViewportSnapshot) => void;
 }
 
@@ -193,24 +208,120 @@ function toLeafletLatLngs(points: CampaignMapPoint[] | undefined): LType.LatLngT
     .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
 }
 
+function formatDurationMinutes(hours: number): string {
+  const totalMinutes = Math.max(1, Math.round(hours * 60));
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatRulerTooltipHtml(
+  start: CampaignMapPoint,
+  end: CampaignMapPoint,
+  map: LType.Map,
+  isImageMode: boolean,
+  options: {
+    rulerShape: "line" | "radius";
+    pixelsPerMeter?: number | null;
+    campaignSystem?: string;
+  }
+): string {
+  const isRadius = options.rulerShape === "radius";
+  const isOrdem = options.campaignSystem === "ordem";
+
+  if (isImageMode) {
+    const units = Math.hypot(end.lat - start.lat, end.lng - start.lng);
+    const scale = options.pixelsPerMeter && options.pixelsPerMeter > 0 ? options.pixelsPerMeter : 10;
+    const meters = units / scale;
+    const squares = Math.max(1, Math.round((meters / 1.5) * 10) / 10);
+    const ordemRange =
+      meters <= 9
+        ? "Curto (≤9m)"
+        : meters <= 18
+          ? "Médio (≤18m)"
+          : meters <= 36
+            ? "Longo (≤36m)"
+            : "Extremo (>36m)";
+    const calibratedNote = options.pixelsPerMeter
+      ? `Escala: ${options.pixelsPerMeter} px/m`
+      : "Escala padrão (10 px/m)";
+    return `
+      <div style="font-size:11px;line-height:1.45;min-width:165px;">
+        <div style="font-weight:700;color:#fbbf24;">${isRadius ? "Raio: " : ""}${meters.toFixed(1)} m (${squares} quad.)</div>
+        ${isRadius ? `<div style="color:#e4e4e7;">Diâmetro: <strong>${(meters * 2).toFixed(1)} m</strong></div>` : ""}
+        <div style="color:#e4e4e7;">${isOrdem ? `Alcance Ordem: <strong>${ordemRange}</strong>` : `~${Math.max(1, Math.ceil(meters / 9))} turno(s) de desloc.`}</div>
+        <div style="color:#a1a1aa;">${calibratedNote}</div>
+      </div>
+    `;
+  }
+
+  const meters = map.distance([start.lat, start.lng], [end.lat, end.lng]);
+  const km = meters / 1000;
+  const distLabel =
+    meters < 1000 ? `${Math.round(meters)} m` : `${km.toFixed(km >= 10 ? 1 : 2)} km`;
+  const walkTime = formatDurationMinutes(km / 5);
+  const fleeTime = formatDurationMinutes(km / 10);
+  const carTime = formatDurationMinutes(km / 40);
+  const thematicLine = isOrdem
+    ? meters <= 500
+      ? "Alcance rádio / drone tático"
+      : "Deslocamento de viatura"
+    : km <= 3
+      ? "Fuga segura antes do amanhecer"
+      : "Atenção ao horário do amanhecer";
+
+  return `
+    <div style="font-size:11px;line-height:1.45;min-width:175px;">
+      <div style="font-weight:700;color:#fbbf24;margin-bottom:2px;">${isRadius ? "Raio: " : ""}${distLabel}</div>
+      ${
+        isRadius
+          ? `<div>Diâmetro: <strong>${meters * 2 < 1000 ? `${Math.round(meters * 2)} m` : `${((meters * 2) / 1000).toFixed(2)} km`}</strong></div>`
+          : `<div>A pé (5 km/h): <strong>${walkTime}</strong></div>
+             <div>Fuga (10 km/h): <strong>${fleeTime}</strong></div>
+             <div>Carro (40 km/h): <strong>${carTime}</strong></div>`
+      }
+      <div style="color:#a1a1aa;margin-top:2px;">${thematicLine}</div>
+    </div>
+  `;
+}
+
 export function LeafletMapCanvas({
   config,
   fog,
   pins,
   zones,
+  routes = [],
   selectedPinId,
+  selectedRouteId = null,
   focusTarget,
   isStoryteller,
   currentUserId,
   placingMode,
+  rulerShape = "line",
+  campaignSystem = "v5",
+  atmosphere = "none",
   brushRadius,
   draftPolygonPoints = [],
+  draftRoutePoints = [],
+  livePing = null,
   onSelectPin,
   onSelectZone,
+  onSelectRoute,
   onPinMove,
   onPartyTokenMove,
   onFogBrushStroke,
   onMapClick,
+  onMapPing,
+  onCalibrateScale,
   onViewportChange,
 }: LeafletMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -219,39 +330,65 @@ export function LeafletMapCanvas({
   const mapRef = useRef<LType.Map | null>(null);
   const leafletRef = useRef<typeof LType | null>(null);
   const layersRef = useRef<LType.LayerGroup | null>(null);
+  const pingLayerRef = useRef<LType.LayerGroup | null>(null);
+  const rulerLayerRef = useRef<LType.LayerGroup | null>(null);
   const overlayTilesRef = useRef<LType.LayerGroup | null>(null);
   const isPaintingRef = useRef(false);
   const lastPaintLatLngRef = useRef<{ lat: number; lng: number } | null>(null);
+  const isRulerDraggingRef = useRef(false);
   const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; pxRadius: number } | null>(
     null
   );
   const [draftCursor, setDraftCursor] = useState<{ lat: number; lng: number } | null>(null);
+  const [rulerPoints, setRulerPoints] = useState<{
+    start: CampaignMapPoint;
+    end: CampaignMapPoint;
+    locked: boolean;
+  } | null>(null);
+  const [calibrateStart, setCalibrateStart] = useState<CampaignMapPoint | null>(null);
+  const [offscreenPing, setOffscreenPing] = useState<{
+    angleDeg: number;
+    leftPct: number;
+    topPct: number;
+    userName: string;
+    color: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
 
   const callbacksRef = useRef({
     onSelectPin,
     onSelectZone,
+    onSelectRoute,
     onPinMove,
     onPartyTokenMove,
     onFogBrushStroke,
     onMapClick,
+    onMapPing,
+    onCalibrateScale,
     onViewportChange,
     placingMode,
     brushRadius,
     fog,
+    pins,
     isStoryteller,
     isImageMode: config.mode === "image" && Boolean(config.imageUrl),
   });
   callbacksRef.current = {
     onSelectPin,
     onSelectZone,
+    onSelectRoute,
     onPinMove,
     onPartyTokenMove,
     onFogBrushStroke,
     onMapClick,
+    onMapPing,
+    onCalibrateScale,
     onViewportChange,
     placingMode,
     brushRadius,
     fog,
+    pins,
     isStoryteller,
     isImageMode: config.mode === "image" && Boolean(config.imageUrl),
   };
@@ -442,6 +579,8 @@ export function LeafletMapCanvas({
 
       const group = L.layerGroup().addTo(map);
       layersRef.current = group;
+      pingLayerRef.current = L.layerGroup().addTo(map);
+      rulerLayerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
 
       const emitViewport = () => {
@@ -472,15 +611,91 @@ export function LeafletMapCanvas({
       });
 
       map.on("click", (ev: LType.LeafletMouseEvent) => {
+        if (ev.originalEvent.altKey) {
+          callbacksRef.current.onMapPing?.(ev.latlng.lat, ev.latlng.lng);
+          return;
+        }
         const mode = callbacksRef.current.placingMode;
+        if (mode === "ruler") {
+          const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
+          setRulerPoints((prev) => {
+            if (!prev || prev.locked) {
+              return { start: pt, end: pt, locked: false };
+            }
+            return { start: prev.start, end: pt, locked: true };
+          });
+          return;
+        }
+        if (mode === "calibrate") {
+          const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
+          setCalibrateStart((prev) => {
+            if (!prev) return pt;
+            const pxDist = Math.hypot(pt.lat - prev.lat, pt.lng - prev.lng);
+            if (pxDist > 1) {
+              callbacksRef.current.onCalibrateScale?.(pxDist);
+            }
+            return null;
+          });
+          return;
+        }
+        if (mode === "route") {
+          // Snap to nearest pin within 22 screen pixels if close
+          const clickPt = map.latLngToContainerPoint(ev.latlng);
+          let bestLat = ev.latlng.lat;
+          let bestLng = ev.latlng.lng;
+          let bestDist = 22;
+          for (const pin of callbacksRef.current.pins) {
+            const pPt = map.latLngToContainerPoint([pin.lat, pin.lng]);
+            const d = clickPt.distanceTo(pPt);
+            if (d < bestDist) {
+              bestDist = d;
+              bestLat = pin.lat;
+              bestLng = pin.lng;
+            }
+          }
+          callbacksRef.current.onMapClick(bestLat, bestLng);
+          return;
+        }
         if (mode !== "none" && mode !== "fog-reveal" && mode !== "fog-hide") {
           callbacksRef.current.onMapClick(ev.latlng.lat, ev.latlng.lng);
         }
       });
 
+      map.on("contextmenu", (ev: LType.LeafletMouseEvent) => {
+        ev.originalEvent.preventDefault();
+        callbacksRef.current.onMapPing?.(ev.latlng.lat, ev.latlng.lng);
+      });
+
+      map.on("mousedown", (ev: LType.LeafletMouseEvent) => {
+        if (callbacksRef.current.placingMode === "ruler" && ev.originalEvent.button === 0) {
+          isRulerDraggingRef.current = true;
+          const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
+          setRulerPoints({ start: pt, end: pt, locked: false });
+        }
+      });
+
+      map.on("mouseup", (ev: LType.LeafletMouseEvent) => {
+        if (callbacksRef.current.placingMode === "ruler" && isRulerDraggingRef.current) {
+          isRulerDraggingRef.current = false;
+          const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
+          setRulerPoints((prev) => {
+            if (!prev) return null;
+            const moved = Math.hypot(pt.lat - prev.start.lat, pt.lng - prev.start.lng) > 1e-6;
+            return moved ? { start: prev.start, end: pt, locked: true } : prev;
+          });
+        }
+      });
+
       map.on("mousemove", (ev: LType.LeafletMouseEvent) => {
-        if (callbacksRef.current.placingMode === "polygon") {
+        const mode = callbacksRef.current.placingMode;
+        if (mode === "polygon" || mode === "route") {
           setDraftCursor({ lat: ev.latlng.lat, lng: ev.latlng.lng });
+        } else if (mode === "ruler") {
+          const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
+          setRulerPoints((prev) => {
+            if (!prev || prev.locked) return prev;
+            return { start: prev.start, end: pt, locked: false };
+          });
         }
       });
       map.on("mouseout", () => setDraftCursor(null));
@@ -506,6 +721,8 @@ export function LeafletMapCanvas({
       fogCanvasRef.current = null;
       overlayTilesRef.current = null;
       layersRef.current = null;
+      pingLayerRef.current = null;
+      rulerLayerRef.current = null;
     };
   }, [
     config.mode,
@@ -562,11 +779,11 @@ export function LeafletMapCanvas({
     drawFogRef.current();
   }, [fog, isStoryteller]);
 
-  // Enable/disable map dragging when in Fog Brush mode
+  // Enable/disable map dragging when in Fog Brush or Ruler mode
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (placingMode === "fog-reveal" || placingMode === "fog-hide") {
+    if (placingMode === "fog-reveal" || placingMode === "fog-hide" || placingMode === "ruler") {
       map.dragging.disable();
     } else {
       map.dragging.enable();
@@ -574,7 +791,14 @@ export function LeafletMapCanvas({
       isPaintingRef.current = false;
       lastPaintLatLngRef.current = null;
     }
-    if (placingMode !== "polygon") setDraftCursor(null);
+    if (placingMode !== "polygon" && placingMode !== "route") setDraftCursor(null);
+    if (placingMode !== "ruler") {
+      isRulerDraggingRef.current = false;
+      setRulerPoints(null);
+    }
+    if (placingMode !== "calibrate") {
+      setCalibrateStart(null);
+    }
   }, [placingMode]);
 
   // Render pins, zones (circle or polygon), party token, and live polygon draft cleanly.
@@ -732,9 +956,12 @@ export function LeafletMapCanvas({
         placingMode === "none" &&
         (isStoryteller || (Boolean(currentUserId) && pin.createdBy === currentUserId));
 
+      const doorBadge = pin.subMapId
+        ? `<span title="Possui mapa interno" style="position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:9999px;background:#059669;border:1.5px solid #09090d;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,0.6);"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg></span>`
+        : "";
       const html = isRegion
         ? `
-          <div style="
+          <div style="position:relative;
             display:inline-flex;align-items:center;gap:6px;
             padding:5px 11px;border-radius:9999px;
             background:rgba(12,12,18,0.88);
@@ -748,10 +975,11 @@ export function LeafletMapCanvas({
           ">
             <span style="display:inline-flex;color:${safeColor};">${svg}</span>
             <span>${pin.label.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</span>
+            ${doorBadge}
           </div>
         `
         : `
-          <div style="
+          <div style="position:relative;
             display:flex;align-items:center;justify-content:center;
             width:32px;height:32px;border-radius:9999px;
             background:${safeColor};
@@ -761,7 +989,7 @@ export function LeafletMapCanvas({
             opacity:${!isSecretPin ? 1 : 0.72};
             transform:${isSelected ? "scale(1.15)" : "scale(1)"};
             transition:transform 150ms ease;
-          ">${svg}</div>
+          ">${svg}${doorBadge}</div>
         `;
 
       const icon = L.divIcon({
@@ -783,6 +1011,14 @@ export function LeafletMapCanvas({
       );
       marker.on("click", (ev) => {
         L.DomEvent.stopPropagation(ev);
+        if (ev.originalEvent.altKey) {
+          callbacksRef.current.onMapPing?.(ev.latlng.lat, ev.latlng.lng);
+          return;
+        }
+        if (callbacksRef.current.placingMode === "route") {
+          callbacksRef.current.onMapClick(pin.lat, pin.lng);
+          return;
+        }
         if (callbacksRef.current.placingMode !== "none") {
           callbacksRef.current.onMapClick(ev.latlng.lat, ev.latlng.lng);
           return;
@@ -795,17 +1031,287 @@ export function LeafletMapCanvas({
       });
       marker.addTo(group);
     }
+
+    // Render saved routes (polylines)
+    for (const route of routes) {
+      const routeLatLngs = toLeafletLatLngs(route.points);
+      if (routeLatLngs.length < 2) continue;
+      const isSelected = route.id === selectedRouteId;
+      const line = L.polyline(routeLatLngs, {
+        color: route.color || "#f59e0b",
+        weight: isSelected ? Math.min(14, (route.weight || 3) + 2) : route.weight || 3,
+        dashArray: route.style === "dashed" ? "10 8" : undefined,
+        opacity: route.isVisible ? (isSelected ? 1 : 0.88) : 0.45,
+        interactive: !isBrushMode && placingMode !== "ruler",
+      });
+      line.bindTooltip(
+        `${route.name}${!route.isVisible ? " (Oculta)" : ""}`,
+        { sticky: true }
+      );
+      line.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev);
+        if (ev.originalEvent.altKey) {
+          callbacksRef.current.onMapPing?.(ev.latlng.lat, ev.latlng.lng);
+          return;
+        }
+        if (callbacksRef.current.placingMode !== "none") {
+          callbacksRef.current.onMapClick(ev.latlng.lat, ev.latlng.lng);
+          return;
+        }
+        callbacksRef.current.onSelectRoute?.(route.id);
+      });
+      line.addTo(group);
+
+      if (route.directional) {
+        const routeColor = route.color || "#f59e0b";
+        for (let i = 1; i < routeLatLngs.length; i++) {
+          const [lat1, lng1] = routeLatLngs[i - 1];
+          const [lat2, lng2] = routeLatLngs[i];
+          const midLat = (lat1 + lat2) / 2;
+          const midLng = (lng1 + lng2) / 2;
+          const p1 = map.latLngToLayerPoint([lat1, lng1]);
+          const p2 = map.latLngToLayerPoint([lat2, lng2]);
+          const angleDeg = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
+          const arrowIcon = L.divIcon({
+            className: "",
+            iconSize: [16, 16],
+            iconAnchor: [8, 8],
+            html: `<div style="width:16px;height:16px;display:flex;align-items:center;justify-content:center;transform:rotate(${angleDeg}deg);color:${escapeHtml(routeColor)};filter:drop-shadow(0 1px 2px rgba(0,0,0,0.9));"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M5 3l14 9-14 9V3z"/></svg></div>`,
+          });
+          L.marker([midLat, midLng], {
+            icon: arrowIcon,
+            interactive: false,
+          }).addTo(group);
+        }
+      }
+    }
+
+    // Render live route draft
+    if (placingMode === "route" && draftRoutePoints.length > 0) {
+      const latLngs = toLeafletLatLngs(draftRoutePoints);
+      const cursorLatLng: LType.LatLngTuple | null = draftCursor
+        ? [draftCursor.lat, draftCursor.lng]
+        : null;
+      const preview = cursorLatLng && latLngs.length > 0 ? [...latLngs, cursorLatLng] : latLngs;
+      if (preview.length >= 2) {
+        L.polyline(preview, {
+          color: "#f59e0b",
+          weight: 3,
+          dashArray: "8 6",
+          interactive: false,
+        }).addTo(group);
+      }
+      latLngs.forEach((pt, idx) => {
+        const vertex = L.circleMarker(pt, {
+          radius: 5,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: "#f59e0b",
+          fillOpacity: 1,
+          interactive: false,
+        });
+        vertex.bindTooltip(`Ponto ${idx + 1}`, { permanent: false, direction: "top" });
+        vertex.addTo(group);
+      });
+    }
   }, [
     pins,
     zones,
+    routes,
     fog.partyToken,
     selectedPinId,
+    selectedRouteId,
     isStoryteller,
     currentUserId,
     placingMode,
     draftPolygonPoints,
+    draftRoutePoints,
     draftCursor,
   ]);
+
+  // Render distance & travel-time ruler overlay (line or radius) + calibration marker
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    const rulerGroup = rulerLayerRef.current;
+    if (!L || !map || !rulerGroup) return;
+
+    rulerGroup.clearLayers();
+    if (placingMode === "calibrate" && calibrateStart) {
+      L.circleMarker([calibrateStart.lat, calibrateStart.lng], {
+        radius: 6,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#10b981",
+        fillOpacity: 1,
+        interactive: false,
+      })
+        .bindTooltip("Ponto A da calibração — clique no Ponto B", {
+          permanent: true,
+          direction: "top",
+          offset: [0, -8],
+        })
+        .addTo(rulerGroup);
+      return;
+    }
+
+    if (placingMode !== "ruler" || !rulerPoints) return;
+
+    const { start, end } = rulerPoints;
+    const moved = Math.hypot(end.lat - start.lat, end.lng - start.lng) > 1e-7;
+    const isImg = config.mode === "image" && Boolean(config.imageUrl);
+
+    L.circleMarker([start.lat, start.lng], {
+      radius: 5,
+      color: "#ffffff",
+      weight: 2,
+      fillColor: "#fbbf24",
+      fillOpacity: 1,
+      interactive: false,
+    }).addTo(rulerGroup);
+
+    if (moved) {
+      if (rulerShape === "radius") {
+        const radiusVal = isImg
+          ? Math.hypot(end.lat - start.lat, end.lng - start.lng)
+          : map.distance([start.lat, start.lng], [end.lat, end.lng]);
+        L.circle([start.lat, start.lng], {
+          radius: radiusVal,
+          color: "#fbbf24",
+          weight: 2,
+          dashArray: "6 6",
+          fillColor: "#fbbf24",
+          fillOpacity: 0.12,
+          interactive: false,
+        }).addTo(rulerGroup);
+      }
+
+      const line = L.polyline(
+        [
+          [start.lat, start.lng],
+          [end.lat, end.lng],
+        ],
+        {
+          color: "#fbbf24",
+          weight: 3,
+          dashArray: "6 6",
+          interactive: false,
+        }
+      ).addTo(rulerGroup);
+
+      L.circleMarker([end.lat, end.lng], {
+        radius: 5,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#fbbf24",
+        fillOpacity: 1,
+        interactive: false,
+      }).addTo(rulerGroup);
+
+      const html = formatRulerTooltipHtml(start, end, map, isImg, {
+        rulerShape,
+        pixelsPerMeter: config.pixelsPerMeter,
+        campaignSystem,
+      });
+      line
+        .bindTooltip(html, {
+          permanent: true,
+          direction: "top",
+          offset: [0, -8],
+          opacity: 0.96,
+        })
+        .openTooltip([end.lat, end.lng]);
+    }
+  }, [
+    rulerPoints,
+    calibrateStart,
+    placingMode,
+    rulerShape,
+    config.mode,
+    config.imageUrl,
+    config.pixelsPerMeter,
+    campaignSystem,
+  ]);
+
+  // Render real-time tactical ping ("Olhem aqui!") + off-screen edge indicator, auto-expire after 4.5s
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    const pingGroup = pingLayerRef.current;
+    if (!L || !map || !pingGroup) return;
+
+    pingGroup.clearLayers();
+    setOffscreenPing(null);
+    if (!livePing) return;
+
+    const ageMs = Date.now() - (livePing.createdAtMs || 0);
+    if (ageMs > 6000) return;
+
+    const safeColor = livePing.color || "#f59e0b";
+    const safeName = escapeHtml(livePing.userName || "Jogador");
+    const icon = L.divIcon({
+      className: "",
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+      html: `
+        <div class="chronicle-map-ping" style="--ping-color:${escapeHtml(safeColor)}">
+          <div class="chronicle-map-ping-ring"></div>
+          <div class="chronicle-map-ping-ring chronicle-map-ping-ring--delayed"></div>
+          <div class="chronicle-map-ping-dot"></div>
+          <div class="chronicle-map-ping-label">${safeName}: Olhem aqui!</div>
+        </div>
+      `,
+    });
+
+    const marker = L.marker([livePing.lat, livePing.lng], {
+      icon,
+      interactive: false,
+      pane: "alwaysVisiblePane",
+    });
+    marker.addTo(pingGroup);
+
+    const updateOffscreen = () => {
+      const bounds = map.getBounds();
+      if (bounds.contains([livePing.lat, livePing.lng])) {
+        setOffscreenPing(null);
+        return;
+      }
+      const size = map.getSize();
+      const targetPt = map.latLngToContainerPoint([livePing.lat, livePing.lng]);
+      const cx = size.x / 2;
+      const cy = size.y / 2;
+      const dx = targetPt.x - cx;
+      const dy = targetPt.y - cy;
+      const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const maxX = Math.max(1, cx - 36);
+      const maxY = Math.max(1, cy - 36);
+      const scale = Math.max(Math.abs(dx) / maxX, Math.abs(dy) / maxY, 1);
+      const px = cx + dx / scale;
+      const py = cy + dy / scale;
+      setOffscreenPing({
+        angleDeg,
+        leftPct: (px / Math.max(1, size.x)) * 100,
+        topPct: (py / Math.max(1, size.y)) * 100,
+        userName: livePing.userName || "Jogador",
+        color: safeColor,
+        lat: livePing.lat,
+        lng: livePing.lng,
+      });
+    };
+
+    updateOffscreen();
+    map.on("move zoom", updateOffscreen);
+
+    const timer = window.setTimeout(() => {
+      pingGroup.clearLayers();
+      setOffscreenPing(null);
+    }, 4500);
+
+    return () => {
+      map.off("move zoom", updateOffscreen);
+      window.clearTimeout(timer);
+    };
+  }, [livePing]);
 
   // Smooth flyTo / flyToBounds when navigating to city, pin, or zone.
   useEffect(() => {
@@ -904,6 +1410,45 @@ export function LeafletMapCanvas({
               : "grab",
         }}
       />
+      {atmosphere !== "none" && (
+        <div
+          className="pointer-events-none absolute inset-0 z-[410] transition-opacity duration-300"
+          style={{
+            background:
+              atmosphere === "paranormal"
+                ? "radial-gradient(circle at center, transparent 52%, rgba(126, 34, 206, 0.24) 100%)"
+                : "radial-gradient(circle at center, rgba(9, 9, 13, 0.22) 0%, rgba(4, 4, 8, 0.55) 100%)",
+          }}
+        />
+      )}
+      {offscreenPing && (
+        <button
+          type="button"
+          onClick={() => {
+            mapRef.current?.flyTo([offscreenPing.lat, offscreenPing.lng], undefined, {
+              duration: 0.65,
+            });
+          }}
+          style={{
+            left: `${offscreenPing.leftPct}%`,
+            top: `${offscreenPing.topPct}%`,
+            borderColor: offscreenPing.color,
+          }}
+          className="absolute z-[510] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border-2 bg-[#0b0b10]/95 px-2.5 py-1 text-[11px] font-semibold text-zinc-100 shadow-2xl backdrop-blur-md transition hover:scale-105"
+          title={`Ir para ping de ${offscreenPing.userName}`}
+        >
+          <span
+            className="inline-block text-xs font-bold"
+            style={{
+              color: offscreenPing.color,
+              transform: `rotate(${offscreenPing.angleDeg}deg)`,
+            }}
+          >
+            ➤
+          </span>
+          <span>{offscreenPing.userName}</span>
+        </button>
+      )}
       {isBrushMode && brushCursor && (
         <div
           className="pointer-events-none absolute z-[1000] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed"

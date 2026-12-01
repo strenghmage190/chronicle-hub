@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { CharacterTreeShortcut } from "@/components/character/CharacterTreeShortcut";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 
 function SheetLoadingSkeleton() {
@@ -36,17 +37,21 @@ export function SystemCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign } = useCampaign();
   const system = campaign.system ?? "vtm_v5";
 
-  if (system === "ordem_paranormal") {
-    return <OrdemCharacterSheet characterId={characterId} />;
-  }
+  const sheet =
+    system === "ordem_paranormal" ? (
+      <OrdemCharacterSheet characterId={characterId} />
+    ) : system === "vtm_v20" ? (
+      <V20CharacterSheet characterId={characterId} />
+    ) : system === "generic" ? (
+      <GenericCharacterSheet characterId={characterId} />
+    ) : (
+      <CharacterSheet characterId={characterId} />
+    );
 
-  if (system === "vtm_v20") {
-    return <V20CharacterSheet characterId={characterId} />;
-  }
-
-  if (system === "generic") {
-    return <GenericCharacterSheet characterId={characterId} />;
-  }
-
-  return <CharacterSheet characterId={characterId} />;
+  return (
+    <>
+      <CharacterTreeShortcut characterId={characterId} />
+      {sheet}
+    </>
+  );
 }

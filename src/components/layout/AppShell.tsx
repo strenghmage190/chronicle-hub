@@ -255,7 +255,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           {
             type: "link",
             href: `${base}/relations`,
-            label: "Relações / Família",
+            label: "Árvores & Linhagens",
             icon: Network,
           },
           {
