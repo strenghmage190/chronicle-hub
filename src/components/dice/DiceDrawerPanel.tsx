@@ -19,6 +19,7 @@ import { DiceFace } from "@/components/dice/DiceFace";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { V5_CLAN_COMPENDIUM } from "@/lib/compendium/vtm-v5";
+import { useActiveCharacter } from "@/lib/dice/activeCharacter";
 import type { DiceRollRequest } from "@/lib/dice/dispatch";
 import {
   formatAssimilacaoFace,
@@ -98,6 +99,7 @@ export function DiceDrawerPanel({
 }: DiceDrawerPanelProps) {
   const { user } = useAuth();
   const { pushToast } = useToast();
+  const activeCharacter = useActiveCharacter();
 
   const [secretLogs, setSecretLogs] = useState<DiceLogEntry[]>([]);
   const [secretRoll, setSecretRoll] = useState(false);
@@ -153,6 +155,21 @@ export function DiceDrawerPanel({
   } | null>(null);
 
   const lastAutoRollSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!activeCharacter || activeCharacter.campaignId !== campaign.id) return;
+    setCharacterId(activeCharacter.id);
+    setCharacterName(activeCharacter.name);
+    if (activeCharacter.v5Hunger !== undefined) {
+      setV5Hunger(Math.max(0, Math.min(5, activeCharacter.v5Hunger)));
+    }
+    if (activeCharacter.v5BloodPotency !== undefined) {
+      setBloodPotency(activeCharacter.v5BloodPotency);
+    }
+    if (activeCharacter.v5WillpowerFree !== undefined) {
+      setWillpowerAvailable(Math.max(0, activeCharacter.v5WillpowerFree));
+    }
+  }, [activeCharacter, campaign.id]);
 
   const system = campaign.system ?? "vtm_v5";
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
@@ -664,7 +681,8 @@ export function DiceDrawerPanel({
                 </h2>
                 {characterName ? (
                   <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
-                    {characterName}
+                    Vinculado: {characterName}
+                    {system === "vtm_v5" ? ` · Fome ${v5Hunger}` : ""}
                   </span>
                 ) : null}
               </div>
