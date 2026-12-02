@@ -301,9 +301,12 @@ export function OrdemCompendiumDrawer({
                     ) : null}
                   </div>
 
-                  <p className="line-clamp-4 text-xs leading-relaxed text-zinc-300">
-                    {item.descricao}
-                  </p>
+                  {tab === "rituals" ? (
+                    <details className="text-xs leading-relaxed text-zinc-300">
+                      <summary className="cursor-pointer py-1">Descrição do ritual</summary>
+                      <p className="mt-1 whitespace-pre-line">{item.descricao}</p>
+                    </details>
+                  ) : <p className="line-clamp-4 text-xs leading-relaxed text-zinc-300">{item.descricao}</p>}
                 </article>
               );
             })

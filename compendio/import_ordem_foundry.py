@@ -32,6 +32,29 @@ def clean(value):
     return re.sub(r"\n\s*\n+", "\n\n", value).strip()
 
 
+def ritual_description(system):
+    text = clean(system["description"])
+    for label, flag in [("Discente", "studentForm"), ("Verdadeiro", "trueForm")]:
+        # Se o efeito já veio em prosa, preserve seus requisitos e o custo adicional.
+        heading = rf"\b{label}\s*(?=\(|:)"
+        if re.search(heading, text, re.I):
+            text = re.sub(heading, lambda m: "\n\n" + m.group().strip() + " ", text, flags=re.I)
+            continue
+        form = system.get(label.lower(), {})
+        if system.get(flag) is False or not (form.get("pe") or form.get("dano")):
+            continue
+        details = []
+        if form.get("pe") is not None:
+            details.append(f"{form['pe']} PE no total")
+        if form.get("dano"):
+            details.append(f"rolagem {form['dano']}")
+        text += f"\n\n{label}: " + ", ".join(details) + "."
+    for key, form in system.items():
+        if key.startswith("extra") and form.get("name"):
+            text += f"\n\n{form['name']} ({form['versao']}): {form['pe']} PE no total, rolagem {form['dano']}."
+    return text
+
+
 def load_catalog(root):
     folders = {f.parent: json.loads(f.read_text())["name"] for f in root.rglob("_folder.json")}
     sources = {folder.name: name for folder, name in folders.items() if folder.parent.parent == root}
@@ -68,6 +91,7 @@ def load_catalog(root):
                 if isinstance(value, (str, int)) and value != "":
                     body.append(f"{label}: {value}")
             if pack == "rituals":
+                ritual_text = ritual_description(system)
                 sub = ELEMENTS[system["element"]]
                 circle = int(system["circle"])
                 entry.update(nivelOuCirculo=f"{circle}º Círculo", acao=ACTIONS[system["execution"]])
@@ -82,6 +106,8 @@ def load_catalog(root):
             if system.get("preRequisite"):
                 entry["prerequisitos"] = clean(system["preRequisite"])
             entry["descricao"] = "\n\n".join(filter(None, (clean(s) for s in body)))
+            if pack == "rituals":
+                entry["descricao"] = ritual_text.strip()
             entries.append(entry)
             if pack in path_classes and parts[1] not in path_sources:
                 folder = root.joinpath(*parts[:3])

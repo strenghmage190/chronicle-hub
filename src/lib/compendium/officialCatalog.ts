@@ -166,6 +166,11 @@ function buildV20OfficialItems(): CompendiumItem[] {
   return items;
 }
 
+function ritualKey(source: string, element: string, name: string) {
+  const baseName = name.replace(/ \((Conhecimento|Sangue|Energia|Morte)\)$/, "");
+  return [source, element, baseName.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "")].join("|");
+}
+
 const CACHE: Partial<Record<CampaignSystem, CompendiumItem[]>> = {};
 
 /**
@@ -198,6 +203,8 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
       ),
     ];
   } else if (system === "ordem_paranormal") {
+    const ritualDescriptions = new Map(ordemFoundry.filter(entry => entry.categoria === "Ritual")
+      .map(entry => [ritualKey(entry.livro_fonte, entry.subcategoria ?? "", entry.nome), entry.descricao]));
     result = [
       ...(ordemClassesJson as RawCompendiumJsonEntry[]).map((e) =>
         mapRawEntry(e, "ordem_paranormal", "Classe / Trilha")
@@ -212,8 +219,10 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
       ...ordemRituaisJson.map((entry) => {
         const item = mapRawEntry(entry, "ordem_paranormal");
         if (!entry.circulo) return item;
+        const source = entry.livro_fonte.includes("Sobrevivendo ao Horror") ? "Sobrevivendo ao Horror" : "Livro de Regras";
+        const description = ritualDescriptions.get(ritualKey(source, entry.elemento, entry.nome));
         return {
-          ...item, subcategoria: entry.elemento, nivelOuCirculo: `${entry.circulo}º Círculo`,
+          ...item, descricao: description || item.descricao, subcategoria: entry.elemento, nivelOuCirculo: `${entry.circulo}º Círculo`,
           prerequisitos: entry.prerequisitos, acao: "padrao" as const,
           custos: [{ id: "pe", recurso: "PE", quantidade: entry.circulo * (entry.circulo + 1) / 2, porUsoOuTurno: "uso" as const }],
         };
