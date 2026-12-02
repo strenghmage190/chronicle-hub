@@ -53,7 +53,7 @@ export function subscribeHomebrewItems(
       onData(items);
     },
     (err) => {
-      onError?.(formatFirebaseError(err, "Erro ao carregar itens Homebrew."));
+      onError?.(formatFirebaseError(err));
     }
   );
 }

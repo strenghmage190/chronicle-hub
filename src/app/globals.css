@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../packages/beyonders-sheet";
 
 :root {
   /* Core Theme Tokens — Estúdio do Cronista (Obsidian, Universal Default) */

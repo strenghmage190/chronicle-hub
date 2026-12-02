@@ -1,0 +1,214 @@
+
+@scope (.beyonders-sheet) {
+/* ════════════════════════════════════════════════════════════════════════════
+   SKILL TREE OVERLAY — Modal de tela cheia para a Skill Tree
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── OVERLAY SHELL ─────────────────────────────────────────────────────── */
+
+.skill-tree-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #09090f;
+  display: flex;
+  flex-direction: column;
+  animation: skillTreeFadeIn 0.3s ease-out;
+}
+
+.skill-tree-overlay__shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 1;
+}
+
+.skill-tree-overlay__content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  background: transparent !important;
+}
+
+@keyframes skillTreeFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ─── COSMIC BACKGROUND — TONED DOWN FOR OVERLAY ────────────────────────── */
+
+.skill-tree-overlay .stars-layer-1 {
+  opacity: 0.2 !important;
+}
+
+.skill-tree-overlay .stars-layer-2 {
+  opacity: 0.25 !important;
+}
+
+.skill-tree-overlay .stars-layer-3 {
+  opacity: 0.3 !important;
+}
+
+.skill-tree-overlay .nebula-layer {
+  opacity: 0.35 !important;
+}
+
+/* ─── SKILLTREE TRANSPARENCY OVERRIDES (OVERLAY CONTEXT) ────────────────── */
+
+.skill-tree-overlay .st-root,
+.skill-tree-overlay .st-canvas,
+.skill-tree-overlay .st-svg,
+.skill-tree-overlay .st-root--embedded {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.skill-tree-overlay .st-root::after {
+  opacity: 0 !important;
+  display: none !important;
+}
+
+.skill-tree-overlay .st-canvas::before {
+  opacity: 0 !important;
+  display: none !important;
+}
+
+.skill-tree-overlay .st-svg rect[fill="url(#stars)"] {
+  display: none !important;
+}
+
+.skill-tree-overlay svg pattern#stars {
+  display: none !important;
+}
+
+.skill-tree-overlay svg pattern[id*="star"],
+.skill-tree-overlay svg pattern[id*="grid"],
+.skill-tree-overlay svg rect[fill*="url(#star"],
+.skill-tree-overlay svg rect[fill*="url(#grid"] {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.skill-tree-overlay div[class*="bg-"] {
+  background-color: transparent !important;
+}
+
+/* ─── UI GLASSMORPHISM (CLOSE, HEADER, PATHBAR, FOOTER) ───────────────── */
+
+/* Close button — aligned, subtle glass */
+.skill-tree-overlay .skill-tree-overlay__close {
+  position: absolute !important;
+  top: 10px !important;
+  left: 16px !important;
+  z-index: 9999 !important;
+  width: 34px !important;
+  height: 34px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(200, 192, 168, 0.15) !important;
+  color: #a09a85 !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.3s ease !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.skill-tree-overlay .skill-tree-overlay__close:hover {
+  background: rgba(212, 175, 55, 0.15) !important;
+  border-color: rgba(212, 175, 55, 0.6) !important;
+  color: #fff !important;
+  transform: rotate(90deg) scale(1.1) !important;
+  box-shadow: 0 0 15px rgba(212, 175, 55, 0.3) !important;
+}
+
+.skill-tree-overlay .skill-tree-overlay__close svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Header — glass fade, padded left for close button */
+.skill-tree-overlay .st-header {
+  background: linear-gradient(180deg, rgba(8, 8, 14, 0.8) 0%, rgba(8, 8, 14, 0.15) 100%) !important;
+  backdrop-filter: blur(10px) !important;
+  border-bottom: 1px solid rgba(200, 192, 168, 0.08) !important;
+  padding-left: 64px !important;
+}
+
+/* Path bar — glass, padded left for close button */
+.skill-tree-overlay .st-pathbar {
+  background: rgba(8, 8, 14, 0.6) !important;
+  backdrop-filter: blur(8px) !important;
+  border-bottom: 1px solid rgba(200, 192, 168, 0.06) !important;
+  padding-left: 64px !important;
+}
+
+/* Path buttons — subtle text, gold active */
+.skill-tree-overlay .st-path-btn {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: rgba(200, 192, 168, 0.5) !important;
+  font-family: 'Cinzel', serif !important;
+  letter-spacing: 1.5px !important;
+  font-size: 9px !important;
+  transition: all 0.25s ease !important;
+}
+
+.skill-tree-overlay .st-path-btn:hover {
+  color: rgba(200, 192, 168, 0.8) !important;
+  border-color: rgba(200, 192, 168, 0.15) !important;
+}
+
+.skill-tree-overlay .st-path-btn.active {
+  color: #eaddb6 !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+  background: rgba(212, 175, 55, 0.06) !important;
+  text-shadow: 0 0 12px rgba(212, 175, 55, 0.3) !important;
+}
+
+/* Footer HUD — floating glass island */
+.skill-tree-overlay .st-footer-hud {
+  background: transparent !important;
+  border-top: none !important;
+  padding: 8px 0 16px !important;
+}
+
+.skill-tree-overlay .st-hud-content {
+  background: rgba(10, 10, 16, 0.6) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(200, 192, 168, 0.1) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
+  padding: 8px 20px !important;
+}
+
+/* Sequence buttons — glass chips */
+.skill-tree-overlay .st-hud-seq-btn {
+  background: rgba(20, 20, 28, 0.4) !important;
+  border: 1px solid rgba(200, 192, 168, 0.1) !important;
+  border-radius: 8px !important;
+  color: rgba(200, 192, 168, 0.5) !important;
+  width: 34px !important;
+  height: 34px !important;
+  transition: all 0.25s ease !important;
+}
+
+.skill-tree-overlay .st-hud-seq-btn:hover {
+  background: rgba(212, 175, 55, 0.08) !important;
+  border-color: rgba(212, 175, 55, 0.4) !important;
+  color: #eaddb6 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.15) !important;
+}
+
+.skill-tree-overlay .st-hud-seq-btn.locked {
+  opacity: 0.25 !important;
+  filter: grayscale(1) !important;
+}
+}

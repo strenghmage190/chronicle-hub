@@ -1,0 +1,131 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO ABISMO — Ecos de Malícia + Aspectos         ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--abismo {
+  --void-purple: #7c3aed;
+  --void-glow: rgba(124, 58, 237, 0.4);
+  --abyss-black: #0a0a0b;
+  --sin-red: #f43f5e;
+  border-color: rgba(124, 58, 237, 0.2);
+  background: var(--abyss-black) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.recurso--abismo .recurso-header h4 {
+  color: #c4b5fd;
+  font-family: 'Cinzel', serif;
+  letter-spacing: 2px;
+}
+
+.recurso--abismo .accent-bar {
+  background: linear-gradient(180deg, transparent, var(--void-purple), transparent);
+}
+
+.recurso--abismo .diamond { background: var(--void-purple) !important; }
+
+/* Custom title color for abyss */
+.recurso--abismo .recurso-section-title {
+    color: #a78bfa;
+    opacity: 0.6;
+}
+
+/* Pecado Selection Bar */
+.pecado-bar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 15px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.pecado-btn {
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 4px;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: #a1a1aa;
+  border: 1px solid rgba(124, 58, 237, 0.14);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s;
+  cursor: pointer;
+  text-align: center;
+  white-space: normal;
+}
+
+.pecado-btn:hover {
+  color: #ddd6fe;
+  border-color: rgba(124, 58, 237, 0.35);
+  background: rgba(124, 58, 237, 0.08);
+}
+
+.pecado-btn.active {
+  color: var(--sin-red);
+  border-color: var(--sin-red);
+  background: rgba(244, 63, 94, 0.08);
+}
+
+/* Quick Action Row */
+.abismo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.abismo-btn {
+  background: rgba(124, 58, 237, 0.08);
+  border: 1px solid rgba(124, 58, 237, 0.2);
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 9px;
+  color: #c4b5fd;
+  text-align: center;
+  transition: all 0.2s;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.abismo-btn:hover:not(:disabled) {
+  background: rgba(124, 58, 237, 0.15);
+  border-color: var(--void-purple);
+  transform: translateY(-2px);
+}
+
+.abismo-btn.danger {
+  background: rgba(244, 63, 94, 0.05);
+  border-color: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+}
+
+.abismo-btn.danger:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.1);
+  border-color: var(--sin-red);
+}
+
+.abismo-btn-cost {
+  font-size: 8px;
+  opacity: 0.6;
+}
+
+.recurso--abismo .tracker-input {
+  color: #c4b5fd;
+}
+
+.recurso--abismo.is-at-max {
+  border-color: rgba(124, 58, 237, 0.6);
+}
+
+.recurso--abismo.is-at-max .recurso-header h4 {
+  color: #e0d6fd;
+}
+}

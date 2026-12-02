@@ -1,0 +1,198 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DA RODA DA FORTUNA — A Mão do Destino          ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--roda,
+.recurso--roda-da-fortuna {
+  border-color: rgba(34, 197, 94, 0.3);
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.95), rgba(9, 9, 11, 0.98));
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.recurso--roda .accent-bar,
+.recurso--roda-da-fortuna .accent-bar {
+  background: linear-gradient(180deg, transparent, #22c55e, #facc15, #22c55e, transparent);
+  width: 4px;
+}
+
+.recurso--roda .recurso-header,
+.recurso--roda-da-fortuna .recurso-header {
+  background: linear-gradient(90deg, rgba(6, 78, 59, 0.5), rgba(234, 179, 8, 0.05), transparent);
+  border-bottom: 1px solid rgba(34, 197, 94, 0.2);
+  padding: 16px 20px;
+}
+
+.recurso--roda .recurso-header h4,
+.recurso--roda-da-fortuna .recurso-header h4 {
+  color: #facc15;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.recurso--roda .recurso-header .dot-icon,
+.recurso--roda-da-fortuna .recurso-header .dot-icon {
+  background: #22c55e;
+  border: 1px solid #facc15;
+}
+
+/* Estado no limite máximo */
+.recurso--roda.is-at-max,
+.recurso--roda-da-fortuna.is-at-max {
+  border-color: #22c55e;
+}
+
+.recurso--roda.is-at-max .recurso-header h4,
+.recurso--roda-da-fortuna.is-at-max .recurso-header h4 {
+  color: #fef3c7;
+}
+
+.recurso--roda.is-at-max .dot-icon,
+.recurso--roda-da-fortuna.is-at-max .dot-icon {
+  background: #22c55e;
+}
+
+/* Mão Pré-Rolada (Visual de Dados) */
+.luck-hand-container {
+  margin-top: 15px;
+  padding: 15px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 12px;
+  border: 1px solid rgba(234, 179, 8, 0.15);
+}
+
+.luck-hand-title {
+  font-size: 10px;
+  color: #facc15;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+  margin-bottom: 15px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.luck-dice-list {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.luck-die {
+  width: 42px;
+  height: 42px;
+  background: linear-gradient(135deg, #1e1e1e, #000);
+  border: 2px solid #22c55e;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  position: relative;
+}
+
+.luck-die:hover {
+  transform: translateY(-5px) scale(1.1);
+  border-color: #facc15;
+}
+
+.luck-die.high-value {
+  color: #facc15;
+  border-color: #facc15;
+}
+
+.luck-die.low-value {
+  color: #fca5a5;
+  border-color: #ef4444;
+}
+
+/* Tracker de Pontos de Sorte (Estilo Poker Chips/Coins) */
+.luck-points-tracker {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.luck-coin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px dashed rgba(234, 179, 8, 0.3);
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: rgba(234, 179, 8, 0.3);
+  transition: all 0.4s;
+  cursor: pointer;
+}
+
+.luck-coin.active {
+  background: radial-gradient(circle at center, #facc15, #b45309);
+  border: 3px solid #fff;
+  color: #000;
+}
+
+.luck-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.btn-luck {
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  padding: 12px 8px;
+  border-radius: 10px;
+  color: #4ade80;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.btn-luck:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: #facc15;
+  color: #fff;
+}
+
+.btn-luck.special {
+  background: rgba(234, 179, 8, 0.05);
+  border-color: rgba(234, 179, 8, 0.3);
+  color: #fde68a;
+}
+
+.btn-luck.special:hover:not(:disabled) {
+  background: rgba(234, 179, 8, 0.15);
+  border-color: #facc15;
+}
+
+.btn-luck .btn-sub {
+  font-size: 8px;
+  opacity: 0.7;
+  font-weight: 500;
+}
+}

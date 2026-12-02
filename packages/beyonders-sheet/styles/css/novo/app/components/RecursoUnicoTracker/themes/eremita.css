@@ -1,0 +1,117 @@
+@scope (.beyonders-sheet) {
+/* ── EREMITA — State of the Art ────────────────────────────────── */
+
+.recurso--eremita {
+  --hermit-purple: #a78bfa;
+  --hermit-glow: rgba(139, 92, 246, 0.4);
+  --accent-color: var(--hermit-glow);
+}
+
+.recurso--eremita .recurso-body {
+  padding: 14px;
+}
+
+.recurso--eremita .recurso-desc {
+  font-size: 11px;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.recurso--eremita .recurso-header h4 {
+  color: #c4b5fd;
+}
+
+.recurso--eremita .accent-bar {
+  background: linear-gradient(180deg, transparent, var(--hermit-purple), transparent);
+}
+
+.recurso--eremita .pip.active {
+  --pip-bg: #8b5cf6;
+  --pip-glow: var(--hermit-glow);
+  transform: rotate(45deg) scale(1.1);
+}
+
+/* Hermit Titles */
+.eremita-subtitle {
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 0.15em;
+  color: #a78bfa;
+  margin-top: 12px;
+  margin-bottom: 6px;
+  opacity: 0.7;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.eremita-subtitle::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(167,139,250,0.2), transparent);
+}
+
+.eremita-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.eremita-btn {
+  background: rgba(124, 58, 237, 0.05) !important;
+  border: 1px solid rgba(124, 58, 237, 0.15) !important;
+  color: #ddd6fe !important;
+  font-family: var(--font-body);
+  min-height: 40px;
+  padding: 6px 7px !important;
+  gap: 2px !important;
+  font-size: 9px !important;
+  line-height: 1.2;
+}
+
+.eremita-btn:hover {
+  background: rgba(124, 58, 237, 0.12) !important;
+  border-color: rgba(167, 139, 250, 0.4) !important;
+}
+
+.eremita-btn.gen {
+  background: rgba(124, 58, 237, 0.15) !important;
+  border-color: rgba(167, 139, 250, 0.3) !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.eremita-btn.danger {
+  border-color: rgba(239, 68, 68, 0.3) !important;
+  color: #fca5a5 !important;
+}
+
+.eremita-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.1) !important;
+  border-color: rgba(239, 68, 68, 0.5) !important;
+}
+
+/* Pulsing Arcane Symbols */
+.recurso--eremita.is-at-max {
+  border-color: rgba(124, 58, 237, 0.4);
+}
+
+@media (max-width: 768px) {
+  .recurso--eremita .recurso-body {
+    padding: 12px;
+  }
+
+  .eremita-grid {
+    gap: 5px;
+  }
+
+  .eremita-btn {
+    min-height: 36px;
+    padding: 5px 6px !important;
+    font-size: 8px !important;
+  }
+}
+}

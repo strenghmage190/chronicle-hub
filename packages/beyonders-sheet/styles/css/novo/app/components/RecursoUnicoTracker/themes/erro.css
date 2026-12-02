@@ -1,0 +1,68 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO ERRO — Bugs de Realidade                    ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--erro {
+  border-color: rgba(245, 158, 11, 0.4); /* amber-500 */
+}
+.recurso--erro::before,
+.recurso--erro::after {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+.recurso--erro .accent-bar {
+  background: linear-gradient(180deg, transparent, rgba(20, 184, 166, 0.5), rgba(245, 158, 11, 0.5), transparent);
+}
+.recurso--erro .recurso-header {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.9), transparent); /* slate-900 */
+  border-bottom: 1px dashed rgba(245, 158, 11, 0.3);
+}
+.recurso--erro .recurso-header h4 { color: #fcd34d; font-family: var(--font-mono), var(--font-display); text-transform: uppercase; letter-spacing: 0.05em; }
+.recurso--erro .recurso-header .dot-icon { background: #f59e0b; border-radius: 2px; transform: rotate(45deg); }
+.recurso--erro .diamond { background: #14b8a6; clip-path: polygon(0 20%, 100% 0, 100% 80%, 0 100%); }
+
+/* Pip as Monocles / Glitches */
+.recurso--erro .marca-track, .recurso--erro .pips-container {
+  display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap;
+}
+.recurso--erro .pip {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border: 1px solid rgba(245, 158, 11, 0.4) !important; /* amber clock rims */
+  border-radius: 50%;
+  width: 22px; height: 22px;
+  transition: 0.2s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.recurso--erro .pip.active {
+  background: rgba(20, 184, 166, 0.2) !important;
+  border-color: #f59e0b !important;
+}
+.recurso--erro .pip:hover { border-color: #fde68a !important; }
+
+/* Buffer visual — "gravando" */
+.buffer-display {
+  margin: 8px 0; padding: 8px 10px; border-radius: 4px;
+  background: rgba(15, 23, 42, 0.5); border: 1px dashed rgba(20, 184, 166, 0.4);
+  font-size: 10px; color: #a1a1aa; display: flex; align-items: center; gap: 8px;
+}
+.buffer-dot { width: 8px; height: 8px; border-radius: 0; background: #2dd4bf; }
+.buffer-dot.idle { background: #52525b; }
+.buffer-label { color: #fcd34d; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; }
+
+.recurso--erro .tracker-input { color: #fcd34d; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(245, 158, 11, 0.3); }
+.recurso--erro .acao-icon  { background: rgba(20, 184, 166, 0.15); color: #fcd34d; border-radius: 2px; }
+.recurso--erro .acao-custo { background: rgba(15, 23, 42, 0.9); color: #2dd4bf; border: 1px dashed rgba(20, 184, 166, 0.5); }
+
+/* ── SYSTEM FAULT: limite máximo ───────────────────────── */
+.recurso--erro.is-at-max {
+  border-color: #f59e0b !important;
+}
+.recurso--erro.is-at-max .recurso-header h4 {
+  color: #fef3c7;
+}
+.recurso--erro.is-at-max .accent-bar {
+  background: linear-gradient(180deg, #14b8a6, #f59e0b, #14b8a6);
+}
+}

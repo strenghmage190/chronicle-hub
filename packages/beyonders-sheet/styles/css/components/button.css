@@ -1,0 +1,515 @@
+
+@scope (.beyonders-sheet) {
+/* components/button.css */
+/* --- button.css --- */
+/* =============================================================
+   BEYONDERS DESIGN SYSTEM — Button
+   ============================================================= */
+
+/* --- Base ---------------------------------------------------- */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-s2);
+  padding: 9px 16px;
+  border-radius: var(--ds-r-md);
+  font-family: var(--ds-font-ui);
+  font-size: var(--ds-fs-md);
+  font-weight: var(--ds-fw-medium);
+  letter-spacing: 0.3px;
+  line-height: 1;
+  border: 1px solid var(--ds-stroke);
+  background: var(--ds-bg-2);
+  color: var(--ds-text);
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+  white-space: nowrap;
+  transition:
+    background var(--ds-t),
+    border-color var(--ds-t),
+    color var(--ds-t),
+    transform var(--ds-t-fast);
+}
+
+.ds-btn:active  { transform: translateY(1px); }
+.ds-btn:focus-visible {
+  outline: 2px solid rgba(198, 169, 110, 0.5);
+  outline-offset: 2px;
+}
+
+/* disabled via class or attr */
+.ds-btn--disabled,
+.ds-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* --- Sizes --------------------------------------------------- */
+.ds-btn--sm {
+  padding: 6px 12px;
+  font-size: var(--ds-fs-sm);
+  border-radius: var(--ds-r-sm);
+}
+.ds-btn--lg {
+  padding: 12px 22px;
+  font-size: var(--ds-fs-lg);
+  border-radius: var(--ds-r-lg);
+}
+
+/* --- Primary (ouro envelhecido) ------------------------------ */
+.ds-btn--primary {
+  border-color: var(--ds-border-strong);
+  color: var(--ds-gold);
+  background: linear-gradient(
+    180deg,
+    rgba(198, 169, 110, 0.09) 0%,
+    transparent 100%
+  ), var(--ds-bg-2);
+}
+.ds-btn--primary:hover:not(:disabled):not(.ds-btn--disabled) {
+  border-color: rgba(198, 169, 110, 0.55);
+  background: linear-gradient(
+    180deg,
+    rgba(198, 169, 110, 0.14) 0%,
+    transparent 100%
+  ), var(--ds-bg-3);
+  color: #d4bc85;
+}
+
+/* --- Secondary ----------------------------------------------- */
+.ds-btn--secondary {
+  border-color: var(--ds-border);
+  color: var(--ds-text-muted);
+  background: transparent;
+}
+.ds-btn--secondary:hover:not(:disabled):not(.ds-btn--disabled) {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-bg-3);
+  color: var(--ds-text);
+}
+
+/* --- Ghost --------------------------------------------------- */
+.ds-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ds-gold);
+}
+.ds-btn--ghost:hover:not(:disabled):not(.ds-btn--disabled) {
+  background: rgba(198, 169, 110, 0.07);
+  border-color: rgba(198, 169, 110, 0.18);
+}
+
+/* --- Danger -------------------------------------------------- */
+.ds-btn--danger {
+  border-color: rgba(122, 47, 47, 0.5);
+  background: linear-gradient(
+    180deg,
+    rgba(122, 47, 47, 0.18) 0%,
+    transparent 100%
+  ), var(--ds-bg-2);
+  color: var(--ds-text);
+}
+.ds-btn--danger:hover:not(:disabled):not(.ds-btn--disabled) {
+  border-color: rgba(122, 47, 47, 0.76);
+  background: linear-gradient(
+    180deg,
+    rgba(122, 47, 47, 0.26) 0%,
+    transparent 100%
+  ), var(--ds-bg-3);
+}
+
+/* --- Icon only ----------------------------------------------- */
+.ds-btn--icon {
+  padding: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ds-r-sm);
+}
+.ds-btn--icon.ds-btn--sm { width: 28px; height: 28px; padding: 5px; }
+.ds-btn--icon.ds-btn--lg { width: 44px; height: 44px; padding: 11px; }
+
+/* --- Loading state ------------------------------------------- */
+.ds-btn--loading {
+  position: relative;
+  color: transparent !important;
+  pointer-events: none;
+}
+.ds-btn--loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(198, 169, 110, 0.3);
+  border-top-color: var(--ds-gold);
+  border-radius: 50%;
+  animation: ds-spin 0.7s linear infinite;
+}
+
+@keyframes ds-spin {
+  to { transform: rotate(360deg); }
+}
+
+
+/* --- _buttons.css --- */
+/* Button styles - themed defaults to avoid bright/white buttons
+   Scoped to character sheet and related UI so we don't globally break
+   other areas. Adjust variables in :scope if needed.
+*/
+
+/* Default themed button for the app where no explicit class is provided */
+.character-sheet-container button,
+.soul-balance-wrapper button,
+.card-rpg button,
+.modal-content button,
+button.icon-btn,
+button.icon-button {
+	background: linear-gradient(180deg, rgba(40,40,48,0.9), rgba(24,24,30,0.95));
+	color: var(--texto-principal, #f0f0f0);
+	border: 1px solid rgba(197,160,89,0.12);
+	padding: 6px 8px;
+	border-radius: 6px;
+	box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+	cursor: pointer;
+	transition: transform 0.12s ease, box-shadow 0.12s ease;
+	font-family: var(--fonte-texto);
+}
+
+/* Themed Save button variant to match LotM color palette */
+.btn-save, .button-save, .button-primary.save {
+	background: transparent;
+	border: 1px solid var(--dourado-beyonder);
+	color: var(--dourado-beyonder);
+	padding: 8px 12px;
+	border-radius: 6px;
+	font-weight: 600;
+}
+.btn-save:hover, .button-save:hover, .button-primary.save:hover {
+	background: rgba(201,169,97,0.06);
+	box-shadow: 0 6px 18px rgba(201,169,97,0.06);
+}
+
+.character-sheet-container button:hover,
+.soul-balance-wrapper button:hover,
+.card-rpg button:hover,
+.modal-content button:hover,
+button.icon-btn:hover,
+button.icon-button:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 8px 18px rgba(0,0,0,0.6), 0 0 18px rgba(197,160,89,0.06);
+}
+
+/* Small icon-only buttons (square) */
+.character-sheet-container button.icon,
+.soul-balance-wrapper button.icon,
+.icon-btn,
+button.icon-button {
+	width: 36px;
+	height: 36px;
+	padding: 6px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Accessibility: Focus state */
+.character-sheet-container button:focus,
+.soul-balance-wrapper button:focus,
+.modal-content button:focus {
+	outline: 2px solid rgba(197,160,89,0.35);
+	outline-offset: 2px;
+}
+
+/* Fallback for buttons that still render white due to inline styles - force text color */
+.character-sheet-container button[style],
+.soul-balance-wrapper button[style] {
+	color: var(--texto-principal, #f0f0f0) !important;
+	background: none !important;
+}
+
+/* ==== Dark Victorian Button System ==== */
+/* Primary action (Create, Roll, Save) */
+.lotm-btn-primary {
+	background: linear-gradient(180deg, #2a2a2a 0%, #151515 100%);
+	border: 1px solid #c9a45c;
+	color: #e0d0a0;
+	font-family: 'Cinzel', serif;
+	font-size: 0.9rem;
+	padding: 8px 16px;
+	border-radius: 4px;
+	cursor: pointer;
+	box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+	transition: all 0.3s ease;
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+}
+
+.lotm-btn-primary:hover {
+	background: #c9a45c;
+	color: #050505;
+	box-shadow: 0 0 10px rgba(201, 164, 92, 0.4);
+}
+
+/* Secondary/Ghost button */
+.lotm-btn-ghost {
+	background: transparent;
+	border: 1px dashed #666;
+	color: #888;
+	padding: 6px 12px;
+	font-family: var(--fonte-texto, sans-serif);
+	font-size: 0.8rem;
+	border-radius: 4px;
+	cursor: pointer;
+	transition: 0.3s;
+	white-space: nowrap;
+}
+
+.lotm-btn-ghost:hover {
+	border-color: #b57edc;
+	color: #b57edc;
+	background: rgba(181,126,220,0.05);
+}
+
+/* Icon-only action (no background tile) */
+.action-icon {
+	background: none;
+	border: none;
+	color: #888;
+	font-size: 1.2rem;
+	cursor: pointer;
+	padding: 5px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.action-icon:hover { color: #b57edc; transform: scale(1.1); }
+
+/* Placeholder square for broken icon/avatar inputs */
+.icon-input-placeholder {
+	width: 50px;
+	height: 50px;
+	border: 1px solid #444;
+	background: #000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #555;
+	font-size: 0.8rem;
+	overflow: hidden;
+}
+.icon-input-placeholder input {
+	background: transparent;
+	border: none;
+	color: white;
+	text-align: center;
+	width: 100%;
+}
+
+
+/* --- _inputs-buttons.css --- */
+/* ==============================================
+   BEYONDERS - Inputs e Botões Unificados
+   Sistema místico com cor do jogador
+   ============================================== */
+
+/* ===== INPUTS ===== */
+
+/* Inputs numéricos e de texto invisíveis */
+input[type="number"],
+input[type="text"],
+.input-estilizado {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--texto-principal);
+    font-family: var(--fonte-titulo);
+    font-size: 1.5rem;
+    text-align: center;
+    width: 60px;
+    transition: all var(--transition-normal);
+    padding: 4px 8px;
+}
+
+input[type="number"]:focus,
+input[type="text"]:focus,
+.input-estilizado:focus {
+    outline: none;
+    border-bottom: 1px solid var(--cor-tema-jogador);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--cor-tema-jogador) 50%, transparent);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Esconde as setinhas padrão do input number */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+/* Selects e Textareas */
+select,
+textarea {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--texto-principal);
+    font-family: var(--fonte-texto);
+    font-size: 1rem;
+    transition: border var(--transition-normal);
+    padding: 8px;
+}
+
+select:focus,
+textarea:focus {
+    outline: none;
+    border-bottom: 1px solid var(--cor-tema-jogador);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+select {
+    cursor: pointer;
+}
+
+/* ===== BOTÕES ===== */
+
+/* Botão de ação principal - Elegante LotM */
+.btn-acao,
+button.btn-acao {
+    background: linear-gradient(135deg, #2e003e 0%, #000 100%);
+    border: 1px solid #8a2be2;
+    color: #fff;
+    font-family: var(--fonte-titulo);
+    padding: 12px 20px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    font-size: 0.9rem;
+    letter-spacing: 1.2px;
+    font-weight: 600;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
+}
+
+.btn-acao:hover,
+button.btn-acao:hover {
+    background: linear-gradient(135deg, #3e0055 0%, #1a001a 100%);
+    box-shadow: 0 0 15px rgba(138, 43, 226, 0.4);
+    transform: translateY(-2px);
+    border-color: #a855f7;
+}
+
+.btn-acao:active,
+button.btn-acao:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Botão mágico (variante roxa) */
+.botao-magico {
+    background: linear-gradient(45deg, #3a0ca3, #7209b7);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    font-family: var(--fonte-titulo);
+    text-transform: uppercase;
+    padding: 10px 20px;
+    border-radius: 4px;
+    transition: all var(--transition-normal);
+    box-shadow: 0 0 10px rgba(114, 9, 183, 0.3);
+    cursor: pointer;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+}
+
+.botao-magico:hover {
+    filter: brightness(1.2);
+    box-shadow: 0 0 20px rgba(114, 9, 183, 0.6);
+    transform: translateY(-2px);
+}
+
+/* Botões de navegação (setas) */
+button.nav-btn,
+.nav-btn {
+    background: transparent;
+    border: 1px solid var(--texto-muted);
+    color: var(--texto-principal);
+    font-family: var(--fonte-titulo);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    font-size: 1.2rem;
+}
+
+button.nav-btn:hover,
+.nav-btn:hover {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--color-gold) 40%, transparent);
+    transform: scale(1.1);
+}
+
+/* Botão secundário/ghost */
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--texto-principal);
+    font-family: var(--fonte-texto);
+    padding: 8px 16px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all var(--transition-normal);
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Botão de perigo */
+.btn-danger {
+    background: transparent;
+    border: 1px solid var(--color-crimson);
+    color: var(--color-crimson);
+    font-family: var(--fonte-titulo);
+    padding: 8px 16px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all var(--transition-normal);
+    text-transform: uppercase;
+    font-size: 0.9rem;
+}
+
+.btn-danger:hover {
+    background: var(--color-crimson);
+    color: white;
+    box-shadow: 0 0 15px var(--color-crimson);
+}
+
+/* Botão desabilitado */
+button:disabled,
+.btn-acao:disabled,
+.btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+}

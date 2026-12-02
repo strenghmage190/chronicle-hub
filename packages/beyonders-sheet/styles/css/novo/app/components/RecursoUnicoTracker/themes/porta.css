@@ -1,0 +1,59 @@
+@scope (.beyonders-sheet) {
+/* ── PORTA — Harmonized Theme ─────────────────────────────────── */
+
+.recurso--porta {
+  --door-blue: #38bdf8;
+  --door-indigo: #4f46e5;
+  --door-glow: rgba(56, 189, 248, 0.3);
+  --accent-color: var(--door-glow);
+}
+
+.recurso--porta .recurso-header h4 {
+  color: #bae6fd;
+}
+
+.recurso--porta .accent-bar {
+  background: linear-gradient(180deg, transparent, var(--door-blue), transparent);
+}
+
+.recurso--porta .pip {
+  border-radius: 50%;
+  position: relative;
+}
+
+.recurso--porta .pip.active {
+  --pip-bg: var(--door-blue);
+  --pip-glow: var(--door-glow);
+}
+
+/* Porta Actions Aligned */
+.porta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.porta-actions > div {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  color: #bae6fd;
+  font-family: var(--font-display);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.porta-actions > div:hover {
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.3);
+  transform: translateY(-1px);
+}
+
+/* Singularidade Ativa subtle */
+.recurso--porta.is-at-max {
+  border-color: #38bdf8;
+}
+}

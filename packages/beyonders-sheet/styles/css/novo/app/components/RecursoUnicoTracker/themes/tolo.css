@@ -1,0 +1,130 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO TOLO — Pontos de Engano                     ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--tolo {
+  border-color: rgba(30, 41, 59, 0.6); /* slate-800 */
+}
+.recurso--tolo::before,
+.recurso--tolo::after {
+  border-color: rgba(15, 23, 42, 0.5); /* slate-950 */
+}
+.recurso--tolo .accent-bar {
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.3), transparent); /* cyan-400 */
+}
+.recurso--tolo .recurso-header {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.7), transparent); /* slate-950 mist */
+}
+.recurso--tolo .recurso-header h4 { color: #cbd5e1; } /* slate-300 */
+.recurso--tolo .recurso-header .dot-icon { background: #22d3ee; } /* cyan-400 */
+.recurso--tolo .diamond { background: #06b6d4; } /* cyan-500 */
+
+/* "NA VERDADE..." — Carta curinga e névoa gris */
+.recurso--tolo .marca-track, .recurso--tolo .pips-container {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.recurso--tolo .pip {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(71, 85, 105, 0.5); /* slate-600 */
+  clip-path: polygon(10% 0, 90% 0, 100% 10%, 100% 90%, 90% 100%, 10% 100%, 0 90%, 0 10%);
+  border-radius: 0;
+  width: 20px;
+  height: 24px;
+  transition: var(--transition);
+  cursor: pointer;
+  position: relative;
+}
+.recurso--tolo .pip.active {
+  background: linear-gradient(135deg, #1e293b, #0ea5e9); /* slate to sky dive */
+  border-color: #67e8f9;
+  transform: translateY(-1px);
+}
+.recurso--tolo .pip:hover { border-color: #cbd5e1; }
+
+.recurso--tolo .tracker-input { color: #67e8f9; }
+.recurso--tolo .acao-icon  { background: rgba(30, 41, 59, 0.6); color: #cbd5e1; border-radius: 6px; }
+.recurso--tolo .acao-custo { background: rgba(15, 23, 42, 0.8); color: #67e8f9; font-weight: bold; font-family: 'Courier New', monospace; letter-spacing: -0.5px; }
+
+/* ── 'Na Verdade...': limite máximo ────────────────────── */
+.recurso--tolo.is-at-max {
+  border-color: #22d3ee !important;
+}
+.recurso--tolo.is-at-max .recurso-header h4 {
+  color: #ecfeff;
+}
+.recurso--tolo.is-at-max .accent-bar {
+  background: linear-gradient(180deg, transparent, #06b6d4, transparent);
+}
+
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO EREMITA — Fragmentos do Oculto              ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--eremita {
+  border-color: rgba(167,139,250,0.2);
+}
+.recurso--eremita::before,
+.recurso--eremita::after {
+  border-color: rgba(139,92,246,0.18);
+}
+.recurso--eremita .accent-bar {
+  background: linear-gradient(180deg, transparent, rgba(167,139,250,0.35), transparent);
+}
+.recurso--eremita .recurso-header {
+  background: linear-gradient(90deg, rgba(76,29,149,0.3), transparent);
+}
+.recurso--eremita .recurso-header h4 { color: #ddd6fe; }
+.recurso--eremita .recurso-header .dot-icon { background: #8b5cf6; }
+.recurso--eremita .diamond { background: #a78bfa; }
+
+/* Fragmentos como cristais */
+.fragmento-track {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.fragmento-pip {
+  width: 14px;
+  height: 18px;
+  clip-path: polygon(50% 0%, 100% 30%, 100% 70%, 50% 100%, 0% 70%, 0% 30%);
+  background: rgba(139,92,246,0.08);
+  border: 0;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.fragmento-pip.active {
+  background: rgba(139,92,246,0.5);
+}
+.fragmento-pip:hover { transform: scale(1.15); }
+
+/* Atalho perigoso */
+.sussurro-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(139,92,246,0.06);
+  border: 1px dashed rgba(139,92,246,0.2);
+  color: #ddd6fe;
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+}
+.sussurro-btn:hover { background: rgba(139,92,246,0.12); border-style: solid; border-color: rgba(139,92,246,0.35); }
+.sussurro-btn .cost-warn { color: #fda4af; font-size: 8px; display: block; margin-top: 2px; letter-spacing: 0.08em; font-family: var(--font-body); }
+
+.recurso--eremita .tracker-input { color: #ddd6fe; }
+.recurso--eremita .pip.active { background: #8b5cf6; }
+.recurso--eremita .acao-icon  { background: rgba(139,92,246,0.08); color: #ddd6fe; }
+.recurso--eremita .acao-custo { background: rgba(139,92,246,0.08); color: #ddd6fe; }
+}

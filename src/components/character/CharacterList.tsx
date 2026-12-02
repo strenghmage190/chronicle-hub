@@ -232,7 +232,7 @@ export function CharacterList() {
                         </p>
                       ) : (
                         <p className="text-xs font-medium text-[var(--text-secondary)]">
-                          {genericData?.archetype || "Personagem"} · {genericData?.levelLabel}
+                          {charSystem === "beyonders" ? "Beyonders" : [genericData?.archetype || "Personagem", genericData?.levelLabel].filter(Boolean).join(" · ")}
                         </p>
                       )}
 

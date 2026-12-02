@@ -464,7 +464,7 @@ service cloud.firestore {
 
     function isValidSystemChoice(data) {
       return !('system' in data) ||
-        (data.system is string && data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'generic']);
+        (data.system is string && data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'beyonders', 'generic']);
     }
 
     function isValidThemeChoice(data) {
@@ -1121,7 +1121,7 @@ service cloud.firestore {
         isValidString(data.rollerUid, 1, 128) &&
         isValidString(data.rollerName, 1, 80) &&
         data.system is string &&
-        data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'generic'] &&
+        data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'beyonders', 'generic'] &&
         isValidString(data.rollType, 1, 40) &&
         isValidString(data.label, 1, 160) &&
         isValidString(data.summary, 1, 300) &&
@@ -1629,7 +1629,7 @@ service cloud.firestore {
         isValidString(data.createdBy, 1, 128) &&
         isValidString(data.nome, 1, 140) &&
         data.sistema is string &&
-        data.sistema in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'generic'] &&
+        data.sistema in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'beyonders', 'generic'] &&
         data.origem is string &&
         data.origem == 'homebrew' &&
         isValidString(data.categoria, 1, 80) &&
@@ -1790,6 +1790,18 @@ service cloud.firestore {
 
         allow delete: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid);
+      }
+
+      // The campaign directory is shared. Full Beyonders sheets contain private notes.
+      match /characters/{characterId}/beyonders/sheet {
+        function canUseSheet() {
+          return isStoryteller(campaignId) || (isCampaignMember(campaignId) && ownsCharacter(campaignId, characterId));
+        }
+        allow read, delete: if canUseSheet();
+        allow create, update: if isCampaignMember(campaignId) &&
+          getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data.system == "beyonders" &&
+          (isStoryteller(campaignId) || getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data.userId == request.auth.uid) &&
+          request.resource.data.keys().hasOnly(["agent"]) && request.resource.data.agent is map;
       }
 
       // 6. Storyteller-only Secrets (zero player access)

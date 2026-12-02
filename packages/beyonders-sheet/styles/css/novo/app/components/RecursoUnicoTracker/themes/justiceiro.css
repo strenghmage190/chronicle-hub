@@ -1,0 +1,147 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO JUSTICEIRO — Marcas de Culpa                ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--justiceiro {
+  border-color: rgba(234, 179, 8, 0.3);
+  background: linear-gradient(145deg, rgba(20, 20, 20, 0.9), rgba(40, 35, 20, 0.8));
+}
+
+.recurso--justiceiro .accent-bar {
+  background: linear-gradient(180deg, transparent, rgba(234, 179, 8, 0.6), rgba(251, 191, 36, 0.8), rgba(234, 179, 8, 0.6), transparent);
+  width: 2px;
+}
+
+.recurso--justiceiro .recurso-header {
+  background: linear-gradient(90deg, rgba(120, 80, 0, 0.4), rgba(40, 30, 0, 0.1), transparent);
+  border-bottom: 1px solid rgba(234, 179, 8, 0.15);
+  padding: 10px 14px;
+}
+
+.recurso--justiceiro .recurso-header h4 {
+  color: #fef3c7;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.recurso--justiceiro .recurso-header .dot-icon {
+  background: #eab308;
+}
+
+/* Correntes/chains decorativas — Marcas de Culpa */
+.culpa-chain {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+  border: 1px solid rgba(234, 179, 8, 0.05);
+}
+
+.culpa-link {
+  width: 24px;
+  height: 16px;
+  border: 1.5px solid rgba(234, 179, 8, 0.25);
+  border-radius: 6px;
+  background: rgba(20, 20, 20, 0.4);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.culpa-link.active {
+  border-color: #fbbf24;
+  background: radial-gradient(circle at center, rgba(234, 179, 8, 0.3), rgba(120, 80, 0, 0.1));
+  transform: scale(1.1);
+}
+
+.culpa-link:last-child::after { display: none; }
+
+/* Éditos */
+.edito-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.edito-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(234, 179, 8, 0.03);
+  border: 1px solid rgba(234, 179, 8, 0.1);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.edito-card:hover {
+  background: rgba(234, 179, 8, 0.08);
+  border-color: rgba(234, 179, 8, 0.3);
+  transform: translateY(-2px);
+}
+
+.edito-card.active {
+  background: rgba(234, 179, 8, 0.15);
+  border-color: rgba(234, 179, 8, 0.5);
+}
+
+.edito-card-name {
+  font-size: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fef3c7;
+  margin-bottom: 4px;
+}
+
+.edito-card-desc {
+  font-size: 10px;
+  color: #d1d5db;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.recurso--justiceiro .tracker-input {
+  color: #fef3c7;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.recurso--justiceiro .pip.active {
+  background: #fbbf24;
+}
+
+.recurso--justiceiro .acao-icon {
+  background: rgba(234, 179, 8, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(234, 179, 8, 0.2);
+}
+
+.recurso--justiceiro .acao-custo {
+  background: rgba(234, 179, 8, 0.2);
+  color: #fef3c7;
+  font-weight: 700;
+}
+
+.recurso--justiceiro.is-at-max {
+  border-color: #eab308;
+}
+
+.recurso--justiceiro.is-at-max .recurso-header h4 {
+  color: #fef9c3;
+}
+
+.recurso--justiceiro.is-at-max .dot-icon {
+  background: #eab308;
+}
+}
