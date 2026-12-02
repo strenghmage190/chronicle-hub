@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Backpack,
   BookMarked,
+  BookOpen,
   Brain,
   Check,
   Dices,
@@ -24,6 +25,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import {
+  OrdemCompendiumDrawer,
+  type OrdemCompendiumTab,
+} from "@/components/character/OrdemCompendiumDrawer";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
@@ -78,6 +83,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<OrdemTab>("skills");
+  const [compendiumOpen, setCompendiumOpen] = useState(false);
+  const [compendiumTab, setCompendiumTab] = useState<OrdemCompendiumTab>("rituals");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
@@ -712,6 +719,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             ordem={ordem}
             canEdit={canEdit}
             onUpdate={(patch) => updateOrdem(patch, true)}
+            onOpenCompendium={(tab) => {
+              setCompendiumTab(tab);
+              setCompendiumOpen(true);
+            }}
           />
         ) : null}
 
@@ -939,6 +950,52 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           />
         ) : null}
       </div>
+
+      <OrdemCompendiumDrawer
+        open={compendiumOpen}
+        onClose={() => setCompendiumOpen(false)}
+        campaignId={campaign.id}
+        initialTab={compendiumTab}
+        ownedRitualNames={ordem.rituals.map((r) => r.name)}
+        ownedAbilityNames={ordem.abilities.map((a) => a.name)}
+        canEdit={canEdit}
+        onAddRitual={(ritual) => {
+          updateOrdem(
+            {
+              rituals: [
+                ...ordem.rituals,
+                {
+                  id: makeId(),
+                  ...ritual,
+                },
+              ],
+            },
+            true
+          );
+          pushToast({
+            title: `${ritual.name} adicionado`,
+            variant: "success",
+          });
+        }}
+        onAddAbility={(ability) => {
+          updateOrdem(
+            {
+              abilities: [
+                ...ordem.abilities,
+                {
+                  id: makeId(),
+                  ...ability,
+                },
+              ],
+            },
+            true
+          );
+          pushToast({
+            title: `${ability.name} adicionado`,
+            variant: "success",
+          });
+        }}
+      />
     </div>
   );
 }
@@ -1040,41 +1097,52 @@ function OrdemRitualsAndAbilities({
   ordem,
   canEdit,
   onUpdate,
+  onOpenCompendium,
 }: {
   ordem: OrdemSystemData;
   canEdit: boolean;
   onUpdate: (patch: Partial<OrdemSystemData>) => void;
+  onOpenCompendium: (tab: OrdemCompendiumTab) => void;
 }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display text-base font-semibold text-zinc-200">Rituais</h4>
-          {canEdit ? (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                onUpdate({
-                  rituals: [
-                    ...ordem.rituals,
-                    {
-                      id: makeId(),
-                      name: "Novo Ritual",
-                      element: "Conhecimento",
-                      circle: 1,
-                      costPe: 1,
-                      execution: "Padrão",
-                      range: "Curto",
-                      description: "",
-                    },
-                  ],
-                })
-              }
-              className="inline-flex items-center gap-1 rounded-lg bg-cyan-800 px-3 py-1.5 text-xs font-semibold text-white"
+              onClick={() => onOpenCompendium("rituals")}
+              className="inline-flex items-center gap-1 rounded-lg border border-cyan-700/50 bg-cyan-950/40 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/50"
             >
-              <Plus className="h-3.5 w-3.5" /> Ritual
+              <BookOpen className="h-3.5 w-3.5" /> Compêndio
             </button>
-          ) : null}
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdate({
+                    rituals: [
+                      ...ordem.rituals,
+                      {
+                        id: makeId(),
+                        name: "Novo Ritual",
+                        element: "Conhecimento",
+                        circle: 1,
+                        costPe: 1,
+                        execution: "Padrão",
+                        range: "Curto",
+                        description: "",
+                      },
+                    ],
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-lg bg-cyan-800 px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                <Plus className="h-3.5 w-3.5" /> Ritual
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="space-y-2.5">
@@ -1231,33 +1299,42 @@ function OrdemRitualsAndAbilities({
       </div>
 
       <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display text-base font-semibold text-zinc-200">
             Poderes Paranormais & Habilidades
           </h4>
-          {canEdit ? (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                onUpdate({
-                  abilities: [
-                    ...ordem.abilities,
-                    {
-                      id: makeId(),
-                      name: "Novo Poder / Habilidade",
-                      kind: "habilidade",
-                      element: "Nenhum",
-                      costPe: "2 PE",
-                      description: "",
-                    },
-                  ],
-                })
-              }
-              className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-zinc-950"
+              onClick={() => onOpenCompendium("abilities")}
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-600/50 bg-amber-950/40 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/50"
             >
-              <Plus className="h-3.5 w-3.5" /> Poder / Habilidade
+              <BookOpen className="h-3.5 w-3.5" /> Compêndio
             </button>
-          ) : null}
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdate({
+                    abilities: [
+                      ...ordem.abilities,
+                      {
+                        id: makeId(),
+                        name: "Novo Poder / Habilidade",
+                        kind: "habilidade",
+                        element: "Nenhum",
+                        costPe: "2 PE",
+                        description: "",
+                      },
+                    ],
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-zinc-950"
+              >
+                <Plus className="h-3.5 w-3.5" /> Poder / Habilidade
+              </button>
+            ) : null}
+          </div>
         </div>
         <div className="space-y-2.5">
           {ordem.abilities.length === 0 ? (

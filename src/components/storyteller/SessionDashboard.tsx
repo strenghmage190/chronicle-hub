@@ -50,7 +50,21 @@ import {
   subscribeCampaignCharacters,
   updateCharacter,
 } from "@/lib/firebase/characters";
-import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
+import {
+  applyAssimilacaoMutationPressure,
+  applyAssimilacaoResourceDelta,
+  getAccumulatedMutationPressures,
+  getTotalHealthMax,
+  normalizeAssimilacaoData,
+  type AssimilacaoResourceField,
+} from "@/lib/systems/assimilacao";
+import {
+  applyV20HealthDelta,
+  applyV20ResourceDelta,
+  normalizeV20Data,
+  type V20HealthDamage,
+  type V20ResourceField,
+} from "@/lib/systems/v20";
 import {
   subscribeCampaignLocations,
   subscribeCampaignNpcs,
@@ -97,6 +111,9 @@ export function SessionDashboard() {
       string,
       { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }
     >
+  >({});
+  const [v20HealthKind, setV20HealthKind] = useState<
+    Record<string, Exclude<V20HealthDamage, "none">>
   >({});
 
   // Bulk XP Modal
@@ -273,6 +290,62 @@ export function SessionDashboard() {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
     const next = applyGenericResourceDelta(normalizeGenericData(char.systemData), resourceId, delta);
+    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+  };
+
+  const handleAdjustV20 = (charId: string, field: V20ResourceField, delta: number) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyV20ResourceDelta(
+      normalizeV20Data(char.systemData, char.generation),
+      field,
+      delta
+    );
+    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+  };
+
+  const handleAdjustV20Health = (
+    charId: string,
+    kind: Exclude<V20HealthDamage, "none">,
+    delta: 1 | -1
+  ) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyV20HealthDelta(
+      normalizeV20Data(char.systemData, char.generation),
+      kind,
+      delta
+    );
+    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+  };
+
+  const handleAdjustAssimilacao = (
+    charId: string,
+    field: AssimilacaoResourceField,
+    delta: number
+  ) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyAssimilacaoResourceDelta(
+      normalizeAssimilacaoData(char.systemData),
+      field,
+      delta
+    );
+    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+  };
+
+  const handleAdjustAssimilacaoPressure = (
+    charId: string,
+    mutationId: string,
+    delta: number
+  ) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyAssimilacaoMutationPressure(
+      normalizeAssimilacaoData(char.systemData),
+      mutationId,
+      delta
+    );
     stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
   };
 
@@ -554,6 +627,8 @@ export function SessionDashboard() {
                   char.willpowerMax
                 ));
 
+            const v20 =
+              charSystem === "vtm_v20" ? normalizeV20Data(char.systemData, char.generation) : null;
             const ordem =
               charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
             const assim =
@@ -593,7 +668,7 @@ export function SessionDashboard() {
                         {char.name}
                       </h2>
                       <p className="truncate text-xs text-[var(--text-secondary)]">
-                        {charSystem === "vtm_v5"
+                        {charSystem === "vtm_v5" || charSystem === "vtm_v20"
                           ? `${char.clan} · ${char.playerName || "Sem jogador"}`
                           : charSystem === "ordem_paranormal" && ordem
                             ? `${ordem.classe} · NEX ${ordem.nex}% · ${char.playerName}`
@@ -812,6 +887,97 @@ export function SessionDashboard() {
                       </div>
                     </div>
                   </div>
+                ) : charSystem === "vtm_v20" && v20 ? (
+                  <div className="space-y-2.5">
+                    <CompactResourceRow
+                      label="Sangue"
+                      icon={<Droplet className="h-3.5 w-3.5 text-rose-400" />}
+                      current={v20.bloodPoolCurrent}
+                      max={v20.bloodPoolMax}
+                      onDelta={(d) => handleAdjustV20(char.id, "blood", d)}
+                    />
+                    <CompactResourceRow
+                      label="FdV Temp."
+                      icon={<Shield className="h-3.5 w-3.5 text-violet-400" />}
+                      current={v20.willpowerTemp}
+                      max={v20.willpowerPerm}
+                      onDelta={(d) => handleAdjustV20(char.id, "willpowerTemp", d)}
+                    />
+                    <CompactResourceRow
+                      label={v20.pathName || "Humanidade"}
+                      icon={<Sparkles className="h-3.5 w-3.5 text-amber-400" />}
+                      current={v20.pathRating}
+                      max={10}
+                      onDelta={(d) => handleAdjustV20(char.id, "pathRating", d)}
+                    />
+                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
+                          <Heart className="h-3.5 w-3.5 text-rose-400" />
+                          Vitalidade{" "}
+                          <span className="font-mono-num text-[var(--text-muted)]">
+                            ({v20.healthBoxes.filter((b) => b === "none").length}/7)
+                          </span>
+                        </p>
+                        <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
+                          {(
+                            [
+                              ["bashing", "Cont."],
+                              ["lethal", "Letal"],
+                              ["aggravated", "Agr."],
+                            ] as const
+                          ).map(([kind, label]) => {
+                            const active = (v20HealthKind[char.id] ?? "bashing") === kind;
+                            return (
+                              <button
+                                key={kind}
+                                type="button"
+                                onClick={() =>
+                                  setV20HealthKind((prev) => ({ ...prev, [char.id]: kind }))
+                                }
+                                className={cn(
+                                  "rounded-md px-2 py-1",
+                                  active
+                                    ? "bg-rose-800 text-white"
+                                    : "text-[var(--text-muted)]"
+                                )}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAdjustV20Health(
+                              char.id,
+                              v20HealthKind[char.id] ?? "bashing",
+                              1
+                            )
+                          }
+                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 text-xs font-semibold text-rose-200 hover:bg-rose-900/70"
+                        >
+                          <Minus className="h-4 w-4" /> Dano
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAdjustV20Health(
+                              char.id,
+                              v20HealthKind[char.id] ?? "bashing",
+                              -1
+                            )
+                          }
+                          className="btn-ghost-glass flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-semibold text-emerald-300"
+                        >
+                          <Plus className="h-4 w-4" /> Curar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 ) : charSystem === "ordem_paranormal" && ordem ? (
                   <div className="space-y-2.5">
                     <CompactResourceRow
@@ -837,37 +1003,127 @@ export function SessionDashboard() {
                     />
                   </div>
                 ) : charSystem === "assimilacao" && assim ? (
-                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
-                      <p className="text-[10px] text-[var(--text-muted)]">Saúde</p>
-                      <p className="font-mono-num font-bold text-[var(--text-primary)]">
-                        {Math.max(
-                          0,
-                          getTotalHealthMax(
-                            assim.instincts.potencia,
-                            assim.instincts.resolucao
-                          ) - assim.healthDamage
-                        )}
-                        /
-                        {getTotalHealthMax(
-                          assim.instincts.potencia,
-                          assim.instincts.resolucao
-                        )}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
-                      <p className="text-[10px] text-cyan-300">Determinação</p>
-                      <p className="font-mono-num font-bold text-cyan-200">
-                        {assim.determinationPoints}/{assim.determinationLevel}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
-                      <p className="text-[10px] text-amber-300">Assimilação</p>
-                      <p className="font-mono-num font-bold text-amber-200">
-                        {assim.assimilationPoints}/{assim.assimilationLevel}
-                      </p>
-                    </div>
-                  </div>
+                  (() => {
+                    const totalHealth = getTotalHealthMax(
+                      assim.instincts.potencia,
+                      assim.instincts.resolucao
+                    );
+                    const currentHealth = Math.max(0, totalHealth - assim.healthDamage);
+                    const totalPressures = getAccumulatedMutationPressures(assim.mutations);
+                    const pressureMutations = assim.mutations.filter(
+                      (m) => m.category === "inoportuna" || (m.pressures ?? 0) > 0
+                    );
+                    return (
+                      <div className="space-y-2.5">
+                        <CompactResourceRow
+                          label="Saúde"
+                          icon={<Heart className="h-3.5 w-3.5 text-rose-400" />}
+                          current={currentHealth}
+                          max={totalHealth}
+                          onDelta={(d) => handleAdjustAssimilacao(char.id, "healthDamage", -d)}
+                        />
+                        <CompactResourceRow
+                          label="Determinação"
+                          icon={<Shield className="h-3.5 w-3.5 text-cyan-400" />}
+                          current={assim.determinationPoints}
+                          max={assim.determinationLevel}
+                          onDelta={(d) =>
+                            handleAdjustAssimilacao(char.id, "determinationPoints", d)
+                          }
+                        />
+                        <CompactResourceRow
+                          label="Assimilação"
+                          icon={<Flame className="h-3.5 w-3.5 text-amber-400" />}
+                          current={assim.assimilationPoints}
+                          max={assim.assimilationLevel}
+                          onDelta={(d) =>
+                            handleAdjustAssimilacao(char.id, "assimilationPoints", d)
+                          }
+                        />
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-medium text-[var(--text-primary)]">
+                              Cabo de Guerra
+                            </p>
+                            <p className="font-mono-num text-xs text-[var(--text-muted)]">
+                              Det {assim.determinationLevel} · Assim {assim.assimilationLevel}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAdjustAssimilacao(char.id, "determinationLevel", 1)
+                              }
+                              disabled={assim.determinationLevel >= 10}
+                              className="btn-ghost-glass flex h-9 items-center rounded-xl px-2.5 text-[11px] font-semibold text-cyan-300 disabled:opacity-35"
+                            >
+                              +Det
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAdjustAssimilacao(char.id, "determinationLevel", -1)
+                              }
+                              disabled={assim.determinationLevel <= 0}
+                              className="btn-ghost-glass flex h-9 items-center rounded-xl px-2.5 text-[11px] font-semibold text-amber-300 disabled:opacity-35"
+                            >
+                              +Assim
+                            </button>
+                          </div>
+                        </div>
+                        {pressureMutations.length > 0 || totalPressures > 0 ? (
+                          <div className="space-y-1.5 rounded-xl border border-rose-500/25 bg-rose-950/20 p-2.5">
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-semibold text-rose-200">
+                                Pressões Inoportunas
+                              </span>
+                              <span className="font-mono-num text-rose-300">
+                                Total: {totalPressures}
+                              </span>
+                            </div>
+                            {pressureMutations.map((m) => (
+                              <div
+                                key={m.id}
+                                className="flex items-center justify-between gap-2 text-xs"
+                              >
+                                <span className="truncate text-[var(--text-secondary)]">
+                                  {m.name}
+                                </span>
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleAdjustAssimilacaoPressure(char.id, m.id, -1)
+                                    }
+                                    disabled={(m.pressures ?? 0) <= 0}
+                                    aria-label={`Reduzir pressão de ${m.name}`}
+                                    className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg disabled:opacity-35"
+                                  >
+                                    <Minus className="h-3 w-3" />
+                                  </button>
+                                  <span className="font-mono-num w-8 text-center font-semibold text-rose-200">
+                                    {m.pressures ?? 0}/10
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleAdjustAssimilacaoPressure(char.id, m.id, 1)
+                                    }
+                                    disabled={(m.pressures ?? 0) >= 10}
+                                    aria-label={`Aumentar pressão de ${m.name}`}
+                                    className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg text-rose-300 disabled:opacity-35"
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })()
                 ) : (
                   <div className="space-y-2.5">
                     {(generic?.resources ?? []).map((res) => (
