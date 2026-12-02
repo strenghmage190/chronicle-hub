@@ -468,6 +468,27 @@
 [data-theme="terminal-ecdise"] .rpg-corner[data-pos="bl"]::before { content: "⌞"; }
 [data-theme="terminal-ecdise"] .rpg-corner[data-pos="br"]::before { content: "⌟"; }
 
+.ordem-dossier-surface {
+  position: relative;
+  overflow: hidden;
+}
+.ordem-dossier-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/images/ordem/papers/paper-01.webp");
+  background-size: cover;
+  background-position: center;
+  opacity: 0.05;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+  z-index: 0;
+}
+.ordem-dossier-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
 /* Vampiro — gothic codex, thin double border in aged gold */
 [data-theme="crimson-gothic"] .rpg-panel {
   border-radius: 4px;
@@ -1146,4 +1167,18 @@
 }
 @media print {
   .assim-sheet :is(input, textarea, select, strong, span, small, p) { color: #32362d; }
+  [data-theme="terminal-ecdise"] .ordem-dossier-surface,
+  .ordem-dossier-surface {
+    background-color: #f6f2e8 !important;
+    background-image: url("/images/ordem/papers/paper-page-01.webp") !important;
+    background-size: cover !important;
+    color: #111827 !important;
+    border-color: #3f3f46 !important;
+  }
+  .ordem-dossier-surface::before {
+    display: none !important;
+  }
+  [data-theme="terminal-ecdise"] .ordem-dossier-surface :is(h1, h2, h3, h4, p, span, input, textarea, select, label) {
+    color: #111827 !important;
+  }
 }

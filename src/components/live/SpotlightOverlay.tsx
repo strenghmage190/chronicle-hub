@@ -3,8 +3,9 @@
 import { Building2, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { OrnamentDivider, RpgPanel } from "@/components/rpg";
+import { OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
 import { clearSpotlight, subscribeSpotlight } from "@/lib/firebase/live";
+import { cn } from "@/lib/utils";
 import type { CampaignSpotlight, SpotlightKind } from "@/lib/v5/types";
 
 const KIND_LABEL: Record<SpotlightKind, { label: string; Icon: typeof Users }> = {
@@ -30,6 +31,7 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
   isStoryteller: boolean;
 }) {
   const { user } = useAuth();
+  const themeId = useThemeId();
   const [spotlight, setSpotlight] = useState<CampaignSpotlight | null>(null);
   const [dismissedStamp, setDismissedStamp] = useState<string | null>(null);
 
@@ -57,7 +59,12 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
       aria-modal="true"
       aria-label={spotlight.title}
     >
-      <RpgPanel className="max-h-[88vh] w-full max-w-2xl overflow-y-auto shadow-2xl">
+      <RpgPanel
+        className={cn(
+          "max-h-[88vh] w-full max-w-2xl overflow-y-auto shadow-2xl",
+          themeId === "terminal-ecdise" && "ordem-dossier-surface"
+        )}
+      >
         <div className="relative">
           {spotlight.imageUrl ? (
             <div className="relative max-h-80 w-full overflow-hidden border-b border-[var(--border)] bg-black">
