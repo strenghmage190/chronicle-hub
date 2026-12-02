@@ -1,5 +1,7 @@
 "use client";
 
+import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
+
 import {
   ArrowLeft,
   Backpack,
@@ -40,13 +42,13 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
+  adjustV20Resource,
+  cycleV20Health,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
-  applyV20ResourceDelta,
-  cycleV20HealthBox,
   getV20GenerationRules,
   getV20WoundPenalty,
   normalizeV20Data,
@@ -106,6 +108,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [activeTab, setActiveTab] = useState<V20Tab>("traits");
   const [editMode, setEditMode] = useState(false);
   const [compendium, setCompendium] = useState<{
@@ -117,6 +120,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
   const prevRef = useRef<CharacterData | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<Partial<CharacterData>>({});
+  const flushRef = useRef<(() => void) | null>(null);
+  const pendingSystemRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -151,7 +158,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           }
         }
         prevRef.current = incoming;
-        setCharacter(incoming);
+        setCharacter({
+          ...incoming, ...pendingRef.current,
+          systemData: applySheetFields(incoming.systemData ?? {}, pendingSystemRef.current),
+        });
       },
       (err) => {
         setLoading(false);
@@ -169,6 +179,8 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     return () => {
       unsub();
       unsubMembers();
+      if (timerRef.current) clearTimeout(timerRef.current);
+      flushRef.current?.();
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -195,18 +207,49 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     };
   }, [characterId]);
 
-  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
-    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-  }, []);
+  const queuePatch = useCallback(
+    (restPatch: Partial<CharacterData>, immediate = false, fields: Record<string, unknown> = {}) => {
+      if (!character || !canEdit) return;
+      Object.assign(pendingSystemRef.current, fields);
+      setCharacter((prev) => prev && ({
+        ...prev,
+        ...restPatch,
+        systemData: applySheetFields(prev.systemData ?? {}, fields),
+      }));
+      pendingRef.current = { ...pendingRef.current, ...restPatch };
+      setSaveState("saving");
+      if (timerRef.current) clearTimeout(timerRef.current);
 
-  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
-    campaignId: campaign.id,
-    characterId: character?.id,
-    canEdit,
-    currentSystemData: (character?.systemData as Record<string, unknown> | undefined) ?? undefined,
-    onOptimisticPatch: handleOptimisticPatch,
-    pushToast,
-  });
+      const flush = async () => {
+        flushRef.current = null;
+        const toSave = {
+          ...pendingRef.current,
+          ...(Object.keys(pendingSystemRef.current).length > 0
+            ? { systemDataPatch: { ...pendingSystemRef.current } }
+            : {}),
+        };
+        pendingRef.current = {};
+        pendingSystemRef.current = {};
+        try {
+          await updateCharacter(campaign.id, character.id, toSave);
+          setSaveState("saved");
+          setTimeout(() => setSaveState("idle"), 1500);
+        } catch (err) {
+          setSaveState("idle");
+          pushToast({
+            title: "Erro ao salvar",
+            description: formatFirebaseError(err),
+            variant: "error",
+          });
+        }
+      };
+
+      flushRef.current = flush;
+      if (immediate) void flush();
+      else timerRef.current = setTimeout(() => void flush(), 550);
+    },
+    [campaign.id, canEdit, character, pushToast]
+  );
 
   if (loading) {
     return (
@@ -239,11 +282,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const woundPenalty = getV20WoundPenalty(v20.healthBoxes);
 
   const updateV20 = (patch: Partial<V20SystemData>, immediate = false) => {
-    const next = { ...v20, ...patch };
-    queuePatch(
-      { systemData: next as unknown as Record<string, unknown> },
-      immediate
-    );
+    queuePatch({}, immediate, changedSheetFields(v20, patch));
   };
 
   const handleGenerationChange = (rawGen: number) => {
@@ -257,23 +296,27 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     queuePatch(
       {
         generation: clampedGen,
-        systemData: nextV20 as unknown as Record<string, unknown>,
       },
-      true
+      true,
+      changedSheetFields(v20, nextV20)
     );
   };
+
+  const reportCombatError = (err: unknown) => pushToast({
+    title: "Erro ao atualizar ficha", description: formatFirebaseError(err), variant: "error",
+  });
 
   const handleAdjustV20 = (
     field: "blood" | "willpowerTemp" | "willpowerPerm" | "pathRating",
     delta: number
   ) => {
     if (!canEdit) return;
-    updateV20(applyV20ResourceDelta(v20, field, delta), true);
+    void adjustV20Resource(campaign.id, character.id, field, delta).catch(reportCombatError);
   };
 
   const handleCycleHealth = (boxIndex: number) => {
     if (!canEdit) return;
-    updateV20({ healthBoxes: cycleV20HealthBox(v20.healthBoxes, boxIndex) }, true);
+    void cycleV20Health(campaign.id, character.id, boxIndex).catch(reportCombatError);
   };
 
   const handleDelete = async () => {
