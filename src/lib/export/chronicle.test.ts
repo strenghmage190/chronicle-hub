@@ -218,4 +218,128 @@ describe("Chronicle Markdown Backup Exporter", () => {
     expect(md).toContain("**Príncipe Otávio** (Senhor) · 7ª Ger. — alive");
     expect(md).toContain("  - **Clarice** (Cria) · 8ª Ger. [Primogênita] — torpor");
   });
+
+  it("exports sub-maps, map routes, map labels, and homebrew items", () => {
+    const payload: CampaignExportPayload = {
+      exportedAt: "2026-12-01T23:00:00.000Z",
+      campaign: {
+        id: "camp-2",
+        name: "Crônica Completa",
+        description: "",
+        inviteCode: "XY99ZZ",
+        storytellerId: "uid-1",
+        memberIds: ["uid-1"],
+        chronicleTenets: [],
+        system: "ordem_paranormal",
+        theme: "obsidian",
+        createdAt: null,
+      },
+      characters: [],
+      npcs: [],
+      factions: [],
+      locations: [],
+      sessions: [],
+      timelineEvents: [],
+      documents: [],
+      mapPins: [],
+      mapZones: [],
+      mapConfigs: [
+        {
+          id: "sub_refugio",
+          mode: "image",
+          imageUrl: "https://example.com/map.png",
+          imageWidth: 1200,
+          imageHeight: 800,
+          centerLat: 0,
+          centerLng: 0,
+          zoom: 1,
+          tileStyle: "dark",
+          labelsVisibility: "all",
+          showRoads: false,
+          bounds: null,
+        },
+      ],
+      mapRoutes: [
+        {
+          id: "route-1",
+          campaignId: "camp-2",
+          mapId: "main",
+          name: "Túnel Sul",
+          color: "#ff0000",
+          style: "dashed",
+          weight: 3,
+          notes: "",
+          isVisible: true,
+          points: [
+            { lat: -23.5, lng: -46.6 },
+            { lat: -23.51, lng: -46.61 },
+          ],
+          createdAt: null,
+        },
+      ],
+      mapLabels: [
+        {
+          id: "label-1",
+          campaignId: "camp-2",
+          mapId: "main",
+          text: "Zona Proibida",
+          lat: -23.52,
+          lng: -46.62,
+          font: "serif",
+          size: "lg",
+          color: "#ffffff",
+          outline: true,
+          isVisible: true,
+          createdAt: null,
+        },
+      ],
+      homebrewItems: [
+        {
+          id: "hb-ritual-1",
+          nome: "Ritual da Névoa",
+          sistema: "ordem_paranormal",
+          origem: "homebrew",
+          categoria: "Ritual",
+          subcategoria: "",
+          icone: "Flame",
+          imagemUrl: "",
+          nivelOuCirculo: "2º Círculo",
+          raridade: "Raro",
+          prerequisitos: "",
+          tags: [],
+          descricao: "Cria névoa densa.",
+          livro_fonte: "Homebrew",
+          pagina: "",
+          rolagem: {
+            exigeTeste: false,
+            modoRolagem: "ordem_d20",
+            atributo: "INT",
+            pericia: "",
+            bonusFixo: 0,
+            formulaDados: "",
+            margemCritico: 20,
+            multiplicadorCritico: 2,
+          },
+          instanciasDanoCura: [],
+          acao: "padrao",
+          custos: [],
+          alcance: "",
+          alvoOuArea: "",
+          duracao: "",
+          usosPorCenaOuDescanso: "",
+          modificadores: [],
+        },
+      ],
+    };
+
+    const md = buildChronicleMarkdown(payload);
+    expect(md).toContain("## Sub-mapas");
+    expect(md).toContain("**sub_refugio**");
+    expect(md).toContain("## Rotas do Mapa");
+    expect(md).toContain("**Túnel Sul**");
+    expect(md).toContain("## Rótulos do Mapa");
+    expect(md).toContain("**Zona Proibida**");
+    expect(md).toContain("## Compêndio Homebrew");
+    expect(md).toContain("**Ritual da Névoa**");
+  });
 });

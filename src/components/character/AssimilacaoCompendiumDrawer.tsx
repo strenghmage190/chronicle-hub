@@ -2,7 +2,8 @@
 
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
   ASSIMILACAO_MUTATIONS_CATALOG,
   ASSIMILACAO_TRAITS_CATALOG,
@@ -17,6 +18,7 @@ export type AssimilacaoCompendiumMode = "traits" | "mutations";
 interface AssimilacaoCompendiumDrawerProps {
   open: boolean;
   onClose: () => void;
+  campaignId?: string;
   mode: AssimilacaoCompendiumMode;
   ownedTraitNames: string[];
   ownedMutationNames: string[];
@@ -42,6 +44,7 @@ const MUTATION_CATEGORY_TONE: Record<AssimilacaoMutationCategory, string> = {
 export function AssimilacaoCompendiumDrawer({
   open,
   onClose,
+  campaignId,
   mode,
   ownedTraitNames,
   ownedMutationNames,
@@ -53,6 +56,16 @@ export function AssimilacaoCompendiumDrawer({
   const [search, setSearch] = useState("");
   const [costFilter, setCostFilter] = useState<number | "all">("all");
   const [catFilter, setCatFilter] = useState<"all" | AssimilacaoMutationCategory>("all");
+  const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
+
+  useEffect(() => {
+    if (!open || !campaignId) {
+      setHomebrewItems([]);
+      return;
+    }
+    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
+    return () => unsub();
+  }, [open, campaignId]);
 
   // Sync tab when opened
   const activeTab = open ? tab : mode;
@@ -68,7 +81,34 @@ export function AssimilacaoCompendiumDrawer({
 
   const filteredTraits = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return ASSIMILACAO_TRAITS_CATALOG.filter((t) => {
+    type DrawerTrait = AssimilacaoTraitCatalogEntry & { isHomebrew?: boolean };
+    const homebrewTraits: DrawerTrait[] = homebrewItems
+      .filter((item) => {
+        if (item.sistema !== "assimilacao") return false;
+        const cat = item.categoria.toLowerCase();
+        return (
+          !cat.includes("assimilação") &&
+          !cat.includes("assimilacao") &&
+          !cat.includes("mutação") &&
+          !cat.includes("mutacao") &&
+          !cat.includes("regra")
+        );
+      })
+      .map((item) => {
+        const costMatch = item.nivelOuCirculo.match(/\d+/);
+        const cost = costMatch ? Math.max(1, Math.min(5, Number(costMatch[0]))) : 1;
+        return {
+          id: item.id,
+          name: item.nome,
+          cost,
+          requirement: item.prerequisitos || "",
+          description: item.descricao,
+          isHomebrew: true,
+        };
+      });
+
+    const list: DrawerTrait[] = [...homebrewTraits, ...ASSIMILACAO_TRAITS_CATALOG];
+    return list.filter((t) => {
       if (costFilter !== "all" && t.cost !== costFilter) return false;
       if (!q) return true;
       return (
@@ -77,11 +117,44 @@ export function AssimilacaoCompendiumDrawer({
         t.description.toLowerCase().includes(q)
       );
     });
-  }, [costFilter, search]);
+  }, [costFilter, homebrewItems, search]);
 
   const filteredMutations = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return ASSIMILACAO_MUTATIONS_CATALOG.filter((m) => {
+    type DrawerMutation = AssimilacaoMutationCatalogEntry & { isHomebrew?: boolean };
+    const homebrewMutations: DrawerMutation[] = homebrewItems
+      .filter((item) => {
+        if (item.sistema !== "assimilacao") return false;
+        const cat = item.categoria.toLowerCase();
+        return (
+          cat.includes("assimilação") ||
+          cat.includes("assimilacao") ||
+          cat.includes("mutação") ||
+          cat.includes("mutacao")
+        );
+      })
+      .map((item) => {
+        const sub = `${item.categoria} ${item.subcategoria}`.toLowerCase();
+        const category: AssimilacaoMutationCategory = sub.includes("adaptativa")
+          ? "adaptativa"
+          : sub.includes("inoportuna")
+            ? "inoportuna"
+            : sub.includes("singular")
+              ? "singular"
+              : "evolutiva";
+        return {
+          id: item.id,
+          name: item.nome,
+          category,
+          cardCode: item.nivelOuCirculo || "HB",
+          description: item.descricao,
+          levelOne: item.prerequisitos || "",
+          isHomebrew: true,
+        };
+      });
+
+    const list: DrawerMutation[] = [...homebrewMutations, ...ASSIMILACAO_MUTATIONS_CATALOG];
+    return list.filter((m) => {
       if (catFilter !== "all" && m.category !== catFilter) return false;
       if (!q) return true;
       return (
@@ -91,7 +164,7 @@ export function AssimilacaoCompendiumDrawer({
         m.levelOne.toLowerCase().includes(q)
       );
     });
-  }, [catFilter, search]);
+  }, [catFilter, homebrewItems, search]);
 
   if (!open) return null;
 
@@ -230,6 +303,11 @@ export function AssimilacaoCompendiumDrawer({
                         <span className="rounded-md border border-amber-500/40 bg-amber-950/30 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                           {trait.cost} pt{trait.cost > 1 ? "s" : ""}
                         </span>
+                        {trait.isHomebrew ? (
+                          <span className="rounded-md border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                            Homebrew
+                          </span>
+                        ) : null}
                         {trait.requirement ? (
                           <span className="text-[10px] text-cyan-300">
                             Req: {trait.requirement}
@@ -292,6 +370,11 @@ export function AssimilacaoCompendiumDrawer({
                         >
                           {MUTATION_CATEGORY_LABELS[mut.category]}
                         </span>
+                        {mut.isHomebrew ? (
+                          <span className="rounded-md border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                            Homebrew
+                          </span>
+                        ) : null}
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                         <AssimilationRuleText text={mut.description} />

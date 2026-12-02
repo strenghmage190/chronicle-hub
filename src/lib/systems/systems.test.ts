@@ -15,6 +15,7 @@ import {
 } from "./ordem";
 import { isCampaignStoryteller } from "./permissions";
 import {
+  applyV20HealthDelta,
   applyV20ResourceDelta,
   createDefaultV20Data,
   cycleV20HealthBox,
@@ -163,5 +164,15 @@ describe("Generic Free System Rules", () => {
 
     const overhealed = applyGenericResourceDelta(afterDamage, "hp", 99);
     expect(overhealed.resources.find((r) => r.id === "hp")?.current).toBe(20);
+  });
+
+  it("applies and heals V20 health boxes in severity order", () => {
+    let data = createDefaultV20Data(13);
+    data = applyV20HealthDelta(data, "bashing", 1);
+    data = applyV20HealthDelta(data, "aggravated", 1);
+    expect(data.healthBoxes.slice(0, 3)).toEqual(["aggravated", "bashing", "none"]);
+
+    data = applyV20HealthDelta(data, "bashing", -1);
+    expect(data.healthBoxes.slice(0, 2)).toEqual(["aggravated", "none"]);
   });
 });

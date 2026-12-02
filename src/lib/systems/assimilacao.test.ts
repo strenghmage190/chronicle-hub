@@ -8,6 +8,8 @@ import {
   rollAssimilacaoPool,
 } from "@/lib/dice/engine";
 import {
+  applyAssimilacaoMutationPressure,
+  applyAssimilacaoResourceDelta,
   applyDeterminationLoss,
   applyDrawnMutation,
   clampTugOfWar,
@@ -209,5 +211,34 @@ describe("Assimilação RPG system & dice", () => {
       singular: 0,
     });
     expect(legacy.lostToAssimilation).toBe(true);
+  });
+
+  it("applies Assimilação resource deltas and mutation pressures within bounds", () => {
+    let data = createDefaultAssimilacaoData();
+    data = applyAssimilacaoResourceDelta(data, "healthDamage", 5);
+    expect(data.healthDamage).toBe(5);
+    data = applyAssimilacaoResourceDelta(data, "determinationLevel", -3);
+    expect(data.determinationLevel).toBe(6);
+    expect(data.assimilationLevel).toBe(4);
+    expect(data.determinationPoints).toBe(6);
+
+    data = {
+      ...data,
+      mutations: [
+        {
+          id: "mut-1",
+          name: "Garras",
+          category: "inoportuna",
+          cardCode: "2S",
+          rank: 1,
+          pressures: 2,
+          description: "Teste",
+        },
+      ],
+    };
+    data = applyAssimilacaoMutationPressure(data, "mut-1", 3);
+    expect(data.mutations[0].pressures).toBe(5);
+    data = applyAssimilacaoMutationPressure(data, "mut-1", -20);
+    expect(data.mutations[0].pressures).toBe(0);
   });
 });
