@@ -25,7 +25,7 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
+import { subscribeCampaignMembers, updateCampaignSettings } from "@/lib/firebase/campaigns";
 import {
   deleteCharacter,
   subscribeCharacter,
@@ -215,6 +215,42 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
     updateGeneric(applyGenericResourceDelta(generic, resourceId, delta), true);
   };
 
+  const handleSaveAsPreset = async () => {
+    if (!isStoryteller) return;
+    const defaultName = generic.archetype.trim() || character?.name || "Molde da Mesa";
+    const presetName = window.prompt("Nome do Molde da Mesa:", defaultName)?.trim();
+    if (!presetName) return;
+    const presetDesc =
+      window.prompt("Descrição curta do molde (opcional):", `${generic.resources.length} barras, ${generic.attributes.length} atributos`)?.trim() ??
+      "";
+    const existing = campaign.genericPresets ?? [];
+    if (existing.length >= 10) {
+      pushToast({
+        title: "Limite de 10 moldes atingido",
+        description: "O molde mais antigo será substituído ao salvar, ou gerencie na campanha.",
+        variant: "info",
+      });
+    }
+    const nextPreset = {
+      id: makeId(),
+      name: presetName.slice(0, 80),
+      description: presetDesc.slice(0, 300),
+      systemData: generic as unknown as Record<string, unknown>,
+    };
+    try {
+      await updateCampaignSettings(campaign.id, {
+        genericPresets: [...existing.slice(-9), nextPreset],
+      });
+      pushToast({ title: `Molde "${presetName}" salvo na mesa!`, variant: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao salvar molde",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
   const handleDelete = async () => {
     if (!canEdit || !window.confirm(`Excluir a ficha de "${character.name}"?`)) return;
     try {
@@ -285,6 +321,16 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           >
             <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
           </button>
+          {isStoryteller ? (
+            <button
+              type="button"
+              onClick={handleSaveAsPreset}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-950/35 px-2.5 py-1.5 text-xs font-medium text-sky-200 hover:border-sky-400"
+              title="Salvar estrutura de barras, atributos e perícias como Molde da Mesa"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Salvar como Molde da Mesa
+            </button>
+          ) : null}
           {canEdit ? (
             <button
               type="button"
