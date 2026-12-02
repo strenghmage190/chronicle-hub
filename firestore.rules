@@ -41,6 +41,8 @@ rules_version = '2';
 //   - wallpaperOpacity: int (optional, 0..100)
 //   - wallpaperBlur: int (optional, 0..24)
 //   - ecdiseCaseUrl: string | null (optional, max 1000 chars)
+//   - allowPlayerHomebrew: bool (optional)
+//   - genericPresets: list (optional, max 10 items)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -489,10 +491,27 @@ service cloud.firestore {
         request.auth.uid in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.memberIds;
     }
 
-    function isStoryteller(campaignId) {
+    function isPrimaryStoryteller(campaignId) {
       return isAuthenticated() &&
         exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
-        get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid;
+        (
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid ||
+          (
+            exists(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.role == 'storyteller'
+          )
+        );
+    }
+
+    function isCoStoryteller(campaignId) {
+      return isAuthenticated() &&
+        isCampaignMember(campaignId) &&
+        exists(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.role == 'storyteller';
+    }
+
+    function isStoryteller(campaignId) {
+      return isPrimaryStoryteller(campaignId) || isCoStoryteller(campaignId);
     }
 
     function ownsCharacter(campaignId, characterId) {
@@ -543,6 +562,8 @@ service cloud.firestore {
         'wallpaperOpacity',
         'wallpaperBlur',
         'ecdiseCaseUrl',
+        'allowPlayerHomebrew',
+        'genericPresets',
         'createdAt',
         'updatedAt'
       ];
@@ -574,6 +595,8 @@ service cloud.firestore {
         (!('wallpaperOpacity' in data) || isValidIntRange(data.wallpaperOpacity, 0, 100)) &&
         (!('wallpaperBlur' in data) || isValidIntRange(data.wallpaperBlur, 0, 24)) &&
         isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
+        (!('allowPlayerHomebrew' in data) || data.allowPlayerHomebrew is bool) &&
+        (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -715,12 +738,24 @@ service cloud.firestore {
       return hasOnlyAllowedFields(data, fields) &&
         hasRequiredFields(data, fields) &&
         data.entityType is string &&
-        data.entityType in ['campaign', 'character', 'npc', 'location', 'faction', 'session', 'timeline'] &&
+        data.entityType in ['campaign', 'group', 'character', 'npc', 'location', 'faction', 'session', 'timeline'] &&
         isValidString(data.entityId, 1, 128) &&
         isValidString(data.content, 0, 20000) &&
         data.updatedAt is timestamp &&
         data.updatedBy is string &&
         data.updatedBy == request.auth.uid;
+    }
+
+    function isValidGroupSheet(data, campaignId) {
+      return data.campaignId == campaignId &&
+        data.allowPlayerEdit is bool &&
+        data.name is string &&
+        data.name.size() <= 160 &&
+        (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 20000)) &&
+        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 1500)) &&
+        (!('locationId' in data) || data.locationId == null || (data.locationId is string && data.locationId.size() <= 128)) &&
+        (!('pinId' in data) || data.pinId == null || (data.pinId is string && data.pinId.size() <= 128));
     }
 
     function isValidDocument(data, expectedCampaignId) {
@@ -820,6 +855,7 @@ service cloud.firestore {
         'personality',
         'motivations',
         'quickStats',
+        'systemProfile',
         'secondaryFactionIds',
         'frequentLocationIds',
         'tags',
@@ -850,6 +886,7 @@ service cloud.firestore {
         (!('appearance' in data) || isValidString(data.appearance, 0, 5000)) &&
         (!('personality' in data) || isValidString(data.personality, 0, 5000)) &&
         (!('motivations' in data) || isValidString(data.motivations, 0, 5000)) &&
+        (!('systemProfile' in data) || (data.systemProfile is map && data.systemProfile.size() <= 12)) &&
         (!('quickStats' in data) || isValidString(data.quickStats, 0, 4000)) &&
         (!('secondaryFactionIds' in data) || (data.secondaryFactionIds is list && data.secondaryFactionIds.size() <= 30)) &&
         (!('frequentLocationIds' in data) || (data.frequentLocationIds is list && data.frequentLocationIds.size() <= 30)) &&
@@ -919,6 +956,7 @@ service cloud.firestore {
         'district',
         'parentLocationId',
         'locationType',
+        'coverUrl',
         'imageUrl',
         'factionId',
         'controllerNpcId',
@@ -951,6 +989,7 @@ service cloud.firestore {
         isValidString(data.district, 0, 120) &&
         isValidOptionalNullableString(data, 'parentLocationId', 128) &&
         (!('locationType' in data) || (data.locationType is string && data.locationType in ['world', 'region', 'city', 'district', 'building', 'room', 'landmark'])) &&
+        isValidOptionalNullableString(data, 'coverUrl', 1500) &&
         isValidOptionalNullableString(data, 'imageUrl', 1500) &&
         isValidOptionalNullableString(data, 'factionId', 128) &&
         isValidOptionalNullableString(data, 'controllerNpcId', 128) &&
@@ -1639,6 +1678,7 @@ service cloud.firestore {
         (!('instanciasDanoCura' in data) || (data.instanciasDanoCura is list && data.instanciasDanoCura.size() <= 20)) &&
         (!('custos' in data) || (data.custos is list && data.custos.size() <= 20)) &&
         (!('modificadores' in data) || (data.modificadores is list && data.modificadores.size() <= 30)) &&
+        (!('isVisibleToPlayers' in data) || data.isVisibleToPlayers is bool) &&
         (data.createdAt is timestamp || isValidString(data.createdAt, 1, 64)) &&
         (data.updatedAt is timestamp || isValidString(data.updatedAt, 1, 64));
     }
@@ -1681,7 +1721,7 @@ service cloud.firestore {
         isValidCampaign(request.resource.data) &&
         areImmutableFieldsUnchanged(['storytellerId', 'createdAt']) &&
         (
-          // Storyteller updating campaign settings, regenerating invite code, or managing members
+          // Primary storyteller updating campaign settings, regenerating invite code, or managing members
           (
             resource.data.storytellerId == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -1690,6 +1730,24 @@ service cloud.firestore {
               'chronicleTenets',
               'memberIds',
               'inviteCode',
+              'system',
+              'theme',
+              'wallpaperUrl',
+              'wallpaperOpacity',
+              'wallpaperBlur',
+              'ecdiseCaseUrl',
+              'allowPlayerHomebrew',
+              'genericPresets',
+              'updatedAt'
+            ])
+          ) ||
+          // Co-storyteller updating campaign settings and appearance (cannot modify memberIds or inviteCode)
+          (
+            isCoStoryteller(campaignId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'name',
+              'description',
+              'chronicleTenets',
               'system',
               'theme',
               'wallpaperUrl',
@@ -1751,16 +1809,18 @@ service cloud.firestore {
           areImmutableFieldsUnchanged(['uid', 'email', 'role', 'inviteCodeUsed', 'joinedAt']);
 
         // Primary campaign owner updating another member's role
-        allow update: if isAuthenticated() &&
+        allow update: if isPrimaryStoryteller(campaignId) &&
           uid != request.auth.uid &&
-          exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
-          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid &&
           isValidMember(request.resource.data, uid) &&
           request.resource.data.role in ['player', 'storyteller'] &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']) &&
           areImmutableFieldsUnchanged(['uid', 'email', 'displayName', 'inviteCodeUsed', 'joinedAt']);
 
-        allow delete: if (isStoryteller(campaignId) && uid != request.auth.uid) ||
+        allow delete: if (
+            isStoryteller(campaignId) &&
+            uid != request.auth.uid &&
+            uid != get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId
+          ) ||
           (isOwner(uid) && resource.data.role != 'storyteller');
       }
 
@@ -1794,13 +1854,16 @@ service cloud.firestore {
 
       // The campaign directory is shared. Full Beyonders sheets contain private notes.
       match /characters/{characterId}/beyonders/sheet {
+        function isSheetStoryteller() {
+          return isAuthenticated() && get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid;
+        }
         function canUseSheet() {
-          return isStoryteller(campaignId) || (isCampaignMember(campaignId) && ownsCharacter(campaignId, characterId));
+          return isSheetStoryteller() || (isCampaignMember(campaignId) && ownsCharacter(campaignId, characterId));
         }
         allow read, delete: if canUseSheet();
         allow create, update: if isCampaignMember(campaignId) &&
           getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data.system == "beyonders" &&
-          (isStoryteller(campaignId) || getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data.userId == request.auth.uid) &&
+          (isSheetStoryteller() || getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data.userId == request.auth.uid) &&
           request.resource.data.keys().hasOnly(["agent"]) && request.resource.data.agent is map;
       }
 
@@ -2169,22 +2232,62 @@ service cloud.firestore {
         allow delete: if isStoryteller(campaignId);
       }
 
+      match /privateHomebrewItems/{itemId} {
+        allow read, delete: if isStoryteller(campaignId);
+        allow create: if isStoryteller(campaignId) &&
+          !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/homebrewItems/$(itemId)) &&
+          request.resource.data.isVisibleToPlayers == false &&
+          isValidHomebrewItem(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
+          request.resource.data.isVisibleToPlayers == false &&
+          isValidHomebrewItem(request.resource.data, campaignId);
+      }
+
       // 24. Campaign Homebrew Items (shared library for campaign members)
       match /homebrewItems/{itemId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
+          !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/privateHomebrewItems/$(itemId)) &&
           request.resource.data.campaignId == campaignId &&
-          request.resource.data.createdBy == request.auth.uid &&
+          (request.resource.data.createdBy == request.auth.uid ||
+            (isStoryteller(campaignId) &&
+              get(/databases/$(database)/documents/campaigns/$(campaignId)/privateHomebrewItems/$(itemId)).data.createdBy == request.resource.data.createdBy)) &&
+          request.resource.data.get('isVisibleToPlayers', true) == true &&
           isValidHomebrewItem(request.resource.data, campaignId);
 
         allow update: if (isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid)) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
+          request.resource.data.get('isVisibleToPlayers', true) == true &&
           isValidHomebrewItem(request.resource.data, campaignId);
 
         allow delete: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid);
+      }
+
+      // 25. Shared Group Sheet (Coterie / Refúgio / Base)
+      match /groupSheets/{sheetId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+
+        allow create: if isValidGroupSheet(request.resource.data, campaignId) && (
+          isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && request.resource.data.allowPlayerEdit == true)
+        );
+
+        allow update: if isValidGroupSheet(request.resource.data, campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId']) && (
+            isStoryteller(campaignId) ||
+            (
+              isCampaignMember(campaignId) &&
+              resource.data.allowPlayerEdit == true &&
+              request.resource.data.allowPlayerEdit == true
+            )
+          );
+
+        allow delete: if isStoryteller(campaignId);
       }
     }
 
