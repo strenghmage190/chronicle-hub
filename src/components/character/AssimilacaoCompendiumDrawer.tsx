@@ -70,12 +70,14 @@ export function AssimilacaoCompendiumDrawer({
   const traits = useMemo(() => catalog.filter(i => i.categoria === "Característica").map(i => ({
     id: i.id, name: i.nome, requirement: i.prerequisitos, description: i.descricao,
     cost: Number(i.nivelOuCirculo.match(/\d+/)?.[0] ?? 1), visible: i.isVisibleToPlayers !== false,
+    isHomebrew: i.origem !== "oficial",
   })), [catalog]);
   const mutations = useMemo(() => catalog.flatMap(i => {
     const category = (Object.keys(MUTATION_CATEGORY_LABELS) as AssimilacaoMutationCategory[])
       .find(c => i.categoria.toLowerCase() === `assimilação ${c}`);
     return category ? [{ id: i.id, name: i.nome, cardCode: i.subcategoria, category,
-      description: i.descricao, levelOne: i.efeitoNivelUm ?? "", visible: i.isVisibleToPlayers !== false }] : [];
+      description: i.descricao, levelOne: i.efeitoNivelUm ?? "", visible: i.isVisibleToPlayers !== false,
+      isHomebrew: i.origem !== "oficial" }] : [];
   }), [catalog]);
   const activeTab = tab;
 

@@ -13,6 +13,7 @@ interface SheetPower {
   dicePool?: string;
   amalgam?: string;
   private?: boolean;
+  isHomebrew?: boolean;
 }
 
 interface SheetAdvantage {
@@ -23,6 +24,7 @@ interface SheetAdvantage {
   minDots: number;
   maxDots: number;
   private?: boolean;
+  isHomebrew?: boolean;
 }
 
 export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: CompendiumItem[]) {
@@ -35,7 +37,13 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
 
   for (const item of items) {
     const official = item.origem === "oficial";
-    const entry = { id: item.id, name: item.nome, summary: item.descricao, private: item.isVisibleToPlayers === false };
+    const entry = {
+      id: item.id,
+      name: item.nome,
+      summary: item.descricao,
+      private: item.isVisibleToPlayers === false,
+      isHomebrew: !official,
+    };
     if (item.categoria === "Disciplina" || item.categoria.startsWith("Ritual")) {
       let discipline = item.subcategoria || item.categoria;
       let name = item.nome;
