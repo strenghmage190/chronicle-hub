@@ -10,7 +10,8 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { EnemyInitiativeBadge } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
 import { RpgPanel } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -113,18 +114,20 @@ export function InitiativeTracker({
     return undefined;
   };
   const [state, setState] = useState<CampaignInitiativeState>(DEFAULT_INITIATIVE_STATE);
+  const latest = useRef(DEFAULT_INITIATIVE_STATE);
   const [customName, setCustomName] = useState("");
   const [customInit, setCustomInit] = useState(10);
 
   useEffect(() => {
-    return subscribeInitiativeState(campaignId, setState);
+    return subscribeInitiativeState(campaignId, snapshot => {latest.current = snapshot; setState(snapshot);});
   }, [campaignId]);
 
   const persist = async (next: Omit<CampaignInitiativeState, "updatedAt">) => {
     setState(next);
     try {
-      await saveInitiativeState(campaignId, next);
+      await saveInitiativeState(campaignId, next, state);
     } catch (err) {
+      setState(latest.current);
       pushToast({
         title: "Erro ao sincronizar iniciativa",
         description: formatFirebaseError(err),
@@ -485,6 +488,7 @@ export function InitiativeTracker({
                     </button>
                   </div>
 
+                    {isStoryteller && entry.npcId && <EnemyInitiativeBadge key={campaignId+entry.npcId} campaign={campaignId} npc={entry.npcId} name={entry.name}/>}
                   <div className="flex flex-wrap gap-1">
                     {quickConditions.map((cond) => {
                       const has = entry.conditions.includes(cond);

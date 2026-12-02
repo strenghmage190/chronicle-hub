@@ -5,7 +5,7 @@ import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";
 import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
 import { subscribeTimelineEvents } from "@/lib/firebase/timeline";
-import type { CampaignFaction, CampaignLocation, CampaignMapPin, CampaignMapZone, DiscoveredDocument, FamilyTreeRecord, NpcComposite, SessionEntry, TimelineEvent } from "@/lib/v5/types";
+import type { CampaignFaction, CampaignLocation, CampaignMapPin, CampaignMapZone, DiscoveredDocument, FamilyTreeRecord, NpcComposite, NpcEnemyStatblock, SessionEntry, TimelineEvent } from "@/lib/v5/types";
 import { buildCampaignMentionTargets, extractMentionedTargets } from "@/lib/wiki/mentions";
 
 export type Kind = "npc" | "location" | "faction";
@@ -13,9 +13,9 @@ export type Article = { id: string; name: string } & Partial<CreateNpcInput & Ca
 export const names = { npc: "NPC", location: "Local", faction: "Facção" };
 export const routes = { npc: "npcs", location: "locations", faction: "factions" };
 
-export function createArticle(campaign: string, kind: Kind, name: string, fields: Partial<Article> = {}) {
+export function createArticle(campaign: string, kind: Kind, name: string, fields: Partial<Article> = {}, enemy?: NpcEnemyStatblock, initiative = false) {
   if (kind === "npc") return createNpc(campaign, { name, avatarUrl: null, visibilityState: "hidden", status: "alive",
-    relationship: "unknown", roleTitle: "", affiliation: "", factionId: null, locationId: null, publicBio: "", ...fields });
+    relationship: "unknown", roleTitle: "", affiliation: "", factionId: null, locationId: null, publicBio: "", ...fields }, enemy, initiative);
   if (kind === "location") return createLocation(campaign, { name, district: "", imageUrl: null,
     factionId: null, controllerNpcId: null, rules: "", description: "", isVisible: false, ...fields });
   return createFaction(campaign, { name, crestUrl: null, philosophy: "", leaderName: "", territories: "", isVisible: false, ...fields });
@@ -57,7 +57,7 @@ export function backlinks(world: WorldData, campaign: string, kind: Kind, id: st
   const result = [];
   const sources = [
     ...world.npcs.filter(n => n.details).map(n => ({ kind: "npc", id: n.id, label: n.name, kindLabel: "NPC",
-      text: [n.details?.publicBio, n.details?.quote, n.details?.appearance, n.details?.personality, n.details?.motivations, n.details?.quickStats].join("\n"), route: "npcs" })),
+      text: [n.details?.publicBio, n.details?.quote, n.details?.appearance, n.details?.personality, n.details?.motivations].join("\n"), route: "npcs" })),
     ...world.factions.map(f => ({ kind: "faction", id: f.id, label: f.name, kindLabel: "Facção", text: [f.motto, f.philosophy, f.territories].join("\n"), route: "factions" })),
     ...world.locations.map(l => ({ kind: "location", id: l.id, label: l.name, kindLabel: "Local", text: [l.description, l.rules, l.hooks, l.atmosphere].join("\n"), route: "locations" })),
     ...world.sessions.map(s => ({ kind: "session", id: s.id, label: s.title, kindLabel: "Sessão", text: [s.summary, ...s.activeQuests.map(q => q.text)].join("\n"), route: "diary" })),
