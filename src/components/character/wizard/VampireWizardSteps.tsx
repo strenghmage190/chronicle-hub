@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Plus, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
+import { Check, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { DotRating } from "@/components/ui/DotRating";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -185,8 +186,13 @@ function DisciplineCrestBadge({ disciplineName }: { disciplineName: string }) {
   const src = getDisciplineSymbolSrc(disciplineName);
   if (!src) return null;
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-500/35 bg-red-950/50 p-1">
-      <WodSymbol src={src} alt={disciplineName} className="h-5 w-5 text-amber-300" />
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-red-500/40 bg-zinc-950/90 p-0.5 shadow-inner">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={disciplineName}
+        className="h-full w-full object-contain drop-shadow-[0_0_6px_rgba(185,28,28,0.45)]"
+      />
     </div>
   );
 }
@@ -252,7 +258,13 @@ export function VampireWizardSteps({
   const [v5CustomDisc, setV5CustomDisc] = useState<string>(V5_DISCIPLINES[0]);
 
   const [v5Advantages, setV5Advantages] = useState<Advantage[]>([]);
-  const [selectedAdvId, setSelectedAdvId] = useState<string>(V5_ADVANTAGES_CATALOG[0].id);
+  const [advSearch, setAdvSearch] = useState("");
+  const [advCategory, setAdvCategory] = useState<"all" | "background" | "merit" | "flaw" | "loresheet">("all");
+  const [customAdvOpen, setCustomAdvOpen] = useState(false);
+  const [customAdvName, setCustomAdvName] = useState("");
+  const [customAdvType, setCustomAdvType] = useState<"background" | "merit" | "flaw" | "loresheet">("merit");
+  const [customAdvDots, setCustomAdvDots] = useState(1);
+  const [customAdvDesc, setCustomAdvDesc] = useState("");
   const [v5Touchstones, setV5Touchstones] = useState<Touchstone[]>([]);
   const [newTsName, setNewTsName] = useState("");
   const [newTsConviction, setNewTsConviction] = useState("");
@@ -803,18 +815,21 @@ export function VampireWizardSteps({
           Disciplinas
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {(isV20 ? v20Disciplines : v5Disciplines).map((d) => (
-            <span
-              key={d.id}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-950/30 px-2 py-1 text-[11px] text-amber-100"
-            >
-              <WodSymbol
-                src={getDisciplineSymbolSrc(d.name)}
-                className="h-3.5 w-3.5 text-amber-300"
-              />
-              {d.name} {d.level}●
-            </span>
-          ))}
+          {(isV20 ? v20Disciplines : v5Disciplines).map((d) => {
+            const discSrc = getDisciplineSymbolSrc(d.name);
+            return (
+              <span
+                key={d.id}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-950/35 px-2 py-1 text-[11px] text-amber-100"
+              >
+                {discSrc ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={discSrc} alt={d.name} className="h-4 w-4 object-contain" />
+                ) : null}
+                {d.name} {d.level}●
+              </span>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -1013,6 +1028,28 @@ export function VampireWizardSteps({
           </div>
         ) : step === 1 ? (
           <div className="space-y-4">
+            {v5ClanInfo ? (
+              <div className="rounded-xl border border-amber-500/35 bg-red-950/35 p-4 space-y-2 shadow-sm">
+                <div className="flex items-center gap-2.5 text-xs font-bold text-amber-200">
+                  <ClanCrestBadge clanName={v5ClanInfo.name} />
+                  <div>
+                    <p className="font-display text-sm text-amber-100">
+                      Perdição & Compulsão — {v5ClanInfo.name}
+                    </p>
+                    <p className="text-[11px] font-normal text-amber-300/80">
+                      Afinidades: {v5ClanInfo.disciplines.join(" · ")}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <strong className="text-amber-100">Perdição:</strong> {v5ClanInfo.bane}
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <strong className="text-amber-100">Compulsão:</strong> {v5ClanInfo.compulsion}
+                </p>
+              </div>
+            ) : null}
+
             <div className="grid gap-2.5 sm:grid-cols-2">
               {v5ClanOptions.map((c) => {
                 const selected = clan === c.name;
@@ -1049,21 +1086,6 @@ export function VampireWizardSteps({
                 );
               })}
             </div>
-
-            {v5ClanInfo ? (
-              <div className="rounded-xl border border-amber-500/30 bg-red-950/25 p-4 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
-                  <ShieldAlert className="h-4 w-4 text-red-400" />
-                  <span>Perdição & Compulsão — {v5ClanInfo.name}</span>
-                </div>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  <strong className="text-amber-100">Perdição:</strong> {v5ClanInfo.bane}
-                </p>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  <strong className="text-amber-100">Compulsão:</strong> {v5ClanInfo.compulsion}
-                </p>
-              </div>
-            ) : null}
           </div>
         ) : step === 2 ? (
           <div className="space-y-4">
@@ -1189,9 +1211,13 @@ export function VampireWizardSteps({
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               {v5PredatorOptions.map((pred) => {
                 const selected = pred.name === predatorName;
+                const firstSpec = pred.specialtyOptions[0];
+                const specLabel = firstSpec
+                  ? `${SKILLS.find((sk) => sk.key === firstSpec.skill)?.label ?? firstSpec.skill}: ${firstSpec.label}`
+                  : null;
                 return (
                   <button
                     key={pred.name}
@@ -1202,25 +1228,56 @@ export function VampireWizardSteps({
                       setPredatorDiscIdx(0);
                     }}
                     className={cn(
-                      "rounded-xl border p-3 text-left transition",
+                      "flex items-start gap-3 rounded-xl border p-3.5 text-left transition",
                       selected
-                        ? "border-amber-400 bg-red-950/30"
-                        : "border-white/10 bg-black/30 hover:border-white/25"
+                        ? "border-amber-400 bg-red-950/35 shadow-[0_0_20px_rgba(245,158,11,0.12)]"
+                        : "border-white/10 bg-black/35 hover:border-white/25"
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold text-amber-100">
-                        {pred.name}
-                      </span>
-                      {pred.origem === "homebrew" ? (
-                        <span className="rounded-full border border-purple-400/40 bg-purple-950/50 px-2 py-0.5 text-[10px] uppercase text-purple-200">
-                          Homebrew
+                    <PredatorEmblem name={pred.name} />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-sm font-bold text-amber-100">
+                          {pred.name}
                         </span>
-                      ) : null}
+                        {pred.origem === "homebrew" ? (
+                          <span className="rounded-full border border-purple-400/40 bg-purple-950/50 px-2 py-0.5 text-[10px] uppercase text-purple-200">
+                            Homebrew
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                        {pred.summary}
+                      </p>
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        <span className="rounded-md border border-red-500/35 bg-red-950/40 px-1.5 py-0.5 text-[10px] text-amber-200">
+                          +1 {pred.disciplineOptions.join(" / ")}
+                        </span>
+                        {specLabel ? (
+                          <span className="rounded-md border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]">
+                            Espec.: {specLabel}
+                          </span>
+                        ) : null}
+                        {pred.humanityDelta !== 0 ? (
+                          <span className="rounded-md border border-amber-500/35 bg-amber-950/40 px-1.5 py-0.5 text-[10px] text-amber-200">
+                            Humanidade {pred.humanityDelta > 0 ? `+${pred.humanityDelta}` : pred.humanityDelta}
+                          </span>
+                        ) : null}
+                        {pred.grantsAdvantages.map((g) => (
+                          <span
+                            key={g.name}
+                            className={cn(
+                              "rounded-md border px-1.5 py-0.5 text-[10px]",
+                              g.type === "flaw"
+                                ? "border-red-500/30 bg-red-950/30 text-red-200"
+                                : "border-emerald-500/30 bg-emerald-950/30 text-emerald-200"
+                            )}
+                          >
+                            {g.name} ({g.dots}●)
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-[11px] text-[var(--text-secondary)]">
-                      {pred.summary}
-                    </p>
                   </button>
                 );
               })}
@@ -1427,82 +1484,251 @@ export function VampireWizardSteps({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="space-y-2 rounded-xl border border-white/10 bg-black/30 p-3">
-              <span className="text-xs font-semibold text-amber-200">
-                Vantagens, Antecedentes & Defeitos ({v5Advantages.length})
-              </span>
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={selectedAdvId}
-                  onChange={(e) => setSelectedAdvId(e.target.value)}
-                  className="input-dark flex-1 rounded-xl px-3 py-2 text-xs"
-                >
-                  {V5_ADVANTAGES_CATALOG.map((adv) => (
-                    <option key={adv.id} value={adv.id}>
-                      {adv.name} ({adv.type})
-                    </option>
+            {/* Added advantages */}
+            {v5Advantages.length > 0 ? (
+              <div className="space-y-2 rounded-xl border border-amber-500/25 bg-black/35 p-3">
+                <span className="text-xs font-semibold text-amber-200">
+                  Selecionadas ({v5Advantages.length})
+                </span>
+                <div className="space-y-1.5">
+                  {v5Advantages.map((adv) => (
+                    <div
+                      key={adv.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-semibold text-amber-100">{adv.name}</span>
+                        <span className="ml-2 text-[10px] uppercase text-[var(--text-muted)]">
+                          {adv.type === "background"
+                            ? "Antecedente"
+                            : adv.type === "merit"
+                              ? "Qualidade"
+                              : adv.type === "flaw"
+                                ? "Defeito"
+                                : "Loresheet"}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <DotRating
+                          value={adv.dots}
+                          min={1}
+                          max={5}
+                          onChange={(dots) =>
+                            setV5Advantages((prev) =>
+                              prev.map((a) => (a.id === adv.id ? { ...a, dots } : a))
+                            )
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setV5Advantages((prev) => prev.filter((a) => a.id !== adv.id))
+                          }
+                          className="p-1 text-zinc-400 hover:text-red-400"
+                          aria-label={`Remover ${adv.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   ))}
-                  {homebrewAdvantages.map((item) => (
-                    <option key={item.id} value={`hb:${item.id}`}>
-                      {item.nome} (Homebrew)
-                    </option>
-                  ))}
-                </select>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Searchable catalog */}
+            <div className="space-y-3 rounded-xl border border-white/10 bg-black/30 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-amber-200">
+                  Catálogo de Vantagens, Antecedentes, Defeitos & Loresheets
+                </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (selectedAdvId.startsWith("hb:")) {
-                      const item = homebrewAdvantages.find((x) => `hb:${x.id}` === selectedAdvId);
-                      if (!item) return;
-                      setV5Advantages((prev) => [
-                        ...prev,
-                        {
-                          id: makeId(),
-                          type: /defeito/i.test(item.categoria) ? "flaw" : "merit",
-                          name: item.nome,
-                          dots: 1,
-                          description: item.descricao,
-                        },
-                      ]);
-                      return;
-                    }
-                    const entry = V5_ADVANTAGES_CATALOG.find((a) => a.id === selectedAdvId);
-                    if (!entry) return;
-                    setV5Advantages((prev) => [
-                      ...prev,
-                      {
-                        id: makeId(),
-                        type: entry.type,
-                        name: entry.name,
-                        dots: entry.minDots,
-                        description: entry.summary,
-                      },
-                    ]);
-                  }}
-                  className="btn-ghost-glass rounded-xl px-3 py-2 text-xs"
+                  onClick={() => setCustomAdvOpen((v) => !v)}
+                  className="btn-ghost-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px]"
                 >
-                  Adicionar
+                  <Plus className="h-3 w-3" /> Customizado
                 </button>
               </div>
-              {v5Advantages.map((adv) => (
-                <div
-                  key={adv.id}
-                  className="flex items-center justify-between rounded-lg border border-white/10 bg-black/35 px-3 py-1.5 text-xs"
-                >
-                  <span>
-                    {adv.name} ({adv.dots}●)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setV5Advantages((prev) => prev.filter((a) => a.id !== adv.id))
-                    }
-                    className="text-zinc-400 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+
+              {customAdvOpen ? (
+                <div className="space-y-2 rounded-xl border border-amber-500/30 bg-black/45 p-3">
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={customAdvName}
+                      onChange={(e) => setCustomAdvName(e.target.value)}
+                      placeholder="Nome..."
+                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                    <select
+                      value={customAdvType}
+                      onChange={(e) =>
+                        setCustomAdvType(e.target.value as "background" | "merit" | "flaw" | "loresheet")
+                      }
+                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="background">Antecedente</option>
+                      <option value="merit">Qualidade</option>
+                      <option value="flaw">Defeito</option>
+                      <option value="loresheet">Loresheet</option>
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={customAdvDots}
+                      onChange={(e) => setCustomAdvDots(clamp(Number(e.target.value) || 1, 1, 5))}
+                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={customAdvDesc}
+                      onChange={(e) => setCustomAdvDesc(e.target.value)}
+                      placeholder="Descrição..."
+                      className="input-dark flex-1 rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!customAdvName.trim()) return;
+                        setV5Advantages((prev) => [
+                          ...prev,
+                          {
+                            id: makeId(),
+                            type: customAdvType,
+                            name: customAdvName.trim(),
+                            dots: customAdvDots,
+                            description: customAdvDesc.trim(),
+                          },
+                        ]);
+                        setCustomAdvName("");
+                        setCustomAdvDesc("");
+                        setCustomAdvOpen(false);
+                      }}
+                      className="btn-accent rounded-lg px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Salvar
+                    </button>
+                  </div>
                 </div>
-              ))}
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
+                  <input
+                    type="text"
+                    value={advSearch}
+                    onChange={(e) => setAdvSearch(e.target.value)}
+                    placeholder="Buscar vantagem, antecedente, defeito..."
+                    className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      { id: "all", label: "Todos" },
+                      { id: "background", label: "Antecedentes" },
+                      { id: "merit", label: "Qualidades" },
+                      { id: "flaw", label: "Defeitos" },
+                      { id: "loresheet", label: "Loresheets" },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setAdvCategory(cat.id)}
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
+                        advCategory === cat.id
+                          ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                          : "border-white/10 bg-black/30 text-[var(--text-secondary)]"
+                      )}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                {[
+                  ...homebrewAdvantages.map((item) => ({
+                    id: `hb:${item.id}`,
+                    name: item.nome,
+                    type: (/defeito/i.test(item.categoria)
+                      ? "flaw"
+                      : /loresheet/i.test(item.categoria)
+                        ? "loresheet"
+                        : /antecedente/i.test(item.categoria)
+                          ? "background"
+                          : "merit") as Advantage["type"],
+                    minDots: 1,
+                    maxDots: 5,
+                    summary: item.descricao || "Item homebrew da campanha.",
+                    origem: "homebrew" as const,
+                  })),
+                  ...V5_ADVANTAGES_CATALOG.map((adv) => ({
+                    ...adv,
+                    origem: "oficial" as const,
+                  })),
+                ]
+                  .filter((entry) => {
+                    if (advCategory !== "all" && entry.type !== advCategory) return false;
+                    const q = advSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      entry.name.toLowerCase().includes(q) ||
+                      entry.summary.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="flex flex-col justify-between gap-2 rounded-xl border border-white/10 bg-black/35 p-3 text-xs"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-semibold text-amber-100">{entry.name}</span>
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase",
+                              entry.origem === "homebrew"
+                                ? "border-purple-400/40 bg-purple-950/50 text-purple-200"
+                                : "border-white/15 bg-white/5 text-[var(--text-secondary)]"
+                            )}
+                          >
+                            {entry.origem === "homebrew" ? "Homebrew" : `${entry.minDots}–${entry.maxDots}●`}
+                          </span>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                          {entry.summary}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setV5Advantages((prev) => [
+                            ...prev,
+                            {
+                              id: makeId(),
+                              type: entry.type,
+                              name: entry.name,
+                              dots: entry.minDots,
+                              description: entry.summary,
+                            },
+                          ])
+                        }
+                        className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Adicionar
+                      </button>
+                    </div>
+                  ))}
+              </div>
             </div>
 
             <div className="space-y-2 rounded-xl border border-white/10 bg-black/30 p-3">
@@ -1628,6 +1854,15 @@ export function VampireWizardSteps({
 
             <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Retrato" showPreview />
 
+            {v20ClanInfo ? (
+              <div className="rounded-xl border border-amber-500/35 bg-rose-950/30 p-3.5 text-xs">
+                <p className="font-bold text-amber-200">Fraqueza — {v20ClanInfo.name}</p>
+                <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">
+                  {v20ClanInfo.weakness}
+                </p>
+              </div>
+            ) : null}
+
             <div className="grid gap-2 sm:grid-cols-2">
               {v20ClanOptions.map((c) => (
                 <button
@@ -1651,13 +1886,6 @@ export function VampireWizardSteps({
                 </button>
               ))}
             </div>
-
-            {v20ClanInfo ? (
-              <div className="rounded-xl border border-amber-500/30 bg-rose-950/25 p-3.5 text-xs">
-                <p className="font-bold text-amber-200">Fraqueza — {v20ClanInfo.name}</p>
-                <p className="mt-1 text-[var(--text-secondary)]">{v20ClanInfo.weakness}</p>
-              </div>
-            ) : null}
           </div>
         ) : step === 1 ? (
           <div className="space-y-4">
