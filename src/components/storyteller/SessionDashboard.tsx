@@ -192,29 +192,11 @@ export function SessionDashboard() {
     const unsubMembers = subscribeCampaignMembers(campaign.id, setMembers);
     const unsubNpcs = subscribeCampaignNpcs(campaign.id, true, setNpcs, () => {});
     const unsubLocs = subscribeCampaignLocations(campaign.id, true, setLocations, () => {});
-    const flushTimers = flushTimersRef.current;
-    const clearTimers = clearTimersRef.current;
-    const flushAllPending = () => {
-      for (const [charId, timer] of Array.from(flushTimers.entries())) {
-        clearTimeout(timer);
-        flushTimers.delete(charId);
-        const patch = pendingPatchesRef.current.get(charId);
-        if (patch) {
-          void updateCharacter(campaign.id, charId, patch).catch(() => {});
-          pendingPatchesRef.current.delete(charId);
-        }
-      }
-    };
-    const detachTabFlush = attachTabHideFlush(flushAllPending);
     return () => {
-      detachTabFlush();
-      flushAllPending();
       unsubChars();
       unsubMembers();
       unsubNpcs();
       unsubLocs();
-      clearTimers.forEach((timer) => clearTimeout(timer));
-      clearTimers.clear();
     };
   }, [campaign.id, pushToast]);
 
