@@ -16,7 +16,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { useToast } from "@/components/ui/ToastProvider";
+import { stripMarkdown } from "@/lib/markdown";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
 import { filterCompendiumItems, mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
@@ -469,7 +471,7 @@ export function CompendiumHub() {
                       </span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-[var(--color-muted)]">
-                      {item.descricao || "Sem descrição."}
+                      {stripMarkdown(item.descricao) || "Sem descrição."}
                     </p>
                   </div>
 
@@ -530,9 +532,11 @@ export function CompendiumHub() {
                 </p>
               </div>
 
-              <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--color-text)]">
-                {selectedItem.descricao}
-              </p>
+              {selectedItem.descricao ? (
+                <MarkdownContent content={selectedItem.descricao} />
+              ) : (
+                <p className="text-xs italic text-[var(--color-muted)]">Sem descrição.</p>
+              )}
 
               {(selectedItem.rolagem.exigeTeste ||
                 selectedItem.instanciasDanoCura.length > 0) && (
