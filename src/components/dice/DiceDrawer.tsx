@@ -33,7 +33,7 @@ export const DiceDrawer = memo(function DiceDrawer({
   const { pushToast } = useToast();
   const pathname = usePathname();
   const isCharacterDetail = Boolean(
-    pathname && /^\/c\/[^/]+\/characters\/(?!new(?:\/|$))[^/]+/.test(pathname)
+    pathname && /^\/c\/[^/]+\/characters\/[^/]+/.test(pathname)
   );
 
   const [internalOpen, setInternalOpen] = useState(false);
@@ -93,6 +93,8 @@ export const DiceDrawer = memo(function DiceDrawer({
     window.addEventListener(DICE_REQUEST_EVENT, onRollRequest);
     return () => window.removeEventListener(DICE_REQUEST_EVENT, onRollRequest);
   }, [setOpen]);
+
+  if (pathname?.endsWith("/characters/new")) return null;
 
   return (
     <>

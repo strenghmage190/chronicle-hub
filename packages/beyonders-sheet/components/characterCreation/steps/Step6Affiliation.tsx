@@ -1,3 +1,6 @@
+import { Rating } from "../Rating";
+import { getBeyondersFactionEmblemSrc } from "@/lib/systems/beyondersAssets";
+import { BeyondersCrest } from "@/components/ui/BeyondersCrest";
 import React from 'react';
 
 interface Step6AffiliationProps {
@@ -22,23 +25,26 @@ export const Step6Affiliation: React.FC<Step6AffiliationProps> = ({
     setBackgrounds
 }) => {
     return (
-        <div className="wizard-step-content affiliation-step">
-            <h2 className="step-title">Afiliações</h2>
-            <p className="step-description">
+        <div className="space-y-4">
+            <h2 className="font-display text-2xl text-[#dfbf85]">Afiliações</h2>
+            <p className="text-sm leading-relaxed text-slate-300">
                 Escolha sua afiliação para receber deveres, restrições e, crucialmente, definir a progressão de
                 seu Status dentro dela. Sua hierarquia depende da organização.
                 {selectedAffiliation !== 'none' && ' Você recebe 1 ponto gratuito de Status.'}
                 {isHumanMundaneStart && ' No início Mundano, o status de afiliação é limitado a 1.'}
             </p>
 
-            <div className="affiliation-selection">
+            <div>
                 <h3>Escolha uma Organização</h3>
-                <div className="affiliations-grid">
+                <div className="grid items-start gap-3 sm:grid-cols-2">
                     {affiliations.map(affiliation => (
-                        <div
+                        <article
                             key={affiliation.id}
-                            className={`affiliation-card ${selectedAffiliation === affiliation.id ? 'selected' : ''}`}
-                            onClick={() => {
+                            className={`rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3 ${selectedAffiliation === affiliation.id ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
+
+                        >
+                            <div>
+                                <button type="button" aria-pressed={selectedAffiliation === affiliation.id} onClick={() => {
                                 const freeFromBloodline = selectedBloodline === 'augustus' ? 3 : 0;
                                 const freeFromAffiliation = affiliation.id !== 'none' ? 1 : 0;
                                 let baseFreeStatus = Math.max(freeFromBloodline, freeFromAffiliation);
@@ -49,87 +55,48 @@ export const Step6Affiliation: React.FC<Step6AffiliationProps> = ({
                                 setSelectedAffiliation(affiliation.id);
                                 setAffiliationStatus(baseFreeStatus);
                                 setBackgrounds((prev: any) => ({ ...prev, status: baseFreeStatus }));
-                            }}
-                        >
-                            <div className="affiliation-header">
-                                <h4>{affiliation.name}</h4>
-                                {affiliation.type !== 'orthodox' && (
-                                    <span className="affiliation-badge secret">Secreta</span>
+                            }} className="flex w-full items-center gap-3 text-left font-display text-lg text-amber-100"><BeyondersCrest src={getBeyondersFactionEmblemSrc(affiliation.id)} kind="faction" name={affiliation.name} />{affiliation.name}</button>
+                                {affiliation.id !== 'none' && (
+                                    <span className={affiliation.type === "orthodox" ? "text-xs text-amber-300" : "text-xs text-rose-300"}>{affiliation.type === 'orthodox' ? 'Ortodoxa' : 'Secreta'}</span>
                                 )}
                             </div>
                             <p>{affiliation.description}</p>
 
                             {affiliation.duties.length > 0 && (
-                                <div className="affiliation-duties">
-                                    <strong>Deveres:</strong>
-                                    <ul>
-                                        {affiliation.duties.slice(0, 2).map((duty: string, idx: number) => (
+                                <details className="text-sm text-slate-300"><summary className="cursor-pointer font-semibold">Deveres</summary>
+                                    <ul className="list-disc space-y-1 pl-5">
+                                        {affiliation.duties.map((duty: string, idx: number) => (
                                             <li key={idx}>{duty}</li>
                                         ))}
                                     </ul>
-                                    {affiliation.duties.length > 2 && (
-                                        <p className="affiliation-more-note">+{affiliation.duties.length - 2} no livro</p>
-                                    )}
-                                </div>
+                            </details>
                             )}
-                        </div>
+                        </article>
                     ))}
                 </div>
             </div>
 
             {selectedAffiliation !== 'none' && (
-                <div className="status-selection">
+                <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
                     <h3>Nível de Status na Organização</h3>
-                    <p className="status-info">
+                    <p>
                         Você tem 1 ponto gratuito. Use pontos de Antecedentes para aumentar até o nível 5.
                     </p>
 
-                    <div className="status-controls">
-                        <button
-                            className="status-btn minus"
-                            onClick={() => {
-                                setAffiliationStatus((prevStatus) => {
-                                    if (isHumanMundaneStart) return prevStatus;
-                                    if (prevStatus <= 1) return prevStatus;
-                                    const nextStatus = prevStatus - 1;
-                                    setBackgrounds((prev: any) => ({ ...prev, status: nextStatus }));
-                                    return nextStatus;
-                                });
-                            }}
-                            disabled={isHumanMundaneStart || affiliationStatus <= 1}
-                        >
-                            −
-                        </button>
-                        <div className="status-display">
-                            <span className="status-value">{affiliationStatus}</span>
-                            <span className="status-dots">{'●'.repeat(affiliationStatus)}{'○'.repeat(5 - affiliationStatus)}</span>
-                        </div>
-                        <button
-                            className="status-btn plus"
-                            onClick={() => {
-                                setAffiliationStatus((prevStatus) => {
-                                    const maxStatus = isHumanMundaneStart ? 1 : 5;
-                                    if (prevStatus >= maxStatus) return prevStatus;
-                                    const nextStatus = prevStatus + 1;
-                                    setBackgrounds((prev: any) => ({ ...prev, status: nextStatus }));
-                                    return nextStatus;
-                                });
-                            }}
-                            disabled={affiliationStatus >= (isHumanMundaneStart ? 1 : 5)}
-                        >
-                            +
-                        </button>
-                    </div>
+                    <Rating name="Status" value={affiliationStatus} min={1} max={isHumanMundaneStart ? 1 : 5} onChange={next => {
+                        setAffiliationStatus(next);
+                        setBackgrounds((prev: any) => ({ ...prev, status: next }));
+                    }} />
 
                     {affiliations.find(a => a.id === selectedAffiliation)?.statusBenefits.find((sb: any) => sb.status === affiliationStatus) && (
-                        <div className="status-benefits">
+                        <div className="space-y-2 text-sm text-amber-100">
                             <h4>
                                 Nível {affiliationStatus}: {affiliations.find(a => a.id === selectedAffiliation)!.statusBenefits.find((sb: any) => sb.status === affiliationStatus)!.title}
                             </h4>
-                            <p className="status-desc">
+                            <p>
                                 {affiliations.find(a => a.id === selectedAffiliation)!.statusBenefits.find((sb: any) => sb.status === affiliationStatus)!.description}
                             </p>
-                            <ul>
+                            <ul className="list-disc space-y-1 pl-5">
                                 {affiliations.find(a => a.id === selectedAffiliation)!.statusBenefits.find((sb: any) => sb.status === affiliationStatus)!.benefits.map((benefit: string, idx: number) => (
                                     <li key={idx}>{benefit}</li>
                                 ))}

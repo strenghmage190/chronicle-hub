@@ -59,45 +59,45 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
     handleCreateCustomBackground
 }) => {
     return (
-        <div className="wizard-step-content backgrounds-step">
-            <h2 className="step-title">Antecedentes</h2>
-            <p className="step-description">
+        <div className="space-y-4">
+            <h2 className="font-display text-2xl text-[#dfbf85]">Antecedentes</h2>
+            <p className="text-sm leading-relaxed text-slate-300">
                 Você tem {getAvailableBackgroundPoints.total} pontos para distribuir nos seus Antecedentes.
                 {selectedBloodline === 'augustus' && ' (Linhagem Augustus concede Status 3 e Recursos 3 gratuitamente)'}
                 {selectedAffiliation !== 'none' && ' (Afiliação concede 1 ponto gratuito de Status)'}
             </p>
 
-            <div className={`background-points-box ${getAvailableBackgroundPoints.used === getAvailableBackgroundPoints.total ? 'is-complete' : 'is-incomplete'}`}>
-                <h3 className="background-points-title">
+            <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                <h3 className="font-display text-xl">
                     Pontos de Antecedentes
                 </h3>
-                <p className="background-points-value">
+                <p>
                     {getAvailableBackgroundPoints.used} / {getAvailableBackgroundPoints.total}
                 </p>
-                <p className="background-points-hint">
+                <p>
                     {getAvailableBackgroundPoints.used < getAvailableBackgroundPoints.total
                         ? `Faltam ${getAvailableBackgroundPoints.total - getAvailableBackgroundPoints.used} pontos para alocar`
                         : '✓ Todos os pontos alocados!'}
                 </p>
             </div>
 
-            <div className="backgrounds-grid">
-                <div className="background-item">
+            <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
                     <label>Aliados</label>
-                    <p className="background-desc">Amigos e contatos que o ajudarão quando precisar</p>
-                    <div className="background-controls">
+                    <p className="text-sm leading-relaxed text-slate-300">Amigos e contatos que o ajudarão quando precisar</p>
+                    <div className="flex items-center gap-3">
                         <button
-                            className="bg-btn minus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('aliados', -1)}
                             disabled={backgrounds.aliados <= 0}
                         >
                             −
                         </button>
-                        <span className="background-value">
+                        <span>
                             {'●'.repeat(backgrounds.aliados)}{'○'.repeat(5 - backgrounds.aliados)}
                         </span>
                         <button
-                            className="bg-btn plus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('aliados', 1)}
                             disabled={backgrounds.aliados >= 5}
                         >
@@ -106,18 +106,18 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                     </div>
                 </div>
 
-                <div className="background-item">
+                <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
                     <label>Recursos</label>
-                    <p className="background-desc">Riqueza, propriedades e bens materiais</p>
-                    <div className="background-controls">
+                    <p className="text-sm leading-relaxed text-slate-300">Riqueza, propriedades e bens materiais</p>
+                    <div className="flex items-center gap-3">
                         <button
-                            className="bg-btn minus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('recursos', -1)}
                             disabled={backgrounds.recursos <= 0}
                         >
                             −
                         </button>
-                        <span className="background-value">
+                        <span>
                             {(() => {
                                 const freePoints = getAvailableBackgroundPoints.freeResources;
                                 const totalPoints = backgrounds.recursos;
@@ -133,7 +133,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                             })()}
                         </span>
                         <button
-                            className="bg-btn plus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('recursos', 1)}
                             disabled={backgrounds.recursos >= 5}
                         >
@@ -141,28 +141,28 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         </button>
                     </div>
                     {getAvailableBackgroundPoints.freeResources > 0 && (
-                        <span className="background-note">
+                        <span className="text-xs text-amber-200">
                             ✓ Primeiros {getAvailableBackgroundPoints.freeResources} pontos gratuitos (Augustus)
                         </span>
                     )}
                 </div>
 
-                <div className="background-item">
+                <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
                     <label>Contatos</label>
-                    <p className="background-desc">Fontes de informação e conhecimento</p>
-                    <div className="background-controls">
+                    <p className="text-sm leading-relaxed text-slate-300">Fontes de informação e conhecimento</p>
+                    <div className="flex items-center gap-3">
                         <button
-                            className="bg-btn minus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('contatos', -1)}
                             disabled={backgrounds.contatos <= 0}
                         >
                             −
                         </button>
-                        <span className="background-value">
+                        <span>
                             {'●'.repeat(backgrounds.contatos)}{'○'.repeat(5 - backgrounds.contatos)}
                         </span>
                         <button
-                            className="bg-btn plus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('contatos', 1)}
                             disabled={backgrounds.contatos >= 5}
                         >
@@ -171,22 +171,22 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                     </div>
                 </div>
 
-                <div className="background-item">
+                <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
                     <label>Mentor</label>
-                    <p className="background-desc">Um professor ou guia poderoso</p>
-                    <div className="background-controls">
+                    <p className="text-sm leading-relaxed text-slate-300">Um professor ou guia poderoso</p>
+                    <div className="flex items-center gap-3">
                         <button
-                            className="bg-btn minus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('mentor', -1)}
                             disabled={backgrounds.mentor <= 0}
                         >
                             −
                         </button>
-                        <span className="background-value">
+                        <span>
                             {'●'.repeat(backgrounds.mentor)}{'○'.repeat(5 - backgrounds.mentor)}
                         </span>
                         <button
-                            className="bg-btn plus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('mentor', 1)}
                             disabled={backgrounds.mentor >= 5}
                         >
@@ -195,18 +195,18 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                     </div>
                 </div>
 
-                <div className="background-item">
+                <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
                     <label>Status (Hierarquia)</label>
-                    <p className="background-desc">Posição social e influência</p>
-                    <div className="background-controls">
+                    <p className="text-sm leading-relaxed text-slate-300">Posição social e influência</p>
+                    <div className="flex items-center gap-3">
                         <button
-                            className="bg-btn minus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('status', -1)}
                             disabled={backgrounds.status <= 0}
                         >
                             −
                         </button>
-                        <span className="background-value">
+                        <span>
                             {(() => {
                                 const freePoints = getAvailableBackgroundPoints.freeStatus;
                                 const totalPoints = backgrounds.status;
@@ -222,7 +222,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                             })()}
                         </span>
                         <button
-                            className="bg-btn plus"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('status', 1)}
                             disabled={backgrounds.status >= 5}
                         >
@@ -230,7 +230,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         </button>
                     </div>
                     {getAvailableBackgroundPoints.freeStatus > 0 && (
-                        <span className="background-note">
+                        <span className="text-xs text-amber-200">
                             {getAvailableBackgroundPoints.freeStatus === 1
                                 ? '✓ Primeiro ponto gratuito (Afiliação)'
                                 : `✓ Primeiros ${getAvailableBackgroundPoints.freeStatus} pontos gratuitos (${selectedBloodline === 'augustus' ? 'Augustus' : 'Bônus'})`
@@ -268,21 +268,21 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                             }
 
                             return extras.length > 0 ? (
-                                <div className="background-auto-section">
-                                    <h3 className="background-auto-title">Antecedentes Automáticos</h3>
-                                    <div className="background-auto-grid">
+                                <div className="col-span-full space-y-3">
+                                    <h3>Antecedentes Automáticos</h3>
+                                    <div className="grid gap-3 sm:grid-cols-2">
                                         {extras.map((extra, idx) => (
-                                            <div key={idx} className={`background-item ${extra.type === 'negative' ? 'negative' : 'bonus'}`}>
-                                                <label className={`background-auto-label ${extra.type === 'negative' ? 'is-negative' : 'is-bonus'}`}>
+                                            <div key={idx} className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                                                <label className="text-sm text-amber-200">
                                                     {extra.name}
                                                 </label>
-                                                <p className="background-desc">{extra.description}</p>
-                                                <div className="background-controls">
-                                                    <span className={`background-value ${extra.type === 'negative' ? 'is-negative' : 'is-bonus'}`}>
+                                                <p className="text-sm leading-relaxed text-slate-300">{extra.description}</p>
+                                                <div className="flex items-center gap-3">
+                                                    <span className="text-sm text-amber-200">
                                                         {'●'.repeat(extra.level)}{'○'.repeat(5 - extra.level)}
                                                     </span>
                                                 </div>
-                                                <span className={`background-note ${extra.type === 'negative' ? 'is-negative' : 'is-bonus'}`}>
+                                                <span className={extra.type === "negative" ? "text-xs text-rose-300" : "text-xs text-emerald-300"}>
                                                     {extra.type === 'negative' ? '⚠ Desvantagem' : '✓ Bônus'} da Linhagem/Afiliação
                                                 </span>
                                             </div>
@@ -295,36 +295,36 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                 )}
 
                 {customBackgrounds.map(bg => (
-                    <div key={bg.id} className="background-item custom">
-                        <div className="custom-bg-header">
+                    <div key={bg.id} className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                        <div>
                             <label>{bg.name}</label>
                             <button
-                                className="remove-custom-bg"
+                                className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                                 onClick={() => handleRemoveCustomBackground(bg.id)}
                                 title="Remover"
                             >
                                 ×
                             </button>
                         </div>
-                        {bg.description && <p className="background-desc">{bg.description}</p>}
+                        {bg.description && <p className="text-sm leading-relaxed text-slate-300">{bg.description}</p>}
                         {(bg.naBonus || 0) > 0 && (
-                            <p className="background-note" style={{ color: '#4a9bff' }}>
+                            <p className="text-xs text-amber-200" style={{ color: '#4a9bff' }}>
                                 +{bg.naBonus} N.A. (bônus do antecedente)
                             </p>
                         )}
-                        <div className="background-controls">
+                        <div className="flex items-center gap-3">
                             <button
-                                className="bg-btn minus"
+                                className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                                 onClick={() => adjustCustomBackground(bg.id, -1)}
                                 disabled={bg.points <= 1}
                             >
                                 −
                             </button>
-                            <span className="background-value">
+                            <span>
                                 {'●'.repeat(bg.points)}{'○'.repeat(5 - bg.points)}
                             </span>
                             <button
-                                className="bg-btn plus"
+                                className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                                 onClick={() => adjustCustomBackground(bg.id, 1)}
                                 disabled={bg.points >= 5}
                             >
@@ -335,9 +335,9 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                 ))}
 
                 {!isCreatingCustomBg && (
-                    <div className="background-item add-custom">
+                    <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
                         <button
-                            className="add-custom-bg-btn"
+                            className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => setIsCreatingCustomBg(true)}
                             disabled={getAvailableBackgroundPoints.used >= getAvailableBackgroundPoints.total}
                         >
@@ -347,29 +347,29 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                 )}
 
                 {isCreatingCustomBg && (
-                    <div className="background-item custom-form">
+                    <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
                         <h4>Novo Antecedente</h4>
                         <input
                             type="text"
                             placeholder="Nome do antecedente"
                             value={newBgName}
                             onChange={(e) => setNewBgName(e.target.value)}
-                            className="custom-bg-input"
+                            className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                         />
                         <textarea
                             placeholder="Descrição (opcional)"
                             value={newBgDesc}
                             onChange={(e) => setNewBgDesc(e.target.value)}
-                            className="custom-bg-textarea"
+                            className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                             rows={2}
                         />
-                        <div className="custom-bg-points">
+                        <div>
                             <label>Pontos iniciais:</label>
-                            <div className="points-selector">
+                            <div className="flex flex-wrap gap-1">
                                 {[1, 2, 3, 4, 5].map(p => (
                                     <button
                                         key={p}
-                                        className={`point-btn ${newBgPoints === p ? 'selected' : ''}`}
+                                        className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${newBgPoints === p ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                                         onClick={() => setNewBgPoints(p)}
                                         disabled={getAvailableBackgroundPoints.used + p > getAvailableBackgroundPoints.total}
                                     >
@@ -378,13 +378,13 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                                 ))}
                             </div>
                         </div>
-                        <div className="custom-bg-points">
+                        <div>
                             <label>Bônus de N.A.:</label>
-                            <div className="points-selector">
+                            <div className="flex flex-wrap gap-1">
                                 {[0, 1, 2, 3, 4, 5].map(v => (
                                     <button
                                         key={`na-${v}`}
-                                        className={`point-btn ${newBgNaBonus === v ? 'selected' : ''}`}
+                                        className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${newBgNaBonus === v ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                                         onClick={() => setNewBgNaBonus(v)}
                                     >
                                         {v}
@@ -392,9 +392,9 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                                 ))}
                             </div>
                         </div>
-                        <div className="custom-bg-actions">
+                        <div>
                             <button
-                                className="wizard-btn secondary small"
+                                className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                                 onClick={() => {
                                     setIsCreatingCustomBg(false);
                                     setNewBgName('');
@@ -406,7 +406,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                                 Cancelar
                             </button>
                             <button
-                                className="wizard-btn primary small"
+                                className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                                 onClick={handleCreateCustomBackground}
                                 disabled={!newBgName.trim() || newBgPoints < 1}
                             >
