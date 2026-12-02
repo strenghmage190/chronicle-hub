@@ -18,6 +18,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Facções / Seitas",
     affiliationLabel: "Clã",
     incapacitatedLabel: "Torpor",
+    groupSheetLabel: "Coterie & Domínio",
   },
   {
     id: "vtm_v20",
@@ -31,6 +32,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Seitas / Facções",
     affiliationLabel: "Clã",
     incapacitatedLabel: "Torpor",
+    groupSheetLabel: "Coterie & Domínio",
   },
   {
     id: "ordem_paranormal",
@@ -44,6 +46,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Organizações",
     affiliationLabel: "Origem / Divisão",
     incapacitatedLabel: "Enlouquecido / Morrendo",
+    groupSheetLabel: "Base & Equipe",
   },
   {
     id: "assimilacao",
@@ -57,6 +60,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Refúgios / Grupos",
     affiliationLabel: "Origem / Geração",
     incapacitatedLabel: "Assimilado / Morto",
+    groupSheetLabel: "Refúgio",
   },
   {
     id: "generic",
@@ -70,6 +74,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Facções",
     affiliationLabel: "Grupo / Linhagem",
     incapacitatedLabel: "Incapacitado",
+    groupSheetLabel: "Grupo",
   },
 ];
 
