@@ -1,7 +1,10 @@
 "use client";
 
-import { Plus, ScrollText, Sparkles, Trash2, Users } from "lucide-react";
-import Link from "next/link";
+import { RpgPanel, OrnamentDivider } from "@/components/rpg";
+import { GroupEmblem } from "@/components/rpg/GroupEmblems";
+import { GroupMembers } from "./GroupMembers";
+
+import { Plus, ScrollText, Trash2 } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { DotRating } from "@/components/ui/DotRating";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -90,17 +93,9 @@ export function VampireGroupSheet({
       vampire: {
         ...p.vampire,
         coterieType: preset.name,
+        domain: { ...preset.suggestedDomain },
       },
     }));
-  };
-
-  const handleApplySuggestedDomain = async (presetId: string) => {
-    const preset = COTERIE_TYPE_PRESETS.find((p) => p.id === presetId);
-    if (!preset || !canEdit) return;
-    await onSaveFields({
-      "vampire.coterieType": preset.name,
-      "vampire.domain": preset.suggestedDomain,
-    });
   };
 
   const handleAddMeritFlaw = async () => {
@@ -209,28 +204,18 @@ export function VampireGroupSheet({
     <div className="space-y-6">
       {/* Identidade & Princípios */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5 lg:col-span-2">
+        <RpgPanel className="space-y-4 p-5 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row">
-            <div className="w-full sm:w-36 shrink-0">
-              {editMode ? (
+            {editMode && (
+              <div className="w-full sm:w-36 shrink-0">
                 <ImageUpload
                   value={draft.imageUrl}
                   onChange={(url) => setDraft((prev) => ({ ...prev, imageUrl: url }))}
                   label="Brasão"
                   aspect={1}
                 />
-              ) : sheet.imageUrl ? (
-                <img
-                  src={sheet.imageUrl}
-                  alt={sheet.name}
-                  className="h-36 w-36 rounded-xl border border-[var(--border)] object-cover"
-                />
-              ) : (
-                <div className="flex h-36 w-36 items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)]">
-                  Sem brasão
-                </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="flex-1 space-y-3">
               {editMode ? (
@@ -257,7 +242,7 @@ export function VampireGroupSheet({
                         }}
                         className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs text-[var(--text-primary)]"
                       >
-                        <option value="">Escolher tipo pronto...</option>
+                        <option value="">Aplicar modelo de Coterie e Domínio...</option>
                         {COTERIE_TYPE_PRESETS.map((preset) => (
                           <option key={preset.id} value={preset.id}>
                             {preset.name}
@@ -316,31 +301,6 @@ export function VampireGroupSheet({
                     </div>
                   </div>
 
-                  {!matchedPreset && canEdit && (
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
-                        <Sparkles className="h-3 w-3 text-[var(--accent)]" />
-                        Aplicar modelo pronto:
-                      </span>
-                      <select
-                        value=""
-                        onChange={(e) => {
-                          if (e.target.value) void handleApplySuggestedDomain(e.target.value);
-                        }}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-primary)]"
-                      >
-                        <option value="">Selecionar tipo de Coterie...</option>
-                        {COTERIE_TYPE_PRESETS.map((preset) => (
-                          <option key={preset.id} value={preset.id}>
-                            {preset.name} (Caça {preset.suggestedDomain.chasse} / Vínculo{" "}
-                            {preset.suggestedDomain.lien} / Portillon{" "}
-                            {preset.suggestedDomain.portillon})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
                   <div>
                     <span className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                       Notas da Coterie
@@ -390,10 +350,10 @@ export function VampireGroupSheet({
               </div>
             </div>
           )}
-        </div>
+        </RpgPanel>
 
         {/* Princípios da Crônica */}
-        <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <RpgPanel className="space-y-3 p-5">
           <div className="flex items-center gap-2">
             <ScrollText className="h-4 w-4 text-[var(--accent)]" />
             <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
@@ -410,10 +370,10 @@ export function VampireGroupSheet({
               {activeTenets.map((tenet, idx) => (
                 <li
                   key={`${tenet}-${idx}`}
-                  className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                  className="flex items-start justify-between gap-2 border-l border-[#a68a52] px-4 py-2 font-serif text-lg italic"
                 >
-                  <span>{tenet}</span>
-                  {isStoryteller && (
+                  <q>{tenet}</q>
+                  {editMode && isStoryteller && (
                     <button
                       type="button"
                       disabled={savingTenets}
@@ -431,7 +391,7 @@ export function VampireGroupSheet({
             </ul>
           )}
 
-          {isStoryteller && (
+          {editMode && isStoryteller && (
             <div className="flex gap-2 pt-1">
               <input
                 value={newTenet}
@@ -454,12 +414,13 @@ export function VampireGroupSheet({
               </button>
             </div>
           )}
-        </div>
+        </RpgPanel>
       </div>
 
+      <OrnamentDivider />
       {/* Domínio & Membros */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <RpgPanel className="space-y-4 p-5">
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             Domínio & Refúgio Compartilhado
           </h2>
@@ -491,7 +452,8 @@ export function VampireGroupSheet({
                   key={key}
                   className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5"
                 >
-                  <div className="min-w-0">
+                  <GroupEmblem kind={key} />
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
                     <p className="text-[11px] text-[var(--text-muted)]">{ruleHint}</p>
                   </div>
@@ -500,16 +462,24 @@ export function VampireGroupSheet({
                     max={5}
                     disabled={!canEdit}
                     label={label}
-                    onChange={(next) =>
-                      onAdjustNumeric(`vampire.domain.${key}`, next - val, 0, 5)
-                    }
+                    onChange={(next) => {
+                      if (editMode) {
+                        setDraft((p) => ({
+                          ...p,
+                          vampire: { ...p.vampire, domain: { ...p.vampire.domain, [key]: next } },
+                        }));
+                      } else {
+                        onAdjustNumeric(`vampire.domain.${key}`, next - val, 0, 5);
+                      }
+                    }}
                   />
                 </div>
               );
             })}
 
             <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
-              <div className="min-w-0">
+              <GroupEmblem kind="haven" />
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[var(--text-primary)]">
                   Refúgio Compartilhado (Haven)
                 </p>
@@ -528,45 +498,15 @@ export function VampireGroupSheet({
               />
             </div>
           </div>
-        </div>
+        </RpgPanel>
 
         {/* Membros da Coterie */}
-        <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[var(--accent)]" />
-            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Membros ({characters.length})
-            </h2>
-          </div>
-          {characters.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)]">
-              Nenhuma ficha criada nesta crônica ainda.
-            </p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {characters.map((char) => (
-                <Link
-                  key={char.id}
-                  href={`/c/${campaign.id}/characters/${char.id}`}
-                  className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm hover:border-[var(--accent)]"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-[var(--text-primary)]">
-                      {char.name}
-                    </p>
-                    <p className="truncate text-xs text-[var(--text-muted)]">
-                      {char.clan || "Sem clã"}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+        <GroupMembers characters={characters} campaignId={sheet.campaignId} system={campaign.system ?? "vtm_v5"} />
       </div>
 
+      <OrnamentDivider />
       {/* Antecedentes Coletivos */}
-      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+      <RpgPanel className="space-y-3 p-5">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             Antecedentes Coletivos
@@ -648,10 +588,10 @@ export function VampireGroupSheet({
             </div>
           ))}
         </div>
-      </div>
+      </RpgPanel>
 
       {/* Méritos & Defeitos da Coterie / Refúgio */}
-      <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+      <RpgPanel className="space-y-4 p-5">
         <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
           Méritos & Defeitos da Coterie / Refúgio
         </h2>
@@ -743,10 +683,11 @@ export function VampireGroupSheet({
             </button>
           </div>
         )}
-      </div>
+      </RpgPanel>
 
+      <OrnamentDivider />
       {/* Livro de Prestações (Boon Tracker) */}
-      <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+      <RpgPanel className="space-y-4 p-5">
         <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
           Livro de Prestações (Boon Tracker)
         </h2>
@@ -767,7 +708,7 @@ export function VampireGroupSheet({
                     <span className="text-rose-300">{boon.debtor}</span>{" "}
                     <span className="text-[var(--text-muted)]">deve a</span>{" "}
                     <span className="text-amber-300">{boon.creditor}</span>
-                    <span className="ml-2 rounded bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                    <span className="boon-seal" data-boon={boon.type}>
                       {BOON_TYPE_LABELS[boon.type]}
                     </span>
                   </p>
@@ -848,7 +789,7 @@ export function VampireGroupSheet({
             </button>
           </div>
         )}
-      </div>
+      </RpgPanel>
     </div>
   );
 }

@@ -1,18 +1,18 @@
 "use client";
 
 import {
-  Check,
   Edit3,
   ExternalLink,
   Eye,
   Lock,
   MapPin,
   Save,
-  Shield,
   Unlock,
 } from "lucide-react";
+import { GroupHero } from "./GroupHero";
+import { GroupMembers } from "./GroupMembers";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { AssimilacaoGroupSheet } from "@/components/group/AssimilacaoGroupSheet";
 import { TeamGroupSheet } from "@/components/group/TeamGroupSheet";
@@ -58,6 +58,7 @@ export function GroupSheetHub() {
   );
   const [loading, setLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
+  const initialDomain = useRef(sheet.vampire.domain);
   const [saving, setSaving] = useState(false);
 
   const [characters, setCharacters] = useState<CharacterData[]>([]);
@@ -99,7 +100,15 @@ export function GroupSheetHub() {
   }, [campaign.id, system, isStoryteller, editMode, pushToast]);
 
   const canEdit = isStoryteller || sheet.allowPlayerEdit;
-  const activeSheet = editMode ? draft : sheet;
+  const activeSheet = editMode ? {
+    ...draft,
+    vampire: { ...draft.vampire, havenDots: sheet.vampire.havenDots },
+    assimilacao: {
+      ...draft.assimilacao,
+      stats: sheet.assimilacao.stats,
+      reserveBreakdown: sheet.assimilacao.reserveBreakdown,
+    },
+  } : sheet;
 
   const linkedLocation = useMemo(
     () => locations.find((loc) => loc.id === activeSheet.locationId) ?? null,
@@ -244,6 +253,11 @@ export function GroupSheetHub() {
         notes: draft.notes,
       };
       if (system === "vtm_v5" || system === "vtm_v20") {
+        for (const key of ["chasse", "lien", "portillon"] as const) {
+          if (draft.vampire.domain[key] !== initialDomain.current[key]) {
+            payload[`vampire.domain.${key}`] = draft.vampire.domain[key];
+          }
+        }
         payload["vampire.coterieType"] = draft.vampire.coterieType;
         payload["vampire.coteriePointsTotal"] = draft.vampire.coteriePointsTotal;
         payload["vampire.backgrounds"] = draft.vampire.backgrounds;
@@ -251,10 +265,6 @@ export function GroupSheetHub() {
         payload["vampire.boons"] = draft.vampire.boons;
       } else if (system === "assimilacao") {
         payload["assimilacao.creationPointsTotal"] = draft.assimilacao.creationPointsTotal;
-        payload["assimilacao.stats"] = draft.assimilacao.stats;
-        payload["assimilacao.population"] = draft.assimilacao.stats.population.current;
-        payload["assimilacao.morale"] = draft.assimilacao.stats.morale.current;
-        payload["assimilacao.reserveBreakdown"] = draft.assimilacao.reserveBreakdown;
         payload["assimilacao.buildings"] = draft.assimilacao.buildings;
         payload["assimilacao.projects"] = draft.assimilacao.projects;
         payload["assimilacao.residentNpcIds"] = draft.assimilacao.residentNpcIds;
@@ -291,19 +301,9 @@ export function GroupSheetHub() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-4 backdrop-blur-sm">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
-            {sysMeta.shortName} · Ficha Coletiva
-          </p>
-          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-            {activeSheet.name}
-          </h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="group-sheet mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-24 sm:px-6"
+      data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : system === "generic" ? campaign.theme : "crimson-gothic"}>
+      <GroupHero campaign={campaign} sheet={activeSheet} label={sysMeta.groupSheetLabel}>
           {linkedLocation && (
             <>
               <Link
@@ -325,14 +325,13 @@ export function GroupSheetHub() {
             </>
           )}
 
-          {isStoryteller && (
-            <button
+          <button disabled={!isStoryteller}
               type="button"
               onClick={handleToggleAllowPlayerEdit}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                 sheet.allowPlayerEdit
-                  ? "border-emerald-700/60 bg-emerald-950/30 text-emerald-300"
-                  : "border-amber-700/60 bg-amber-950/30 text-amber-300"
+                  ? "border-[var(--accent)] text-[var(--text-primary)]"
+                  : "border-[var(--border)] text-[var(--text-secondary)]"
               }`}
             >
               {sheet.allowPlayerEdit ? (
@@ -347,7 +346,6 @@ export function GroupSheetHub() {
                 </>
               )}
             </button>
-          )}
 
           {canEdit ? (
             editMode ? (
@@ -369,20 +367,22 @@ export function GroupSheetHub() {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {saving ? "Salvando..." : "Salvar textos & listas"}
+                  {saving ? "Salvando..." : "Salvar"}
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => {
+                  initialDomain.current = sheet.vampire.domain;
                   setDraft(sheet);
                   setEditMode(true);
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
               >
+                <span className="border-r border-current/30 pr-2">Leitura</span>
                 <Edit3 className="h-3.5 w-3.5" />
-                Modo Edição
+                Editar
               </button>
             )
           ) : (
@@ -391,8 +391,7 @@ export function GroupSheetHub() {
               Somente Leitura
             </span>
           )}
-        </div>
-      </div>
+      </GroupHero>
 
       {/* Location selector when in edit mode */}
       {editMode && (
@@ -464,19 +463,7 @@ export function GroupSheetHub() {
         />
       )}
 
-      {/* Quick status footer */}
-      <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-        <span className="inline-flex items-center gap-1.5">
-          <Shield className="h-3.5 w-3.5" />
-          Ajustes numéricos (+/- e pontos) sincronizam automaticamente via transação atômica.
-        </span>
-        {!editMode && canEdit && (
-          <span className="inline-flex items-center gap-1 text-emerald-400">
-            <Check className="h-3.5 w-3.5" />
-            Pronto para uso em cena
-          </span>
-        )}
-      </div>
+      {system === "assimilacao" && <GroupMembers characters={characters} campaignId={campaign.id} system={system} />}
 
       {/* Storyteller Secret Notes */}
       {isStoryteller && (
