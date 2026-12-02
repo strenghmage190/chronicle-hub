@@ -31,6 +31,7 @@ export interface SystemCatalogEntry {
   factionLabel: string;
   affiliationLabel: string;
   incapacitatedLabel: string;
+  groupSheetLabel: string;
 }
 
 export interface ThemeCatalogEntry {

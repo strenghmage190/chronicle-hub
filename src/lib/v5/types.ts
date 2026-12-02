@@ -209,6 +209,7 @@ export interface CampaignMember {
 
 export type SecretEntityType =
   | "campaign"
+  | "group"
   | "character"
   | "npc"
   | "location"
