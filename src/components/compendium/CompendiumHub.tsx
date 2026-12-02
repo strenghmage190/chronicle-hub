@@ -69,6 +69,12 @@ export function CompendiumHub() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const initialQ = new URLSearchParams(window.location.search).get("q");
+    if (initialQ) setSearch(initialQ);
+  }, []);
+
+  useEffect(() => {
     const unsub = subscribeHomebrewItems(
       campaign.id,
       (items) => setHomebrewItems(items),

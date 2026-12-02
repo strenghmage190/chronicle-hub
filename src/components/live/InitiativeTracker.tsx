@@ -19,6 +19,11 @@ import {
   saveInitiativeState,
   subscribeInitiativeState,
 } from "@/lib/firebase/live";
+import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
+import { normalizeGenericData } from "@/lib/systems/generic";
+import { normalizeOrdemData } from "@/lib/systems/ordem";
+import type { CampaignSystem } from "@/lib/systems/types";
+import { normalizeV20Data } from "@/lib/systems/v20";
 import { cn } from "@/lib/utils";
 import type {
   CampaignInitiativeState,
@@ -27,14 +32,53 @@ import type {
   NpcComposite,
 } from "@/lib/v5/types";
 
-const QUICK_CONDITIONS = [
-  "Frenesi",
-  "Enlouquecendo",
-  "Sangrando",
-  "Caído",
-  "Ofuscado",
-  "Incapacitado",
-];
+const QUICK_CONDITIONS_BY_SYSTEM: Record<CampaignSystem, string[]> = {
+  vtm_v5: ["Frenesi", "Compulsão", "Torpor", "Ferido", "Caído", "Ofuscado"],
+  vtm_v20: ["Frenesi", "Rötschreck", "Torpor", "Ferido", "Caído", "Incapacitado"],
+  ordem_paranormal: [
+    "Morrendo",
+    "Sangrando",
+    "Vulnerável",
+    "Enlouquecendo",
+    "Caído",
+    "Inconsciente",
+  ],
+  assimilacao: [
+    "Suscetível",
+    "Debilitado",
+    "Incapacitado",
+    "Exausto",
+    "Caído",
+    "Pressionado",
+  ],
+  generic: ["Ferido", "Sangrando", "Atordoado", "Vulnerável", "Caído", "Incapacitado"],
+};
+
+function getCharacterLiveBadge(char: CharacterData): string | null {
+  const sys = char.system ?? "vtm_v5";
+  if (sys === "vtm_v5") {
+    const vit = Math.max(0, char.healthMax - char.healthSuperficial - char.healthAggravated);
+    return `Vit ${vit}/${char.healthMax} · Fome ${char.hunger}`;
+  }
+  if (sys === "vtm_v20") {
+    const v20 = normalizeV20Data(char.systemData, char.generation);
+    const free = v20.healthBoxes.filter((b) => b === "none").length;
+    return `Vit ${free}/7 · Sangue ${v20.bloodPoolCurrent}/${v20.bloodPoolMax}`;
+  }
+  if (sys === "ordem_paranormal") {
+    const ordem = normalizeOrdemData(char.systemData);
+    return `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax}`;
+  }
+  if (sys === "assimilacao") {
+    const assim = normalizeAssimilacaoData(char.systemData);
+    const total = getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao);
+    const cur = Math.max(0, total - assim.healthDamage);
+    return `Saúde ${cur}/${total} · Det ${assim.determinationPoints}/${assim.determinationLevel}`;
+  }
+  const gen = normalizeGenericData(char.systemData);
+  const first = gen.resources[0];
+  return first ? `${first.label} ${first.current}/${first.max}` : null;
+}
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -43,17 +87,31 @@ function makeId(): string {
 export function InitiativeTracker({
   campaignId,
   isStoryteller,
+  system = "vtm_v5",
   characters = [],
   npcs = [],
   compact = false,
 }: {
   campaignId: string;
   isStoryteller: boolean;
+  system?: CampaignSystem;
   characters?: CharacterData[];
   npcs?: NpcComposite[];
   compact?: boolean;
 }) {
   const { pushToast } = useToast();
+  const quickConditions = QUICK_CONDITIONS_BY_SYSTEM[system] ?? QUICK_CONDITIONS_BY_SYSTEM.generic;
+
+  const findLinkedCharacter = (entry: InitiativeEntry): CharacterData | undefined => {
+    if (entry.characterId) {
+      const byId = characters.find((c) => c.id === entry.characterId);
+      if (byId) return byId;
+    }
+    if (entry.kind === "pc") {
+      return characters.find((c) => c.name.toLowerCase() === entry.name.toLowerCase());
+    }
+    return undefined;
+  };
   const [state, setState] = useState<CampaignInitiativeState>(DEFAULT_INITIATIVE_STATE);
   const [customName, setCustomName] = useState("");
   const [customInit, setCustomInit] = useState(10);
@@ -100,6 +158,8 @@ export function InitiativeTracker({
         <div className="mt-3 flex flex-wrap gap-2">
           {state.entries.map((entry, idx) => {
             const isTurn = idx === state.turnIndex;
+            const linkedChar = findLinkedCharacter(entry);
+            const liveBadge = linkedChar ? getCharacterLiveBadge(linkedChar) : null;
             return (
               <div
                 key={entry.id}
@@ -112,6 +172,11 @@ export function InitiativeTracker({
               >
                 <span className="font-mono-num mr-1.5 font-semibold">{entry.initiative}</span>
                 <span className="font-medium">{entry.name}</span>
+                {liveBadge ? (
+                  <span className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                    {liveBadge}
+                  </span>
+                ) : null}
                 {entry.conditions.length > 0 ? (
                   <span className="ml-1.5 text-[10px] text-amber-300">
                     ({entry.conditions.join(", ")})
@@ -128,14 +193,18 @@ export function InitiativeTracker({
   if (!isStoryteller) return null;
 
   const importPcs = () => {
+    const existingCharIds = new Set(
+      state.entries.map((e) => e.characterId).filter((v): v is string => Boolean(v))
+    );
     const existingNames = new Set(state.entries.map((e) => e.name.toLowerCase()));
     const additions: InitiativeEntry[] = characters
-      .filter((c) => !existingNames.has(c.name.toLowerCase()))
+      .filter((c) => !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
       .map((c) => ({
         id: makeId(),
         name: c.name,
         initiative: 10,
         kind: "pc",
+        characterId: c.id,
         conditions: [],
         notes: "",
       }));
@@ -148,15 +217,24 @@ export function InitiativeTracker({
   };
 
   const importVisibleNpcs = () => {
+    const existingNpcIds = new Set(
+      state.entries.map((e) => e.npcId).filter((v): v is string => Boolean(v))
+    );
     const existingNames = new Set(state.entries.map((e) => e.name.toLowerCase()));
     const additions: InitiativeEntry[] = npcs
-      .filter((n) => n.visibilityState !== "hidden" && !existingNames.has(n.name.toLowerCase()))
+      .filter(
+        (n) =>
+          n.visibilityState !== "hidden" &&
+          !existingNpcIds.has(n.id) &&
+          !existingNames.has(n.name.toLowerCase())
+      )
       .slice(0, 12)
       .map((n) => ({
         id: makeId(),
         name: n.name,
         initiative: 10,
         kind: "npc",
+        npcId: n.id,
         conditions: [],
         notes: "",
       }));
@@ -357,6 +435,8 @@ export function InitiativeTracker({
           <div className="space-y-1.5">
             {state.entries.map((entry, idx) => {
               const activeTurn = idx === state.turnIndex;
+              const linkedChar = findLinkedCharacter(entry);
+              const liveBadge = linkedChar ? getCharacterLiveBadge(linkedChar) : null;
               return (
                 <div
                   key={entry.id}
@@ -381,9 +461,14 @@ export function InitiativeTracker({
                       onBlur={() => void persist(state)}
                       className="input-dark font-mono-num w-14 rounded-lg px-2 py-1 text-center text-xs font-semibold"
                     />
-                    <span className="flex-1 truncate text-xs font-semibold text-[var(--text-primary)]">
+                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--text-primary)]">
                       {entry.name}
                     </span>
+                    {liveBadge ? (
+                      <span className="font-mono-num shrink-0 rounded-lg border border-white/[0.08] bg-black/45 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]">
+                        {liveBadge}
+                      </span>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() =>
@@ -401,7 +486,7 @@ export function InitiativeTracker({
                   </div>
 
                   <div className="flex flex-wrap gap-1">
-                    {QUICK_CONDITIONS.map((cond) => {
+                    {quickConditions.map((cond) => {
                       const has = entry.conditions.includes(cond);
                       return (
                         <button

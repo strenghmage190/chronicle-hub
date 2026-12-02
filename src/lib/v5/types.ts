@@ -476,6 +476,8 @@ export interface CampaignSpotlight {
   body: string;
   active: boolean;
   triggeredBy: string;
+  targetUid?: string | null;
+  targetName?: string | null;
   updatedAt?: unknown;
 }
 
@@ -484,6 +486,8 @@ export interface InitiativeEntry {
   name: string;
   initiative: number;
   kind: "pc" | "npc" | "other";
+  characterId?: string;
+  npcId?: string;
   conditions: string[];
   notes: string;
 }

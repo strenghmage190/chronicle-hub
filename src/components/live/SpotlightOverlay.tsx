@@ -40,8 +40,11 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
   }, [campaignId]);
 
   if (!spotlight || !spotlight.active) return null;
+  if (spotlight.targetUid && !isStoryteller && user?.uid !== spotlight.targetUid) {
+    return null;
+  }
 
-  const stamp = `${spotlight.title}:${spotlightStamp(spotlight.updatedAt)}`;
+  const stamp = `${spotlight.title}:${spotlight.targetUid ?? "all"}:${spotlightStamp(spotlight.updatedAt)}`;
   if (dismissedStamp === stamp) return null;
 
   const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
@@ -78,9 +81,16 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
         </div>
 
         <div className="space-y-4 p-6 sm:p-7">
-          <div className="flex items-center gap-2 text-xs font-medium text-[var(--accent-muted)]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--accent-muted)]">
             <Icon className="h-4 w-4" />
             <span>{meta.label}</span>
+            {spotlight.targetUid ? (
+              <span className="rounded-full border border-violet-500/40 bg-violet-950/60 px-2.5 py-0.5 text-[10px] font-semibold text-violet-200">
+                {isStoryteller
+                  ? `Sussurro Privado → ${spotlight.targetName || "Jogador"}`
+                  : "Sussurro Privado do Mestre"}
+              </span>
+            ) : null}
           </div>
 
           <div>

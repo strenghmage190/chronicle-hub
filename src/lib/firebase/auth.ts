@@ -45,6 +45,33 @@ export async function requestPasswordReset(email: string): Promise<void> {
   await sendPasswordResetEmail(auth, email.trim());
 }
 
+export async function updateUserProfile(
+  user: User,
+  input: { displayName: string; avatarUrl?: string | null }
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const cleanName = input.displayName.trim().slice(0, 80);
+  if (!cleanName) {
+    throw new Error("O nome de exibição não pode ficar vazio.");
+  }
+  const cleanAvatar = input.avatarUrl?.trim() ? input.avatarUrl.trim().slice(0, 1500) : null;
+
+  await updateProfile(user, {
+    displayName: cleanName,
+    photoURL: cleanAvatar ?? "",
+  });
+
+  await setDoc(
+    doc(db, "users", user.uid),
+    {
+      displayName: cleanName,
+      avatarUrl: cleanAvatar,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
 export async function logoutUser(): Promise<void> {
   clearLiveStore();
   const auth = requireFirebaseAuth();
