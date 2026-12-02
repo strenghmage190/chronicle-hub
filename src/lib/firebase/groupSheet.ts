@@ -14,9 +14,12 @@ import type { CampaignSystem } from "@/lib/systems/types";
 import {
   applyNumericDelta,
   applyProjectStep,
+  applyRefugioStatDelta,
   createDefaultGroupSheet,
   normalizeGroupSheet,
   type GroupSheetData,
+  type RefugioReserveTypeKey,
+  type RefugioStatKey,
 } from "@/lib/systems/groupSheet";
 
 function groupSheetDocRef(campaignId: string) {
@@ -233,6 +236,99 @@ export async function adjustGroupResourceBar(
 
     tx.update(ref, {
       "team.resources": nextResources,
+      updatedBy: userId,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function adjustAssimilacaoStat(
+  campaignId: string,
+  userId: string,
+  statKey: RefugioStatKey,
+  bound: "current" | "max",
+  delta: number,
+  system: CampaignSystem
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const ref = groupSheetDocRef(campaignId);
+
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const normalized = normalizeGroupSheet(
+      snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
+      campaignId,
+      system
+    );
+    const nextStats = applyRefugioStatDelta(normalized.assimilacao.stats, statKey, bound, delta);
+
+    if (!snap.exists()) {
+      tx.set(ref, {
+        ...normalized,
+        assimilacao: {
+          ...normalized.assimilacao,
+          stats: nextStats,
+          population: nextStats.population.current,
+          morale: nextStats.morale.current,
+        },
+        updatedBy: userId,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    tx.update(ref, {
+      "assimilacao.stats": nextStats,
+      "assimilacao.population": nextStats.population.current,
+      "assimilacao.morale": nextStats.morale.current,
+      updatedBy: userId,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function adjustAssimilacaoReserveType(
+  campaignId: string,
+  userId: string,
+  resourceKey: RefugioReserveTypeKey,
+  delta: number,
+  system: CampaignSystem
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const ref = groupSheetDocRef(campaignId);
+
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const normalized = normalizeGroupSheet(
+      snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
+      campaignId,
+      system
+    );
+    const nextBreakdown = {
+      ...normalized.assimilacao.reserveBreakdown,
+      [resourceKey]: applyNumericDelta(
+        normalized.assimilacao.reserveBreakdown[resourceKey],
+        delta,
+        0,
+        999
+      ),
+    };
+
+    if (!snap.exists()) {
+      tx.set(ref, {
+        ...normalized,
+        assimilacao: {
+          ...normalized.assimilacao,
+          reserveBreakdown: nextBreakdown,
+        },
+        updatedBy: userId,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    tx.update(ref, {
+      "assimilacao.reserveBreakdown": nextBreakdown,
       updatedBy: userId,
       updatedAt: serverTimestamp(),
     });
