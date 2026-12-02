@@ -1,4 +1,5 @@
 import {
+  collection,
   doc,
   getDoc,
   onSnapshot,
@@ -22,8 +23,46 @@ import {
   type RefugioStatKey,
 } from "@/lib/systems/groupSheet";
 
-function groupSheetDocRef(campaignId: string) {
-  return doc(requireFirebaseDb(), "campaigns", campaignId, "groupSheets", "main");
+function groupSheetDocRef(campaignId: string, sheetId: string) {
+  return doc(requireFirebaseDb(), "campaigns", campaignId, "groupSheets", sheetId);
+}
+
+export type RefugeOption = Pick<GroupSheetData, "id" | "name">;
+
+export function subscribeRefuges(
+  campaignId: string,
+  onData: (options: RefugeOption[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  const main = createDefaultGroupSheet(campaignId, "assimilacao");
+  if (!db) {
+    onData([main]);
+    return () => {};
+  }
+  return onSnapshot(collection(db, "campaigns", campaignId, "groupSheets"), (snapshot) => {
+    const options = snapshot.docs.map((entry) => ({
+      id: entry.id,
+      name: entry.data().name || main.name,
+    }));
+    const primary = options.find(({ id }) => id === "main") ?? { id: main.id, name: main.name };
+    const others = options.filter(({ id }) => id !== "main");
+    onData([primary, ...others.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))]);
+  }, onError);
+}
+
+export async function createRefuge(campaignId: string, userId: string, name: string) {
+  const ref = doc(collection(requireFirebaseDb(), "campaigns", campaignId, "groupSheets"));
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > 160) throw new Error("Use um nome de 1 a 160 caracteres.");
+  await setDoc(ref, {
+    ...createDefaultGroupSheet(campaignId, "assimilacao", ref.id),
+    name: trimmed,
+    allowPlayerEdit: false,
+    updatedBy: userId,
+    updatedAt: serverTimestamp(),
+  });
+  return ref.id;
 }
 
 function getNestedNumber(obj: Record<string, unknown>, dotPath: string, fallback: number): number {
@@ -53,29 +92,31 @@ export function subscribeGroupSheet(
   campaignId: string,
   system: CampaignSystem,
   onData: (sheet: GroupSheetData) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  sheetId = "main"
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
-    onData(createDefaultGroupSheet(campaignId, system));
+    onData(createDefaultGroupSheet(campaignId, system, sheetId));
     return () => {};
   }
 
   return subscribeCached<GroupSheetData>(
-    `groupSheet:${campaignId}:${system}`,
+    `groupSheet:${campaignId}:${system}:${sheetId}`,
     (emitData, emitError) =>
       onSnapshot(
-        doc(db, "campaigns", campaignId, "groupSheets", "main"),
+        doc(db, "campaigns", campaignId, "groupSheets", sheetId),
         (snap) => {
           if (!snap.exists()) {
-            emitData(createDefaultGroupSheet(campaignId, system));
+            emitData(createDefaultGroupSheet(campaignId, system, sheetId));
             return;
           }
           emitData(
             normalizeGroupSheet(
               snap.data() as Partial<GroupSheetData>,
               campaignId,
-              system
+              system,
+              sheetId
             )
           );
         },
@@ -87,19 +128,20 @@ export function subscribeGroupSheet(
 }
 
 /**
- * Updates only the edited dot-notation fields on `groupSheets/main`,
+ * Updates only the edited dot-notation fields on the selected group sheet,
  * seeding defaults on first write so Firestore rules invariants hold.
  */
 export async function saveGroupSheetSection(
   campaignId: string,
   userId: string,
   fields: Record<string, unknown>,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): Promise<void> {
-  const ref = groupSheetDocRef(campaignId);
+  const ref = groupSheetDocRef(campaignId, sheetId);
   const existing = await getDoc(ref);
   if (!existing.exists()) {
-    const base = createDefaultGroupSheet(campaignId, system) as unknown as Record<string, unknown>;
+    const base = createDefaultGroupSheet(campaignId, system, sheetId) as unknown as Record<string, unknown>;
     for (const [key, val] of Object.entries(fields)) {
       setNestedValue(base, key, val);
     }
@@ -122,9 +164,10 @@ export async function setGroupSheetAllowPlayerEdit(
   campaignId: string,
   userId: string,
   allowPlayerEdit: boolean,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): Promise<void> {
-  await saveGroupSheetSection(campaignId, userId, { allowPlayerEdit }, system);
+  await saveGroupSheetSection(campaignId, userId, { allowPlayerEdit }, system, sheetId);
 }
 
 export async function adjustGroupNumericField(
@@ -134,15 +177,16 @@ export async function adjustGroupNumericField(
   delta: number,
   min: number,
   max: number,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): Promise<void> {
   const db = requireFirebaseDb();
-  const ref = groupSheetDocRef(campaignId);
+  const ref = groupSheetDocRef(campaignId, sheetId);
 
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists()) {
-      const base = createDefaultGroupSheet(campaignId, system) as unknown as Record<string, unknown>;
+      const base = createDefaultGroupSheet(campaignId, system, sheetId) as unknown as Record<string, unknown>;
       const current = getNestedNumber(base, fieldPath, min);
       setNestedValue(base, fieldPath, applyNumericDelta(current, delta, min, max));
       tx.set(ref, {
@@ -169,17 +213,19 @@ export async function adjustGroupProjectStep(
   userId: string,
   projectId: string,
   delta: number,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): Promise<void> {
   const db = requireFirebaseDb();
-  const ref = groupSheetDocRef(campaignId);
+  const ref = groupSheetDocRef(campaignId, sheetId);
 
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     const normalized = normalizeGroupSheet(
       snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
       campaignId,
-      system
+      system,
+      sheetId
     );
     const nextProjects = applyProjectStep(normalized.assimilacao.projects, projectId, delta);
 
@@ -206,17 +252,19 @@ export async function adjustGroupResourceBar(
   userId: string,
   barId: string,
   delta: number,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): Promise<void> {
   const db = requireFirebaseDb();
-  const ref = groupSheetDocRef(campaignId);
+  const ref = groupSheetDocRef(campaignId, sheetId);
 
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     const normalized = normalizeGroupSheet(
       snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
       campaignId,
-      system
+      system,
+      sheetId
     );
     const nextResources = normalized.team.resources.map((bar) =>
       bar.id === barId
@@ -248,17 +296,19 @@ export async function adjustAssimilacaoStat(
   statKey: RefugioStatKey,
   bound: "current" | "max",
   delta: number,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): Promise<void> {
   const db = requireFirebaseDb();
-  const ref = groupSheetDocRef(campaignId);
+  const ref = groupSheetDocRef(campaignId, sheetId);
 
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     const normalized = normalizeGroupSheet(
       snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
       campaignId,
-      system
+      system,
+      sheetId
     );
     const nextStats = applyRefugioStatDelta(normalized.assimilacao.stats, statKey, bound, delta);
 
@@ -292,17 +342,19 @@ export async function adjustAssimilacaoReserveType(
   userId: string,
   resourceKey: RefugioReserveTypeKey,
   delta: number,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): Promise<void> {
   const db = requireFirebaseDb();
-  const ref = groupSheetDocRef(campaignId);
+  const ref = groupSheetDocRef(campaignId, sheetId);
 
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     const normalized = normalizeGroupSheet(
       snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
       campaignId,
-      system
+      system,
+      sheetId
     );
     const nextBreakdown = {
       ...normalized.assimilacao.reserveBreakdown,

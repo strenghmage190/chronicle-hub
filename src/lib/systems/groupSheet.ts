@@ -138,7 +138,7 @@ export interface TeamGroupData {
 }
 
 export interface GroupSheetData {
-  id: "main";
+  id: string;
   campaignId: string;
   allowPlayerEdit: boolean;
   name: string;
@@ -485,10 +485,11 @@ function defaultTeamResources(system: CampaignSystem): GroupResourceBar[] {
 
 export function createDefaultGroupSheet(
   campaignId: string,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): GroupSheetData {
   return {
-    id: "main",
+    id: sheetId,
     campaignId,
     allowPlayerEdit: true,
     name: defaultGroupName(system),
@@ -561,9 +562,10 @@ export function createDefaultGroupSheet(
 export function normalizeGroupSheet(
   raw: Partial<GroupSheetData> | null | undefined,
   campaignId: string,
-  system: CampaignSystem
+  system: CampaignSystem,
+  sheetId = "main"
 ): GroupSheetData {
-  const base = createDefaultGroupSheet(campaignId, system);
+  const base = createDefaultGroupSheet(campaignId, system, sheetId);
   if (!raw) return base;
 
   const rawVampire = raw.vampire ?? base.vampire;
@@ -573,7 +575,7 @@ export function normalizeGroupSheet(
   const rawTeam = raw.team ?? base.team;
 
   return {
-    id: "main",
+    id: sheetId,
     campaignId,
     allowPlayerEdit: typeof raw.allowPlayerEdit === "boolean" ? raw.allowPlayerEdit : base.allowPlayerEdit,
     name: typeof raw.name === "string" && raw.name.trim() ? raw.name : base.name,
