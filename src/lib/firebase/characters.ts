@@ -398,6 +398,13 @@ export function subscribeCharacter(
   );
 }
 
+export async function updateAssimilacaoFields(
+  campaignId: string, characterId: string, fields: Record<string, unknown>
+) {
+  const ref = doc(requireFirebaseDb(), "campaigns", campaignId, "characters", characterId);
+  await updateDoc(ref, { ...fields, updatedAt: serverTimestamp() });
+}
+
 export async function spendAssimilacaoRollPoints(
   campaignId: string, characterId: string, determination: number, assimilation: number
 ) {

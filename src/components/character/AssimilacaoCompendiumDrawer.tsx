@@ -5,12 +5,11 @@ import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
-  ASSIMILACAO_MUTATIONS_CATALOG,
-  ASSIMILACAO_TRAITS_CATALOG,
   type AssimilacaoMutationCatalogEntry,
   type AssimilacaoTraitCatalogEntry,
 } from "@/lib/compendium/assimilacao";
 import type { AssimilacaoMutationCategory } from "@/lib/systems/assimilacao";
+import { useSheetCompendium } from "./useSheetCompendium";
 import { cn } from "@/lib/utils";
 
 export type AssimilacaoCompendiumMode = "traits" | "mutations";
@@ -67,8 +66,18 @@ export function AssimilacaoCompendiumDrawer({
     return () => unsub();
   }, [open, campaignId]);
 
-  // Sync tab when opened
-  const activeTab = open ? tab : mode;
+  const catalog = useSheetCompendium("assimilacao", open);
+  const traits = useMemo(() => catalog.filter(i => i.categoria === "Característica").map(i => ({
+    id: i.id, name: i.nome, requirement: i.prerequisitos, description: i.descricao,
+    cost: Number(i.nivelOuCirculo.match(/\d+/)?.[0] ?? 1), visible: i.isVisibleToPlayers !== false,
+  })), [catalog]);
+  const mutations = useMemo(() => catalog.flatMap(i => {
+    const category = (Object.keys(MUTATION_CATEGORY_LABELS) as AssimilacaoMutationCategory[])
+      .find(c => i.categoria.toLowerCase() === `assimilação ${c}`);
+    return category ? [{ id: i.id, name: i.nome, cardCode: i.subcategoria, category,
+      description: i.descricao, levelOne: i.efeitoNivelUm ?? "", visible: i.isVisibleToPlayers !== false }] : [];
+  }), [catalog]);
+  const activeTab = tab;
 
   const ownedTraits = useMemo(
     () => new Set(ownedTraitNames.map((n) => n.trim().toLowerCase())),
@@ -81,34 +90,7 @@ export function AssimilacaoCompendiumDrawer({
 
   const filteredTraits = useMemo(() => {
     const q = search.trim().toLowerCase();
-    type DrawerTrait = AssimilacaoTraitCatalogEntry & { isHomebrew?: boolean };
-    const homebrewTraits: DrawerTrait[] = homebrewItems
-      .filter((item) => {
-        if (item.sistema !== "assimilacao") return false;
-        const cat = item.categoria.toLowerCase();
-        return (
-          !cat.includes("assimilação") &&
-          !cat.includes("assimilacao") &&
-          !cat.includes("mutação") &&
-          !cat.includes("mutacao") &&
-          !cat.includes("regra")
-        );
-      })
-      .map((item) => {
-        const costMatch = item.nivelOuCirculo.match(/\d+/);
-        const cost = costMatch ? Math.max(1, Math.min(5, Number(costMatch[0]))) : 1;
-        return {
-          id: item.id,
-          name: item.nome,
-          cost,
-          requirement: item.prerequisitos || "",
-          description: item.descricao,
-          isHomebrew: true,
-        };
-      });
-
-    const list: DrawerTrait[] = [...homebrewTraits, ...ASSIMILACAO_TRAITS_CATALOG];
-    return list.filter((t) => {
+    return traits.filter((t) => {
       if (costFilter !== "all" && t.cost !== costFilter) return false;
       if (!q) return true;
       return (
@@ -117,44 +99,11 @@ export function AssimilacaoCompendiumDrawer({
         t.description.toLowerCase().includes(q)
       );
     });
-  }, [costFilter, homebrewItems, search]);
+  }, [costFilter, search, traits]);
 
   const filteredMutations = useMemo(() => {
     const q = search.trim().toLowerCase();
-    type DrawerMutation = AssimilacaoMutationCatalogEntry & { isHomebrew?: boolean };
-    const homebrewMutations: DrawerMutation[] = homebrewItems
-      .filter((item) => {
-        if (item.sistema !== "assimilacao") return false;
-        const cat = item.categoria.toLowerCase();
-        return (
-          cat.includes("assimilação") ||
-          cat.includes("assimilacao") ||
-          cat.includes("mutação") ||
-          cat.includes("mutacao")
-        );
-      })
-      .map((item) => {
-        const sub = `${item.categoria} ${item.subcategoria}`.toLowerCase();
-        const category: AssimilacaoMutationCategory = sub.includes("adaptativa")
-          ? "adaptativa"
-          : sub.includes("inoportuna")
-            ? "inoportuna"
-            : sub.includes("singular")
-              ? "singular"
-              : "evolutiva";
-        return {
-          id: item.id,
-          name: item.nome,
-          category,
-          cardCode: item.nivelOuCirculo || "HB",
-          description: item.descricao,
-          levelOne: item.prerequisitos || "",
-          isHomebrew: true,
-        };
-      });
-
-    const list: DrawerMutation[] = [...homebrewMutations, ...ASSIMILACAO_MUTATIONS_CATALOG];
-    return list.filter((m) => {
+    return mutations.filter((m) => {
       if (catFilter !== "all" && m.category !== catFilter) return false;
       if (!q) return true;
       return (
@@ -164,7 +113,7 @@ export function AssimilacaoCompendiumDrawer({
         m.levelOne.toLowerCase().includes(q)
       );
     });
-  }, [catFilter, homebrewItems, search]);
+  }, [catFilter, search, mutations]);
 
   if (!open) return null;
 
@@ -200,7 +149,7 @@ export function AssimilacaoCompendiumDrawer({
               )}
             >
               <Sparkles className="mr-1.5 inline h-3.5 w-3.5" />
-              Características ({ASSIMILACAO_TRAITS_CATALOG.length})
+              Características ({traits.length})
             </button>
             <button
               type="button"
@@ -213,7 +162,7 @@ export function AssimilacaoCompendiumDrawer({
               )}
             >
               <Dna className="mr-1.5 inline h-3.5 w-3.5" />
-              Assimilações ({ASSIMILACAO_MUTATIONS_CATALOG.length})
+              Assimilações ({mutations.length})
             </button>
           </div>
 
@@ -262,7 +211,7 @@ export function AssimilacaoCompendiumDrawer({
                     : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
                 )}
               >
-                Todas (52)
+                Todas ({mutations.length})
               </button>
               {(Object.keys(MUTATION_CATEGORY_LABELS) as AssimilacaoMutationCategory[]).map(
                 (cat) => (
@@ -318,7 +267,7 @@ export function AssimilacaoCompendiumDrawer({
                         <AssimilationRuleText text={trait.description} />
                       </p>
                     </div>
-                    {canEdit ? (
+                    {canEdit && trait.visible ? (
                       <button
                         type="button"
                         disabled={owned}
@@ -388,7 +337,7 @@ export function AssimilacaoCompendiumDrawer({
                         </p>
                       ) : null}
                     </div>
-                    {canEdit ? (
+                    {canEdit && mut.visible ? (
                       <button
                         type="button"
                         disabled={owned}

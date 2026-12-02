@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AssimilacaoCompendiumDrawer,
   type AssimilacaoCompendiumMode,
@@ -41,6 +41,7 @@ import {
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
+  updateAssimilacaoFields,
 } from "@/lib/firebase/characters";
 import {
   ASSIMILACAO_EQUIPMENT_PACKAGES,
@@ -69,6 +70,8 @@ import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "@/componen
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
+
+import { diffAssimilacaoFields, overlayAssimilacaoFields } from "@/lib/systems/assimilacaoPatch";
 
 type AssimTab = "traits" | "propositos" | "mutacoes" | "equipamentos" | "secrets";
 
@@ -106,14 +109,20 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const pendingSystemPatchRef = useRef<Record<string, unknown>>({});
   const pendingMetaRef = useRef<Partial<CharacterData>>({});
 
+  const draft = useRef<AssimilacaoSheetData | null>(null);
+  const pending = useRef<Record<string, unknown>>({});
+  const revision = useRef(0);
+
   useEffect(() => {
     setLoading(true);
+    setSaving(false);
     const unsub = subscribeCharacter(
       campaign.id,
       characterId,
       (doc) => {
         setCharacter(doc);
-        if (doc) setData(normalizeAssimilacaoData(doc.systemData));
+        draft.current = doc ? overlayAssimilacaoFields(normalizeAssimilacaoData(doc.systemData), pending.current) : null;
+        setData(draft.current);
         setLoading(false);
       },
       (err) => {
@@ -125,63 +134,47 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         });
       }
     );
-    return () => unsub();
+    return () => {
+      unsub();
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (Object.keys(pending.current).length) {
+        void updateAssimilacaoFields(campaign.id, characterId, pending.current).catch(err =>
+          pushToast({ title: "Erro ao salvar ficha", description: formatFirebaseError(err), variant: "error" })
+        );
+      }
+      pending.current = {};
+      draft.current = null;
+      revision.current++;
+    };
   }, [campaign.id, characterId, pushToast]);
 
   const canEdit = Boolean(
     character && user && (isStoryteller || character.userId === user.uid)
   );
 
-  const persist = useCallback(
-    (systemPatch: Record<string, unknown>, meta?: Partial<CharacterData>) => {
-      if (!canEdit) return;
-      pendingSystemPatchRef.current = { ...pendingSystemPatchRef.current, ...systemPatch };
-      if (meta) {
-        pendingMetaRef.current = { ...pendingMetaRef.current, ...meta };
+  function patchData(updater: (prev: AssimilacaoSheetData) => AssimilacaoSheetData) {
+    if (!canEdit || !draft.current) return;
+    const next = updater(draft.current);
+    const patch = diffAssimilacaoFields(draft.current, next);
+    if (!Object.keys(patch).length) return;
+    Object.assign(pending.current, patch);
+    draft.current = next;
+    setData(next);
+    setSaving(true);
+    const version = ++revision.current;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(async () => {
+      const fields = pending.current;
+      pending.current = {};
+      try {
+        await updateAssimilacaoFields(campaign.id, characterId, fields);
+      } catch (err) {
+        pushToast({ title: "Erro ao salvar ficha", description: formatFirebaseError(err), variant: "error" });
+      } finally {
+        if (revision.current === version) setSaving(false);
       }
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      setSaving(true);
-      saveTimerRef.current = setTimeout(async () => {
-        const systemDataPatch = { ...pendingSystemPatchRef.current };
-        const metaPatch = { ...pendingMetaRef.current };
-        pendingSystemPatchRef.current = {};
-        pendingMetaRef.current = {};
-        try {
-          await updateCharacter(campaign.id, characterId, {
-            ...metaPatch,
-            ...(Object.keys(systemDataPatch).length > 0 ? { systemDataPatch } : {}),
-          });
-        } catch (err) {
-          pushToast({
-            title: "Erro ao salvar ficha",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
-        } finally {
-          setSaving(false);
-        }
-      }, 320);
-    },
-    [campaign.id, canEdit, characterId, pushToast]
-  );
-
-  const patchData = useCallback(
-    (updater: (prev: AssimilacaoSheetData) => AssimilacaoSheetData, meta?: Partial<CharacterData>) => {
-      setData((prev) => {
-        if (!prev) return prev;
-        const next = updater(prev);
-        const systemPatch: Record<string, unknown> = {};
-        for (const key of Object.keys(next) as Array<keyof AssimilacaoSheetData>) {
-          if (next[key] !== prev[key]) {
-            systemPatch[key as string] = next[key];
-          }
-        }
-        persist(systemPatch, meta);
-        return next;
-      });
-    },
-    [persist]
-  );
+    }, 320);
+  }
 
   const handleDelete = async () => {
     if (!character || !canEdit) return;
@@ -1661,6 +1654,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         rightColumn={skills}
       />
       <AssimilacaoCompendiumDrawer
+        key={compendiumMode}
         open={compendiumOpen}
         onClose={() => setCompendiumOpen(false)}
         campaignId={campaign.id}
