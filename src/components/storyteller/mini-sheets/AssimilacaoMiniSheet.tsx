@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertOctagon, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
+import { AlertOctagon, ChevronDown, ChevronUp, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
+import { useState } from "react";
 import {
   ASSIMILACAO_HEALTH_LEVELS,
   ASSIMILACAO_INSTINCTS,
@@ -11,9 +12,23 @@ import {
   type AssimilacaoResourceField,
   type AssimilacaoSheetData,
 } from "@/lib/systems/assimilacao";
+import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { cn } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
 import { MiniSheetCardShell, StatusBadge } from "./MiniSheetPrimitives";
+
+const INFECTADO_AVATARS = ASSIMILACAO_ART_GALLERY.filter(
+  (a) => a.category === "infectados"
+);
+
+function pickInfectadoAvatar(charId: string): string | undefined {
+  if (INFECTADO_AVATARS.length === 0) return undefined;
+  let hash = 0;
+  for (let i = 0; i < charId.length; i += 1) {
+    hash = (hash * 31 + charId.charCodeAt(i)) >>> 0;
+  }
+  return INFECTADO_AVATARS[hash % INFECTADO_AVATARS.length]?.src;
+}
 
 export function AssimilacaoMiniSheet({
   char,
@@ -34,6 +49,8 @@ export function AssimilacaoMiniSheet({
   onWhisper: () => void;
   onSecret: () => void;
 }) {
+  const [purposesOpen, setPurposesOpen] = useState(false);
+
   const healthPerLevel = getHealthPerLevel(
     assim.instincts.potencia,
     assim.instincts.resolucao
@@ -51,16 +68,21 @@ export function AssimilacaoMiniSheet({
   const totalPressures = getAccumulatedMutationPressures(assim.mutations);
   const totalPendingDraws = getTotalPendingDraws(assim.pendingAssimilationDraws);
   const isLost = assim.lostToAssimilation || totalPressures >= 10;
+  const isSusceptible = assim.determinationPoints === 0;
   const pressureMutations = assim.mutations.filter(
     (m) => m.category === "inoportuna" || (m.pressures ?? 0) > 0
   );
 
-  const healthTone =
-    currentLevelIndex >= 4 ? "danger" : currentLevelIndex >= 2 ? "warn" : "neutral";
+  // Official 3-band health colors: Verde Musgo (N6-N5), Ocre (N4-N3), Sangue Seco (N2-N1)
+  const healthBadgeClass =
+    currentLevelIndex >= 4
+      ? "border-rose-600/50 bg-rose-950/75 text-rose-200"
+      : currentLevelIndex >= 2
+        ? "border-amber-500/45 bg-amber-950/70 text-amber-200"
+        : "border-emerald-500/40 bg-emerald-950/60 text-emerald-200";
 
   const hasPeek =
     Boolean(assim.geracao) ||
-    assim.purposes.length > 0 ||
     assim.mutations.length > 0 ||
     Boolean(assim.eventoMarcante);
 
@@ -68,7 +90,9 @@ export function AssimilacaoMiniSheet({
     <MiniSheetCardShell
       character={char}
       campaignId={campaignId}
-      accentBarClass="from-amber-500/85 via-cyan-500/45 to-transparent"
+      accentBarClass="from-emerald-500/80 via-amber-500/50 to-transparent"
+      cardClassName="ring-1 ring-inset ring-emerald-500/15"
+      avatarFallbackSrc={pickInfectadoAvatar(char.id)}
       alertClassName={
         isLost || currentLevelIndex >= 5 ? "border-rose-500/65" : undefined
       }
@@ -80,9 +104,14 @@ export function AssimilacaoMiniSheet({
       }
       badges={
         <>
-          <StatusBadge tone={healthTone}>
+          <StatusBadge className={healthBadgeClass}>
             {activeHealthLevel.label}
           </StatusBadge>
+          {isSusceptible ? (
+            <StatusBadge tone="danger" icon={<AlertOctagon className="h-2.5 w-2.5" />}>
+              Estado Suscetível
+            </StatusBadge>
+          ) : null}
           {isLost ? (
             <StatusBadge tone="danger" icon={<AlertOctagon className="h-2.5 w-2.5" />}>
               Perdido p/ Assimilação
@@ -132,21 +161,6 @@ export function AssimilacaoMiniSheet({
                 </span>
               ) : null}
             </div>
-            {assim.purposes.length > 0 ? (
-              <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  Propósitos
-                </p>
-                <div className="space-y-1">
-                  {assim.purposes.map((p) => (
-                    <p key={p.id} className="truncate text-[11px] text-[var(--text-secondary)]">
-                      <span className="uppercase text-[10px] text-amber-300">[{p.state}]</span>{" "}
-                      {p.text}
-                    </p>
-                  ))}
-                </div>
-              </div>
-            ) : null}
             {assim.mutations.length > 0 ? (
               <div>
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -171,7 +185,7 @@ export function AssimilacaoMiniSheet({
       onSecret={onSecret}
       onAdjustXp={onAdjustXp}
     >
-      {/* Saúde em 6 Níveis */}
+      {/* Saúde em 6 Níveis (3 faixas oficiais: Verde Musgo / Ocre / Sangue Seco) */}
       <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
@@ -184,7 +198,6 @@ export function AssimilacaoMiniSheet({
           </span>
         </div>
 
-        {/* 6 segmentos de nível de saúde (N6 -> N1) */}
         <div className="grid grid-cols-6 gap-1" aria-hidden="true">
           {ASSIMILACAO_HEALTH_LEVELS.map((lvl, idx) => {
             const levelDamage = Math.max(
@@ -197,7 +210,7 @@ export function AssimilacaoMiniSheet({
             );
             const isActive = idx === currentLevelIndex;
             const barColor =
-              idx >= 4 ? "bg-rose-500" : idx >= 2 ? "bg-amber-500" : "bg-emerald-500";
+              idx >= 4 ? "bg-rose-700" : idx >= 2 ? "bg-amber-500" : "bg-emerald-600";
             return (
               <div
                 key={lvl.level}
@@ -270,7 +283,7 @@ export function AssimilacaoMiniSheet({
             </p>
             <p className="font-mono-num text-[11px] text-[var(--text-muted)]">
               <span className="text-cyan-300">Det {assim.determinationLevel}</span>
-              {" ↔ "}
+              {" ▷◁ "}
               <span className="text-amber-300">Assim {assim.assimilationLevel}</span>
             </p>
           </div>
@@ -294,7 +307,6 @@ export function AssimilacaoMiniSheet({
           </div>
         </div>
 
-        {/* Barra de 10 segmentos */}
         <div className="grid grid-cols-10 gap-1" aria-hidden="true">
           {Array.from({ length: 10 }, (_, i) => {
             const isDet = i < assim.determinationLevel;
@@ -310,7 +322,6 @@ export function AssimilacaoMiniSheet({
           })}
         </div>
 
-        {/* Pontos de Determinação e Assimilação lado a lado */}
         <div className="grid grid-cols-2 gap-2 pt-0.5">
           <div className="flex items-center justify-between gap-1 rounded-lg border border-cyan-500/20 bg-cyan-950/20 px-2 py-1.5">
             <div className="min-w-0">
@@ -419,6 +430,36 @@ export function AssimilacaoMiniSheet({
               </div>
             </div>
           ))}
+        </div>
+      ) : null}
+
+      {/* Acordeão curto de Propósitos Pessoais */}
+      {assim.purposes.length > 0 ? (
+        <div className="rounded-xl border border-white/[0.08] bg-black/35">
+          <button
+            type="button"
+            onClick={() => setPurposesOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-2.5 py-2 text-[11px] font-medium text-[var(--text-secondary)] hover:text-white"
+          >
+            <span>Propósitos ({assim.purposes.length})</span>
+            {purposesOpen ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+          {purposesOpen ? (
+            <div className="space-y-1 border-t border-white/[0.06] px-2.5 py-2 text-[11px]">
+              {assim.purposes.map((p) => (
+                <p key={p.id} className="text-[var(--text-secondary)]">
+                  <span className="font-mono-num uppercase text-[10px] text-amber-300">
+                    [{p.state}]
+                  </span>{" "}
+                  {p.text}
+                </p>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </MiniSheetCardShell>

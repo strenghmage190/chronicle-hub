@@ -37,6 +37,7 @@ export function V20MiniSheet({
   onSetHealthKind,
   onAdjustV20,
   onAdjustV20Health,
+  onCycleV20Health,
   onAdjustXp,
   onWhisper,
   onSecret,
@@ -48,6 +49,7 @@ export function V20MiniSheet({
   onSetHealthKind: (kind: Exclude<V20HealthDamage, "none">) => void;
   onAdjustV20: (field: V20ResourceField, delta: number) => void;
   onAdjustV20Health: (kind: Exclude<V20HealthDamage, "none">, delta: 1 | -1) => void;
+  onCycleV20Health: (boxIndex: number) => void;
   onAdjustXp: (delta: number) => void;
   onWhisper: () => void;
   onSecret: () => void;
@@ -60,6 +62,7 @@ export function V20MiniSheet({
     (c) => c.name.toLowerCase() === char.clan.trim().toLowerCase()
   );
   const weaknessText = v20.weakness || clanDef?.weakness || "";
+  const clanSymbolSrc = getClanSymbolSrc(char.clan);
 
   const hasBadges = woundPenalty === null || woundPenalty < 0 || lowBlood;
   const hasPeek =
@@ -73,13 +76,21 @@ export function V20MiniSheet({
       character={char}
       campaignId={campaignId}
       accentBarClass="from-red-700/85 via-amber-500/40 to-transparent"
+      cardClassName="ring-1 ring-inset ring-amber-500/15"
+      watermark={
+        <WodSymbol
+          src={clanSymbolSrc}
+          alt=""
+          className="h-24 w-24 text-amber-300"
+        />
+      }
       alertClassName={
         woundPenalty === null ? "border-rose-500/60" : undefined
       }
       subtitle={
         <>
           <WodSymbol
-            src={getClanSymbolSrc(char.clan)}
+            src={clanSymbolSrc}
             alt={char.clan}
             className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]"
           />
@@ -181,7 +192,7 @@ export function V20MiniSheet({
         onDelta={(d) => onAdjustV20("blood", d)}
       />
 
-      {/* Vitalidade V20 (7 níveis) */}
+      {/* Vitalidade V20 (7 níveis clicáveis) */}
       <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
@@ -218,16 +229,22 @@ export function V20MiniSheet({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1" aria-hidden="true">
+          <div className="flex items-center gap-1">
             {Array.from({ length: 7 }, (_, i) => {
               const dmg = v20.healthBoxes[i] ?? "none";
               const lvl = V20_HEALTH_LEVELS[i];
+              const lvlDesc = lvl
+                ? `${lvl.label}${lvl.penalty !== null ? ` (${lvl.penalty})` : " (Incapacitado)"}`
+                : `Nível ${i + 1}`;
               return (
-                <span
+                <button
                   key={i}
-                  title={lvl ? `${lvl.label}${lvl.penalty !== null ? ` (${lvl.penalty})` : " (Incap.)"}` : undefined}
+                  type="button"
+                  onClick={() => onCycleV20Health(i)}
+                  title={`${lvlDesc} — clique para alternar`}
+                  aria-label={`Alternar dano em ${lvlDesc}`}
                   className={cn(
-                    "flex h-5 w-5 items-center justify-center rounded border text-[10px] font-bold leading-none",
+                    "flex h-5 w-5 items-center justify-center rounded border text-[10px] font-bold leading-none transition-colors hover:border-white/40",
                     dmg === "aggravated"
                       ? "border-rose-500/80 bg-rose-900/80 text-rose-100"
                       : dmg === "lethal"
@@ -238,7 +255,7 @@ export function V20MiniSheet({
                   )}
                 >
                   {dmg === "aggravated" ? "✳" : dmg === "lethal" ? "X" : dmg === "bashing" ? "/" : "·"}
-                </span>
+                </button>
               );
             })}
           </div>

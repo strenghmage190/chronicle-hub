@@ -1,12 +1,81 @@
 "use client";
 
-import { AlertOctagon, Droplet, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
+import { AlertOctagon, Dices, Droplet, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { cn } from "@/lib/utils";
 import { isTrackerImpaired } from "@/lib/v5/rules";
 import type { CharacterData, TrackerField } from "@/lib/v5/types";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { MiniSheetCardShell, StatPill, StatusBadge } from "./MiniSheetPrimitives";
+
+const V5_CLAN_BANE_COMPULSION: Record<string, { bane: string; compulsion: string }> = {
+  brujah: {
+    bane: "−2 dados em testes para resistir a Frenesi de Fúria (mín. 1 dado).",
+    compulsion: "Rebelião: −2 dados até desafiar autoridade ou ordem direta.",
+  },
+  gangrel: {
+    bane: "Ganha traços animais temporários (1 por ponto de Severidade) após Frenesi.",
+    compulsion: "Impulsos Ferais: −2 dados em ações não-físicas até agir como predador.",
+  },
+  malkavian: {
+    bane: "Sofre uma Perturbação; quando bestializa/falha, recebe −2 dados em uma categoria.",
+    compulsion: "Delírio: −2 dados até convencer alguém de uma visão ou verdade oculta.",
+  },
+  nosferatu: {
+    bane: "Repulsivo (Aparência 0); penalidade igual à Severidade da Perdição em disfarces.",
+    compulsion: "Criptofilia: −2 dados até descobrir um segredo que ninguém mais saiba.",
+  },
+  toreador: {
+    bane: "−dados igual à Severidade quando distante ou privado de beleza.",
+    compulsion: "Obsessão: −2 dados em tudo que não envolva admirar ou criar beleza.",
+  },
+  tremere: {
+    bane: "Sangue impotente para criar Laços de Sangue; exige mais doses para vincular.",
+    compulsion: "Perfeccionismo: −2 dados até repetir uma ação para executá-la perfeitamente.",
+  },
+  ventrue: {
+    bane: "Só se alimenta de um tipo específico de recipiente; outros exigem Força de Vontade.",
+    compulsion: "Arrogância: −2 dados até impor sua vontade e fazer alguém obedecer.",
+  },
+  lasombra: {
+    bane: "Reflexo distorcido e falha eletrônica; tecnologia moderna sofre penalidade.",
+    compulsion: "Impietade: −2 dados até vencer um obstáculo por qualquer meio, sem escrúpulos.",
+  },
+  "banu haqim": {
+    bane: "Sede de sangue vampírico; beber de Membros exige teste de Frenesi.",
+    compulsion: "Julgamento: −2 dados até punir alguém que violou uma regra ou código.",
+  },
+  hecata: {
+    bane: "O Beijo causa dor agonizante em vez de êxtase em mortais.",
+    compulsion: "Morbidez: −2 dados até investigar a morte, um cadáver ou o além.",
+  },
+  ministério: {
+    bane: "Sensibilidade à luz intensa: −dados igual à Severidade sob luz forte.",
+    compulsion: "Transgressão: −2 dados até corromper alguém ou quebrar um tabu.",
+  },
+  ravnos: {
+    bane: "Dormir no mesmo local por 7 noites seguidas causa dano Agravado.",
+    compulsion: "Tentação do Destino: −2 dados até correr um risco desnecessário.",
+  },
+  salubri: {
+    bane: "Terceiro olho sangra ao usar Disciplinas; atrai Membros pela doçura do sangue.",
+    compulsion: "Empatia: −2 dados até aliviar o sofrimento alheio.",
+  },
+  tzimisce: {
+    bane: "Deve dormir cercado por terra ou posses de seu domínio sob pena de dano.",
+    compulsion: "Cobiça: −2 dados até reivindicar ou proteger algo como sua propriedade.",
+  },
+  caitiff: {
+    bane: "Sem Perdição fixa; XP de Disciplinas custa 6× o nível e sofre estigma social.",
+    compulsion: "Sem Compulsão de Clã específica (usa Compulsões gerais da Besta).",
+  },
+  "sangue-ralo": {
+    bane: "Não possui Perdição tradicional; poderes dependem de Alquimia de Sangue-Ralo.",
+    compulsion: "Sem Compulsão de Clã específica.",
+  },
+};
 
 function renderBoxTrack(
   max: number,
@@ -88,24 +157,60 @@ export function V5MiniSheet({
     (isTrackerImpaired(char.healthSuperficial, char.healthAggravated, char.healthMax) ||
       isTrackerImpaired(char.willpowerSuperficial, char.willpowerAggravated, char.willpowerMax));
 
+  const clanKey = char.clan.trim().toLowerCase();
+  const clanNote = V5_CLAN_BANE_COMPULSION[clanKey];
+  const clanSymbolSrc = getClanSymbolSrc(char.clan);
+
   const hasBadges =
     char.hunger >= 4 || inTorpor || impaired || char.stains > 0;
 
   const hasPeekData =
-    char.disciplines.length > 0 || Boolean(char.ambition) || Boolean(char.desire);
+    Boolean(clanNote) ||
+    char.disciplines.length > 0 ||
+    Boolean(char.ambition) ||
+    Boolean(char.desire);
 
   return (
     <MiniSheetCardShell
       character={char}
       campaignId={campaignId}
       accentBarClass="from-rose-600/85 via-red-500/45 to-transparent"
+      cardClassName="ring-1 ring-inset ring-rose-500/15"
+      watermark={
+        <WodSymbol
+          src={clanSymbolSrc}
+          alt=""
+          className="h-24 w-24 text-rose-300"
+        />
+      }
       alertClassName={
         char.hunger >= 5 ? "animate-hunger-pulse border-red-600" : undefined
+      }
+      extraHeaderActions={
+        <button
+          type="button"
+          onClick={() =>
+            requestDiceRoll({
+              label: `Teste Secreto · ${char.name}`,
+              characterId: char.id,
+              characterName: char.name,
+              v5Pool: 4,
+              v5Hunger: char.hunger,
+              v5BloodPotency: char.bloodPotency,
+              v5WillpowerAvailable: wpLeft,
+            })
+          }
+          title="Teste Secreto (abrir rolador)"
+          aria-label={`Teste secreto para ${char.name}`}
+          className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-rose-300"
+        >
+          <Dices className="h-3.5 w-3.5" strokeWidth={1.75} />
+        </button>
       }
       subtitle={
         <>
           <WodSymbol
-            src={getClanSymbolSrc(char.clan)}
+            src={clanSymbolSrc}
             alt={char.clan}
             className="h-3.5 w-3.5 shrink-0 text-[var(--accent-muted)]"
           />
@@ -132,7 +237,7 @@ export function V5MiniSheet({
               </StatusBadge>
             ) : impaired ? (
               <StatusBadge tone="warn" icon={<AlertOctagon className="h-2.5 w-2.5" />}>
-                Debilitado
+                Debilitado (−2)
               </StatusBadge>
             ) : null}
             {char.stains > 0 ? (
@@ -155,6 +260,17 @@ export function V5MiniSheet({
       quickPeek={
         hasPeekData ? (
           <>
+            {clanNote ? (
+              <div className="space-y-1 rounded-lg border border-rose-500/20 bg-rose-950/20 p-2 text-[11px]">
+                <p className="text-[var(--text-secondary)]">
+                  <span className="font-semibold text-rose-300">Perdição:</span> {clanNote.bane}
+                </p>
+                <p className="text-[var(--text-secondary)]">
+                  <span className="font-semibold text-amber-300">Compulsão:</span>{" "}
+                  {clanNote.compulsion}
+                </p>
+              </div>
+            ) : null}
             {char.disciplines.length > 0 ? (
               <div>
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -196,7 +312,7 @@ export function V5MiniSheet({
       onSecret={onSecret}
       onAdjustXp={(d) => onAdjustV5("xp", d)}
     >
-      {/* Fome (pips clicáveis 0–5) */}
+      {/* Fome (gotas clicáveis 0–5 com TrackerSymbol) */}
       <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
         <div className="space-y-1">
           <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
@@ -207,7 +323,7 @@ export function V5MiniSheet({
               <span className="text-[var(--text-muted)]">/5</span>
             </span>
           </p>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((level) => {
               const filled = char.hunger >= level;
               const target = char.hunger === level ? level - 1 : level;
@@ -218,12 +334,17 @@ export function V5MiniSheet({
                   onClick={() => onAdjustV5("hunger", target - char.hunger)}
                   aria-label={`Definir Fome para ${target}`}
                   className={cn(
-                    "h-5 w-5 rotate-45 rounded-[3px] border transition active:scale-90",
+                    "flex h-6 w-6 items-center justify-center rounded-md border transition-colors",
                     filled
-                      ? "border-rose-400 bg-rose-600 shadow-[0_0_8px_rgba(225,29,72,0.5)]"
-                      : "border-white/20 bg-black/60 hover:border-rose-400/50"
+                      ? "border-rose-500/50 bg-rose-950/60"
+                      : "border-white/10 bg-black/50 hover:border-rose-400/40"
                   )}
-                />
+                >
+                  <TrackerSymbol
+                    kind={filled ? "hunger-full" : "hunger-empty"}
+                    className="h-4 w-4"
+                  />
+                </button>
               );
             })}
           </div>
@@ -234,7 +355,7 @@ export function V5MiniSheet({
             onClick={() => onAdjustV5("hunger", -1)}
             disabled={char.hunger <= 0}
             aria-label="Reduzir Fome"
-            className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg active:scale-95 disabled:opacity-35"
+            className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg disabled:opacity-35"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
@@ -243,7 +364,7 @@ export function V5MiniSheet({
             onClick={() => onAdjustV5("hunger", 1)}
             disabled={char.hunger >= 5}
             aria-label="Aumentar Fome"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/50 bg-rose-900/70 text-white transition hover:bg-rose-800 active:scale-95 disabled:opacity-35"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/50 bg-rose-900/70 text-white transition-colors hover:bg-rose-800 disabled:opacity-35"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>

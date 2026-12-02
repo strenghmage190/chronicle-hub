@@ -16,9 +16,12 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import {
+  applyAssimilacaoMutationPressure,
+  applyAssimilacaoResourceDelta,
   createDefaultAssimilacaoData,
   normalizeAssimilacaoData,
   resolveAssimilationTestOutcome,
+  type AssimilacaoResourceField,
 } from "@/lib/systems/assimilacao";
 import {
   applyGenericResourceDelta,
@@ -33,10 +36,12 @@ import {
 } from "@/lib/systems/ordem";
 import type { CampaignSystem } from "@/lib/systems/types";
 import {
+  applyV20HealthDelta,
   applyV20ResourceDelta,
   createDefaultV20Data,
   cycleV20HealthBox,
   normalizeV20Data,
+  type V20HealthDamage,
   type V20ResourceField,
 } from "@/lib/systems/v20";
 import { applyCharacterTrackerField, createDefaultCharacterPayload } from "@/lib/v5/rules";
@@ -558,6 +563,72 @@ export async function adjustGenericResource(
     const nextGeneric = applyGenericResourceDelta(genericData, resourceId, delta);
     transaction.update(charRef, {
       systemData: nextGeneric as unknown as Record<string, unknown>,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function adjustAssimilacaoInSession(
+  campaignId: string,
+  characterId: string,
+  field: AssimilacaoResourceField,
+  delta: number
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const charRef = doc(db, "campaigns", campaignId, "characters", characterId);
+
+  await runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(charRef);
+    if (!snap.exists()) throw new Error("Ficha não encontrada.");
+    const current = snap.data() as CharacterData;
+    const assimData = normalizeAssimilacaoData(current.systemData);
+    const nextAssim = applyAssimilacaoResourceDelta(assimData, field, delta);
+    transaction.update(charRef, {
+      systemData: nextAssim as unknown as Record<string, unknown>,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function adjustAssimilacaoPressureInSession(
+  campaignId: string,
+  characterId: string,
+  mutationId: string,
+  delta: number
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const charRef = doc(db, "campaigns", campaignId, "characters", characterId);
+
+  await runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(charRef);
+    if (!snap.exists()) throw new Error("Ficha não encontrada.");
+    const current = snap.data() as CharacterData;
+    const assimData = normalizeAssimilacaoData(current.systemData);
+    const nextAssim = applyAssimilacaoMutationPressure(assimData, mutationId, delta);
+    transaction.update(charRef, {
+      systemData: nextAssim as unknown as Record<string, unknown>,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function adjustV20HealthDelta(
+  campaignId: string,
+  characterId: string,
+  kind: Exclude<V20HealthDamage, "none">,
+  delta: 1 | -1
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const charRef = doc(db, "campaigns", campaignId, "characters", characterId);
+
+  await runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(charRef);
+    if (!snap.exists()) throw new Error("Ficha não encontrada.");
+    const current = snap.data() as CharacterData;
+    const v20Data = normalizeV20Data(current.systemData, current.generation);
+    const nextV20 = applyV20HealthDelta(v20Data, kind, delta);
+    transaction.update(charRef, {
+      systemData: nextV20 as unknown as Record<string, unknown>,
       updatedAt: serverTimestamp(),
     });
   });

@@ -212,6 +212,11 @@ export function MiniSheetCardShell({
   subtitle,
   accentBarClass,
   alertClassName,
+  cardClassName,
+  watermark,
+  avatarFallbackSrc,
+  cornerBrackets = false,
+  extraHeaderActions,
   badges,
   statStrip,
   quickPeek,
@@ -225,6 +230,11 @@ export function MiniSheetCardShell({
   subtitle: ReactNode;
   accentBarClass: string;
   alertClassName?: string;
+  cardClassName?: string;
+  watermark?: ReactNode;
+  avatarFallbackSrc?: string;
+  cornerBrackets?: boolean;
+  extraHeaderActions?: ReactNode;
   badges?: ReactNode;
   statStrip?: ReactNode;
   quickPeek?: ReactNode;
@@ -235,25 +245,57 @@ export function MiniSheetCardShell({
   children: ReactNode;
 }) {
   const [peekOpen, setPeekOpen] = useState(false);
+  const avatarSrc = character.avatarUrl || avatarFallbackSrc || null;
 
   return (
     <article
       className={cn(
         "surface-glass relative flex flex-col justify-between overflow-hidden rounded-2xl",
+        cardClassName,
         alertClassName
       )}
     >
       <div className={cn("h-0.5 w-full bg-gradient-to-r", accentBarClass)} aria-hidden="true" />
 
-      <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+      {watermark ? (
+        <div
+          className="pointer-events-none absolute -top-2 -right-2 select-none opacity-[0.07]"
+          aria-hidden="true"
+        >
+          {watermark}
+        </div>
+      ) : null}
+
+      {cornerBrackets ? (
+        <>
+          <span
+            className="pointer-events-none absolute top-2 left-2 h-2.5 w-2.5 border-t border-l border-cyan-400/45"
+            aria-hidden="true"
+          />
+          <span
+            className="pointer-events-none absolute top-2 right-2 h-2.5 w-2.5 border-t border-r border-cyan-400/45"
+            aria-hidden="true"
+          />
+          <span
+            className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l border-cyan-400/45"
+            aria-hidden="true"
+          />
+          <span
+            className="pointer-events-none absolute right-2 bottom-2 h-2.5 w-2.5 border-r border-b border-cyan-400/45"
+            aria-hidden="true"
+          />
+        </>
+      ) : null}
+
+      <div className="relative flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="space-y-2.5">
           {/* Header */}
           <div className="flex items-start justify-between gap-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
-              {character.avatarUrl ? (
+              {avatarSrc ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  src={character.avatarUrl}
+                  src={avatarSrc}
                   alt={character.name}
                   className="h-11 w-11 shrink-0 rounded-xl border border-white/[0.1] object-cover"
                 />
@@ -279,6 +321,7 @@ export function MiniSheetCardShell({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
+              {extraHeaderActions}
               <button
                 type="button"
                 onClick={onWhisper}

@@ -1,0 +1,213 @@
+"use client";
+
+import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
+import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
+import { getSystemMeta } from "@/lib/systems/catalog";
+import type { CampaignSystem } from "@/lib/systems/types";
+
+export function SystemRulesShield({
+  campaignId,
+  system,
+}: {
+  campaignId: string;
+  system: CampaignSystem;
+}) {
+  const [open, setOpen] = useState(false);
+  const meta = getSystemMeta(system);
+
+  return (
+    <section className="surface-glass rounded-2xl">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.03]"
+      >
+        <div className="flex items-center gap-2.5">
+          <BookOpen className="h-4 w-4 text-[var(--accent-muted)]" strokeWidth={1.75} />
+          <div>
+            <p className="text-xs font-semibold text-[var(--text-primary)]">
+              Cola Rápida de Regras · {meta.shortName}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Tabelas de referência imediata do sistema sem sair do Escudo.
+            </p>
+          </div>
+        </div>
+        <span className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)]">
+          {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </span>
+      </button>
+
+      {open ? (
+        <div className="border-t border-white/[0.08] p-4 text-xs">
+          {system === "vtm_v5" ? (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-rose-300">Dificuldades (Sucessos)</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li><span className="font-mono-num text-white">1</span> · Rotina · <span className="font-mono-num text-white">2</span> · Simples</li>
+                  <li><span className="font-mono-num text-white">3</span> · Moderada · <span className="font-mono-num text-white">4</span> · Desafiadora</li>
+                  <li><span className="font-mono-num text-white">5</span> · Difícil · <span className="font-mono-num text-white">6</span> · Muito Difícil</li>
+                  <li><span className="font-mono-num text-white">7</span> · Quase Impossível</li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-rose-300">Teste de Sangue (Rouse)</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>1d10: <span className="text-emerald-300">6+</span> mantém Fome; <span className="text-rose-300">1–5</span> +1 Fome.</li>
+                  <li>Fome 5: falha exige Frenesi de Fome.</li>
+                  <li>Crítico com dado de Fome (10): Crítico Messy.</li>
+                  <li>Falha com dado de Fome (1): Falha Bestial.</li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-amber-300">Frenesi &amp; Rötschreck</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>Teste: <span className="text-white">FdV + 1/3 Humanidade</span>.</li>
+                  <li>Provocação leve: Dif. <span className="font-mono-num text-white">2</span>.</li>
+                  <li>Fome extrema / fogo / luz solar: Dif. <span className="font-mono-num text-white">3–4</span>.</li>
+                  <li>Cavalgar a Onda: gasta 1 FdV para guiar o Frenesi.</li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-violet-300">Potência de Sangue</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>PS 1: Surto +2 · Cura 1 Sup · Perdição 2</li>
+                  <li>PS 2: Surto +2 · Cura 2 Sup · Perdição 2</li>
+                  <li>PS 3: Surto +3 · Cura 2 Sup · Perdição 3</li>
+                  <li>PS 4: Surto +3 · Cura 3 Sup · Perdição 3</li>
+                  <li>PS 5: Surto +4 · Cura 3 Sup · Perdição 4</li>
+                </ul>
+              </div>
+            </div>
+          ) : system === "vtm_v20" ? (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-amber-300">Dificuldades (d10)</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li><span className="font-mono-num text-white">3</span> Trivial · <span className="font-mono-num text-white">4</span> Fácil · <span className="font-mono-num text-white">6</span> Padrão</li>
+                  <li><span className="font-mono-num text-white">7</span> Desafiadora · <span className="font-mono-num text-white">8</span> Difícil · <span className="font-mono-num text-white">9</span> Quase Imp.</li>
+                  <li><span className="text-rose-300">1</span> cancela 1 sucesso; só 1s = Falha Crítica.</li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-rose-300">Penalidades de Ferimento</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>Escoriado: <span className="font-mono-num text-white">0</span> · Machucado / Ferido: <span className="font-mono-num text-amber-200">−1</span></li>
+                  <li>Ferido Grav. / Espancado: <span className="font-mono-num text-orange-300">−2</span></li>
+                  <li>Aleijado: <span className="font-mono-num text-rose-300">−5</span> · Incapacitado: sem ação</li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-rose-300">Sangue / Turno (Geração)</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>13ª–10ª Ger.: Máx 10–13 · <span className="font-mono-num text-white">1/turno</span></li>
+                  <li>9ª Ger.: Máx 14 · <span className="font-mono-num text-white">2/turno</span></li>
+                  <li>8ª Ger.: Máx 15 · <span className="font-mono-num text-white">3/turno</span></li>
+                  <li>7ª Ger.: Máx 20 · <span className="font-mono-num text-white">4/turno</span></li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-violet-300">Frenesi &amp; Virtudes</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>Autocontrole / Instinto: Dif. <span className="font-mono-num text-white">4–8</span> (5 sucessos).</li>
+                  <li>Rötschreck (Coragem): Dif. <span className="font-mono-num text-white">5–8</span>.</li>
+                  <li>1 ponto de FdV = 1 sucesso automático ou suprime por 1 turno.</li>
+                </ul>
+              </div>
+            </div>
+          ) : system === "ordem_paranormal" ? (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-cyan-300">DTs de Referência</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>Fácil: <span className="font-mono-num text-white">15</span> · Médio: <span className="font-mono-num text-white">20</span></li>
+                  <li>Difícil: <span className="font-mono-num text-white">25</span> · Muito Difícil: <span className="font-mono-num text-white">30</span></li>
+                  <li>Quase Impossível: <span className="font-mono-num text-white">35</span></li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-rose-300">Condições Principais</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li><span className="text-white">Sangrando:</span> 1d6/turno (Vigor DT 15).</li>
+                  <li><span className="text-white">Morrendo:</span> 0 PV, 3 turnos p/ estabilizar.</li>
+                  <li><span className="text-white">Perturbado / Enlouquecendo:</span> ≤50% / 0 SAN.</li>
+                  <li><span className="text-white">Vulnerável:</span> −2 na Defesa.</li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-amber-300">Alcances</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>Adjacente: <span className="font-mono-num text-white">1,5m</span> · Curto: <span className="font-mono-num text-white">9m</span></li>
+                  <li>Médio: <span className="font-mono-num text-white">18m</span> · Longo: <span className="font-mono-num text-white">36m</span></li>
+                  <li>Extremo: <span className="font-mono-num text-white">90m</span></li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-violet-300">PE / Turno por NEX</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>Limite = <span className="font-mono-num text-white">NEX / 5</span> (mín. 1).</li>
+                  <li>5%: 1 · 15%: 3 · 30%: 6 · 50%: 10</li>
+                  <li>75%: 15 · 99%: 19 PE/turno.</li>
+                </ul>
+              </div>
+            </div>
+          ) : system === "assimilacao" ? (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-emerald-300">Símbolos dos Dados</p>
+                <ul className="space-y-1 text-[11px] text-[var(--text-secondary)]">
+                  <li className="flex items-center gap-1.5">
+                    <AssimilationGlyph kind="sucesso" />
+                    <span><strong className="text-white">Sucesso</strong> (Joaninha)</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <AssimilationGlyph kind="adaptacao" />
+                    <span><strong className="text-white">Adaptação</strong> (Cervo)</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <AssimilationGlyph kind="pressao" />
+                    <span><strong className="text-white">Pressão</strong> (Predador)</span>
+                  </li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-amber-300">3 Faixas de Saúde</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li><span className="text-emerald-300">Verde Musgo (N6–N5):</span> sem penalidade.</li>
+                  <li><span className="text-amber-300">Ocre (N4–N3):</span> −1 Sucesso em testes.</li>
+                  <li><span className="text-rose-300">Sangue Seco (N2–N1):</span> −2 Sucessos / Inconsciente.</li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-cyan-300">Empenho &amp; Assimilação</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li><span className="text-white">Empenho:</span> gasta 1 Pt. Det. (+1d10).</li>
+                  <li><span className="text-white">Agir por Instinto:</span> troca dados por d12.</li>
+                  <li><span className="text-white">Teste de Assimilação:</span> 1d10 + Nd12.</li>
+                </ul>
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                <p className="font-semibold text-rose-300">Pressões Inoportunas</p>
+                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <li>Cada Pressão acumulada marca a mutação Inoportuna.</li>
+                  <li>Ao atingir <span className="font-mono-num text-rose-300">10/10</span> totais: Perda Definitiva para a Assimilação.</li>
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <SecretNotesPanel
+              campaignId={campaignId}
+              entityType="campaign"
+              entityId="rules-cheat"
+              entityTitle="Cola de Regras da Mesa"
+            />
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+}
