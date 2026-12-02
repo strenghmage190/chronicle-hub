@@ -103,7 +103,8 @@ export function ImageUpload({
 
       <div className="flex flex-wrap items-center gap-2">
         <input
-          type="url"
+          type="text"
+          inputMode="url"
           disabled={disabled || uploading}
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value.trim() || null)}
