@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applySheetFields, changedSheetFields } from "./sheetPatch";
+import { applySheetFields, changedSheetFields, mergeSheetRows } from "./sheetPatch";
 import { normalizeV20Data } from "./v20";
 
 describe("edições pendentes de ficha", () => {
@@ -13,5 +13,12 @@ describe("edições pendentes de ficha", () => {
     expect(applySheetFields(remoto, fields)).toEqual({
       healthBoxes: ["lethal"], attributes: { strength: 4, dexterity: 3 },
     });
+  });
+  it("renomeia uma barra genérica sem desfazer dano ou remover barras de outro jogador", () => {
+    const original = { id: "hp", current: 10, label: "HP" };
+    const extra = { id: "mp", current: 4, label: "Mana" };
+    expect(mergeSheetRows([original], [{ ...original, label: "Vida" }], [
+      { ...original, current: 7 }, extra,
+    ])).toEqual([{ ...original, current: 7, label: "Vida" }, extra]);
   });
 });

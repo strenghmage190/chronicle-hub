@@ -41,13 +41,13 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
+  adjustV20Resource,
+  cycleV20Health,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
-  applyV20ResourceDelta,
-  cycleV20HealthBox,
   getV20GenerationRules,
   getV20WoundPenalty,
   normalizeV20Data,
@@ -301,17 +301,21 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     );
   };
 
+  const reportCombatError = (err: unknown) => pushToast({
+    title: "Erro ao atualizar ficha", description: formatFirebaseError(err), variant: "error",
+  });
+
   const handleAdjustV20 = (
     field: "blood" | "willpowerTemp" | "willpowerPerm" | "pathRating",
     delta: number
   ) => {
     if (!canEdit) return;
-    updateV20(applyV20ResourceDelta(v20, field, delta), true);
+    void adjustV20Resource(campaign.id, character.id, field, delta).catch(reportCombatError);
   };
 
   const handleCycleHealth = (boxIndex: number) => {
     if (!canEdit) return;
-    updateV20({ healthBoxes: cycleV20HealthBox(v20.healthBoxes, boxIndex) }, true);
+    void cycleV20Health(campaign.id, character.id, boxIndex).catch(reportCombatError);
   };
 
   const handleDelete = async () => {

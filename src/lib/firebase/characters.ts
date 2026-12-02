@@ -22,11 +22,14 @@ import {
   normalizeAssimilacaoData,
   resolveAssimilationTestOutcome,
   type AssimilacaoResourceField,
+  type AssimilacaoMutationItem,
 } from "@/lib/systems/assimilacao";
+import { mergeSheetRows } from "@/lib/systems/sheetPatch";
 import {
   applyGenericResourceDelta,
   createDefaultGenericData,
   normalizeGenericData,
+  type GenericResourceBar,
 } from "@/lib/systems/generic";
 import {
   applyOrdemResourceDelta,
@@ -200,6 +203,8 @@ export async function updateCharacter(
   characterId: string,
   partial: Partial<Omit<CharacterData, "id" | "campaignId" | "createdAt">> & {
     systemDataPatch?: Record<string, unknown>;
+    resourceEdits?: { before: GenericResourceBar[]; after: GenericResourceBar[] };
+    mutationEdits?: { before: AssimilacaoMutationItem[]; after: AssimilacaoMutationItem[] };
   }
 ): Promise<void> {
   const db = requireFirebaseDb();
@@ -313,10 +318,26 @@ export async function updateCharacter(
     return;
   }
 
-  await updateDoc(doc(db, "campaigns", campaignId, "characters", characterId), {
-    ...sanitized,
-    updatedAt: serverTimestamp(),
-  });
+  const ref = doc(db, "campaigns", campaignId, "characters", characterId);
+  const changes = { ...sanitized, updatedAt: serverTimestamp() };
+  const { resourceEdits, mutationEdits } = partial;
+  if (resourceEdits || mutationEdits) {
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("Ficha não encontrada.");
+      const system = snap.data().systemData;
+      const rows: Record<string, unknown> = {};
+      if (resourceEdits) rows["systemData.resources"] = mergeSheetRows(
+        resourceEdits.before, resourceEdits.after, normalizeGenericData(system).resources
+      );
+      if (mutationEdits) rows["systemData.mutations"] = mergeSheetRows(
+        mutationEdits.before, mutationEdits.after, normalizeAssimilacaoData(system).mutations
+      );
+      tx.update(ref, { ...changes, ...rows });
+    });
+  } else {
+    await updateDoc(ref, changes);
+  }
 }
 
 export async function deleteCharacter(

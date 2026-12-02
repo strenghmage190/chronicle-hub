@@ -104,6 +104,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     { mutation: AssimilacaoMutationItem; upgraded: boolean }[]
   >([]);
 
+  const mutationBaseRef = useRef<AssimilacaoMutationItem[] | null>(null);
   const draftRef = useRef<AssimilacaoSheetData | null>(null);
   const flushRef = useRef<(() => void) | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -153,12 +154,15 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       const flush = async () => {
         flushRef.current = null;
         const systemDataPatch = { ...pendingSystemPatchRef.current };
+        const mutationBase = mutationBaseRef.current;
+        mutationBaseRef.current = null;
         const metaPatch = { ...pendingMetaRef.current };
         pendingSystemPatchRef.current = {};
         pendingMetaRef.current = {};
         try {
           await updateCharacter(campaign.id, characterId, {
             ...metaPatch,
+            ...(mutationBase && { mutationEdits: { before: mutationBase, after: systemDataPatch.mutations as AssimilacaoMutationItem[] } }),
             ...(Object.keys(systemDataPatch).length > 0 ? { systemDataPatch } : {}),
           });
         } catch (err) {
@@ -184,7 +188,9 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       const next = updater(prev);
       draftRef.current = next;
       setData(next);
-      persist(changedSheetFields(prev, next), meta);
+      const fields = changedSheetFields(prev, next);
+      if (fields.mutations) mutationBaseRef.current ??= prev.mutations;
+      persist(fields, meta);
     },
     [canEdit, persist]
   );
