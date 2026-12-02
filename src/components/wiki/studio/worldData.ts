@@ -1,0 +1,74 @@
+import { useEffect, useMemo, useState } from "react";
+import { createFaction, createLocation, createNpc, subscribeCampaignFactions, subscribeCampaignLocations, subscribeCampaignNpcs, type CreateNpcInput } from "@/lib/firebase/wiki";
+import { subscribeMapPins, subscribeMapZones } from "@/lib/firebase/map";
+import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
+import { subscribeCampaignSessions } from "@/lib/firebase/diary";
+import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
+import { subscribeTimelineEvents } from "@/lib/firebase/timeline";
+import type { CampaignFaction, CampaignLocation, CampaignMapPin, CampaignMapZone, DiscoveredDocument, FamilyTreeRecord, NpcComposite, NpcEnemyStatblock, SessionEntry, TimelineEvent } from "@/lib/v5/types";
+import { buildCampaignMentionTargets, extractMentionedTargets } from "@/lib/wiki/mentions";
+
+export type Kind = "npc" | "location" | "faction";
+export type Article = { id: string; name: string } & Partial<CreateNpcInput & CampaignFaction & CampaignLocation>;
+export const names = { npc: "NPC", location: "Local", faction: "Facção" };
+export const routes = { npc: "npcs", location: "locations", faction: "factions" };
+
+export function createArticle(campaign: string, kind: Kind, name: string, fields: Partial<Article> = {}, enemy?: NpcEnemyStatblock, initiative = false) {
+  if (kind === "npc") return createNpc(campaign, { name, avatarUrl: null, visibilityState: "hidden", status: "alive",
+    relationship: "unknown", roleTitle: "", affiliation: "", factionId: null, locationId: null, publicBio: "", ...fields }, enemy, initiative);
+  if (kind === "location") return createLocation(campaign, { name, district: "", imageUrl: null,
+    factionId: null, controllerNpcId: null, rules: "", description: "", isVisible: false, ...fields });
+  return createFaction(campaign, { name, crestUrl: null, philosophy: "", leaderName: "", territories: "", isVisible: false, ...fields });
+}
+
+export function useWorldData(campaign: string, gm: boolean, uid: string, onError: (e: Error) => void) {
+  const [npcs, setNpcs] = useState<NpcComposite[]>([]);
+  const [locations, setLocations] = useState<CampaignLocation[]>([]);
+  const [factions, setFactions] = useState<CampaignFaction[]>([]);
+  const [pins, setPins] = useState<CampaignMapPin[]>([]);
+  const [zones, setZones] = useState<CampaignMapZone[]>([]);
+  const [trees, setTrees] = useState<FamilyTreeRecord[]>([]);
+  const [sessions, setSessions] = useState<SessionEntry[]>([]);
+  const [docs, setDocs] = useState<DiscoveredDocument[]>([]);
+  const [events, setEvents] = useState<TimelineEvent[]>([]);
+  useEffect(() => {
+    if (!uid) return;
+    const stops = [
+      subscribeCampaignNpcs(campaign, gm, rows => setNpcs(gm ? rows : rows.filter(n => n.visibilityState !== "hidden")
+        .map(n => n.visibilityState === "partial" ? { ...n, details: null } : n)), onError),
+      subscribeCampaignLocations(campaign, gm, setLocations, onError),
+      subscribeCampaignFactions(campaign, gm, setFactions, onError),
+      subscribeMapPins(campaign, gm, setPins, onError), subscribeMapZones(campaign, gm, setZones, onError),
+      subscribeFamilyTrees(campaign, gm, uid, setTrees, onError),
+      subscribeCampaignSessions(campaign, gm, setSessions, onError),
+      subscribeCampaignDocuments(campaign, gm, uid, setDocs, onError), subscribeTimelineEvents(campaign, gm, setEvents, onError),
+    ];
+    return () => stops.forEach(stop => stop());
+  }, [campaign, gm, uid, onError]);
+  const targets = useMemo(() => buildCampaignMentionTargets(campaign, npcs, factions, locations), [campaign, npcs, factions, locations]);
+  const articles = useMemo(() => ({ npc: npcs.map(n => ({ ...n.details, ...n })), location: locations, faction: factions }), [npcs, locations, factions]);
+  return { npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
+}
+
+export type WorldData = ReturnType<typeof useWorldData>;
+
+export function backlinks(world: WorldData, campaign: string, kind: Kind, id: string) {
+  const base = `/c/${campaign}`;
+  const result = [];
+  const sources = [
+    ...world.npcs.filter(n => n.details).map(n => ({ kind: "npc", id: n.id, label: n.name, kindLabel: "NPC",
+      text: [n.details?.publicBio, n.details?.quote, n.details?.appearance, n.details?.personality, n.details?.motivations].join("\n"), route: "npcs" })),
+    ...world.factions.map(f => ({ kind: "faction", id: f.id, label: f.name, kindLabel: "Facção", text: [f.motto, f.philosophy, f.territories].join("\n"), route: "factions" })),
+    ...world.locations.map(l => ({ kind: "location", id: l.id, label: l.name, kindLabel: "Local", text: [l.description, l.rules, l.hooks, l.atmosphere].join("\n"), route: "locations" })),
+    ...world.sessions.map(s => ({ kind: "session", id: s.id, label: s.title, kindLabel: "Sessão", text: [s.summary, ...s.activeQuests.map(q => q.text)].join("\n"), route: "diary" })),
+    ...world.docs.map(d => ({ kind: "document", id: d.id, label: d.title, kindLabel: "Documento", text: d.description, route: "documents" })),
+    ...world.events.map(e => ({ kind: "event", id: e.id, label: e.title, kindLabel: "Evento", text: e.summary, route: "timeline" })),
+  ];
+  for (const s of sources) {
+    if (kind === s.kind && id === s.id) continue;
+    if (extractMentionedTargets(s.text, world.targets).some(t => t.type === kind && t.id === id)) {
+      result.push({ ...s, id: `${s.kind}-${s.id}`, href: `${base}/${s.route}?selected=${encodeURIComponent(s.id)}` });
+    }
+  }
+  return result;
+}

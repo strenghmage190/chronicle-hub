@@ -1,0 +1,198 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
+import type { NpcEnemyStatblock } from "@/lib/v5/types";
+import { NpcEnemyStatblockPanel } from "./NpcEnemyStatblockPanel";
+import { EnemyForgeWizard, type ForgeSeed } from "./EnemyForgeWizard";
+import { WorldCreateModal } from "./WorldCreateModal";
+import { categories, templatesFor, type WorldTemplate } from "./worldTemplates";
+import { useRouter, useSearchParams } from "next/navigation";
+import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { useCampaign } from "@/components/providers/CampaignProvider";
+import { FogSeal } from "@/components/rpg";
+import { useToast } from "@/components/ui/ToastProvider";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import { publishSpotlight } from "@/lib/firebase/live";
+import { deleteNpc, deleteFaction, deleteLocation, updateNpc, updateFaction, updateLocation } from "@/lib/firebase/wiki";
+import { getSystemWikiLabels } from "@/lib/systems/catalog";
+import { getLocationAncestors, wouldCreateLocationCycle } from "@/lib/wiki/locationHierarchy";
+import { EntityCoverHeader } from "./EntityCoverHeader";
+import { WorldSplitWorkspace } from "./WorldSplitWorkspace";
+import { BacklinksPanel } from "./BacklinksPanel";
+import { WorldIndex, relations } from "./WorldIndex";
+import { WorldNarrative } from "./WorldNarrative";
+import { WorldInfobox } from "./WorldInfobox";
+import { backlinks, createArticle, routes, useWorldData, type Article, type Kind } from "./worldData";
+import "./worldStudio.css";
+
+export function WorldStudio({ kind }: {kind: Kind}) {
+  const { campaign, isStoryteller } = useCampaign();
+  const { user } = useAuth();
+  return <Studio key={JSON.stringify([campaign.id, user?.uid, isStoryteller,kind])} kind={kind}/>;
+}
+
+function Studio({kind}: {kind:Kind}) {
+  const { campaign, isStoryteller:gm }=useCampaign();
+  const { user }=useAuth();
+  const { pushToast }=useToast();
+  const error=useCallback((err:unknown)=>pushToast({title:"Estúdio de mundo",description:formatFirebaseError(err),variant:"error"}),[pushToast]);
+  const world=useWorldData(campaign.id,gm,user?.uid ?? "",error);
+  const params=useSearchParams();
+  const router=useRouter();
+  const selected=params.get("selected");
+  const [editor,setEditor]=useState<{id:string; patch:Partial<Article>}|null>(()=>gm && selected && params.get("edit")==="1" ? {id:selected,patch:{}} : null);
+  const [busy,setBusy]=useState(false);
+  const [forge,setForge]=useState<ForgeSeed | true | null>(null);
+  const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate}|null>(null);
+  const source:Article|undefined=world.articles[kind].find(x=>x.id===selected);
+  const edit=gm && !!editor && editor.id===selected;
+  const dirty=edit && Object.keys(editor.patch).length>0;
+  const a=source && edit ? {...source,...editor.patch} : source;
+  const system=campaign.system ?? "vtm_v5";
+  const statusLabels={alive:"Vivo",dead:"Morto",missing:"Desaparecido",torpor:getSystemWikiLabels(system).incapacitatedLabel};
+  const sealed=kind==="npc" && !gm && a?.visibilityState==="partial";
+  const base=`/c/${campaign.id}`;
+  const mentions=useMemo(()=>selected && !sealed ? backlinks(world,campaign.id,kind,selected) : [],[world,campaign.id,kind,selected,sealed]);
+  const discard=()=>!busy && (!dirty || window.confirm("Descartar as alterações não salvas?"));
+  useEffect(()=>{
+    if (!dirty) return;
+    const unload=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
+    const anchor=(e:MouseEvent)=>{
+      const link=e.target instanceof Element && e.target.closest("a[href]");
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (busy || !window.confirm("Descartar as alterações não salvas?")) {e.preventDefault();e.stopPropagation();}
+      else setEditor(null);
+    };
+    window.addEventListener("beforeunload",unload);
+    document.addEventListener("click",anchor,true);
+    return ()=>{window.removeEventListener("beforeunload",unload);document.removeEventListener("click",anchor,true);};
+  },[dirty,busy]);
+  function navigate(id:string|null) {
+    const url=new URL(window.location.href);
+    if(id) url.searchParams.set("selected",id); else url.searchParams.delete("selected");
+    url.searchParams.delete("edit");
+    window.history.replaceState(null,"",url);
+    setCreation(null);setEditor(null);
+  }
+  function select(id:string|null) { if (id!==selected && discard()) navigate(id); }
+  function change(patch:Partial<Article>) {
+    setEditor(prev=>prev && prev.id===selected ? {...prev,patch:{...prev.patch,...patch}} : prev);
+  }
+  async function quickCreate(target:Kind,value:string) {
+    if (!gm || !value.trim()) return null;
+    try { return await createArticle(campaign.id,target,value.trim()); } catch(err) {error(err);return null;}
+  }
+  function start(parent?: string, template?: WorldTemplate) {
+    if (discard()) setCreation({ parent, template });
+  }
+  async function create(target: Kind, name: string, fields: Partial<Article>, enemy?: NpcEnemyStatblock) {
+    if (!gm) return;
+    const id = await createArticle(campaign.id, target, name, fields, enemy);
+    if (target === kind) {
+      navigate(id);
+      setEditor({ id, patch: {} });
+    } else {
+      setEditor(null);
+      setCreation(null);
+      router.push(`${base}/${routes[target]}?selected=${encodeURIComponent(id)}&edit=1`);
+    }
+  }
+  async function save() {
+    if (!a || !edit || busy || !a.name.trim()) return;
+    setBusy(true);
+    try {
+      const p=editor.patch;
+      if (kind==="npc") await updateNpc(campaign.id,a.id,p,p);
+      else if (kind==="faction") await updateFaction(campaign.id,a.id,p);
+      else {
+        if (p.parentLocationId && wouldCreateLocationCycle(world.locations,a.id,p.parentLocationId)) throw new Error("Este vínculo criaria um ciclo entre locais.");
+        await updateLocation(campaign.id,a.id,p);
+      }
+      setEditor(null);pushToast({title:"Alterações salvas",variant:"success"});
+    } catch(err) {error(err);} finally {setBusy(false);}
+  }
+  async function remove() {
+    if (!gm || !a || busy || !window.confirm(`Excluir “${a.name}” e descartar as edições abertas?`)) return;
+    setBusy(true);
+    try {await ({npc:deleteNpc,location:deleteLocation,faction:deleteFaction}[kind])(campaign.id,a.id);navigate(null);}
+    catch(err){error(err);} finally {setBusy(false);}
+  }
+  const avatarKey=kind==="npc" ? "avatarUrl" : kind==="faction" ? "crestUrl" : "imageUrl";
+  const subtitleKey=kind==="npc" ? "quote" : "motto";
+  const spotlight=gm && user && a ? async (url:string|null, caption:string,body="")=>{
+    try {
+      await publishSpotlight(campaign.id,{kind,title:a.name,subtitle:caption,imageUrl:url,body,triggeredBy:user.uid});
+      pushToast({title:"Projetado para a mesa",variant:"success"});
+    } catch(err) {error(err);}
+  } : undefined;
+  const list=<WorldIndex kind={kind} world={world} gm={gm} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
+  const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
+  const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");
+  const records: Article[] = world.articles[kind];
+  const revealed = records.filter(r => kind === "npc" ? r.visibilityState === "revealed" : r.isVisible).length;
+  const { icon: Icon, action } = categories[kind];
+  const shortcuts = templatesFor(system, kind).filter(t => t.tags.length);
+  const title = {npc:"Dossiês de NPCs", location:"Atlas de Locais", faction:"Facções & Seitas"}[kind];
+  const subtitle = {npc:"Personagens, vínculos e segredos da campanha.", location:"Territórios, refúgios e lugares da campanha.", faction:"Grupos, alianças e disputas da campanha."}[kind];
+  const detail=!a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
+    <Icon size={32} strokeWidth={1.25} className="text-[var(--text-secondary)]"/>
+    <h2 className="font-display text-2xl">{selected ? "Aguardando registro disponível" : records.length ? "Escolha um registro" : "O acervo está vazio"}</h2>
+    <p className="text-sm text-[var(--text-secondary)]">{revealed} revelados · {records.length - revealed} na névoa</p>
+    {gm && !selected && <div className="mt-2 flex max-w-md flex-wrap justify-center gap-2">
+      {shortcuts.map(t => <button type="button" key={t.title} className="world-shortcut" onClick={()=>start(undefined,t)}><Plus size={14}/>{t.title}</button>)}
+    </div>}
+  </div> :
+    sealed ? <article className="mx-auto max-w-lg space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/60 px-6 py-10 text-center">
+      {a.avatarUrl ? (
+        <img className={`rpg-portrait mx-auto size-28 rounded-full object-cover ${a.status==="dead" ? "grayscale" : ""}`} alt="" src={a.avatarUrl}/>
+      ) : (
+        <div className="mx-auto grid size-28 place-items-center rounded-full border border-[var(--border)] bg-[var(--bg-surface)] text-2xl font-bold text-[var(--text-primary)]">
+          {a.name.slice(0, 2).toUpperCase()}
+        </div>
+      )}
+      <div className="flex justify-center"><FogSeal state="partial"/></div>
+      <h2 className="font-display text-3xl text-[var(--text-primary)]">{a.name}</h2>
+      <p className="text-sm text-[var(--text-secondary)]">{statusLabels[a.status!]} · {relations[a.relationship!]}</p>
+      <p className="text-xs font-medium tracking-wide text-[var(--text-muted)] uppercase">Informação restrita · Em investigação</p>
+    </article> :
+    <fieldset disabled={busy} key={a.id} className="min-w-0 space-y-5">
+      {kind==="location" && <nav aria-label="Caminho do local" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
+        {getLocationAncestors(world.locations,a.id).map(l=><button type="button" className="hover:text-[var(--accent)]" key={l.id} onClick={()=>select(l.id)}>{l.name} ›</button>)}<span className="font-medium text-[var(--text-primary)]">{a.name}</span></nav>}
+      <EntityCoverHeader title={a.name} avatarUrl={a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
+        subtitle={a[subtitleKey] ?? a.district} tags={a.tags} badges={<FogSeal state={fog}/>} dead={a.status==="dead"}
+        canEdit={gm} editMode={edit} onToggleEditMode={next=>{
+          if(next && !edit) setEditor({id:a.id,patch:{}}); else if(!next && discard()) setEditor(null);
+        }} onTitle={name=>change({name})} onAvatar={v=>change({[avatarKey]:v})} onCover={coverUrl=>change({coverUrl})}
+        subtitleLabel={kind==="npc" ? "Frase marcante" : "Lema"} onSubtitle={kind==="location" ? undefined : v=>change({[subtitleKey]:v})}
+        onTags={tags=>change({tags})} onDelete={remove}
+        onSpotlight={spotlight && (()=>void spotlight(a[avatarKey] ?? a.coverUrl ?? null,a[subtitleKey] ?? "",a.publicBio || a.philosophy || a.description))}
+        extraActions={edit && <button type="button" className="btn-accent" disabled={!dirty || !a.name.trim()} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button>}/>
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
+        <main className="min-w-0 space-y-5">
+          {gm && kind==="npc" && <NpcEnemyStatblockPanel key={a.id} campaign={campaign.id} npc={a.id} name={a.name} system={system} legacy={!!(a.quickStats || a.systemProfile?.["VD ou NEX"])}/>}
+          <WorldNarrative key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight}/>
+          {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
+            {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
+          {gm && <SecretNotesPanel campaignId={campaign.id} entityType={kind} entityId={a.id} entityTitle={a.name}/>}
+        </main>
+        <div className="min-w-0 space-y-4"><WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>
+          <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
+        </div>
+      </div>
+    </fieldset>;
+  return <div className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div><h1 className="font-display text-3xl">{title}</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle} · {records.length} {records.length === 1 ? "registro" : "registros"}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">{gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}
+      {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}</div>
+    </header>
+    {gm && forge && <EnemyForgeWizard seed={forge===true?undefined:forge} campaign={campaign.id} system={system} onClose={()=>setForge(null)} onSaved={id=>{setForge(null);if(kind==="npc"){navigate(id);}else router.push(base+"/npcs?selected="+id);}}/>}
+    {gm && creation && <WorldCreateModal initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}
+      world={world} onForge={seed=>{setCreation(null);setForge(seed);}} onClose={()=>setCreation(null)} onCreate={create}/>}
+    <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
+  </div>;
+}

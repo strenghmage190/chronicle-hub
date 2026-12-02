@@ -14,6 +14,7 @@ const TYPE_LABEL: Record<WikiMentionTarget["type"], { label: string; Icon: typeo
 export function MentionTextarea({
   value,
   onChange,
+  onBlur,
   targets,
   rows = 4,
   placeholder,
@@ -23,6 +24,7 @@ export function MentionTextarea({
 }: {
   value: string;
   onChange: (next: string) => void;
+  onBlur?: () => void;
   targets: WikiMentionTarget[];
   rows?: number;
   placeholder?: string;
@@ -85,6 +87,7 @@ export function MentionTextarea({
           setActiveIdx(0);
         }}
         onClick={(e) => setCursorPos(e.currentTarget.selectionStart ?? 0)}
+        onBlur={onBlur}
         onKeyUp={(e) => setCursorPos(e.currentTarget.selectionStart ?? 0)}
         onKeyDown={(e) => {
           if (suggestions.length === 0) return;

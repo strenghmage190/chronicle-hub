@@ -1921,18 +1921,48 @@ service cloud.firestore {
         allow delete: if isStoryteller(campaignId);
       }
 
+      match /npcStatblocks/{npcId} {
+        function validEnemy(data) {
+          return data.enabled is bool && data.tier in ['minion','standard','elite','boss'] &&
+            data.system in ['vtm_v5','vtm_v20','ordem_paranormal','assimilacao','generic'] &&
+            isValidIntRange(data.hpMax,1,99999) && isValidIntRange(data.hpCurrent,0,data.hpMax) &&
+            isValidIntRange(data.hpAggravated,0,data.hpMax) &&
+            isValidIntRange(data.hpSuperficial,0,data.hpMax-data.hpAggravated) &&
+            isValidIntRange(data.willpowerCurrent,0,data.willpowerMax) &&
+            isValidIntRange(data.willpowerMax,0,99999) &&
+            isValidIntRange(data.defense,0,99999) && isValidIntRange(data.level,1,99999) &&
+            isValidIntRange(data.vd,0,99999) && isValidIntRange(data.pressure,0,99999) &&
+            isValidString(data.archetype,1,120) && data.element is string &&
+            data.disturbingPresence is string && data.resistances is string && data.immunities is string &&
+            data.fearEnigma is string && data.attributes is string && data.exceptions is string &&
+            data.armor is string && data.tactics is string && data.weaknesses is string &&
+            data.disciplinesOrPowers is list && data.resources is list && data.attacks is list &&
+            data.attacks.size() <= 40 && data.standardPools is map &&
+            isValidIntRange(data.standardPools.physical,1,99) &&
+            isValidIntRange(data.standardPools.social,1,99) && isValidIntRange(data.standardPools.mental,1,99);
+        }
+        allow read, delete: if isStoryteller(campaignId);
+        allow create, update: if isStoryteller(campaignId) && validEnemy(request.resource.data) &&
+          existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId));
+      }
+
       // 9. Campaign NPC Details (Database-enforced 3-state Fog of War)
       match /npcDetails/{npcId} {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) &&
+            resource.data.get('quickStats', '') == '' &&
+            resource.data.get('systemProfile', {}).get('VD ou NEX', '') == '' &&
             exists(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)) &&
             get(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)).data.visibilityState == 'revealed');
 
         allow create: if isStoryteller(campaignId) &&
+          request.resource.data.get('quickStats', '') == '' &&
           isValidNpcDetail(request.resource.data, campaignId, npcId);
 
         allow update: if isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'npcId']) &&
+          (request.resource.data.get('quickStats', '') == '' ||
+            request.resource.data.get('quickStats', '') == resource.data.get('quickStats', '')) &&
           isValidNpcDetail(request.resource.data, campaignId, npcId);
 
         allow delete: if isStoryteller(campaignId);

@@ -155,6 +155,13 @@ export interface CharacterData {
 
 export type CampaignRole = "storyteller" | "player";
 
+export interface CampaignGenericPreset {
+  id: string;
+  name: string;
+  description: string;
+  systemData: Record<string, unknown>;
+}
+
 export interface Campaign {
   id: string;
   name: string;
@@ -169,6 +176,8 @@ export interface Campaign {
   wallpaperOpacity?: number;
   wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
+  allowPlayerHomebrew?: boolean;
+  genericPresets?: CampaignGenericPreset[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -200,6 +209,7 @@ export interface CampaignMember {
 
 export type SecretEntityType =
   | "campaign"
+  | "group"
   | "character"
   | "npc"
   | "location"
@@ -261,6 +271,7 @@ export interface NpcDetail {
   personality?: string;
   motivations?: string;
   quickStats?: string;
+  systemProfile?: Record<string, string>;
   secondaryFactionIds?: string[];
   frequentLocationIds?: string[];
   tags?: string[];
@@ -295,6 +306,7 @@ export interface CampaignFaction {
 }
 
 export interface CampaignLocation {
+  coverUrl?: string | null;
   id: string;
   campaignId: string;
   name: string;
@@ -476,6 +488,8 @@ export interface CampaignSpotlight {
   body: string;
   active: boolean;
   triggeredBy: string;
+  targetUid?: string | null;
+  targetName?: string | null;
   updatedAt?: unknown;
 }
 
@@ -484,6 +498,8 @@ export interface InitiativeEntry {
   name: string;
   initiative: number;
   kind: "pc" | "npc" | "other";
+  characterId?: string;
+  npcId?: string;
   conditions: string[];
   notes: string;
 }
@@ -694,4 +710,43 @@ export interface CampaignMapCameraSync {
   triggeredBy: string;
   triggeredByName: string;
   updatedAt?: unknown;
+}
+
+export type EnemyTier = "minion" | "standard" | "elite" | "boss";
+export interface EnemyAttack {
+  id: string;
+  name: string;
+  poolOrFormula: string;
+  damageFormula: string;
+  notes: string;
+}
+export interface NpcEnemyStatblock {
+  enabled: boolean;
+  tier: EnemyTier;
+  system: CampaignSystem;
+  archetype: string;
+  level: number;
+  hpCurrent: number;
+  hpMax: number;
+  hpSuperficial: number;
+  hpAggravated: number;
+  willpowerMax: number;
+  willpowerCurrent: number;
+  defense: number;
+  vd: number;
+  element: string;
+  disturbingPresence: string;
+  resistances: string;
+  immunities: string;
+  fearEnigma: string;
+  standardPools: { physical: number; social: number; mental: number };
+  attributes: string;
+  exceptions: string;
+  armor: string;
+  pressure: number;
+  disciplinesOrPowers: string[];
+  attacks: EnemyAttack[];
+  tactics: string;
+  weaknesses: string;
+  resources: { name: string; current: number; max: number }[];
 }

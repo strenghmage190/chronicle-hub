@@ -32,6 +32,7 @@ type EditorTab = "geral" | "teste" | "dano" | "custos" | "efeitos";
 
 interface HomebrewEditorModalProps {
   open: boolean;
+  canSetVisibility: boolean;
   initialItem: CompendiumItem | null;
   onClose: () => void;
   onSave: (item: CompendiumItem) => Promise<void> | void;
@@ -63,6 +64,7 @@ const LABEL_CLASS = "mb-1 block text-xs font-medium text-[var(--color-muted)]";
 
 export function HomebrewEditorModal({
   open,
+  canSetVisibility,
   initialItem,
   onClose,
   onSave,
@@ -294,6 +296,13 @@ export function HomebrewEditorModal({
       {tab === "geral" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
+            {canSetVisibility && (
+              <label className="mb-3 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={draft.isVisibleToPlayers !== false}
+                  onChange={e => updateDraft({ isVisibleToPlayers: e.target.checked })} />
+                Visível aos jogadores
+              </label>
+            )}
             <label className={LABEL_CLASS}>Nome *</label>
             <input
               className={INPUT_CLASS}
@@ -441,6 +450,18 @@ export function HomebrewEditorModal({
               onChange={(e) => updateDraft({ descricao: e.target.value })}
               placeholder="Descreva a lore, funcionamento completo e observações..."
             />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-xs text-[var(--color-text)]">
+              <input
+                type="checkbox"
+                checked={draft.isVisibleToPlayers !== false}
+                onChange={(e) => updateDraft({ isVisibleToPlayers: e.target.checked })}
+                className="h-4 w-4 accent-[var(--color-primary)]"
+              />
+              <span>Visível para jogadores no Wizard de criação e Compêndio</span>
+            </label>
           </div>
         </div>
       )}

@@ -18,6 +18,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Facções / Seitas",
     affiliationLabel: "Clã",
     incapacitatedLabel: "Torpor",
+    groupSheetLabel: "Coterie & Domínio",
   },
   {
     id: "vtm_v20",
@@ -31,6 +32,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Seitas / Facções",
     affiliationLabel: "Clã",
     incapacitatedLabel: "Torpor",
+    groupSheetLabel: "Coterie & Domínio",
   },
   {
     id: "ordem_paranormal",
@@ -44,6 +46,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Organizações",
     affiliationLabel: "Origem / Divisão",
     incapacitatedLabel: "Enlouquecido / Morrendo",
+    groupSheetLabel: "Base & Equipe",
   },
   {
     id: "assimilacao",
@@ -57,9 +60,11 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Refúgios / Grupos",
     affiliationLabel: "Origem / Geração",
     incapacitatedLabel: "Assimilado / Morto",
+    groupSheetLabel: "Refúgio",
   },
   {
     id: "beyonders",
+    groupSheetLabel: "Grupo",
     name: "Beyonders — Lord of the Mysteries",
     shortName: "Beyonders",
     tagline: "Caminhos, Sequências, espiritualidade e dados narrativos.",
@@ -83,6 +88,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     factionLabel: "Facções",
     affiliationLabel: "Grupo / Linhagem",
     incapacitatedLabel: "Incapacitado",
+    groupSheetLabel: "Grupo",
   },
 ];
 
@@ -157,7 +163,7 @@ export const CAMPAIGN_THEMES: ThemeCatalogEntry[] = [
     swatchPrimary: "#b86b3a",
     swatchSecondary: "#2ea1a8",
     fontLabel: "Cormorant",
-    defaultBackdrop: "/images/themes/assimilacao.svg",
+    defaultBackdrop: "/images/themes/assimilacao.jpg",
   },
   {
     id: "cyber-noir",

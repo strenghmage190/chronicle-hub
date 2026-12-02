@@ -1,8 +1,12 @@
+import type { CompendiumItem } from "@/lib/compendium/schema";
 import type {
   Campaign,
   CampaignFaction,
   CampaignLocation,
+  CampaignMapConfig,
+  CampaignMapLabel,
   CampaignMapPin,
+  CampaignMapRoute,
   CampaignMapZone,
   CharacterData,
   DiscoveredDocument,
@@ -24,6 +28,11 @@ export interface CampaignExportPayload {
   documents: DiscoveredDocument[];
   mapPins: CampaignMapPin[];
   mapZones: CampaignMapZone[];
+  mapConfigs?: Array<CampaignMapConfig & { id: string }>;
+  mapTerritories?: CampaignMapZone[];
+  mapRoutes?: CampaignMapRoute[];
+  mapLabels?: CampaignMapLabel[];
+  homebrewItems?: CompendiumItem[];
   familyTrees?: FamilyTreeRecord[];
 }
 
@@ -183,6 +192,39 @@ export function buildChronicleMarkdown(payload: CampaignExportPayload): string {
       }
       lines.push("");
     }
+  }
+
+  const subMaps = (payload.mapConfigs ?? []).filter((c) => c.id.startsWith("sub_"));
+  if (subMaps.length > 0) {
+    lines.push("## Sub-mapas");
+    for (const sm of subMaps) {
+      lines.push(`- **${sm.id}** (${sm.mode}, ${sm.imageWidth}x${sm.imageHeight})`);
+    }
+    lines.push("");
+  }
+
+  if ((payload.mapRoutes ?? []).length > 0) {
+    lines.push("## Rotas do Mapa");
+    for (const r of payload.mapRoutes ?? []) {
+      lines.push(`- **${r.name || "Rota"}** (${r.style}, ${r.points.length} pontos)`);
+    }
+    lines.push("");
+  }
+
+  if ((payload.mapLabels ?? []).length > 0) {
+    lines.push("## Rótulos do Mapa");
+    for (const l of payload.mapLabels ?? []) {
+      lines.push(`- **${l.text}** (${l.lat.toFixed(4)}, ${l.lng.toFixed(4)})`);
+    }
+    lines.push("");
+  }
+
+  if ((payload.homebrewItems ?? []).length > 0) {
+    lines.push("## Compêndio Homebrew");
+    for (const item of payload.homebrewItems ?? []) {
+      lines.push(`- **${item.nome}** (${item.categoria}) — ${item.descricao.slice(0, 140)}`);
+    }
+    lines.push("");
   }
 
   return lines.join("\n");

@@ -2,8 +2,8 @@
 
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
 import {
@@ -13,6 +13,11 @@ import {
 } from "@/lib/firebase/auth";
 
 export default function LoginPage() {
+  return <Suspense><LoginContent /></Suspense>;
+}
+
+function LoginContent() {
+  const inviteParam = useSearchParams().get("invite")?.trim() || "";
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -22,12 +27,15 @@ export default function LoginPage() {
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const targetAfterAuth = inviteParam
+    ? `/campaigns?invite=${encodeURIComponent(inviteParam)}`
+    : "/campaigns";
 
   useEffect(() => {
-    if (!loading && user) {
-      router.replace("/campaigns");
+    if (!loading && user && !submitting) {
+      router.replace(targetAfterAuth);
     }
-  }, [user, loading, router]);
+  }, [user, loading, submitting, router, targetAfterAuth]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -36,7 +44,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await loginWithEmail(email, password);
-      router.replace("/campaigns");
+      router.replace(targetAfterAuth);
     } catch (err) {
       setError(formatFirebaseError(err));
     } finally {
@@ -217,7 +225,7 @@ export default function LoginPage() {
           <p className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
             Ainda não tem conta?{" "}
             <Link
-              href="/register"
+              href={inviteParam ? `/register?invite=${encodeURIComponent(inviteParam)}` : "/register"}
               className="font-medium text-[#d4a359] underline-offset-4 hover:underline"
             >
               Criar conta

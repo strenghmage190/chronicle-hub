@@ -1,7 +1,15 @@
+import type { AssimilacaoInstinctKey, AssimilacaoKnowledgeKey, AssimilacaoPracticeKey } from "@/lib/systems/assimilacao";
+import type { OrdemElement } from "@/lib/systems/ordem";
+
 export interface DiceRollRequest {
   label: string;
+  npcRoll?: boolean;
+  formulaMode?: boolean;
+  secret?: boolean;
   characterId?: string;
   characterName?: string;
+  attributeKey?: string;
+  skillKey?: string;
   v5Pool?: number;
   v5Hunger?: number;
   v5BloodPotency?: number;
@@ -11,13 +19,19 @@ export interface DiceRollRequest {
   v20Diff?: number;
   ordemAttr?: number;
   ordemBonus?: number;
+  ordemElement?: OrdemElement;
+  ordemPeCost?: number;
   genCount?: number;
   genSides?: number;
   genMod?: number;
+  assimInstinct?: AssimilacaoInstinctKey;
+  assimAptitude?: AssimilacaoKnowledgeKey | AssimilacaoPracticeKey;
   assimD6?: number;
   assimD10?: number;
   assimD12?: number;
+  assimKeepAll?: boolean;
   assimKeep?: number;
+  isAssimilationTest?: boolean;
 }
 
 export const DICE_REQUEST_EVENT = "chronicle:roll-request";

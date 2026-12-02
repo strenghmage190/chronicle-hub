@@ -13,14 +13,16 @@ import {
   ScrollText,
   Search,
   Shield,
+  User as UserIcon,
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { CopyCode, CoverArt } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
+import { UserProfileModal } from "@/components/ui/UserProfileModal";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -72,6 +74,11 @@ function CharCount({ campaignId }: { campaignId: string }) {
 }
 
 export default function CampaignsLobbyPage() {
+  return <Suspense><CampaignsLobbyContent /></Suspense>;
+}
+
+function CampaignsLobbyContent() {
+  const inviteParam = useSearchParams().get("invite")?.trim() || "";
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const { pushToast } = useToast();
@@ -90,6 +97,7 @@ export default function CampaignsLobbyPage() {
   const [ecdiseCaseUrl, setEcdiseCaseUrl] = useState("");
   const [creating, setCreating] = useState(false);
 
+  const inviteAttempt = useRef<{ key: string; result: ReturnType<typeof joinCampaignByCode> } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [joining, setJoining] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -97,6 +105,7 @@ export default function CampaignsLobbyPage() {
   const [query, setQuery] = useState("");
   const [lastCampaignId, setLastCampaignId] = useState<string | null>(null);
 
+  const [profileOpen, setProfileOpen] = useState(false);
   useEffect(() => {
     try {
       setLastCampaignId(localStorage.getItem(LAST_CAMPAIGN_KEY));
@@ -106,10 +115,38 @@ export default function CampaignsLobbyPage() {
   }, []);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace("/login");
+    if (loading) return;
+    if (!user) {
+      router.replace(
+        inviteParam ? `/login?invite=${encodeURIComponent(inviteParam)}` : "/login"
+      );
+      return;
     }
-  }, [loading, user, router]);
+
+    if (!inviteParam) return;
+    const code = inviteParam.toUpperCase();
+    const key = JSON.stringify([user.uid, code]);
+    if (inviteAttempt.current?.key !== key) {
+      inviteAttempt.current = { key, result: joinCampaignByCode(user, code) };
+    }
+    let active = true;
+    setJoining(true);
+    setInviteCode(code);
+    inviteAttempt.current.result.then(
+      (campaign) => {
+        if (active) router.replace(`/c/${campaign.id}/characters`);
+      },
+      (err) => {
+        if (!active) return;
+        setJoining(false);
+        setJoinOpen(true);
+        pushToast({ title: "Erro ao entrar na campanha", description: formatFirebaseError(err), variant: "error" });
+        router.replace("/campaigns");
+        inviteAttempt.current = null;
+      }
+    );
+    return () => { active = false; };
+  }, [inviteParam, loading, user, router, pushToast]);
 
   useEffect(() => {
     if (!user) return;
@@ -355,14 +392,29 @@ export default function CampaignsLobbyPage() {
             </Link>
           </div>
           <div className="flex items-center gap-2.5">
-            <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 sm:flex">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#d4a359]/20 text-[11px] font-semibold text-[#e6c488]">
-                {userInitial}
-              </span>
-              <span className="max-w-[160px] truncate text-xs font-medium text-zinc-300">
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              title="Editar perfil do usuário"
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 transition hover:border-white/25 hover:bg-white/[0.08]"
+            >
+              {user.photoURL ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || "Avatar"}
+                  className="h-5 w-5 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#d4a359]/20 text-[11px] font-semibold text-[#e6c488]">
+                  {userInitial}
+                </span>
+              )}
+              <span className="hidden max-w-[160px] truncate text-xs font-medium text-zinc-300 sm:inline">
                 {user.displayName || user.email}
               </span>
-            </div>
+              <UserIcon className="h-3.5 w-3.5 text-zinc-400 sm:hidden" />
+            </button>
             <button
               type="button"
               onClick={handleLogout}
@@ -928,6 +980,9 @@ export default function CampaignsLobbyPage() {
           </div>
         </form>
       </Modal>
+
+      {/* Modal de Perfil do Usuário */}
+      {profileOpen && <UserProfileModal user={user} onClose={() => setProfileOpen(false)} />}
     </div>
   );
 }
