@@ -4,6 +4,7 @@ import type { OrdemElement } from "@/lib/systems/ordem";
 export interface DiceRollRequest {
   label: string;
   npcRoll?: boolean;
+  formulaMode?: boolean;
   secret?: boolean;
   characterId?: string;
   characterName?: string;
