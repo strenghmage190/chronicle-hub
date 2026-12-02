@@ -5,7 +5,6 @@ import { GroupMembers } from "./GroupMembers";
 
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
-import { ImageUpload } from "@/components/ui/ImageUpload";
 import type { GroupSheetData } from "@/lib/systems/groupSheet";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData } from "@/lib/v5/types";
@@ -39,17 +38,6 @@ export function TeamGroupSheet({
       <div className="grid gap-6 lg:grid-cols-3">
         <RpgPanel className="space-y-4 p-5 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row">
-            {editMode && (
-              <div className="w-full sm:w-36 shrink-0">
-                <ImageUpload
-                  value={draft.imageUrl}
-                  onChange={(url) => setDraft((p) => ({ ...p, imageUrl: url }))}
-                  label="Insígnia / Base"
-                  aspect={1}
-                />
-              </div>
-            )}
-
             <div className="flex-1 space-y-3">
               {editMode ? (
                 <>

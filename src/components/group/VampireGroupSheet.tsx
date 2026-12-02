@@ -7,7 +7,6 @@ import { GroupMembers } from "./GroupMembers";
 import { Plus, ScrollText, Trash2 } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { DotRating } from "@/components/ui/DotRating";
-import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
@@ -206,17 +205,6 @@ export function VampireGroupSheet({
       <div className="grid gap-6 lg:grid-cols-3">
         <RpgPanel className="space-y-4 p-5 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row">
-            {editMode && (
-              <div className="w-full sm:w-36 shrink-0">
-                <ImageUpload
-                  value={draft.imageUrl}
-                  onChange={(url) => setDraft((prev) => ({ ...prev, imageUrl: url }))}
-                  label="Brasão"
-                  aspect={1}
-                />
-              </div>
-            )}
-
             <div className="flex-1 space-y-3">
               {editMode ? (
                 <>

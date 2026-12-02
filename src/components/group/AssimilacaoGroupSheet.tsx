@@ -17,7 +17,6 @@ import {
   Users,
 } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
-import { ImageUpload } from "@/components/ui/ImageUpload";
 import {
   ASSIMILACAO_BUILDING_CATALOG,
   REFUGIO_RESERVE_TYPE_META,
@@ -129,18 +128,6 @@ export function AssimilacaoGroupSheet({
       <div className="grid gap-6 lg:grid-cols-3">
         <RpgPanel className="space-y-4 p-5 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row">
-            {editMode && (
-              <div className="w-full sm:w-44 shrink-0">
-                <ImageUpload
-                  value={draft.imageUrl}
-                  onChange={(url) => setDraft((p) => ({ ...p, imageUrl: url }))}
-                  label="Foto do Refúgio"
-                  aspect={16 / 9}
-                  enableAssimilacaoLibrary
-                />
-              </div>
-            )}
-
             <div className="flex-1 space-y-3">
               {editMode ? (
                 <>
