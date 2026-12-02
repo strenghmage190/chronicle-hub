@@ -2,6 +2,8 @@ import type { AssimilacaoInstinctKey, AssimilacaoKnowledgeKey, AssimilacaoPracti
 
 export interface DiceRollRequest {
   label: string;
+  npcRoll?: boolean;
+  secret?: boolean;
   characterId?: string;
   characterName?: string;
   attributeKey?: string;

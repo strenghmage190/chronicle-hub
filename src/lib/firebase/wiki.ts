@@ -34,6 +34,20 @@ function sanitizeTags(tags?: string[]): string[] {
   ).slice(0, 15);
 }
 
+function sanitizeSystemProfile(profile?: Record<string, string>): Record<string, string> {
+  if (!profile || typeof profile !== "object") return {};
+  const result: Record<string, string> = {};
+  for (const [rawKey, rawValue] of Object.entries(profile)) {
+    if (Object.keys(result).length >= 12) break;
+    const key = String(rawKey).trim().slice(0, 120);
+    const value = String(rawValue ?? "").trim().slice(0, 120);
+    if (key && value) {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 function sanitizeIdList(ids?: string[]): string[] {
   if (!Array.isArray(ids)) return [];
   return Array.from(
@@ -114,7 +128,9 @@ export async function createNpc(
   if (input.appearance !== undefined) detailPayload.appearance = input.appearance.trim().slice(0, 5000);
   if (input.personality !== undefined) detailPayload.personality = input.personality.trim().slice(0, 5000);
   if (input.motivations !== undefined) detailPayload.motivations = input.motivations.trim().slice(0, 5000);
-  if (input.systemProfile !== undefined) detailPayload.systemProfile = input.systemProfile;
+  if (input.systemProfile !== undefined) {
+    detailPayload.systemProfile = sanitizeSystemProfile(input.systemProfile);
+  }
   if (input.quickStats !== undefined) detailPayload.quickStats = input.quickStats.trim().slice(0, 4000);
   if (input.secondaryFactionIds !== undefined) {
     detailPayload.secondaryFactionIds = sanitizeIdList(input.secondaryFactionIds);
@@ -220,7 +236,9 @@ export async function updateNpc(
     if (detailPatch.motivations !== undefined) {
       sanitizedDetail.motivations = detailPatch.motivations.trim().slice(0, 5000);
     }
-    if (detailPatch.systemProfile !== undefined) sanitizedDetail.systemProfile = detailPatch.systemProfile;
+    if (detailPatch.systemProfile !== undefined) {
+      sanitizedDetail.systemProfile = sanitizeSystemProfile(detailPatch.systemProfile);
+    }
     if (detailPatch.quickStats !== undefined) {
       sanitizedDetail.quickStats = detailPatch.quickStats.trim().slice(0, 4000);
     }
