@@ -11,6 +11,7 @@ interface ThreeStateTrackerProps {
   aggravated: number;
   variant?: "health" | "willpower";
   disabled?: boolean;
+  compact?: boolean;
   onBoxClick?: (index: number, currentState: "empty" | "superficial" | "aggravated") => void;
   onQuickDelta?: (kind: "superficial" | "aggravated", delta: number) => void;
 }
@@ -22,6 +23,7 @@ export function ThreeStateTracker({
   aggravated,
   variant,
   disabled = false,
+  compact = false,
   onBoxClick,
   onQuickDelta,
 }: ThreeStateTrackerProps) {
@@ -38,7 +40,12 @@ export function ThreeStateTracker({
   });
 
   return (
-    <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-3">
+    <div
+      className={cn(
+        "rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80",
+        compact ? "space-y-1.5 p-2.5" : "space-y-2 p-3"
+      )}
+    >
       {/* Linha 1: Rótulo + Contagem (sempre alinhada entre Vitalidade e Força de Vontade) */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -74,7 +81,8 @@ export function ThreeStateTracker({
                   : "Dano Agravado (clique para Limpar)"
             }
             className={cn(
-              "relative flex h-7 w-7 items-center justify-center rounded-md border transition-all",
+              "relative flex items-center justify-center rounded-md border transition-all",
+              compact ? "h-6 w-6" : "h-7 w-7",
               disabled ? "cursor-default" : "cursor-pointer hover:scale-105 active:scale-95",
               state === "empty" && "border-white/10 bg-black/50 hover:border-white/25",
               state === "superficial" && "border-amber-500/50 bg-amber-950/35",
@@ -82,7 +90,10 @@ export function ThreeStateTracker({
                 "border-red-500/80 bg-red-950/70 shadow-[0_0_8px_rgba(220,38,38,0.4)]"
             )}
           >
-            <TrackerSymbol kind={`${resolvedVariant}-${state}`} className="h-4 w-4" />
+            <TrackerSymbol
+              kind={`${resolvedVariant}-${state}`}
+              className={compact ? "h-3.5 w-3.5" : "h-4 w-4"}
+            />
           </button>
         ))}
       </div>
@@ -95,7 +106,10 @@ export function ThreeStateTracker({
             <button
               type="button"
               onClick={() => onQuickDelta("superficial", -1)}
-              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]"
+              className={cn(
+                "flex items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]",
+                compact ? "h-5 w-5" : "h-6 w-6"
+              )}
               aria-label={`Remover dano superficial de ${label}`}
             >
               <Minus className="h-3 w-3" />
@@ -103,7 +117,10 @@ export function ThreeStateTracker({
             <button
               type="button"
               onClick={() => onQuickDelta("superficial", 1)}
-              className="flex h-6 w-6 items-center justify-center rounded border border-amber-700/50 bg-amber-950/40 text-amber-200 hover:bg-amber-900/60"
+              className={cn(
+                "flex items-center justify-center rounded border border-amber-700/50 bg-amber-950/40 text-amber-200 hover:bg-amber-900/60",
+                compact ? "h-5 w-5" : "h-6 w-6"
+              )}
               aria-label={`Adicionar dano superficial em ${label}`}
             >
               <Plus className="h-3 w-3" />
@@ -115,7 +132,10 @@ export function ThreeStateTracker({
             <button
               type="button"
               onClick={() => onQuickDelta("aggravated", -1)}
-              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]"
+              className={cn(
+                "flex items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]",
+                compact ? "h-5 w-5" : "h-6 w-6"
+              )}
               aria-label={`Remover dano agravado de ${label}`}
             >
               <Minus className="h-3 w-3" />
@@ -123,7 +143,10 @@ export function ThreeStateTracker({
             <button
               type="button"
               onClick={() => onQuickDelta("aggravated", 1)}
-              className="flex h-6 w-6 items-center justify-center rounded border border-red-600/60 bg-red-950/70 text-red-200 hover:bg-red-800/80"
+              className={cn(
+                "flex items-center justify-center rounded border border-red-600/60 bg-red-950/70 text-red-200 hover:bg-red-800/80",
+                compact ? "h-5 w-5" : "h-6 w-6"
+              )}
               aria-label={`Adicionar dano agravado em ${label}`}
             >
               <Plus className="h-3 w-3" />

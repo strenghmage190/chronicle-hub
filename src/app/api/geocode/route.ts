@@ -21,7 +21,63 @@ interface NominatimItem {
   type?: string;
 }
 
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_REQUESTS = 15;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimited(uid: string): boolean {
+  const now = Date.now();
+  const bucket = rateBuckets.get(uid);
+  if (!bucket || now > bucket.resetAt) {
+    rateBuckets.set(uid, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > RATE_MAX_REQUESTS;
+}
+
+async function verifyFirebaseIdToken(
+  idToken: string,
+  firebaseApiKey: string
+): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { users?: Array<{ localId?: string }> };
+    return data.users?.[0]?.localId ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(req: Request) {
+  const firebaseApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  if (!firebaseApiKey) {
+    return NextResponse.json({ error: "Configuração do Firebase ausente." }, { status: 500 });
+  }
+
+  const authHeader = req.headers.get("authorization") ?? "";
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!idToken) {
+    return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
+  }
+
+  const uid = await verifyFirebaseIdToken(idToken, firebaseApiKey);
+  if (!uid) {
+    return NextResponse.json({ error: "Sessão inválida ou expirada." }, { status: 401 });
+  }
+
+  if (isRateLimited(uid)) {
+    return NextResponse.json({ error: "Muitas buscas em sequência. Aguarde um momento." }, { status: 429 });
+  }
+
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get("q") ?? "").trim();
 

@@ -1,0 +1,61 @@
+import { deleteApp, initializeApp } from "firebase/app";
+import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, terminate, type Firestore } from "firebase/firestore";
+import { expect, it, vi } from "vitest";
+import { createCharacter, spendAssimilacaoRollPoints, updateAssimilacaoFields } from "./characters";
+import { saveHomebrewItem, subscribeHomebrewItems, type StoredHomebrewItem } from "./homebrew";
+import { createEmptyHomebrewItem } from "../compendium/schema";
+import { normalizeAssimilacaoData } from "../systems/assimilacao";
+import { diffAssimilacaoFields } from "../systems/assimilacaoPatch";
+
+let db: Firestore;
+vi.mock("./config", () => ({ requireFirebaseDb: () => db }));
+
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+it.skipIf(!host)("mantém o gasto do rolador ao adicionar uma característica compartilhada", async () => {
+  const projectId = "demo-vampiras-qa";
+  const campaignId = crypto.randomUUID();
+  const campaign = await fetch(`http://${host}/v1/projects/${projectId}/databases/(default)/documents/campaigns/${campaignId}`, {
+    method: "PATCH",
+    headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: { storytellerId: { stringValue: "gm" },
+      memberIds: { arrayValue: { values: [{ stringValue: "gm" }, { stringValue: "player" }] } } } }),
+  });
+  expect(campaign.ok).toBe(true);
+  const apps = ["gm", "player"].map(uid => initializeApp({ projectId }, uid + campaignId));
+  const [gm, player] = apps.map((app, index) => {
+    const client = getFirestore(app);
+    const [address, port] = host!.split(":");
+    connectFirestoreEmulator(client, address, Number(port), { mockUserToken: { sub: index ? "player" : "gm" } });
+    return client;
+  });
+  try {
+    db = gm;
+    const trait = { ...createEmptyHomebrewItem("assimilacao"), categoria: "Característica", nome: "Tato" };
+    await saveHomebrewItem(campaignId, "gm", trait);
+    const secret = { ...trait, id: "privado", nome: "Segredo", isVisibleToPlayers: false };
+    await saveHomebrewItem(campaignId, "gm", secret);
+
+    db = player;
+    const items = await new Promise<StoredHomebrewItem[]>((resolve, reject) => {
+      const stop = subscribeHomebrewItems(campaignId, result => { stop(); resolve(result); }, reject);
+    });
+    expect(items.map(item => item.nome)).toEqual(["Tato"]);
+    await expect(getDocFromServer(doc(player, "campaigns", campaignId, "privateHomebrewItems", secret.id)))
+      .rejects.toMatchObject({ code: "permission-denied" });
+
+    const id = await createCharacter({ campaignId, userId: "player", name: "Infectado",
+      playerName: "Jogador", system: "assimilacao" });
+    const ref = doc(player, "campaigns", campaignId, "characters", id);
+    const initial = normalizeAssimilacaoData((await getDocFromServer(ref)).data()?.systemData);
+    const patch = diffAssimilacaoFields(initial, { ...initial, notes: "Repouso",
+      traits: [{ id: items[0].id, name: items[0].nome, description: "", requirement: "", cost: 1 }] });
+    await spendAssimilacaoRollPoints(campaignId, id, 1, 0);
+    await updateAssimilacaoFields(campaignId, id, patch);
+    expect((await getDocFromServer(ref)).data()?.systemData).toMatchObject({
+      notes: "Repouso", determinationPoints: initial.determinationPoints - 1, traits: [{ name: "Tato" }],
+    });
+  } finally {
+    await Promise.all([terminate(player), terminate(gm)]);
+    await Promise.all(apps.map(deleteApp));
+  }
+});

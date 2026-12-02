@@ -1,6 +1,8 @@
 import {
   doc,
   onSnapshot,
+  runTransaction,
+  Timestamp,
   serverTimestamp,
   setDoc,
   type Unsubscribe,
@@ -23,6 +25,8 @@ export async function publishSpotlight(
     imageUrl?: string | null;
     body?: string;
     triggeredBy: string;
+    targetUid?: string | null;
+    targetName?: string | null;
   }
 ): Promise<void> {
   const db = requireFirebaseDb();
@@ -34,6 +38,8 @@ export async function publishSpotlight(
     body: (input.body ?? "").trim().slice(0, 5000),
     active: true,
     triggeredBy: input.triggeredBy.slice(0, 128),
+    targetUid: input.targetUid?.trim() ? input.targetUid.trim().slice(0, 128) : null,
+    targetName: input.targetName?.trim() ? input.targetName.trim().slice(0, 100) : null,
     updatedAt: serverTimestamp(),
   });
 }
@@ -51,6 +57,8 @@ export async function clearSpotlight(
     body: "",
     active: false,
     triggeredBy: triggeredBy.slice(0, 128),
+    targetUid: null,
+    targetName: null,
     updatedAt: serverTimestamp(),
   });
 }
@@ -89,7 +97,8 @@ export const DEFAULT_INITIATIVE_STATE: CampaignInitiativeState = {
 
 export async function saveInitiativeState(
   campaignId: string,
-  state: Omit<CampaignInitiativeState, "updatedAt">
+  state: Omit<CampaignInitiativeState, "updatedAt">,
+  expected?: CampaignInitiativeState,
 ): Promise<void> {
   const db = requireFirebaseDb();
   const safeEntries = state.entries.slice(0, 60).map((e) => ({
@@ -97,17 +106,30 @@ export async function saveInitiativeState(
     name: e.name.trim().slice(0, 100) || "Combatente",
     initiative: Number.isFinite(e.initiative) ? Math.trunc(e.initiative) : 0,
     kind: e.kind,
+    ...(e.characterId ? { characterId: e.characterId.slice(0, 128) } : {}),
+    ...(e.npcId ? { npcId: e.npcId.slice(0, 128) } : {}),
     conditions: Array.isArray(e.conditions) ? e.conditions.slice(0, 12) : [],
     notes: (e.notes ?? "").trim().slice(0, 200),
   }));
 
-  await setDoc(doc(db, "campaigns", campaignId, "liveState", "initiative"), {
+  const ref = doc(db, "campaigns", campaignId, "liveState", "initiative");
+  const payload = {
     active: Boolean(state.active),
     sceneName: (state.sceneName ?? "").trim().slice(0, 160) || "Cena",
     round: Math.max(1, Math.min(999, Math.trunc(state.round || 1))),
     turnIndex: Math.max(0, Math.min(100, Math.trunc(state.turnIndex || 0))),
     entries: safeEntries,
     updatedAt: serverTimestamp(),
+  };
+  if (!expected) return setDoc(ref,payload);
+  await runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    const current=snap.data()?.updatedAt;
+    const previous=expected.updatedAt;
+    if (current instanceof Timestamp ? !(previous instanceof Timestamp && current.isEqual(previous)) : current!==previous) {
+      throw new Error("A iniciativa foi atualizada. Confira a ordem e tente novamente.");
+    }
+    tx.set(ref,payload);
   });
 }
 

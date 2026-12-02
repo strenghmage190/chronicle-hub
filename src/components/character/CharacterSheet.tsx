@@ -32,6 +32,8 @@ import {
   CompendiumDrawer,
   type CompendiumMode,
 } from "@/components/character/CompendiumDrawer";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
 import { SheetCockpitLayout } from "@/components/character/shared/SheetCockpitLayout";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -47,6 +49,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
   deleteCharacter,
@@ -177,6 +180,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
   const [specLabel, setSpecLabel] = useState("");
   const [editMode, setEditMode] = useState(false);
+  const [portraitEditorOpen, setPortraitEditorOpen] = useState(false);
   const [baneOpen, setBaneOpen] = useState(false);
   const [compendium, setCompendium] = useState<{
     open: boolean;
@@ -184,14 +188,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     initialDiscipline?: string;
     maxLevel?: number;
   }>({ open: false, mode: "powers" });
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [bpModalOpen, setBpModalOpen] = useState(false);
 
   // Realtime visual feedback animations
   const [flashEffect, setFlashEffect] = useState<"none" | "damage" | "xp">("none");
   const prevSnapshotRef = useRef<CharacterData | null>(null);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingPatchRef = useRef<Partial<CharacterData>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -254,7 +255,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     return () => {
       unsub();
       unsubMembers();
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -284,40 +284,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     };
   }, [characterId]);
 
-  const queuePatch = useCallback(
-    (patch: Partial<CharacterData>, immediate = false) => {
-      if (!character || !canEdit) return;
-      setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-      pendingPatchRef.current = { ...pendingPatchRef.current, ...patch };
-      setSaveState("saving");
+  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
+    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
 
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-
-      const flush = async () => {
-        const toSave = { ...pendingPatchRef.current };
-        pendingPatchRef.current = {};
-        try {
-          await updateCharacter(campaign.id, character.id, toSave);
-          setSaveState("saved");
-          setTimeout(() => setSaveState("idle"), 1600);
-        } catch (err) {
-          setSaveState("idle");
-          pushToast({
-            title: "Falha ao salvar alteração",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
-        }
-      };
-
-      if (immediate) {
-        void flush();
-      } else {
-        saveTimerRef.current = setTimeout(() => void flush(), 550);
-      }
-    },
-    [campaign.id, canEdit, character, pushToast]
-  );
+  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
+    campaignId: campaign.id,
+    characterId: character?.id,
+    canEdit,
+    onOptimisticPatch: handleOptimisticPatch,
+    pushToast,
+  });
 
   const handleDeleteCharacter = async () => {
     if (!character || !canEdit) return;
@@ -372,7 +349,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   // Use the latest optimistic values so rapid +/- clicks never overwrite each other.
   const currentCharacter = {
     ...character,
-    ...pendingPatchRef.current,
+    ...pendingRef.current,
   } as CharacterData;
 
   const handleTrackerQuickDelta = (
@@ -480,9 +457,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     });
 
   const leftColumn = (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {/* Identidade Compacta */}
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/85 p-3.5">
+      <section className="rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/85 p-3">
         <div className="flex items-start gap-3">
           <div className="relative shrink-0">
             {character.avatarUrl ? (
@@ -507,9 +484,16 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </div>
 
           <div className="min-w-0 flex-1">
-            <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
-              {character.name}
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <WodSymbol
+                src={getClanSymbolSrc(character.clan)}
+                alt={character.clan}
+                className="h-5 w-5 text-[var(--accent-muted)]"
+              />
+              <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
+                {character.name}
+              </h1>
+            </div>
             <p className="truncate text-xs text-[var(--text-secondary)]">
               {character.clan} · {character.predatorType || "Sem Predador"}
             </p>
@@ -532,14 +516,26 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         </div>
 
         {effectiveCanEdit ? (
-          <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
-            <ImageUpload
-              label=""
-              value={character.avatarUrl}
-              onChange={(nextUrl) => queuePatch({ avatarUrl: nextUrl }, true)}
-              placeholder="URL do retrato..."
-              aspect={1}
-            />
+          <div className="mt-2.5 space-y-2 border-t border-[var(--border)] pt-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setPortraitEditorOpen((v) => !v)}
+                className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+              >
+                <Pencil className="h-3 w-3" />
+                {portraitEditorOpen ? "Fechar retrato" : "Alterar retrato"}
+              </button>
+            </div>
+            {portraitEditorOpen ? (
+              <ImageUpload
+                label=""
+                value={character.avatarUrl}
+                onChange={(nextUrl) => queuePatch({ avatarUrl: nextUrl }, true)}
+                placeholder="URL do retrato..."
+                aspect={1}
+              />
+            ) : null}
             <div className="grid grid-cols-2 gap-2">
               <FieldInput
                 label="Nome"
@@ -657,6 +653,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <ThreeStateTracker
         label="Vitalidade"
         variant="health"
+        compact
         max={character.healthMax}
         superficial={character.healthSuperficial}
         aggravated={character.healthAggravated}
@@ -668,6 +665,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <ThreeStateTracker
         label="Força de Vontade"
         variant="willpower"
+        compact
         max={character.willpowerMax}
         superficial={character.willpowerSuperficial}
         aggravated={character.willpowerAggravated}
@@ -679,7 +677,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       {/* Fome (apenas 1 selo Fome Máxima) */}
       <div
         className={cn(
-          "space-y-2 rounded-xl border bg-[var(--bg-surface)]/80 p-3",
+          "space-y-1.5 rounded-xl border bg-[var(--bg-surface)]/80 p-2.5",
           character.hunger >= 5 ? "border-red-600/75" : "border-[var(--border)]"
         )}
       >
@@ -726,6 +724,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         humanity={character.humanity}
         stains={character.stains}
         disabled={!canEdit}
+        compact
         onChange={(next) =>
           queuePatch({ humanity: next.humanity, stains: next.stains }, true)
         }
@@ -807,7 +806,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   const centerColumn = (
     <section className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/85 p-4">
-      <div className="flex gap-4 overflow-x-auto border-b border-[var(--border)]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--border)]">
         {(
           [
             { id: "disciplines", label: `Disciplinas (${character.disciplines.length})` },
@@ -824,7 +823,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               type="button"
               onClick={() => setActiveTab(t.id)}
               className={cn(
-                "shrink-0 border-b-2 pb-2.5 text-xs font-semibold transition",
+                "shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-xs font-semibold transition",
                 active
                   ? "border-[var(--accent)] text-[var(--text-primary)]"
                   : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -1028,6 +1027,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         label: `${activeAttrLabel} + ${skill.label}`,
                         characterId: character.id,
                         characterName: character.name,
+                        attributeKey: activeAttrKey,
+                        skillKey: skill.key,
                         v5Pool: totalPool,
                         v5Hunger: character.hunger,
                         v5BloodPotency: character.bloodPotency,
@@ -1089,6 +1090,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                               label: `${activeAttrLabel} + ${skill.label}`,
                               characterId: character.id,
                               characterName: character.name,
+                              attributeKey: activeAttrKey,
+                              skillKey: skill.key,
                               v5Pool: totalPool,
                               v5Hunger: character.hunger,
                               v5BloodPotency: character.bloodPotency,
@@ -1411,6 +1414,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <CompendiumDrawer
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
+        campaignId={campaign.id}
         system="vtm_v5"
         mode={compendium.mode}
         initialDiscipline={compendium.initialDiscipline}
@@ -1766,6 +1770,8 @@ function AttributesAndSkillsTab({
                             label: rollLabel,
                             characterId: character.id,
                             characterName: character.name,
+                            attributeKey: selectedAttrDef?.key,
+                            skillKey: skill.key,
                             v5Pool: combinedPool,
                             v5Hunger: character.hunger,
                             v5BloodPotency: character.bloodPotency,
@@ -1984,6 +1990,11 @@ function DisciplinesTab({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
                 <div className="flex items-center gap-2">
+                  <WodSymbol
+                    src={getDisciplineSymbolSrc(disc.name)}
+                    alt={disc.name}
+                    className="h-5 w-5 text-[var(--accent-muted)]"
+                  />
                   <h4 className="font-display text-sm font-semibold text-[var(--text-primary)] uppercase tracking-wide">
                     {disc.name}
                   </h4>
@@ -2176,18 +2187,18 @@ function AdvantagesAndTouchstonesTab({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-4 2xl:grid-cols-2">
       {/* Vantagens, Antecedentes e Defeitos */}
-      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
             Vantagens, Qualidades & Defeitos
           </h4>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onOpenCompendium}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
             >
               <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
               Compêndio
@@ -2196,7 +2207,7 @@ function AdvantagesAndTouchstonesTab({
               <button
                 type="button"
                 onClick={() => setShowAddAdv((v) => !v)}
-                className="btn-accent inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Adicionar
@@ -2308,16 +2319,16 @@ function AdvantagesAndTouchstonesTab({
       </div>
 
       {/* Pilares e Convicções */}
-      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+      <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
             Pilares & Convicções (Touchstones)
           </h4>
           {canEdit ? (
             <button
               type="button"
               onClick={() => setShowAddTs((v) => !v)}
-              className="btn-accent inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+              className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
             >
               <Plus className="h-3.5 w-3.5" />
               Adicionar
@@ -2419,17 +2430,17 @@ function InventoryAndNotesTab({
   const [itemNotes, setItemNotes] = useState("");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
+    <div className="grid gap-4 2xl:grid-cols-2">
+      <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
             Inventário & Pertences
           </h4>
           {canEdit ? (
             <button
               type="button"
               onClick={() => setShowAddItem((v) => !v)}
-              className="btn-accent inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+              className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
             >
               <Plus className="h-3.5 w-3.5" />
               Adicionar
@@ -2538,28 +2549,33 @@ function InventoryAndNotesTab({
         ) : null}
       </div>
 
-      <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex items-center gap-2">
           <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
           <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
             Anotações Pessoais do Jogador
           </h4>
         </div>
-        <textarea
-          rows={11}
-          disabled={!canEdit}
-          value={personalNotes}
-          onChange={(e) => onNotesChange(e.target.value)}
-          maxLength={20000}
-          placeholder="Diário pessoal, contatos, dívidas de favores (Boons), pistas..."
-          className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75"
-        />
-        {!canEdit ? (
-          <p className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            Alterne para o Modo Edição para editar estas notas.
+        {canEdit ? (
+          <textarea
+            rows={11}
+            value={personalNotes}
+            onChange={(e) => onNotesChange(e.target.value)}
+            maxLength={20000}
+            placeholder="Diário pessoal, contatos, dívidas de favores (Boons), pistas..."
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+          />
+        ) : personalNotes.trim() ? (
+          <div className="rounded-lg bg-[var(--bg-surface)]/50 p-3">
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]">
+              {personalNotes}
+            </p>
+          </div>
+        ) : (
+          <p className="text-xs italic text-[var(--text-muted)]">
+            Nenhuma anotação pessoal registrada. Alterne para o Modo Edição para escrever.
           </p>
-        ) : null}
+        )}
       </div>
     </div>
   );

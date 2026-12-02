@@ -16,7 +16,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { useToast } from "@/components/ui/ToastProvider";
+import { stripMarkdown } from "@/lib/markdown";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
 import { filterCompendiumItems, mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
@@ -36,7 +38,7 @@ import {
   subscribeHomebrewItems,
   type StoredHomebrewItem,
 } from "@/lib/firebase/homebrew";
-import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { logDiceRoll } from "@/lib/firebase/dice";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +53,12 @@ function downloadJsonFile(filename: string, payload: unknown) {
 }
 
 export function CompendiumHub() {
-  const { campaign, member } = useCampaign();
+  const { campaign, isStoryteller } = useCampaign();
+  return <CampaignCompendium key={JSON.stringify([campaign.id, isStoryteller])} />;
+}
+
+function CampaignCompendium() {
+  const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
   const campaignSystem: CampaignSystem = campaign.system ?? "generic";
@@ -60,7 +67,7 @@ export function CompendiumHub() {
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
   const [search, setSearch] = useState("");
-  const [selectedItem, setSelectedItem] = useState<CompendiumItem | null>(null);
+  const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CompendiumItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CompendiumItem | null>(null);
@@ -69,13 +76,20 @@ export function CompendiumHub() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const initialQ = new URLSearchParams(window.location.search).get("q");
+    if (initialQ) setSearch(initialQ);
+  }, []);
+
+  useEffect(() => {
     const unsub = subscribeHomebrewItems(
       campaign.id,
       (items) => setHomebrewItems(items),
-      (err) => pushToast({ variant: "error", title: "Compêndio", description: err })
+      (err) => pushToast({ variant: "error", title: "Compêndio", description: err }),
+      isStoryteller
     );
     return () => unsub();
-  }, [campaign.id, pushToast]);
+  }, [campaign.id, isStoryteller, pushToast]);
 
   const officialItems = useMemo(
     () => getOfficialCompendiumItems(campaignSystem),
@@ -86,6 +100,9 @@ export function CompendiumHub() {
     () => mergeCompendiumItems(officialItems, homebrewItems),
     [officialItems, homebrewItems]
   );
+
+  const selectedItem = selection?.origem === "homebrew"
+    ? homebrewItems.find(item => item.id === selection.id) ?? null : selection;
 
   const categories = useMemo(() => {
     const presetCats = SYSTEM_PRESETS[campaignSystem]?.categories ?? [];
@@ -130,8 +147,7 @@ export function CompendiumHub() {
       campaign.id,
       user.uid,
       item,
-      existing?.createdBy,
-      existing?.createdAt
+      existing
     );
     setSelectedItem(saved);
     pushToast({
@@ -144,7 +160,7 @@ export function CompendiumHub() {
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await deleteHomebrewItem(campaign.id, deleteTarget.id);
+      await deleteHomebrewItem(campaign.id, deleteTarget.id, deleteTarget.isVisibleToPlayers);
       if (selectedItem?.id === deleteTarget.id) setSelectedItem(null);
       pushToast({
         variant: "info",
@@ -162,33 +178,64 @@ export function CompendiumHub() {
     }
   };
 
-  const handleRollItem = (item: CompendiumItem) => {
+  const handleRollItem = async (item: CompendiumItem) => {
     const report = executeCompendiumItemRoll(item);
     setRollReport(report);
 
-    if (item.rolagem.exigeTeste) {
-      if (item.rolagem.modoRolagem === "pool_v5") {
-        requestDiceRoll({
-          label: item.nome,
-          v5Pool: Math.max(1, 4 + item.rolagem.bonusFixo),
-          v5Hunger: 1,
-          autoRoll: true,
-        });
-      } else if (item.rolagem.modoRolagem === "pool_v20") {
-        requestDiceRoll({
-          label: item.nome,
-          v20Pool: Math.max(1, 5 + item.rolagem.bonusFixo),
-          v20Diff: 6,
-          autoRoll: true,
-        });
-      } else if (item.rolagem.modoRolagem === "ordem_d20") {
-        requestDiceRoll({
-          label: item.nome,
-          ordemAttr: 2,
-          ordemBonus: item.rolagem.bonusFixo,
-          autoRoll: true,
-        });
-      }
+    if (!user) return;
+
+    const parts: string[] = [];
+    if (report.testSummary) parts.push(report.testSummary);
+    for (const inst of report.instances) {
+      const kind = inst.tipoInstancia === "cura" ? "Cura" : "Dano";
+      const typeLabel = inst.tipoDano ? ` ${inst.tipoDano}` : "";
+      parts.push(`${kind}${typeLabel}: ${inst.result.total} (${inst.result.summary})`);
+    }
+    if (report.costsSummary) parts.push(`Custo: ${report.costsSummary}`);
+    if (report.resistanceSummary) parts.push(report.resistanceSummary);
+
+    const summary = parts.join(" · ") || item.descricao.slice(0, 140) || "Uso de item do Compêndio";
+    const outcome = report.isCritical
+      ? "critical"
+      : report.v5Result?.outcome ??
+        report.v20Result?.outcome ??
+        (report.instances.length > 0 ? "effect" : "info");
+
+    try {
+      await logDiceRoll(campaign.id, {
+        rollerUid: user.uid,
+        rollerName: member.displayName || user.displayName || "Mesa",
+        system: campaignSystem,
+        rollType: "compendium",
+        label: item.nome,
+        summary,
+        details: {
+          itemId: item.id,
+          categoria: item.categoria,
+          origem: item.origem,
+          isCritical: report.isCritical,
+          instances: report.instances.map((i) => ({
+            tipo: i.tipoInstancia,
+            dano: i.tipoDano,
+            total: i.result.total,
+            summary: i.result.summary,
+          })),
+          resistance: report.resistanceSummary,
+          costs: report.costsSummary,
+        },
+        outcome,
+      });
+      pushToast({
+        variant: "success",
+        title: "Rolagem enviada para a mesa",
+        description: `${item.nome} publicado no histórico de dados.`,
+      });
+    } catch (err) {
+      pushToast({
+        variant: "error",
+        title: "Falha ao enviar rolagem para a mesa",
+        description: err instanceof Error ? err.message : "Erro ao gravar no diceLogs.",
+      });
     }
   };
 
@@ -242,7 +289,7 @@ export function CompendiumHub() {
         sistema: campaignSystem,
         origem: "homebrew" as const,
       }));
-      const count = await importHomebrewItemsBatch(campaign.id, user.uid, normalized);
+      const count = await importHomebrewItemsBatch(campaign.id, user.uid, normalized, homebrewItems);
       pushToast({
         variant: "success",
         title: "Importação concluída",
@@ -432,7 +479,7 @@ export function CompendiumHub() {
                       </span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-[var(--color-muted)]">
-                      {item.descricao || "Sem descrição."}
+                      {stripMarkdown(item.descricao) || "Sem descrição."}
                     </p>
                   </div>
 
@@ -477,7 +524,7 @@ export function CompendiumHub() {
                         : "border border-sky-400/30 bg-sky-500/10 text-sky-300"
                     )}
                   >
-                    {selectedItem.origem === "homebrew" ? "Homebrew" : "Oficial"}
+                    {selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : selectedItem.origem === "homebrew" ? "Homebrew" : "Oficial"}
                   </span>
                   <span className="text-[11px] text-[var(--color-muted)]">
                     {selectedItem.livro_fonte} ({selectedItem.pagina})
@@ -493,9 +540,11 @@ export function CompendiumHub() {
                 </p>
               </div>
 
-              <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--color-text)]">
-                {selectedItem.descricao}
-              </p>
+              {selectedItem.descricao ? (
+                <MarkdownContent content={selectedItem.descricao} />
+              ) : (
+                <p className="text-xs italic text-[var(--color-muted)]">Sem descrição.</p>
+              )}
 
               {(selectedItem.rolagem.exigeTeste ||
                 selectedItem.instanciasDanoCura.length > 0) && (
@@ -586,6 +635,7 @@ export function CompendiumHub() {
       {/* Modal Editor 5 Abas */}
       <HomebrewEditorModal
         open={editorOpen}
+        canSetVisibility={isStoryteller}
         initialItem={editingItem}
         onClose={() => setEditorOpen(false)}
         onSave={handleSaveHomebrew}

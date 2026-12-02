@@ -2,13 +2,18 @@
 
 import { ArrowLeft, ArrowRight, Lock, Mail, User as UserIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
 import { formatFirebaseError, registerWithEmail } from "@/lib/firebase/auth";
 
 export default function RegisterPage() {
+  return <Suspense><RegisterContent /></Suspense>;
+}
+
+function RegisterContent() {
+  const inviteParam = useSearchParams().get("invite")?.trim() || "";
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const [displayName, setDisplayName] = useState("");
@@ -16,12 +21,15 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const targetAfterAuth = inviteParam
+    ? `/campaigns?invite=${encodeURIComponent(inviteParam)}`
+    : "/campaigns";
 
   useEffect(() => {
-    if (!loading && user) {
-      router.replace("/campaigns");
+    if (!loading && user && !submitting) {
+      router.replace(targetAfterAuth);
     }
-  }, [user, loading, router]);
+  }, [user, loading, submitting, router, targetAfterAuth]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -33,7 +41,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await registerWithEmail(email, password, displayName);
-      router.replace("/campaigns");
+      router.replace(targetAfterAuth);
     } catch (err) {
       setError(formatFirebaseError(err));
     } finally {
@@ -185,7 +193,7 @@ export default function RegisterPage() {
           <p className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
             Já possui conta?{" "}
             <Link
-              href="/login"
+              href={inviteParam ? `/login?invite=${encodeURIComponent(inviteParam)}` : "/login"}
               className="font-medium text-[#d4a359] underline-offset-4 hover:underline"
             >
               Fazer login

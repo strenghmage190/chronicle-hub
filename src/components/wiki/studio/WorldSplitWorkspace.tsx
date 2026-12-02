@@ -19,21 +19,18 @@ export function WorldSplitWorkspace({
   detail,
 }: WorldSplitWorkspaceProps) {
   return (
-    <div className="grid gap-5 lg:grid-cols-[330px_minmax(0,1fr)] lg:items-start">
+    <div className="grid gap-5 lg:grid-cols-[330px_minmax(0,1fr)] lg:min-h-[calc(100vh-148px)]">
       {/* Left Pane: always visible on desktop; visible on mobile only when nothing is selected */}
       <aside
         className={`${
           hasSelection ? "hidden lg:block" : "block"
-        } rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto`}
+        } rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-3 lg:sticky lg:top-4 lg:self-start lg:h-[calc(100vh-160px)] lg:overflow-y-auto`}
       >
         {sidebar}
       </aside>
 
-      {/* Right Pane: always visible on desktop; visible on mobile when something is selected */}
       <section
-        className={`${
-          hasSelection ? "block" : "hidden lg:block"
-        } min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-4 sm:p-6`}
+        className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-4 sm:p-6"
       >
         {hasSelection && (
           <div className="mb-4 flex items-center lg:hidden">

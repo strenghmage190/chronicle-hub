@@ -1,0 +1,296 @@
+"use client";
+
+import { useRef, useState } from "react";
+import {
+  WizardShell,
+  type WizardMode,
+} from "@/components/character/wizard/WizardShell";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { ImageUpload } from "@/components/ui/ImageUpload";
+import { V5_CLANS } from "@/lib/v5/constants";
+import { V20_CLANS } from "@/lib/systems/v20";
+import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
+import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
+import { archetypes, enemyPreset } from "@/lib/wiki/enemies";
+import type { CampaignSystem } from "@/lib/systems/types";
+import type {
+  EnemyTier,
+  NpcEnemyStatblock,
+  NpcVisibilityState,
+} from "@/lib/v5/types";
+import { createArticle, type Article } from "./worldData";
+import {
+  EnemyActions,
+  EnemyCard,
+  EnemyNumbers,
+  TierPicker,
+  enemyButton,
+  validateEnemy,
+} from "./EnemySheet";
+import "./worldStudio.css";
+
+const steps = [
+  { id: "identity", label: "Identidade e escala" },
+  { id: "actions", label: "Ataques e poderes" },
+  { id: "scene", label: "Entrada em cena" },
+];
+const aliases = ["Sentinela", "Eco", "Vulto", "Arauto", "Espectro", "Vigia"];
+const epithets = [
+  "do Limiar",
+  "da Cinza",
+  "da Vigília",
+  "da Fenda",
+  "do Poente",
+];
+export interface ForgeSeed {
+  name: string;
+  image: string | null;
+  visibility: NpcVisibilityState;
+  clan: string;
+  fields: Partial<Article>;
+  block: NpcEnemyStatblock;
+}
+export function EnemyForgeWizard({
+  campaign,
+  system,
+  onClose,
+  onSaved,
+  seed,
+}: {
+  campaign: string;
+  system: CampaignSystem;
+  onClose: () => void;
+  onSaved: (id: string) => void;
+  seed?: ForgeSeed;
+}) {
+  const [mode, setMode] = useState<WizardMode>("guided");
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState(seed?.name ?? "");
+  const [image, setImage] = useState<string | null>(seed?.image ?? null);
+  const [clan, setClan] = useState(seed?.clan ?? "");
+  const [visibility, setVisibility] = useState<NpcVisibilityState>(
+    seed?.visibility ?? "hidden",
+  );
+  const [block, setBlock] = useState(() => seed?.block ?? enemyPreset(system));
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const [error, setError] = useState("");
+  const vampire = system.startsWith("vtm");
+  function scale(tier: EnemyTier, archetype: string) {
+    const next = enemyPreset(system, tier, archetype, undefined, block.element);
+    setBlock({
+      ...next,
+      disciplinesOrPowers: block.disciplinesOrPowers,
+      tactics: block.tactics,
+    });
+  }
+  function randomize() {
+    const pick = <T,>(values: T[]) =>
+      values[Math.floor(Math.random() * values.length)];
+    setName(pick(aliases) + " " + pick(epithets));
+    setBlock(
+      enemyPreset(
+        system,
+        pick(["minion", "standard", "elite"] as EnemyTier[]),
+        pick(archetypes[system]),
+      ),
+    );
+    setError("");
+  }
+  async function save(scene = false) {
+    if (lock.current) return;
+    const issue = validateEnemy(block);
+    if (!name.trim() || issue) {
+      setError(!name.trim() ? "Informe o nome da ameaça." : issue);
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const id = await createArticle(
+        campaign,
+        "npc",
+        name.trim(),
+        {
+          ...seed?.fields,
+          avatarUrl: image,
+          visibilityState: visibility,
+          relationship: "hostile",
+          affiliation: clan || seed?.fields.affiliation || "",
+        },
+        block,
+        scene,
+      );
+      onSaved(id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Falha ao criar a ameaça.");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  const preview = <EnemyCard block={block} name={name} />;
+  const review = mode === "guided" && step === 2;
+  return (
+    <div className="world-studio">
+      <WizardShell
+        open
+        title="Forja de inimigos"
+        system={system}
+        mode={mode}
+        onModeChange={setMode}
+        steps={steps}
+        stepIndex={step}
+        onStepChange={setStep}
+        onClose={() => {
+          if (!lock.current) onClose();
+        }}
+        isStoryteller
+        canSubmit={!!name.trim()}
+        submitting={busy}
+        onSubmit={() => void save()}
+        submitLabel="Salvar inimigo na Wiki"
+        livePreview={preview}
+        secondaryAction={
+          (review || mode === "quick") && (
+            <button
+              type="button"
+              className={enemyButton}
+              disabled={busy || !name.trim()}
+              onClick={() => void save(true)}
+            >
+              Salvar e enviar à iniciativa
+            </button>
+          )
+        }
+        watermarkSrc={
+          vampire
+            ? getClanSymbolSrc(clan)
+            : getOrdemElementSymbolSrc(block.element)
+        }
+        watermarkIsMask={vampire}
+      >
+        <fieldset disabled={busy} className="space-y-4">
+          {error && <p role="alert">{error}</p>}
+          {(step === 0 || mode === "quick") && (
+            <>
+              <label>
+                Nome *
+                <input
+                  value={name}
+                  maxLength={120}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <TierPicker
+                tier={block.tier}
+                change={(t) => scale(t, block.archetype)}
+              />
+              <button type="button" className={enemyButton} onClick={randomize}>
+                Gerar inimigo aleatório
+              </button>
+              {mode === "guided" && (
+                <>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label>
+                      Arquétipo
+                      <select
+                        value={block.archetype}
+                        onChange={(e) => scale(block.tier, e.target.value)}
+                      >
+                        {archetypes[system].map((a) => (
+                          <option key={a}>{a}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {vampire && (
+                      <label>
+                        Clã{" "}
+                        <WodSymbol
+                          className="size-5"
+                          src={getClanSymbolSrc(clan)}
+                        />
+                        <select
+                          value={clan}
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            setClan(next);
+                            const clans =
+                              system === "vtm_v20" ? V20_CLANS : V5_CLANS;
+                            const oldPowers =
+                              clans.find((c) => c.name === clan)?.disciplines ??
+                              [];
+                            const newPowers =
+                              clans.find((c) => c.name === next)?.disciplines ??
+                              [];
+                            setBlock({
+                              ...block,
+                              disciplinesOrPowers: [
+                                ...new Set([
+                                  ...block.disciplinesOrPowers.filter(
+                                    (p) => !oldPowers.includes(p),
+                                  ),
+                                  ...newPowers,
+                                ]),
+                              ],
+                            });
+                          }}
+                        >
+                          <option value="">Sem clã</option>
+                          {(system === "vtm_v20" ? V20_CLANS : V5_CLANS).map(
+                            (c) => (
+                              <option key={c.name}>{c.name}</option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                    )}
+                    <label>
+                      Visibilidade
+                      <select
+                        value={visibility}
+                        onChange={(e) =>
+                          setVisibility(e.target.value as NpcVisibilityState)
+                        }
+                      >
+                        <option value="hidden">Oculto</option>
+                        <option value="partial">Parcial</option>
+                        <option value="revealed">Revelado</option>
+                      </select>
+                    </label>
+                  </div>
+                  <ImageUpload
+                    label="Retrato"
+                    value={image}
+                    onChange={setImage}
+                    enableAssimilacaoLibrary={system === "assimilacao"}
+                  />
+                  <EnemyNumbers block={block} change={setBlock} />
+                </>
+              )}
+            </>
+          )}
+          {mode === "guided" && step === 1 && (
+            <EnemyActions block={block} change={setBlock} campaign={campaign} />
+          )}
+          {review && (
+            <>
+              <p>
+                Visibilidade inicial ·{" "}
+                {
+                  {
+                    hidden: "Oculto",
+                    partial: "Parcial",
+                    revealed: "Revelado",
+                  }[visibility]
+                }
+              </p>
+              {preview}
+            </>
+          )}
+        </fieldset>
+      </WizardShell>
+    </div>
+  );
+}

@@ -11,22 +11,16 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
-  V5_ADVANTAGES_CATALOG,
   V5_CLAN_COMPENDIUM,
-  V5_DISCIPLINE_POWERS,
   V5_PREDATOR_COMPENDIUM,
-  type V5AdvantageCatalogEntry,
-  type V5DisciplinePowerEntry,
 } from "@/lib/compendium/vtm-v5";
-import {
-  V20_BACKGROUND_CATALOG,
-  V20_DISCIPLINE_POWERS,
-  V20_FLAWS_CATALOG,
-  V20_MERITS_CATALOG,
-  type V20DisciplinePowerEntry,
-} from "@/lib/compendium/vtm-v20";
+import { useSheetCompendium } from "./useSheetCompendium";
+import { vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
 import { cn } from "@/lib/utils";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { V5_DISCIPLINES } from "@/lib/v5/constants";
 import type { AdvantageType } from "@/lib/v5/types";
 
@@ -51,6 +45,7 @@ export interface CompendiumAdvantageSelection {
 interface CompendiumDrawerProps {
   open: boolean;
   onClose: () => void;
+  campaignId?: string;
   system: "vtm_v5" | "vtm_v20";
   mode: CompendiumMode;
   initialDiscipline?: string;
@@ -75,6 +70,7 @@ const ADVANTAGE_TYPE_LABELS: Record<AdvantageType, string> = {
 export function CompendiumDrawer({
   open,
   onClose,
+  campaignId,
   system,
   mode,
   initialDiscipline,
@@ -94,6 +90,16 @@ export function CompendiumDrawer({
   const [respectMaxLevel, setRespectMaxLevel] = useState(true);
   const [advFilter, setAdvFilter] = useState<"all" | AdvantageType>("all");
   const [clanTab, setClanTab] = useState<"clans" | "predators">("clans");
+  const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
+
+  useEffect(() => {
+    if (!open || !campaignId) {
+      setHomebrewItems([]);
+      return;
+    }
+    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
+    return () => unsub();
+  }, [open, campaignId]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,17 +122,15 @@ export function CompendiumDrawer({
     [ownedAdvantageNames]
   );
 
-  const allDisciplines = useMemo(() => {
-    if (system === "vtm_v5") return [...V5_DISCIPLINES];
-    return Array.from(new Set(V20_DISCIPLINE_POWERS.map((p) => p.discipline)));
-  }, [system]);
+  const catalog = useSheetCompendium(system, open);
+  const { powers, advantages } = useMemo(() => vampireSheetCatalog(system, catalog), [system, catalog]);
+  const allDisciplines = useMemo(() => Array.from(new Set([
+    ...(system === "vtm_v5" ? V5_DISCIPLINES : []), ...powers.map(p => p.discipline),
+  ])), [system, powers]);
 
   const filteredPowers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list: Array<V5DisciplinePowerEntry | (V20DisciplinePowerEntry & { cost?: string; dicePool?: string; amalgam?: string })> =
-      system === "vtm_v5" ? V5_DISCIPLINE_POWERS : V20_DISCIPLINE_POWERS;
-
-    return list.filter((p) => {
+    return powers.filter((p) => {
       if (disciplineFilter !== "all" && p.discipline.toLowerCase() !== disciplineFilter.toLowerCase()) {
         return false;
       }
@@ -144,49 +148,19 @@ export function CompendiumDrawer({
         p.name.toLowerCase().includes(q) ||
         p.discipline.toLowerCase().includes(q) ||
         p.summary.toLowerCase().includes(q) ||
-        (p.amalgam?.toLowerCase().includes(q) ?? false)
+        ("amalgam" in p && p.amalgam ? p.amalgam.toLowerCase().includes(q) : false)
       );
     });
-  }, [disciplineFilter, levelFilter, maxDisciplineLevel, respectMaxLevel, search, system]);
+  }, [disciplineFilter, levelFilter, maxDisciplineLevel, respectMaxLevel, search, powers]);
 
   const filteredAdvantages = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list: V5AdvantageCatalogEntry[] =
-      system === "vtm_v5"
-        ? V5_ADVANTAGES_CATALOG
-        : [
-            ...V20_BACKGROUND_CATALOG.map((b, i) => ({
-              id: `v20-bg-${i}`,
-              name: b.name,
-              type: "background" as AdvantageType,
-              minDots: 1,
-              maxDots: 5,
-              summary: b.summary,
-            })),
-            ...V20_MERITS_CATALOG.map((m, i) => ({
-              id: `v20-mer-${i}`,
-              name: m.name,
-              type: "merit" as AdvantageType,
-              minDots: m.cost,
-              maxDots: m.cost,
-              summary: m.summary,
-            })),
-            ...V20_FLAWS_CATALOG.map((f, i) => ({
-              id: `v20-flw-${i}`,
-              name: f.name,
-              type: "flaw" as AdvantageType,
-              minDots: f.cost,
-              maxDots: f.cost,
-              summary: f.summary,
-            })),
-          ];
-
-    return list.filter((item) => {
+    return advantages.filter((item) => {
       if (advFilter !== "all" && item.type !== advFilter) return false;
       if (!q) return true;
       return item.name.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q);
     });
-  }, [advFilter, search, system]);
+  }, [advFilter, search, advantages]);
 
   const filteredClans = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -294,21 +268,25 @@ export function CompendiumDrawer({
                 >
                   Todas
                 </button>
-                {allDisciplines.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setDisciplineFilter(d)}
-                    className={cn(
-                      "min-h-[32px] rounded-full border px-2.5 text-[11px] font-medium transition",
-                      disciplineFilter.toLowerCase() === d.toLowerCase()
-                        ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
-                        : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                    )}
-                  >
-                    {d}
-                  </button>
-                ))}
+                {allDisciplines.map((d) => {
+                  const discIcon = getDisciplineSymbolSrc(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDisciplineFilter(d)}
+                      className={cn(
+                        "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition",
+                        disciplineFilter.toLowerCase() === d.toLowerCase()
+                          ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                          : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                      )}
+                    >
+                      <WodSymbol src={discIcon} className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                      {d}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -428,6 +406,11 @@ export function CompendiumDrawer({
                           <span className="font-mono-num rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]">
                             {power.discipline} · Nv {power.level}
                           </span>
+                          {power.isHomebrew ? (
+                            <span className="rounded border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                              Homebrew
+                            </span>
+                          ) : null}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {"cost" in power && power.cost ? (
@@ -452,7 +435,7 @@ export function CompendiumDrawer({
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                           <Check className="h-3.5 w-3.5" /> Já na ficha
                         </span>
-                      ) : canEdit && onAddPower ? (
+                      ) : canEdit && !power.private && onAddPower ? (
                         <button
                           type="button"
                           onClick={() =>
@@ -500,6 +483,11 @@ export function CompendiumDrawer({
                           <span className="rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                             {ADVANTAGE_TYPE_LABELS[item.type]}
                           </span>
+                          {item.isHomebrew ? (
+                            <span className="rounded border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                              Homebrew
+                            </span>
+                          ) : null}
                           <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
                             {item.minDots === item.maxDots
                               ? `${item.minDots}●`
@@ -512,7 +500,7 @@ export function CompendiumDrawer({
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                           <Check className="h-3.5 w-3.5" /> Já na ficha
                         </span>
-                      ) : canEdit && onAddAdvantage ? (
+                      ) : canEdit && !item.private && onAddAdvantage ? (
                         <button
                           type="button"
                           onClick={() =>
@@ -536,7 +524,17 @@ export function CompendiumDrawer({
                 );
               })
             )
-          ) : clanTab === "clans" ? (
+          ) : <>
+            {catalog.filter(item => item.origem === "homebrew" &&
+              item.categoria === (clanTab === "clans" ? "Clã" : "Tipo de Predador") &&
+              `${item.nome} ${item.descricao}`.toLowerCase().includes(search.trim().toLowerCase())
+            ).map(item => (
+              <article key={item.id} className="space-y-2 rounded-xl border border-[var(--border)] p-3.5">
+                <h3 className="font-display text-sm font-bold">{item.nome}</h3>
+                <p className="text-xs text-[var(--text-secondary)]">{item.descricao}</p>
+              </article>
+            ))}
+            {clanTab === "clans" ? (
             filteredClans.map((clan) => {
               const isCurrent = activeClan?.toLowerCase() === clan.name.toLowerCase();
               return (
@@ -626,7 +624,7 @@ export function CompendiumDrawer({
                 </article>
               );
             })
-          )}
+          )}</>}
         </div>
 
         {/* Footer */}

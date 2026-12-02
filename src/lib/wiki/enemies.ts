@@ -1,0 +1,232 @@
+import type { CampaignSystem } from "@/lib/systems/types";
+import type { EnemyTier, NpcEnemyStatblock } from "@/lib/v5/types";
+import { parseNpcRoll } from "./npcRoll";
+
+export const tiers = {
+  minion: "Lacaio",
+  standard: "Comum",
+  elite: "Elite",
+  boss: "Chefe",
+};
+export const vdLevels = [20, 40, 80, 140, 200, 300];
+export const elements = [
+  "Humano / Cultista",
+  "Sangue",
+  "Morte",
+  "Energia",
+  "Conhecimento",
+  "Medo",
+];
+const vulnerabilities: Record<string, string> = {
+  Sangue: "Morte",
+  Morte: "Energia",
+  Energia: "Conhecimento",
+  Conhecimento: "Sangue",
+};
+const vampires = [
+  "Segurança mortal",
+  "Carniçal",
+  "Neófito hostil",
+  "Xerife / Ancião",
+  "Caçador da Segunda Inquisição",
+  "Lobisomem",
+];
+export const archetypes = {
+  vtm_v5: vampires,
+  vtm_v20: vampires,
+  ordem_paranormal: ["Criatura paranormal", "Cultista"],
+  assimilacao: [
+    "Saqueador",
+    "Infectado instável",
+    "Predador",
+    "Aberração",
+    "Horda",
+  ],
+  beyonders: ["Beyonder", "Cultista", "Criatura"],
+  generic: ["Combatente", "Conjurador", "Monstro"],
+};
+// Suggested encounter values; the storyteller can edit every preset.
+const profiles: Record<
+  string,
+  {
+    endurance: number;
+    pool: number;
+    actions: [string, string];
+    behavior?: string;
+  }
+> = {
+  "Segurança mortal": {
+    endurance: 0,
+    pool: 0,
+    actions: ["Pancada", "Imobilização"],
+  },
+  Carniçal: { endurance: 1, pool: 1, actions: ["Impacto", "Agarrão"] },
+  "Neófito hostil": {
+    endurance: 1,
+    pool: 2,
+    actions: ["Investida", "Mordida"],
+  },
+  "Xerife / Ancião": { endurance: 2, pool: 2, actions: ["Duelo", "Coerção"] },
+  "Caçador da Segunda Inquisição": {
+    endurance: 0,
+    pool: 1,
+    actions: ["Disparo", "Contenção"],
+  },
+  Lobisomem: { endurance: 3, pool: 3, actions: ["Garras", "Mordida"] },
+  Cultista: { endurance: 0, pool: 0, actions: ["Ritual", "Pancada"] },
+  "Criatura paranormal": {
+    endurance: 1,
+    pool: 1,
+    actions: ["Manifestação", "Investida"],
+  },
+  Saqueador: {
+    endurance: 0,
+    pool: 0,
+    actions: ["Golpe", "Emboscada"],
+    behavior: "Recua quando perde a vantagem.",
+  },
+  "Infectado instável": {
+    endurance: 1,
+    pool: 0,
+    actions: ["Garras", "Espasmo"],
+    behavior: "Reage a movimentos bruscos.",
+  },
+  Predador: {
+    endurance: 1,
+    pool: 1,
+    actions: ["Mordida", "Investida"],
+    behavior: "Persegue alvos isolados.",
+  },
+  Aberração: {
+    endurance: 3,
+    pool: 1,
+    actions: ["Impacto", "Espasmo"],
+    behavior: "Protege o ninho.",
+  },
+  Horda: {
+    endurance: 4,
+    pool: 2,
+    actions: ["Enxame", "Cerco"],
+    behavior: "Avança em direção ao ruído.",
+  },
+  Combatente: { endurance: 0, pool: 0, actions: ["Pancada", "Investida"] },
+  Conjurador: { endurance: 0, pool: 1, actions: ["Raio", "Pulso"] },
+  Monstro: { endurance: 2, pool: 2, actions: ["Garras", "Mordida"] },
+};
+export function behaviorHint(archetype: string) {
+  return (
+    profiles[archetype]?.behavior ??
+    "Como o inimigo escolhe e enfrenta seus alvos?"
+  );
+}
+export function enemyPreset(
+  system: CampaignSystem,
+  tier: EnemyTier = "standard",
+  archetype = archetypes[system][0],
+  selectedVd?: number,
+  element = "",
+): NpcEnemyStatblock {
+  const rank = Object.keys(tiers).indexOf(tier);
+  const vampire = system.startsWith("vtm");
+  const ordem = system === "ordem_paranormal";
+  const assim = system === "assimilacao";
+  const vd = selectedVd ?? [20, 40, 140, 300][rank];
+  const scale = Math.max(0, vdLevels.indexOf(vd));
+  const profile = profiles[archetype] ?? profiles.Combatente;
+  const bonus = profile.pool;
+  const physical = [3, 6, 8, 10][rank] + bonus;
+  const hpMax = ordem
+    ? [18, 40, 80, 140, 220, 340][scale] + 5 * rank
+    : vampire || assim
+      ? 3 + rank * 2 + profile.endurance
+      : [5, 12, 28, 60][rank] + profile.endurance;
+  const pool = vampire
+    ? String(physical)
+    : ordem
+      ? 2 + Math.floor(scale / 2) + "d20+" + (5 + 5 * scale)
+      : assim
+        ? 1 + rank + bonus + "d6+1d10" + (rank > 1 ? "+1d12" : "")
+        : rank + 1 + "d6+" + (rank + bonus);
+  const willpowerMax = vampire ? 3 + rank * 2 : 0;
+  return {
+    system,
+    tier,
+    archetype,
+    level: rank + 1,
+    enabled: true,
+    hpMax,
+    hpCurrent: hpMax,
+    hpSuperficial: 0,
+    hpAggravated: 0,
+    willpowerMax,
+    willpowerCurrent: willpowerMax,
+    defense: ordem ? 12 + scale * 4 : 10 + rank * 2,
+    vd,
+    element,
+    disturbingPresence: ordem
+      ? "DT " + (12 + scale * 3) + " · " + (scale + 1) + "d6 SAN"
+      : "",
+    resistances: "",
+    immunities: "",
+    fearEnigma: "",
+    standardPools: { physical, social: 2 + rank * 2, mental: 2 + rank + bonus },
+    attributes: "",
+    exceptions: "",
+    armor: "",
+    pressure: assim ? rank + 1 + bonus : 0,
+    disciplinesOrPowers: [],
+    resources: [],
+    tactics: "",
+    weaknesses: ordem ? (vulnerabilities[element] ?? "") : "",
+    attacks: profile.actions.map((name, i) => ({
+      id: "action-" + i,
+      name,
+      poolOrFormula: pool,
+      damageFormula: ordem || system === "generic" ? rank + 1 + "d6+2" : pool,
+      notes: "",
+    })),
+  };
+}
+export function enemyRoll(
+  system: CampaignSystem,
+  name: string,
+  action: string,
+  formula: string,
+  damage = false,
+) {
+  const mode = damage && system === "ordem_paranormal" ? "generic" : system;
+  const request = parseNpcRoll(action + ": " + formula, name, mode);
+  return (
+    request && { ...request, ...(mode !== system ? { formulaMode: true } : {}) }
+  );
+}
+export type EnemyTrack = "hp" | "sup" | "agr" | "willpower";
+export function adjustEnemyTrack(
+  block: NpcEnemyStatblock,
+  track: EnemyTrack,
+  delta: number,
+): Partial<NpcEnemyStatblock> {
+  const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n));
+  if (track === "willpower")
+    return {
+      willpowerCurrent: clamp(
+        block.willpowerCurrent + delta,
+        block.willpowerMax,
+      ),
+    };
+  if (track === "hp" && !block.system.startsWith("vtm"))
+    return { hpCurrent: clamp(block.hpCurrent + delta, block.hpMax) };
+  const hpAggravated =
+    track === "agr"
+      ? clamp(block.hpAggravated + delta, block.hpMax)
+      : block.hpAggravated;
+  const hpSuperficial = clamp(
+    block.hpSuperficial + (track === "sup" ? delta : 0),
+    block.hpMax - hpAggravated,
+  );
+  return {
+    hpSuperficial,
+    hpAggravated,
+    hpCurrent: block.hpMax - hpAggravated - hpSuperficial,
+  };
+}

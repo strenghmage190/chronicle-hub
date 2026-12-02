@@ -2,6 +2,7 @@
 
 import { Lock } from "lucide-react";
 import { useState } from "react";
+import { WOD_DICE_SYMBOLS } from "@/lib/v5/wodAssets";
 import { cn } from "@/lib/utils";
 
 export type DiceFaceKind = "v5-normal" | "v5-hunger" | "v20" | "ordem" | "generic";
@@ -16,51 +17,6 @@ interface DiceFaceProps {
   selected?: boolean;
   onToggleSelect?: () => void;
   title?: string;
-}
-
-function AnkhSvg({
-  double = false,
-  className,
-}: {
-  double?: boolean;
-  className?: string;
-}) {
-  if (double) {
-    return (
-      <svg viewBox="0 0 36 32" className={className} fill="none" aria-hidden="true">
-        <g stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-          <ellipse cx="11" cy="9" rx="3.4" ry="4.2" />
-          <path d="M11 13.5V26M6.5 17.5H15.5" />
-          <ellipse cx="25" cy="9" rx="3.4" ry="4.2" />
-          <path d="M25 13.5V26M20.5 17.5H29.5" />
-        </g>
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 24 32" className={className} fill="none" aria-hidden="true">
-      <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <ellipse cx="12" cy="9" rx="4" ry="4.8" />
-        <path d="M12 14V27M6.5 18.5H17.5" />
-      </g>
-    </svg>
-  );
-}
-
-function BeastSkullSvg({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 28 28" className={className} fill="none" aria-hidden="true">
-      <path
-        d="M14 3C8.5 3 5 6.8 5 11.8c0 2.7 1.2 4.8 2.8 6.2V22c0 1.1.9 2 2 2h8.4c1.1 0 2-.9 2-2v-4c1.6-1.4 2.8-3.5 2.8-6.2C23 6.8 19.5 3 14 3Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <circle cx="10.5" cy="12.2" r="1.7" fill="currentColor" />
-      <circle cx="17.5" cy="12.2" r="1.7" fill="currentColor" />
-      <path d="M10.5 20v4M14 19.5V24M17.5 20v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 function FallbackPolygonSvg({
@@ -204,25 +160,40 @@ export function DiceFace({
       <div className="relative z-10 flex items-center justify-center">
         {isV5 ? (
           isTen ? (
-            <AnkhSvg
-              double
+            <img
+              src={isHunger ? WOD_DICE_SYMBOLS.messyCrit : WOD_DICE_SYMBOLS.crit}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
               className={cn(
-                size === "sm" ? "h-5 w-5" : "h-7 w-7",
-                isHunger ? "text-red-200 drop-shadow" : "text-amber-300 drop-shadow"
+                "pointer-events-none object-contain brightness-0 invert",
+                size === "sm" ? "h-5 w-5" : "h-8 w-8",
+                isHunger
+                  ? "drop-shadow-[0_0_6px_rgba(248,113,113,0.75)]"
+                  : "drop-shadow-[0_0_6px_rgba(251,191,36,0.7)]"
               )}
             />
           ) : isSuccess ? (
-            <AnkhSvg
+            <img
+              src={WOD_DICE_SYMBOLS.success}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
               className={cn(
-                size === "sm" ? "h-4 w-4" : "h-6 w-6",
-                isHunger ? "text-red-300" : "text-[var(--text-primary)]"
+                "pointer-events-none object-contain brightness-0 invert drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)]",
+                size === "sm" ? "h-4 w-4" : "h-7 w-7",
+                isHunger && "opacity-90"
               )}
             />
           ) : isBestialOne ? (
-            <BeastSkullSvg
+            <img
+              src={WOD_DICE_SYMBOLS.bestialFail}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
               className={cn(
-                size === "sm" ? "h-4 w-4" : "h-6 w-6",
-                "text-red-200 drop-shadow"
+                "pointer-events-none object-contain brightness-0 invert drop-shadow-[0_0_6px_rgba(248,113,113,0.75)]",
+                size === "sm" ? "h-4 w-4" : "h-6 w-6"
               )}
             />
           ) : (

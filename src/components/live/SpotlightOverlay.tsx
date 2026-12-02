@@ -3,8 +3,9 @@
 import { Building2, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { OrnamentDivider, RpgPanel } from "@/components/rpg";
+import { OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
 import { clearSpotlight, subscribeSpotlight } from "@/lib/firebase/live";
+import { cn } from "@/lib/utils";
 import type { CampaignSpotlight, SpotlightKind } from "@/lib/v5/types";
 
 const KIND_LABEL: Record<SpotlightKind, { label: string; Icon: typeof Users }> = {
@@ -30,6 +31,7 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
   isStoryteller: boolean;
 }) {
   const { user } = useAuth();
+  const themeId = useThemeId();
   const [spotlight, setSpotlight] = useState<CampaignSpotlight | null>(null);
   const [dismissedStamp, setDismissedStamp] = useState<string | null>(null);
 
@@ -40,8 +42,11 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
   }, [campaignId]);
 
   if (!spotlight || !spotlight.active) return null;
+  if (spotlight.targetUid && !isStoryteller && user?.uid !== spotlight.targetUid) {
+    return null;
+  }
 
-  const stamp = `${spotlight.title}:${spotlightStamp(spotlight.updatedAt)}`;
+  const stamp = `${spotlight.title}:${spotlight.targetUid ?? "all"}:${spotlightStamp(spotlight.updatedAt)}`;
   if (dismissedStamp === stamp) return null;
 
   const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
@@ -54,7 +59,12 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
       aria-modal="true"
       aria-label={spotlight.title}
     >
-      <RpgPanel className="max-h-[88vh] w-full max-w-2xl overflow-y-auto shadow-2xl">
+      <RpgPanel
+        className={cn(
+          "max-h-[88vh] w-full max-w-2xl overflow-y-auto shadow-2xl",
+          themeId === "terminal-ecdise" && "ordem-dossier-surface"
+        )}
+      >
         <div className="relative">
           {spotlight.imageUrl ? (
             <div className="relative max-h-80 w-full overflow-hidden border-b border-[var(--border)] bg-black">
@@ -78,9 +88,16 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
         </div>
 
         <div className="space-y-4 p-6 sm:p-7">
-          <div className="flex items-center gap-2 text-xs font-medium text-[var(--accent-muted)]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--accent-muted)]">
             <Icon className="h-4 w-4" />
             <span>{meta.label}</span>
+            {spotlight.targetUid ? (
+              <span className="rounded-full border border-violet-500/40 bg-violet-950/60 px-2.5 py-0.5 text-[10px] font-semibold text-violet-200">
+                {isStoryteller
+                  ? `Sussurro Privado → ${spotlight.targetName || "Jogador"}`
+                  : "Sussurro Privado do Mestre"}
+              </span>
+            ) : null}
           </div>
 
           <div>

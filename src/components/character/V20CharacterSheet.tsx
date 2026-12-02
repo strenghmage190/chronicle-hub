@@ -1,5 +1,7 @@
 "use client";
 
+import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
+
 import {
   ArrowLeft,
   Backpack,
@@ -25,6 +27,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CompendiumDrawer, type CompendiumMode } from "@/components/character/CompendiumDrawer";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
@@ -35,15 +39,16 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
+  adjustV20Resource,
+  cycleV20Health,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
-  applyV20ResourceDelta,
-  cycleV20HealthBox,
   getV20GenerationRules,
   getV20WoundPenalty,
   normalizeV20Data,
@@ -103,6 +108,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [activeTab, setActiveTab] = useState<V20Tab>("traits");
   const [editMode, setEditMode] = useState(false);
   const [compendium, setCompendium] = useState<{
@@ -111,12 +117,13 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     initialDiscipline?: string;
     maxLevel?: number;
   }>({ open: false, mode: "powers" });
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
   const prevRef = useRef<CharacterData | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<Partial<CharacterData>>({});
+  const flushRef = useRef<(() => void) | null>(null);
+  const pendingSystemRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -151,7 +158,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           }
         }
         prevRef.current = incoming;
-        setCharacter(incoming);
+        setCharacter({
+          ...incoming, ...pendingRef.current,
+          systemData: applySheetFields(incoming.systemData ?? {}, pendingSystemRef.current),
+        });
       },
       (err) => {
         setLoading(false);
@@ -170,6 +180,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
       unsub();
       unsubMembers();
       if (timerRef.current) clearTimeout(timerRef.current);
+      flushRef.current?.();
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -197,16 +208,28 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   }, [characterId]);
 
   const queuePatch = useCallback(
-    (patch: Partial<CharacterData>, immediate = false) => {
+    (restPatch: Partial<CharacterData>, immediate = false, fields: Record<string, unknown> = {}) => {
       if (!character || !canEdit) return;
-      setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-      pendingRef.current = { ...pendingRef.current, ...patch };
+      Object.assign(pendingSystemRef.current, fields);
+      setCharacter((prev) => prev && ({
+        ...prev,
+        ...restPatch,
+        systemData: applySheetFields(prev.systemData ?? {}, fields),
+      }));
+      pendingRef.current = { ...pendingRef.current, ...restPatch };
       setSaveState("saving");
       if (timerRef.current) clearTimeout(timerRef.current);
 
       const flush = async () => {
-        const toSave = { ...pendingRef.current };
+        flushRef.current = null;
+        const toSave = {
+          ...pendingRef.current,
+          ...(Object.keys(pendingSystemRef.current).length > 0
+            ? { systemDataPatch: { ...pendingSystemRef.current } }
+            : {}),
+        };
         pendingRef.current = {};
+        pendingSystemRef.current = {};
         try {
           await updateCharacter(campaign.id, character.id, toSave);
           setSaveState("saved");
@@ -221,6 +244,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         }
       };
 
+      flushRef.current = flush;
       if (immediate) void flush();
       else timerRef.current = setTimeout(() => void flush(), 550);
     },
@@ -258,11 +282,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const woundPenalty = getV20WoundPenalty(v20.healthBoxes);
 
   const updateV20 = (patch: Partial<V20SystemData>, immediate = false) => {
-    const next = { ...v20, ...patch };
-    queuePatch(
-      { systemData: next as unknown as Record<string, unknown> },
-      immediate
-    );
+    queuePatch({}, immediate, changedSheetFields(v20, patch));
   };
 
   const handleGenerationChange = (rawGen: number) => {
@@ -276,23 +296,27 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     queuePatch(
       {
         generation: clampedGen,
-        systemData: nextV20 as unknown as Record<string, unknown>,
       },
-      true
+      true,
+      changedSheetFields(v20, nextV20)
     );
   };
+
+  const reportCombatError = (err: unknown) => pushToast({
+    title: "Erro ao atualizar ficha", description: formatFirebaseError(err), variant: "error",
+  });
 
   const handleAdjustV20 = (
     field: "blood" | "willpowerTemp" | "willpowerPerm" | "pathRating",
     delta: number
   ) => {
     if (!canEdit) return;
-    updateV20(applyV20ResourceDelta(v20, field, delta), true);
+    void adjustV20Resource(campaign.id, character.id, field, delta).catch(reportCombatError);
   };
 
   const handleCycleHealth = (boxIndex: number) => {
     if (!canEdit) return;
-    updateV20({ healthBoxes: cycleV20HealthBox(v20.healthBoxes, boxIndex) }, true);
+    void cycleV20Health(campaign.id, character.id, boxIndex).catch(reportCombatError);
   };
 
   const handleDelete = async () => {
@@ -431,11 +455,15 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 className="aspect-square w-full max-w-[200px] rounded-2xl border border-[var(--border)] object-cover"
               />
             ) : (
-              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
-                <span className="font-display text-5xl font-bold text-[var(--accent-muted)]">
+              <div className="relative flex aspect-square w-full max-w-[200px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
+                <WodSymbol
+                  src={getClanSymbolSrc(character.clan)}
+                  className="pointer-events-none absolute h-32 w-32 text-[var(--accent-muted)] opacity-15"
+                />
+                <span className="font-display relative text-5xl font-bold text-[var(--accent-muted)]">
                   {character.name.slice(0, 1).toUpperCase()}
                 </span>
-                <span className="mt-1 text-xs text-[var(--text-secondary)]">
+                <span className="relative mt-1 text-xs text-[var(--text-secondary)]">
                   {character.clan} · {character.generation}ª Ger.
                 </span>
               </div>
@@ -797,7 +825,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         </section>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[var(--border)] pb-2">
+        <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
           <V20TabBtn
             active={activeTab === "traits"}
             onClick={() => setActiveTab("traits")}
@@ -884,6 +912,8 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                         onClick={() =>
                           requestDiceRoll({
                             label: ab.label,
+                            characterId,
+                            skillKey: ab.key,
                             v20Pool: Math.max(1, v20.abilities[ab.key] ?? 1),
                           })
                         }
@@ -1045,6 +1075,11 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                         className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
                       >
                         <div className="flex items-center gap-2">
+                          <WodSymbol
+                            src={getDisciplineSymbolSrc(disc.name)}
+                            alt={disc.name}
+                            className="h-5 w-5 text-[var(--accent-muted)]"
+                          />
                           <input
                             type="text"
                             list="v20-disciplines-list"
@@ -1217,6 +1252,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
       <CompendiumDrawer
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
+        campaignId={campaign.id}
         system="vtm_v20"
         mode={compendium.mode}
         initialDiscipline={compendium.initialDiscipline}
@@ -1236,8 +1272,8 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             id: makeId(),
             name: pow.name,
             level: pow.level,
-            cost: "",
-            dicePool: "",
+            cost: pow.cost,
+            dicePool: pow.dicePool,
             description: pow.description,
           };
           if (existing) {
@@ -1306,7 +1342,7 @@ function V20TabBtn({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
+        "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
         active
           ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
           : "border-transparent bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]"

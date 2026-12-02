@@ -1,6 +1,9 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { V20_CLANS, V20_DISCIPLINES } from "@/lib/systems/v20";
-import { SKILLS, V5_CLANS } from "@/lib/v5/constants";
+import { SKILLS, V5_CLANS, V5_DISCIPLINES } from "@/lib/v5/constants";
+import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { createDefaultAttributes, createDefaultSkills } from "@/lib/v5/rules";
 import {
   getV20PowersByDiscipline,
@@ -156,5 +159,18 @@ describe("V20 Compendium & Priority Validators", () => {
     expect(V20_BACKGROUND_CATALOG.length).toBe(12);
     expect(V20_MERITS_CATALOG.length).toBeGreaterThanOrEqual(10);
     expect(V20_FLAWS_CATALOG.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("provides an existing symbol asset for every V5 and V20 discipline", () => {
+    const publicDir = path.resolve(process.cwd(), "public");
+    for (const disc of [...V5_DISCIPLINES, ...V20_DISCIPLINES]) {
+      const src = getDisciplineSymbolSrc(disc);
+      expect(src, `Missing discipline symbol for ${disc}`).toBeTruthy();
+      expect(src).toMatch(/^\/images\/wod\/disciplines\//);
+      expect(
+        existsSync(path.join(publicDir, src!.replace(/^\//, ""))),
+        `Missing asset file on disk for ${disc}: ${src}`
+      ).toBe(true);
+    }
   });
 });

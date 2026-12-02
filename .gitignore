@@ -46,3 +46,7 @@ repomix-*.md
 
 # Graphify generated output
 graphify-out/
+
+# Compendium raw extracted text and local python venv
+compendio/raw_text/
+compendio/.venv/

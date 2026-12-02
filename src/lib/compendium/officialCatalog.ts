@@ -1,3 +1,4 @@
+import { ASSIMILACAO_MUTATIONS_CATALOG, ASSIMILACAO_TRAITS_CATALOG } from "./assimilacao";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { V20_CLANS } from "@/lib/systems/v20";
 import {
@@ -214,8 +215,19 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
         mapRawEntry(e, "assimilacao", "Regra Oficial", ["Assimilação RPG"])
       ),
       ...(assimMutacoesJson as RawCompendiumJsonEntry[]).map((e) =>
-        mapRawEntry(e, "assimilacao", "Assimilação Evolutiva", ["Assimilação RPG"])
+        mapRawEntry(e, "assimilacao", "Regra Oficial", ["Assimilação RPG"])
       ),
+      ...ASSIMILACAO_TRAITS_CATALOG.map(t => CompendiumItemSchema.parse({
+        id: `of-trait-${t.id}`, nome: t.name, sistema: "assimilacao", origem: "oficial",
+        categoria: "Característica", nivelOuCirculo: String(t.cost), prerequisitos: t.requirement,
+        descricao: t.description, livro_fonte: "Assimilação RPG — Livro Base", pagina: "N/A",
+      })),
+      ...ASSIMILACAO_MUTATIONS_CATALOG.map(m => CompendiumItemSchema.parse({
+        id: `of-mut-${m.id}`, nome: m.name, sistema: "assimilacao", origem: "oficial",
+        categoria: `Assimilação ${m.category[0].toUpperCase()}${m.category.slice(1)}`,
+        subcategoria: m.cardCode, descricao: m.description, efeitoNivelUm: m.levelOne,
+        livro_fonte: "Assimilação RPG — Livro Base", pagina: "N/A",
+      })),
     ];
   } else {
     result = [];

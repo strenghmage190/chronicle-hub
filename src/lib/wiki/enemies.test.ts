@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import {
+  adjustEnemyTrack,
+  archetypes,
+  enemyPreset,
+  enemyRoll,
+  tiers,
+} from "./enemies";
+import type { CampaignSystem } from "../systems/types";
+import type { EnemyTier } from "../v5/types";
+
+describe("presets de inimigos", () => {
+  it("escala por perigo e produz ataques e danos roláveis em cada sistema", () => {
+    for (const system of Object.keys(archetypes) as CampaignSystem[]) {
+      let health = 0;
+      for (const tier of Object.keys(tiers) as EnemyTier[]) {
+        const block = enemyPreset(system, tier);
+        expect(block.hpMax).toBeGreaterThan(health);
+        health = block.hpMax;
+        for (const a of block.attacks) {
+          expect(
+            enemyRoll(system, "NPC", a.name, a.poolOrFormula),
+          ).toBeTruthy();
+          expect(
+            enemyRoll(system, "NPC", a.name, a.damageFormula, true),
+          ).toBeTruthy();
+        }
+      }
+    }
+  });
+  it("limita dano superficial e agravado à mesma trilha", () => {
+    const b = enemyPreset("vtm_v5");
+    Object.assign(
+      b,
+      adjustEnemyTrack(b, "sup", 99),
+      adjustEnemyTrack({ ...b, hpSuperficial: b.hpMax }, "agr", 2),
+    );
+    expect(b.hpCurrent).toBe(0);
+    expect(b.hpSuperficial + b.hpAggravated).toBe(b.hpMax);
+    expect(adjustEnemyTrack(b, "agr", -1).hpCurrent).toBe(1);
+  });
+  it("aplica VD e vulnerabilidade e limita a cura", () => {
+    const b = enemyPreset(
+      "ordem_paranormal",
+      "standard",
+      "Criatura paranormal",
+      200,
+      "Energia",
+    );
+    expect(b.weaknesses).toBe("Conhecimento");
+    expect(b.hpMax).toBeGreaterThan(enemyPreset("ordem_paranormal").hpMax);
+    expect(adjustEnemyTrack(b, "hp", 5).hpCurrent).toBe(b.hpMax);
+  });
+});
