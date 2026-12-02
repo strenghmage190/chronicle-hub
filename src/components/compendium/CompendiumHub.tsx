@@ -114,7 +114,7 @@ export function CompendiumHub() {
 
   const canModifyHomebrew = (item: CompendiumItem): boolean => {
     if (item.origem !== "homebrew") return false;
-    if (member.role === "storyteller") return true;
+    if (isStoryteller) return true;
     const stored = item as Partial<StoredHomebrewItem>;
     return Boolean(user?.uid && stored.createdBy === user.uid);
   };
@@ -277,6 +277,9 @@ export function CompendiumHub() {
         }
       }
 
+      if (!isStoryteller && itemsToImport.some(item => item.isVisibleToPlayers === false)) {
+        throw new Error("Apenas o Mestre pode importar itens secretos.");
+      }
       const normalized = itemsToImport.map((it) => ({
         ...it,
         sistema: campaignSystem,
@@ -627,6 +630,7 @@ export function CompendiumHub() {
 
       {/* Modal Editor 5 Abas */}
       <HomebrewEditorModal
+        isStoryteller={isStoryteller}
         open={editorOpen}
         initialItem={editingItem}
         onClose={() => setEditorOpen(false)}

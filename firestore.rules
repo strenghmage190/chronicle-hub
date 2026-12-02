@@ -2181,13 +2181,15 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisibleToPlayers == true);
 
-        allow create: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
+        allow create: if (isStoryteller(campaignId) ||
+            (isCampaignMember(campaignId) && request.resource.data.isVisibleToPlayers == true)) &&
           request.resource.data.campaignId == campaignId &&
           request.resource.data.createdBy == request.auth.uid &&
           isValidHomebrewItem(request.resource.data, campaignId);
 
         allow update: if (isStoryteller(campaignId) ||
-            (isCampaignMember(campaignId) && resource.data.isVisibleToPlayers == true && resource.data.createdBy == request.auth.uid)) &&
+            (isCampaignMember(campaignId) && resource.data.isVisibleToPlayers == true &&
+             request.resource.data.isVisibleToPlayers == true && resource.data.createdBy == request.auth.uid)) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
           isValidHomebrewItem(request.resource.data, campaignId);
 
