@@ -11,6 +11,7 @@ import {
   Crown,
   Droplet,
   ExternalLink,
+  Eye,
   Flame,
   Heart,
   KeyRound,
@@ -44,6 +45,7 @@ const VampireCreationWizard = dynamic(
 );
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
+import { publishSpotlight } from "@/lib/firebase/live";
 import {
   createCharacter,
   grantBulkXp,
@@ -131,6 +133,14 @@ export function SessionDashboard() {
 
   // Quick Secret Modal
   const [secretTarget, setSecretTarget] = useState<CharacterData | null>(null);
+
+  // Whisper / Spotlight 1-to-1 Modal
+  const [whisperOpen, setWhisperOpen] = useState(false);
+  const [whisperTargetUid, setWhisperTargetUid] = useState<string>("");
+  const [whisperTitle, setWhisperTitle] = useState("");
+  const [whisperBody, setWhisperBody] = useState("");
+  const [whisperImageUrl, setWhisperImageUrl] = useState("");
+  const [sendingWhisper, setSendingWhisper] = useState(false);
 
   // Optimistic +/- controls: render immediately, persist in the background.
   const charactersRef = useRef<CharacterData[]>([]);
@@ -379,6 +389,48 @@ export function SessionDashboard() {
     }
   };
 
+  const openWhisperModal = (targetUid = "") => {
+    setWhisperTargetUid(targetUid);
+    setWhisperTitle("");
+    setWhisperBody("");
+    setWhisperImageUrl("");
+    setWhisperOpen(true);
+  };
+
+  const handleSendWhisper = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user || !whisperTitle.trim()) return;
+    setSendingWhisper(true);
+    try {
+      const targetMember = members.find((m) => m.uid === whisperTargetUid);
+      await publishSpotlight(campaign.id, {
+        kind: "custom",
+        title: whisperTitle.trim(),
+        subtitle: whisperTargetUid ? "Sussurro Privado" : "Visão / Destaque",
+        body: whisperBody.trim(),
+        imageUrl: whisperImageUrl.trim() || null,
+        targetUid: whisperTargetUid || null,
+        targetName: targetMember?.displayName || null,
+        triggeredBy: user.uid,
+      });
+      pushToast({
+        title: whisperTargetUid
+          ? `Sussurro enviado para ${targetMember?.displayName || "jogador"}`
+          : "Projeção enviada para a mesa",
+        variant: "success",
+      });
+      setWhisperOpen(false);
+    } catch (err) {
+      pushToast({
+        title: "Falha ao enviar sussurro",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setSendingWhisper(false);
+    }
+  };
+
   const openBulkXpModal = () => {
     setSelectedIds(characters.map((c) => c.id));
     setXpAmount(3);
@@ -490,19 +542,29 @@ export function SessionDashboard() {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShieldNotesOpen((v) => !v)}
-            className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-violet-200"
-          >
-            <Lock className="h-3.5 w-3.5 text-violet-400" strokeWidth={1.75} />
-            Notas do Escudo
-            {shieldNotesOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openWhisperModal("")}
+              className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-cyan-200"
+            >
+              <Eye className="h-3.5 w-3.5 text-cyan-400" strokeWidth={1.75} />
+              Sussurro / Projetar
+            </button>
+            <button
+              type="button"
+              onClick={() => setShieldNotesOpen((v) => !v)}
+              className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-violet-200"
+            >
+              <Lock className="h-3.5 w-3.5 text-violet-400" strokeWidth={1.75} />
+              Notas do Escudo
+              {shieldNotesOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
         </div>
 
         {shieldNotesOpen ? (
@@ -520,6 +582,7 @@ export function SessionDashboard() {
       <InitiativeTracker
         campaignId={campaign.id}
         isStoryteller={isStoryteller}
+        system={campaignSystem}
         characters={characters}
         npcs={npcs}
       />
@@ -694,6 +757,15 @@ export function SessionDashboard() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openWhisperModal(char.userId)}
+                      title="Enviar sussurro privado"
+                      aria-label={`Sussurro para ${char.name}`}
+                      className="btn-ghost-glass flex h-9 w-9 items-center justify-center rounded-xl text-cyan-300"
+                    >
+                      <Eye className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => setSecretTarget(char)}
@@ -1259,6 +1331,94 @@ export function SessionDashboard() {
             </form>
           </Modal>
         )
+      ) : null}
+
+      {/* Whisper / Spotlight 1-to-1 Modal */}
+      {whisperOpen ? (
+        <Modal
+          open={whisperOpen}
+          onClose={() => setWhisperOpen(false)}
+          title="Sussurro Privado / Projeção"
+          subtitle="Envie uma visão, nota secreta ou imagem para um jogador específico ou para toda a mesa."
+          footer={
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setWhisperOpen(false)}
+                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="whisper-form"
+                disabled={sendingWhisper || !whisperTitle.trim()}
+                className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {sendingWhisper ? "Enviando..." : "Enviar"}
+              </button>
+            </div>
+          }
+        >
+          <form id="whisper-form" onSubmit={handleSendWhisper} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Destinatário
+              </label>
+              <select
+                value={whisperTargetUid}
+                onChange={(e) => setWhisperTargetUid(e.target.value)}
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              >
+                <option value="">Toda a mesa (Projeção pública)</option>
+                {members
+                  .filter((m) => m.uid !== user?.uid)
+                  .map((m) => (
+                    <option key={m.uid} value={m.uid}>
+                      Sussurro privado: {m.displayName}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Título *
+              </label>
+              <input
+                type="text"
+                required
+                value={whisperTitle}
+                onChange={(e) => setWhisperTitle(e.target.value)}
+                placeholder="Ex: Visão na névoa, Bilhete rasgado..."
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Mensagem / Descrição
+              </label>
+              <textarea
+                rows={4}
+                value={whisperBody}
+                onChange={(e) => setWhisperBody(e.target.value)}
+                placeholder="O que apenas este jogador (ou toda a mesa) percebe agora..."
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                URL da Imagem (opcional)
+              </label>
+              <input
+                type="url"
+                value={whisperImageUrl}
+                onChange={(e) => setWhisperImageUrl(e.target.value)}
+                placeholder="https://..."
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+          </form>
+        </Modal>
       ) : null}
 
       {/* Bulk XP Modal */}
