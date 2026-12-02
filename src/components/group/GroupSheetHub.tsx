@@ -9,6 +9,7 @@ import {
   Save,
   Unlock,
 } from "lucide-react";
+import { RefugePicker } from "./RefugePicker";
 import { GroupHero } from "./GroupHero";
 import { GroupMembers } from "./GroupMembers";
 import Link from "next/link";
@@ -43,6 +44,16 @@ import {
 import type { CampaignLocation, CharacterData, NpcComposite } from "@/lib/v5/types";
 
 export function GroupSheetHub() {
+  const { campaign } = useCampaign();
+  return <CampaignGroup key={campaign.id} />;
+}
+
+function CampaignGroup() {
+  const [sheetId, setSheetId] = useState("main");
+  return <GroupSheetView key={sheetId} sheetId={sheetId} selectSheet={setSheetId} />;
+}
+
+function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet: (id: string) => void }) {
   const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
@@ -51,10 +62,10 @@ export function GroupSheetHub() {
   const sysMeta = getSystemMeta(system);
 
   const [sheet, setSheet] = useState<GroupSheetData>(() =>
-    createDefaultGroupSheet(campaign.id, system)
+    createDefaultGroupSheet(campaign.id, system, sheetId)
   );
   const [draft, setDraft] = useState<GroupSheetData>(() =>
-    createDefaultGroupSheet(campaign.id, system)
+    createDefaultGroupSheet(campaign.id, system, sheetId)
   );
   const [loading, setLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
@@ -82,7 +93,8 @@ export function GroupSheetHub() {
           description: formatFirebaseError(err),
           variant: "error",
         });
-      }
+      },
+      sheetId
     );
     const unsubChars = subscribeCampaignCharacters(campaign.id, setCharacters);
     const unsubLocs = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
@@ -97,7 +109,7 @@ export function GroupSheetHub() {
       unsubLocs();
       unsubNpcs();
     };
-  }, [campaign.id, system, isStoryteller, editMode, pushToast]);
+  }, [campaign.id, system, isStoryteller, editMode, pushToast, sheetId]);
 
   const canEdit = isStoryteller || sheet.allowPlayerEdit;
   const activeSheet = editMode ? {
@@ -122,7 +134,8 @@ export function GroupSheetHub() {
         campaign.id,
         user.uid,
         !sheet.allowPlayerEdit,
-        system
+        system,
+        sheetId
       );
       pushToast({
         title: !sheet.allowPlayerEdit
@@ -154,7 +167,8 @@ export function GroupSheetHub() {
         delta,
         min,
         max,
-        system
+        system,
+        sheetId
       );
     } catch (err) {
       pushToast({
@@ -168,7 +182,7 @@ export function GroupSheetHub() {
   const handleProjectStep = async (projectId: string, delta: number) => {
     if (!user || !canEdit) return;
     try {
-      await adjustGroupProjectStep(campaign.id, user.uid, projectId, delta, system);
+      await adjustGroupProjectStep(campaign.id, user.uid, projectId, delta, system, sheetId);
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar projeto",
@@ -181,7 +195,7 @@ export function GroupSheetHub() {
   const handleResourceStep = async (barId: string, delta: number) => {
     if (!user || !canEdit) return;
     try {
-      await adjustGroupResourceBar(campaign.id, user.uid, barId, delta, system);
+      await adjustGroupResourceBar(campaign.id, user.uid, barId, delta, system, sheetId);
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar recurso",
@@ -198,7 +212,7 @@ export function GroupSheetHub() {
   ) => {
     if (!user || !canEdit) return;
     try {
-      await adjustAssimilacaoStat(campaign.id, user.uid, statKey, bound, delta, system);
+      await adjustAssimilacaoStat(campaign.id, user.uid, statKey, bound, delta, system, sheetId);
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar característica",
@@ -214,7 +228,7 @@ export function GroupSheetHub() {
   ) => {
     if (!user || !canEdit) return;
     try {
-      await adjustAssimilacaoReserveType(campaign.id, user.uid, resourceKey, delta, system);
+      await adjustAssimilacaoReserveType(campaign.id, user.uid, resourceKey, delta, system, sheetId);
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar reserva",
@@ -228,7 +242,7 @@ export function GroupSheetHub() {
     if (!user || !canEdit) return;
     setSaving(true);
     try {
-      await saveGroupSheetSection(campaign.id, user.uid, fields, system);
+      await saveGroupSheetSection(campaign.id, user.uid, fields, system, sheetId);
       pushToast({ title: "Ficha coletiva salva", variant: "success" });
     } catch (err) {
       pushToast({
@@ -277,7 +291,7 @@ export function GroupSheetHub() {
         payload["team.contactsAndLeads"] = draft.team.contactsAndLeads;
       }
 
-      await saveGroupSheetSection(campaign.id, user.uid, payload, system);
+      await saveGroupSheetSection(campaign.id, user.uid, payload, system, sheetId);
       setEditMode(false);
       pushToast({ title: "Alterações salvas", variant: "success" });
     } catch (err) {
@@ -303,6 +317,10 @@ export function GroupSheetHub() {
   return (
     <div className="group-sheet mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-24 sm:px-6"
       data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : system === "generic" ? campaign.theme : "crimson-gothic"}>
+      {system === "assimilacao" && (
+        <RefugePicker campaignId={campaign.id} selected={sheet} onSelect={selectSheet}
+          locked={editMode || saving} canCreate={isStoryteller} />
+      )}
       <GroupHero campaign={campaign} sheet={activeSheet} label={sysMeta.groupSheetLabel}>
           {linkedLocation && (
             <>
@@ -470,8 +488,8 @@ export function GroupSheetHub() {
         <SecretNotesPanel
           campaignId={campaign.id}
           entityType="group"
-          entityId="main"
-          entityTitle={sysMeta.groupSheetLabel}
+          entityId={sheetId}
+          entityTitle={sheet.name}
         />
       )}
     </div>
