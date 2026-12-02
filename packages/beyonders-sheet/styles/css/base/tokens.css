@@ -1,0 +1,267 @@
+
+@scope (.beyonders-sheet) {
+/* BEYONDERS - base/tokens.css - Design Tokens Unificados */
+/* --- variables.css --- */
+/* ==============================================
+    BEYONDERS - Sistema de Variáveis CSS Unificado
+    Baseado em Lord of the Mysteries (Era Vitoriana)
+    ============================================== */
+
+:scope {
+    /* Tipografia fluida: base responsiva usando clamp(min, preferred, max) */
+    /* Mínimo 12px, ideal 0.8vw + 4px, máximo 16px */
+    font-size: clamp(12px, 0.8vw + 4px, 16px);
+
+    /* --- PALETA BASE (Atmosfera Vitoriana/LotM) --- */
+    --bg-profundo: #0a0e12;           /* Cinza-chumbo muito escuro com toque de azul-petróleo */
+    --bg-card: rgba(15, 18, 25, 0.92); /* Fundo das fichas (névoa escura) */
+    --bg-panel: #12151c;              /* Painéis secundários */
+    --bg-hover: rgba(20, 25, 35, 0.8); /* Hover sobre elementos */
+
+    --texto-principal: #e8e5db;       /* Branco pergaminho (não branco puro) */
+    --texto-secundario: #b8b5ac;      /* Pergaminho envelhecido */
+    --texto-muted: #7a7871;           /* Texto desabilitado (cinza névoa) */
+
+    /* --- CORES TEMÁTICAS LORD OF THE MYSTERIES --- */
+    --color-crimson: #8b1538;         /* Crimson (Lua Vermelha) - não vermelho puro */
+    --color-mystic: #5b2c6f;          /* Roxo Real (fechado, não neon) */
+    --color-gold: #c9a961;            /* Dourado envelhecido (bronze vitoriano) */
+    --color-bronze: #8b7355;          /* Bronze escuro para detalhes */
+    --color-humanity: #5a7a6e;        /* Verde musgo (Humanidade) */
+    --color-divinity: #7b4fa3;        /* Púrpura divindade */
+
+    /* Aliases para compatibilidade */
+    --dourado-beyonder: var(--color-gold);
+
+    /* --- A MÁGICA DA COR DO JOGADOR --- */
+    /* Esta é a variável que o Javascript vai alterar dinamicamente */
+    /* Valor padrão: Dourado envelhecido (neutro místico) */
+    --cor-tema-jogador: #c9a961;
+
+    /* --- FONTES (Serifadas para títulos, leitura para corpo) --- */
+    --fonte-titulo: 'Cinzel', serif;
+    --fonte-texto: 'Cormorant Garamond', serif;
+    --fonte-leitura: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; /* Para textos longos */
+    --fonte-ui: 'Inter', 'Roboto', sans-serif; /* Para UI moderna */
+    --fonte-mono: 'Roboto Mono', 'Courier New', monospace; /* Para código/técnico */
+
+    /* --- TEXTURAS E EFEITOS --- */
+    --textura-papel: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJhIj48ZmVUdXJidWxlbmNlIGJhc2VGcmVxdWVuY3k9Ii43NSIgc3RpdGNoVGlsZXM9InN0aXRjaCIgdHlwZT0iZnJhY3RhbE5vaXNlIi8+PGZlQ29sb3JNYXRyaXggdHlwZT0ic2F0dXJhdGUiIHZhbHVlcz0iMCIvPjwvZmlsdGVyPjxwYXRoIGQ9Ik0wIDBoMzAwdjMwMEgweiIgZmlsdGVyPSJ1cmwoI2EpIiBvcGFjaXR5PSIuMDUiLz48L3N2Zz4=');
+
+    /* --- ESPACAMENTOS E BORDAS --- */
+    --border-radius: 6px;
+    --border-radius-lg: 10px;
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 15px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+
+    /* --- TRANSIÇÕES --- */
+    --transition-fast: 0.15s ease;
+    --transition-normal: 0.3s ease-out;
+    --transition-slow: 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* --- SOMBRAS (Névoa e profundidade) --- */
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
+    --shadow-glow: 0 0 20px rgba(201, 169, 97, 0.3); /* Brilho dourado */
+}
+
+/* Textura de fundo sutil (pergaminho/névoa) */
+:scope {
+    background-image: var(--textura-papel);
+    background-attachment: fixed;
+    background-color: var(--bg-profundo);
+}
+
+
+/* --- _variables.css --- */
+/* --- FONTES GLOBAIS --- */
+
+/*
+    OpenDyslexic font: self-host recommended.
+    Place the font files under `public/fonts/`:
+        - /fonts/OpenDyslexic-Regular.woff2
+        - /fonts/OpenDyslexic-Bold.woff2
+    If you prefer a CDN, replace the src urls below with CDN links.
+    NOTE: Font files not found - commented out to prevent build warnings
+*/
+/*
+@font-face {
+    font-family: 'OpenDyslexic';
+    src: url('/fonts/OpenDyslexic-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'OpenDyslexic';
+    src: url('/fonts/OpenDyslexic-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+*/
+
+/* --- VARIÁVEIS GLOBAIS E RESET --- */
+:scope {
+    --background-color: #121212;
+    --surface-color: #1e1e1e;
+    --primary-text-color: #e0e0e0;
+    --secondary-text-color: #a0a0a0;
+    --border-color: #333;
+    --accent-color: #9c27b0;
+    --accent-color-dark: #7b1fa2;
+    --error-color: #cf6679;
+    --success-color: #66bb6a;
+    --font-title: 'Cinzel', serif;
+    --font-body: 'Open Sans', sans-serif;
+
+    /* === SISTEMA DE ESPAÇAMENTO UNIFICADO === */
+    --spacing-xs: 0.5rem;     /* 8px */
+    --spacing-sm: 0.75rem;    /* 12px */
+    --spacing-md: 1rem;       /* 16px */
+    --spacing-lg: 1.5rem;     /* 24px */
+    --spacing-xl: 2rem;       /* 32px */
+    --spacing-2xl: 2.5rem;    /* 40px */
+
+    /* === PADDINGS PADRONIZADOS === */
+    --padding-widget: 1.75rem;        /* Widgets/Cards principais */
+    --padding-section: 2rem;          /* Seções grandes */
+    --padding-button: 0.75rem 1.5rem; /* Botões padrão */
+    --padding-button-sm: 0.5rem 1rem; /* Botões pequenos */
+    --padding-input: 0.75rem;         /* Inputs */
+
+    /* === GAPS PADRONIZADOS === */
+    --gap-xs: 0.5rem;
+    --gap-sm: 0.75rem;
+    --gap-md: 1rem;
+    --gap-lg: 1.25rem;
+    --gap-xl: 1.5rem;
+    --gap-2xl: 2rem;
+
+    /* === TAMANHOS DE BOTÕES === */
+    --button-height: 2.75rem;    /* Altura padrão */
+    --button-height-sm: 2.25rem; /* Altura pequena */
+    --button-height-lg: 3.25rem; /* Altura grande */
+    --button-font-size: 0.95rem;
+
+    /* === CORES DE BOTÕES UNIFICADAS === */
+    --btn-primary-bg: #9c27b0;
+    --btn-primary-hover: #7b1fa2;
+    --btn-secondary-bg: #424242;
+    --btn-secondary-hover: #616161;
+    --btn-success-bg: #66bb6a;
+    --btn-success-hover: #4caf50;
+    --btn-danger-bg: #cf6679;
+    --btn-danger-hover: #b00020;
+    --btn-info-bg: #42a5f5;
+    --btn-info-hover: #1e88e5;
+
+    /* === BORDERS === */
+    --border-radius: 8px;
+    --border-radius-sm: 4px;
+    --border-radius-lg: 12px;
+    --border-width: 1px;
+
+    /* === TRANSIÇÕES === */
+    --transition-fast: 0.15s ease;
+    --transition-normal: 0.3s ease;
+    --transition-slow: 0.5s ease;
+}
+
+/* --- ESTILOS DE ACESSIBILIDADE --- */
+/* Use the `open-dyslexic` class on <body> to enable the dyslexic-friendly font */
+:scope.open-dyslexic, :scope.open-dyslexic * {
+    --font-body: 'OpenDyslexic', 'Open Sans', sans-serif !important;
+    --ds-font-ui: 'OpenDyslexic', 'Open Sans', sans-serif !important;
+    --ds-font-display: 'OpenDyslexic', 'Open Sans', sans-serif !important;
+    --ds-font-mono: 'OpenDyslexic', 'Open Sans', sans-serif !important;
+    font-family: 'OpenDyslexic', 'Open Sans', sans-serif !important;
+}
+
+/* --- tokens.css --- */
+/* =============================================================
+   BEYONDERS DESIGN SYSTEM — Tokens
+   Identidade visual: dark vitoriana / Lord of the Mysteries
+   Ouro envelhecido · Carvão profundo · Sem neon
+   ============================================================= */
+
+:scope {
+
+  /* --- Backgrounds ----------------------------------------- */
+  --ds-bg:        #0b0c0f;
+  --ds-bg-1:      #111217;
+  --ds-bg-2:      #15161c;
+  --ds-bg-3:      #1b1d25;
+  --ds-bg-4:      #22242e;
+
+  /* --- Text ------------------------------------------------- */
+  --ds-text:        #e8e6e3;
+  --ds-text-muted:  #a49f96;
+  --ds-text-faint:  #7f7a72;
+
+  /* --- Accents (Aged gold / bronze) ------------------------ */
+  --ds-gold:        #c6a96e;
+  --ds-gold-2:      #8e6f3e;
+  --ds-bronze:      #5c4a2c;
+  --ds-gold-glow:   rgba(198, 169, 110, 0.18);
+
+  /* --- Semantic -------------------------------------------- */
+  --ds-danger:      #7a2f2f;
+  --ds-danger-2:    #5a2121;
+  --ds-danger-text: #d6a2a2;
+  --ds-ok:          #2f6a52;
+
+  /* --- Borders -------------------------------------------- */
+  --ds-border:        rgba(198, 169, 110, 0.22);
+  --ds-border-strong: rgba(198, 169, 110, 0.38);
+  --ds-stroke:        rgba(255, 255, 255, 0.08);
+  --ds-stroke-hover:  rgba(255, 255, 255, 0.14);
+
+  /* --- Radius --------------------------------------------- */
+  --ds-r-xs:  6px;
+  --ds-r-sm:  10px;
+  --ds-r-md:  14px;
+  --ds-r-lg:  18px;
+
+  /* --- Spacing -------------------------------------------- */
+  --ds-s1:  4px;
+  --ds-s2:  8px;
+  --ds-s3:  12px;
+  --ds-s4:  16px;
+  --ds-s5:  24px;
+  --ds-s6:  32px;
+
+  /* --- Typography ----------------------------------------- */
+  --ds-font-ui:      ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ds-font-display: "Cinzel", "Cormorant Garamond", "Libre Baskerville", serif;
+  --ds-font-mono:    "Roboto Mono", "Courier New", monospace;
+
+  --ds-fs-xs:  11px;
+  --ds-fs-sm:  12px;
+  --ds-fs-md:  14px;
+  --ds-fs-lg:  16px;
+  --ds-fs-xl:  20px;
+  --ds-fs-2xl: 26px;
+
+  --ds-fw-normal: 400;
+  --ds-fw-medium: 500;
+  --ds-fw-bold:   600;
+
+  /* --- Motion --------------------------------------------- */
+  --ds-t-fast: 120ms ease;
+  --ds-t:      180ms ease;
+  --ds-t-slow: 300ms ease;
+
+  /* --- Overlay -------------------------------------------- */
+  --ds-overlay: rgba(0, 0, 0, 0.72);
+
+  /* --- Z-index stack -------------------------------------- */
+  --ds-z-dropdown: 100;
+  --ds-z-modal:    200;
+  --ds-z-tooltip:  300;
+}
+}

@@ -1,0 +1,105 @@
+@scope (.beyonders-sheet) {
+/* ── SOL — State of the Art ───────────────────────────────────── */
+
+.recurso--sol {
+  --sun-primary: #facc15;
+  --sun-secondary: #eab308;
+  --sun-glow: rgba(250, 204, 21, 0.4);
+  --sun-dim: rgba(250, 204, 21, 0.1);
+  --accent-color: var(--sun-glow);
+
+  border-color: rgba(234, 179, 8, 0.3);
+  background: rgba(12, 12, 14, 0.98) !important;
+}
+
+/* Header Styling */
+.recurso--sol .recurso-header h4 {
+  color: #fef08a;
+  letter-spacing: 0.15em;
+}
+
+.recurso--sol .accent-bar {
+  background: linear-gradient(180deg, transparent, var(--sun-primary), transparent);
+}
+
+.recurso--sol .max-label {
+    background: rgba(234, 179, 8, 0.15);
+    color: #fef08a;
+    border: 1px solid rgba(234, 179, 8, 0.3);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 8px;
+}
+
+/* Pips Overrides */
+.recurso--sol .pip {
+  border-radius: 50%; /* Sun-like circular pips */
+  border-color: rgba(250, 204, 21, 0.15);
+}
+
+.recurso--sol .pip.active {
+  --pip-bg: #fde047;
+  --pip-glow: var(--sun-glow);
+  transform: scale(1.1);
+}
+
+/* Divider & Diamond Overrides */
+.recurso--sol .diamond {
+    background: var(--sun-primary) !important;
+    transform: rotate(45deg) scale(0.8);
+}
+
+.recurso--sol .recurso-divider .line {
+    background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.2), transparent);
+}
+
+/* LISTA DE HINOS — Theme Overrides */
+.recurso--sol .hino-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(250, 204, 21, 0.1);
+}
+
+.recurso--sol .hino-item.active {
+  background: rgba(250, 204, 21, 0.05);
+  border-color: rgba(250, 204, 21, 0.3);
+}
+
+.recurso--sol .hino-item.active .hino-name {
+  color: #fef08a;
+}
+
+.recurso--sol .hino-item:hover:not(.locked) {
+  background: rgba(250, 204, 21, 0.08);
+  border-color: rgba(250, 204, 21, 0.5);
+  transform: translateX(4px);
+}
+
+.recurso--sol .hino-name {
+  color: #fde68a;
+}
+
+.recurso--sol .hino-type {
+  color: #ca8a04;
+}
+
+.recurso--sol .hino-cost {
+  background: #78350f;
+  color: #fef08a;
+  border: 1px solid rgba(250, 204, 21, 0.2);
+}
+
+/* Supernova state */
+.recurso--sol.is-at-max {
+  border-color: rgba(250, 204, 21, 0.6);
+}
+
+/* Input & Values */
+.recurso--sol .tracker-input {
+    color: var(--sun-primary) !important;
+    font-weight: 800;
+}
+
+.recurso--sol .tracker-max-label {
+    color: rgba(250, 204, 21, 0.4);
+}
+}

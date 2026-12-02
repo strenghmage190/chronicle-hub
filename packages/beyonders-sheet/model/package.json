@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "main": "./defaults.ts",
+  "types": "./defaults.d.ts"
+}

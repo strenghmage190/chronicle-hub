@@ -1,0 +1,13 @@
+
+@scope (.beyonders-sheet) {
+/* Override for overly-narrow text inputs in the novo app */
+input[type="text"],
+.input-estilizado,
+input[type="search"],
+textarea {
+  width: auto !important;
+  min-width: 180px !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+}

@@ -1,7 +1,7 @@
+import { initialBeyondersSheet } from "@/lib/systems/beyonders";
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
   getCountFromServer,
   increment,
@@ -180,17 +180,23 @@ export async function createCharacter(params: {
     };
   }
 
-  const docRef = await addDoc(
-    collection(db, "campaigns", params.campaignId, "characters"),
-    {
-      ...payload,
-      system,
-      ...(systemData ? { systemData } : {}),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    }
-  );
-  return docRef.id;
+  const collectionRef = collection(db, "campaigns", params.campaignId, "characters");
+  const character = {
+    ...payload,
+    system,
+    ...(systemData ? { systemData } : {}),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (system === "beyonders") {
+    const ref = doc(collectionRef);
+    const batch = writeBatch(db);
+    batch.set(ref, character);
+    batch.set(doc(ref, "beyonders", "sheet"), initialBeyondersSheet(character.name, character.playerName, params.initialSystemData));
+    await batch.commit();
+    return ref.id;
+  }
+  return (await addDoc(collectionRef, character)).id;
 }
 
 function clampInt(value: number, min: number, max: number): number {
@@ -345,7 +351,14 @@ export async function deleteCharacter(
   characterId: string
 ): Promise<void> {
   const db = requireFirebaseDb();
-  await deleteDoc(doc(db, "campaigns", campaignId, "characters", characterId));
+  const ref = doc(db, "campaigns", campaignId, "characters", characterId);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (snapshot.data()?.system === "beyonders") {
+      transaction.delete(doc(ref, "beyonders", "sheet"));
+    }
+    transaction.delete(ref);
+  });
 }
 
 export function subscribeCampaignCharacters(

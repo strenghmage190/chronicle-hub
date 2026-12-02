@@ -519,7 +519,7 @@ export function SessionDashboard() {
             <button type="button" className="btn-ghost-glass rounded-xl px-4 py-2 text-sm" onClick={()=>setForgeOpen(true)}>Nova ameaça / Inimigo</button>
             <button
               type="button"
-              onClick={() => setCreateCharOpen(true)}
+              onClick={() => campaignSystem === "beyonders" ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true)}
               className="btn-accent inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
             >
               <UserPlus className="h-4 w-4" strokeWidth={1.75} />
@@ -698,7 +698,7 @@ export function SessionDashboard() {
             <div>
               <button
                 type="button"
-                onClick={() => setCreateCharOpen(true)}
+                onClick={() => campaignSystem === "beyonders" ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true)}
                 className="btn-accent inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
               >
                 <UserPlus className="h-4 w-4" />

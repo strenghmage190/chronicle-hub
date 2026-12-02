@@ -20,6 +20,10 @@ const CharacterSheet = dynamic(
   () => import("@/components/character/CharacterSheet").then((m) => m.CharacterSheet),
   { loading: () => <SheetLoadingSkeleton /> }
 );
+const BeyondersCharacterSheet = dynamic(
+  () => import("./BeyondersCharacterSheet").then((m) => m.BeyondersCharacterSheet),
+  { ssr: false, loading: () => <SheetLoadingSkeleton /> }
+);
 const V20CharacterSheet = dynamic(
   () => import("@/components/character/V20CharacterSheet").then((m) => m.V20CharacterSheet),
   { loading: () => <SheetLoadingSkeleton /> }
@@ -43,6 +47,10 @@ const GenericCharacterSheet = dynamic(
 export function SystemCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign } = useCampaign();
   const system = campaign.system ?? "vtm_v5";
+
+  if (system === "beyonders") {
+    return <BeyondersCharacterSheet key={campaign.id + "/" + characterId} characterId={characterId} />;
+  }
 
   const sheet =
     system === "ordem_paranormal" ? (

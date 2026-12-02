@@ -1,0 +1,148 @@
+@scope (.beyonders-sheet) {
+/* ── MOTHER (MÃE) — State of the Art (Wild Growth & Decay) ────────── */
+
+.recurso--mae {
+  --green-primary: #064e3b; /* emerald-900 */
+  --green-glow: rgba(5, 150, 105, 0.4);
+  --earth-brown: #451a03;
+  --petal-pink: #be123c;
+  --decay-purple: #4c1d95;
+  --accent-color: var(--green-glow);
+}
+
+.recurso--mae .recurso-header h4 {
+  color: #10b981;
+}
+
+.recurso--mae .accent-bar {
+  background: linear-gradient(180deg, transparent, #10b981, transparent);
+}
+
+.recurso--mae .pip {
+  border-radius: 50%;
+  border-color: rgba(16, 185, 129, 0.2);
+  position: relative;
+  overflow: hidden;
+}
+
+.recurso--mae .pip.active {
+  --pip-bg: #10b981;
+  --pip-glow: var(--green-glow);
+  transform: scale(1.1);
+  border-color: #34d399;
+}
+
+/* Mother Layout */
+.mae-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.biome-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.biome-btn {
+  background: rgba(16, 185, 129, 0.05) !important;
+  border: 1px solid rgba(16, 185, 129, 0.2) !important;
+  color: #6ee7b7 !important;
+  font-family: var(--font-display);
+  font-size: 10px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 8px !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.biome-btn:hover:not(:disabled) {
+  background: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(16, 185, 129, 0.5) !important;
+  transform: translateY(-1px);
+}
+
+.biome-btn.life {
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  color: #10b981 !important;
+}
+
+.biome-btn.decay {
+  border-color: rgba(76, 29, 149, 0.3) !important;
+  color: #a78bfa !important;
+}
+
+/* Manifestations List */
+.manifest-list {
+  display: grid;
+  gap: 8px;
+}
+
+.manifest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.manifest-item:hover:not(.locked) {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  transform: translateX(4px);
+}
+
+.manifest-item.locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.manifest-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.manifest-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--zinc-100);
+}
+
+.manifest-desc {
+  font-size: 9px;
+  color: var(--zinc-500);
+  line-height: 1.2;
+}
+
+.manifest-cost {
+  font-size: 10px;
+  font-weight: 800;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Debuff Specifics */
+[style*="Decomposição"] + .manifest-list .manifest-item:hover:not(.locked) {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+[style*="Decomposição"] + .manifest-list .manifest-cost {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* Spore Glow */
+.recurso--mae.is-at-max {
+  border-color: rgba(16, 185, 129, 0.4);
+}
+}

@@ -1,0 +1,85 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO GIGANTE — Focos de Inércia                  ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--gigante {
+  border-color: rgba(234, 88, 12, 0.4); /* orange-600 */
+}
+.recurso--gigante::before,
+.recurso--gigante::after {
+  border-color: rgba(194, 65, 12, 0.5); /* orange-700 */
+}
+.recurso--gigante .accent-bar {
+  background: linear-gradient(180deg, transparent, rgba(234, 88, 12, 0.5), transparent);
+}
+.recurso--gigante .recurso-header {
+  background: linear-gradient(90deg, rgba(67, 20, 7, 0.8), transparent); /* orange-950 */
+}
+.recurso--gigante .recurso-header h4 { color: #fed7aa; }
+.recurso--gigante .recurso-header .dot-icon { background: #ea580c; }
+.recurso--gigante .diamond { background: #f97316; }
+
+/* Hexágonos brutais */
+.recurso--gigante .marca-track, .recurso--gigante .pips-container {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.recurso--gigante .pip,
+.foco-hex {
+  width: 26px;
+  height: 28px;
+  background: rgba(67, 20, 7, 0.6);
+  border: 1px solid rgba(194, 65, 12, 0.6);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+}
+.recurso--gigante .pip.active,
+.foco-hex.active {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  border-color: #fed7aa;
+  transform: scale(1.05);
+}
+.recurso--gigante .pip:hover,
+.foco-hex:hover {
+  transform: scale(1.15) rotate(5deg);
+  border-color: #fdba74;
+}
+
+.recurso--gigante .tracker-input { color: #fdba74; }
+.recurso--gigante .acao-icon  {
+  background: rgba(194, 65, 12, 0.4);
+  color: #fed7aa;
+  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%);
+  border-radius: 0;
+}
+.recurso--gigante .acao-custo {
+  background: rgba(67, 20, 7, 0.8);
+  color: #fdba74;
+  font-weight: bold;
+}
+
+.recurso--gigante.is-at-max {
+  border-color: #ea580c;
+}
+
+.recurso--gigante.is-at-max .recurso-header h4 {
+  color: #fff7ed;
+}
+
+.recurso--gigante.is-at-max .dot-icon {
+  background: #ea580c;
+}
+
+.recurso--gigante.is-at-max .pip.active {
+  border-color: #fed7aa;
+}
+}

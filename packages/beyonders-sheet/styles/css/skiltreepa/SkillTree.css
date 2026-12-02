@@ -1,0 +1,1663 @@
+
+@scope (.beyonders-sheet) {
+/* ════════════════════════════════════════════════════════════════════════════
+   LORD OF THE MYSTERIES — SKILL TREE CSS
+   Arquivo: SkillTree.css
+   ════════════════════════════════════════════════════════════════════════════
+
+   ESTRUTURA:
+   1. Fontes & Variáveis
+   2. Reset & Root
+   3. Path Bar (seletor de caminho)
+   4. Header
+   5. Canvas & SVG
+   6. Tooltip
+   7. Footer / Sequência Progress
+   8. Animações
+   9. Responsivo
+
+   VARIÁVEL DINÂMICA:
+   --path-color  → injetada inline pelo React com a cor do caminho ativo
+                   e nas path-btns. Usada em glow, borders, etc.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ─── 1. FONTES & VARIÁVEIS ─────────────────────────────────────────────────── */
+
+/* Scope variables to the SkillTree root to avoid polluting global :scope */
+.st-root {
+  /* Paleta base */
+  --bg:          #040810;
+  --bg-panel:    #080e1c;
+  --bg-card:     #0a1020;
+  --border:      #141e38;
+  --border-dim:  #0d1528;
+
+  /* Tipografia */
+  --text:        #d8d1bc;
+  --text-dim:    #9f9787;
+  --text-muted:  #6f7a98;
+
+  /* Tier colors (estáticos) */
+  --tier-core:    #c8a96e;
+  --tier-base:    #d0d0d0;
+  --tier-support: #80b8d0;
+  --tier-key:     #d070ff;
+  --tier-locked:  #2a3350;
+
+  /* Galaxy Colors */
+  --nebula-1: rgba(28, 58, 120, 0.34);
+  --nebula-2: rgba(72, 36, 108, 0.28);
+  --nebula-3: rgba(120, 90, 24, 0.16);
+
+  /* Fontes */
+  --ff-title: 'Cinzel', 'Palatino Linotype', Georgia, serif;
+  --ff-body:  'Cormorant Garamond', Georgia, serif;
+
+  /* Layout */
+  --header-h:   90px;
+  --pathbar-h:  44px;
+  --footer-h:   76px;
+
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ff-body);
+  overflow: hidden;
+}
+
+/* ─── 2. RESET & ROOT ────────────────────────────────────────────────────────── */
+/* overlay supplies the cosmic background */
+
+/* Scope reset to inside the SkillTree to avoid global resets */
+.st-root *, .st-root *::before, .st-root *::after {
+  box-sizing: border-box;
+  margin: 0; padding: 0;
+}
+
+.st-root--embedded {
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+}
+
+.st-root--fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 9999;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Noise texture overlay */
+.st-root::after { display: none; }
+
+/* ─── 3. PATH BAR ────────────────────────────────────────────────────────────── */
+
+.st-pathbar {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--pathbar-h);
+  padding: 0 24px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.st-back-btn {
+  font-family: var(--ff-title);
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text);
+  background: rgba(200, 192, 168, 0.08);
+  border: 1px solid rgba(200, 192, 168, 0.35);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.st-back-btn:hover {
+  background: rgba(200, 192, 168, 0.16);
+  border-color: rgba(200, 192, 168, 0.65);
+  color: #fff5cf;
+}
+
+.st-pathbar-label {
+  font-family: var(--ff-title);
+  font-size: 8px;
+  letter-spacing: 4px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding-right: 8px;
+  border-right: 1px solid var(--border);
+}
+
+.st-pathbar-list {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.st-pathbar-list::-webkit-scrollbar { display: none; }
+
+/* ── Path button */
+.st-path-btn {
+  font-family: var(--ff-title);
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: rgba(220, 212, 192, 0.92);
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 5px 12px;
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+  position: relative;
+}
+
+.st-path-btn:hover {
+  color: #fff7e0;
+  border-color: var(--border);
+}
+
+.st-path-btn.active {
+  color: var(--path-color, #c8a96e);
+  border-color: var(--path-color, #c8a96e);
+  background: color-mix(in srgb, var(--path-color, #c8a96e) 8%, transparent);
+}
+
+/* ── PA counter */
+.st-pa {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-left: auto;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+.st-pa-label {
+  font-family: var(--ff-title);
+  font-size: 7px;
+  letter-spacing: 3px;
+  color: var(--text-muted);
+}
+.st-pa-value {
+  font-family: var(--ff-title);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 20px currentColor;
+  transition: color 0.3s;
+}
+.st-pa-free {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--ff-title);
+  font-size: 8px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: rgba(227, 235, 255, 0.85);
+  border: 1px solid rgba(160, 200, 255, 0.35);
+  background: rgba(90, 125, 175, 0.14);
+}
+
+/* ─── 4. HEADER ──────────────────────────────────────────────────────────────── */
+
+.st-header {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: var(--header-h);
+  padding: 0 28px;
+  background: linear-gradient(180deg, rgba(8,12,24,0.98) 0%, rgba(4,8,16,0.90) 100%);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(6px);
+}
+
+.st-eyebrow {
+  font-family: var(--ff-title);
+  font-size: 8px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 3px;
+}
+
+.st-title {
+  font-family: var(--ff-title);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-shadow: 0 0 30px currentColor;
+  line-height: 1;
+  margin-bottom: 5px;
+}
+
+.st-subtitle {
+  font-family: var(--ff-body);
+  font-size: 12px;
+  color: var(--text-dim);
+  font-style: italic;
+  max-width: 480px;
+  line-height: 1.4;
+}
+
+/* ── Legend */
+.st-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.st-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--ff-body);
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.st-legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex-shrink: 0;
+}
+
+/* tier dot colors */
+.legend-core    { color: var(--tier-core);    }
+.legend-base    { color: var(--tier-base);    }
+.legend-support { color: var(--tier-support); }
+.legend-keystone .st-legend-dot {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  width: 12px; height: 12px;
+  background: currentColor;
+}
+.legend-support .st-legend-dot {
+  border-radius: 0;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  width: 10px; height: 10px;
+}
+
+.st-legend-hint {
+  font-family: var(--ff-body);
+  font-size: 10px;
+  color: var(--text-muted);
+  font-style: italic;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+
+.st-open-path-btn {
+  margin-top: 6px;
+  display: inline-block;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.04);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.st-open-path-btn:hover { background: rgba(255,255,255,0.02); }
+
+/* ── Overlay close button (used by SkillTreeOverlay) ───────────────────────── */
+.skill-tree-overlay__close {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(156, 176, 255, 0.22);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(20, 28, 52, 0.82) 0%, rgba(8, 12, 22, 0.94) 100%);
+  color: #edf2ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 10px 24px rgba(0, 0, 0, 0.42),
+    0 0 20px rgba(106, 128, 255, 0.12);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease;
+}
+
+.skill-tree-overlay__close:hover {
+  background: linear-gradient(180deg, rgba(32, 42, 74, 0.94) 0%, rgba(12, 17, 31, 0.98) 100%);
+  border-color: rgba(174, 192, 255, 0.46);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 14px 30px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(127, 147, 255, 0.22);
+  color: #ffffff;
+  transform: translateY(-1px) scale(1.04);
+}
+
+.skill-tree-overlay__close:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.skill-tree-overlay__close:focus-visible {
+  outline: none;
+  border-color: rgba(201, 213, 255, 0.72);
+  box-shadow:
+    0 0 0 3px rgba(124, 146, 255, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 14px 30px rgba(0, 0, 0, 0.5),
+    0 0 26px rgba(127, 147, 255, 0.22);
+}
+
+.skill-tree-overlay__close-icon {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.5;
+  transition: transform 0.18s ease;
+}
+
+.skill-tree-overlay__close:hover .skill-tree-overlay__close-icon {
+  transform: rotate(90deg) scale(1.04);
+}
+
+/* ─── 5. CANVAS & SVG ────────────────────────────────────────────────────────── */
+
+.st-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  z-index: 1;
+  background: transparent;
+}
+
+.st-canvas::before { display: none; }
+
+/* ─── COSMOLOGY: Nebulas & Space ─── */
+/* 🌟 PERF FIX 5: Alivia as animações das nebulosas do fundo */
+.st-space-bg {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0.84;
+  will-change: transform; /* Aceleração */
+}
+
+.st-nebula {
+  position: absolute;
+  border-radius: 50%;
+  /* Reduzido o blur para 80px para evitar lag de pintura (antes 140px) */
+  filter: blur(80px);
+  pointer-events: none;
+  opacity: 0.5;
+  will-change: transform; /* Aceleração */
+}
+
+.st-nebula-blue {
+  width: 1800px; height: 1600px;
+  background: radial-gradient(circle at 50% 50%, var(--nebula-1), transparent 70%);
+  top: -22%; left: -4%;
+  animation: nebula-float 85s ease-in-out infinite;
+}
+
+.st-nebula-purple {
+  width: 2100px; height: 1500px;
+  background: radial-gradient(circle at 50% 50%, var(--nebula-2), transparent 70%);
+  bottom: -34%; right: -8%;
+  animation: nebula-float 105s ease-in-out infinite reverse;
+}
+
+.st-nebula-gold {
+  width: 1200px; height: 1200px;
+  background: radial-gradient(circle at 50% 50%, var(--nebula-3), transparent 65%);
+  top: 24%; left: 38%;
+  animation: nebula-float 95s ease-in-out infinite;
+}
+
+
+/* ─── SVG Elements ─── */
+.st-svg {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 1;
+  display: block;
+  user-select: none;
+  touch-action: none;
+
+  /* 🌟 PERF FIX 4: Aceleração de Hardware (Força a Placa de Vídeo a processar o Canvas) */
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.st-stars-layer {
+  pointer-events: none;
+}
+
+.st-stars-layer circle {
+  filter: drop-shadow(0 0 2px rgba(220, 230, 255, 0.25));
+}
+
+/* ─── 6. TOOLTIP / INSPECTOR PANEL ─────────────────────────────────────────────── */
+
+.st-tooltip {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 380px;
+  max-height: calc(100% - 140px);
+  padding: 24px;
+  pointer-events: auto !important;
+  touch-action: pan-y;
+  animation: inspector-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+  z-index: 9999;
+
+  /* Glassmorphism Premium */
+  background: linear-gradient(180deg, rgba(8, 12, 24, 0.95) 0%, rgba(4, 8, 12, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 3px solid var(--path-color, #c8a96e);
+  border-radius: 12px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  /* Shadows */
+  box-shadow:
+    0 30px 60px rgba(0,0,0,0.8),
+    0 0 40px color-mix(in srgb, var(--path-color, #c8a96e) 15%, transparent),
+    inset 0 1px 1px rgba(255,255,255,0.1);
+}
+
+/* Scrollbar Estilosa para o Painel (PC e Mobile) */
+.st-tooltip::-webkit-scrollbar {
+  width: 6px;
+}
+.st-tooltip::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+.st-tooltip::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+.st-tooltip::-webkit-scrollbar-thumb:hover {
+  background: var(--path-color);
+}
+
+@media (max-width: 900px) {
+  .st-tooltip {
+    top: auto;
+    bottom: 90px;
+    right: 12px;
+    left: 12px;
+    width: calc(100vw - 24px);
+    max-height: 40vh;
+  }
+}
+
+.st-tt-tier {
+  font-family: var(--ff-title);
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  color: var(--path-color);
+  opacity: 0.9;
+}
+
+.st-tt-name {
+  font-family: var(--ff-title);
+  font-size: 26px;
+  font-weight: 700;
+  color: #fffde7;
+  line-height: 1.1;
+  margin-bottom: 16px;
+  text-shadow: 0 0 20px color-mix(in srgb, var(--path-color) 40%, transparent);
+}
+
+.st-tt-desc {
+  font-family: var(--ff-body);
+  font-size: 18px;
+  color: #e2e8f0;
+  line-height: 1.6;
+  font-weight: 400;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.st-tt-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.st-tt-cost {
+  font-family: var(--ff-title);
+  font-size: 18px;
+  color: #fff;
+  letter-spacing: 1.5px;
+}
+
+.st-tt-cost::after {
+  content: " PA";
+  color: color-mix(in srgb, var(--path-color) 80%, white);
+  font-size: 14px;
+}
+
+.st-tt-unlocked {
+  font-family: var(--ff-title);
+  font-size: 14px;
+  color: #4ade80;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  background: rgba(74, 222, 128, 0.1);
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(74, 222, 128, 0.2);
+}
+
+@keyframes inspector-in {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+/* Path selector modal */
+.st-path-modal-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(8px);
+  z-index: 999999;
+}
+.st-root--fullscreen .st-path-modal-overlay {
+  position: fixed;
+  inset: 0;
+}.st-path-modal {
+  width: min(960px, 94%);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  max-height: 80vh;
+  overflow: auto;
+}
+.st-root--embedded .st-path-modal {
+  width: min(840px, calc(100% - 24px));
+  max-height: min(80vh, calc(100% - 24px));
+}
+.st-root--fullscreen .st-path-modal {
+  width: min(960px, 94%);
+}
+.st-path-modal-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.st-path-modal-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 12px; border-radius: 8px; background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+  border: 1px solid rgba(255,255,255,0.03); cursor: pointer; text-align: left;
+}
+.st-path-modal-item.active { border-color: color-mix(in srgb, var(--path-color, #c8a96e) 40%, transparent); box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+
+.st-tt-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.st-tt-cost {
+  color: var(--path-color);
+  font-family: var(--ff-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.st-tt-unlocked {
+  color: #90ee90;
+  font-family: var(--ff-title);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.st-tt-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.st-tt-cost {
+  font-family: var(--ff-title);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--path-color, #c8a96e) 80%, white);
+  letter-spacing: 1.4px;
+}
+
+.st-tt-unlocked {
+  font-family: var(--ff-title);
+  font-size: 12px;
+  color: #60d090;
+  letter-spacing: 1.2px;
+}
+
+@keyframes tt-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── 7. FOOTER / ARPG HUD ──────────────────────────────────────────────────── */
+
+.st-footer-hud {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 50;
+  width: 100%;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+}
+
+.st-hud-content {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 24px;
+  background: rgba(8, 14, 28, 0.95);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 10px 40px rgba(0,0,0,0.8),
+    0 0 20px rgba(0,0,0,0.4);
+}
+
+/* PA in HUD */
+.st-hud-pa {
+  display: flex;
+  flex-direction: column;
+  padding-right: 20px;
+  border-right: 1px solid var(--border);
+}
+
+
+.st-hud-pa-value {
+  font-family: var(--ff-title);
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: 0 0 15px currentColor;
+}
+
+
+/* Sequence Nav */
+.st-hud-seq-nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.st-hud-seq-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.st-hud-seq-btn:not(.locked):hover {
+  background: color-mix(in srgb, var(--path-color) 15%, transparent);
+  border-color: var(--path-color);
+  color: var(--text);
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px color-mix(in srgb, var(--path-color) 20%, transparent);
+}
+
+.st-hud-seq-btn.locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+
+.st-hud-seq-num {
+  font-family: var(--ff-title);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.st-hud-lock-icon {
+  position: absolute;
+  font-size: 10px;
+  bottom: -4px;
+  right: -4px;
+}
+
+/* Tooltip inside HUD btn */
+.st-hud-seq-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s;
+  color: var(--text);
+  font-family: var(--ff-title);
+  letter-spacing: 1px;
+}
+
+.st-hud-seq-btn:hover .st-hud-seq-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-5px);
+}
+
+/* Actions */
+.st-hud-actions {
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.st-reset-btn-hud {
+  background: transparent;
+  border: 1px solid #402020;
+  color: #a06060;
+  padding: 6px 12px;
+  font-size: 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: var(--ff-title);
+  letter-spacing: 2px;
+  transition: all 0.2s;
+}
+
+.st-reset-btn-hud:hover {
+  background: rgba(160, 96, 96, 0.1);
+  border-color: #803030;
+  color: #ff8080;
+}
+
+/* ─── 8. ANIMAÇÕES — CONSTELAÇÃO ─────────────────────────────────────────────── */
+
+/* Pulso de halo no core desbloqueado (Efeito Estelar) */
+@keyframes core-halo-pulse {
+  0%   { opacity: 0.28; transform: scale(1);    }
+  50%  { opacity: 0.12; transform: scale(1.8);  }
+  100% { opacity: 0;    transform: scale(2.4);  }
+}
+
+/* Tremulação suave de estrela (support nodes) */
+@keyframes star-twinkle {
+  0%, 100% { opacity: 1;    filter: brightness(1);    }
+  30%       { opacity: 0.7;  filter: brightness(0.8);  }
+  60%       { opacity: 0.9;  filter: brightness(1.15); }
+}
+
+/* Acender a linha de constelação da esquerda para direita */
+@keyframes line-light-up {
+  from { stroke-dashoffset: 300; opacity: 0;   }
+  to   { stroke-dashoffset: 0;   opacity: 0.75; }
+}
+
+/* Aparição do keystone (diamante) */
+@keyframes keystone-appear {
+  from { opacity: 0; transform: scale(0.3) rotate(45deg); }
+  to   { opacity: 1; transform: scale(1)   rotate(0deg);  }
+}
+
+/* Anel de unlock que expande e some */
+@keyframes unlock-ring {
+  0%   { r: 20px; opacity: 0.7; stroke-width: 3; }
+  100% { r: 50px; opacity: 0;   stroke-width: 1; }
+}
+
+/* 🌟 Hold-to-Unlock progress ring */
+.st-hold-ring {
+  stroke-dasharray: 350;
+  animation: hold-fill 0.5s linear forwards;
+  pointer-events: none;
+}
+@keyframes hold-fill {
+  from { stroke-dashoffset: 350; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* 🌟 Shockwave VFX — expansão ao comprar nodo */
+.st-shockwave {
+  pointer-events: none;
+  animation: shockwave-expand 1.3s ease-out forwards;
+}
+@keyframes shockwave-expand {
+  0%   { r: 0; opacity: 0.9; stroke-width: 5px; }
+  100% { r: 900; opacity: 0; stroke-width: 0.5px; }
+}
+
+/* 🌟 Respec Warning — anel vermelho pulsante */
+.st-respec-pulse {
+  animation: respec-flash 0.5s ease-in-out 4;
+}
+@keyframes respec-flash {
+  0%, 100% { opacity: 0; r: 0; }
+  50% { opacity: 1; r: 10px; }
+}
+
+/* 🌟 Pathfinder Neon Beam */
+.st-pathfinder-beam {
+  stroke-dasharray: 30 15;
+  animation: pf-beam-flow 0.6s linear infinite;
+}
+@keyframes pf-beam-flow {
+  to { stroke-dashoffset: -45; }
+}
+
+/* Brilho suave constante nos nós disponíveis (Convite à ação) */
+@keyframes available-glow {
+  0%, 100% {
+    filter: brightness(1) drop-shadow(0 0 5px var(--path-color));
+    stroke-opacity: 0.6;
+  }
+  50% {
+    filter: brightness(1.6) drop-shadow(0 0 15px var(--path-color));
+    stroke-opacity: 1;
+  }
+}
+
+/* Rotação arcana/mística dos anéis base */
+@keyframes spin-orbital-ring {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes spin-orbital-ring-reverse {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+
+/* Classes aplicáveis via React quando um nó é desbloqueado */
+.st-svg .node-unlocked-core {
+  /* animation removed to stop blinking */
+}
+
+.st-svg .node-available {
+  /* animation removed to stop blinking */
+}
+
+.st-svg text {
+  paint-order: stroke;
+}
+
+/* Force standard font size scaling on SVG texts inside the tree to prevent global design system overrides */
+.st-svg text[font-size="11"] {
+  font-size: 11px !important;
+}
+.st-svg text[font-size="11.5"] {
+  font-size: 11.5px !important;
+}
+.st-svg text[font-size="13"] {
+  font-size: 13px !important;
+}
+.st-svg text[font-size="9.5"] {
+  font-size: 9.5px !important;
+}
+.st-svg text[font-size="10"] {
+  font-size: 10px !important;
+}
+.st-svg text[font-size="16"] {
+  font-size: 16px !important;
+}
+.st-svg text[font-size="12"] {
+  font-size: 12px !important;
+}
+
+/* Rotação arcana/mística dos anéis base */
+@keyframes spin-orbital-ring {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Transform-origin 0,0 porque é aplicado a <g> já transladados para o cx,cy local */
+.st-orbital-layer {
+  animation: spin-orbital-ring 45s linear infinite;
+  transform-origin: 0 0;
+}
+.st-orbital-layer-reverse {
+  animation: spin-orbital-ring 60s linear infinite reverse;
+  transform-origin: 0 0;
+}
+
+/* Flutuação suave para as nebulas */
+@keyframes nebula-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%       { transform: translate(40px, -20px) scale(1.05); }
+  66%       { transform: translate(-30px, 30px) scale(0.95); }
+}
+
+@keyframes st-stars-drift {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-160px, -90px, 0); }
+}
+
+/* ─── FEIXE DE ENERGIA DINÂMICO (High Highlight) ─── */
+.st-dynamic-beam {
+  stroke-dasharray: 20 10;
+  animation: beam-flow 0.8s linear infinite, beam-glow 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px var(--path-color));
+}
+
+@keyframes beam-flow {
+  from { stroke-dashoffset: 30; }
+  to   { stroke-dashoffset: 0;  }
+}
+
+@keyframes beam-glow {
+  0%, 100% { opacity: 0.7; stroke-width: 2.5; }
+  50%       { opacity: 1.0; stroke-width: 4.5; }
+}
+
+.st-dynamic-beam-group {
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Branch Labels */
+.st-branch-label {
+  text-shadow: 0 0 10px currentColor;
+  pointer-events: none;
+  text-transform: uppercase;
+  font-weight: 600;
+  transition: opacity 1s ease;
+}
+
+.st-dynamic-beam-group {
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* ─── 9. RESPONSIVO ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .st-root {
+    --header-h: auto;
+    --pathbar-h: 52px;
+  }
+  .st-header { height: auto; padding: 12px 16px; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .st-legend { flex-wrap: wrap; gap: 10px; }
+  .st-pathbar { padding: 0 12px; gap: 10px; }
+  .st-pa { gap: 4px; padding-left: 10px; }
+  .st-pa-free { display: none; }
+  .st-footer  { padding: 0 12px; }
+  .st-title   { font-size: 20px; }
+  .st-subtitle { display: none; }
+  .st-tooltip {
+    width: min(320px, calc(100vw - 24px));
+    padding: 14px 16px;
+  }
+  .st-tt-name { font-size: 18px; }
+  .st-tt-desc { font-size: 16px; }
+  .st-root--embedded { border-radius: 14px; }
+  .st-root--embedded .st-path-modal-list { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .st-root {
+    --pathbar-h: auto;
+  }
+  .st-pathbar {
+    height: auto;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+  .st-pathbar-label {
+    border-right: 0;
+    padding-right: 0;
+  }
+  .st-pathbar-list {
+    order: 3;
+    flex: 0 0 100%;
+  }
+  .st-pa {
+    margin-left: 0;
+    border-left: 0;
+    padding-left: 0;
+  }
+  .st-legend-hint { display: none; }
+  .st-pa-value { font-size: 22px; }
+  .st-header { padding: 10px 12px; }
+  .st-hud-content {
+    width: calc(100% - 16px);
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .st-hud-pa {
+    padding-right: 10px;
+  }
+  .st-hud-pa-value {
+    font-size: 16px;
+  }
+  .st-hud-seq-nav {
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .st-hud-seq-btn {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+  }
+}
+
+
+/* ─── COSMIC DYNAMIC BACKGROUND (PREMIUM PARALLAX & STARFIELD) ───────────── */
+
+/* Main container behind everything */
+.cosmic-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Base Star Layers */
+.stars-layer {
+  position: absolute;
+  background-repeat: repeat;
+  pointer-events: none;
+}
+
+/* Layer 1: Deep space, tiny stars, very slow diagonal drift */
+.stars-layer-1 {
+  top: -300px;
+  left: -300px;
+  right: -300px;
+  bottom: -300px;
+  background-image:
+    radial-gradient(0.7px 0.7px at 30px 45px, rgba(255, 255, 255, 0.45), rgba(0,0,0,0)),
+    radial-gradient(0.9px 0.9px at 110px 180px, rgba(200, 220, 255, 0.5), rgba(0,0,0,0)),
+    radial-gradient(0.8px 0.8px at 210px 90px, rgba(255, 255, 255, 0.4), rgba(0,0,0,0)),
+    radial-gradient(0.6px 0.6px at 50px 270px, rgba(255, 255, 255, 0.35), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 170px 230px, rgba(220, 230, 255, 0.55), rgba(0,0,0,0)),
+    radial-gradient(0.7px 0.7px at 260px 140px, rgba(255, 255, 255, 0.45), rgba(0,0,0,0)),
+    radial-gradient(0.8px 0.8px at 120px 290px, rgba(255, 255, 255, 0.4), rgba(0,0,0,0)),
+    radial-gradient(0.9px 0.9px at 280px 20px, rgba(200, 210, 255, 0.5), rgba(0,0,0,0));
+  background-size: 300px 300px;
+  opacity: 0.4;
+  animation:
+    drift-slow 180s linear infinite,
+    twinkle-slow 10s ease-in-out infinite alternate;
+}
+
+/* Layer 2: Midground space, medium stars, moderate opposite drift */
+.stars-layer-2 {
+  top: -400px;
+  left: -400px;
+  right: -400px;
+  bottom: -400px;
+  background-image:
+    radial-gradient(1.1px 1.1px at 60px 110px, rgba(255, 255, 255, 0.75), rgba(0,0,0,0)),
+    radial-gradient(1.3px 1.3px at 180px 320px, rgba(210, 230, 255, 0.8), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 290px 80px, rgba(255, 255, 255, 0.65), rgba(0,0,0,0)),
+    radial-gradient(1.2px 1.2px at 100px 240px, rgba(230, 240, 255, 0.7), rgba(0,0,0,0)),
+    radial-gradient(1.1px 1.1px at 350px 210px, rgba(255, 255, 255, 0.75), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 220px 150px, rgba(220, 220, 255, 0.65), rgba(0,0,0,0));
+  background-size: 400px 400px;
+  opacity: 0.5;
+  animation:
+    drift-mid 120s linear infinite,
+    twinkle-mid 7s ease-in-out infinite alternate;
+}
+
+/* Layer 3: Foreground space, larger brighter stars, faster drift */
+.stars-layer-3 {
+  top: -500px;
+  left: -500px;
+  right: -500px;
+  bottom: -500px;
+  background-image:
+    radial-gradient(1.6px 1.6px at 120px 80px, rgba(255, 255, 255, 0.95), rgba(0,0,0,0)),
+    radial-gradient(1.4px 1.4px at 380px 240px, rgba(230, 240, 255, 0.9), rgba(0,0,0,0)),
+    radial-gradient(1.8px 1.8px at 250px 420px, rgba(255, 255, 255, 0.95), rgba(0,0,0,0)),
+    radial-gradient(1.5px 1.5px at 70px 310px, rgba(255, 255, 255, 0.85), rgba(0,0,0,0)),
+    radial-gradient(1.7px 1.7px at 430px 130px, rgba(220, 235, 255, 0.9), rgba(0,0,0,0));
+  background-size: 500px 500px;
+  opacity: 0.6;
+  animation:
+    drift-fast 80s linear infinite,
+    twinkle-fast 4.5s ease-in-out infinite alternate;
+}
+
+/* Nebula Layer: Slow shifting deep cosmic nebula clouds */
+.nebula-layer {
+  position: absolute;
+  top: -20%;
+  left: -20%;
+  right: -20%;
+  bottom: -20%;
+  background:
+    radial-gradient(circle at 15% 25%, rgba(44, 76, 146, 0.25), transparent 45%),
+    radial-gradient(circle at 85% 20%, rgba(82, 44, 124, 0.22), transparent 50%),
+    radial-gradient(circle at 50% 60%, rgba(139, 92, 246, 0.1), transparent 45%),
+    radial-gradient(circle at 20% 80%, rgba(13, 148, 136, 0.08), transparent 40%);
+  filter: blur(40px);
+  opacity: 0.85;
+  animation: nebula-morph 45s ease-in-out infinite alternate;
+}
+
+/* Shooting Stars: Streaking glowing lines that flash randomly */
+.shooting-star {
+  position: absolute;
+  height: 1.5px;
+  background: linear-gradient(-45deg, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 100%);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9));
+  transform: rotate(-45deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shooting-star-1 {
+  top: 10%;
+  left: 90%;
+  animation: shoot-1 16s ease-in-out infinite;
+}
+
+.shooting-star-2 {
+  top: 5%;
+  left: 65%;
+  animation: shoot-2 24s ease-in-out infinite;
+  animation-delay: 4.5s;
+}
+
+.shooting-star-3 {
+  top: 25%;
+  left: 80%;
+  animation: shoot-3 19s ease-in-out infinite;
+  animation-delay: 9s;
+}
+
+/* Animations for drifting (diagonals matching exact background size) */
+@keyframes drift-slow {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-300px, -300px, 0); }
+}
+
+@keyframes drift-mid {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-400px, 400px, 0); }
+}
+
+@keyframes drift-fast {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-500px, -500px, 0); }
+}
+
+/* Animations for organic twinkling layers */
+@keyframes twinkle-slow {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes twinkle-mid {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.65; }
+}
+
+@keyframes twinkle-fast {
+  0%, 100% { opacity: 0.3; filter: drop-shadow(0 0 1px rgba(255,255,255,0.4)); }
+  50% { opacity: 0.85; filter: drop-shadow(0 0 3px rgba(255,255,255,0.8)); }
+}
+
+/* Nebula Morphing: slowly shifts coordinates, scales and opacities */
+@keyframes nebula-morph {
+  0% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: rotate(4deg) scale(1.06);
+    opacity: 0.95;
+  }
+  100% {
+    transform: rotate(-3deg) scale(0.96);
+    opacity: 0.75;
+  }
+}
+
+/* Shooting Star Animations */
+@keyframes shoot-1 {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-45deg);
+    opacity: 0;
+    width: 0px;
+  }
+  1% {
+    opacity: 1;
+    width: 80px;
+  }
+  3% {
+    transform: translate3d(-350px, 350px, 0) rotate(-45deg);
+    opacity: 0;
+    width: 0px;
+  }
+  100% {
+    transform: translate3d(-350px, 350px, 0) rotate(-45deg);
+    opacity: 0;
+    width: 0px;
+  }
+}
+
+@keyframes shoot-2 {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-42deg);
+    opacity: 0;
+    width: 0px;
+  }
+  1% {
+    opacity: 0.9;
+    width: 100px;
+  }
+  3.5% {
+    transform: translate3d(-400px, 360px, 0) rotate(-42deg);
+    opacity: 0;
+    width: 0px;
+  }
+  100% {
+    transform: translate3d(-400px, 360px, 0) rotate(-42deg);
+    opacity: 0;
+    width: 0px;
+  }
+}
+
+@keyframes shoot-3 {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-48deg);
+    opacity: 0;
+    width: 0px;
+  }
+  1% {
+    opacity: 0.85;
+    width: 70px;
+  }
+  2.8% {
+    transform: translate3d(-300px, 330px, 0) rotate(-48deg);
+    opacity: 0;
+    width: 0px;
+  }
+  100% {
+    transform: translate3d(-300px, 330px, 0) rotate(-48deg);
+    opacity: 0;
+    width: 0px;
+  }
+}
+
+/* ─── NAVEGADOR DE KEYSTONES (BOTÃO SUMÁRIO) ─────────────────────────────── */
+
+.st-hud-divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 0 8px;
+}
+
+.st-hud-keystone-summary-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(20, 20, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 8px 16px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.st-hud-keystone-label {
+  font-family: var(--ff-title);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.st-hud-keystone-icon {
+  font-size: 14px;
+  color: var(--path-color);
+  opacity: 0.8;
+}
+
+.st-hud-keystone-summary-btn:hover {
+  background: color-mix(in srgb, var(--path-color) 10%, rgba(20, 20, 28, 0.8));
+  border-color: color-mix(in srgb, var(--path-color) 40%, transparent);
+  color: #fffde7;
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--path-color) 15%, transparent);
+}
+
+.st-hud-keystone-summary-btn:hover .st-hud-keystone-icon {
+  opacity: 1;
+  text-shadow: 0 0 10px var(--path-color);
+}
+
+/* ─── MODAL DE SUMÁRIO DE KEYSTONES ───────────────────────────────────────── */
+
+.st-keystone-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(4, 6, 12, 0.8);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: modal-fade-in 0.2s ease-out;
+}
+
+.st-keystone-modal {
+  width: 90%;
+  max-width: 860px;
+  height: 85vh;
+  background: linear-gradient(180deg, rgba(12, 16, 28, 0.95) 0%, rgba(8, 12, 20, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 3px solid var(--path-color);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.05);
+  overflow: hidden;
+}
+
+.st-km-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(0,0,0,0.2);
+  flex-shrink: 0;
+}
+
+.st-km-title {
+  font-family: var(--ff-title);
+  font-size: 18px;
+  font-weight: 700;
+  color: #fffde7;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.st-km-close {
+  background: transparent;
+  border: none;
+  color: #888;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.st-km-close:hover { color: #fff; }
+
+.st-km-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.st-km-content::-webkit-scrollbar { width: 6px; }
+.st-km-content::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+.st-km-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+.st-km-content::-webkit-scrollbar-thumb:hover { background: var(--path-color); }
+
+/* ─── AGRUPAMENTO DE SEQUÊNCIA ───────────────────────────────────────────── */
+
+.st-km-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.st-km-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--path-color) 20%, transparent);
+  padding-bottom: 8px;
+}
+
+.st-km-section-num {
+  font-family: var(--ff-title);
+  font-weight: 700;
+  color: var(--path-color);
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.st-km-section-name {
+  font-family: var(--ff-title);
+  font-weight: 700;
+  color: #fffde7;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.st-km-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+/* ─── CARTÃO DA KEYSTONE ────────────────────────────────────────────────── */
+
+.st-km-card {
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.st-km-card:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: color-mix(in srgb, var(--path-color) 40%, transparent);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--path-color) 10%, transparent);
+}
+
+.st-km-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  min-height: 60px;
+}
+
+.st-km-card-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.st-km-card-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.st-km-card-name {
+  font-family: var(--ff-title);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fffde7;
+  margin-bottom: 4px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.st-km-card-cost {
+  font-family: var(--ff-title);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+/* Status Visuais */
+.st-km-card.locked .st-km-card-main {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+
+.st-km-card.available {
+  border-color: rgba(255, 253, 231, 0.3);
+}
+.st-km-card.available .st-km-card-icon { color: #fffde7; }
+.st-km-card.available .st-km-card-cost { color: #8da2c0; }
+
+.st-km-card.unlocked {
+  border-color: var(--path-color);
+  background: color-mix(in srgb, var(--path-color) 8%, transparent);
+}
+.st-km-card.unlocked .st-km-card-icon {
+  color: var(--path-color);
+  text-shadow: 0 0 10px var(--path-color);
+}
+.st-km-card.unlocked .st-km-card-cost { color: #4ade80; }
+
+/* ─── LISTA DE REQUISITOS ────────────────────────────────────────────────── */
+
+.st-km-card-reqs {
+  padding: 0 16px 12px 16px;
+  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.st-km-reqs-label {
+  font-family: var(--ff-title);
+  font-size: 9px;
+  color: #8da2c0;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  display: block;
+  margin: 8px 0 6px 0;
+}
+
+.st-km-reqs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.st-km-req-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: #e2e8f0;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.st-km-req-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateX(4px);
+}
+
+.st-km-req-btn.unlocked {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.05);
+  border-color: rgba(74, 222, 128, 0.2);
+}
+
+.st-km-req-status {
+  font-size: 11px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.st-km-req-name {
+  font-family: var(--ff-title);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+
+@keyframes modal-fade-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* ─── HEADER ─────────────────────────────────────────────────────────────── */
+}

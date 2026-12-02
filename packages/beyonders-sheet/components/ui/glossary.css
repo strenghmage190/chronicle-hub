@@ -1,0 +1,417 @@
+
+@scope (.beyonders-sheet) {
+/* ============================================
+   GLOSSARY & COMBAT BADGES STYLES (AAA DARK THEME)
+   ============================================ */
+
+.glossary-info-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    margin-bottom: 4px;
+    width: 100%;
+}
+
+.glossary-badges-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.combat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.4px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    user-select: none;
+    white-space: nowrap;
+    max-width: fit-content;
+}
+
+.combat-badge:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    filter: brightness(1.25);
+}
+
+.badge-dice {
+    background: rgba(197, 160, 89, 0.15);
+    border-color: rgba(197, 160, 89, 0.4);
+    color: #ffd700;
+    cursor: default;
+}
+
+.glossary-info-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(135deg, rgba(30, 30, 48, 0.9), rgba(20, 20, 35, 0.95));
+    border: 1px solid rgba(197, 160, 89, 0.4);
+    color: #c5a059;
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+}
+
+.glossary-info-btn:hover {
+    background: rgba(197, 160, 89, 0.25);
+    border-color: #ffd700;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(197, 160, 89, 0.4);
+}
+
+/* ============================================
+   MODAL DO GLOSSÁRIO
+   ============================================ */
+
+.glossary-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(5, 5, 10, 0.85);
+    backdrop-filter: blur(10px);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.glossary-modal-container {
+    width: 100%;
+    max-width: 720px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(145deg, #121420, #0a0b12);
+    border: 1px solid rgba(197, 160, 89, 0.5);
+    border-radius: 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(197, 160, 89, 0.25);
+    overflow: hidden;
+    animation: glossaryModalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes glossaryModalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.glossary-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    background: rgba(20, 22, 35, 0.9);
+    border-bottom: 1px solid rgba(197, 160, 89, 0.3);
+    flex-shrink: 0;
+}
+
+.glossary-modal-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.glossary-modal-title h3 {
+    margin: 0;
+    font-family: 'Cinzel', serif;
+    color: #f0f0f0;
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+}
+
+.glossary-modal-close {
+    background: transparent;
+    border: none;
+    color: #a0a0a0;
+    cursor: pointer;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.glossary-modal-close:hover {
+    color: #ff6b6b;
+    background: rgba(255, 107, 107, 0.15);
+}
+
+.glossary-modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Custom Styled Scrollbar */
+.glossary-modal-body::-webkit-scrollbar,
+.glossary-grouped-lists::-webkit-scrollbar {
+    width: 6px;
+}
+
+.glossary-modal-body::-webkit-scrollbar-track,
+.glossary-grouped-lists::-webkit-scrollbar-track {
+    background: rgba(10, 11, 18, 0.5);
+}
+
+.glossary-modal-body::-webkit-scrollbar-thumb,
+.glossary-grouped-lists::-webkit-scrollbar-thumb {
+    background: rgba(197, 160, 89, 0.4);
+    border-radius: 4px;
+}
+
+.glossary-modal-body::-webkit-scrollbar-thumb:hover,
+.glossary-grouped-lists::-webkit-scrollbar-thumb:hover {
+    background: rgba(197, 160, 89, 0.7);
+}
+
+.glossary-active-card {
+    background: rgba(22, 24, 38, 0.75);
+    border: 1px solid rgba(197, 160, 89, 0.4);
+    border-radius: 10px;
+    padding: 20px;
+    position: relative;
+}
+
+.glossary-card-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+}
+
+.glossary-card-desc {
+    color: #e2e8f0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin: 0 0 16px 0;
+}
+
+.glossary-section-box {
+    background: rgba(10, 11, 18, 0.85);
+    border-left: 3px solid #c5a059;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+}
+
+.glossary-section-box.mitigation {
+    border-left-color: #52b788;
+}
+
+.glossary-box-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #c5a059;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.glossary-section-box.mitigation .glossary-box-label {
+    color: #52b788;
+}
+
+.glossary-box-text {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #eceff4;
+    line-height: 1.5;
+}
+
+.glossary-search-section {
+    border-top: 1px solid rgba(197, 160, 89, 0.25);
+    padding-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.glossary-filter-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.glossary-category-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.glossary-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(20, 22, 35, 0.7);
+    border: 1px solid rgba(197, 160, 89, 0.25);
+    color: #94a3b8;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.glossary-tab-btn:hover {
+    color: #ffffff;
+    border-color: rgba(197, 160, 89, 0.5);
+}
+
+.glossary-tab-btn.active {
+    background: rgba(197, 160, 89, 0.2);
+    border-color: #c5a059;
+    color: #ffd700;
+    box-shadow: 0 0 10px rgba(197, 160, 89, 0.2);
+}
+
+.glossary-tab-btn.damage-tab.active {
+    border-color: #e63946;
+    color: #ff6b6b;
+    background: rgba(230, 57, 70, 0.15);
+}
+
+.glossary-tab-btn.condition-tab.active {
+    border-color: #f77f00;
+    color: #ffaa00;
+    background: rgba(247, 127, 0, 0.15);
+}
+
+.glossary-search-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 200px;
+    flex: 1;
+}
+
+.glossary-search-wrapper .search-icon {
+    position: absolute;
+    left: 10px;
+    color: #a0a0a0;
+    pointer-events: none;
+}
+
+.glossary-search-input {
+    width: 100%;
+    padding: 6px 12px 6px 32px;
+    background: rgba(15, 16, 25, 0.9);
+    border: 1px solid rgba(197, 160, 89, 0.35);
+    border-radius: 6px;
+    color: #ffffff;
+    font-size: 0.82rem;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.glossary-search-input:focus {
+    border-color: #c5a059;
+    box-shadow: 0 0 8px rgba(197, 160, 89, 0.3);
+}
+
+.glossary-grouped-lists {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.glossary-group-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.glossary-group-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glossary-group-header.damage-header {
+    color: #ff6b6b;
+}
+
+.glossary-group-header.condition-header {
+    color: #ffaa00;
+}
+
+.glossary-tags-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.glossary-tag-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(28, 30, 46, 0.6);
+    border: 1px solid rgba(197, 160, 89, 0.25);
+    color: #cbd5e1;
+    font-size: 0.78rem;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.glossary-tag-btn:hover,
+.glossary-tag-btn.active {
+    background: rgba(197, 160, 89, 0.22);
+    color: #ffffff;
+    border-color: #c5a059;
+    transform: translateY(-1px);
+}
+}

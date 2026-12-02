@@ -1,0 +1,127 @@
+@scope (.beyonders-sheet) {
+/* ── PARAGON — State of the Art (Industrial Clockwork) ────────── */
+
+.recurso--paragon {
+  --copper-primary: #b45309; /* amber-800 */
+  --brass-glow: rgba(180, 83, 9, 0.4);
+  --iron-dark: #27272a;
+  --accent-color: var(--brass-glow);
+}
+
+.recurso--paragon .recurso-header h4 {
+  color: #fbbf24;
+}
+
+.recurso--paragon .accent-bar {
+  background: linear-gradient(180deg, transparent, var(--copper-primary), transparent);
+}
+
+.recurso--paragon .pip {
+  border-radius: 2px;
+  border-color: rgba(180, 83, 9, 0.2);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+}
+
+.recurso--paragon .pip.active {
+  --pip-bg: #b45309;
+  --pip-glow: var(--brass-glow);
+  transform: scale(1.1) rotate(30deg);
+}
+
+/* Paragon Layout */
+.paragon-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.paragon-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.paragon-btn {
+  background: rgba(180, 83, 9, 0.05) !important;
+  border: 1px solid rgba(180, 83, 9, 0.2) !important;
+  color: #fcd34d !important;
+  font-family: var(--font-display);
+  font-size: 10px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.paragon-btn:hover:not(:disabled) {
+  background: rgba(180, 83, 9, 0.12) !important;
+  border-color: rgba(180, 83, 9, 0.5) !important;
+}
+
+.paragon-btn.primary {
+  grid-column: span 2;
+  background: linear-gradient(to bottom, rgba(180, 83, 9, 0.15), rgba(120, 53, 15, 0.25)) !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+  font-weight: 800;
+}
+
+/* Modules Menu */
+.paragon-modules {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding-top: 12px;
+  margin-top: 8px;
+}
+
+.module-title {
+  font-size: 9px;
+  text-transform: uppercase;
+  color: var(--zinc-500);
+  margin-bottom: 8px;
+  letter-spacing: 0.1em;
+  font-family: var(--font-display);
+}
+
+.module-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.module-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.module-item:hover {
+  background: rgba(180, 83, 9, 0.08);
+  border-color: rgba(180, 83, 9, 0.3);
+}
+
+.module-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.module-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--zinc-200);
+}
+
+.module-cost {
+  font-size: 10px;
+  color: #fbbf24;
+  font-weight: 800;
+}
+
+/* Steam Effect at Max */
+.recurso--paragon.is-at-max {
+  border-color: #b45309;
+}
+}

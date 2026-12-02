@@ -1,0 +1,53 @@
+@scope (.beyonders-sheet) {
+/* ── ENFORCADO — State of the Art ──────────────────────────────── */
+
+.recurso--enforcado {
+  --pink-primary: #ec4899;
+  --pink-glow: rgba(236, 72, 153, 0.4);
+  --accent-color: var(--pink-glow);
+}
+
+.recurso--enforcado .recurso-header h4 {
+  color: #f9a8d4;
+}
+
+.recurso--enforcado .accent-bar {
+  background: linear-gradient(180deg, transparent, var(--pink-primary), transparent);
+}
+
+.recurso--enforcado .pip {
+  transform: rotate(45deg);
+  border-radius: 2px;
+  border-color: rgba(236, 72, 153, 0.2);
+}
+
+.recurso--enforcado .pip.active {
+  --pip-bg: #db2777;
+  --pip-glow: var(--pink-glow);
+  transform: rotate(45deg) scale(1.15);
+}
+
+.enforcado-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.enforcado-grid button {
+  background: rgba(131, 24, 67, 0.05) !important;
+  border-color: rgba(236, 72, 153, 0.15) !important;
+  color: #f9a8d4 !important;
+  font-family: var(--font-body);
+}
+
+.enforcado-grid button:hover:not(:disabled) {
+  background: rgba(131, 24, 67, 0.12) !important;
+  border-color: rgba(236, 72, 153, 0.4) !important;
+}
+
+/* Martírio state */
+.recurso--enforcado.is-at-max {
+  border-color: rgba(236, 72, 153, 0.6);
+}
+}

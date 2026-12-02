@@ -1,0 +1,3406 @@
+@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cinzel:wght@400;500;600;700&family=Cinzel+Decorative:wght@400;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+
+/* ── Encapsulated reset — só afeta o wizard ──── */
+.character-creation-wizard *,
+.character-creation-wizard *::before,
+.character-creation-wizard *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+.character-creation-wizard input,
+.character-creation-wizard textarea,
+.character-creation-wizard select,
+.character-creation-wizard button {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.character-creation-wizard ul,
+.character-creation-wizard ol {
+    list-style: none;
+}
+
+.character-creation-wizard a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* ═══════════════════════════════════════════════
+   LORD OF THE MYSTERIES — Character Creation
+   Ritual of the Fool: Ascending the Gray Fog
+   ═══════════════════════════════════════════════ */
+
+/* Variáveis escopadas no wizard para não vazar para o resto do site */
+.character-creation-wizard {
+    --lotm-abyss:         #060609;
+    --lotm-deep:          #0a0a10;
+    --lotm-panel:         rgba(8, 7, 12, 0.88);
+    --lotm-parchment:     #cfc0a0;
+    --lotm-parchment-dim: #9c9070;
+    --lotm-brass:         #b8962c;
+    --lotm-brass-bright:  #d4b040;
+    --lotm-brass-dim:     rgba(184, 150, 44, 0.35);
+    --lotm-crimson:       #7c0000;
+    --lotm-crimson-soft:  #c44040;
+    --lotm-fog:           #6e7690;
+    --lotm-mist:          rgba(110, 118, 144, 0.18);
+    --lotm-mystic-blue:   #12193a;
+    --lotm-silver:        #9ca4ba;
+    --lotm-amber:         #c08010;
+    --lotm-title-font:    'Cinzel Decorative', 'Cinzel', serif;
+    --lotm-heading-font:  'Cinzel', serif;
+    --lotm-body-font:     'IM Fell English', Georgia, serif;
+    --lotm-mono-font:     'Courier Prime', monospace;
+    --lotm-ui-font:       'Cinzel', serif;
+}
+
+/* ── Fixed Background Image Layer ──────────────── */
+.character-creation-wizard {
+    min-height: 100vh;
+    width: 100%;
+    padding: clamp(0.5rem, 2vw, 2rem);
+    color: var(--lotm-parchment);
+    font-family: var(--lotm-body-font);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: start center;
+}
+
+.character-creation-wizard .wizard-background {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    /* Rotating LOTM atmospheric backgrounds via keyframe animation */
+    background-image:
+        url('https://images.unsplash.com/photo-1481018085669-2bc6e4f00eed?w=1920&h=1080&fit=crop&auto=format');
+    background-size: cover;
+    background-position: center 30%;
+    background-repeat: no-repeat;
+    animation: lotmBgShift 40s ease-in-out infinite alternate;
+}
+
+@keyframes lotmBgShift {
+    0%   { background-position: center 30%; }
+    50%  { background-position: center 50%; }
+    100% { background-position: center 20%; }
+}
+
+.character-creation-wizard .wizard-background::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 100% 70% at 50% 0%,
+            rgba(6, 6, 9, 0.45) 0%,
+            rgba(6, 6, 9, 0.82) 60%,
+            rgba(6, 6, 9, 0.97) 100%
+        ),
+        linear-gradient(180deg,
+            rgba(18, 25, 58, 0.25) 0%,
+            rgba(6, 6, 9, 0.70) 45%,
+            rgba(6, 6, 9, 0.96) 100%
+        );
+}
+
+/* Dark vignette edges */
+.character-creation-wizard .wizard-background::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 60% 40% at 8% 90%, rgba(124, 0, 0, 0.14), transparent 55%),
+        radial-gradient(ellipse 55% 35% at 92% 5%, rgba(18, 25, 58, 0.22), transparent 50%);
+}
+
+/* ── Animated Fog Layers ────────────────────────── */
+.character-creation-wizard .stars,
+.character-creation-wizard .stars-2,
+.character-creation-wizard .stars-3 {
+    position: fixed;
+    inset: -30%;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.character-creation-wizard .stars {
+    background-image:
+        radial-gradient(ellipse 900px 300px at 20% 35%, rgba(110, 118, 144, 0.09), transparent),
+        radial-gradient(ellipse 700px 220px at 75% 65%, rgba(110, 118, 144, 0.07), transparent);
+    animation: lotmFogDrift 55s ease-in-out infinite alternate;
+}
+
+.character-creation-wizard .stars-2 {
+    background-image:
+        radial-gradient(ellipse 600px 180px at 55% 20%, rgba(18, 25, 58, 0.14), transparent),
+        radial-gradient(ellipse 500px 160px at 30% 75%, rgba(110, 118, 144, 0.08), transparent);
+    animation: lotmFogDrift 72s ease-in-out infinite alternate-reverse;
+}
+
+.character-creation-wizard .stars-3 {
+    background-image:
+        radial-gradient(ellipse 400px 140px at 80% 40%, rgba(184, 150, 44, 0.04), transparent),
+        radial-gradient(ellipse 350px 120px at 15% 55%, rgba(110, 118, 144, 0.06), transparent);
+    animation: lotmFogDrift 88s ease-in-out infinite alternate;
+}
+
+/* ── Wizard Container ───────────────────────────── */
+.character-creation-wizard .wizard-container {
+    width: min(1300px, 100%);
+    min-height: 91vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+
+    /* Double-border ornate frame */
+    border: 1px solid rgba(184, 150, 44, 0.55);
+    box-shadow:
+        inset 0 0 0 6px rgba(6, 6, 9, 0.95),
+        inset 0 0 0 7px rgba(184, 150, 44, 0.12),
+        inset 0 0 60px rgba(184, 150, 44, 0.04),
+        0 40px 80px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(0, 0, 0, 0.6);
+
+    background:
+        radial-gradient(ellipse 70% 30% at 80% 0%, rgba(18, 25, 58, 0.22), transparent 60%),
+        radial-gradient(ellipse 50% 25% at 10% 100%, rgba(124, 0, 0, 0.10), transparent 55%),
+        linear-gradient(170deg, rgba(10, 9, 16, 0.94) 0%, rgba(8, 7, 12, 0.97) 100%);
+
+    backdrop-filter: blur(16px) saturate(1.1);
+    overflow: hidden;
+}
+
+/* Corner ornaments — top-left */
+.character-creation-wizard .wizard-container::before {
+    content: '';
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 44px;
+    height: 44px;
+    border-top: 1px solid rgba(184, 150, 44, 0.6);
+    border-left: 1px solid rgba(184, 150, 44, 0.6);
+    pointer-events: none;
+    z-index: 10;
+}
+
+/* Corner ornaments — bottom-right */
+.character-creation-wizard .wizard-container::after {
+    content: '';
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    width: 44px;
+    height: 44px;
+    border-bottom: 1px solid rgba(184, 150, 44, 0.6);
+    border-right: 1px solid rgba(184, 150, 44, 0.6);
+    pointer-events: none;
+    z-index: 10;
+}
+
+/* ── Wizard Header ──────────────────────────────── */
+.character-creation-wizard .wizard-header {
+    padding: 1.6rem 1.8rem 1.2rem;
+    border-bottom: 1px solid rgba(184, 150, 44, 0.25);
+    position: relative;
+    background:
+        linear-gradient(180deg,
+            rgba(18, 25, 58, 0.18) 0%,
+            transparent 100%
+        );
+}
+
+/* Exit button pinned to header top-right */
+.character-creation-wizard .wizard-exit-btn {
+    position: absolute;
+    top: 1rem;
+    right: 1.2rem;
+    border: 1px solid rgba(110, 118, 144, 0.28);
+    background: transparent;
+    color: rgba(156, 164, 186, 0.45);
+    font-family: var(--lotm-mono-font);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.28rem 0.6rem;
+    cursor: pointer;
+    transition: all 0.22s;
+    z-index: 5;
+}
+.character-creation-wizard .wizard-exit-btn:hover {
+    border-color: rgba(196, 64, 64, 0.45);
+    color: rgba(208, 100, 100, 0.75);
+    background: rgba(124, 0, 0, 0.07);
+}
+
+/* Decorative horizontal rule above title */
+.character-creation-wizard .wizard-header::before {
+    content: '';
+    display: block;
+    margin: 0 auto 1rem;
+    width: 180px;
+    height: 1px;
+    background: linear-gradient(90deg,
+        transparent,
+        rgba(184, 150, 44, 0.7) 30%,
+        rgba(212, 176, 64, 1) 50%,
+        rgba(184, 150, 44, 0.7) 70%,
+        transparent
+    );
+}
+
+.character-creation-wizard .wizard-title {
+    margin: 0 0 1.3rem;
+    text-align: center;
+    font-family: var(--lotm-title-font);
+    font-size: clamp(1.15rem, 2vw, 1.9rem);
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--lotm-brass-bright);
+    text-shadow:
+        0 0 28px rgba(184, 150, 44, 0.4),
+        0 0 60px rgba(184, 150, 44, 0.15);
+    position: relative;
+}
+
+/* Diamond ornament flanking the title */
+.character-creation-wizard .wizard-title::before,
+.character-creation-wizard .wizard-title::after {
+    content: '✦';
+    font-family: serif;
+    font-size: 0.55rem;
+    opacity: 0.6;
+    margin: 0 0.8em;
+    vertical-align: middle;
+    color: var(--lotm-brass);
+}
+
+/* ── Step Indicators ────────────────────────────── */
+.character-creation-wizard .wizard-steps {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    width: 100%;
+}
+
+.character-creation-wizard .wizard-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+    min-width: clamp(56px, 6.5vw, 80px);
+    position: relative;
+    cursor: default;
+}
+
+.character-creation-wizard .step-number {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    position: relative;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgba(156, 164, 186, 0.6);
+    letter-spacing: 0.05em;
+    transition: all 0.4s ease;
+    /* Diamond shape via clip-path */
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    background: rgba(10, 10, 18, 0.9);
+    border: none;
+    outline: 2px solid rgba(110, 118, 144, 0.25);
+    outline-offset: 0px;
+}
+
+/* Active step */
+.character-creation-wizard .wizard-step.active .step-number {
+    color: var(--lotm-abyss);
+    background: linear-gradient(135deg, var(--lotm-brass-bright) 0%, var(--lotm-brass) 100%);
+    outline-color: rgba(184, 150, 44, 0.8);
+    outline-width: 2px;
+    box-shadow:
+        0 0 20px rgba(184, 150, 44, 0.5),
+        0 0 40px rgba(184, 150, 44, 0.2);
+    animation: lotmStepPulse 3s ease-in-out infinite alternate;
+}
+
+/* Completed step */
+.character-creation-wizard .wizard-step.completed .step-number {
+    color: rgba(184, 150, 44, 0.8);
+    background: rgba(184, 150, 44, 0.12);
+    outline-color: rgba(184, 150, 44, 0.45);
+}
+
+.character-creation-wizard .step-label {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(156, 164, 186, 0.55);
+    text-align: center;
+    line-height: 1.3;
+    max-width: 74px;
+    transition: color 0.3s ease;
+}
+
+.character-creation-wizard .wizard-step.active .step-label {
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .wizard-step.completed .step-label {
+    color: rgba(184, 150, 44, 0.6);
+}
+
+/* Connector line between steps */
+.character-creation-wizard .wizard-step-connector {
+    flex: 1 1 clamp(14px, 2.5vw, 40px);
+    min-width: 10px;
+    height: 38px;
+    align-self: flex-start;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.character-creation-wizard .wizard-step-connector::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 1px;
+    background: linear-gradient(90deg,
+        rgba(184, 150, 44, 0.2),
+        rgba(184, 150, 44, 0.4),
+        rgba(184, 150, 44, 0.2)
+    );
+}
+
+/* ── Step Atmosphere Banner ─────────────────────── */
+.character-creation-wizard .step-atmosphere {
+    width: calc(100% + 4.4rem);
+    margin: -2rem -2.2rem 1.6rem;
+    height: 140px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.character-creation-wizard .step-atmosphere img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 40%;
+    display: block;
+    filter: saturate(0.35) brightness(0.45) sepia(0.3);
+}
+
+.character-creation-wizard .step-atmosphere::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(0deg, rgba(8,7,12,1) 0%, rgba(8,7,12,0.6) 40%, rgba(8,7,12,0.25) 100%),
+        linear-gradient(90deg, rgba(8,7,12,0.5) 0%, transparent 30%, transparent 70%, rgba(8,7,12,0.5) 100%);
+    pointer-events: none;
+}
+
+/* ── Wizard Content ─────────────────────────────── */
+.character-creation-wizard .wizard-content {
+    flex: 1;
+    padding: 2rem 2.2rem 1.5rem;
+    position: relative;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Subtle grid texture */
+.character-creation-wizard .wizard-content::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        repeating-linear-gradient(0deg,
+            rgba(184, 150, 44, 0.008) 0px,
+            rgba(184, 150, 44, 0.008) 1px,
+            transparent 1px,
+            transparent 38px
+        );
+    pointer-events: none;
+}
+
+.character-creation-wizard .wizard-step-content {
+    position: relative;
+    z-index: 1;
+    animation: lotmStepIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Wizard Footer ──────────────────────────────── */
+.character-creation-wizard .wizard-footer {
+    padding: 1.1rem 1.8rem;
+    border-top: 1px solid rgba(184, 150, 44, 0.2);
+    background:
+        linear-gradient(0deg,
+            rgba(6, 6, 9, 0.5) 0%,
+            transparent 100%
+        );
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+/* ── Shared Step Headings ───────────────────────── */
+.character-creation-wizard .step-title {
+    font-family: var(--lotm-title-font);
+    font-size: clamp(1.2rem, 1.8vw, 1.75rem);
+    font-weight: 400;
+    color: var(--lotm-brass-bright);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 0 0 0.5rem;
+    padding-bottom: 0.65rem;
+    position: relative;
+}
+
+.character-creation-wizard .step-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg,
+        rgba(184, 150, 44, 0.7),
+        rgba(184, 150, 44, 0.2) 60%,
+        transparent
+    );
+}
+
+.character-creation-wizard .step-description {
+    font-family: var(--lotm-body-font);
+    font-size: 0.95rem;
+    color: rgba(207, 192, 160, 0.75);
+    line-height: 1.65;
+    margin: 0 0 1.4rem;
+    font-style: italic;
+}
+
+/* ── Form Elements ──────────────────────────────── */
+.character-creation-wizard .form-group {
+    margin-bottom: 1.1rem;
+}
+
+.character-creation-wizard .form-group label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .form-input,
+.character-creation-wizard .form-textarea,
+.character-creation-wizard select,
+.character-creation-wizard input[type="text"],
+.character-creation-wizard input[type="number"],
+.character-creation-wizard textarea {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid rgba(184, 150, 44, 0.4);
+    border-radius: 0;
+    background: transparent;
+    color: var(--lotm-parchment);
+    font-family: var(--lotm-body-font);
+    font-size: 1rem;
+    padding: 0.55rem 0.25rem;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    appearance: none;
+}
+
+.character-creation-wizard .form-input:focus,
+.character-creation-wizard .form-textarea:focus,
+.character-creation-wizard select:focus,
+.character-creation-wizard input[type="text"]:focus,
+.character-creation-wizard input[type="number"]:focus,
+.character-creation-wizard textarea:focus {
+    outline: none;
+    border-bottom-color: var(--lotm-brass-bright);
+    box-shadow: 0 4px 16px rgba(184, 150, 44, 0.18);
+}
+
+.character-creation-wizard .form-textarea,
+.character-creation-wizard textarea {
+    min-height: 100px;
+    resize: vertical;
+    border: 1px solid rgba(184, 150, 44, 0.28);
+    padding: 0.6rem 0.7rem;
+    background: rgba(6, 6, 9, 0.35);
+}
+
+.character-creation-wizard select {
+    cursor: pointer;
+    border: 1px solid rgba(184, 150, 44, 0.35);
+    background: rgba(8, 7, 12, 0.7);
+    padding: 0.5rem 0.7rem;
+}
+
+/* ── Buttons ────────────────────────────────────── */
+.character-creation-wizard .wizard-btn {
+    position: relative;
+    min-width: 130px;
+    padding: 0.75rem 1.3rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    overflow: hidden;
+    border: 1px solid rgba(184, 150, 44, 0.5);
+    background: rgba(6, 6, 9, 0.6);
+    color: var(--lotm-brass);
+}
+
+/* Shimmer sweep on hover */
+.character-creation-wizard .wizard-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; bottom: 0;
+    width: 50%;
+    background: linear-gradient(90deg,
+        transparent,
+        rgba(184, 150, 44, 0.1),
+        transparent
+    );
+    transition: left 0.5s ease;
+}
+
+.character-creation-wizard .wizard-btn:hover:not(:disabled)::before {
+    left: 150%;
+}
+
+.character-creation-wizard .wizard-btn.primary {
+    border-color: var(--lotm-brass);
+    background: linear-gradient(170deg,
+        rgba(184, 150, 44, 0.12) 0%,
+        rgba(184, 150, 44, 0.05) 100%
+    );
+}
+
+.character-creation-wizard .wizard-btn.primary:hover:not(:disabled) {
+    background: linear-gradient(170deg,
+        rgba(184, 150, 44, 0.22) 0%,
+        rgba(184, 150, 44, 0.10) 100%
+    );
+    box-shadow:
+        0 0 20px rgba(184, 150, 44, 0.2),
+        inset 0 0 16px rgba(184, 150, 44, 0.08);
+    color: var(--lotm-brass-bright);
+}
+
+.character-creation-wizard .wizard-btn.secondary {
+    border-color: rgba(110, 118, 144, 0.4);
+    color: var(--lotm-silver);
+}
+
+.character-creation-wizard .wizard-btn.secondary:hover:not(:disabled) {
+    border-color: rgba(184, 150, 44, 0.4);
+    color: var(--lotm-parchment);
+}
+
+.character-creation-wizard .wizard-btn:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+}
+
+/* ── Shared Card/Panel Components ───────────────── */
+.character-creation-wizard .lotm-panel {
+    border: 1px solid rgba(184, 150, 44, 0.28);
+    background:
+        linear-gradient(165deg,
+            rgba(10, 9, 16, 0.82),
+            rgba(8, 7, 12, 0.9)
+        );
+    padding: 1.1rem;
+    position: relative;
+}
+
+/* Inner frame line */
+.character-creation-wizard .lotm-panel::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(184, 150, 44, 0.07);
+    pointer-events: none;
+}
+
+/* ── Keyframes ──────────────────────────────────── */
+@keyframes lotmFogDrift {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    33%  { transform: translate3d(3%, -1.5%, 0) scale(1.02); }
+    66%  { transform: translate3d(-2%, 2%, 0) scale(0.98); }
+    100% { transform: translate3d(1%, -2%, 0) scale(1.01); }
+}
+
+@keyframes lotmStepPulse {
+    from { box-shadow: 0 0 16px rgba(184, 150, 44, 0.45), 0 0 32px rgba(184, 150, 44, 0.15); }
+    to   { box-shadow: 0 0 24px rgba(184, 150, 44, 0.65), 0 0 50px rgba(184, 150, 44, 0.25); }
+}
+
+@keyframes lotmStepIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes lotmGlow {
+    from { box-shadow: inset 0 0 10px rgba(184, 150, 44, 0.12); }
+    to   { box-shadow: inset 0 0 20px rgba(184, 150, 44, 0.22); }
+}
+
+@keyframes lotmCandleFlicker {
+    0%, 100% { opacity: 0.9; }
+    50%       { opacity: 1; }
+    75%       { opacity: 0.85; }
+}
+
+/* ── Scrollbar ──────────────────────────────────── */
+.character-creation-wizard ::-webkit-scrollbar {
+    width: 6px;
+}
+.character-creation-wizard ::-webkit-scrollbar-track {
+    background: transparent;
+}
+.character-creation-wizard ::-webkit-scrollbar-thumb {
+    background: rgba(184, 150, 44, 0.35);
+    border-radius: 999px;
+}
+.character-creation-wizard ::-webkit-scrollbar-thumb:hover {
+    background: rgba(184, 150, 44, 0.55);
+}
+
+/* ── Responsive ─────────────────────────────────── */
+@media (max-width: 1000px) {
+    .character-creation-wizard .wizard-steps {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.4rem;
+        row-gap: 0.8rem;
+    }
+
+    .character-creation-wizard .wizard-step-connector {
+        display: none;
+    }
+
+    .character-creation-wizard .wizard-step {
+        flex: 0 0 calc(20% - 0.4rem);
+    }
+
+    .character-creation-wizard .wizard-content {
+        padding: 1.4rem 1.2rem 1rem;
+    }
+}
+
+@media (max-width: 680px) {
+    .character-creation-wizard .wizard-step {
+        flex: 0 0 calc(33.33% - 0.4rem);
+    }
+
+    .character-creation-wizard .wizard-title {
+        font-size: 1rem;
+        letter-spacing: 0.1em;
+    }
+
+    .character-creation-wizard .wizard-header {
+        padding: 1.1rem 1rem 0.9rem;
+    }
+
+    .character-creation-wizard .wizard-footer {
+        flex-wrap: wrap;
+    }
+
+    .character-creation-wizard .wizard-btn {
+        flex: 1;
+        min-width: 90px;
+    }
+}
+/* ── Step 1: Conceito e Identidade ─────────────── */
+
+.character-creation-wizard .concept-step {
+    max-width: 1040px;
+    margin: 0 auto;
+}
+
+/* Identity Block */
+.character-creation-wizard .cc-step1-identity-block {
+    border: 1px solid rgba(184, 150, 44, 0.3);
+    background:
+        linear-gradient(160deg,
+            rgba(10, 9, 16, 0.85) 0%,
+            rgba(8, 7, 12, 0.90) 100%
+        );
+    padding: 1.4rem 1.6rem;
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+
+.character-creation-wizard .cc-step1-identity-block::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(184, 150, 44, 0.08);
+    pointer-events: none;
+}
+
+/* Name / Concept inputs */
+.character-creation-wizard .cc-step1-name-input,
+.character-creation-wizard .cc-step1-concept-input {
+    border: none;
+    border-bottom: 1px solid rgba(184, 150, 44, 0.4);
+    border-radius: 0;
+    background: transparent;
+    color: var(--lotm-parchment);
+    font-family: var(--lotm-body-font);
+    font-size: 1rem;
+    padding: 0.5rem 0.2rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.character-creation-wizard .cc-step1-name-input {
+    font-size: 1.1rem;
+    font-family: var(--lotm-heading-font);
+    letter-spacing: 0.06em;
+}
+
+.character-creation-wizard .cc-step1-name-input:focus,
+.character-creation-wizard .cc-step1-concept-input:focus {
+    outline: none;
+    border-bottom-color: var(--lotm-brass-bright);
+    box-shadow: 0 4px 16px rgba(184, 150, 44, 0.15);
+}
+
+.character-creation-wizard .cc-step1-concept-input {
+    min-height: 110px;
+    resize: vertical;
+    border: 1px solid rgba(184, 150, 44, 0.25);
+    padding: 0.6rem 0.7rem;
+    background: rgba(6, 6, 9, 0.3);
+}
+
+.character-creation-wizard .cc-step1-concept-input:focus {
+    border-color: rgba(184, 150, 44, 0.55);
+    box-shadow: inset 0 0 16px rgba(184, 150, 44, 0.06);
+}
+
+/* Type Selection */
+.character-creation-wizard .cc-step1-type-group {
+    margin-top: 1.6rem;
+}
+
+.character-creation-wizard .cc-step1-type-title {
+    margin: 0 0 1rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .cc-type-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+/* Type Cards */
+.character-creation-wizard .cc-type-card {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background:
+        linear-gradient(170deg,
+            rgba(10, 9, 16, 0.92),
+            rgba(8, 7, 12, 0.95)
+        );
+    padding: 1.3rem;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.character-creation-wizard .cc-type-card::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(184, 150, 44, 0.07);
+    pointer-events: none;
+    transition: border-color 0.35s ease;
+}
+
+.character-creation-wizard .cc-type-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(184, 150, 44, 0.55);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5);
+}
+
+.character-creation-wizard .cc-type-card:hover::before {
+    border-color: rgba(184, 150, 44, 0.14);
+}
+
+.character-creation-wizard .cc-type-card-human.is-selected {
+    border-color: var(--lotm-brass);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(184, 150, 44, 0.08), transparent 70%),
+        linear-gradient(170deg, rgba(10, 9, 16, 0.92), rgba(8, 7, 12, 0.95));
+    box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.5),
+        0 0 24px rgba(184, 150, 44, 0.18),
+        inset 0 0 20px rgba(184, 150, 44, 0.05);
+}
+
+.character-creation-wizard .cc-type-card-animal.is-selected {
+    border-color: var(--lotm-crimson-soft);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124, 0, 0, 0.15), transparent 70%),
+        linear-gradient(170deg, rgba(12, 7, 7, 0.92), rgba(8, 5, 5, 0.95));
+    box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.5),
+        0 0 24px rgba(196, 64, 64, 0.18),
+        inset 0 0 20px rgba(124, 0, 0, 0.06);
+}
+
+.character-creation-wizard .cc-type-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.65rem;
+}
+
+.character-creation-wizard .cc-type-card-icon {
+    font-size: 2rem;
+    filter: drop-shadow(0 0 8px rgba(184, 150, 44, 0.3));
+}
+
+.character-creation-wizard .cc-type-card-title {
+    margin: 0;
+    font-family: var(--lotm-heading-font);
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    color: rgba(207, 192, 160, 0.85);
+    transition: color 0.3s;
+}
+
+.character-creation-wizard .cc-type-card-title.is-selected { color: var(--lotm-brass-bright); }
+.character-creation-wizard .cc-type-card-title.is-selected-animal { color: #e8a0a0; }
+
+.character-creation-wizard .cc-type-card-description {
+    margin: 0;
+    font-family: var(--lotm-body-font);
+    font-size: 0.9rem;
+    color: rgba(156, 164, 186, 0.75);
+    line-height: 1.6;
+    font-style: italic;
+}
+
+.character-creation-wizard .cc-type-card-badge {
+    margin-top: 0.9rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(184, 150, 44, 0.18);
+}
+
+.character-creation-wizard .cc-type-card-badge-text {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.character-creation-wizard .cc-type-card-badge-text-human { color: var(--lotm-brass); }
+.character-creation-wizard .cc-type-card-badge-text-animal { color: #d08080; }
+
+/* Human Start Mode / Animal Boxes */
+.character-creation-wizard .cc-step1-human-start-box,
+.character-creation-wizard .cc-step1-animal-box {
+    margin-top: 1.2rem;
+    border: 1px solid rgba(184, 150, 44, 0.25);
+    background: rgba(8, 7, 12, 0.75);
+    padding: 1.1rem 1.3rem;
+    position: relative;
+}
+
+.character-creation-wizard .cc-step1-human-start-title,
+.character-creation-wizard .cc-step1-animal-title {
+    margin: 0 0 0.55rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.74rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .cc-step1-human-start-description,
+.character-creation-wizard .cc-step1-animal-subtitle,
+.character-creation-wizard .cc-step1-animal-note {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    color: rgba(156, 164, 186, 0.8);
+    font-size: 0.9rem;
+}
+
+.character-creation-wizard .cc-human-start-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.character-creation-wizard .cc-human-start-btn {
+    position: relative;
+    border: 1px solid rgba(184, 150, 44, 0.3);
+    background: rgba(6, 6, 9, 0.6);
+    color: rgba(207, 192, 160, 0.65);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 1.4rem 1rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    overflow: hidden;
+}
+
+.character-creation-wizard .cc-human-start-btn::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(184, 150, 44, 0.07);
+    pointer-events: none;
+}
+
+/* icon glyphs */
+.character-creation-wizard .cc-human-start-btn-mundano::after {
+    content: '⚖';
+    font-family: serif;
+    font-size: 2rem;
+    opacity: 0.35;
+    order: -1;
+    transition: opacity 0.3s, transform 0.3s;
+    display: block;
+}
+.character-creation-wizard .cc-human-start-btn-beyonder::after {
+    content: '✦';
+    font-family: serif;
+    font-size: 2rem;
+    opacity: 0.35;
+    order: -1;
+    transition: opacity 0.3s, transform 0.3s;
+    display: block;
+}
+
+.character-creation-wizard .cc-human-start-btn:hover {
+    border-color: rgba(184, 150, 44, 0.5);
+    color: var(--lotm-parchment);
+    background: rgba(184, 150, 44, 0.06);
+}
+.character-creation-wizard .cc-human-start-btn:hover::after { opacity: 0.55; transform: scale(1.1); }
+
+.character-creation-wizard .cc-human-start-btn.is-selected { border-width: 1px; }
+
+.character-creation-wizard .cc-human-start-btn-mundano.is-selected {
+    border-color: var(--lotm-brass);
+    color: var(--lotm-brass-bright);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(184,150,44,0.12), transparent 70%),
+        rgba(6,6,9,0.7);
+    box-shadow: 0 0 28px rgba(184, 150, 44, 0.2), inset 0 0 16px rgba(184,150,44,0.06);
+}
+.character-creation-wizard .cc-human-start-btn-mundano.is-selected::after { opacity: 0.75; }
+
+.character-creation-wizard .cc-human-start-btn-beyonder.is-selected {
+    border-color: #7090d0;
+    color: #b0c8f0;
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(70,100,180,0.14), transparent 70%),
+        rgba(6,6,9,0.7);
+    box-shadow: 0 0 28px rgba(70, 100, 180, 0.2), inset 0 0 16px rgba(70,100,180,0.06);
+}
+.character-creation-wizard .cc-human-start-btn-beyonder.is-selected::before { border-color: rgba(70,100,180,0.12); }
+.character-creation-wizard .cc-human-start-btn-beyonder.is-selected::after { opacity: 0.75; color: #90b0f0; }
+
+/* Animal Options */
+.character-creation-wizard .cc-step1-animal-header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.8rem;
+}
+
+.character-creation-wizard .cc-step1-animal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+.character-creation-wizard .cc-step1-animal-label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.7rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .cc-step1-animal-select {
+    border: 1px solid rgba(184, 150, 44, 0.3);
+    border-radius: 0;
+    background: rgba(8, 7, 12, 0.75);
+    color: var(--lotm-parchment);
+    font-family: var(--lotm-body-font);
+    padding: 0.45rem 0.65rem;
+    width: 100%;
+    cursor: pointer;
+}
+
+.character-creation-wizard .cc-step1-animal-bonus,
+.character-creation-wizard .cc-step1-animal-aptitude,
+.character-creation-wizard .cc-step1-animal-weakness {
+    margin: 0.3rem 0;
+    font-family: var(--lotm-body-font);
+    font-size: 0.86rem;
+    font-style: italic;
+}
+
+.character-creation-wizard .cc-step1-animal-bonus   { color: #80c49a; }
+.character-creation-wizard .cc-step1-animal-aptitude { color: #90b8e8; }
+.character-creation-wizard .cc-step1-animal-weakness { color: #d08888; }
+
+/* Pathway grid (Animal) */
+.character-creation-wizard .cc-step1-animal-pathway-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+}
+
+.character-creation-wizard .cc-step1-animal-pathway-btn {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(8, 7, 12, 0.8);
+    color: rgba(207, 192, 160, 0.7);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    padding: 0.5rem 0.6rem;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    text-align: center;
+}
+
+.character-creation-wizard .cc-step1-animal-pathway-btn:hover {
+    border-color: rgba(184, 150, 44, 0.5);
+    color: var(--lotm-parchment);
+    background: rgba(184, 150, 44, 0.06);
+}
+
+.character-creation-wizard .cc-step1-animal-pathway-btn.is-selected {
+    border-color: #7090d0;
+    color: #b0c8f0;
+    background: rgba(70, 100, 180, 0.12);
+    box-shadow: 0 0 12px rgba(70, 100, 180, 0.15);
+}
+
+.character-creation-wizard .cc-step1-animal-selected-pathway {
+    margin-top: 0.7rem;
+    padding: 0.5rem 0.7rem;
+    border-left: 2px solid #7090d0;
+    background: rgba(70, 100, 180, 0.06);
+}
+
+.character-creation-wizard .cc-step1-animal-selected-pathway-text {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    color: #90b8e8;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+    .character-creation-wizard .cc-type-grid,
+    .character-creation-wizard .cc-step1-animal-grid {
+        grid-template-columns: 1fr;
+    }
+}
+/* ── Step 2: Atributos ──────────────────────────── */
+
+.character-creation-wizard .ccv2-step2 {
+    color: var(--lotm-parchment);
+}
+
+.character-creation-wizard .ccv2-step2-title {
+    margin: 0 0 0.5rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .ccv2-step2-description {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.92rem;
+    color: rgba(207, 192, 160, 0.72);
+    margin-bottom: 1.4rem;
+    line-height: 1.6;
+}
+
+.character-creation-wizard .ccv2-step2-animal-warning {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    color: #90b8e8;
+}
+
+.character-creation-wizard .ccv2-step2-priority-selection h3,
+.character-creation-wizard .ccv2-step2-attribute-distribution h3 {
+    margin: 0 0 0.8rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.76rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .ccv2-step2-priority-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.4rem;
+}
+
+.character-creation-wizard .ccv2-step2-priority-card {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: linear-gradient(165deg, rgba(10, 9, 16, 0.88), rgba(8, 7, 12, 0.92));
+    padding: 0.9rem;
+    position: relative;
+}
+
+.character-creation-wizard .ccv2-step2-priority-card::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .ccv2-step2-priority-card h4 {
+    margin: 0 0 0.3rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    color: rgba(207, 192, 160, 0.9);
+}
+
+.character-creation-wizard .ccv2-step2-category-description {
+    margin: 0 0 0.7rem;
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.82rem;
+    color: rgba(156, 164, 186, 0.7);
+}
+
+.character-creation-wizard .ccv2-step2-priority-buttons {
+    display: grid;
+    gap: 0.3rem;
+}
+
+.character-creation-wizard .ccv2-step2-priority-btn {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(6, 6, 9, 0.45);
+    color: rgba(207, 192, 160, 0.65);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.45rem 0.5rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: center;
+}
+
+.character-creation-wizard .ccv2-step2-priority-btn:hover {
+    border-color: rgba(184, 150, 44, 0.45);
+    color: var(--lotm-parchment);
+    background: rgba(184, 150, 44, 0.07);
+}
+
+.character-creation-wizard .ccv2-step2-priority-btn.selected {
+    border-color: var(--lotm-brass);
+    background: rgba(184, 150, 44, 0.12);
+    color: var(--lotm-brass-bright);
+    box-shadow: inset 0 0 14px rgba(184, 150, 44, 0.1), 0 0 10px rgba(184, 150, 44, 0.14);
+}
+
+/* Attribute Distribution */
+.character-creation-wizard .ccv2-step2-attribute-distribution {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(8, 7, 12, 0.70);
+    padding: 1.1rem 1.3rem;
+    position: relative;
+}
+
+.character-creation-wizard .ccv2-step2-attribute-distribution::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .ccv2-step2-attribute-category {
+    margin-bottom: 1rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid rgba(184, 150, 44, 0.45);
+}
+
+.character-creation-wizard .ccv2-step2-attribute-category:last-of-type {
+    margin-bottom: 0;
+}
+
+.character-creation-wizard .ccv2-step2-category-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+}
+
+.character-creation-wizard .ccv2-step2-category-header h4 {
+    margin: 0;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(207, 192, 160, 0.85);
+}
+
+.character-creation-wizard .ccv2-step2-points-counter {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.75rem;
+    color: var(--lotm-silver);
+    letter-spacing: 0.04em;
+}
+
+.character-creation-wizard .ccv2-step2-attribute-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.character-creation-wizard .ccv2-step2-attribute-item {
+    border: 1px solid rgba(184, 150, 44, 0.18);
+    padding: 0.65rem 0.8rem;
+    background: rgba(6, 6, 9, 0.55);
+    transition: border-color 0.25s;
+}
+
+.character-creation-wizard .ccv2-step2-attribute-item:hover {
+    border-color: rgba(184, 150, 44, 0.32);
+}
+
+.character-creation-wizard .ccv2-step2-attribute-item label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.72rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: rgba(207, 192, 160, 0.75);
+}
+
+.character-creation-wizard .ccv2-step2-attribute-item:last-child {
+    border-color: rgba(110, 140, 200, 0.4);
+    background: rgba(18, 25, 58, 0.22);
+}
+
+.character-creation-wizard .ccv2-step2-attribute-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.character-creation-wizard .ccv2-step2-attr-btn {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(184, 150, 44, 0.5);
+    background: rgba(184, 150, 44, 0.06);
+    color: var(--lotm-brass);
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.character-creation-wizard .ccv2-step2-attr-btn:hover:not(:disabled) {
+    background: rgba(184, 150, 44, 0.18);
+    box-shadow: 0 0 12px rgba(184, 150, 44, 0.3);
+    color: var(--lotm-brass-bright);
+}
+
+.character-creation-wizard .ccv2-step2-attr-btn:disabled {
+    opacity: 0.2;
+    cursor: not-allowed;
+}
+
+.character-creation-wizard .ccv2-step2-attribute-value {
+    font-family: var(--lotm-heading-font);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--lotm-brass-bright);
+    letter-spacing: 0.1em;
+    min-width: 1.5rem;
+    text-align: center;
+    text-shadow: 0 0 12px rgba(184, 150, 44, 0.35);
+}
+
+.character-creation-wizard .ccv2-step2-attribute-special {
+    margin-top: 1rem;
+    border: 1px solid rgba(110, 140, 200, 0.35);
+    background: rgba(18, 25, 58, 0.25);
+    padding: 0.8rem;
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: #a8c0e4;
+    line-height: 1.55;
+}
+
+@media (max-width: 980px) {
+    .character-creation-wizard .ccv2-step2-priority-cards {
+        grid-template-columns: 1fr;
+    }
+}
+/* ── Step 3: Habilidades ────────────────────────── */
+
+.character-creation-wizard .ccv2-step3 {
+    --skill-board: rgba(10, 9, 16, 0.82);
+    --skill-border: rgba(184, 150, 44, 0.28);
+    --pin-red: #7c0000;
+}
+
+.character-creation-wizard .ccv2-step3.mode-investigative { --skill-board: rgba(14, 10, 18, 0.85); }
+.character-creation-wizard .ccv2-step3.mode-general       { --skill-board: rgba(8, 9, 14, 0.85); }
+
+/* Info boxes */
+.character-creation-wizard .ccv2-step3-gumshoe-box,
+.character-creation-wizard .ccv2-step3-beast-box,
+.character-creation-wizard .ccv2-step3-oficios-box {
+    border: 1px solid var(--skill-border);
+    background:
+        linear-gradient(165deg, var(--skill-board), rgba(6, 6, 9, 0.88));
+    padding: 1rem 1.2rem;
+    margin-bottom: 1rem;
+    position: relative;
+}
+
+.character-creation-wizard .ccv2-step3-gumshoe-box::before,
+.character-creation-wizard .ccv2-step3-beast-box::before,
+.character-creation-wizard .ccv2-step3-oficios-box::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .ccv2-step3-gumshoe-title,
+.character-creation-wizard .ccv2-step3-beast-title,
+.character-creation-wizard .ccv2-step3-oficios-title {
+    margin: 0 0 0.4rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .ccv2-step3-gumshoe-text,
+.character-creation-wizard .ccv2-step3-animal-description,
+.character-creation-wizard .ccv2-step3-animal-subnote,
+.character-creation-wizard .ccv2-step3-beast-list,
+.character-creation-wizard .ccv2-step3-beast-warning,
+.character-creation-wizard .ccv2-step3-oficios-text {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.88rem;
+    color: rgba(207, 192, 160, 0.72);
+    line-height: 1.6;
+}
+
+.character-creation-wizard .ccv2-step3-beast-weakness {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    color: #d09060;
+}
+
+/* Priority Selection */
+.character-creation-wizard .ccv2-step3 .priority-selection {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.2rem;
+}
+
+.character-creation-wizard .ccv2-step3 .priority-card {
+    border: 1px solid var(--skill-border);
+    background: rgba(8, 7, 12, 0.78);
+    padding: 1rem;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.character-creation-wizard .ccv2-step3 .priority-card::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .ccv2-step3 .priority-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(184, 150, 44, 0.5);
+}
+
+.character-creation-wizard .ccv2-step3 .priority-card.selected {
+    border-color: var(--lotm-brass);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(184, 150, 44, 0.08), transparent 70%),
+        rgba(8, 7, 12, 0.78);
+    box-shadow: 0 0 20px rgba(184, 150, 44, 0.16), inset 0 0 16px rgba(184, 150, 44, 0.06);
+}
+
+.character-creation-wizard .ccv2-step3 .priority-card-title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(207, 192, 160, 0.85);
+    margin: 0 0 0.3rem;
+}
+
+.character-creation-wizard .ccv2-step3 .priority-card.selected .priority-card-title {
+    color: var(--lotm-brass-bright);
+}
+
+.character-creation-wizard .ccv2-step3 .priority-card-points {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.78rem;
+    color: var(--lotm-silver);
+}
+
+.character-creation-wizard .ccv2-step3 .priority-card-desc {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.82rem;
+    color: rgba(156, 164, 186, 0.65);
+    margin-top: 0.35rem;
+}
+
+/* Priority selector buttons inside card */
+.character-creation-wizard .ccv2-step3 .priority-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.55rem;
+}
+
+.character-creation-wizard .ccv2-step3 .priority-btn {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(6, 6, 9, 0.55);
+    color: rgba(207, 192, 160, 0.6);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 0.35rem 0.6rem;
+    cursor: pointer;
+    transition: all 0.22s;
+}
+
+.character-creation-wizard .ccv2-step3 .priority-btn:hover {
+    border-color: rgba(184, 150, 44, 0.45);
+    color: var(--lotm-parchment);
+}
+
+.character-creation-wizard .ccv2-step3 .priority-btn.selected {
+    border-color: var(--lotm-brass);
+    color: var(--lotm-brass-bright);
+    background: rgba(184, 150, 44, 0.12);
+}
+
+/* Reset Button */
+.character-creation-wizard .ccv2-step3 .reset-btn {
+    border: 1px solid rgba(196, 64, 64, 0.35);
+    background: transparent;
+    color: rgba(196, 64, 64, 0.7);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.8rem;
+    cursor: pointer;
+    transition: all 0.22s;
+}
+
+.character-creation-wizard .ccv2-step3 .reset-btn:hover {
+    border-color: var(--lotm-crimson-soft);
+    color: var(--lotm-crimson-soft);
+    background: rgba(196, 64, 64, 0.08);
+}
+
+/* Skill Boards */
+.character-creation-wizard .ccv2-step3 .skill-board {
+    border: 1px solid var(--skill-border);
+    background: var(--skill-board);
+    padding: 1rem;
+    margin-top: 0.9rem;
+    position: relative;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-board-title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.74rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+    margin: 0 0 0.6rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-points-remaining {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.72rem;
+    color: var(--lotm-silver);
+}
+
+.character-creation-wizard .ccv2-step3 .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.4rem;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid rgba(184, 150, 44, 0.14);
+    background: rgba(6, 6, 9, 0.45);
+    transition: border-color 0.22s;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-item:hover {
+    border-color: rgba(184, 150, 44, 0.3);
+}
+
+.character-creation-wizard .ccv2-step3 .skill-name {
+    font-family: var(--lotm-body-font);
+    font-size: 0.85rem;
+    color: rgba(207, 192, 160, 0.8);
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-btn {
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(184, 150, 44, 0.35);
+    background: rgba(184, 150, 44, 0.05);
+    color: var(--lotm-brass);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-btn:hover:not(:disabled) {
+    background: rgba(184, 150, 44, 0.15);
+    color: var(--lotm-brass-bright);
+}
+
+.character-creation-wizard .ccv2-step3 .skill-btn:disabled {
+    opacity: 0.2;
+    cursor: not-allowed;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-value {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.85rem;
+    color: var(--lotm-brass-bright);
+    min-width: 1rem;
+    text-align: center;
+}
+
+/* Specialization input */
+.character-creation-wizard .ccv2-step3 .skill-specialization {
+    margin-top: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid rgba(110, 140, 200, 0.3);
+    background: rgba(18, 25, 58, 0.18);
+}
+
+.character-creation-wizard .ccv2-step3 .skill-specialization label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #90b0d8;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-specialization input {
+    border: none;
+    border-bottom: 1px solid rgba(110, 140, 200, 0.4);
+    background: transparent;
+    color: var(--lotm-parchment);
+    font-family: var(--lotm-body-font);
+    padding: 0.3rem 0.2rem;
+    width: 100%;
+}
+
+.character-creation-wizard .ccv2-step3 .skill-specialization input:focus {
+    outline: none;
+    border-bottom-color: #90b0d8;
+}
+
+/* Ocultismo special */
+.character-creation-wizard .ccv2-step3 .skill-ocultismo {
+    border-color: rgba(196, 64, 64, 0.35);
+    background: rgba(124, 0, 0, 0.08);
+}
+
+.character-creation-wizard .ccv2-step3 .skill-ocultismo .skill-name {
+    color: #d08080;
+}
+
+@media (max-width: 900px) {
+    .character-creation-wizard .ccv2-step3 .priority-selection {
+        grid-template-columns: 1fr;
+    }
+}
+/* ── Step 4: Caminho (Pathway) ──────────────────── */
+
+.character-creation-wizard .ccv2-step4 {
+    color: var(--lotm-parchment);
+}
+
+/* Text utility classes */
+.character-creation-wizard .ccv2-step4-animal-description,
+.character-creation-wizard .ccv2-step4-animal-text,
+.character-creation-wizard .ccv2-step4-animal-domain-text,
+.character-creation-wizard .ccv2-step4-primal-text,
+.character-creation-wizard .ccv2-step4-human-pathway-description,
+.character-creation-wizard .ccv2-step4-universal-description,
+.character-creation-wizard .ccv2-step4-human-innate-text,
+.character-creation-wizard .ccv2-step4-secondary-description {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: rgba(207, 192, 160, 0.72);
+    line-height: 1.6;
+}
+
+.character-creation-wizard .ccv2-step4-animal-pathway,
+.character-creation-wizard .ccv2-step4-animal-counter,
+.character-creation-wizard .ccv2-step4-secondary-title,
+.character-creation-wizard .ccv2-step4-domain-title,
+.character-creation-wizard .ccv2-step4-human-subtitle,
+.character-creation-wizard .ccv2-step4-universal-title,
+.character-creation-wizard .ccv2-step4-human-innate-title,
+.character-creation-wizard .ccv2-step4-primal-title,
+.character-creation-wizard .ccv2-step4-particle-category-title,
+.character-creation-wizard .ccv2-step4-animal-heading {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+    margin: 0 0 0.4rem;
+}
+
+/* Info/display panels */
+.character-creation-wizard .ccv2-step4-animal-core,
+.character-creation-wizard .ccv2-step4-primal-box,
+.character-creation-wizard .ccv2-step4-domain-display,
+.character-creation-wizard .ccv2-step4-human-innate-box,
+.character-creation-wizard .ccv2-step4-universal-section,
+.character-creation-wizard .ccv2-step4-secondary-box {
+    border: 1px solid rgba(184, 150, 44, 0.25);
+    background: rgba(8, 7, 12, 0.80);
+    padding: 1rem 1.2rem;
+    margin-top: 1rem;
+    position: relative;
+}
+
+.character-creation-wizard .ccv2-step4-animal-core::before,
+.character-creation-wizard .ccv2-step4-primal-box::before,
+.character-creation-wizard .ccv2-step4-domain-display::before,
+.character-creation-wizard .ccv2-step4-human-innate-box::before,
+.character-creation-wizard .ccv2-step4-universal-section::before,
+.character-creation-wizard .ccv2-step4-secondary-box::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .ccv2-step4-animal-domain-box {
+    border: 1px solid rgba(110, 140, 200, 0.28);
+    background: rgba(18, 25, 58, 0.22);
+    padding: 0.8rem;
+    margin-bottom: 0.8rem;
+}
+
+/* Pathway Grid */
+.character-creation-wizard .ccv2-step4-animal-particle-grid,
+.character-creation-wizard .ccv2-step4-particle-grid,
+.character-creation-wizard .ccv2-step4-secondary-grid,
+.character-creation-wizard .ccv2-step4-human-innate-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+    gap: 0.45rem;
+}
+
+/* Particle / Pathway Cards */
+.character-creation-wizard .ccv2-step4-animal-particle-card,
+.character-creation-wizard .ccv2-step4-particle-card,
+.character-creation-wizard .ccv2-step4-secondary-card,
+.character-creation-wizard .ccv2-step4-human-innate-card {
+    border: 1px solid rgba(184, 150, 44, 0.2);
+    background: rgba(6, 6, 9, 0.7);
+    padding: 0.55rem 0.7rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+}
+
+.character-creation-wizard .ccv2-step4-animal-particle-card:hover,
+.character-creation-wizard .ccv2-step4-particle-card:hover,
+.character-creation-wizard .ccv2-step4-secondary-card:hover,
+.character-creation-wizard .ccv2-step4-human-innate-card:hover {
+    border-color: rgba(184, 150, 44, 0.48);
+    background: rgba(184, 150, 44, 0.06);
+    transform: translateY(-2px);
+}
+
+.character-creation-wizard .ccv2-step4-animal-particle-card.selected,
+.character-creation-wizard .ccv2-step4-particle-card.selected,
+.character-creation-wizard .ccv2-step4-secondary-card.selected,
+.character-creation-wizard .ccv2-step4-human-innate-card.selected {
+    border-color: var(--lotm-brass);
+    background: rgba(184, 150, 44, 0.10);
+    box-shadow: 0 0 14px rgba(184, 150, 44, 0.18);
+}
+
+.character-creation-wizard .ccv2-step4-animal-particle-card.selected-pathway {
+    border-color: #7090d0;
+    background: rgba(70, 100, 180, 0.12);
+    box-shadow: 0 0 14px rgba(70, 100, 180, 0.18);
+}
+
+.character-creation-wizard .ccv2-step4-particle-name,
+.character-creation-wizard .ccv2-step4-secondary-name,
+.character-creation-wizard .ccv2-step4-human-innate-name {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: rgba(207, 192, 160, 0.8);
+    margin: 0 0 0.25rem;
+}
+
+.character-creation-wizard .ccv2-step4-particle-desc,
+.character-creation-wizard .ccv2-step4-secondary-desc,
+.character-creation-wizard .ccv2-step4-human-innate-desc {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.78rem;
+    color: rgba(156, 164, 186, 0.65);
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* Large Pathway Selection (main grid) */
+.character-creation-wizard .ccv2-step4-pathway-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 0.5rem;
+}
+
+.character-creation-wizard .ccv2-step4-pathway-card {
+    border: 1px solid rgba(184, 150, 44, 0.2);
+    background: rgba(8, 7, 12, 0.78);
+    padding: 0.7rem 0.85rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: center;
+}
+
+.character-creation-wizard .ccv2-step4-pathway-card:hover {
+    border-color: rgba(184, 150, 44, 0.45);
+    background: rgba(184, 150, 44, 0.07);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.character-creation-wizard .ccv2-step4-pathway-card.selected {
+    border-color: var(--lotm-brass);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(184, 150, 44, 0.10), transparent 70%),
+        rgba(8, 7, 12, 0.85);
+    box-shadow: 0 0 20px rgba(184, 150, 44, 0.2), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.character-creation-wizard .ccv2-step4-pathway-name {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.75rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: rgba(207, 192, 160, 0.8);
+    margin: 0;
+    transition: color 0.25s;
+}
+
+.character-creation-wizard .ccv2-step4-pathway-card.selected .ccv2-step4-pathway-name {
+    color: var(--lotm-brass-bright);
+    text-shadow: 0 0 10px rgba(184, 150, 44, 0.35);
+}
+
+/* Secret pathway indicator */
+.character-creation-wizard .ccv2-step4-pathway-card.secret {
+    border-color: rgba(196, 64, 64, 0.3);
+}
+
+.character-creation-wizard .ccv2-step4-pathway-card.secret.selected {
+    border-color: var(--lotm-crimson-soft);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(124, 0, 0, 0.10), transparent 70%),
+        rgba(10, 6, 6, 0.85);
+    box-shadow: 0 0 20px rgba(196, 64, 64, 0.18);
+}
+
+.character-creation-wizard .ccv2-step4-pathway-secret-badge {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.62rem;
+    color: rgba(196, 64, 64, 0.65);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 0.25rem;
+}
+
+/* Selected pathway detail */
+.character-creation-wizard .ccv2-step4-selected-pathway-display {
+    border: 1px solid rgba(184, 150, 44, 0.3);
+    background:
+        radial-gradient(ellipse 70% 40% at 50% 0%, rgba(184, 150, 44, 0.06), transparent 60%),
+        rgba(8, 7, 12, 0.82);
+    padding: 1.1rem 1.3rem;
+    margin-top: 1.2rem;
+    position: relative;
+}
+
+.character-creation-wizard .ccv2-step4-selected-pathway-display::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(184, 150, 44, 0.07);
+    pointer-events: none;
+}
+
+.character-creation-wizard .ccv2-step4-selected-pathway-title {
+    font-family: var(--lotm-title-font);
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    color: var(--lotm-brass-bright);
+    margin: 0 0 0.5rem;
+    text-shadow: 0 0 16px rgba(184, 150, 44, 0.3);
+}
+
+.character-creation-wizard .ccv2-step4-selected-pathway-lore {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: rgba(207, 192, 160, 0.75);
+    line-height: 1.65;
+}
+
+/* Innate ability selection */
+.character-creation-wizard .ccv2-step4-innate-card {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(6, 6, 9, 0.7);
+    padding: 0.65rem 0.8rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.character-creation-wizard .ccv2-step4-innate-card:hover {
+    border-color: rgba(184, 150, 44, 0.48);
+    transform: translateY(-2px);
+}
+
+.character-creation-wizard .ccv2-step4-innate-card.selected {
+    border-color: var(--lotm-brass);
+    background: rgba(184, 150, 44, 0.10);
+    box-shadow: 0 0 16px rgba(184, 150, 44, 0.18);
+}
+
+.character-creation-wizard .ccv2-step4-innate-name {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.75rem;
+    letter-spacing: 0.07em;
+    color: rgba(207, 192, 160, 0.85);
+    margin: 0 0 0.3rem;
+}
+
+.character-creation-wizard .ccv2-step4-innate-desc {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.8rem;
+    color: rgba(156, 164, 186, 0.65);
+    line-height: 1.45;
+    margin: 0;
+}
+/* ── Step 5: Linhagem (Bloodline) ───────────────── */
+
+.character-creation-wizard .bloodline-step {
+    color: var(--lotm-parchment);
+}
+
+.character-creation-wizard .bloodline-step .step-description {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    color: rgba(207, 192, 160, 0.72);
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+/* Bloodlines grid */
+.character-creation-wizard .bloodlines-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 0.9rem;
+}
+
+/* Bloodline Card */
+.character-creation-wizard .bloodline-card {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    border-left: 3px solid rgba(184, 150, 44, 0.35);
+    background:
+        linear-gradient(165deg, rgba(12, 10, 16, 0.85), rgba(8, 7, 12, 0.90));
+    padding: 1rem 1.1rem;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+/* Blood drop glyph in corner */
+.character-creation-wizard .bloodline-card::after {
+    content: '◆';
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-size: 0.65rem;
+    color: rgba(184, 150, 44, 0.35);
+    transition: color 0.28s;
+}
+
+.character-creation-wizard .bloodline-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(184, 150, 44, 0.45);
+    border-left-color: rgba(184, 150, 44, 0.7);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+}
+
+.character-creation-wizard .bloodline-card:hover::after {
+    color: rgba(184, 150, 44, 0.65);
+}
+
+/* None option */
+.character-creation-wizard .bloodline-card.bloodline-none {
+    border-left-color: rgba(156, 164, 186, 0.3);
+    border-color: rgba(156, 164, 186, 0.18);
+}
+
+.character-creation-wizard .bloodline-card.bloodline-none::after { display: none; }
+.character-creation-wizard .bloodline-card.bloodline-none:hover {
+    border-color: rgba(156, 164, 186, 0.35);
+}
+
+/* Selected states */
+.character-creation-wizard .bloodline-card.selected {
+    border-left-color: var(--lotm-crimson-soft);
+    border-color: rgba(196, 64, 64, 0.4);
+    background:
+        radial-gradient(ellipse 70% 50% at 0% 50%, rgba(124, 0, 0, 0.12), transparent 60%),
+        linear-gradient(165deg, rgba(14, 8, 8, 0.88), rgba(10, 6, 6, 0.92));
+    box-shadow:
+        0 0 22px rgba(124, 0, 0, 0.18),
+        inset 0 0 16px rgba(124, 0, 0, 0.06);
+}
+
+.character-creation-wizard .bloodline-card.selected::after {
+    color: var(--lotm-crimson-soft);
+}
+
+.character-creation-wizard .bloodline-card.bloodline-none.selected {
+    border-color: rgba(156, 164, 186, 0.4);
+    border-left-color: rgba(156, 164, 186, 0.5);
+    background:
+        linear-gradient(165deg, rgba(10, 10, 16, 0.88), rgba(8, 7, 12, 0.92));
+    box-shadow: 0 0 16px rgba(156, 164, 186, 0.12);
+}
+
+/* Header */
+.character-creation-wizard .bloodline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.character-creation-wizard .bloodline-name {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.9rem;
+    letter-spacing: 0.07em;
+    color: rgba(207, 192, 160, 0.9);
+    margin: 0;
+    transition: color 0.28s;
+}
+
+.character-creation-wizard .bloodline-card.selected .bloodline-name {
+    color: #e08080;
+    text-shadow: 0 0 12px rgba(196, 64, 64, 0.25);
+}
+
+.character-creation-wizard .bloodline-card.bloodline-none .bloodline-name,
+.character-creation-wizard .bloodline-card.bloodline-none.selected .bloodline-name {
+    color: rgba(156, 164, 186, 0.85);
+    text-shadow: none;
+}
+
+.character-creation-wizard .bloodline-cost {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.7rem;
+    color: rgba(156, 164, 186, 0.6);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.character-creation-wizard .bloodline-description {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.85rem;
+    color: rgba(156, 164, 186, 0.72);
+    line-height: 1.55;
+    margin: 0 0 0.65rem;
+}
+
+/* Privilege / Curse Lists */
+.character-creation-wizard .bloodline-privileges,
+.character-creation-wizard .bloodline-curses {
+    border-top: 1px solid rgba(184, 150, 44, 0.15);
+    padding-top: 0.5rem;
+    margin-top: 0.3rem;
+}
+
+.character-creation-wizard .bloodline-privileges-title,
+.character-creation-wizard .bloodline-curses-title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.66rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    margin: 0 0 0.3rem;
+}
+
+.character-creation-wizard .bloodline-privileges-title { color: rgba(128, 196, 154, 0.8); }
+.character-creation-wizard .bloodline-curses-title      { color: rgba(208, 128, 128, 0.8); }
+
+.character-creation-wizard .bloodline-privileges ul,
+.character-creation-wizard .bloodline-curses ul {
+    margin: 0;
+    padding: 0 0 0 1rem;
+    list-style: none;
+}
+
+.character-creation-wizard .bloodline-privileges ul li,
+.character-creation-wizard .bloodline-curses ul li {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    padding: 0.1rem 0;
+    position: relative;
+}
+
+.character-creation-wizard .bloodline-privileges ul li::before {
+    content: '✦';
+    position: absolute;
+    left: -0.9rem;
+    color: rgba(128, 196, 154, 0.5);
+    font-size: 0.5rem;
+    top: 0.3rem;
+}
+
+.character-creation-wizard .bloodline-curses ul li::before {
+    content: '✦';
+    position: absolute;
+    left: -0.9rem;
+    color: rgba(208, 128, 128, 0.5);
+    font-size: 0.5rem;
+    top: 0.3rem;
+}
+
+.character-creation-wizard .bloodline-privileges ul li { color: rgba(128, 196, 154, 0.75); }
+.character-creation-wizard .bloodline-curses ul li     { color: rgba(208, 128, 128, 0.75); }
+/* ── Step 6: Afiliação ──────────────────────────── */
+
+.character-creation-wizard .affiliation-step .affiliation-selection h3,
+.character-creation-wizard .affiliation-step .status-selection h3 {
+    margin: 0 0 0.8rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.76rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+/* Affiliations grid */
+.character-creation-wizard .affiliations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+/* Affiliation Card */
+.character-creation-wizard .affiliation-card {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(8, 7, 12, 0.82);
+    padding: 1.1rem;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 230px;
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.character-creation-wizard .affiliation-card::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .affiliation-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(184, 150, 44, 0.45);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+}
+
+.character-creation-wizard .affiliation-card.selected {
+    border-color: var(--lotm-brass);
+    background:
+        radial-gradient(ellipse 70% 50% at 50% 0%, rgba(184, 150, 44, 0.08), transparent 65%),
+        rgba(10, 9, 14, 0.85);
+    box-shadow:
+        0 0 22px rgba(184, 150, 44, 0.18),
+        inset 0 0 16px rgba(184, 150, 44, 0.05);
+}
+
+/* Stamp overlay for selected */
+.character-creation-wizard .affiliation-card.selected::after {
+    content: '✦ SELECIONADO ✦';
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    color: rgba(184, 150, 44, 0.6);
+    border: 1px solid rgba(184, 150, 44, 0.35);
+    padding: 0.18rem 0.45rem;
+    transform: rotate(-8deg);
+    pointer-events: none;
+}
+
+/* None option */
+.character-creation-wizard .affiliation-card-none {
+    border-style: dashed;
+    border-color: rgba(156, 164, 186, 0.22);
+    min-height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.character-creation-wizard .affiliation-card-none::before,
+.character-creation-wizard .affiliation-card-none.selected::after {
+    display: none;
+}
+
+.character-creation-wizard .affiliation-card-none.selected {
+    border-color: rgba(156, 164, 186, 0.45);
+    background: rgba(8, 7, 12, 0.70);
+    box-shadow: none;
+}
+
+/* Header */
+.character-creation-wizard .affiliation-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+}
+
+.character-creation-wizard .affiliation-header h4 {
+    margin: 0;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.88rem;
+    letter-spacing: 0.06em;
+    color: rgba(207, 192, 160, 0.92);
+    transition: color 0.3s;
+}
+
+.character-creation-wizard .affiliation-card.selected .affiliation-header h4 {
+    color: var(--lotm-brass-bright);
+}
+
+/* Secret badge */
+.character-creation-wizard .affiliation-badge {
+    flex-shrink: 0;
+    border: 1px solid;
+    padding: 0.12rem 0.45rem;
+    font-family: var(--lotm-mono-font);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.character-creation-wizard .affiliation-badge.orthodox {
+    border-color: rgba(184, 150, 44, 0.4);
+    color: rgba(184, 150, 44, 0.7);
+}
+
+.character-creation-wizard .affiliation-badge.secret {
+    border-color: rgba(196, 64, 64, 0.5);
+    color: rgba(196, 64, 64, 0.8);
+}
+
+.character-creation-wizard .affiliation-card p {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.86rem;
+    color: rgba(156, 164, 186, 0.72);
+    line-height: 1.55;
+    margin: 0 0 0.65rem;
+}
+
+/* Duties/duties list */
+.character-creation-wizard .affiliation-duties {
+    margin-top: auto;
+    border-top: 1px solid rgba(184, 150, 44, 0.15);
+    padding-top: 0.55rem;
+}
+
+.character-creation-wizard .affiliation-duties-title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: rgba(184, 150, 44, 0.65);
+    margin: 0 0 0.3rem;
+}
+
+.character-creation-wizard .affiliation-duties ul {
+    margin: 0;
+    padding: 0 0 0 0.8rem;
+    list-style: none;
+}
+
+.character-creation-wizard .affiliation-duties ul li {
+    font-family: var(--lotm-body-font);
+    font-size: 0.8rem;
+    color: rgba(156, 164, 186, 0.65);
+    padding: 0.1rem 0;
+    position: relative;
+}
+
+.character-creation-wizard .affiliation-duties ul li::before {
+    content: '—';
+    position: absolute;
+    left: -0.8rem;
+    color: rgba(184, 150, 44, 0.35);
+}
+
+/* Status Selection */
+.character-creation-wizard .affiliation-step .status-selection {
+    margin-top: 1.4rem;
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(8, 7, 12, 0.75);
+    padding: 1rem 1.2rem;
+    position: relative;
+}
+
+.character-creation-wizard .affiliation-step .status-selection::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .status-bar-container {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin-top: 0.6rem;
+}
+
+.character-creation-wizard .status-pip {
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(184, 150, 44, 0.28);
+    background: rgba(6, 6, 9, 0.6);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.7rem;
+    color: rgba(156, 164, 186, 0.4);
+    transition: all 0.22s;
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.character-creation-wizard .status-pip:hover {
+    border-color: rgba(184, 150, 44, 0.5);
+    color: rgba(184, 150, 44, 0.7);
+}
+
+.character-creation-wizard .status-pip.active {
+    border-color: var(--lotm-brass);
+    background: rgba(184, 150, 44, 0.15);
+    color: var(--lotm-brass-bright);
+    box-shadow: 0 0 10px rgba(184, 150, 44, 0.25);
+}
+
+.character-creation-wizard .status-description {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.85rem;
+    color: rgba(156, 164, 186, 0.7);
+    margin-top: 0.7rem;
+    line-height: 1.55;
+}
+
+.character-creation-wizard .affiliation-mundane-note {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.85rem;
+    color: rgba(208, 128, 128, 0.75);
+    border: 1px solid rgba(196, 64, 64, 0.22);
+    background: rgba(124, 0, 0, 0.07);
+    padding: 0.6rem 0.8rem;
+    margin-top: 0.6rem;
+}
+/* ── Step 7: Antecedentes (Backgrounds) ─────────── */
+
+.character-creation-wizard .backgrounds-step .backgrounds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+}
+
+/* Points Summary Box */
+.character-creation-wizard .background-points-box {
+    border: 1px solid rgba(184, 150, 44, 0.3);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 50%, rgba(184, 150, 44, 0.06), transparent 70%),
+        rgba(8, 7, 12, 0.80);
+    padding: 1.1rem;
+    margin-bottom: 1.4rem;
+    text-align: center;
+    position: relative;
+}
+
+.character-creation-wizard .background-points-box::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(184, 150, 44, 0.07);
+    pointer-events: none;
+}
+
+.character-creation-wizard .background-points-title {
+    margin: 0;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .background-points-value {
+    margin: 0.5rem 0 0.25rem;
+    font-family: var(--lotm-title-font);
+    font-size: 2.5rem;
+    color: rgba(196, 64, 64, 0.9);
+    line-height: 1;
+    text-shadow: 0 0 20px rgba(196, 64, 64, 0.3);
+}
+
+.character-creation-wizard .background-points-box.is-complete .background-points-value {
+    color: #90c0f0;
+    text-shadow: 0 0 20px rgba(144, 192, 240, 0.4);
+    animation: bgPulse 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes bgPulse {
+    from { text-shadow: 0 0 16px rgba(144, 192, 240, 0.35); }
+    to   { text-shadow: 0 0 28px rgba(144, 192, 240, 0.55); }
+}
+
+.character-creation-wizard .background-points-hint {
+    margin: 0;
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.86rem;
+    color: rgba(156, 164, 186, 0.65);
+}
+
+/* Free points notice */
+.character-creation-wizard .background-free-notice {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.82rem;
+    color: rgba(128, 196, 154, 0.75);
+    margin-top: 0.4rem;
+}
+
+/* Background Item (each stat) */
+.character-creation-wizard .background-item {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background:
+        linear-gradient(165deg, rgba(10, 9, 16, 0.85), rgba(8, 7, 12, 0.90));
+    padding: 1rem 1.1rem;
+    position: relative;
+}
+
+.character-creation-wizard .background-item::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .background-item label {
+    display: block;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+    margin-bottom: 0.3rem;
+}
+
+.character-creation-wizard .background-desc {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.82rem;
+    color: rgba(156, 164, 186, 0.65);
+    line-height: 1.5;
+    margin: 0 0 0.75rem;
+    min-height: 38px;
+}
+
+/* Dot controls */
+.character-creation-wizard .background-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    justify-content: space-between;
+}
+
+.character-creation-wizard .background-dots {
+    display: flex;
+    gap: 0.3rem;
+}
+
+.character-creation-wizard .background-dot {
+    width: 12px;
+    height: 12px;
+    border: 1px solid rgba(184, 150, 44, 0.4);
+    background: transparent;
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    transition: all 0.2s;
+}
+
+.character-creation-wizard .background-dot.filled {
+    background: var(--lotm-brass);
+    border-color: var(--lotm-brass-bright);
+    box-shadow: 0 0 6px rgba(184, 150, 44, 0.4);
+}
+
+.character-creation-wizard .background-dot.free-filled {
+    background: rgba(128, 196, 154, 0.7);
+    border-color: rgba(128, 196, 154, 0.9);
+    box-shadow: 0 0 6px rgba(128, 196, 154, 0.3);
+}
+
+.character-creation-wizard .background-adj-btn {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(184, 150, 44, 0.35);
+    background: rgba(184, 150, 44, 0.06);
+    color: var(--lotm-brass);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.22s;
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.character-creation-wizard .background-adj-btn:hover:not(:disabled) {
+    background: rgba(184, 150, 44, 0.16);
+    color: var(--lotm-brass-bright);
+}
+
+.character-creation-wizard .background-adj-btn:disabled {
+    opacity: 0.2;
+    cursor: not-allowed;
+}
+
+.character-creation-wizard .background-value {
+    font-family: var(--lotm-heading-font);
+    font-size: 1.1rem;
+    color: var(--lotm-brass-bright);
+    min-width: 1.4rem;
+    text-align: center;
+}
+
+/* Custom Background */
+.character-creation-wizard .custom-backgrounds-section {
+    margin-top: 1.4rem;
+    border: 1px solid rgba(110, 140, 200, 0.28);
+    background: rgba(18, 25, 58, 0.18);
+    padding: 1rem 1.2rem;
+}
+
+.character-creation-wizard .custom-bg-title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8ab0d8;
+    margin: 0 0 0.8rem;
+}
+
+.character-creation-wizard .custom-bg-card {
+    border: 1px solid rgba(110, 140, 200, 0.22);
+    background: rgba(8, 7, 12, 0.55);
+    padding: 0.75rem;
+    margin-bottom: 0.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+
+.character-creation-wizard .custom-bg-name {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    color: rgba(207, 192, 160, 0.85);
+}
+
+.character-creation-wizard .custom-bg-remove {
+    border: 1px solid rgba(196, 64, 64, 0.35);
+    background: transparent;
+    color: rgba(196, 64, 64, 0.7);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.5rem;
+    cursor: pointer;
+    transition: all 0.22s;
+}
+
+.character-creation-wizard .custom-bg-remove:hover {
+    background: rgba(196, 64, 64, 0.10);
+    color: var(--lotm-crimson-soft);
+}
+
+.character-creation-wizard .add-custom-bg-btn {
+    border: 1px dashed rgba(110, 140, 200, 0.35);
+    background: transparent;
+    color: rgba(110, 140, 200, 0.7);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.5rem 0.8rem;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 0.4rem;
+    transition: all 0.22s;
+}
+
+.character-creation-wizard .add-custom-bg-btn:hover {
+    border-style: solid;
+    border-color: rgba(110, 140, 200, 0.55);
+    color: #90b8e8;
+    background: rgba(110, 140, 200, 0.06);
+}
+
+/* Create Form */
+.character-creation-wizard .custom-bg-form {
+    border: 1px solid rgba(110, 140, 200, 0.28);
+    background: rgba(8, 7, 12, 0.60);
+    padding: 0.9rem;
+    margin-top: 0.6rem;
+}
+
+.character-creation-wizard .custom-bg-form label {
+    display: block;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #8ab0d8;
+    margin-bottom: 0.25rem;
+    margin-top: 0.55rem;
+}
+
+.character-creation-wizard .custom-bg-form label:first-child { margin-top: 0; }
+
+.character-creation-wizard .custom-bg-form input,
+.character-creation-wizard .custom-bg-form textarea {
+    border: none;
+    border-bottom: 1px solid rgba(110, 140, 200, 0.35);
+    background: transparent;
+    color: var(--lotm-parchment);
+    font-family: var(--lotm-body-font);
+    padding: 0.35rem 0.2rem;
+    width: 100%;
+}
+
+.character-creation-wizard .custom-bg-form input:focus,
+.character-creation-wizard .custom-bg-form textarea:focus {
+    outline: none;
+    border-bottom-color: #8ab0d8;
+}
+
+.character-creation-wizard .custom-bg-form-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.character-creation-wizard .custom-bg-save,
+.character-creation-wizard .custom-bg-cancel {
+    border: 1px solid;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.7rem;
+    cursor: pointer;
+    transition: all 0.22s;
+}
+
+.character-creation-wizard .custom-bg-save {
+    border-color: rgba(184, 150, 44, 0.5);
+    background: rgba(184, 150, 44, 0.08);
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .custom-bg-save:hover {
+    background: rgba(184, 150, 44, 0.15);
+    color: var(--lotm-brass-bright);
+}
+
+.character-creation-wizard .custom-bg-cancel {
+    border-color: rgba(156, 164, 186, 0.3);
+    background: transparent;
+    color: rgba(156, 164, 186, 0.65);
+}
+
+.character-creation-wizard .custom-bg-cancel:hover {
+    border-color: rgba(156, 164, 186, 0.5);
+    color: var(--lotm-parchment);
+}
+/* ── Step 8: Equipamentos ───────────────────────── */
+
+/* Stats Row */
+.character-creation-wizard .equipment-step__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.2rem;
+}
+
+.character-creation-wizard .equipment-stat-card {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background:
+        linear-gradient(165deg, rgba(18, 25, 58, 0.40), rgba(8, 7, 12, 0.80));
+    padding: 0.9rem 1.1rem;
+    position: relative;
+}
+
+.character-creation-wizard .equipment-stat-card::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(110, 140, 200, 0.07);
+    pointer-events: none;
+}
+
+.character-creation-wizard .equipment-stat-card__label {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(156, 164, 186, 0.65);
+    margin-bottom: 0.35rem;
+}
+
+.character-creation-wizard .equipment-stat-card__value {
+    font-family: var(--lotm-title-font);
+    font-size: 1.6rem;
+    color: var(--lotm-brass-bright);
+    line-height: 1;
+    text-shadow: 0 0 14px rgba(184, 150, 44, 0.3);
+}
+
+.character-creation-wizard .equipment-stat-card__meta {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.8rem;
+    color: rgba(156, 164, 186, 0.6);
+    margin-top: 0.3rem;
+}
+
+/* Capacity Bar */
+.character-creation-wizard .equipment-capacity-bar {
+    height: 6px;
+    background: rgba(6, 6, 9, 0.8);
+    border: 1px solid rgba(184, 150, 44, 0.25);
+    overflow: hidden;
+    margin-top: 0.6rem;
+}
+
+.character-creation-wizard .equipment-capacity-bar__fill {
+    height: 100%;
+    background: linear-gradient(90deg, rgba(100, 80, 30, 0.8), var(--lotm-brass));
+    transition: width 0.4s ease;
+}
+
+.character-creation-wizard .equipment-stat-card.is-warning .equipment-stat-card__value {
+    color: var(--lotm-crimson-soft);
+    text-shadow: 0 0 14px rgba(196, 64, 64, 0.3);
+}
+
+.character-creation-wizard .equipment-stat-card.is-warning .equipment-capacity-bar__fill {
+    background: linear-gradient(90deg, rgba(100, 20, 20, 0.8), var(--lotm-crimson-soft));
+}
+
+/* Tab Bar */
+.character-creation-wizard .equipment-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid rgba(184, 150, 44, 0.18);
+    padding-bottom: 0.6rem;
+}
+
+.character-creation-wizard .equipment-tab-btn {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(6, 6, 9, 0.6);
+    color: rgba(156, 164, 186, 0.65);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.66rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 0.45rem 0.85rem;
+    cursor: pointer;
+    transition: all 0.22s ease;
+}
+
+.character-creation-wizard .equipment-tab-btn:hover {
+    border-color: rgba(184, 150, 44, 0.42);
+    color: var(--lotm-parchment);
+    background: rgba(184, 150, 44, 0.06);
+}
+
+.character-creation-wizard .equipment-tab-btn.active {
+    border-color: var(--lotm-brass);
+    background: rgba(184, 150, 44, 0.12);
+    color: var(--lotm-brass-bright);
+    box-shadow: 0 0 12px rgba(184, 150, 44, 0.18);
+}
+
+/* Equipment Grid */
+.character-creation-wizard .equipment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 0.6rem;
+}
+
+/* Equipment Card */
+.character-creation-wizard .equipment-card {
+    border: 1px solid rgba(184, 150, 44, 0.18);
+    background: rgba(8, 7, 12, 0.78);
+    padding: 0.75rem 0.9rem;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.25s ease;
+}
+
+.character-creation-wizard .equipment-card:hover {
+    border-color: rgba(184, 150, 44, 0.42);
+    background: rgba(184, 150, 44, 0.06);
+    transform: translateY(-2px);
+}
+
+.character-creation-wizard .equipment-card.selected {
+    border-color: var(--lotm-brass);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(184, 150, 44, 0.09), transparent 70%),
+        rgba(10, 9, 14, 0.82);
+    box-shadow: 0 0 16px rgba(184, 150, 44, 0.16);
+}
+
+/* Selection indicator */
+.character-creation-wizard .equipment-card.selected::after {
+    content: '✦';
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    font-size: 0.65rem;
+    color: var(--lotm-brass);
+    text-shadow: 0 0 8px rgba(184, 150, 44, 0.5);
+}
+
+.character-creation-wizard .equipment-card__name {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    color: rgba(207, 192, 160, 0.9);
+    margin: 0 0 0.3rem;
+    padding-right: 1rem;
+}
+
+.character-creation-wizard .equipment-card.selected .equipment-card__name {
+    color: var(--lotm-brass-bright);
+}
+
+.character-creation-wizard .equipment-card__type {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(156, 164, 186, 0.5);
+    margin-bottom: 0.4rem;
+}
+
+.character-creation-wizard .equipment-card__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.7rem;
+}
+
+.character-creation-wizard .equipment-stat-badge {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+}
+
+.character-creation-wizard .equipment-stat-badge.damage  { color: #e09090; }
+.character-creation-wizard .equipment-stat-badge.weight  { color: rgba(156, 164, 186, 0.55); }
+.character-creation-wizard .equipment-stat-badge.range   { color: #90b0d8; }
+.character-creation-wizard .equipment-stat-badge.armor   { color: rgba(128, 196, 154, 0.75); }
+.character-creation-wizard .equipment-stat-badge.na      { color: rgba(184, 150, 44, 0.7); }
+
+.character-creation-wizard .equipment-card__desc {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.78rem;
+    color: rgba(156, 164, 186, 0.55);
+    line-height: 1.45;
+    margin-top: 0.4rem;
+}
+
+/* Qualities chips */
+.character-creation-wizard .equipment-qualities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.4rem;
+}
+
+.character-creation-wizard .equipment-quality-chip {
+    font-family: var(--lotm-mono-font);
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+    color: rgba(156, 164, 186, 0.55);
+    border: 1px solid rgba(156, 164, 186, 0.18);
+    padding: 0.1rem 0.35rem;
+}
+
+/* Empty state */
+.character-creation-wizard .equipment-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 2rem;
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    color: rgba(156, 164, 186, 0.45);
+}
+
+/* Inventory summary */
+.character-creation-wizard .equipment-inventory-summary {
+    margin-top: 1.2rem;
+    border: 1px solid rgba(184, 150, 44, 0.2);
+    background: rgba(8, 7, 12, 0.7);
+    padding: 0.8rem 1rem;
+}
+
+.character-creation-wizard .equipment-inventory-title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+    margin: 0 0 0.5rem;
+}
+
+.character-creation-wizard .equipment-inventory-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid rgba(184, 150, 44, 0.08);
+    font-family: var(--lotm-body-font);
+    font-size: 0.85rem;
+    color: rgba(207, 192, 160, 0.75);
+}
+
+.character-creation-wizard .equipment-inventory-item:last-child {
+    border-bottom: none;
+}
+
+@media (max-width: 800px) {
+    .character-creation-wizard .equipment-step__stats {
+        grid-template-columns: 1fr;
+    }
+}
+/* ── Step 9: Âncoras (Anchors) ──────────────────── */
+
+/* Header */
+.character-creation-wizard .anchors-step__header {
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.character-creation-wizard .anchors-step__icon {
+    font-size: 2rem;
+    filter: drop-shadow(0 0 12px rgba(196, 64, 64, 0.4));
+    flex-shrink: 0;
+}
+
+.character-creation-wizard .anchors-step__title {
+    font-family: var(--lotm-title-font);
+    font-size: clamp(1rem, 1.6vw, 1.5rem);
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #e08080;
+    text-shadow:
+        0 0 20px rgba(196, 64, 64, 0.35),
+        0 0 40px rgba(196, 64, 64, 0.15);
+    margin: 0 0 0.3rem;
+}
+
+.character-creation-wizard .anchors-step__description {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: rgba(207, 192, 160, 0.72);
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* Pillars Grid (how anchors work) */
+.character-creation-wizard .anchors-pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 1.3rem;
+}
+
+.character-creation-wizard .anchors-pillar-card {
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(8, 7, 12, 0.78);
+    padding: 0.85rem;
+    position: relative;
+}
+
+.character-creation-wizard .anchors-pillar-card::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(184, 150, 44, 0.05);
+    pointer-events: none;
+}
+
+.character-creation-wizard .anchors-pillar-card__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.character-creation-wizard .anchors-pillar-card__title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+}
+
+.character-creation-wizard .anchors-pillar-card__text,
+.character-creation-wizard .anchors-pillar-card__examples {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.83rem;
+    color: rgba(156, 164, 186, 0.68);
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Section Headings */
+.character-creation-wizard .anchors-section-title,
+.character-creation-wizard .anchor-dogmas-block__title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.74rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+    margin: 0 0 0.6rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid rgba(184, 150, 44, 0.18);
+}
+
+/* Type Guide */
+.character-creation-wizard .anchors-type-guide {
+    margin-bottom: 1.2rem;
+    border: 1px solid rgba(184, 150, 44, 0.22);
+    background: rgba(8, 7, 12, 0.75);
+    padding: 0.9rem 1.1rem;
+    position: relative;
+}
+
+.character-creation-wizard .anchors-type-guide::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(184, 150, 44, 0.06);
+    pointer-events: none;
+}
+
+.character-creation-wizard .anchor-type-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+}
+
+.character-creation-wizard .anchor-type-badge {
+    border: 1px solid;
+    padding: 0.3rem 0.55rem;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.22s;
+    text-align: center;
+}
+
+.character-creation-wizard .anchor-type-badge.amor     { border-color: rgba(220, 120, 160, 0.35); color: rgba(220, 120, 160, 0.7); }
+.character-creation-wizard .anchor-type-badge.medo     { border-color: rgba(156, 164, 186, 0.3);  color: rgba(156, 164, 186, 0.65); }
+.character-creation-wizard .anchor-type-badge.obsessao { border-color: rgba(140, 100, 200, 0.35); color: rgba(160, 120, 220, 0.7); }
+.character-creation-wizard .anchor-type-badge.corrupcao{ border-color: rgba(196, 64, 64, 0.35);   color: rgba(196, 64, 64, 0.7); }
+.character-creation-wizard .anchor-type-badge.misterio { border-color: rgba(70, 130, 200, 0.35);  color: rgba(100, 150, 220, 0.7); }
+
+.character-creation-wizard .anchor-type-badge:hover,
+.character-creation-wizard .anchor-type-badge.active {
+    background: rgba(184, 150, 44, 0.08);
+}
+
+.character-creation-wizard .anchor-type-badge.amor.active     { background: rgba(220, 120, 160, 0.12); border-color: rgba(220, 120, 160, 0.6); color: #f0a0c0; }
+.character-creation-wizard .anchor-type-badge.medo.active     { background: rgba(156, 164, 186, 0.10); border-color: rgba(156, 164, 186, 0.5); color: #c8cedc; }
+.character-creation-wizard .anchor-type-badge.obsessao.active { background: rgba(140, 100, 200, 0.10); border-color: rgba(140, 100, 200, 0.6); color: #c0a0f0; }
+.character-creation-wizard .anchor-type-badge.corrupcao.active{ background: rgba(196, 64, 64, 0.10);   border-color: rgba(196, 64, 64, 0.6);   color: #e08080; }
+.character-creation-wizard .anchor-type-badge.misterio.active { background: rgba(70, 130, 200, 0.10);  border-color: rgba(70, 130, 200, 0.6);  color: #90c0f0; }
+
+/* Anchor List */
+.character-creation-wizard .anchors-list-block {
+    margin-bottom: 1.2rem;
+}
+
+.character-creation-wizard .anchor-item {
+    border: 1px solid rgba(196, 64, 64, 0.22);
+    background:
+        radial-gradient(ellipse 70% 50% at 0% 50%, rgba(124, 0, 0, 0.06), transparent 60%),
+        rgba(10, 7, 7, 0.82);
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.7rem;
+    position: relative;
+}
+
+.character-creation-wizard .anchor-item::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(196, 64, 64, 0.05);
+    pointer-events: none;
+}
+
+.character-creation-wizard .anchor-item-header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.7rem;
+}
+
+.character-creation-wizard .anchor-item-number {
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(196, 64, 64, 0.4);
+    background: rgba(124, 0, 0, 0.12);
+    display: grid;
+    place-items: center;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.75rem;
+    color: rgba(196, 64, 64, 0.8);
+    flex-shrink: 0;
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+}
+
+.character-creation-wizard .anchor-item-type-select {
+    border: none;
+    border-bottom: 1px solid rgba(196, 64, 64, 0.35);
+    background: transparent;
+    color: rgba(220, 150, 150, 0.8);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.7rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.3rem;
+    cursor: pointer;
+    appearance: none;
+}
+
+.character-creation-wizard .anchor-item-type-select:focus {
+    outline: none;
+    border-bottom-color: rgba(196, 64, 64, 0.65);
+}
+
+.character-creation-wizard .anchor-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+}
+
+.character-creation-wizard .anchor-field label {
+    display: block;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.65rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: rgba(196, 64, 64, 0.7);
+    margin-bottom: 0.25rem;
+}
+
+.character-creation-wizard .anchor-field input,
+.character-creation-wizard .anchor-field textarea {
+    border: none;
+    border-bottom: 1px solid rgba(196, 64, 64, 0.28);
+    background: transparent;
+    color: var(--lotm-parchment);
+    font-family: var(--lotm-body-font);
+    font-size: 0.9rem;
+    padding: 0.3rem 0.2rem;
+    width: 100%;
+    transition: border-color 0.25s;
+}
+
+.character-creation-wizard .anchor-field input:focus,
+.character-creation-wizard .anchor-field textarea:focus {
+    outline: none;
+    border-bottom-color: rgba(196, 64, 64, 0.6);
+}
+
+/* Add Anchor button */
+.character-creation-wizard .add-anchor-btn {
+    border: 1px dashed rgba(196, 64, 64, 0.3);
+    background: transparent;
+    color: rgba(196, 64, 64, 0.65);
+    font-family: var(--lotm-heading-font);
+    font-size: 0.67rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 0.55rem 1rem;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 0.3rem;
+    transition: all 0.22s;
+}
+
+.character-creation-wizard .add-anchor-btn:hover {
+    border-style: solid;
+    border-color: rgba(196, 64, 64, 0.5);
+    color: var(--lotm-crimson-soft);
+    background: rgba(124, 0, 0, 0.06);
+}
+
+/* Anchor Info Grid */
+.character-creation-wizard .anchor-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 1.2rem;
+}
+
+.character-creation-wizard .anchor-info-card {
+    border: 1px solid rgba(184, 150, 44, 0.18);
+    background: rgba(8, 7, 12, 0.70);
+    padding: 0.7rem 0.85rem;
+}
+
+.character-creation-wizard .anchor-info-card__title {
+    font-family: var(--lotm-heading-font);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--lotm-brass);
+    margin: 0 0 0.3rem;
+}
+
+.character-creation-wizard .anchor-info-card__text {
+    font-family: var(--lotm-body-font);
+    font-style: italic;
+    font-size: 0.82rem;
+    color: rgba(156, 164, 186, 0.65);
+    line-height: 1.45;
+    margin: 0;
+}
+
+/* Dogmas */
+.character-creation-wizard .anchor-dogmas-block {
+    border: 1px solid rgba(110, 140, 200, 0.25);
+    background: rgba(18, 25, 58, 0.20);
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.2rem;
+}
+
+.character-creation-wizard .anchor-dogmas-block__title {
+    color: #8ab0d8;
+}
+
+.character-creation-wizard .anchor-dogma-field {
+    margin-bottom: 0.6rem;
+}
+
+.character-creation-wizard .anchor-dogma-field label {
+    display: block;
+    font-family: var(--lotm-heading-font);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(110, 140, 200, 0.65);
+    margin-bottom: 0.2rem;
+}
+
+.character-creation-wizard .anchor-dogma-field input {
+    border: none;
+    border-bottom: 1px solid rgba(110, 140, 200, 0.28);
+    background: transparent;
+    color: var(--lotm-parchment);
+    font-family: var(--lotm-body-font);
+    padding: 0.3rem 0.2rem;
+    width: 100%;
+    font-size: 0.9rem;
+    transition: border-color 0.25s;
+}
+
+.character-creation-wizard .anchor-dogma-field input:focus {
+    outline: none;
+    border-bottom-color: rgba(110, 140, 200, 0.55);
+}
+
+@media (max-width: 800px) {
+    .character-creation-wizard .anchors-pillars-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .character-creation-wizard .anchor-fields {
+        grid-template-columns: 1fr;
+    }
+}

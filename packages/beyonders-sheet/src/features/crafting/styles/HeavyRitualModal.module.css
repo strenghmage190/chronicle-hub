@@ -1,0 +1,25 @@
+
+@scope (.beyonders-sheet) {
+/*
+  HeavyRitualModal.module.css
+  Apenas scrollbar overrides — o componente usa inline styles para portabilidade.
+*/
+
+.overlay {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(234, 179, 8, 0.3) transparent;
+}
+
+.overlay::-webkit-scrollbar {
+  width: 4px;
+}
+
+.overlay::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.overlay::-webkit-scrollbar-thumb {
+  background: rgba(234, 179, 8, 0.35);
+  border-radius: 2px;
+}
+}
