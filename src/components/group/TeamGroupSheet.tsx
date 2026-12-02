@@ -60,7 +60,7 @@ export function TeamGroupSheet({
                     <input
                       value={draft.name}
                       onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))}
-                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
                     />
                   </div>
                   <div>
@@ -75,7 +75,7 @@ export function TeamGroupSheet({
                           team: { ...p.team, rankOrTier: e.target.value },
                         }))
                       }
-                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
                     />
                   </div>
                 </>
@@ -111,7 +111,7 @@ export function TeamGroupSheet({
                 rows={3}
                 value={draft.notes}
                 onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
           )}
@@ -125,7 +125,7 @@ export function TeamGroupSheet({
           {sheet.team.resources.map((bar) => (
             <div
               key={bar.id}
-              className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2.5"
+              className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2.5"
             >
               <span className="text-xs font-medium text-[var(--text-primary)]">
                 {bar.label}
@@ -169,7 +169,7 @@ export function TeamGroupSheet({
               {sheet.team.inventory.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                  className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 >
                   <span>
                     {item.name} <strong>×{item.quantity}</strong>
@@ -202,14 +202,14 @@ export function TeamGroupSheet({
                 value={newItemName}
                 onChange={(e) => setNewItemName(e.target.value)}
                 placeholder="Novo item..."
-                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <input
                 type="number"
                 min={1}
                 value={newItemQty}
                 onChange={(e) => setNewItemQty(Math.max(1, Number(e.target.value) || 1))}
-                className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+                className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <button
                 type="button"

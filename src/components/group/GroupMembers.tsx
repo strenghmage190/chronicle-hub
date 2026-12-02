@@ -2,6 +2,8 @@ import Link from "next/link";
 import { RpgPanel } from "@/components/rpg";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
+import { normalizeGenericData } from "@/lib/systems/generic";
+import { normalizeV20Data } from "@/lib/systems/v20";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -17,11 +19,19 @@ function memberDetails(character: CharacterData, system: CampaignSystem) {
     const max = getTotalHealthMax(data.instincts.potencia, data.instincts.resolucao);
     return { detail: data.geracao, state: `Saúde ${Math.max(0, max - data.healthDamage)}/${max}` };
   }
-  if (system === "generic") return { detail: character.concept, state: character.playerName };
+  if (system === "generic") {
+    const data = normalizeGenericData(character.systemData);
+    const resource = data.resources[0];
+    return {
+      detail: data.archetype || character.concept || data.levelLabel,
+      state: resource ? `${resource.label} ${resource.current}/${resource.max}` : data.levelLabel,
+    };
+  }
+  const blood = system === "vtm_v20" ? normalizeV20Data(character.systemData, character.generation) : null;
   return {
     detail: character.clan || "Sem clã",
     symbol: getClanSymbolSrc(character.clan),
-    state: system === "vtm_v5" ? `Fome ${character.hunger}` : `${character.generation}ª geração`,
+    state: blood ? `Sangue ${blood.bloodPoolCurrent}/${blood.bloodPoolMax}` : `Fome ${character.hunger}`,
   };
 }
 

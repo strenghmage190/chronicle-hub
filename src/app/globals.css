@@ -1272,6 +1272,7 @@
   background: #151313dc;
   backdrop-filter: blur(8px);
 }
+.group-sheet[data-theme="assimilacao-overgrown"] [data-player-edit="true"] { border-color: var(--assim-moss); }
 .group-signature {
   display: flex;
   align-items: flex-end;
@@ -1305,7 +1306,7 @@
   padding: .6rem;
   min-width: 0;
   border-block: 1px solid var(--border);
-  background: linear-gradient(105deg, var(--bg-elevated), transparent);
+  background: linear-gradient(105deg, var(--bg-surface-elevated), transparent);
 }
 .group-member:hover { border-color: var(--accent); }
 .group-portrait {
