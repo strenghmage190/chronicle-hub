@@ -38,13 +38,20 @@ export const WOD_DISCIPLINE_SYMBOLS = {
   animalism: "/images/wod/disciplines/animalism.webp",
   auspex: "/images/wod/disciplines/auspex.webp",
   celerity: "/images/wod/disciplines/celerity.webp",
+  chimerstry: "/images/wod/disciplines/chimerstry.svg",
+  dementation: "/images/wod/disciplines/dementation.svg",
   dominate: "/images/wod/disciplines/dominate.webp",
   fortitude: "/images/wod/disciplines/fortitude.webp",
+  necromancy: "/images/wod/disciplines/necromancy.svg",
   obfuscate: "/images/wod/disciplines/obfuscate.webp",
   oblivion: "/images/wod/disciplines/oblivion.webp",
+  obtenebration: "/images/wod/disciplines/obtenebration.svg",
   potence: "/images/wod/disciplines/potence.webp",
   presence: "/images/wod/disciplines/presence.webp",
   protean: "/images/wod/disciplines/protean.webp",
+  quietus: "/images/wod/disciplines/quietus.svg",
+  serpentis: "/images/wod/disciplines/serpentis.svg",
+  vicissitude: "/images/wod/disciplines/vicissitude.svg",
   "blood-sorcery": "/images/wod/disciplines/blood-sorcery.webp",
   "thin-blood-alchemy": "/images/wod/disciplines/thin-blood-alchemy.webp",
 } as const;
@@ -114,7 +121,12 @@ const DISCIPLINE_ALIASES: Record<string, keyof typeof WOD_DISCIPLINE_SYMBOLS> = 
   auspicios: "auspex",
   auspex: "auspex",
   rapidez: "celerity",
+  celeridade: "celerity",
   celerity: "celerity",
+  quimerismo: "chimerstry",
+  chimerstry: "chimerstry",
+  demencia: "dementation",
+  dementation: "dementation",
   dominacao: "dominate",
   dominate: "dominate",
   fortitude: "fortitude",
@@ -122,21 +134,27 @@ const DISCIPLINE_ALIASES: Record<string, keyof typeof WOD_DISCIPLINE_SYMBOLS> = 
   obfuscate: "obfuscate",
   oblivio: "oblivion",
   oblivion: "oblivion",
-  tenebrosidade: "oblivion",
-  obtenebration: "oblivion",
-  necromancia: "oblivion",
+  tenebrosidade: "obtenebration",
+  obtenebration: "obtenebration",
+  necromancia: "necromancy",
+  necromancy: "necromancy",
   potencia: "potence",
   potence: "potence",
   presenca: "presence",
   presence: "presence",
   metamorfose: "protean",
   protean: "protean",
+  quietus: "quietus",
+  serpentis: "serpentis",
+  vicissitude: "vicissitude",
   "feiticaria-de-sangue": "blood-sorcery",
+  feiticaria: "blood-sorcery",
   "blood-sorcery": "blood-sorcery",
   taumaturgia: "blood-sorcery",
   thaumaturgy: "blood-sorcery",
   "alquimia-sangue-ralo": "thin-blood-alchemy",
   "alquimia-de-sangue-ralo": "thin-blood-alchemy",
+  "sangue-ralo": "thin-blood-alchemy",
   "thin-blood-alchemy": "thin-blood-alchemy",
   "thinblood-alchemy": "thin-blood-alchemy",
 };
@@ -167,8 +185,17 @@ export function getClanSymbolSrc(clanName?: string | null): string | null {
 export function getDisciplineSymbolSrc(disciplineName?: string | null): string | null {
   if (!disciplineName) return null;
   const raw = normalizeKey(disciplineName);
-  const key = DISCIPLINE_ALIASES[raw];
-  return key ? WOD_DISCIPLINE_SYMBOLS[key] : null;
+  const direct = DISCIPLINE_ALIASES[raw];
+  if (direct) return WOD_DISCIPLINE_SYMBOLS[direct];
+
+  const withoutParens = normalizeKey(disciplineName.replace(/\([^)]*\)/g, " "));
+  const parenKey = DISCIPLINE_ALIASES[withoutParens];
+  if (parenKey) return WOD_DISCIPLINE_SYMBOLS[parenKey];
+
+  const prefixMatch = Object.entries(DISCIPLINE_ALIASES).find(([alias]) =>
+    raw.startsWith(`${alias}-`)
+  );
+  return prefixMatch ? WOD_DISCIPLINE_SYMBOLS[prefixMatch[1]] : null;
 }
 
 export function getFactionSymbolSrc(factionName?: string | null): string | null {
