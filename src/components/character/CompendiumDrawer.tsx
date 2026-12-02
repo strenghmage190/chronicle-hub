@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
   V5_CLAN_COMPENDIUM,
   V5_PREDATOR_COMPENDIUM,
@@ -46,7 +45,6 @@ export interface CompendiumAdvantageSelection {
 interface CompendiumDrawerProps {
   open: boolean;
   onClose: () => void;
-  campaignId?: string;
   system: "vtm_v5" | "vtm_v20";
   mode: CompendiumMode;
   initialDiscipline?: string;
@@ -71,7 +69,6 @@ const ADVANTAGE_TYPE_LABELS: Record<AdvantageType, string> = {
 export function CompendiumDrawer({
   open,
   onClose,
-  campaignId,
   system,
   mode,
   initialDiscipline,
@@ -91,17 +88,6 @@ export function CompendiumDrawer({
   const [respectMaxLevel, setRespectMaxLevel] = useState(true);
   const [advFilter, setAdvFilter] = useState<"all" | AdvantageType>("all");
   const [clanTab, setClanTab] = useState<"clans" | "predators">("clans");
-  const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
-
-  useEffect(() => {
-    if (!open || !campaignId) {
-      setHomebrewItems([]);
-      return;
-    }
-    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
-    return () => unsub();
-  }, [open, campaignId]);
-
   useEffect(() => {
     if (!open) return;
     setSearch("");

@@ -27,6 +27,7 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { getThemeMeta } from "@/lib/systems/catalog";
 import { stripMarkdown } from "@/lib/markdown";
+import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
 import { filterCompendiumItems, mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
@@ -62,18 +63,19 @@ function downloadJsonFile(filename: string, payload: unknown) {
 
 export function CompendiumHub() {
   const { campaign, isStoryteller } = useCampaign();
-  return <CampaignCompendium key={JSON.stringify([campaign.id, isStoryteller])} />;
+  return <CampaignCompendium key={JSON.stringify([campaign.id, campaign.system, isStoryteller])} />;
 }
 
 function CampaignCompendium() {
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
-  const campaignSystem: CampaignSystem = campaign.system ?? "generic";
+  const campaignSystem: CampaignSystem = campaign.system ?? "vtm_v5";
 
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
+  const [visibleCount, setVisibleCount] = useState(120);
   const [search, setSearch] = useState("");
   const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -92,12 +94,12 @@ function CampaignCompendium() {
   useEffect(() => {
     const unsub = subscribeHomebrewItems(
       campaign.id,
-      (items) => setHomebrewItems(items),
+      (items) => setHomebrewItems(items.filter(item => item.sistema === campaignSystem)),
       (err) => pushToast({ variant: "error", title: "Compêndio", description: err }),
       isStoryteller
     );
     return () => unsub();
-  }, [campaign.id, isStoryteller, pushToast]);
+  }, [campaign.id, campaignSystem, isStoryteller, pushToast]);
 
   const officialItems = useMemo(
     () => getOfficialCompendiumItems(campaignSystem),
@@ -292,9 +294,11 @@ function CampaignCompendium() {
         }
       }
 
+      if (itemsToImport.some(item => item.sistema !== campaignSystem)) {
+        throw new Error("O arquivo contém itens de outro sistema de RPG.");
+      }
       const normalized = itemsToImport.map((it) => ({
         ...it,
-        sistema: campaignSystem,
         origem: "homebrew" as const,
       }));
       const count = await importHomebrewItemsBatch(campaign.id, user.uid, normalized, homebrewItems);
@@ -438,14 +442,15 @@ function CampaignCompendium() {
                 <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/>{cat} <small>{cat === "Todas" ? [...categoryCounts.values()].reduce((a,b)=>a+b,0) : categoryCounts.get(cat) ?? 0}</small>
               </button>)}</div>
           </div>
-          <div className="max-h-[48vh] overflow-y-auto p-2 lg:max-h-none">{filteredItems.map(item =>
+          <div className="max-h-[48vh] overflow-y-auto p-2 lg:max-h-none">{filteredItems.slice(0, visibleCount).map(item =>
             <button key={item.origem + item.id} aria-pressed={selectedItem?.id === item.id && selectedItem.origem === item.origem} className="codex-entry" onClick={() => readItem(item)}>
-              <CompendiumEmblem item={item} system={campaignSystem}/>
+              <CompendiumArtwork item={item} />
               <span className="min-w-0"><strong className="block break-words font-display">{stripMarkdown(item.nome)}</strong>
                 <small className="flex items-center gap-1 text-[var(--accent-muted)]">{item.isVisibleToPlayers === false && <LockKeyhole size={12} aria-label="Privado"/>}{item.origem === "oficial" ? "Oficial" : "Homebrew"} · {item.categoria}</small>
                 <span className="line-clamp-2 text-xs text-[var(--text-secondary)]">{assim ? <AssimilationRuleText text={stripMarkdown(item.descricao)}/> : stripMarkdown(item.descricao)}</span>
               </span>
             </button>)}
+            {filteredItems.length > visibleCount && <button type="button" className="codex-filter w-full justify-center" onClick={() => setVisibleCount(count => count + 120)}>Mostrar mais ({visibleCount} de {filteredItems.length})</button>}
             {!filteredItems.length && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
           </div>
         </RpgPanel>
@@ -453,7 +458,7 @@ function CampaignCompendium() {
           <section tabIndex={-1} aria-label="Página de leitura" ref={reader} className="relative h-full space-y-5 overflow-y-auto break-words p-5 sm:p-8">
           {selectedItem ? <>
             <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>
-            <div className="relative flex items-center gap-4"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/>
+            <div className="relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
               <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
                 <h2 className="font-display text-3xl">{stripMarkdown(selectedItem.nome)}</h2>
                 <p className="text-sm text-[var(--text-secondary)]">{[selectedItem.subcategoria, selectedItem.nivelOuCirculo].filter(Boolean).map(stripMarkdown).join(" · ")}</p>

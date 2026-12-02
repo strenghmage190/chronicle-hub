@@ -7,7 +7,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-BASE_DIR = Path("/mnt/jogos/Apps/Vampiras/compendio")
+BASE_DIR = Path(__file__).resolve().parent
 DOCS_DIR = BASE_DIR / "docs"
 JSON_DIR = BASE_DIR / "json"
 
@@ -99,7 +99,14 @@ def parse_bullet_items(md_path: Path, sistema: str, default_book: str, default_c
     cat_h3 = ""
     book_ctx = default_book
 
+    # Keep indented mechanics with the power or ritual that introduces them.
+    blocks = []
     for line in lines:
+        if sistema == "Vampiro: A Máscara V5" and blocks and blocks[-1].startswith("- **") and line.startswith("  "):
+            blocks[-1] += " " + line.strip()
+        else:
+            blocks.append(line)
+    for line in blocks:
         if line.startswith("## "):
             cat_h2 = re.sub(r"\*\([^)]+\)\*", "", line[3:]).strip()
             cat_h3 = ""
@@ -136,6 +143,28 @@ def parse_bullet_items(md_path: Path, sistema: str, default_book: str, default_c
                     "pagina": page,
                 })
     return entries
+
+
+def parse_ordem_rituals(md_path: Path) -> list[dict]:
+    groups = parse_bullet_items(md_path, "Ordem Paranormal RPG", "Ordem Paranormal Livro Básico v1.3", "Rituais Paranormais")
+    items = []
+    for group in groups:
+        if "Regras de Conjuração" in group["categoria"]:
+            items.append({**group, "categoria": "Regra Oficial"})
+            continue
+        circle_heading = re.search(r"(\d)º Círculo", group["categoria"])
+        element = group["nome"]
+        for match in re.finditer(r"\*([A-ZÀ-Ú][^*()]*)\*(?: \((\d)º, p\. (\d+)\))?", group["descricao"]):
+            name, circle, page = match.groups()
+            circle = circle or circle_heading.group(1)
+            items.append({
+                **group, "id": slugify(f"ritual-{element}-{name}"), "nome": name,
+                "categoria": "Ritual", "elemento": element, "circulo": int(circle),
+                "descricao": f"Ritual de {element}, {circle}º círculo.",
+                "sistema": "Ordem Paranormal RPG", "pagina": page or group["pagina"],
+                "prerequisitos": "Poder de trilha específico" if "exige poder de trilha" in group["descricao"] else "",
+            })
+    return items
 
 
 def write_and_validate(rel_path: str, data: list[dict]) -> int:
@@ -183,7 +212,7 @@ def main():
     )
     counts["vtm_v5/predadores.json"] = write_and_validate(
         "vtm_v5/predadores.json",
-        parse_bullet_items(v5 / "06_Tipos_de_Predador.md", "Vampiro: A Máscara V5", "V5 Core Rulebook", "Tipos de Predador")
+        parse_heading_sections(v5 / "06_Tipos_de_Predador.md", "Vampiro: A Máscara V5", "Tipos de Predador", "V5 Core Rulebook", "## ")
     )
 
     # 2. Ordem Paranormal RPG
@@ -202,7 +231,7 @@ def main():
     )
     counts["ordem_paranormal/rituais.json"] = write_and_validate(
         "ordem_paranormal/rituais.json",
-        parse_bullet_items(op / "04_Rituais_Paranormais.md", "Ordem Paranormal RPG", "Ordem Paranormal Livro Básico v1.3", "Rituais Paranormais")
+        parse_ordem_rituals(op / "04_Rituais_Paranormais.md")
     )
 
     # 3. Assimilação RPG
