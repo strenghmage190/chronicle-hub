@@ -37,6 +37,7 @@ import {
 import { subscribeCampaignLocations, subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import {
+  applyProjectStep,
   createDefaultGroupSheet,
   type GroupSheetData,
   type RefugioReserveTypeKey,
@@ -69,7 +70,10 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
     createDefaultGroupSheet(campaign.id, system, sheetId)
   );
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [editMode, setEditMode] = useState(false);
+  const initialProjects = useRef(sheet.assimilacao.projects);
   const initialDomain = useRef(sheet.vampire.domain);
   const [focusImage, setFocusImage] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
@@ -81,6 +85,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
   useEffect(() => {
     setLoading(true);
+    setLoadError("");
     const unsubSheet = subscribeGroupSheet(
       campaign.id,
       system,
@@ -91,6 +96,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       },
       (err) => {
         setLoading(false);
+        setLoadError(formatFirebaseError(err));
         pushToast({
           title: "Erro ao carregar ficha coletiva",
           description: formatFirebaseError(err),
@@ -112,9 +118,9 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       unsubLocs();
       unsubNpcs();
     };
-  }, [campaign.id, system, isStoryteller, editMode, pushToast, sheetId]);
+  }, [campaign.id, system, isStoryteller, editMode, pushToast, sheetId, retry]);
 
-  const canEdit = isStoryteller || sheet.allowPlayerEdit;
+  const canEdit = Boolean(user) && (isStoryteller || sheet.allowPlayerEdit);
   const activeSheet = editMode ? {
     ...draft,
     vampire: { ...draft.vampire, havenDots: sheet.vampire.havenDots },
@@ -187,6 +193,16 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
   const handleProjectStep = async (projectId: string, delta: number) => {
     if (!user || !canEdit) return;
+    if (editMode) {
+      setDraft((prev) => ({
+        ...prev,
+        assimilacao: {
+          ...prev.assimilacao,
+          projects: applyProjectStep(prev.assimilacao.projects, projectId, delta),
+        },
+      }));
+      return;
+    }
     try {
       await adjustGroupProjectStep(campaign.id, user.uid, projectId, delta, system, sheetId);
     } catch (err) {
@@ -287,7 +303,9 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       } else if (system === "assimilacao") {
         payload["assimilacao.creationPointsTotal"] = draft.assimilacao.creationPointsTotal;
         payload["assimilacao.buildings"] = draft.assimilacao.buildings;
-        payload["assimilacao.projects"] = draft.assimilacao.projects;
+        if (draft.assimilacao.projects !== initialProjects.current) {
+          payload["assimilacao.projects"] = draft.assimilacao.projects;
+        }
         payload["assimilacao.residentNpcIds"] = draft.assimilacao.residentNpcIds;
         payload["assimilacao.threats"] = draft.assimilacao.threats;
         payload["assimilacao.stockpile"] = draft.assimilacao.stockpile;
@@ -315,6 +333,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   function startEditing(image: boolean) {
     membersEdited.current = false;
     initialDomain.current = sheet.vampire.domain;
+    initialProjects.current = sheet.assimilacao.projects;
     setFocusImage(image);
     setImageUploading(false);
     setDraft(sheet);
@@ -326,6 +345,15 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
         <div className="h-36 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
         <div className="h-80 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="mx-auto max-w-6xl space-y-2 p-6">
+        <p>Falha ao carregar a ficha coletiva. {loadError}</p>
+        <button type="button" onClick={() => setRetry((attempt) => attempt + 1)}>Tentar novamente</button>
       </div>
     );
   }
