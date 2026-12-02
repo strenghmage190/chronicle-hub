@@ -24,11 +24,15 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";
 import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
+import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
+import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
   subscribeCampaignFactions,
   subscribeCampaignLocations,
   subscribeCampaignNpcs,
 } from "@/lib/firebase/wiki";
+import { mergeCompendiumItems } from "@/lib/compendium/merge";
+import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
@@ -39,6 +43,7 @@ import type {
   CampaignMember,
   CharacterData,
   DiscoveredDocument,
+  FamilyTreeRecord,
   NpcComposite,
   SessionEntry,
 } from "@/lib/v5/types";
@@ -83,9 +88,12 @@ export function QuickSearchModal({
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [documents, setDocuments] = useState<DiscoveredDocument[]>([]);
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
+  const [familyTrees, setFamilyTrees] = useState<FamilyTreeRecord[]>([]);
+  const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
 
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
-  const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
+  const campaignSystem = campaign.system ?? "vtm_v5";
+  const sysMeta = getSystemMeta(campaignSystem);
   const base = `/c/${campaign.id}`;
 
   // Subscribe to live campaign entities only while search modal is open
@@ -99,6 +107,8 @@ export function QuickSearchModal({
       subscribeCampaignLocations(campaign.id, isStoryteller, setLocations, () => {}),
       subscribeCampaignDocuments(campaign.id, isStoryteller, user.uid, setDocuments, () => {}),
       subscribeCampaignSessions(campaign.id, isStoryteller, setSessions, () => {}),
+      subscribeFamilyTrees(campaign.id, isStoryteller, user.uid, setFamilyTrees, () => {}),
+      subscribeHomebrewItems(campaign.id, setHomebrewItems, () => {}),
     ];
 
     return () => {
@@ -307,6 +317,25 @@ export function QuickSearchModal({
         icon: BookOpen,
         onSelect: () => go(`${base}/diary`),
       })),
+      ...familyTrees.map((tree) => ({
+        id: `tree-${tree.id}`,
+        label: tree.name,
+        category: "Árvore / Linhagem",
+        subtitle: `${tree.members.length} membros`,
+        icon: Network,
+        onSelect: () => go(`${base}/relations`),
+      })),
+      ...mergeCompendiumItems(
+        getOfficialCompendiumItems(campaignSystem),
+        homebrewItems.filter((item) => item.sistema === campaignSystem)
+      ).map((item) => ({
+        id: `comp-${item.id}`,
+        label: item.nome,
+        category: item.origem === "homebrew" ? "Homebrew" : "Compêndio",
+        subtitle: [item.categoria, item.nivelOuCirculo].filter(Boolean).join(" · "),
+        icon: BookOpen,
+        onSelect: () => go(`${base}/compendium?q=${encodeURIComponent(item.nome)}`),
+      })),
     ];
 
     const normalized = queryText.trim().toLowerCase();
@@ -325,9 +354,12 @@ export function QuickSearchModal({
     base,
     campaign.ecdiseCaseUrl,
     campaign.inviteCode,
+    campaignSystem,
     characters,
     documents,
     factions,
+    familyTrees,
+    homebrewItems,
     isStoryteller,
     locations,
     npcs,

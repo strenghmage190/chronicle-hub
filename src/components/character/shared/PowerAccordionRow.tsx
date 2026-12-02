@@ -11,6 +11,9 @@ interface PowerAccordionRowProps {
   dicePool?: string;
   amalgam?: string;
   description?: string;
+  icon?: ReactNode;
+  badge?: ReactNode;
+  className?: string;
   canRoll?: boolean;
   onRoll?: () => void;
   isEditMode?: boolean;
@@ -25,6 +28,9 @@ export function PowerAccordionRow({
   dicePool,
   amalgam,
   description,
+  icon,
+  badge,
+  className,
   canRoll = false,
   onRoll,
   isEditMode = false,
@@ -35,7 +41,12 @@ export function PowerAccordionRow({
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 transition hover:border-[var(--border-strong)]">
+    <div
+      className={cn(
+        "rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 transition hover:border-[var(--border-strong)]",
+        className
+      )}
+    >
       {/* Linha compacta fechada */}
       <div
         role="button"
@@ -51,6 +62,7 @@ export function PowerAccordionRow({
         className="flex cursor-pointer items-center justify-between gap-2 px-2.5 py-2"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2">
+          {icon}
           {level !== undefined ? (
             <span className="font-mono-num shrink-0 rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-muted)]">
               Nv {level}
@@ -59,6 +71,7 @@ export function PowerAccordionRow({
           <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
             {name || "Poder sem nome"}
           </span>
+          {badge}
           {cost ? (
             <span className="hidden shrink-0 rounded-full border border-red-900/50 bg-red-950/40 px-2 py-0.5 text-[10px] text-red-200 sm:inline-block">
               {cost}

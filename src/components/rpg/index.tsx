@@ -5,6 +5,7 @@ import { useContext, useState, type ReactNode } from "react";
 import { CampaignContext } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getThemeMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
+import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import type { CampaignTheme } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
 
@@ -108,8 +109,12 @@ export function CoverArt({
   children?: ReactNode;
 }) {
   const themeId = useThemeId(theme);
-  const art = getThemeMeta(themeId).defaultBackdrop;
   const h = hashOf(seed);
+  const assimArtes = ASSIMILACAO_ART_GALLERY.filter((a) => a.category === "artes");
+  const art =
+    themeId === "assimilacao-overgrown" && assimArtes.length > 0
+      ? assimArtes[h % assimArtes.length].src
+      : getThemeMeta(themeId).defaultBackdrop;
   const x = 15 + (h % 70);
   const y = 25 + ((h >> 3) % 50);
   const zoom = 1.5 + ((h >> 6) % 5) / 10;

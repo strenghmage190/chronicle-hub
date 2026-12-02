@@ -14,6 +14,7 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import type { CompendiumItem } from "@/lib/compendium/schema";
 import { buildChronicleMarkdown, type CampaignExportPayload } from "@/lib/export/chronicle";
 import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
@@ -22,7 +23,10 @@ import type {
   Campaign,
   CampaignFaction,
   CampaignLocation,
+  CampaignMapConfig,
+  CampaignMapLabel,
   CampaignMapPin,
+  CampaignMapRoute,
   CampaignMapZone,
   CampaignMember,
   CampaignRole,
@@ -320,6 +324,8 @@ export async function updateCampaignSettings(
       | "wallpaperOpacity"
       | "wallpaperBlur"
       | "ecdiseCaseUrl"
+      | "allowPlayerHomebrew"
+      | "genericPresets"
     >
   >
 ): Promise<void> {
@@ -353,6 +359,20 @@ export async function updateCampaignSettings(
     sanitized.ecdiseCaseUrl = patch.ecdiseCaseUrl?.trim()
       ? patch.ecdiseCaseUrl.trim().slice(0, 1000)
       : null;
+  }
+  if (patch.allowPlayerHomebrew !== undefined) {
+    sanitized.allowPlayerHomebrew = Boolean(patch.allowPlayerHomebrew);
+  }
+  if (patch.genericPresets !== undefined) {
+    sanitized.genericPresets = patch.genericPresets.slice(0, 10).map((preset) => ({
+      id: String(preset.id || "").trim().slice(0, 64) || `preset-${Date.now().toString(36)}`,
+      name: String(preset.name || "").trim().slice(0, 80) || "Molde sem nome",
+      description: String(preset.description || "").trim().slice(0, 300),
+      systemData:
+        preset.systemData && typeof preset.systemData === "object" && !Array.isArray(preset.systemData)
+          ? preset.systemData
+          : {},
+    }));
   }
   await updateDoc(doc(db, "campaigns", campaignId), {
     ...sanitized,
@@ -424,19 +444,39 @@ export async function exportCampaignSnapshot(
   const db = requireFirebaseDb();
   const cId = campaign.id;
 
-  const [charsSnap, npcsSnap, facsSnap, locsSnap, sessSnap, evSnap, docsSnap, pinsSnap, zonesSnap, treesSnap] =
-    await Promise.all([
-      getDocs(collection(db, "campaigns", cId, "characters")),
-      getDocs(collection(db, "campaigns", cId, "npcs")),
-      getDocs(collection(db, "campaigns", cId, "factions")),
-      getDocs(collection(db, "campaigns", cId, "locations")),
-      getDocs(collection(db, "campaigns", cId, "sessions")),
-      getDocs(collection(db, "campaigns", cId, "timelineEvents")),
-      getDocs(collection(db, "campaigns", cId, "documents")),
-      getDocs(collection(db, "campaigns", cId, "mapPins")),
-      getDocs(collection(db, "campaigns", cId, "mapZones")),
-      getDocs(collection(db, "campaigns", cId, "familyTrees")),
-    ]);
+  const [
+    charsSnap,
+    npcsSnap,
+    facsSnap,
+    locsSnap,
+    sessSnap,
+    evSnap,
+    docsSnap,
+    pinsSnap,
+    zonesSnap,
+    treesSnap,
+    mapConfigsSnap,
+    mapTerritoriesSnap,
+    mapRoutesSnap,
+    mapLabelsSnap,
+    homebrewSnap,
+  ] = await Promise.all([
+    getDocs(collection(db, "campaigns", cId, "characters")),
+    getDocs(collection(db, "campaigns", cId, "npcs")),
+    getDocs(collection(db, "campaigns", cId, "factions")),
+    getDocs(collection(db, "campaigns", cId, "locations")),
+    getDocs(collection(db, "campaigns", cId, "sessions")),
+    getDocs(collection(db, "campaigns", cId, "timelineEvents")),
+    getDocs(collection(db, "campaigns", cId, "documents")),
+    getDocs(collection(db, "campaigns", cId, "mapPins")),
+    getDocs(collection(db, "campaigns", cId, "mapZones")),
+    getDocs(collection(db, "campaigns", cId, "familyTrees")),
+    getDocs(collection(db, "campaigns", cId, "mapConfig")),
+    getDocs(collection(db, "campaigns", cId, "mapTerritories")),
+    getDocs(collection(db, "campaigns", cId, "mapRoutes")),
+    getDocs(collection(db, "campaigns", cId, "mapLabels")),
+    getDocs(collection(db, "campaigns", cId, "homebrewItems")),
+  ]);
 
   const json: CampaignExportPayload = {
     exportedAt: new Date().toISOString(),
@@ -451,6 +491,26 @@ export async function exportCampaignSnapshot(
     mapPins: pinsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignMapPin, "id">) })),
     mapZones: zonesSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignMapZone, "id">) })),
     familyTrees: treesSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyTreeRecord, "id">) })),
+    mapConfigs: mapConfigsSnap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as CampaignMapConfig),
+    })),
+    mapTerritories: mapTerritoriesSnap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<CampaignMapZone, "id">),
+    })),
+    mapRoutes: mapRoutesSnap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<CampaignMapRoute, "id">),
+    })),
+    mapLabels: mapLabelsSnap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<CampaignMapLabel, "id">),
+    })),
+    homebrewItems: homebrewSnap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<CompendiumItem, "id">),
+    })),
   };
 
   return {

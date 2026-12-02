@@ -23,6 +23,8 @@ export async function publishSpotlight(
     imageUrl?: string | null;
     body?: string;
     triggeredBy: string;
+    targetUid?: string | null;
+    targetName?: string | null;
   }
 ): Promise<void> {
   const db = requireFirebaseDb();
@@ -34,6 +36,8 @@ export async function publishSpotlight(
     body: (input.body ?? "").trim().slice(0, 5000),
     active: true,
     triggeredBy: input.triggeredBy.slice(0, 128),
+    targetUid: input.targetUid?.trim() ? input.targetUid.trim().slice(0, 128) : null,
+    targetName: input.targetName?.trim() ? input.targetName.trim().slice(0, 100) : null,
     updatedAt: serverTimestamp(),
   });
 }
@@ -51,6 +55,8 @@ export async function clearSpotlight(
     body: "",
     active: false,
     triggeredBy: triggeredBy.slice(0, 128),
+    targetUid: null,
+    targetName: null,
     updatedAt: serverTimestamp(),
   });
 }
@@ -97,6 +103,8 @@ export async function saveInitiativeState(
     name: e.name.trim().slice(0, 100) || "Combatente",
     initiative: Number.isFinite(e.initiative) ? Math.trunc(e.initiative) : 0,
     kind: e.kind,
+    ...(e.characterId ? { characterId: e.characterId.slice(0, 128) } : {}),
+    ...(e.npcId ? { npcId: e.npcId.slice(0, 128) } : {}),
     conditions: Array.isArray(e.conditions) ? e.conditions.slice(0, 12) : [],
     notes: (e.notes ?? "").trim().slice(0, 200),
   }));

@@ -41,6 +41,8 @@ rules_version = '2';
 //   - wallpaperOpacity: int (optional, 0..100)
 //   - wallpaperBlur: int (optional, 0..24)
 //   - ecdiseCaseUrl: string | null (optional, max 1000 chars)
+//   - allowPlayerHomebrew: bool (optional)
+//   - genericPresets: list (optional, max 10 items)
 //   - createdAt: timestamp (required, immutable on update)
 //   - updatedAt: timestamp (required)
 //
@@ -543,6 +545,8 @@ service cloud.firestore {
         'wallpaperOpacity',
         'wallpaperBlur',
         'ecdiseCaseUrl',
+        'allowPlayerHomebrew',
+        'genericPresets',
         'createdAt',
         'updatedAt'
       ];
@@ -574,6 +578,8 @@ service cloud.firestore {
         (!('wallpaperOpacity' in data) || isValidIntRange(data.wallpaperOpacity, 0, 100)) &&
         (!('wallpaperBlur' in data) || isValidIntRange(data.wallpaperBlur, 0, 24)) &&
         isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
+        (!('allowPlayerHomebrew' in data) || data.allowPlayerHomebrew is bool) &&
+        (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1639,6 +1645,7 @@ service cloud.firestore {
         (!('instanciasDanoCura' in data) || (data.instanciasDanoCura is list && data.instanciasDanoCura.size() <= 20)) &&
         (!('custos' in data) || (data.custos is list && data.custos.size() <= 20)) &&
         (!('modificadores' in data) || (data.modificadores is list && data.modificadores.size() <= 30)) &&
+        (!('isVisibleToPlayers' in data) || data.isVisibleToPlayers is bool) &&
         (data.createdAt is timestamp || isValidString(data.createdAt, 1, 64)) &&
         (data.updatedAt is timestamp || isValidString(data.updatedAt, 1, 64));
     }
@@ -1696,6 +1703,8 @@ service cloud.firestore {
               'wallpaperOpacity',
               'wallpaperBlur',
               'ecdiseCaseUrl',
+              'allowPlayerHomebrew',
+              'genericPresets',
               'updatedAt'
             ])
           ) ||

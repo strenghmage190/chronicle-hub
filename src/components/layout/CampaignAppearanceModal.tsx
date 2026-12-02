@@ -70,6 +70,9 @@ export function CampaignAppearanceModal({
   const [name, setName] = useState(campaign.name);
   const [description, setDescription] = useState(campaign.description ?? "");
   const [ecdiseCaseUrl, setEcdiseCaseUrl] = useState(campaign.ecdiseCaseUrl ?? "");
+  const [allowPlayerHomebrew, setAllowPlayerHomebrew] = useState<boolean>(
+    campaign.allowPlayerHomebrew !== false
+  );
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -92,6 +95,7 @@ export function CampaignAppearanceModal({
     setName(campaign.name);
     setDescription(campaign.description ?? "");
     setEcdiseCaseUrl(campaign.ecdiseCaseUrl ?? "");
+    setAllowPlayerHomebrew(campaign.allowPlayerHomebrew !== false);
 
     onPreviewChange({
       theme: nextTheme,
@@ -108,6 +112,7 @@ export function CampaignAppearanceModal({
     campaign.wallpaperOpacity,
     campaign.wallpaperBlur,
     campaign.ecdiseCaseUrl,
+    campaign.allowPlayerHomebrew,
     onPreviewChange,
   ]);
 
@@ -208,6 +213,7 @@ export function CampaignAppearanceModal({
         wallpaperOpacity,
         wallpaperBlur,
         ecdiseCaseUrl: ecdiseCaseUrl.trim() || null,
+        allowPlayerHomebrew,
       });
       pushToast({
         title: "Aparência e configurações salvas!",
@@ -501,6 +507,23 @@ export function CampaignAppearanceModal({
                 Quando preenchido, exibe o atalho &ldquo;Quadro Ecdise&rdquo; na seção Investigação do menu.
               </p>
             </div>
+
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3.5 text-xs">
+              <input
+                type="checkbox"
+                checked={allowPlayerHomebrew}
+                onChange={(e) => setAllowPlayerHomebrew(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+              />
+              <div>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  Permitir que jogadores puxem itens Homebrew no Wizard de criação
+                </span>
+                <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                  Quando desmarcado, apenas o Mestre vê itens Homebrew ao criar novas fichas.
+                </p>
+              </div>
+            </label>
           </div>
         ) : (
           <div className="space-y-5">

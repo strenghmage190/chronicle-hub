@@ -1,7 +1,8 @@
 "use client";
 
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
-import { ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
+import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
+import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
@@ -44,7 +45,13 @@ import {
   type V5RollResult,
 } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { adjustCharacterTracker, subscribeCharacter, spendAssimilacaoRollPoints } from "@/lib/firebase/characters";
+import {
+  adjustCharacterTracker,
+  adjustOrdemResource,
+  recordAssimilationTestResult,
+  spendAssimilacaoRollPoints,
+  subscribeCharacter,
+} from "@/lib/firebase/characters";
 import {
   deleteDiceLog,
   deleteSecretDiceLog,
@@ -94,7 +101,22 @@ type TrayResult =
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
-  | { kind: "assimilacao"; label: string; res: AssimilacaoRollResult; confirmed: boolean; owner: string; secret: boolean; sheetId?: string; keepAll: boolean }
+  | {
+      kind: "assimilacao";
+      label: string;
+      res: AssimilacaoRollResult;
+      confirmed: boolean;
+      owner: string;
+      secret: boolean;
+      sheetId?: string;
+      keepAll: boolean;
+      isAssimilationTest?: boolean;
+      testOutcome?: {
+        addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
+        projectedPressures: number;
+        lostToAssimilation: boolean;
+      };
+    }
   | { kind: "generic"; label: string; res: GenericRollResult };
 
 export function DiceDrawerPanel({
@@ -136,6 +158,9 @@ export function DiceDrawerPanel({
   const [ordemLabel, setOrdemLabel] = useState("Teste de Perícia");
   const [ordemAttr, setOrdemAttr] = useState(2);
   const [ordemBonus, setOrdemBonus] = useState(5);
+  const [ordemElement, setOrdemElement] = useState<OrdemElement | undefined>(undefined);
+  const [ordemPeCost, setOrdemPeCost] = useState<number>(0);
+  const [ordemPeSpent, setOrdemPeSpent] = useState(false);
 
   // Assimilação controls
   const [manualLabel, setAssimLabel] = useState("Teste de Instinto + Prática");
@@ -152,6 +177,7 @@ export function DiceDrawerPanel({
     : null, [currentSheet, campaign.system]);
   const [secondInstinct, setSecondInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
   const keepAll = rollRequest?.detail.assimKeepAll === true;
+  const isAssimilationTest = rollRequest?.detail.isAssimilationTest === true;
   const [instinct, setInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
   const [aptitude, setAptitude] = useState<Aptitude>("sobrevivencia");
   const [manualPool, setManualPool] = useState(false);
@@ -334,6 +360,9 @@ export function DiceDrawerPanel({
     if (detail.v20Diff !== undefined) setV20Diff(Math.max(2, Math.min(10, detail.v20Diff)));
     if (detail.ordemAttr !== undefined) setOrdemAttr(Math.max(0, detail.ordemAttr));
     if (detail.ordemBonus !== undefined) setOrdemBonus(detail.ordemBonus);
+    setOrdemElement(detail.ordemElement);
+    setOrdemPeCost(detail.ordemPeCost ?? 0);
+    setOrdemPeSpent(false);
     if (detail.assimD6 !== undefined) setAssimD6(Math.max(0, detail.assimD6));
     if (detail.assimD10 !== undefined) setAssimD10(Math.max(0, detail.assimD10));
     if (detail.assimD12 !== undefined) setAssimD12(Math.max(0, detail.assimD12));
@@ -591,7 +620,17 @@ export function DiceDrawerPanel({
       }
       const instinctName = ASSIMILACAO_INSTINCTS.find(i => i.key === secondInstinct)?.label;
       const label = byInstinct ? `Agir por Instinto · ${linked ? firstLabel : `${assimD6}d6`} + ${instinctName}` : assimLabel.trim() || "Teste de Assimilação";
-      setTrayResult({ kind: "assimilacao", label, res, confirmed: false, owner: sheet?.name ?? rollerName, secret: isStoryteller && secretRoll, sheetId, keepAll });
+      setTrayResult({
+        kind: "assimilacao",
+        label,
+        res,
+        confirmed: false,
+        owner: sheet?.name ?? rollerName,
+        secret: isStoryteller && secretRoll,
+        sheetId,
+        keepAll,
+        isAssimilationTest,
+      });
       setAssimKeptIndices(res.dice.length <= res.keepCount ? res.dice.map((_, i) => i) : []);
       setRollAnimKey(k => k + 1);
       setMobileTab("tray");
@@ -616,6 +655,20 @@ export function DiceDrawerPanel({
         await spendAssimilacaoRollPoints(campaign.id, trayResult.sheetId, 1, 0);
         setTrayResult({ ...trayResult, res: { ...res, keepCount: res.keepCount + 1 } });
       } else {
+        let testOutcome:
+          | {
+              addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
+              projectedPressures: number;
+              lostToAssimilation: boolean;
+            }
+          | undefined;
+        if (trayResult.isAssimilationTest && trayResult.sheetId) {
+          testOutcome = await recordAssimilationTestResult(campaign.id, trayResult.sheetId, {
+            sucesso: kept.sucesso,
+            adaptacao: kept.adaptacao,
+            pressao: kept.pressao,
+          });
+        }
         const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
         await log(campaign.id, {
           rollerUid: user.uid, rollerName: trayResult.owner, system: "assimilacao",
@@ -624,7 +677,7 @@ export function DiceDrawerPanel({
           details: { dice: kept.dice.map(d => `${d.dieType}:${formatAssimilacaoFace(d)}`), keptIndices: assimKeptIndices, keepCount: res.keepCount, sucesso: kept.sucesso, adaptacao: kept.adaptacao, pressao: kept.pressao },
           outcome: kept.sucesso ? "success" : kept.pressao ? "pressure" : "neutral",
         });
-        setTrayResult({ ...trayResult, confirmed: true });
+        setTrayResult({ ...trayResult, confirmed: true, testOutcome });
       }
     } catch (err) {
       pushToast({ title: empenho ? "Erro ao aplicar Empenho" : "Erro ao confirmar seleção", description: formatFirebaseError(err), variant: "error" });
@@ -1044,6 +1097,57 @@ export function DiceDrawerPanel({
                   Rolar {ordemAttr <= 0 ? "2d20 (menor)" : `${ordemAttr}d20 (maior)`} +{" "}
                   {ordemBonus}
                 </button>
+                {ordemElement && ordemElement !== "Nenhum" ? (
+                  <div
+                    className={cn(
+                      "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2",
+                      getOrdemElementTone(ordemElement)?.border ?? "border-cyan-500/40",
+                      getOrdemElementTone(ordemElement)?.bg ?? "bg-cyan-950/30"
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <OrdemElementSymbol element={ordemElement} size="md" />
+                      <div className="text-xs">
+                        <p className="font-semibold text-zinc-100">{ordemElement}</p>
+                        {ordemPeCost > 0 ? (
+                          <p className="text-[11px] text-amber-300">Custo: {ordemPeCost} PE</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    {ordemPeCost > 0 && (characterId || activeCharacter?.id) ? (
+                      <button
+                        type="button"
+                        disabled={ordemPeSpent}
+                        onClick={async () => {
+                          const targetCharId = characterId ?? activeCharacter?.id;
+                          if (!targetCharId) return;
+                          try {
+                            await adjustOrdemResource(
+                              campaign.id,
+                              targetCharId,
+                              "pe",
+                              -ordemPeCost
+                            );
+                            setOrdemPeSpent(true);
+                            pushToast({
+                              title: `-${ordemPeCost} PE gasto (${ordemLabel})`,
+                              variant: "success",
+                            });
+                          } catch (err) {
+                            pushToast({
+                              title: "Erro ao gastar PE",
+                              description: formatFirebaseError(err),
+                              variant: "error",
+                            });
+                          }
+                        }}
+                        className="rounded-lg border border-amber-500/50 bg-amber-950/60 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-900/60 disabled:opacity-50"
+                      >
+                        {ordemPeSpent ? "PE gasto ✓" : `Gastar ${ordemPeCost} PE na ficha`}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {[4, 6, 8, 10, 12, 100].map((s) => (
                     <button
@@ -1536,6 +1640,31 @@ export function DiceDrawerPanel({
                               <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
                                 Confirmar Seleção
                               </button>
+                            </div>
+                          )}
+                          {trayResult.isAssimilationTest && (
+                            <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 text-xs space-y-2">
+                              <p className="font-semibold text-amber-200">
+                                {trayResult.confirmed
+                                  ? "Cartas adicionadas às pendências da ficha (Repouso):"
+                                  : "Ao confirmar, este Teste de Assimilação gera:"}
+                              </p>
+                              <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                                <span className="rounded-md border border-emerald-500/40 bg-emerald-950/40 px-2 py-0.5 text-emerald-300">
+                                  +{sumS} Evolutiva ♥
+                                </span>
+                                <span className="rounded-md border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-amber-300">
+                                  +{sumA} Adaptativa ♦
+                                </span>
+                                <span className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-rose-300">
+                                  +{sumP} Inoportuna ♠
+                                </span>
+                              </div>
+                              {trayResult.testOutcome?.lostToAssimilation ? (
+                                <p className="rounded-lg border border-rose-500/60 bg-rose-950/60 px-2.5 py-1.5 font-bold text-rose-200">
+                                  ⚠ Perda Definitiva! Pressões acumuladas atingiram {trayResult.testOutcome.projectedPressures}/10 — o personagem foi perdido para a Assimilação.
+                                </p>
+                              ) : null}
                             </div>
                           )}
                         </>

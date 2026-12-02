@@ -1,27 +1,20 @@
 "use client";
 
 import {
-  AlertOctagon,
   BookOpen,
-  Brain,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   Crown,
-  Droplet,
-  ExternalLink,
-  Flame,
-  Heart,
+  Eye,
+  Images,
   KeyRound,
   Lock,
-  Minus,
-  Plus,
   Shield,
   Sparkles,
   UserPlus,
   Users,
-  Zap,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -30,27 +23,57 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
+import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
+import {
+  AssimilacaoMiniSheet,
+  GenericMiniSheet,
+  OrdemMiniSheet,
+  V20MiniSheet,
+  V5MiniSheet,
+} from "@/components/storyteller/mini-sheets";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { Modal } from "@/components/ui/Modal";
 import { CampaignHero } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 
-const VampireCreationWizard = dynamic(
+const CharacterCreationWizard = dynamic(
   () =>
-    import("@/components/character/VampireCreationWizard").then(
-      (m) => m.VampireCreationWizard
+    import("@/components/character/CharacterCreationWizard").then(
+      (m) => m.CharacterCreationWizard
     ),
   { ssr: false }
 );
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
+import { publishSpotlight } from "@/lib/firebase/live";
 import {
+  adjustAssimilacaoInSession,
+  adjustAssimilacaoPressureInSession,
+  adjustCharacterTracker,
+  adjustGenericResource,
+  adjustOrdemResource,
+  adjustV20HealthDelta,
+  adjustV20Resource,
   createCharacter,
+  cycleV20Health,
   grantBulkXp,
   subscribeCampaignCharacters,
-  updateCharacter,
 } from "@/lib/firebase/characters";
-import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
+import {
+  applyAssimilacaoMutationPressure,
+  applyAssimilacaoResourceDelta,
+  normalizeAssimilacaoData,
+  type AssimilacaoResourceField,
+} from "@/lib/systems/assimilacao";
+import {
+  applyV20HealthDelta,
+  applyV20ResourceDelta,
+  cycleV20HealthBox,
+  normalizeV20Data,
+  type V20HealthDamage,
+  type V20ResourceField,
+} from "@/lib/systems/v20";
 import {
   subscribeCampaignLocations,
   subscribeCampaignNpcs,
@@ -66,7 +89,7 @@ import {
   type OrdemResourceField,
 } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
-import { applyCharacterTrackerField, isTrackerImpaired } from "@/lib/v5/rules";
+import { applyCharacterTrackerField } from "@/lib/v5/rules";
 import type {
   CampaignLocation,
   CampaignMember,
@@ -98,9 +121,13 @@ export function SessionDashboard() {
       { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }
     >
   >({});
+  const [v20HealthKind, setV20HealthKind] = useState<
+    Record<string, Exclude<V20HealthDamage, "none">>
+  >({});
 
   // Bulk XP Modal
   const [xpModalOpen, setXpModalOpen] = useState(false);
+  const [sceneSpotlightOpen, setSceneSpotlightOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [xpAmount, setXpAmount] = useState(3);
   const [grantingXp, setGrantingXp] = useState(false);
@@ -115,12 +142,18 @@ export function SessionDashboard() {
   // Quick Secret Modal
   const [secretTarget, setSecretTarget] = useState<CharacterData | null>(null);
 
-  // Optimistic +/- controls: render immediately, persist in the background.
+  // Whisper / Spotlight 1-to-1 Modal
+  const [whisperOpen, setWhisperOpen] = useState(false);
+  const [whisperTargetUid, setWhisperTargetUid] = useState<string>("");
+  const [whisperTitle, setWhisperTitle] = useState("");
+  const [whisperBody, setWhisperBody] = useState("");
+  const [whisperImageUrl, setWhisperImageUrl] = useState("");
+  const [sendingWhisper, setSendingWhisper] = useState(false);
+
+  // Optimistic +/- controls: render immediately, persist via atomic Firestore transaction.
   const charactersRef = useRef<CharacterData[]>([]);
   const serverSnapshotRef = useRef<Map<string, CharacterData>>(new Map());
-  const pendingPatchesRef = useRef<Map<string, Partial<CharacterData>>>(new Map());
-  const flushTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const clearTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const inFlightCountRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     if (!isStoryteller) {
@@ -133,13 +166,17 @@ export function SessionDashboard() {
     const unsubChars = subscribeCampaignCharacters(
       campaign.id,
       (list) => {
-        const optimistic = list.map((char) => {
+        const nextList = list.map((char) => {
           serverSnapshotRef.current.set(char.id, char);
-          const pending = pendingPatchesRef.current.get(char.id);
-          return pending ? { ...char, ...pending } : char;
+          const inFlight = inFlightCountRef.current.get(char.id) ?? 0;
+          if (inFlight > 0) {
+            const local = charactersRef.current.find((c) => c.id === char.id);
+            return local ?? char;
+          }
+          return char;
         });
-        charactersRef.current = optimistic;
-        setCharacters(optimistic);
+        charactersRef.current = nextList;
+        setCharacters(nextList);
         setLoading(false);
       },
       (err) => {
@@ -154,17 +191,11 @@ export function SessionDashboard() {
     const unsubMembers = subscribeCampaignMembers(campaign.id, setMembers);
     const unsubNpcs = subscribeCampaignNpcs(campaign.id, true, setNpcs, () => {});
     const unsubLocs = subscribeCampaignLocations(campaign.id, true, setLocations, () => {});
-    const flushTimers = flushTimersRef.current;
-    const clearTimers = clearTimersRef.current;
     return () => {
       unsubChars();
       unsubMembers();
       unsubNpcs();
       unsubLocs();
-      flushTimers.forEach((timer) => clearTimeout(timer));
-      clearTimers.forEach((timer) => clearTimeout(timer));
-      flushTimers.clear();
-      clearTimers.clear();
     };
   }, [campaign.id, pushToast]);
 
@@ -197,56 +228,40 @@ export function SessionDashboard() {
     }));
   };
 
-  const flushCharacterPatch = async (charId: string) => {
-    flushTimersRef.current.delete(charId);
-    const patch = pendingPatchesRef.current.get(charId);
-    if (!patch) return;
-
-    try {
-      await updateCharacter(campaign.id, charId, patch);
-      // Keep the optimistic value until the local Firestore snapshot catches up.
-      const clearTimer = setTimeout(() => {
-        pendingPatchesRef.current.delete(charId);
-        clearTimersRef.current.delete(charId);
-      }, 300);
-      clearTimersRef.current.set(charId, clearTimer);
-    } catch (err) {
-      const clearTimer = clearTimersRef.current.get(charId);
-      if (clearTimer) clearTimeout(clearTimer);
-      clearTimersRef.current.delete(charId);
-      pendingPatchesRef.current.delete(charId);
-
-      const base = serverSnapshotRef.current.get(charId);
-      if (base) {
-        charactersRef.current = charactersRef.current.map((char) =>
-          char.id === charId ? base : char
-        );
-        setCharacters(charactersRef.current);
-      }
-      pushToast({
-        title: "Falha ao atualizar status",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
-  };
-
-  const stageCharacterPatch = (charId: string, patch: Partial<CharacterData>) => {
-    const previous = pendingPatchesRef.current.get(charId) ?? {};
-    pendingPatchesRef.current.set(charId, { ...previous, ...patch });
-
-    const clearTimer = clearTimersRef.current.get(charId);
-    if (clearTimer) clearTimeout(clearTimer);
-    clearTimersRef.current.delete(charId);
-
+  const applyOptimisticAndCommit = (
+    charId: string,
+    optimisticPatch: Partial<CharacterData>,
+    commitFn: () => Promise<void>
+  ) => {
+    inFlightCountRef.current.set(charId, (inFlightCountRef.current.get(charId) ?? 0) + 1);
     charactersRef.current = charactersRef.current.map((char) =>
-      char.id === charId ? { ...char, ...patch } : char
+      char.id === charId ? { ...char, ...optimisticPatch } : char
     );
     setCharacters(charactersRef.current);
 
-    const flushTimer = flushTimersRef.current.get(charId);
-    if (flushTimer) clearTimeout(flushTimer);
-    flushTimersRef.current.set(charId, setTimeout(() => void flushCharacterPatch(charId), 180));
+    void commitFn()
+      .catch((err) => {
+        const base = serverSnapshotRef.current.get(charId);
+        if (base) {
+          charactersRef.current = charactersRef.current.map((char) =>
+            char.id === charId ? base : char
+          );
+          setCharacters(charactersRef.current);
+        }
+        pushToast({
+          title: "Falha ao atualizar status",
+          description: formatFirebaseError(err),
+          variant: "error",
+        });
+      })
+      .finally(() => {
+        const remaining = Math.max(0, (inFlightCountRef.current.get(charId) ?? 1) - 1);
+        if (remaining === 0) {
+          inFlightCountRef.current.delete(charId);
+        } else {
+          inFlightCountRef.current.set(charId, remaining);
+        }
+      });
   };
 
   const getOptimisticCharacter = (charId: string) =>
@@ -255,7 +270,9 @@ export function SessionDashboard() {
   const handleAdjustV5 = (charId: string, field: TrackerField, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
-    stageCharacterPatch(charId, applyCharacterTrackerField(char, field, delta));
+    applyOptimisticAndCommit(charId, applyCharacterTrackerField(char, field, delta), () =>
+      adjustCharacterTracker(campaign.id, charId, field, delta)
+    );
   };
 
   const handleAdjustOrdem = (
@@ -266,14 +283,106 @@ export function SessionDashboard() {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
     const next = applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta);
-    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustOrdemResource(campaign.id, charId, field, delta)
+    );
   };
 
   const handleAdjustGeneric = (charId: string, resourceId: string, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
     const next = applyGenericResourceDelta(normalizeGenericData(char.systemData), resourceId, delta);
-    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustGenericResource(campaign.id, charId, resourceId, delta)
+    );
+  };
+
+  const handleAdjustV20 = (charId: string, field: V20ResourceField, delta: number) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyV20ResourceDelta(
+      normalizeV20Data(char.systemData, char.generation),
+      field,
+      delta
+    );
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustV20Resource(campaign.id, charId, field, delta)
+    );
+  };
+
+  const handleAdjustV20Health = (
+    charId: string,
+    kind: Exclude<V20HealthDamage, "none">,
+    delta: 1 | -1
+  ) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyV20HealthDelta(
+      normalizeV20Data(char.systemData, char.generation),
+      kind,
+      delta
+    );
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustV20HealthDelta(campaign.id, charId, kind, delta)
+    );
+  };
+
+  const handleCycleV20Health = (charId: string, boxIndex: number) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const v20Data = normalizeV20Data(char.systemData, char.generation);
+    const nextBoxes = cycleV20HealthBox(v20Data.healthBoxes, boxIndex);
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: { ...v20Data, healthBoxes: nextBoxes } as unknown as Record<string, unknown> },
+      () => cycleV20Health(campaign.id, charId, boxIndex)
+    );
+  };
+
+  const handleAdjustAssimilacao = (
+    charId: string,
+    field: AssimilacaoResourceField,
+    delta: number
+  ) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyAssimilacaoResourceDelta(
+      normalizeAssimilacaoData(char.systemData),
+      field,
+      delta
+    );
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustAssimilacaoInSession(campaign.id, charId, field, delta)
+    );
+  };
+
+  const handleAdjustAssimilacaoPressure = (
+    charId: string,
+    mutationId: string,
+    delta: number
+  ) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const next = applyAssimilacaoMutationPressure(
+      normalizeAssimilacaoData(char.systemData),
+      mutationId,
+      delta
+    );
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustAssimilacaoPressureInSession(campaign.id, charId, mutationId, delta)
+    );
   };
 
   const handleCreateQuickChar = async (e: FormEvent) => {
@@ -303,6 +412,48 @@ export function SessionDashboard() {
       });
     } finally {
       setCreatingChar(false);
+    }
+  };
+
+  const openWhisperModal = (targetUid = "") => {
+    setWhisperTargetUid(targetUid);
+    setWhisperTitle("");
+    setWhisperBody("");
+    setWhisperImageUrl("");
+    setWhisperOpen(true);
+  };
+
+  const handleSendWhisper = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user || !whisperTitle.trim()) return;
+    setSendingWhisper(true);
+    try {
+      const targetMember = members.find((m) => m.uid === whisperTargetUid);
+      await publishSpotlight(campaign.id, {
+        kind: "custom",
+        title: whisperTitle.trim(),
+        subtitle: whisperTargetUid ? "Sussurro Privado" : "Visão / Destaque",
+        body: whisperBody.trim(),
+        imageUrl: whisperImageUrl.trim() || null,
+        targetUid: whisperTargetUid || null,
+        targetName: targetMember?.displayName || null,
+        triggeredBy: user.uid,
+      });
+      pushToast({
+        title: whisperTargetUid
+          ? `Sussurro enviado para ${targetMember?.displayName || "jogador"}`
+          : "Projeção enviada para a mesa",
+        variant: "success",
+      });
+      setWhisperOpen(false);
+    } catch (err) {
+      pushToast({
+        title: "Falha ao enviar sussurro",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setSendingWhisper(false);
     }
   };
 
@@ -417,19 +568,39 @@ export function SessionDashboard() {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShieldNotesOpen((v) => !v)}
-            className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-violet-200"
-          >
-            <Lock className="h-3.5 w-3.5 text-violet-400" strokeWidth={1.75} />
-            Notas do Escudo
-            {shieldNotesOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openWhisperModal("")}
+              className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-cyan-200"
+            >
+              <Eye className="h-3.5 w-3.5 text-cyan-400" strokeWidth={1.75} />
+              Sussurro / Projetar
+            </button>
+            {campaignSystem === "assimilacao" ? (
+              <button
+                type="button"
+                onClick={() => setSceneSpotlightOpen(true)}
+                className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-emerald-200"
+              >
+                <Images className="h-3.5 w-3.5 text-emerald-400" strokeWidth={1.75} />
+                Projetar Cenário (Spotlight)
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setShieldNotesOpen((v) => !v)}
+              className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-violet-200"
+            >
+              <Lock className="h-3.5 w-3.5 text-violet-400" strokeWidth={1.75} />
+              Notas do Escudo
+              {shieldNotesOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
         </div>
 
         {shieldNotesOpen ? (
@@ -444,9 +615,12 @@ export function SessionDashboard() {
         ) : null}
       </CampaignHero>
 
+      <SystemRulesShield campaignId={campaign.id} system={campaignSystem} />
+
       <InitiativeTracker
         campaignId={campaign.id}
         isStoryteller={isStoryteller}
+        system={campaignSystem}
         characters={characters}
         npcs={npcs}
       />
@@ -532,477 +706,202 @@ export function SessionDashboard() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {characters.map((char) => {
             const charSystem = char.system ?? campaignSystem;
-            const mode = getMode(char.id);
-            const healthLeft = Math.max(
-              0,
-              char.healthMax - char.healthSuperficial - char.healthAggravated
-            );
-            const wpLeft = Math.max(
-              0,
-              char.willpowerMax - char.willpowerSuperficial - char.willpowerAggravated
-            );
-            const impaired =
-              charSystem === "vtm_v5" &&
-              (isTrackerImpaired(
-                char.healthSuperficial,
-                char.healthAggravated,
-                char.healthMax
-              ) ||
-                isTrackerImpaired(
-                  char.willpowerSuperficial,
-                  char.willpowerAggravated,
-                  char.willpowerMax
-                ));
+            const onWhisper = () => openWhisperModal(char.userId);
+            const onSecret = () => setSecretTarget(char);
+            const onAdjustXp = (d: number) => handleAdjustV5(char.id, "xp", d);
 
-            const ordem =
-              charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
-            const assim =
-              charSystem === "assimilacao" ? normalizeAssimilacaoData(char.systemData) : null;
-            const generic =
-              charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
+            if (charSystem === "vtm_v5") {
+              return (
+                <V5MiniSheet
+                  key={char.id}
+                  char={char}
+                  campaignId={campaign.id}
+                  damageMode={getMode(char.id)}
+                  onSetMode={(tracker, kind) => setCharMode(char.id, tracker, kind)}
+                  onAdjustV5={(field, delta) => handleAdjustV5(char.id, field, delta)}
+                  onWhisper={onWhisper}
+                  onSecret={onSecret}
+                />
+              );
+            }
+
+            if (charSystem === "vtm_v20") {
+              return (
+                <V20MiniSheet
+                  key={char.id}
+                  char={char}
+                  campaignId={campaign.id}
+                  v20={normalizeV20Data(char.systemData, char.generation)}
+                  healthKind={v20HealthKind[char.id] ?? "bashing"}
+                  onSetHealthKind={(kind) =>
+                    setV20HealthKind((prev) => ({ ...prev, [char.id]: kind }))
+                  }
+                  onAdjustV20={(field, delta) => handleAdjustV20(char.id, field, delta)}
+                  onAdjustV20Health={(kind, delta) =>
+                    handleAdjustV20Health(char.id, kind, delta)
+                  }
+                  onCycleV20Health={(boxIndex) =>
+                    handleCycleV20Health(char.id, boxIndex)
+                  }
+                  onAdjustXp={onAdjustXp}
+                  onWhisper={onWhisper}
+                  onSecret={onSecret}
+                />
+              );
+            }
+
+            if (charSystem === "ordem_paranormal") {
+              return (
+                <OrdemMiniSheet
+                  key={char.id}
+                  char={char}
+                  campaignId={campaign.id}
+                  ordem={normalizeOrdemData(char.systemData)}
+                  onAdjustOrdem={(field, delta) => handleAdjustOrdem(char.id, field, delta)}
+                  onAdjustXp={onAdjustXp}
+                  onWhisper={onWhisper}
+                  onSecret={onSecret}
+                />
+              );
+            }
+
+            if (charSystem === "assimilacao") {
+              return (
+                <AssimilacaoMiniSheet
+                  key={char.id}
+                  char={char}
+                  campaignId={campaign.id}
+                  assim={normalizeAssimilacaoData(char.systemData)}
+                  onAdjustAssimilacao={(field, delta) =>
+                    handleAdjustAssimilacao(char.id, field, delta)
+                  }
+                  onAdjustPressure={(mutationId, delta) =>
+                    handleAdjustAssimilacaoPressure(char.id, mutationId, delta)
+                  }
+                  onAdjustXp={onAdjustXp}
+                  onWhisper={onWhisper}
+                  onSecret={onSecret}
+                />
+              );
+            }
 
             return (
-              <article
+              <GenericMiniSheet
                 key={char.id}
-                className={cn(
-                  "surface-glass flex flex-col justify-between gap-4 rounded-2xl p-4",
-                  charSystem === "vtm_v5" && char.hunger >= 5 && "animate-hunger-pulse border-red-600"
-                )}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    {char.avatarUrl ? (
-                      <img
-                        src={char.avatarUrl}
-                        alt={char.name}
-                        className="h-12 w-12 shrink-0 rounded-xl border border-white/[0.1] object-cover"
-                      />
-                    ) : (
-                      <div
-                        className="font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] text-lg font-semibold text-white"
-                        style={{
-                          backgroundImage:
-                            "linear-gradient(135deg, var(--accent-soft), rgba(0,0,0,0.6))",
-                        }}
-                      >
-                        {char.name.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
-                        {char.name}
-                      </h2>
-                      <p className="truncate text-xs text-[var(--text-secondary)]">
-                        {charSystem === "vtm_v5"
-                          ? `${char.clan} · ${char.playerName || "Sem jogador"}`
-                          : charSystem === "ordem_paranormal" && ordem
-                            ? `${ordem.classe} · NEX ${ordem.nex}% · ${char.playerName}`
-                            : charSystem === "assimilacao" && assim
-                              ? `${assim.ocupacao || "Infectado"} · ${char.playerName}`
-                              : `${generic?.archetype || "Livre"} · ${char.playerName}`}
-                      </p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {charSystem === "vtm_v5" && char.hunger >= 5 ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-950/70 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
-                            <Flame className="h-2.5 w-2.5 text-rose-400" />
-                            Fome 5
-                          </span>
-                        ) : null}
-                        {impaired ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-950/70 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                            <AlertOctagon className="h-2.5 w-2.5" />
-                            Debilitado
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setSecretTarget(char)}
-                      title="Segredos do Mestre"
-                      aria-label={`Segredos de ${char.name}`}
-                      className="btn-ghost-glass flex h-9 w-9 items-center justify-center rounded-xl text-violet-300"
-                    >
-                      <Lock className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
-                    <Link
-                      href={`/c/${campaign.id}/characters/${char.id}`}
-                      title="Abrir ficha completa"
-                      aria-label={`Abrir ficha de ${char.name}`}
-                      className="btn-ghost-glass flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-white"
-                    >
-                      <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
-                    </Link>
-                  </div>
-                </div>
-
-                {charSystem === "vtm_v5" ? (
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                      <div>
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
-                          <Droplet className="h-3.5 w-3.5" /> Fome
-                        </p>
-                        <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
-                          {char.hunger} <span className="text-xs text-[var(--text-muted)]">/ 5</span>
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleAdjustV5(char.id, "hunger", -1)}
-                          disabled={char.hunger <= 0}
-                          aria-label="Reduzir Fome"
-                          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95 disabled:opacity-35"
-                        >
-                          <Minus className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAdjustV5(char.id, "hunger", 1)}
-                          disabled={char.hunger >= 5}
-                          aria-label="Aumentar Fome"
-                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-500/50 bg-rose-900/70 text-white transition hover:bg-rose-800 active:scale-95 disabled:opacity-35"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-                          <Heart className="h-3.5 w-3.5 text-rose-400" />
-                          Vitalidade{" "}
-                          <span className="font-mono-num text-[var(--text-muted)]">
-                            ({healthLeft}/{char.healthMax})
-                          </span>
-                        </p>
-                        <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
-                          <button
-                            type="button"
-                            onClick={() => setCharMode(char.id, "health", "superficial")}
-                            className={cn(
-                              "rounded-md px-2 py-1",
-                              mode.health === "superficial"
-                                ? "bg-amber-950/90 text-amber-200"
-                                : "text-[var(--text-muted)]"
-                            )}
-                          >
-                            Sup /
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCharMode(char.id, "health", "aggravated")}
-                            className={cn(
-                              "rounded-md px-2 py-1",
-                              mode.health === "aggravated"
-                                ? "bg-rose-800 text-white"
-                                : "text-[var(--text-muted)]"
-                            )}
-                          >
-                            Agr X
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV5(
-                              char.id,
-                              mode.health === "superficial"
-                                ? "health_superficial"
-                                : "health_aggravated",
-                              1
-                            )
-                          }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 text-xs font-semibold text-rose-200 hover:bg-rose-900/70"
-                        >
-                          <Minus className="h-4 w-4" /> Dano
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV5(
-                              char.id,
-                              mode.health === "superficial"
-                                ? "health_superficial"
-                                : "health_aggravated",
-                              -1
-                            )
-                          }
-                          className="btn-ghost-glass flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-semibold text-emerald-300"
-                        >
-                          <Plus className="h-4 w-4" /> Curar
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-                          <Shield className="h-3.5 w-3.5 text-violet-400" />
-                          Força de Vontade{" "}
-                          <span className="font-mono-num text-[var(--text-muted)]">
-                            ({wpLeft}/{char.willpowerMax})
-                          </span>
-                        </p>
-                        <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
-                          <button
-                            type="button"
-                            onClick={() => setCharMode(char.id, "willpower", "superficial")}
-                            className={cn(
-                              "rounded-md px-2 py-1",
-                              mode.willpower === "superficial"
-                                ? "bg-amber-950/90 text-amber-200"
-                                : "text-[var(--text-muted)]"
-                            )}
-                          >
-                            Sup /
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCharMode(char.id, "willpower", "aggravated")}
-                            className={cn(
-                              "rounded-md px-2 py-1",
-                              mode.willpower === "aggravated"
-                                ? "bg-violet-800 text-white"
-                                : "text-[var(--text-muted)]"
-                            )}
-                          >
-                            Agr X
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV5(
-                              char.id,
-                              mode.willpower === "superficial"
-                                ? "willpower_superficial"
-                                : "willpower_aggravated",
-                              1
-                            )
-                          }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-violet-500/40 bg-violet-950/60 px-3 text-xs font-semibold text-violet-200 hover:bg-violet-900/70"
-                        >
-                          <Minus className="h-4 w-4" /> Gastar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV5(
-                              char.id,
-                              mode.willpower === "superficial"
-                                ? "willpower_superficial"
-                                : "willpower_aggravated",
-                              -1
-                            )
-                          }
-                          className="btn-ghost-glass flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-semibold text-emerald-300"
-                        >
-                          <Plus className="h-4 w-4" /> Recup.
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : charSystem === "ordem_paranormal" && ordem ? (
-                  <div className="space-y-2.5">
-                    <CompactResourceRow
-                      label="PV"
-                      icon={<Heart className="h-3.5 w-3.5 text-rose-400" />}
-                      current={ordem.pvCurrent}
-                      max={ordem.pvMax}
-                      onDelta={(d) => void handleAdjustOrdem(char.id, "pv", d)}
-                    />
-                    <CompactResourceRow
-                      label="Sanidade"
-                      icon={<Brain className="h-3.5 w-3.5 text-cyan-400" />}
-                      current={ordem.sanCurrent}
-                      max={ordem.sanMax}
-                      onDelta={(d) => void handleAdjustOrdem(char.id, "san", d)}
-                    />
-                    <CompactResourceRow
-                      label="PE"
-                      icon={<Zap className="h-3.5 w-3.5 text-amber-400" />}
-                      current={ordem.peCurrent}
-                      max={ordem.peMax}
-                      onDelta={(d) => void handleAdjustOrdem(char.id, "pe", d)}
-                    />
-                  </div>
-                ) : charSystem === "assimilacao" && assim ? (
-                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
-                      <p className="text-[10px] text-[var(--text-muted)]">Saúde</p>
-                      <p className="font-mono-num font-bold text-[var(--text-primary)]">
-                        {Math.max(
-                          0,
-                          getTotalHealthMax(
-                            assim.instincts.potencia,
-                            assim.instincts.resolucao
-                          ) - assim.healthDamage
-                        )}
-                        /
-                        {getTotalHealthMax(
-                          assim.instincts.potencia,
-                          assim.instincts.resolucao
-                        )}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
-                      <p className="text-[10px] text-cyan-300">Determinação</p>
-                      <p className="font-mono-num font-bold text-cyan-200">
-                        {assim.determinationPoints}/{assim.determinationLevel}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2">
-                      <p className="text-[10px] text-amber-300">Assimilação</p>
-                      <p className="font-mono-num font-bold text-amber-200">
-                        {assim.assimilationPoints}/{assim.assimilationLevel}
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {(generic?.resources ?? []).map((res) => (
-                      <CompactResourceRow
-                        key={res.id}
-                        label={res.label}
-                        icon={<Sparkles className="h-3.5 w-3.5 text-[var(--accent-muted)]" />}
-                        current={res.current}
-                        max={res.max}
-                        onDelta={(d) => void handleAdjustGeneric(char.id, res.id, d)}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                  <div>
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-amber-300">
-                      <Sparkles className="h-3.5 w-3.5" /> XP
-                    </p>
-                    <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
-                      {char.xpCurrent}{" "}
-                      <span className="text-xs font-normal text-[var(--text-muted)]">
-                        (Total {char.xpTotal})
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustV5(char.id, "xp", -1)}
-                      disabled={char.xpCurrent <= 0}
-                      aria-label="Reduzir XP"
-                      className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95 disabled:opacity-35"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustV5(char.id, "xp", 1)}
-                      aria-label="Adicionar XP"
-                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-500/45 bg-amber-950/60 text-amber-200 transition hover:bg-amber-900/70 active:scale-95"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </article>
+                char={char}
+                campaignId={campaign.id}
+                generic={normalizeGenericData(char.systemData)}
+                onAdjustGeneric={(resourceId, delta) =>
+                  handleAdjustGeneric(char.id, resourceId, delta)
+                }
+                onAdjustXp={onAdjustXp}
+                onWhisper={onWhisper}
+                onSecret={onSecret}
+              />
             );
           })}
         </div>
       )}
 
-      {/* Quick Create Character Modal (or Vampire Wizard) */}
-      {createCharOpen ? (
-        campaignSystem === "vtm_v5" || campaignSystem === "vtm_v20" ? (
-          user ? (
-            <VampireCreationWizard
-              open={createCharOpen}
-              onClose={() => setCreateCharOpen(false)}
-              campaignId={campaign.id}
-              userId={user.uid}
-              defaultPlayerName={member.displayName}
-              system={campaignSystem}
-              onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
-            />
-          ) : null
-        ) : (
-          <Modal
-            open={createCharOpen}
-            onClose={() => setCreateCharOpen(false)}
-            title={`Nova Ficha (${sysMeta.shortName})`}
-            subtitle="Crie uma ficha diretamente do Escudo do Mestre."
-            footer={
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateCharOpen(false)}
-                  className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  form="quick-create-char-form"
-                  disabled={creatingChar || !newCharName.trim()}
-                  className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-                >
-                  {creatingChar ? "Criando..." : "Criar Ficha"}
-                </button>
-              </div>
-            }
-          >
-            <form id="quick-create-char-form" onSubmit={handleCreateQuickChar} className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Nome do Personagem
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newCharName}
-                    onChange={(e) => setNewCharName(e.target.value)}
-                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Jogador
-                  </label>
-                  <input
-                    type="text"
-                    value={newPlayerName}
-                    onChange={(e) => setNewPlayerName(e.target.value)}
-                    placeholder={member.displayName}
-                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
+      {/* Character Creation Wizard */}
+      {createCharOpen && user ? (
+        <CharacterCreationWizard
+          open={createCharOpen}
+          onClose={() => setCreateCharOpen(false)}
+          campaign={campaign}
+          userId={user.uid}
+          defaultPlayerName={member.displayName}
+          isStoryteller={member.role === "storyteller"}
+          onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
+        />
+      ) : null}
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Conceito
-                </label>
-                <input
-                  type="text"
-                  value={newConcept}
-                  onChange={(e) => setNewConcept(e.target.value)}
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-            </form>
-          </Modal>
-        )
+      {/* Whisper / Spotlight 1-to-1 Modal */}
+      {whisperOpen ? (
+        <Modal
+          open={whisperOpen}
+          onClose={() => setWhisperOpen(false)}
+          title="Sussurro Privado / Projeção"
+          subtitle="Envie uma visão, nota secreta ou imagem para um jogador específico ou para toda a mesa."
+          footer={
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setWhisperOpen(false)}
+                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="whisper-form"
+                disabled={sendingWhisper || !whisperTitle.trim()}
+                className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {sendingWhisper ? "Enviando..." : "Enviar"}
+              </button>
+            </div>
+          }
+        >
+          <form id="whisper-form" onSubmit={handleSendWhisper} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Destinatário
+              </label>
+              <select
+                value={whisperTargetUid}
+                onChange={(e) => setWhisperTargetUid(e.target.value)}
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              >
+                <option value="">Toda a mesa (Projeção pública)</option>
+                {members
+                  .filter((m) => m.uid !== user?.uid)
+                  .map((m) => (
+                    <option key={m.uid} value={m.uid}>
+                      Sussurro privado: {m.displayName}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Título *
+              </label>
+              <input
+                type="text"
+                required
+                value={whisperTitle}
+                onChange={(e) => setWhisperTitle(e.target.value)}
+                placeholder="Ex: Visão na névoa, Bilhete rasgado..."
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Mensagem / Descrição
+              </label>
+              <textarea
+                rows={4}
+                value={whisperBody}
+                onChange={(e) => setWhisperBody(e.target.value)}
+                placeholder="O que apenas este jogador (ou toda a mesa) percebe agora..."
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                URL da Imagem (opcional)
+              </label>
+              <input
+                type="url"
+                value={whisperImageUrl}
+                onChange={(e) => setWhisperImageUrl(e.target.value)}
+                placeholder="https://..."
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+          </form>
+        </Modal>
       ) : null}
 
       {/* Bulk XP Modal */}
@@ -1139,52 +1038,66 @@ export function SessionDashboard() {
           />
         </Modal>
       ) : null}
-    </div>
-  );
-}
 
-function CompactResourceRow({
-  label,
-  icon,
-  current,
-  max,
-  onDelta,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  current: number;
-  max: number;
-  onDelta: (d: number) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-      <div>
-        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-          {icon}
-          {label}
-        </p>
-        <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
-          {current} <span className="text-xs font-normal text-[var(--text-muted)]">/ {max}</span>
-        </p>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => onDelta(-1)}
-          aria-label={`Reduzir ${label}`}
-          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95"
+      {sceneSpotlightOpen ? (
+        <Modal
+          open={sceneSpotlightOpen}
+          onClose={() => setSceneSpotlightOpen(false)}
+          title="Projetar Cenário (Spotlight · Assimilação)"
         >
-          <Minus className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => onDelta(1)}
-          aria-label={`Aumentar ${label}`}
-          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl text-emerald-300 active:scale-95"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
-      </div>
+          <p className="mb-3 text-xs text-[var(--text-secondary)]">
+            Selecione uma das 45 artes para exibir em tela cheia para toda a mesa.
+          </p>
+          <div className="grid max-h-[60vh] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+            {ASSIMILACAO_ART_GALLERY.filter((a) => a.category === "artes").map((asset) => (
+              <button
+                key={asset.id}
+                type="button"
+                onClick={async () => {
+                  if (!user) return;
+                  try {
+                    await publishSpotlight(campaign.id, {
+                      kind: "custom",
+                      title: `Cenário · ${asset.id}`,
+                      subtitle: "Cena em Destaque · Assimilação",
+                      body: "",
+                      imageUrl: asset.src,
+                      targetUid: null,
+                      targetName: null,
+                      triggeredBy: user.uid,
+                    });
+                    pushToast({
+                      title: "Cenário projetado na mesa!",
+                      variant: "success",
+                    });
+                    setSceneSpotlightOpen(false);
+                  } catch (err) {
+                    pushToast({
+                      title: "Erro ao projetar cenário",
+                      description: formatFirebaseError(err),
+                      variant: "error",
+                    });
+                  }
+                }}
+                title={asset.id}
+                className="group relative aspect-video overflow-hidden rounded-xl border border-[var(--border)] bg-black transition hover:border-[var(--accent)]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={asset.src}
+                  alt={asset.id}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                />
+                <span className="absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-zinc-200">
+                  {asset.id}
+                </span>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }
