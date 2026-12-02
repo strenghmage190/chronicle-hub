@@ -318,6 +318,7 @@ export async function updateCampaignSettings(
       Campaign,
       | "name"
       | "description"
+      | "chronicleTenets"
       | "system"
       | "theme"
       | "wallpaperUrl"
@@ -337,6 +338,12 @@ export async function updateCampaignSettings(
   }
   if (patch.description !== undefined) {
     sanitized.description = patch.description.trim().slice(0, 2000);
+  }
+  if (patch.chronicleTenets !== undefined) {
+    sanitized.chronicleTenets = patch.chronicleTenets
+      .map((t) => String(t ?? "").trim().slice(0, 200))
+      .filter(Boolean)
+      .slice(0, 20);
   }
   if (patch.system !== undefined) {
     sanitized.system = patch.system;
