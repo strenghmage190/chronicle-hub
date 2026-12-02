@@ -229,7 +229,7 @@ export function DiceDrawerPanel({
     }
   }, [activeCharacter, campaign.id, rollRequest?.detail.npcRoll]);
 
-  const system = campaign.system ?? "vtm_v5";
+  const system = rollRequest?.detail.npcRoll && rollRequest.detail.formulaMode ? "generic" : campaign.system ?? "vtm_v5";
   const [attributeKey, setAttributeKey] = useState("");
   const [skillKey, setSkillKey] = useState("");
   const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);

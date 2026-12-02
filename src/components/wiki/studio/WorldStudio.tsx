@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
+import type { NpcEnemyStatblock } from "@/lib/v5/types";
+import { NpcEnemyStatblockPanel } from "./NpcEnemyStatblockPanel";
+import { EnemyForgeWizard, type ForgeSeed } from "./EnemyForgeWizard";
 import { WorldCreateModal } from "./WorldCreateModal";
 import { categories, templatesFor, type WorldTemplate } from "./worldTemplates";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -41,6 +44,7 @@ function Studio({kind}: {kind:Kind}) {
   const selected=params.get("selected");
   const [editor,setEditor]=useState<{id:string; patch:Partial<Article>}|null>(()=>gm && selected && params.get("edit")==="1" ? {id:selected,patch:{}} : null);
   const [busy,setBusy]=useState(false);
+  const [forge,setForge]=useState<ForgeSeed | true | null>(null);
   const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate}|null>(null);
   const source:Article|undefined=world.articles[kind].find(x=>x.id===selected);
   const edit=gm && !!editor && editor.id===selected;
@@ -83,9 +87,9 @@ function Studio({kind}: {kind:Kind}) {
   function start(parent?: string, template?: WorldTemplate) {
     if (discard()) setCreation({ parent, template });
   }
-  async function create(target: Kind, name: string, fields: Partial<Article>) {
+  async function create(target: Kind, name: string, fields: Partial<Article>, enemy?: NpcEnemyStatblock) {
     if (!gm) return;
-    const id = await createArticle(campaign.id, target, name, fields);
+    const id = await createArticle(campaign.id, target, name, fields, enemy);
     if (target === kind) {
       navigate(id);
       setEditor({ id, patch: {} });
@@ -167,6 +171,7 @@ function Studio({kind}: {kind:Kind}) {
         extraActions={edit && <button type="button" className="btn-accent" disabled={!dirty || !a.name.trim()} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button>}/>
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
         <main className="min-w-0 space-y-5">
+          {gm && kind==="npc" && <NpcEnemyStatblockPanel key={a.id} campaign={campaign.id} npc={a.id} name={a.name} system={system} legacy={!!(a.quickStats || a.systemProfile?.["VD ou NEX"])}/>}
           <WorldNarrative key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight}/>
           {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
             {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
@@ -182,10 +187,12 @@ function Studio({kind}: {kind:Kind}) {
       <div><h1 className="font-display text-3xl">{title}</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle} · {records.length} {records.length === 1 ? "registro" : "registros"}</p>
       </div>
-      {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}
+      <div className="flex flex-wrap gap-2">{gm && kind==="npc" && <button type="button" className="world-shortcut" onClick={()=>{if(discard())setForge(true);}}>Nova ameaça / Inimigo</button>}
+      {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}</div>
     </header>
+    {gm && forge && <EnemyForgeWizard seed={forge===true?undefined:forge} campaign={campaign.id} system={system} onClose={()=>setForge(null)} onSaved={id=>{setForge(null);if(kind==="npc"){navigate(id);}else router.push(base+"/npcs?selected="+id);}}/>}
     {gm && creation && <WorldCreateModal initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}
-      world={world} onClose={()=>setCreation(null)} onCreate={create}/>}
+      world={world} onForge={seed=>{setCreation(null);setForge(seed);}} onClose={()=>setCreation(null)} onCreate={create}/>}
     <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
   </div>;
 }

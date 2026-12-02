@@ -25,10 +25,10 @@ function template(title: string, description: string, icon: LucideIcon, tag: str
 const factionLink = f("factionId", "Facção");
 const home = f("locationId", "Local habitual");
 const appearance = f("appearance", "Aparência");
-const court = [f("affiliation", "Clã"), f("roleTitle", "Título na corte", "", ["Príncipe", "Primogênito", "Xerife", "Harpia", "Senescal"]), f("generation", "Geração"), factionLink, f("appearance", "Aparência", "Traje formal com uma insígnia discreta da corte."), f("personality", "Voz e trejeitos", "Escolhe as palavras antes de responder e evita elevar a voz."), f("motivations", "Agenda política", "Manter sua influência na próxima reunião da corte.")];
+const court = [f("affiliation", "Clã"), f("roleTitle", "Título na corte", "", ["Príncipe", "Primogênito", "Xerife", "Harpia", "Senescal"]), f("generation", "Geração"), factionLink, f("appearance", "Aparência"), f("personality", "Voz e trejeitos"), f("motivations", "Agenda política")];
 const contact = [f("roleTitle", "Ocupação"), f("publicBio", "Vínculo / Mestre"), f("relationship", "Relação"), home];
 function threat(type: TemplateField, danger: TemplateField, roll: string) {
-  return [type, danger, f("quickStats", "Parada rápida de combate", roll), appearance, f("personality", "Comportamento", "Observa à distância e recua quando perde a vantagem."), f("motivations", "Fraqueza / Tática")];
+  return [type, danger, f("quickStats", "Parada rápida de combate", roll), appearance, f("personality", "Comportamento"), f("motivations", "Fraqueza / Tática")];
 }
 function faction(title: string, description: string, icon: LucideIcon, tag: string, agenda: string, extra: TemplateField[] = []) {
   return template(title, description, icon, tag, [...extra, f("motto", "Lema"), f("leaderNpcId", "Líder"), f("headquartersLocationId", "Sede"), f("philosophy", agenda)]);
@@ -40,7 +40,7 @@ const refuge = [f("controllerNpcId", "Dono ou responsável"), f("description", "
 const vampire = {
   npc: [
     template("Ancião / Corte", "Poder, etiqueta e ambições na corte.", Crown, "Camarilla", court, {relationship:"neutral"}),
-    template("Neófito / Anarquista", "Uma voz nova nas disputas da noite.", Flame, "Anarquista", court.map(field => field.key === "motivations" ? f("motivations", "Causa e aliados", "Conquistar um aliado fora da hierarquia da corte.") : field), {relationship:"neutral"}),
+    template("Neófito / Anarquista", "Uma voz nova nas disputas da noite.", Flame, "Anarquista", [f("affiliation","Clã"), f("roleTitle","Baronia / Bando"), f("generation","Geração"), factionLink, appearance, f("personality","Voz e trejeitos"), f("motivations","Causa e aliados")], {relationship:"neutral"}),
     template("Mortal / Carniçal / Contato", "Uma ligação da coterie com os vivos.", Handshake, "Mortal", contact, {relationship:"ally"}),
     template("Caçador / Segunda Inquisição", "Uma força mortal no encalço dos Membros.", Swords, "Caçador", threat(f("affiliation","Organização"), f("roleTitle","Nível de perigo"), "Combate: 5"), {relationship:"hostile"}),
   ],

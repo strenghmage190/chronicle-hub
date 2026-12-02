@@ -1,6 +1,8 @@
 import {
   doc,
   onSnapshot,
+  runTransaction,
+  Timestamp,
   serverTimestamp,
   setDoc,
   type Unsubscribe,
@@ -95,7 +97,8 @@ export const DEFAULT_INITIATIVE_STATE: CampaignInitiativeState = {
 
 export async function saveInitiativeState(
   campaignId: string,
-  state: Omit<CampaignInitiativeState, "updatedAt">
+  state: Omit<CampaignInitiativeState, "updatedAt">,
+  expected?: CampaignInitiativeState,
 ): Promise<void> {
   const db = requireFirebaseDb();
   const safeEntries = state.entries.slice(0, 60).map((e) => ({
@@ -109,13 +112,24 @@ export async function saveInitiativeState(
     notes: (e.notes ?? "").trim().slice(0, 200),
   }));
 
-  await setDoc(doc(db, "campaigns", campaignId, "liveState", "initiative"), {
+  const ref = doc(db, "campaigns", campaignId, "liveState", "initiative");
+  const payload = {
     active: Boolean(state.active),
     sceneName: (state.sceneName ?? "").trim().slice(0, 160) || "Cena",
     round: Math.max(1, Math.min(999, Math.trunc(state.round || 1))),
     turnIndex: Math.max(0, Math.min(100, Math.trunc(state.turnIndex || 0))),
     entries: safeEntries,
     updatedAt: serverTimestamp(),
+  };
+  if (!expected) return setDoc(ref,payload);
+  await runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    const current=snap.data()?.updatedAt;
+    const previous=expected.updatedAt;
+    if (current instanceof Timestamp ? !(previous instanceof Timestamp && current.isEqual(previous)) : current!==previous) {
+      throw new Error("A iniciativa foi atualizada. Confira a ordem e tente novamente.");
+    }
+    tx.set(ref,payload);
   });
 }
 
