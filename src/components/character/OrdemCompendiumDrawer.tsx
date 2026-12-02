@@ -2,11 +2,10 @@
 
 import { BookOpen, Check, Flame, Plus, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
-import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import type { OriginFilter } from "@/lib/compendium/merge";
+import { useSheetCompendium } from "./useSheetCompendium";
 import type { CompendiumItem } from "@/lib/compendium/schema";
-import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
-import type { OrdemElement } from "@/lib/systems/ordem";
+import { ORDEM_ELEMENTS, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +32,6 @@ export interface OrdemCompendiumAbilitySelection {
 interface OrdemCompendiumDrawerProps {
   open: boolean;
   onClose: () => void;
-  campaignId: string;
   initialTab: OrdemCompendiumTab;
   ownedRitualNames: string[];
   ownedAbilityNames: string[];
@@ -43,6 +41,8 @@ interface OrdemCompendiumDrawerProps {
 }
 
 function inferOrdemElement(item: CompendiumItem): OrdemElement {
+  const explicit = ORDEM_ELEMENTS.find(element => element.toLowerCase() === item.subcategoria.toLowerCase());
+  if (explicit) return explicit;
   const haystack = `${item.nome} ${item.subcategoria} ${item.tags.join(" ")} ${item.descricao}`.toLowerCase();
   if (haystack.includes("conhecimento")) return "Conhecimento";
   if (haystack.includes("energia")) return "Energia";
@@ -61,13 +61,12 @@ function parseCircle(item: CompendiumItem): number {
 function parseCostPeNumber(item: CompendiumItem): number {
   if (item.custos.length > 0) return Math.max(0, item.custos[0].quantidade);
   const circle = parseCircle(item);
-  return Math.max(1, circle * 2 - 1);
+  return circle * (circle + 1) / 2;
 }
 
 export function OrdemCompendiumDrawer({
   open,
   onClose,
-  campaignId,
   initialTab,
   ownedRitualNames,
   ownedAbilityNames,
@@ -79,32 +78,13 @@ export function OrdemCompendiumDrawer({
   const [search, setSearch] = useState("");
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [elementFilter, setElementFilter] = useState<"Todos" | OrdemElement>("Todos");
-  const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
+  const mergedItems = useSheetCompendium("ordem_paranormal", open);
 
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
     setSearch("");
   }, [open, initialTab]);
-
-  useEffect(() => {
-    if (!open || !campaignId) {
-      setHomebrewItems([]);
-      return;
-    }
-    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
-    return () => unsub();
-  }, [open, campaignId]);
-
-  const officialItems = useMemo(() => getOfficialCompendiumItems("ordem_paranormal"), []);
-  const mergedItems = useMemo(
-    () =>
-      mergeCompendiumItems(
-        officialItems,
-        homebrewItems.filter((i) => i.sistema === "ordem_paranormal")
-      ),
-    [officialItems, homebrewItems]
-  );
 
   const ownedRituals = useMemo(
     () => new Set(ownedRitualNames.map((n) => n.trim().toLowerCase())),

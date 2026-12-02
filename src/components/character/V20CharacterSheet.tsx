@@ -1252,7 +1252,6 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
       <CompendiumDrawer
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
-        campaignId={campaign.id}
         system="vtm_v20"
         mode={compendium.mode}
         initialDiscipline={compendium.initialDiscipline}

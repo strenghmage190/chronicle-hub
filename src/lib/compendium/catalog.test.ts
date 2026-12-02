@@ -39,3 +39,25 @@ it("separa regras de cartas e conserva códigos e requisitos no catálogo da fic
   expect(catalog.filter(item => item.categoria === "Característica").length).toBeGreaterThan(30);
   expect(catalog.find(item => item.nome === "Perda Definitiva")?.categoria).toBe("Regra Oficial");
 });
+
+it("preserva mecânicas e identifica predadores e antecedentes pelo nome", () => {
+  const v5 = getOfficialCompendiumItems("vtm_v5");
+  expect(v5.find(item => item.nome.startsWith("Vincular Fâmulo"))?.descricao).toContain("vínculo mental");
+  expect(v5.find(item => item.categoria === "Tipo de Predador" && item.nome.includes("Beco"))?.descricao).toContain("Intimidação");
+  expect(new Set(v5.map(item => item.id)).size).toBe(v5.length);
+  expect(getOfficialCompendiumItems("vtm_v20")).toContainEqual(expect.objectContaining({
+    categoria: "Antecedente", nome: "Recursos",
+  }));
+});
+
+it("leva cada ritual de Ordem à ficha com seu elemento, círculo, custo e fonte", () => {
+  const itens = getOfficialCompendiumItems("ordem_paranormal");
+  const rituais = itens.filter(item => item.categoria === "Ritual");
+  expect(rituais.filter(item => item.nome === "Amaldiçoar Arma")).toHaveLength(4);
+  expect(rituais.find(item => item.nome === "Martírio de Sangue")).toMatchObject({
+    subcategoria: "Sangue", nivelOuCirculo: "4º Círculo", pagina: "50",
+    custos: [expect.objectContaining({ quantidade: 10 })],
+  });
+  expect(itens.find(item => item.nome === "Concentração")?.categoria).toBe("Regra Oficial");
+  expect(new Set(itens.map(item => item.id)).size).toBe(itens.length);
+});

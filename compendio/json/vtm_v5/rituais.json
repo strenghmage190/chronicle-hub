@@ -21,8 +21,8 @@
     "id": "caminhada-do-sangue-blood-walk",
     "nome": "Caminhada do Sangue (*Blood Walk*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
-    "descricao": "*(p. 276)*",
-    "sistema": "*(p. 276)*",
+    "descricao": "*(p. 276)* - *Ingredientes:* Taça de prata com 1 Checagem de *vitae* do alvo. | *Processo:* Mistura com seu Sangue e entoa encantamento por ~1 hora. - *Sistema:* Revela geração, nome e senhor do alvo (crítico revela Vínculos de Sangue ativos).",
+    "sistema": "*(p. 276)* - *Ingredientes:* Taça de prata com 1 Checagem de *vitae* do alvo. | *Processo:* Mistura com seu Sangue e entoa encantamento por ~1 hora. - *Sistema:* Revela geração, nome e senhor do alvo (crítico revela Vínculos de Sangue ativos).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "276"
   },
@@ -30,8 +30,8 @@
     "id": "aderencia-do-inseto-clinging-of-the-insect",
     "nome": "Aderência do Inseto (*Clinging of the Insect*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
-    "descricao": "*(p. 276)*",
-    "sistema": "*(p. 276)*",
+    "descricao": "*(p. 276)* - *Ingredientes:* Aranha viva. | *Processo:* Mistura a aranha esmagada em frasco com Sangue e ingere. - *Sistema:* Escala paredes e tetos por 1 cena (crítico: 1 noite inteira) com metade do deslocamento.",
+    "sistema": "*(p. 276)* - *Ingredientes:* Aranha viva. | *Processo:* Mistura a aranha esmagada em frasco com Sangue e ingere. - *Sistema:* Escala paredes e tetos por 1 cena (crítico: 1 noite inteira) com metade do deslocamento.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "276"
   },
@@ -39,8 +39,8 @@
     "id": "forjar-pedra-de-sangue-craft-bloodstone",
     "nome": "Forjar Pedra de Sangue (*Craft Bloodstone*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
-    "descricao": "*(p. 276)*",
-    "sistema": "*(p. 276)*",
+    "descricao": "*(p. 276)* - *Ingredientes:* Minério de ferro ou ímã pequeno e 1L de sangue em tigela de prata. | *Processo:* 1h de cântico por 3 noites seguidas. - *Sistema:* Sintoniza rastreador mágico (sabe direção e distância por 1 semana; máx. pedras = Determinação).",
+    "sistema": "*(p. 276)* - *Ingredientes:* Minério de ferro ou ímã pequeno e 1L de sangue em tigela de prata. | *Processo:* 1h de cântico por 3 noites seguidas. - *Sistema:* Sintoniza rastreador mágico (sabe direção e distância por 1 semana; máx. pedras = Determinação).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "276"
   },
@@ -48,8 +48,8 @@
     "id": "despertar-com-o-frescor-da-noite-wake-with-evening-s-freshness",
     "nome": "Despertar com o Frescor da Noite (*Wake with Evening's Freshness*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 1",
-    "descricao": "*(pp. 276–277)*",
-    "sistema": "*(pp. 276–277)*",
+    "descricao": "*(pp. 276–277)* - *Ingredientes:* Ossos e penas queimados de galo. | *Processo:* Desenha círculo com cinzas e Sangue ao redor do leito antes do amanhecer. - *Sistema:* Testa apenas se houver perigo diurno; desperta sem penalidades diurnas pela cena (crítico: até o próximo amanhecer).",
+    "sistema": "*(pp. 276–277)* - *Ingredientes:* Ossos e penas queimados de galo. | *Processo:* Desenha círculo com cinzas e Sangue ao redor do leito antes do amanhecer. - *Sistema:* Testa apenas se houver perigo diurno; desperta sem penalidades diurnas pela cena (crítico: até o próximo amanhecer).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "276–277"
   },
@@ -66,8 +66,8 @@
     "id": "comunicar-se-com-o-senhor-communicate-with-kindred-sire",
     "nome": "Comunicar-se com o Senhor (*Communicate with Kindred Sire*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
-    "descricao": "*(p. 277)*",
-    "sistema": "*(p. 277)*",
+    "descricao": "*(p. 277)* - *Ingredientes:* Objeto do senhor e tigela de prata com água limpa. | *Processo:* Submerge objeto e goteja Sangue por até 30 min. - *Sistema:* 10 min de comunicação mental silenciosa bidirecional (imediata no crítico).",
+    "sistema": "*(p. 277)* - *Ingredientes:* Objeto do senhor e tigela de prata com água limpa. | *Processo:* Submerge objeto e goteja Sangue por até 30 min. - *Sistema:* 10 min de comunicação mental silenciosa bidirecional (imediata no crítico).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "277"
   },
@@ -75,8 +75,8 @@
     "id": "olhos-de-babel-eyes-of-babel",
     "nome": "Olhos de Babel (*Eyes of Babel*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
-    "descricao": "*(p. 277)*",
-    "sistema": "*(p. 277)*",
+    "descricao": "*(p. 277)* - *Ingredientes:* Olho e língua frescos de uma pessoa (provável Mácula). | *Processo:* Mastiga e engole. - *Sistema:* Fala e lê todos os idiomas da vítima por 1 semana (crítico: 1 mês).",
+    "sistema": "*(p. 277)* - *Ingredientes:* Olho e língua frescos de uma pessoa (provável Mácula). | *Processo:* Mastiga e engole. - *Sistema:* Fala e lê todos os idiomas da vítima por 1 semana (crítico: 1 mês).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "277"
   },
@@ -84,8 +84,8 @@
     "id": "iluminar-a-trilha-da-presa-illuminate-the-trail-of-prey",
     "nome": "Iluminar a Trilha da Presa (*Illuminate the Trail of Prey*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
-    "descricao": "*(p. 277)*",
-    "sistema": "*(p. 277)*",
+    "descricao": "*(p. 277)* - *Ingredientes:* Fita de cetim branca. | *Processo:* Embebe em Sangue e ateia fogo. - *Sistema:** Enxerga trilha brilhante do alvo das últimas 24h pela noite toda (crítico: 2 noites); segue com **Inteligência + Sobrevivência (Dif. 6 - margem)**.",
+    "sistema": "*(p. 277)* - *Ingredientes:* Fita de cetim branca. | *Processo:* Embebe em Sangue e ateia fogo. - *Sistema:** Enxerga trilha brilhante do alvo das últimas 24h pela noite toda (crítico: 2 noites); segue com **Inteligência + Sobrevivência (Dif. 6 - margem)**.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "277"
   },
@@ -93,8 +93,8 @@
     "id": "verdade-do-sangue-truth-of-blood",
     "nome": "Verdade do Sangue (*Truth of Blood*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 2",
-    "descricao": "*(pp. 277–278)*",
-    "sistema": "*(pp. 277–278)*",
+    "descricao": "*(pp. 277–278)* - *Ingredientes:* ~0,5L (1 pint) de sangue do alvo. | *Processo:* Mistura com Sangue e mergulha o dedo. - *Sistema:* **Determinação + Feitiçaria vs. Autocontrole + Ocultismo** a cada afirmação; revela se é verdade (crítico força o alvo a expandir com detalhes). Não rompe *Cloud Memory* ou *Forgetful Mind*.",
+    "sistema": "*(pp. 277–278)* - *Ingredientes:* ~0,5L (1 pint) de sangue do alvo. | *Processo:* Mistura com Sangue e mergulha o dedo. - *Sistema:* **Determinação + Feitiçaria vs. Autocontrole + Ocultismo** a cada afirmação; revela se é verdade (crítico força o alvo a expandir com detalhes). Não rompe *Cloud Memory* ou *Forgetful Mind*.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "277–278"
   },
@@ -120,8 +120,8 @@
     "id": "chamado-de-dagon-dagon-s-call",
     "nome": "Chamado de Dagon (*Dagon's Call*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
-    "descricao": "*(p. 278)*",
-    "sistema": "*(p. 278)*",
+    "descricao": "*(p. 278)* - *Ingredientes:* Adaga cerimonial com incrustações de ouro. | *Processo:* Alvo deve ter tocado/bebido Sangue do conjurador (1h a 1 semana antes); conjurador corta a própria pele com a adaga. - *Sistema:* **Determinação + Feitiçaria vs. Vigor + Determinação**; margem causa dano (Agravado em mortais, Superficial em vampiros). Pode repetir até +2× com Checagens extras.",
+    "sistema": "*(p. 278)* - *Ingredientes:* Adaga cerimonial com incrustações de ouro. | *Processo:* Alvo deve ter tocado/bebido Sangue do conjurador (1h a 1 semana antes); conjurador corta a própria pele com a adaga. - *Sistema:* **Determinação + Feitiçaria vs. Vigor + Determinação**; margem causa dano (Agravado em mortais, Superficial em vampiros). Pode repetir até +2× com Checagens extras.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "278"
   },
@@ -129,8 +129,8 @@
     "id": "deflexao-da-ruina-de-madeira-deflection-of-wooden-doom",
     "nome": "Deflexão da Ruína de Madeira (*Deflection of Wooden Doom*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
-    "descricao": "*(p. 278)*",
-    "sistema": "*(p. 278)*",
+    "descricao": "*(p. 278)* - *Ingredientes:* Lascas de madeira. | *Processo:* Medita 1h em círculo de Sangue e lascas, mantendo 1 lasca sob a língua. - *Sistema:* A primeira estaca que atingiria o coração se estilhaça ao tocar a pele (crítico cega atacante por 2 turnos). Dura até o fim da noite ou remoção da lasca.",
+    "sistema": "*(p. 278)* - *Ingredientes:* Lascas de madeira. | *Processo:* Medita 1h em círculo de Sangue e lascas, mantendo 1 lasca sob a língua. - *Sistema:* A primeira estaca que atingiria o coração se estilhaça ao tocar a pele (crítico cega atacante por 2 turnos). Dura até o fim da noite ou remoção da lasca.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "278"
   },
@@ -138,8 +138,8 @@
     "id": "essencia-do-ar-essence-of-air",
     "nome": "Essência do Ar (*Essence of Air*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
-    "descricao": "*(pp. 278–279)*",
-    "sistema": "*(pp. 278–279)*",
+    "descricao": "*(pp. 278–279)* - *Ingredientes:* Folhas e bagas de beladona. | *Processo:* Ferve em Sangue sobre braseiro. - *Sistema:* Poção negra válida por 1 noite (crítico: 2 doses). Permite voar/planar à velocidade de corrida por 1 cena (caminhada se carregar massa humana).",
+    "sistema": "*(pp. 278–279)* - *Ingredientes:* Folhas e bagas de beladona. | *Processo:* Ferve em Sangue sobre braseiro. - *Sistema:* Poção negra válida por 1 noite (crítico: 2 doses). Permite voar/planar à velocidade de corrida por 1 cena (caminhada se carregar massa humana).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "278–279"
   },
@@ -147,8 +147,8 @@
     "id": "andarilho-do-fogo-firewalker",
     "nome": "Andarilho do Fogo (*Firewalker*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 3",
-    "descricao": "*(p. 279)*",
-    "sistema": "*(p. 279)*",
+    "descricao": "*(p. 279)* - *Ingredientes:* Ponta de dedo do conjurador (**Vigor + Determinação Dif. 3** para cortar; regenera no sono diurno). - *Sistema:* Reduz dano de fogo pela metade pela noite inteira (pode ser aplicado a outros sacrificando dedos do conjurador).",
+    "sistema": "*(p. 279)* - *Ingredientes:* Ponta de dedo do conjurador (**Vigor + Determinação Dif. 3** para cortar; regenera no sono diurno). - *Sistema:* Reduz dano de fogo pela metade pela noite inteira (pode ser aplicado a outros sacrificando dedos do conjurador).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "279"
   },
@@ -174,8 +174,8 @@
     "id": "defesa-do-refugio-sagrado-defense-of-the-sacred-haven",
     "nome": "Defesa do Refúgio Sagrado (*Defense of the Sacred Haven*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 4",
-    "descricao": "*(p. 279)*",
-    "sistema": "*(p. 279)*",
+    "descricao": "*(p. 279)* - *Ingredientes:* Apenas Sangue do conjurador. | *Processo:* 1h+ traçando sigilos em portas/janelas (raio máx. 6m; falha se conjurador sair). - *Sistema:* Escuridão mística bloqueia totalmente a luz solar durante o dia (crítico permite vislumbrar o exterior).",
+    "sistema": "*(p. 279)* - *Ingredientes:* Apenas Sangue do conjurador. | *Processo:* 1h+ traçando sigilos em portas/janelas (raio máx. 6m; falha se conjurador sair). - *Sistema:* Escuridão mística bloqueia totalmente a luz solar durante o dia (crítico permite vislumbrar o exterior).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "279"
   },
@@ -183,8 +183,8 @@
     "id": "olhos-do-falcao-noturno-eyes-of-the-nighthawk",
     "nome": "Olhos do Falcão Noturno (*Eyes of the Nighthawk*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 4",
-    "descricao": "*(pp. 279–280)*",
-    "sistema": "*(pp. 279–280)*",
+    "descricao": "*(pp. 279–280)* - *Ingredientes:* Ave carnívora (corvo, ave de rapina) cujos olhos são arrancados ao final. - *Sistema:** Controla e vê pela ave sem limite de distância; pode usar Disciplinas não-físicas. Se não arrancar os olhos da ave ao fim da noite, sofre cegueira por 3 noites.",
+    "sistema": "*(pp. 279–280)* - *Ingredientes:* Ave carnívora (corvo, ave de rapina) cujos olhos são arrancados ao final. - *Sistema:** Controla e vê pela ave sem limite de distância; pode usar Disciplinas não-físicas. Se não arrancar os olhos da ave ao fim da noite, sofre cegueira por 3 noites.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "279–280"
   },
@@ -192,8 +192,8 @@
     "id": "passagem-incorporea-incorporeal-passage",
     "nome": "Passagem Incorpórea (*Incorporeal Passage*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 4",
-    "descricao": "*(p. 280)*",
-    "sistema": "*(p. 280)*",
+    "descricao": "*(p. 280)* - *Ingredientes:* Espelho. | *Processo:* Derrama Sangue e quebra o espelho. - *Sistema:* Fica incorpóreo enquanto segurar um caco (1 cena); imune a tudo exceto fogo, sol e ataques/rituais espirituais; atravessa paredes em linha reta; não pode fazer Checagens de Sangue.",
+    "sistema": "*(p. 280)* - *Ingredientes:* Espelho. | *Processo:* Derrama Sangue e quebra o espelho. - *Sistema:* Fica incorpóreo enquanto segurar um caco (1 cena); imune a tudo exceto fogo, sol e ataques/rituais espirituais; atravessa paredes em linha reta; não pode fazer Checagens de Sangue.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "280"
   },
@@ -219,8 +219,8 @@
     "id": "fuga-para-o-santuario-verdadeiro-escape-to-true-sanctuary",
     "nome": "Fuga para o Santuário Verdadeiro (*Escape to True Sanctuary*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 5",
-    "descricao": "*(pp. 280–281)*",
-    "sistema": "*(pp. 280–281)*",
+    "descricao": "*(pp. 280–281)* - *Ingredientes:* Dois círculos carbonizados (~1m). | *Processo:* 2h/noite e 2 Checagens por noite durante 3 noites seguidas (12 Checagens totais). - *Sistema:* Teleporte instantâneo de mão única (1×/cena) do círculo de partida para o de chegada sem limite de distância (leva até 1 pessoa ou massa equivalente).",
+    "sistema": "*(pp. 280–281)* - *Ingredientes:* Dois círculos carbonizados (~1m). | *Processo:* 2h/noite e 2 Checagens por noite durante 3 noites seguidas (12 Checagens totais). - *Sistema:* Teleporte instantâneo de mão única (1×/cena) do círculo de partida para o de chegada sem limite de distância (leva até 1 pessoa ou massa equivalente).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "280–281"
   },
@@ -228,8 +228,8 @@
     "id": "coracao-de-pedra-heart-of-stone",
     "nome": "Coração de Pedra (*Heart of Stone*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 5",
-    "descricao": "*(p. 281)*",
-    "sistema": "*(p. 281)*",
+    "descricao": "*(p. 281)* - *Ingredientes:* Laje de pedra e vela de cera embebida em Sangue. | *Processo:* Deita na laje com a vela queimando no peito por 1 noite (1 Agravado + frenesi de terror Dif. 3). - *Sistema:* Coração vira pedra: imune a estacas, mas sofre **-3 dados** em Remorso e testes Sociais ativos (exceto Intimidação/Dominação), não usa Presença e ganha +3 dados para resistir a Presença. Indefinido.",
+    "sistema": "*(p. 281)* - *Ingredientes:* Laje de pedra e vela de cera embebida em Sangue. | *Processo:* Deita na laje com a vela queimando no peito por 1 noite (1 Agravado + frenesi de terror Dif. 3). - *Sistema:* Coração vira pedra: imune a estacas, mas sofre **-3 dados** em Remorso e testes Sociais ativos (exceto Intimidação/Dominação), não usa Presença e ganha +3 dados para resistir a Presença. Indefinido.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "281"
   },
@@ -237,8 +237,8 @@
     "id": "estaca-da-dissolucao-tardia-shaft-of-belated-dissolution",
     "nome": "Estaca da Dissolução Tardia (*Shaft of Belated Dissolution*)",
     "categoria": "Rituais de Feitiçaria de Sangue (*Blood Sorcery Rituals*) — Nível 5",
-    "descricao": "*(pp. 281–282)*",
-    "sistema": "*(pp. 281–282)*",
+    "descricao": "*(pp. 281–282)* - *Ingredientes:* Estaca de sorveira (*rowan*) com runas; 2 Checagens de Sangue; 5 horas. - *Sistema:* Concede **+3 dados** para estacar; margem 5+ reduz a vítima a pó em 1 turno (**Morte Final**). Se acertar com margem <5, a ponta quebra e rasteja até o coração (extração cirúrgica: Destreza + Medicina Dif. 6, até 4h).",
+    "sistema": "*(pp. 281–282)* - *Ingredientes:* Estaca de sorveira (*rowan*) com runas; 2 Checagens de Sangue; 5 horas. - *Sistema:* Concede **+3 dados** para estacar; margem 5+ reduz a vítima a pó em 1 turno (**Morte Final**). Se acertar com margem <5, a ponta quebra e rasteja até o coração (extração cirúrgica: Destreza + Medicina Dif. 6, até 4h).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "281–282"
   },
@@ -264,8 +264,8 @@
     "id": "nivel-1-alcance-distante-far-reach",
     "nome": "Nível 1 — Alcance Distante (*Far Reach*)",
     "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
-    "descricao": "*(pp. 284–285)*",
-    "sistema": "*(pp. 284–285)*",
+    "descricao": "*(pp. 284–285)* - *Ingredientes:* Sangue do alquimista, sangue humano colérico, fibras de náilon derretidas / ímã / nootrópicos. | *Ativação:* 1 Checagem. - *Sistema:* Move objetos/pessoas <100 kg a até 10m (arremessa `margem` metros com dano Superficial igual em **Determinação + Alquimia vs. Força + Atletismo**).",
+    "sistema": "*(pp. 284–285)* - *Ingredientes:* Sangue do alquimista, sangue humano colérico, fibras de náilon derretidas / ímã / nootrópicos. | *Ativação:* 1 Checagem. - *Sistema:* Move objetos/pessoas <100 kg a até 10m (arremessa `margem` metros com dano Superficial igual em **Determinação + Alquimia vs. Força + Atletismo**).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "284–285"
   },
@@ -273,8 +273,8 @@
     "id": "nivel-1-nevoa-haze",
     "nome": "Nível 1 — Névoa (*Haze*)",
     "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
-    "descricao": "*(p. 285)*",
-    "sistema": "*(p. 285)*",
+    "descricao": "*(p. 285)* - *Ingredientes:* Sangue fleumático, gelo seco / fumaça / escapamento. | *Ativação:* 1 Checagem. - *Sistema:* -2 dados para identificar ou acertar à distância (pode estender a até 5 pessoas com +1 Checagem).",
+    "sistema": "*(p. 285)* - *Ingredientes:* Sangue fleumático, gelo seco / fumaça / escapamento. | *Ativação:* 1 Checagem. - *Sistema:* -2 dados para identificar ou acertar à distância (pode estender a até 5 pessoas com +1 Checagem).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "285"
   },
@@ -282,8 +282,8 @@
     "id": "nivel-1-profane-hieros-gamos",
     "nome": "Nível 1 — *Profane Hieros Gamos*",
     "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
-    "descricao": "*(pp. 285–286)*",
-    "sistema": "*(pp. 285–286)*",
+    "descricao": "*(pp. 285–286)* - *Ingredientes:* Sangue de 5 recipientes do gênero desejado. | *Sistema:* Altera permanentemente o gênero biológico durante o sono diurno.",
+    "sistema": "*(pp. 285–286)* - *Ingredientes:* Sangue de 5 recipientes do gênero desejado. | *Sistema:* Altera permanentemente o gênero biológico durante o sono diurno.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "285–286"
   },
@@ -291,8 +291,8 @@
     "id": "nivel-2-envolver-envelop",
     "nome": "Nível 2 — Envolver (*Envelop*)",
     "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
-    "descricao": "*(pp. 285–286)*",
-    "sistema": "*(pp. 285–286)*",
+    "descricao": "*(pp. 285–286)* - *Ingredientes:* Sangue melancólico e fleumático, clorato de potássio, gás halon. | *Ativação:* 1 Checagem. - *Sistema:* Cega alvo (-3 dados de visão/tiro); pode sufocar mortal em **Raciocínio + Alquimia vs. Vigor + Sobrevivência** (crítico = inconsciência).",
+    "sistema": "*(pp. 285–286)* - *Ingredientes:* Sangue melancólico e fleumático, clorato de potássio, gás halon. | *Ativação:* 1 Checagem. - *Sistema:* Cega alvo (-3 dados de visão/tiro); pode sufocar mortal em **Raciocínio + Alquimia vs. Vigor + Sobrevivência** (crítico = inconsciência).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "285–286"
   },
@@ -300,8 +300,8 @@
     "id": "nivel-3-desfracionar-defractionate",
     "nome": "Nível 3 — Desfracionar (*Defractionate*)",
     "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
-    "descricao": "*(p. 286)*",
-    "sistema": "*(p. 286)*",
+    "descricao": "*(p. 286)* - *Ingredientes:* Sangue sanguíneo e melancólico, O-negativo, espinafre mofado, café preto, octanoato de sódio. - *Sistema:* Restaura bolsas de sangue médico fracionado para saciar 1 Fome por dose (`sucessos` doses).",
+    "sistema": "*(p. 286)* - *Ingredientes:* Sangue sanguíneo e melancólico, O-negativo, espinafre mofado, café preto, octanoato de sódio. - *Sistema:* Restaura bolsas de sangue médico fracionado para saciar 1 Fome por dose (`sucessos` doses).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "286"
   },
@@ -309,8 +309,8 @@
     "id": "nivel-4-impulso-aereo-airborne-momentum",
     "nome": "Nível 4 — Impulso Aéreo (*Airborne Momentum*)",
     "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
-    "descricao": "*(p. 287)*",
-    "sistema": "*(p. 287)*",
+    "descricao": "*(p. 287)* - *Ingredientes:* Sangue colérico e sanguíneo, champanhe, sangue de ave, hélio, escopolamina/beladona. | *Ativação:* 1 Checagem. - *Sistema:* Voo na velocidade de corrida por 1 cena (caminhada se carregar massa humana).",
+    "sistema": "*(p. 287)* - *Ingredientes:* Sangue colérico e sanguíneo, champanhe, sangue de ave, hélio, escopolamina/beladona. | *Ativação:* 1 Checagem. - *Sistema:* Voo na velocidade de corrida por 1 cena (caminhada se carregar massa humana).",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "287"
   },
@@ -318,8 +318,8 @@
     "id": "nivel-4-despertar-o-adormecido-awaken-the-sleeper",
     "nome": "Nível 4 — Despertar o Adormecido (*Awaken the Sleeper*)",
     "categoria": "Alquimia Sangue-Ralo (*Thin-Blood Alchemy*) — Fórmulas",
-    "descricao": "*(p. 287)*",
-    "sistema": "*(p. 287)*",
+    "descricao": "*(p. 287)* - *Ingredientes:* Sangue colérico/sanguíneo, adrenalina, carbonato de amônio, cafeína/benzedrina, melatonina. - *Sistema:* Misturado a sangue humano, desperta vampiro em torpor de Potência do Sangue ≤ `sucessos - 2`.",
+    "sistema": "*(p. 287)* - *Ingredientes:* Sangue colérico/sanguíneo, adrenalina, carbonato de amônio, cafeína/benzedrina, melatonina. - *Sistema:* Misturado a sangue humano, desperta vampiro em torpor de Potência do Sangue ≤ `sucessos - 2`.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "287"
   },
@@ -327,8 +327,8 @@
     "id": "nivel-2-toque-de-ishtar-ishtar-s-touch",
     "nome": "Nível 2 — Toque de Ishtar (*Ishtar's Touch*)",
     "categoria": "Rituais Adicionais de V5 Camarilla (Banu Haqim)",
-    "descricao": "Nível 2 — Toque de Ishtar (*Ishtar's Touch*)",
-    "sistema": "Nível 2 — Toque de Ishtar (*Ishtar's Touch*)",
+    "descricao": "- *Ingredientes:* Pequena quantidade de haxixe ou outro narcótico. | *Processo:* Mistura com Sangue e esfrega nos dedos (~2 min). - *Sistema:* Teste do Ritual vs. **Vigor + Determinação** após contato. Pela cena, vítima sofre penalidade igual à margem em todas as paradas de resistência envolvendo Autocontrole ou Determinação.",
+    "sistema": "- *Ingredientes:* Pequena quantidade de haxixe ou outro narcótico. | *Processo:* Mistura com Sangue e esfrega nos dedos (~2 min). - *Sistema:* Teste do Ritual vs. **Vigor + Determinação** após contato. Pela cena, vítima sofre penalidade igual à margem em todas as paradas de resistência envolvendo Autocontrole ou Determinação.",
     "livro_fonte": "V5 Camarilla",
     "pagina": "168"
   },
@@ -336,8 +336,8 @@
     "id": "nivel-3-um-com-a-lamina-one-with-the-blade",
     "nome": "Nível 3 — Um com a Lâmina (*One with the Blade*)",
     "categoria": "Rituais Adicionais de V5 Camarilla (Banu Haqim)",
-    "descricao": "Nível 3 — Um com a Lâmina (*One with the Blade*)",
-    "sistema": "Nível 3 — Um com a Lâmina (*One with the Blade*)",
+    "descricao": "- *Ingredientes:* Arma branca e *vitae* suficiente para submergi-la até o nascer do sol. - *Sistema:* Dedica misticamente a arma (nunca enferruja/perde o fio; máx. 1 por vez). Ao ungir com Sangue (1 turno, 1 Checagem), concede **+2 dados** em combate pela cena. Se roubada e usada contra o dono original, causa dano **Agravado** nele.",
+    "sistema": "- *Ingredientes:* Arma branca e *vitae* suficiente para submergi-la até o nascer do sol. - *Sistema:* Dedica misticamente a arma (nunca enferruja/perde o fio; máx. 1 por vez). Ao ungir com Sangue (1 turno, 1 Checagem), concede **+2 dados** em combate pela cena. Se roubada e usada contra o dono original, causa dano **Agravado** nele.",
     "livro_fonte": "V5 Camarilla",
     "pagina": "168–169"
   },
@@ -345,46 +345,46 @@
     "id": "nivel-1-coax-the-garden-despertar-o-jardim",
     "nome": "Nível 1 — Coax the Garden (*Despertar o Jardim*)",
     "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais Bahari",
-    "descricao": "Nível 1 — Coax the Garden (*Despertar o Jardim*)",
-    "sistema": "Nível 1 — Coax the Garden (*Despertar o Jardim*)",
+    "descricao": "- **Ingredientes:** Sangue humano e sementes de papoula. - **Processo:** Despejar a mistura na terra, animando toda a vegetação em um diâmetro de 5 metros. - **Sistema:** Teste de Ritual. A flora animada impõe **-2 dados** em paradas físicas na área; quem permanecer mais de 1 turno deve vencer **Destreza + Atletismo (Dif 3)** ou ser agarrado e sofrer **1 de dano Superficial por turno** (dobrado em crítico; em falha total, as plantas atacam o conjurador). Dura até o fim da cena.",
+    "sistema": "- **Ingredientes:** Sangue humano e sementes de papoula. - **Processo:** Despejar a mistura na terra, animando toda a vegetação em um diâmetro de 5 metros. - **Sistema:** Teste de Ritual. A flora animada impõe **-2 dados** em paradas físicas na área; quem permanecer mais de 1 turno deve vencer **Destreza + Atletismo (Dif 3)** ou ser agarrado e sofrer **1 de dano Superficial por turno** (dobrado em crítico; em falha total, as plantas atacam o conjurador). Dura até o fim da cena.",
     "livro_fonte": "V5 Cults of the Blood Gods",
-    "pagina": "N/A"
+    "pagina": "55–56"
   },
   {
     "id": "nivel-5-eden-s-bounty-dadiva-do-eden",
     "nome": "Nível 5 — Eden's Bounty (*Dádiva do Éden*)",
     "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais Bahari",
-    "descricao": "Nível 5 — Eden's Bounty (*Dádiva do Éden*)",
-    "sistema": "Nível 5 — Eden's Bounty (*Dádiva do Éden*)",
+    "descricao": "- **Ingredientes:** Um cadáver, uma árvore viva, uma maçã fresca e uma maçã podre. - **Processo:** Colocar o cadáver aos pés da árvore com a maçã fresca em sua boca, e a maçã podre na boca do vampiro; o sangue dos mortais em até 1 km drena pela terra até a maçã podre. - **Sistema:** Teste de Ritual. Sucesso reduz a **Fome para 1** (ignorando penalidades de Potência do Sangue); crítico reduz para **0** sem matar; falha total provoca frenesi de fome. Mortais na área sofrem **1 de dano Agravado** e **-1 dado** em testes físicos pelo resto do capítulo. Pode gerar Máculas dependendo das vítimas (ex.: Exclusão de Presa).",
+    "sistema": "- **Ingredientes:** Um cadáver, uma árvore viva, uma maçã fresca e uma maçã podre. - **Processo:** Colocar o cadáver aos pés da árvore com a maçã fresca em sua boca, e a maçã podre na boca do vampiro; o sangue dos mortais em até 1 km drena pela terra até a maçã podre. - **Sistema:** Teste de Ritual. Sucesso reduz a **Fome para 1** (ignorando penalidades de Potência do Sangue); crítico reduz para **0** sem matar; falha total provoca frenesi de fome. Mortais na área sofrem **1 de dano Agravado** e **-1 dado** em testes físicos pelo resto do capítulo. Pode gerar Máculas dependendo das vítimas (ex.: Exclusão de Presa).",
     "livro_fonte": "V5 Cults of the Blood Gods",
-    "pagina": "N/A"
+    "pagina": "56"
   },
   {
     "id": "nivel-1-dampen-the-fear-abrandar-o-medo",
     "nome": "Nível 1 — Dampen the Fear (*Abrandar o Medo*)",
     "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais da Igreja de Caim (*Lure of Flames*)",
-    "descricao": "Nível 1 — Dampen the Fear (*Abrandar o Medo*)",
-    "sistema": "Nível 1 — Dampen the Fear (*Abrandar o Medo*)",
+    "descricao": "- **Ingredientes:** Objeto sagrado (crucifixo, Bíblia, Alcorão). - **Sistema:** Queimar o objeto antes de interagir com fogo e vencer o teste de Ritual concede **+2 dados** para resistir a *Rötschreck* pela cena (crítico dispensa testes de frenesi de terror).",
+    "sistema": "- **Ingredientes:** Objeto sagrado (crucifixo, Bíblia, Alcorão). - **Sistema:** Queimar o objeto antes de interagir com fogo e vencer o teste de Ritual concede **+2 dados** para resistir a *Rötschreck* pela cena (crítico dispensa testes de frenesi de terror).",
     "livro_fonte": "V5 Cults of the Blood Gods",
-    "pagina": "N/A"
+    "pagina": "67"
   },
   {
     "id": "nivel-3-fire-in-the-blood-fogo-no-sangue",
     "nome": "Nível 3 — Fire in the Blood (*Fogo no Sangue*)",
     "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais da Igreja de Caim (*Lure of Flames*)",
-    "descricao": "Nível 3 — Fire in the Blood (*Fogo no Sangue*)",
-    "sistema": "Nível 3 — Fire in the Blood (*Fogo no Sangue*)",
+    "descricao": "- **Ingredientes:** Amostra de sangue do alvo, representação visual do alvo (foto/vídeo) e vela de cera vermelha ou isqueiro de ferro. - **Sistema:** Teste de Ritual vs. **Determinação + Ocultismo** (ou **Determinação + Fortitude**). Cada ponto de margem causa **1 de dano Superficial** e dor intensa (**-2 dados** em paradas físicas pela cena; **-3** em crítico). Alvos vampiros fazem 1 Teste de Despertar pelo dano à vitae.",
+    "sistema": "- **Ingredientes:** Amostra de sangue do alvo, representação visual do alvo (foto/vídeo) e vela de cera vermelha ou isqueiro de ferro. - **Sistema:** Teste de Ritual vs. **Determinação + Ocultismo** (ou **Determinação + Fortitude**). Cada ponto de margem causa **1 de dano Superficial** e dor intensa (**-2 dados** em paradas físicas pela cena; **-3** em crítico). Alvos vampiros fazem 1 Teste de Despertar pelo dano à vitae.",
     "livro_fonte": "V5 Cults of the Blood Gods",
-    "pagina": "N/A"
+    "pagina": "67"
   },
   {
     "id": "nivel-5-creatio-ignis",
     "nome": "Nível 5 — Creatio Ignis",
     "categoria": "Rituais de Feitiçaria de Sangue — Cultos (V5 Cults of the Blood Gods) — Rituais da Igreja de Caim (*Lure of Flames*)",
-    "descricao": "Nível 5 — Creatio Ignis",
-    "sistema": "Nível 5 — Creatio Ignis",
+    "descricao": "- **Ingredientes:** Vitae suficiente (de qualquer vampiro) para cobrir os braços do conjurador até os cotovelos e uma fonte de chama. - **Sistema:** Se estiver com Fome 4+, testa frenesi de fome (Dif 3). Ao expor a vitae ao fogo na mesma noite e vencer o teste de Ritual, chamas envolvem mãos e braços, provocando teste de **Rötschreck (Dif 2)** em vampiros próximos. Ataques com **Destreza + Briga** causam **2 de dano Agravado**; agarrar incendeia roupas (dano contínuo por turno até vencer **Autocontrole + Sobrevivência Dif 3**). O conjurador tem os braços imunes a esse fogo, mas o resto do corpo queima normalmente.",
+    "sistema": "- **Ingredientes:** Vitae suficiente (de qualquer vampiro) para cobrir os braços do conjurador até os cotovelos e uma fonte de chama. - **Sistema:** Se estiver com Fome 4+, testa frenesi de fome (Dif 3). Ao expor a vitae ao fogo na mesma noite e vencer o teste de Ritual, chamas envolvem mãos e braços, provocando teste de **Rötschreck (Dif 2)** em vampiros próximos. Ataques com **Destreza + Briga** causam **2 de dano Agravado**; agarrar incendeia roupas (dano contínuo por turno até vencer **Autocontrole + Sobrevivência Dif 3**). O conjurador tem os braços imunes a esse fogo, mas o resto do corpo queima normalmente.",
     "livro_fonte": "V5 Cults of the Blood Gods",
-    "pagina": "N/A"
+    "pagina": "67–68"
   },
   {
     "id": "o-dom-da-vida-falsa-the-gift-of-false-life",
@@ -480,9 +480,9 @@
     "id": "nivel-1-unseen-underground-invisivel-no-subterraneo-ritual-de-rea",
     "nome": "Nível 1 — Unseen Underground (*Invisível no Subterrâneo*, Ritual de Rea)",
     "categoria": "Cerimônias de Oblívio (*Oblivion Ceremonies*) — Ritual de Feitiçaria de Sangue — V5 The Fall of London",
-    "descricao": "Nível 1 — Unseen Underground (*Invisível no Subterrâneo*, Ritual de Rea)",
-    "sistema": "Nível 1 — Unseen Underground (*Invisível no Subterrâneo*, Ritual de Rea)",
+    "descricao": "- **Ingredientes:** Sangue e olhos de um rato. - **Processo:** O conjurador drena completamente um rato, remove seus olhos e os arremessa no ponto mais próximo de escuridão ou sombra. Só pode ser executado em si mesmo. - **Sistema:** Sucesso no teste de Ritual torna o usuário completamente invisível (inclusive ao se mover ou interagir com objetos) e silencioso por **1 hora**, enquanto permanecer no subterrâneo. O efeito termina imediatamente se o conjurador subir à superfície.",
+    "sistema": "- **Ingredientes:** Sangue e olhos de um rato. - **Processo:** O conjurador drena completamente um rato, remove seus olhos e os arremessa no ponto mais próximo de escuridão ou sombra. Só pode ser executado em si mesmo. - **Sistema:** Sucesso no teste de Ritual torna o usuário completamente invisível (inclusive ao se mover ou interagir com objetos) e silencioso por **1 hora**, enquanto permanecer no subterrâneo. O efeito termina imediatamente se o conjurador subir à superfície.",
     "livro_fonte": "V5 The Fall of London",
-    "pagina": "N/A"
+    "pagina": "128"
   }
 ]
