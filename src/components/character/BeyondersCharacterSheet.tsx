@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { doc, FieldPath, onSnapshot, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
 import Sheet from "../../../packages/beyonders-sheet";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
@@ -14,6 +14,7 @@ import { decodeAgent, cleanSheetValue } from "@/lib/systems/beyonders";
 export function BeyondersCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, member } = useCampaign();
   const router = useRouter();
+  const openDiceRequested = useSearchParams().get("dados") === "1";
   const sheetRef = useMemo(() => doc(requireFirebaseDb(), "campaigns", campaign.id,
     "characters", characterId, "beyonders", "sheet"), [campaign.id, characterId]);
   const [agent, setAgent] = useState<SheetProps["agent"] | null>(null);
@@ -90,7 +91,7 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   return (
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
-      <Sheet agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
+      <Sheet openDiceRequested={openDiceRequested} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}
         saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
         handleFinalizeRoll={handleFinalizeRoll} uploadAvatar={uploadImageToCloudinary}

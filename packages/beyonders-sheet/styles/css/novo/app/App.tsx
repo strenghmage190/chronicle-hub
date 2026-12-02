@@ -177,7 +177,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
   );
 }
 
-export default function App({ agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
+export default function App({ openDiceRequested, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -202,6 +202,14 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
   const [originalState, setOriginalState] = useState<{ attributes?: Record<string, number>; maxVitality?: number } | null>(null);
   const [activeMythicalForm, setActiveMythicalForm] = useState<any | null>(null);
   const [diceRollerOpen, setDiceRollerOpen] = useState(false);
+  useEffect(() => {
+    if (!openDiceRequested) return;
+    setNarrativeDiceConfig(null);
+    setDiceRollerOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("dados");
+    window.history.replaceState(null, "", url);
+  }, [openDiceRequested]);
   const [customizationOpen, setCustomizationOpen] = useState(false);
   const [awakeningModalOpen, setAwakeningModalOpen] = useState(false);
   const [redoSkillsOpen, setRedoSkillsOpen] = useState(false);
@@ -1745,7 +1753,9 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
           />
         );
       case "recursos":
-        return <ResourcesTabContent resources={d.resources} />;
+        return <ResourcesTabContent resources={d.resources}
+          onOpenRoller={() => { setNarrativeDiceConfig(null); setDiceRollerOpen(true); }}
+          onChangeAssimilationDice={(assimilationDice) => updateCharacter({ resources: { ...d.resources, assimilationDice } })} />;
       case "sombras":
         return <ShadowsTabContent />;
       default:
@@ -2900,7 +2910,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
           actionName={narrativeDiceConfig?.actionName}
           damageFormula={narrativeDiceConfig?.damageFormula}
           damageFlatBonus={narrativeDiceConfig?.damageFlatBonus}
-          onResult={async (result: any) => {
+          onResult={(result: any) => {
             const selectedDice = Array.isArray(result?.dadosSelecionados) ? result.dadosSelecionados : [];
             const dice = selectedDice.map((die: any) => ({
               value: Number(die?.valorNumerico ?? 0),
@@ -2910,6 +2920,39 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
             const countedSuccesses = result.sucessos ?? 0;
             const countedCorruption = result.corrupcao ?? 0;
             const countedAtuacoes = result.atuacao ?? 0;
+
+            // ── Roll Logging ──────────────────────────────
+            const raw_results = (result.dadosRolados ?? selectedDice).map((d: any, i: number) => ({
+              id: d?.id ?? `nd-${i}`,
+              sides: Number(String(d?.tipo ?? 'd10').replace(/^d/, '')),
+              value: d?.valorNumerico ?? d?.value ?? null,
+              kept: d?.selecionado ?? true,
+              paid: d?.custoCorrupcao ?? false,
+              discarded: d?.discarded ?? false,
+            }));
+
+            const campaignId = propCampaignId;
+
+            const payload = {
+              campaign_id: campaignId,
+              agent_id: agent?.agent_id || agent?.id?.toString(),
+              character_name: agent?.character?.name || 'Desconhecido',
+              roll_name: result.iniciativaOrdem ? 'Iniciativa' : narrativeDiceConfig?.actionName || 'Dados narrativos',
+              result: result.iniciativaOrdem ? result.iniciativaOrdem.map((c: any) => `${c.nome}: ${c.iniciativaTotal}`).join(' · ') : `✦ ${countedSuccesses} | 👁️ ${countedCorruption} | 🎭 ${countedAtuacoes}`,
+              details: `PaGasto: ${result?.atuacaoGasta || 0} | Corrupcao Mitigada: ${result?.corrupcaoMitigada || 0} | Sucessos Extras: ${result?.sucessosExtra || 0}`,
+              raw_results,
+              final_totals: {
+                successes: countedSuccesses,
+                corruption: countedCorruption,
+                performance: countedAtuacoes,
+              },
+              roll_data: result,
+              created_at: new Date().toISOString(),
+            };
+
+            void handleFinalizeRoll(payload).catch(() => {
+              toast.error("Não foi possível registrar a rolagem na campanha.");
+            });
 
             const context = narrativeDiceConfig?.rollContext;
 
@@ -2963,41 +3006,6 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
                 setNarrativeDiceConfig((prev) => (prev ? { ...prev, rollContext: undefined } : prev));
                 return;
               }
-            }
-
-            // ── Roll Logging (Standard Rolls) ──────────────────────────────
-            const raw_results = (result.dadosRolados ?? selectedDice).map((d: any, i: number) => ({
-              id: d?.id ?? `nd-${i}`,
-              sides: Number(String(d?.tipo ?? 'd10').replace(/^d/, '')),
-              value: d?.valorNumerico ?? d?.value ?? null,
-              kept: d?.selecionado ?? true,
-              paid: d?.custoCorrupcao ?? false,
-              discarded: d?.discarded ?? false,
-            }));
-
-            const campaignId = propCampaignId;
-
-            const payload = {
-              campaign_id: campaignId,
-              agent_id: agent?.agent_id || agent?.id?.toString(),
-              character_name: agent?.character?.name || 'Desconhecido',
-              roll_name: narrativeDiceConfig?.actionName || 'Ação',
-              result: `✦ ${countedSuccesses} | 👁️ ${countedCorruption} | 🎭 ${countedAtuacoes}`,
-              details: `PaGasto: ${result?.atuacaoGasta || 0} | Corrupcao Mitigada: ${result?.corrupcaoMitigada || 0} | Sucessos Extras: ${result?.sucessosExtra || 0}`,
-              raw_results,
-              final_totals: {
-                successes: countedSuccesses,
-                corruption: countedCorruption,
-                performance: countedAtuacoes,
-              },
-              roll_data: result,
-              created_at: new Date().toISOString(),
-            };
-
-            try {
-              await handleFinalizeRoll(payload as any);
-            } catch (e) {
-              toast.error("Não foi possível registrar a rolagem na campanha.");
             }
 
             setDiceRollerOpen(false);

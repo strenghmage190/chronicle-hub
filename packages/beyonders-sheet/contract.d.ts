@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 export interface SheetProps {
   agent: Record<string, any>;
   campaignId: string;
+  openDiceRequested?: boolean;
   permissions: Record<string, any>;
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
   secretRoll?: boolean;
