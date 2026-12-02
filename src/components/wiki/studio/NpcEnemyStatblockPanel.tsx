@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useToast } from "@/components/ui/ToastProvider";
+import {
+  adjustNpcEnemyHp,
+  saveNpcStatblock,
+  sendEnemyToInitiative,
+  subscribeNpcStatblock,
+} from "@/lib/firebase/npcStatblocks";
+import type { CampaignSystem } from "@/lib/systems/types";
+import type { NpcEnemyStatblock } from "@/lib/v5/types";
+import { enemyPreset } from "@/lib/wiki/enemies";
+import {
+  EnemyActions,
+  EnemyCard,
+  EnemyNumbers,
+  TierPicker,
+  enemyButton,
+  validateEnemy,
+} from "./EnemySheet";
+
+export function NpcEnemyStatblockPanel({
+  campaign,
+  npc,
+  name,
+  system,
+  legacy,
+}: {
+  campaign: string;
+  npc: string;
+  name: string;
+  system: CampaignSystem;
+  legacy?: boolean;
+}) {
+  const [block, setBlock] = useState<NpcEnemyStatblock | null>();
+  const [editor, setEditor] = useState<{
+    original: NpcEnemyStatblock | null;
+    draft: NpcEnemyStatblock;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const { pushToast } = useToast();
+  useEffect(
+    () =>
+      subscribeNpcStatblock(campaign, npc, setBlock, (e) =>
+        setError(e.message),
+      ),
+    [campaign, npc],
+  );
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Falha ao atualizar a ficha.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const change = (draft: NpcEnemyStatblock) =>
+    setEditor((old) => old && { ...old, draft });
+  return (
+    <fieldset
+      disabled={busy}
+      className="space-y-3 rounded-xl border border-[var(--border)] p-4"
+    >
+      <legend className="font-display text-xl">Combate / Inimigo</legend>
+      {legacy && !block && (
+        <p className="text-sm">
+          Este NPC tem dados de combate no artigo antigo. Ao salvar a ficha de combate,
+          eles serão movidos para a área privada.
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {block === undefined && !error && <small>Carregando ficha…</small>}
+      {editor ? (
+        <>
+          {!editor.original && (
+            <TierPicker
+              tier={editor.draft.tier}
+              change={(t) => change(enemyPreset(system, t))}
+            />
+          )}
+          <EnemyNumbers block={editor.draft} change={change} />
+          <EnemyActions
+            block={editor.draft}
+            campaign={campaign}
+            change={change}
+          />
+          <button
+            type="button"
+            className={enemyButton}
+            onClick={() => setEditor(null)}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className={enemyButton}
+            onClick={() =>
+              void run(async () => {
+                const issue = validateEnemy(editor.draft);
+                if (issue) throw new Error(issue);
+                await saveNpcStatblock(
+                  campaign,
+                  npc,
+                  editor.draft,
+                  editor.original,
+                );
+                setEditor(null);
+              })
+            }
+          >
+            Salvar ficha de combate
+          </button>
+        </>
+      ) : block ? (
+        <>
+          <EnemyCard
+            block={block}
+            name={name}
+            live
+            adjust={(track, n) =>
+              void run(() => adjustNpcEnemyHp(campaign, npc, track, n))
+            }
+          />
+          <div className="flex flex-wrap items-end gap-2">
+            <button
+              type="button"
+              className={enemyButton}
+              onClick={() => setEditor({ original: block, draft: block })}
+            >
+              Editar combate
+            </button>
+            {["minion", "standard"].includes(block.tier) && (
+              <label>
+                Participantes
+                <select
+                  value={quantity}
+                  onChange={(e) => setQuantity(Number(e.target.value))}
+                >
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <option value={i + 1} key={i}>
+                      {i === 0 ? "Só este NPC" : i + 1 + " (com cópias)"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button
+              type="button"
+              className={enemyButton}
+              onClick={() =>
+                void run(async () => {
+                  await sendEnemyToInitiative(campaign, npc, quantity);
+                  setQuantity(1);
+                  pushToast({
+                    title: "Iniciativa atualizada",
+                    variant: "success",
+                  });
+                })
+              }
+            >
+              + Enviar para iniciativa
+            </button>
+          </div>
+        </>
+      ) : (
+        block === null && (
+          <button
+            type="button"
+            className={enemyButton}
+            onClick={() =>
+              setEditor({ original: null, draft: enemyPreset(system) })
+            }
+          >
+            + Ativar ficha de inimigo
+          </button>
+        )
+      )}
+    </fieldset>
+  );
+}
+
+export function EnemyInitiativeBadge({
+  campaign,
+  npc,
+  name,
+}: {
+  campaign: string;
+  npc: string;
+  name: string;
+}) {
+  const [block, setBlock] = useState<NpcEnemyStatblock | null>(null);
+  useEffect(
+    () => subscribeNpcStatblock(campaign, npc, setBlock, () => setBlock(null)),
+    [campaign, npc],
+  );
+  return (
+    block && (
+      <details className="mt-1 text-xs text-[var(--text-secondary)]">
+        <summary className="cursor-pointer">
+          {block.system.startsWith("vtm") ? "Vitalidade" : "PV"}{" "}
+          {block.hpCurrent}/{block.hpMax}
+          {(block.system === "generic" ||
+            block.system === "ordem_paranormal") &&
+            " · Defesa " + block.defense}
+        </summary>
+        <EnemyCard block={block} name={name} live />
+      </details>
+    )
+  );
+}

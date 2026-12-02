@@ -27,6 +27,7 @@ interface ImageUploadProps {
   showPreview?: boolean;
   aspect?: CropAspect;
   enableAssimilacaoLibrary?: boolean;
+  initialLibraryOpen?: boolean;
 }
 
 export function ImageUpload({
@@ -38,12 +39,13 @@ export function ImageUpload({
   showPreview = false,
   aspect = "free",
   enableAssimilacaoLibrary,
+  initialLibraryOpen = false,
 }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const campaignCtx = useOptionalCampaign();
   const [uploading, setUploading] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(initialLibraryOpen);
   const [libraryTab, setLibraryTab] = useState<"infectados" | "artes">("infectados");
   const { pushToast } = useToast();
 

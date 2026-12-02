@@ -40,7 +40,7 @@ export function WorldInfobox({ a, kind, world, edit, gm, base, change, create, s
   const subMap=a.linkedSubMapId || pins.find(p=>p.subMapId)?.subMapId;
   const profileLabels = system.startsWith("vtm") ? ["Geração","Senhor","Ressonância","Máscara"] :
     system==="assimilacao" ? ["Geração","Instintos e aptidões","Infecção e comportamento"] :
-    system==="ordem_paranormal" ? ["Organização","Afinidade ou elemento","VD ou NEX","Condição mental"] : [];
+    system==="ordem_paranormal" ? ["Organização","Afinidade ou elemento","Condição mental"] : [];
   return <aside className="infobox space-y-4 rounded-xl border border-[var(--border)] bg-[var(--bg-raised)]/40 p-4">
     {kind==="npc" ? <>
       {choice("status","Status",statusLabels)}{choice("relationship","Relação",relations)}

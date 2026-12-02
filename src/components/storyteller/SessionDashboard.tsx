@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { EnemyForgeWizard } from "@/components/wiki/studio/EnemyForgeWizard";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
 import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
 import {
@@ -134,6 +135,7 @@ export function SessionDashboard() {
   const [grantingXp, setGrantingXp] = useState(false);
 
   // Quick Create Character Modal
+  const [forgeOpen,setForgeOpen]=useState(false);
   const [createCharOpen, setCreateCharOpen] = useState(false);
   const [newCharName, setNewCharName] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
@@ -514,6 +516,7 @@ export function SessionDashboard() {
         ]}
         actions={
           <>
+            <button type="button" className="btn-ghost-glass rounded-xl px-4 py-2 text-sm" onClick={()=>setForgeOpen(true)}>Nova ameaça / Inimigo</button>
             <button
               type="button"
               onClick={() => setCreateCharOpen(true)}
@@ -616,6 +619,7 @@ export function SessionDashboard() {
         ) : null}
       </CampaignHero>
 
+      {forgeOpen && <EnemyForgeWizard campaign={campaign.id} system={campaignSystem} onClose={()=>setForgeOpen(false)} onSaved={()=>setForgeOpen(false)}/>}
       <SystemRulesShield campaignId={campaign.id} system={campaignSystem} />
 
       <InitiativeTracker
