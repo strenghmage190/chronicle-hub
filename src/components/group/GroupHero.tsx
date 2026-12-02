@@ -3,7 +3,7 @@ import { Compass } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { GroupEmblem } from "@/components/rpg/GroupEmblems";
 import { getThemeMeta } from "@/lib/systems/catalog";
-import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
+import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 import type { Campaign } from "@/lib/v5/types";
 import type { GroupSheetData } from "@/lib/systems/groupSheet";
@@ -32,7 +32,8 @@ export function GroupHero({ campaign, sheet, label, children }: {
         <span className="group-crest">
           {sheet.imageUrl ? <img src={sheet.imageUrl} alt="" /> : vampire ?
             <WodSymbol src={WOD_LOGOS.vtmAnkh} className="size-10" /> : refuge ?
-            <GroupEmblem kind="population" /> : <Compass aria-hidden="true" className="size-10" />}
+            <GroupEmblem kind="population" /> : ordem ?
+            <img src={ORDEM_ELEMENT_SYMBOLS.Medo} alt="" className="p-2" /> : <Compass aria-hidden="true" className="size-10" />}
         </span>
         <div className="min-w-0">
           <p className="text-xs font-semibold tracking-widest">{ordem ? "BASE OPERACIONAL // ORDO REALITAS" : label}</p>

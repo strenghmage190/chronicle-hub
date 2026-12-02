@@ -227,7 +227,7 @@ export function VampireGroupSheet({
                     <input
                       value={draft.name}
                       onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))}
-                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
                     />
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -240,7 +240,7 @@ export function VampireGroupSheet({
                         onChange={(e) => {
                           if (e.target.value) handleApplyCoteriePreset(e.target.value);
                         }}
-                        className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs text-[var(--text-primary)]"
+                        className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2.5 py-2 text-xs text-[var(--text-primary)]"
                       >
                         <option value="">Aplicar modelo de Coterie e Domínio...</option>
                         {COTERIE_TYPE_PRESETS.map((preset) => (
@@ -263,7 +263,7 @@ export function VampireGroupSheet({
                             vampire: { ...p.vampire, coterieType: e.target.value },
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                        className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
@@ -285,7 +285,7 @@ export function VampireGroupSheet({
                       )}
                     </div>
 
-                    <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-right">
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-right">
                       <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                         Pontos de Coterie
                       </p>
@@ -324,7 +324,7 @@ export function VampireGroupSheet({
                   rows={3}
                   value={draft.notes}
                   onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
                 />
               </div>
               <div>
@@ -345,7 +345,7 @@ export function VampireGroupSheet({
                       },
                     }))
                   }
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
                 />
               </div>
             </div>
@@ -397,7 +397,7 @@ export function VampireGroupSheet({
                 value={newTenet}
                 onChange={(e) => setNewTenet(e.target.value)}
                 placeholder="Novo princípio..."
-                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <button
                 type="button"
@@ -450,7 +450,7 @@ export function VampireGroupSheet({
               return (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5"
                 >
                   <GroupEmblem kind={key} />
                   <div className="min-w-0 flex-1">
@@ -477,7 +477,7 @@ export function VampireGroupSheet({
               );
             })}
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5">
               <GroupEmblem kind="haven" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[var(--text-primary)]">
@@ -538,7 +538,7 @@ export function VampireGroupSheet({
           {sheet.vampire.backgrounds.map((bg, idx) => (
             <div
               key={bg.id || idx}
-              className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2.5"
+              className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2.5"
             >
               {editMode ? (
                 <input
@@ -605,7 +605,7 @@ export function VampireGroupSheet({
             {sheet.vampire.meritsAndFlaws.map((item) => (
               <div
                 key={item.id}
-                className="flex items-start justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5"
+                className="flex items-start justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -627,7 +627,7 @@ export function VampireGroupSheet({
                   )}
                 </div>
 
-                {canEdit && (
+                {editMode && canEdit && (
                   <button
                     type="button"
                     onClick={() => handleRemoveMeritFlaw(item.id)}
@@ -642,8 +642,8 @@ export function VampireGroupSheet({
           </div>
         )}
 
-        {canEdit && (
-          <div className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3 sm:grid-cols-6">
+        {editMode && canEdit && (
+          <div className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-3 sm:grid-cols-6">
             <input
               value={mfName}
               onChange={(e) => setMfName(e.target.value)}
@@ -701,7 +701,7 @@ export function VampireGroupSheet({
             {sheet.vampire.boons.map((boon) => (
               <div
                 key={boon.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5 text-sm"
               >
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-[var(--text-primary)]">
@@ -732,7 +732,7 @@ export function VampireGroupSheet({
                   >
                     {boon.status === "active" ? "Ativa" : "Quitada"}
                   </button>
-                  {canEdit && (
+                  {editMode && canEdit && (
                     <button
                       type="button"
                       onClick={() => handleRemoveBoon(boon.id)}
@@ -748,8 +748,8 @@ export function VampireGroupSheet({
           </div>
         )}
 
-        {canEdit && (
-          <div className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3 sm:grid-cols-5">
+        {editMode && canEdit && (
+          <div className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-3 sm:grid-cols-5">
             <input
               value={newDebtor}
               onChange={(e) => setNewDebtor(e.target.value)}
