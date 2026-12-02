@@ -70,6 +70,8 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
     createDefaultGroupSheet(campaign.id, system, sheetId)
   );
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [editMode, setEditMode] = useState(false);
   const initialDomain = useRef(sheet.vampire.domain);
   const [focusImage, setFocusImage] = useState(false);
@@ -82,6 +84,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
   useEffect(() => {
     setLoading(true);
+    setLoadError("");
     const unsubSheet = subscribeGroupSheet(
       campaign.id,
       system,
@@ -92,6 +95,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       },
       (err) => {
         setLoading(false);
+        setLoadError(formatFirebaseError(err));
         pushToast({
           title: "Erro ao carregar ficha coletiva",
           description: formatFirebaseError(err),
@@ -113,9 +117,9 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       unsubLocs();
       unsubNpcs();
     };
-  }, [campaign.id, system, isStoryteller, editMode, pushToast, sheetId]);
+  }, [campaign.id, system, isStoryteller, editMode, pushToast, sheetId, retry]);
 
-  const canEdit = isStoryteller || sheet.allowPlayerEdit;
+  const canEdit = Boolean(user) && (isStoryteller || sheet.allowPlayerEdit);
   const activeSheet = editMode ? {
     ...draft,
     vampire: { ...draft.vampire, havenDots: sheet.vampire.havenDots },
@@ -326,6 +330,15 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
         <div className="h-36 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
         <div className="h-80 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="mx-auto max-w-6xl space-y-2 p-6">
+        <p>Falha ao carregar a ficha coletiva. {loadError}</p>
+        <button type="button" onClick={() => setRetry((attempt) => attempt + 1)}>Tentar novamente</button>
       </div>
     );
   }

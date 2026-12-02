@@ -58,6 +58,21 @@ it.skipIf(!host).each(systems)("mantém membros e recursos independentes em %s",
     await adjustAssimilacaoStat(id, master.uid, "population", "current", 1, system, second);
     expect((await read("main")).get("assimilacao.stats.population.current")).toBe(2);
     expect((await read(second)).get("assimilacao.stats.population.current")).toBe(3);
+    await adjustAssimilacaoStat(id, master.uid, "population", "current", -1, system, second);
+    await adjustAssimilacaoStat(id, master.uid, "population", "max", 1, system, second);
+    expect((await read(second)).get("assimilacao.stats.population")).toEqual({ current: 2, max: 5 });
+
+    const initialWater = (await read(second)).get("assimilacao.reserveBreakdown.water");
+    await adjustAssimilacaoReserveType(id, master.uid, "water", 1, system, second);
+    expect((await read(second)).get("assimilacao.reserveBreakdown.water")).toBe(initialWater + 1);
+    await adjustAssimilacaoReserveType(id, master.uid, "water", -1, system, second);
+    expect((await read(second)).get("assimilacao.reserveBreakdown.water")).toBe(initialWater);
+
+    const project = { id: "muro", title: "Muro", current: 0, max: 1, completed: false };
+    await saveGroupSheetSection(id, master.uid, { "assimilacao.projects": [project] }, system, second);
+    await adjustGroupProjectStep(id, master.uid, project.id, 1, system, second);
+    expect((await read(second)).get("assimilacao.projects")).toHaveLength(0);
+    expect((await read(second)).get("assimilacao.buildings")[0]).toMatchObject({id: project.id, built: true});
   } else if (system === "vtm_v5" || system === "vtm_v20") {
     await adjustGroupNumericField(id, master.uid, "vampire.domain.chasse", 1, 0, 5, system, second);
     expect((await read("main")).get("vampire.domain.chasse")).toBe(0);
