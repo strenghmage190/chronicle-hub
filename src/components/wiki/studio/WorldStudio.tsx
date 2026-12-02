@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Plus } from "lucide-react";
+import { WorldCreateModal } from "./WorldCreateModal";
+import { categories, templatesFor, type WorldTemplate } from "./worldTemplates";
+import { useRouter, useSearchParams } from "next/navigation";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -18,7 +21,7 @@ import { BacklinksPanel } from "./BacklinksPanel";
 import { WorldIndex, relations } from "./WorldIndex";
 import { WorldNarrative } from "./WorldNarrative";
 import { WorldInfobox } from "./WorldInfobox";
-import { backlinks, createHidden, names, useWorldData, type Article, type Kind } from "./worldData";
+import { backlinks, createArticle, routes, useWorldData, type Article, type Kind } from "./worldData";
 import "./worldStudio.css";
 
 export function WorldStudio({ kind }: {kind: Kind}) {
@@ -34,11 +37,11 @@ function Studio({kind}: {kind:Kind}) {
   const error=useCallback((err:unknown)=>pushToast({title:"Estúdio de mundo",description:formatFirebaseError(err),variant:"error"}),[pushToast]);
   const world=useWorldData(campaign.id,gm,user?.uid ?? "",error);
   const params=useSearchParams();
+  const router=useRouter();
   const selected=params.get("selected");
-  const [editor,setEditor]=useState<{id:string; patch:Partial<Article>}|null>(null);
+  const [editor,setEditor]=useState<{id:string; patch:Partial<Article>}|null>(()=>gm && selected && params.get("edit")==="1" ? {id:selected,patch:{}} : null);
   const [busy,setBusy]=useState(false);
-  const [newParent,setNewParent]=useState<string|null>(null);
-  const [name,setName]=useState("");
+  const [creation,setCreation]=useState<{parent?:string; template?:WorldTemplate}|null>(null);
   const source:Article|undefined=world.articles[kind].find(x=>x.id===selected);
   const edit=gm && !!editor && editor.id===selected;
   const dirty=edit && Object.keys(editor.patch).length>0;
@@ -65,8 +68,9 @@ function Studio({kind}: {kind:Kind}) {
   function navigate(id:string|null) {
     const url=new URL(window.location.href);
     if(id) url.searchParams.set("selected",id); else url.searchParams.delete("selected");
+    url.searchParams.delete("edit");
     window.history.replaceState(null,"",url);
-    setNewParent(null);setEditor(null);
+    setCreation(null);setEditor(null);
   }
   function select(id:string|null) { if (id!==selected && discard()) navigate(id); }
   function change(patch:Partial<Article>) {
@@ -74,19 +78,22 @@ function Studio({kind}: {kind:Kind}) {
   }
   async function quickCreate(target:Kind,value:string) {
     if (!gm || !value.trim()) return null;
-    try { return await createHidden(campaign.id,target,value.trim()); } catch(err) {error(err);return null;}
+    try { return await createArticle(campaign.id,target,value.trim()); } catch(err) {error(err);return null;}
   }
-  function start(parent="") {
-    if (!discard()) return;
-    setEditor(null);setNewParent(parent);setName("");
+  function start(parent?: string, template?: WorldTemplate) {
+    if (discard()) setCreation({ parent, template });
   }
-  async function create() {
-    if (!gm || busy || !name.trim()) return;
-    setBusy(true);
-    try {
-      const id=await createHidden(campaign.id,kind,name.trim(),newParent || null);
-      navigate(id);setEditor({id,patch:{}});
-    } catch(err) {error(err);} finally {setBusy(false);}
+  async function create(target: Kind, name: string, fields: Partial<Article>) {
+    if (!gm) return;
+    const id = await createArticle(campaign.id, target, name, fields);
+    if (target === kind) {
+      navigate(id);
+      setEditor({ id, patch: {} });
+    } else {
+      setEditor(null);
+      setCreation(null);
+      router.push(`${base}/${routes[target]}?selected=${encodeURIComponent(id)}&edit=1`);
+    }
   }
   async function save() {
     if (!a || !edit || busy || !a.name.trim()) return;
@@ -119,7 +126,20 @@ function Studio({kind}: {kind:Kind}) {
   const list=<WorldIndex kind={kind} world={world} gm={gm} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
   const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
   const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");
-  const detail=!a ? <p className="p-5 text-[var(--text-muted)]">{selected ? "Aguardando registro disponível." : "Selecione um registro no acervo."}</p> :
+  const records: Article[] = world.articles[kind];
+  const revealed = records.filter(r => kind === "npc" ? r.visibilityState === "revealed" : r.isVisible).length;
+  const { icon: Icon, action } = categories[kind];
+  const shortcuts = templatesFor(system, kind).filter(t => t.tags.length);
+  const title = {npc:"Dossiês de NPCs", location:"Atlas de Locais", faction:"Facções & Seitas"}[kind];
+  const subtitle = {npc:"Personagens, vínculos e segredos da campanha.", location:"Territórios, refúgios e lugares da campanha.", faction:"Grupos, alianças e disputas da campanha."}[kind];
+  const detail=!a ? <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 px-3 py-10 text-center">
+    <Icon size={32} strokeWidth={1.25} className="text-[var(--text-secondary)]"/>
+    <h2 className="font-display text-2xl">{selected ? "Aguardando registro disponível" : records.length ? "Escolha um registro" : "O acervo está vazio"}</h2>
+    <p className="text-sm text-[var(--text-secondary)]">{revealed} revelados · {records.length - revealed} na névoa</p>
+    {gm && !selected && <div className="mt-2 flex max-w-md flex-wrap justify-center gap-2">
+      {shortcuts.map(t => <button type="button" key={t.title} className="world-shortcut" onClick={()=>start(undefined,t)}><Plus size={14}/>{t.title}</button>)}
+    </div>}
+  </div> :
     sealed ? <article className="mx-auto max-w-lg space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/60 px-6 py-10 text-center">
       {a.avatarUrl ? (
         <img className={`rpg-portrait mx-auto size-28 rounded-full object-cover ${a.status==="dead" ? "grayscale" : ""}`} alt="" src={a.avatarUrl}/>
@@ -157,13 +177,15 @@ function Studio({kind}: {kind:Kind}) {
         </div>
       </div>
     </fieldset>;
-  return <div className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 py-5 sm:px-6">
-    <h1 className="font-display text-3xl">{({npc:"Dossiês de NPCs",location:"Atlas de locais",faction:"Facções"})[kind]}</h1>
-    {newParent!==null && <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/80 p-4" onSubmit={e=>{e.preventDefault();void create();}}>
-      <label className="min-w-[220px] flex-1">{newParent ? "Nome do sub-local" : `Nome · ${names[kind]}`}<input autoFocus required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
-      <button type="submit" disabled={!name.trim() || busy} className="btn-accent">Criar rascunho</button>
-      <button type="button" disabled={busy} onClick={()=>setNewParent(null)} className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">Cancelar</button>
-    </form>}
+  return <div className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 pt-5 pb-24 sm:px-6">
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div><h1 className="font-display text-3xl">{title}</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle} · {records.length} {records.length === 1 ? "registro" : "registros"}</p>
+      </div>
+      {gm && <button type="button" disabled={busy} className="btn-accent inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold" onClick={()=>start()}><Plus size={16}/>{action}</button>}
+    </header>
+    {gm && creation && <WorldCreateModal initialKind={kind} initialTemplate={creation.template} parent={creation.parent} system={system}
+      world={world} onClose={()=>setCreation(null)} onCreate={create}/>}
     <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
   </div>;
 }

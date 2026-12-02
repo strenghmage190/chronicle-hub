@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { templatesFor } from "./worldTemplates";
 import { MentionText } from "../MentionText";
 import { RichWikiEditor } from "./RichWikiEditor";
 import { EntityGallery } from "./EntityGallery";
@@ -16,6 +17,7 @@ export function WorldNarrative({ article, kind, edit, gm, change, targets, syste
   targets: WikiMentionTarget[]; system: CampaignSystem; spotlight?: (url: string, caption: string) => void;
 }) {
   const [expanded, setExpanded] = useState<string[]>([]);
+  const preset = templatesFor(system, kind).find(t => t.tags.some(tag => article.tags?.includes(tag)));
   const [secret, setSecret] = useState(false);
   const sections: Record<Kind, Section[]> = {
     npc: [["publicBio","Biografia pública",25000],["appearance","Aparência física",5000],
@@ -35,7 +37,7 @@ export function WorldNarrative({ article, kind, edit, gm, change, targets, syste
     {sections[kind].map(([key,label,maxLength,placeholder],i) => {
     const text = article[key] ?? "";
     if (!text && !edit) return null;
-    if (edit && i && !text && !expanded.includes(key)) return <button type="button" key={key} className="studio-add" onClick={()=>setExpanded(v=>[...v,key])}>+ Adicionar seção · {label}</button>;
+    if (edit && i && !text && !expanded.includes(key) && !preset?.sections.includes(key)) return <button type="button" key={key} className="studio-add" onClick={()=>setExpanded(v=>[...v,key])}>+ Adicionar seção · {label}</button>;
     return <section key={key}><h3 className="studio-heading">{label}</h3>
       {edit ? <RichWikiEditor value={text} onChange={v=>change({[key]:v})} targets={targets} maxLength={maxLength} placeholder={placeholder} /> :
         key === "quickStats" && gm ? <div className="space-y-2">

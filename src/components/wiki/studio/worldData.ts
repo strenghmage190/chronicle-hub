@@ -13,12 +13,12 @@ export type Article = { id: string; name: string } & Partial<CreateNpcInput & Ca
 export const names = { npc: "NPC", location: "Local", faction: "Facção" };
 export const routes = { npc: "npcs", location: "locations", faction: "factions" };
 
-export function createHidden(campaign: string, kind: Kind, name: string, parentLocationId: string | null = null) {
+export function createArticle(campaign: string, kind: Kind, name: string, fields: Partial<Article> = {}) {
   if (kind === "npc") return createNpc(campaign, { name, avatarUrl: null, visibilityState: "hidden", status: "alive",
-    relationship: "unknown", roleTitle: "", affiliation: "", factionId: null, locationId: null, publicBio: "" });
-  if (kind === "location") return createLocation(campaign, { name, parentLocationId, district: "", imageUrl: null,
-    factionId: null, controllerNpcId: null, rules: "", description: "", isVisible: false });
-  return createFaction(campaign, { name, crestUrl: null, philosophy: "", leaderName: "", territories: "", isVisible: false });
+    relationship: "unknown", roleTitle: "", affiliation: "", factionId: null, locationId: null, publicBio: "", ...fields });
+  if (kind === "location") return createLocation(campaign, { name, district: "", imageUrl: null,
+    factionId: null, controllerNpcId: null, rules: "", description: "", isVisible: false, ...fields });
+  return createFaction(campaign, { name, crestUrl: null, philosophy: "", leaderName: "", territories: "", isVisible: false, ...fields });
 }
 
 export function useWorldData(campaign: string, gm: boolean, uid: string, onError: (e: Error) => void) {
