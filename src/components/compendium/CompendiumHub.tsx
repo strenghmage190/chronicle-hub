@@ -8,7 +8,8 @@ import {
   Edit3,
   Plus,
   Search,
-  Sparkles,
+  LockKeyhole,
+  Radio,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -18,6 +19,12 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { Modal } from "@/components/ui/Modal";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { useToast } from "@/components/ui/ToastProvider";
+import { CompendiumMechanics } from "./CompendiumMechanics";
+import { RpgPanel, OrnamentDivider } from "@/components/rpg";
+import { CompendiumEmblem } from "@/components/rpg/CompendiumEmblem";
+import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
+import { publishSpotlight } from "@/lib/firebase/live";
+import { getThemeMeta } from "@/lib/systems/catalog";
 import { stripMarkdown } from "@/lib/markdown";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
@@ -304,24 +311,47 @@ function CampaignCompendium() {
     }
   };
 
+  const ordem = campaignSystem === "ordem_paranormal";
+  const assim = campaignSystem === "assimilacao";
+  const vampire = campaignSystem.startsWith("vtm_");
+  const title = vampire ? "Códice da Noite" : ordem ? "Arquivo da Ordo Realitas" : assim ? "Manual Pós-Colapso" : "Compêndio da Campanha";
+  const backdrop = vampire ? "/images/themes/crimson-gothic.jpg" : ordem ? "/images/themes/terminal-ecdise.jpg" : assim ? "/images/themes/assimilacao.jpg" : getThemeMeta(campaign.theme).defaultBackdrop;
+  const [projecting, setProjecting] = useState(false);
+  const reader = useRef<HTMLElement>(null);
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of filterCompendiumItems(mergedItems, {origin: originFilter, search})) {
+      counts.set(item.categoria, (counts.get(item.categoria) ?? 0) + 1);
+    }
+    return counts;
+  }, [mergedItems, originFilter, search]);
+  const project = async (item: CompendiumItem) => {
+    if (!isStoryteller || !user || projecting) return;
+    setProjecting(true);
+    try {
+      await publishSpotlight(campaign.id, {kind: "document", title: item.nome, subtitle: [item.categoria, item.livro_fonte, item.pagina].filter(Boolean).join(" · "), body: stripMarkdown(item.descricao), imageUrl: item.imagemUrl, triggeredBy: user.uid});
+      pushToast({variant: "success", title: "Entrada projetada na mesa"});
+    } catch (error) {
+      pushToast({variant: "error", title: "Falha ao projetar", description: error instanceof Error ? error.message : "Tente novamente."});
+    } finally {
+      setProjecting(false);
+    }
+  };
+  const readItem = (item: CompendiumItem) => {
+    setSelectedItem(item);
+    reader.current?.scrollTo(0, 0);
+    if (window.matchMedia("(max-width: 1023px)").matches) reader.current?.scrollIntoView({block: "start"});
+  };
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6">
-      {/* Cabeçalho */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[var(--color-surface)]/80 p-5 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
-            <BookOpen className="h-4 w-4" />
-            Compêndio Unificado & Homebrew
+    <div className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-24 sm:px-6">
+      <header className={cn("compendium-hero rpg-panel", ordem && "ordem-dossier-surface")} style={{backgroundImage: `linear-gradient(90deg, #090b0eed, #090b0e70 65%, #090b0ed9), url("${backdrop}")`}}>
+        <div className="flex items-center gap-4">
+          <CompendiumEmblem system={campaignSystem} item={{categoria: vampire ? "Códice" : "Regra"}} size="lg"/>
+          <div><p className="text-xs text-stone-300">{campaign.name}{ordem && " · ARQUIVO CLASSIFICADO"}</p>
+            <h1 className="font-display text-3xl text-stone-100 sm:text-4xl">{title}</h1>
+            <p className="mt-1 text-sm text-stone-300">Oficial · {officialItems.length} &nbsp; Homebrew · {homebrewItems.length}</p>
           </div>
-          <h1 className="mt-1 text-2xl font-bold text-[var(--color-text)]">
-            {campaign.name} — Biblioteca de Regras
-          </h1>
-          <p className="mt-1 text-xs text-[var(--color-muted)]">
-            {officialItems.length} itens oficiais · {homebrewItems.length} criações Homebrew
-            isoladas da campanha
-          </p>
         </div>
-
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={fileInputRef}
@@ -359,62 +389,9 @@ function CampaignCompendium() {
             Novo Homebrew
           </button>
         </div>
-      </div>
-
-      {/* Filtros */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[var(--color-surface)]/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: "todos", label: `Todos (${mergedItems.length})` },
-              { id: "oficial", label: `Oficiais (${officialItems.length})` },
-              { id: "homebrew", label: `Homebrew (${homebrewItems.length})` },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setOriginFilter(f.id)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-medium transition",
-                originFilter === f.id
-                  ? "bg-[var(--color-primary)] text-white"
-                  : "border border-white/10 bg-white/5 text-[var(--color-muted)] hover:text-[var(--color-text)]"
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-[var(--color-text)] focus:border-[var(--color-primary)] focus:outline-none"
-          >
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-
-          <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--color-muted)]" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por nome, tag ou regra..."
-              className="w-full rounded-lg border border-white/15 bg-black/40 py-2 pl-9 pr-3 text-xs text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-primary)] focus:outline-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Resultado de Rolagem Rápida */}
+      </header>
       {rollReport && (
-        <div className="rounded-xl border border-[var(--color-primary)]/40 bg-[var(--color-surface)] p-4 text-xs">
+        <div role="status" className="rpg-panel p-4 text-sm">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-[var(--color-primary)]">
               Rolagem: {rollReport.itemNome}
@@ -430,7 +407,7 @@ function CampaignCompendium() {
           </div>
           {rollReport.testSummary && <p className="mt-1">Teste: {rollReport.testSummary}</p>}
           {rollReport.instances.map((inst) => (
-            <p key={inst.id} className="mt-1">
+            <p key={inst.id} className="mt-2 inline-block rounded border border-[var(--border)] px-2 py-1">
               {inst.tipoInstancia === "cura" ? "Cura" : "Dano"} ({inst.tipoDano}):{" "}
               <strong>{inst.result.summary}</strong>
             </p>
@@ -441,197 +418,67 @@ function CampaignCompendium() {
         </div>
       )}
 
-      {/* Lista + Detalhes */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="space-y-2 lg:col-span-2">
-          {filteredItems.slice(0, 120).map((item) => {
-            const isHb = item.origem === "homebrew";
-            const active = selectedItem?.id === item.id;
-            return (
-              <div
-                key={item.id}
-                onClick={() => setSelectedItem(item)}
-                className={cn(
-                  "cursor-pointer rounded-xl border p-4 transition",
-                  active
-                    ? "border-[var(--color-primary)] bg-[var(--color-surface)]"
-                    : "border-white/10 bg-[var(--color-surface)]/50 hover:border-white/25"
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                        {item.nome}
-                      </h3>
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-                          isHb
-                            ? "border border-amber-400/40 bg-amber-500/15 text-amber-300"
-                            : "border border-sky-400/30 bg-sky-500/10 text-sky-300"
-                        )}
-                      >
-                        {isHb ? "Homebrew" : "Oficial"}
-                      </span>
-                      <span className="rounded bg-white/5 px-2 py-0.5 text-[10px] text-[var(--color-muted)]">
-                        {item.categoria}
-                      </span>
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-[var(--color-muted)]">
-                      {stripMarkdown(item.descricao) || "Sem descrição."}
-                    </p>
-                  </div>
 
-                  <span className="shrink-0 text-[10px] text-[var(--color-muted)]">
-                    {item.livro_fonte}
-                    {item.pagina ? `, p. ${item.pagina}` : ""}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-
-          {filteredItems.length > 120 && (
-            <p className="text-center text-xs text-[var(--color-muted)]">
-              Exibindo 120 de {filteredItems.length} resultados. Refine a busca para ver mais.
-            </p>
-          )}
-
-          {filteredItems.length === 0 && (
-            <div className="rounded-xl border border-dashed border-white/15 p-10 text-center text-sm text-[var(--color-muted)]">
-              Nenhum item encontrado com os filtros atuais.
-            </div>
-          )}
-        </div>
-
-        {/* Painel de Detalhes */}
-        <div className="rounded-2xl border border-white/10 bg-[var(--color-surface)]/80 p-5 h-fit sticky top-4">
-          {!selectedItem ? (
-            <div className="py-12 text-center text-xs text-[var(--color-muted)]">
-              <Sparkles className="mx-auto mb-2 h-6 w-6 opacity-50" />
-              Selecione um item para ver detalhes, rolar dados ou duplicar como Homebrew.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase",
-                      selectedItem.origem === "homebrew"
-                        ? "border border-amber-400/40 bg-amber-500/15 text-amber-300"
-                        : "border border-sky-400/30 bg-sky-500/10 text-sky-300"
-                    )}
-                  >
-                    {selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : selectedItem.origem === "homebrew" ? "Homebrew" : "Oficial"}
-                  </span>
-                  <span className="text-[11px] text-[var(--color-muted)]">
-                    {selectedItem.livro_fonte} ({selectedItem.pagina})
-                  </span>
-                </div>
-                <h2 className="mt-2 text-lg font-bold text-[var(--color-text)]">
-                  {selectedItem.nome}
-                </h2>
-                <p className="text-xs text-[var(--color-muted)]">
-                  {selectedItem.categoria}
-                  {selectedItem.subcategoria ? ` · ${selectedItem.subcategoria}` : ""}
-                  {selectedItem.nivelOuCirculo ? ` · ${selectedItem.nivelOuCirculo}` : ""}
-                </p>
-              </div>
-
-              {selectedItem.descricao ? (
-                <MarkdownContent content={selectedItem.descricao} />
-              ) : (
-                <p className="text-xs italic text-[var(--color-muted)]">Sem descrição.</p>
-              )}
-
-              {(selectedItem.rolagem.exigeTeste ||
-                selectedItem.instanciasDanoCura.length > 0) && (
-                <div className="rounded-xl border border-white/10 bg-black/30 p-3 text-xs space-y-1">
-                  {selectedItem.rolagem.exigeTeste && (
-                    <p>
-                      <strong>Teste:</strong> {selectedItem.rolagem.atributo || "Livre"}{" "}
-                      {selectedItem.rolagem.pericia ? `+ ${selectedItem.rolagem.pericia}` : ""}{" "}
-                      {selectedItem.rolagem.formulaDados || ""}
-                    </p>
-                  )}
-                  {selectedItem.instanciasDanoCura.map((inst) => (
-                    <p key={inst.id}>
-                      <strong>{inst.tipoInstancia === "cura" ? "Cura" : "Dano"}:</strong>{" "}
-                      {inst.formula} ({inst.tipoDano})
-                    </p>
-                  ))}
-                  {selectedItem.custos.length > 0 && (
-                    <p>
-                      <strong>Custos:</strong>{" "}
-                      {selectedItem.custos
-                        .map((c) => `${c.quantidade} ${c.recurso}`)
-                        .join(", ")}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
-                {(selectedItem.rolagem.exigeTeste ||
-                  selectedItem.instanciasDanoCura.length > 0) && (
-                  <button
-                    type="button"
-                    onClick={() => handleRollItem(selectedItem)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
-                  >
-                    <Dices className="h-3.5 w-3.5" />
-                    Rolar / Usar
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => handleDuplicateAsHomebrew(selectedItem)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200 hover:bg-amber-500/20"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  Duplicar como Homebrew
-                </button>
-
-                {canModifyHomebrew(selectedItem) && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingItem(selectedItem);
-                        setEditorOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium hover:bg-white/10"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleExportSingle(selectedItem)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium hover:bg-white/10"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      JSON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(selectedItem)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300 hover:bg-red-500/20"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Excluir
-                    </button>
-                  </>
-                )}
+      <div className="grid min-h-0 gap-4 lg:h-[calc(100vh-220px)] lg:min-h-96 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
+        <RpgPanel as="aside" className="flex min-h-0 flex-col">
+          <div className="space-y-3 border-b border-[var(--border)] p-4">
+            <h2 className="font-display text-xl">Acervo</h2>
+            <label className="flex items-center gap-2 rounded border border-[var(--border)] bg-black/20 px-3">
+              <Search size={16}/><input aria-label="Buscar no acervo" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar nome, tag ou regra" className="min-w-0 flex-1 bg-transparent py-2 text-sm"/>
+            </label>
+            <div className="flex flex-wrap gap-1">{(["todos","oficial","homebrew"] as const).map((origin, i) =>
+              <button key={origin} aria-pressed={origin === originFilter} className="codex-filter" onClick={() => setOriginFilter(origin)}>{["Todos","Oficial","Homebrew"][i]}</button>)}</div>
+            <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">{categories.filter(c => c === "Todas" || categoryCounts.has(c) || c === categoryFilter).map(cat =>
+              <button key={cat} aria-pressed={cat === categoryFilter} className="codex-filter" onClick={() => setCategoryFilter(cat)}>
+                <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/>{cat} <small>{cat === "Todas" ? [...categoryCounts.values()].reduce((a,b)=>a+b,0) : categoryCounts.get(cat) ?? 0}</small>
+              </button>)}</div>
+          </div>
+          <div className="max-h-[48vh] overflow-y-auto p-2 lg:max-h-none">{filteredItems.map(item =>
+            <button key={item.origem + item.id} aria-pressed={selectedItem?.id === item.id && selectedItem.origem === item.origem} className="codex-entry" onClick={() => readItem(item)}>
+              <CompendiumEmblem item={item} system={campaignSystem}/>
+              <span className="min-w-0"><strong className="block break-words font-display">{stripMarkdown(item.nome)}</strong>
+                <small className="flex items-center gap-1 text-[var(--accent-muted)]">{item.isVisibleToPlayers === false && <LockKeyhole size={12} aria-label="Privado"/>}{item.origem === "oficial" ? "Oficial" : "Homebrew"} · {item.categoria}</small>
+                <span className="line-clamp-2 text-xs text-[var(--text-secondary)]">{stripMarkdown(item.descricao)}</span>
+              </span>
+            </button>)}
+            {!filteredItems.length && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
+          </div>
+        </RpgPanel>
+        <RpgPanel className="min-h-0">
+          <section ref={reader} className="relative h-full space-y-5 overflow-y-auto break-words p-5 sm:p-8">
+          {selectedItem ? <>
+            <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>
+            <div className="relative flex items-center gap-4"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/>
+              <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
+                <h2 className="font-display text-3xl">{stripMarkdown(selectedItem.nome)}</h2>
+                <p className="text-sm text-[var(--text-secondary)]">{[selectedItem.subcategoria, selectedItem.nivelOuCirculo].filter(Boolean).map(stripMarkdown).join(" · ")}</p>
               </div>
             </div>
-          )}
-        </div>
+            <p className="text-sm">{[selectedItem.livro_fonte, selectedItem.pagina && !["N/A","Custom"].includes(selectedItem.pagina) && "p. " + selectedItem.pagina].filter(Boolean).join(" · ")}</p>
+            {!!selectedItem.tags.length && <div className="flex flex-wrap gap-2">{selectedItem.tags.map((tag,i) => <span className="codex-tag" key={i}>{tag}</span>)}</div>}
+            <div className="codex-actions">
+              {(selectedItem.rolagem.exigeTeste || selectedItem.instanciasDanoCura.length > 0) && <button onClick={() => handleRollItem(selectedItem)}><Dices/>Rolar na mesa</button>}
+              {isStoryteller && <button disabled={projecting} onClick={() => project(selectedItem)}><Radio/>{projecting ? "Projetando…" : "Projetar no Spotlight"}</button>}
+              <button onClick={() => handleDuplicateAsHomebrew(selectedItem)}><Copy/>Duplicar para Homebrew</button>
+              <button onClick={() => handleExportSingle(selectedItem)}><Download/>Exportar</button>
+              {canModifyHomebrew(selectedItem) && <><button onClick={() => {setEditingItem(selectedItem); setEditorOpen(true);}}><Edit3/>Editar</button><button onClick={() => setDeleteTarget(selectedItem)}><Trash2/>Apagar</button></>}
+            </div>
+            <CompendiumMechanics item={selectedItem}/>
+            <OrnamentDivider/>
+            <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={assim ? text => <AssimilationRuleText text={text}/> : undefined}/>
+            {selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
+          </> : <>
+            <BookOpen size={40} className="text-[var(--accent-muted)]"/>
+            <h2 className="font-display text-3xl">{title}</h2><OrnamentDivider/>
+            <div className="grid gap-2 sm:grid-cols-2">{[...categoryCounts].slice(0,8).map(([cat,count]) =>
+              <button className="codex-entry" key={cat} onClick={() => {setCategoryFilter(cat); const first = mergedItems.find(i => i.categoria === cat && filterCompendiumItems([i],{origin:originFilter,search}).length); if(first) readItem(first);}}>
+                <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/><span>{cat}<small className="block">{count} entradas</small></span>
+              </button>)}</div>
+            {!categoryCounts.size && <button className="codex-filter" onClick={handleNewHomebrew}><Plus size={14}/>Novo Homebrew</button>}
+          </>}
+          </section>
+        </RpgPanel>
       </div>
-
       {/* Modal Editor 5 Abas */}
       <HomebrewEditorModal
         open={editorOpen}
