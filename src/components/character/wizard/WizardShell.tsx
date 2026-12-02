@@ -67,7 +67,7 @@ interface SystemSkin {
   vignetteClass: string;
 }
 
-const SYSTEM_SKINS: Partial<Record<CampaignSystem, SystemSkin>> & { generic: SystemSkin } = {
+const SYSTEM_SKINS: Record<Exclude<CampaignSystem, "beyonders">, SystemSkin> = {
   vtm_v5: {
     badge: "CÓDICE // RITUAL DO ABRAÇO",
     defaultBackdrop: "/images/themes/crimson-gothic.jpg",
@@ -167,7 +167,7 @@ export function WizardShell({
 
   if (!open) return null;
 
-  const skin = SYSTEM_SKINS[system] ?? SYSTEM_SKINS.generic;
+  const skin = SYSTEM_SKINS[system === "beyonders" ? "generic" : system];
   const isLastStep = stepIndex >= steps.length - 1;
   const resolvedBackdrop = backdropUrl || skin.defaultBackdrop;
   const isVampire = system === "vtm_v5" || system === "vtm_v20";
