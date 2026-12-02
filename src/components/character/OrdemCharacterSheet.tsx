@@ -698,7 +698,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const centerColumn = (
     <div className="ordem-dossier-surface flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 shadow-xl">
       {/* Abas com underline aceso */}
-      <div className="no-print flex items-center gap-1 overflow-x-auto border-b border-[var(--border)] px-3 pt-2">
+      <div className="no-print flex flex-wrap items-center gap-1 border-b border-[var(--border)] px-3 pt-2">
         {(
           [
             { id: "rituals", label: `Rituais (${ordem.rituals.length})`, icon: Flame },
@@ -717,7 +717,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               type="button"
               onClick={() => setCenterTab(t.id)}
               className={cn(
-                "relative inline-flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition",
+                "relative inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition",
                 active
                   ? "text-cyan-200 after:absolute after:right-2 after:bottom-0 after:left-2 after:h-0.5 after:rounded-full after:bg-cyan-400 after:shadow-[0_0_10px_rgba(34,211,238,0.8)]"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -1529,6 +1529,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       canEdit={canEdit}
       isEditMode={isEditMode}
       onToggleEditMode={() => setIsEditMode((v) => !v)}
+      onOpenTree={() => router.push(`/c/${campaign.id}/relations`)}
       onOpenCompendium={() => {
         setCompendiumTab("rituals");
         setCompendiumOpen(true);

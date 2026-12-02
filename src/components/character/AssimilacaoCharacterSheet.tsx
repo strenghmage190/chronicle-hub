@@ -889,7 +889,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         ) : null}
       </section>
       {/* Navigation Tabs */}
-      <div className="assim-tabs no-print">
+      <div className="assim-tabs no-print flex flex-wrap gap-2">
         {(
           [
             { id: "traits", label: `Características (${data.traits.length})` },
@@ -908,7 +908,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             type="button"
             onClick={() => setTab(t.id)}
             className={cn(
-              "rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
+              "shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
               tab === t.id
                 ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                 : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -1636,6 +1636,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         backHref={`/c/${campaign.id}/characters`}
         saveStatusText={saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
         mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}
+        onOpenTree={() => router.push(`/c/${campaign.id}/relations`)}
         onOpenDice={() => handleRollSelectedPool(false)}
         onOpenCompendium={() => setCompendiumOpen(true)}
         onPrint={() => window.print()}

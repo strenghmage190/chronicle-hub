@@ -803,7 +803,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         </section>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[var(--border)] pb-2">
+        <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
           <V20TabBtn
             active={activeTab === "traits"}
             onClick={() => setActiveTab("traits")}
@@ -1056,7 +1056,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                           <WodSymbol
                             src={getDisciplineSymbolSrc(disc.name)}
                             alt={disc.name}
-                            className="h-4 w-4 text-[var(--accent-muted)]"
+                            className="h-5 w-5 text-[var(--accent-muted)]"
                           />
                           <input
                             type="text"
@@ -1320,7 +1320,7 @@ function V20TabBtn({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
+        "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
         active
           ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
           : "border-transparent bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]"

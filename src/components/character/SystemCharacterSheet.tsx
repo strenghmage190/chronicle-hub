@@ -57,9 +57,12 @@ export function SystemCharacterSheet({ characterId }: { characterId: string }) {
       <CharacterSheet characterId={characterId} />
     );
 
+  const usesCockpit =
+    system !== "vtm_v20" && system !== "generic";
+
   return (
     <>
-      <CharacterTreeShortcut characterId={characterId} />
+      {!usesCockpit ? <CharacterTreeShortcut characterId={characterId} /> : null}
       {sheet}
     </>
   );

@@ -8,6 +8,7 @@ interface HumanityTrackerProps {
   humanity: number;
   stains: number;
   disabled?: boolean;
+  compact?: boolean;
   onChange?: (next: { humanity: number; stains: number }) => void;
   onRollRemorse?: () => void;
 }
@@ -16,6 +17,7 @@ export function HumanityTracker({
   humanity,
   stains,
   disabled = false,
+  compact = false,
   onChange,
   onRollRemorse,
 }: HumanityTrackerProps) {
@@ -41,7 +43,12 @@ export function HumanityTracker({
   };
 
   return (
-    <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-3">
+    <div
+      className={cn(
+        "rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80",
+        compact ? "space-y-1.5 p-2.5" : "space-y-2.5 p-3"
+      )}
+    >
       {/* Cabeçalho estilo Humanidade X ◆ Y Manchas */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold">
@@ -109,14 +116,15 @@ export function HumanityTracker({
                     : `Espaço vazio ${box.position}`
               }
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-md border transition-all",
+                "flex items-center justify-center rounded-md border transition-all",
+                compact ? "h-6 w-6" : "h-7 w-7",
                 disabled ? "cursor-default" : "cursor-pointer hover:scale-105",
                 box.isHumanity && "border-amber-400/50 bg-amber-950/30",
                 box.isStained && "border-violet-500/70 bg-violet-950/60",
                 !box.isHumanity && !box.isStained && "border-white/10 bg-black/50"
               )}
             >
-              <TrackerSymbol kind={kind} className="h-4 w-4" />
+              <TrackerSymbol kind={kind} className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
             </button>
           );
         })}
@@ -129,7 +137,10 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => adjustHumanity(-1)}
-              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]"
+              className={cn(
+                "flex items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]",
+                compact ? "h-5 w-5" : "h-6 w-6"
+              )}
               aria-label="Diminuir Humanidade"
             >
               <Minus className="h-3 w-3" />
@@ -137,7 +148,10 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => adjustHumanity(1)}
-              className="flex h-6 w-6 items-center justify-center rounded border border-amber-500/40 bg-amber-950/40 text-amber-200 hover:bg-amber-900/60"
+              className={cn(
+                "flex items-center justify-center rounded border border-amber-500/40 bg-amber-950/40 text-amber-200 hover:bg-amber-900/60",
+                compact ? "h-5 w-5" : "h-6 w-6"
+              )}
               aria-label="Aumentar Humanidade"
             >
               <Plus className="h-3 w-3" />
@@ -149,7 +163,10 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => adjustStains(-1)}
-              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]"
+              className={cn(
+                "flex items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]",
+                compact ? "h-5 w-5" : "h-6 w-6"
+              )}
               aria-label="Remover Mancha"
             >
               <Minus className="h-3 w-3" />
@@ -157,7 +174,10 @@ export function HumanityTracker({
             <button
               type="button"
               onClick={() => adjustStains(1)}
-              className="flex h-6 w-6 items-center justify-center rounded border border-violet-700/60 bg-violet-950/60 text-violet-200 hover:bg-violet-900/70"
+              className={cn(
+                "flex items-center justify-center rounded border border-violet-700/60 bg-violet-950/60 text-violet-200 hover:bg-violet-900/70",
+                compact ? "h-5 w-5" : "h-6 w-6"
+              )}
               aria-label="Adicionar Mancha"
             >
               <Plus className="h-3 w-3" />
