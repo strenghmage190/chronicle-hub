@@ -125,6 +125,58 @@ const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
 
 import type { SheetProps } from "../../../../contract";
 
+function SheetTabs({ activeTabs, renderTabContent }: {
+  activeTabs: typeof tabs;
+  renderTabContent: (tab: TabKey, select: (tab: TabKey) => void) => React.ReactNode;
+}) {
+  const [activeTab, setActiveTab] = useState<TabKey>("beyonder");
+  useEffect(() => {
+    if (activeTabs.some((tab) => tab.key === activeTab)) return;
+    setActiveTab(activeTabs[0]?.key ?? "beyonder");
+  }, [activeTab, activeTabs]);
+  return (
+    <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800/60 backdrop-blur-sm overflow-hidden">
+      {/* Tab Navigation */}
+      <nav
+        className="flex overflow-x-auto border-b border-zinc-800/60 px-1 select-none touch-pan-x pr-8"
+        role="tablist"
+        aria-label="Abas da ficha"
+      >
+        {activeTabs.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => setActiveTab(key)}
+            role="tab"
+            id={`tab-${key}`}
+            aria-selected={activeTab === key}
+            aria-controls={`tab-panel-${key}`}
+            tabIndex={activeTab === key ? 0 : -1}
+            className={`flex items-center gap-1 px-2.5 py-2 text-[11px] whitespace-nowrap transition-all relative shrink-0 ${
+              activeTab === key ? "text-red-400" : "text-zinc-600 hover:text-zinc-400"
+            }`}
+          >
+            <Icon className="w-3 h-3" />
+            <span>{label}</span>
+            {activeTab === key && (
+              <div className="absolute bottom-0 left-1.5 right-1.5 h-0.5 bg-red-500 rounded-full" />
+            )}
+          </button>
+        ))}
+      </nav>
+
+      {/* Tab Content */}
+      <div
+        id={`tab-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`tab-${activeTab}`}
+        className="p-4 max-h-[calc(100vh-160px)] overflow-y-auto"
+      >
+        {renderTabContent(activeTab, setActiveTab)}
+      </div>
+    </div>
+  );
+}
+
 export default function App({ agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
@@ -137,7 +189,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
     allowed_sefirah_ids: rawPermissions.allowed_sefirah_ids ?? [],
   };
 
-  const [activeTab, setActiveTab] = useState<TabKey>("beyonder");
+
   const [showSkillTree, setShowSkillTree] = useState<boolean>(false);
   const [sidebarTab, setSidebarTab] = useState<"skills" | "pa" | "corruption">("skills");
   const [mythicalFormOpen, setMythicalFormOpen] = useState(false);
@@ -839,10 +891,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
     return list;
   }, [d.pathway, localSecondary, canAccessSefirahTab]);
 
-  useEffect(() => {
-    if (activeTabs.some((tab) => tab.key === activeTab)) return;
-    setActiveTab(activeTabs[0]?.key ?? "beyonder");
-  }, [activeTab, activeTabs]);
+
 
   const pathwayColor: string = (d as any).pathwayColor ?? '#9c27b0';
 
@@ -1078,7 +1127,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
     }
   };
 
-  const renderTabContent = () => {
+  const renderTabContent = (activeTab: TabKey, setActiveTab: (tab: TabKey) => void) => {
     switch (activeTab) {
       case "combate": {
         const flatAttrs: Record<string, number> = agent?.attributes ?? {};
@@ -2397,45 +2446,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
               </div>
             )}
 
-            <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800/60 backdrop-blur-sm overflow-hidden">
-              {/* Tab Navigation */}
-              <nav
-                className="flex overflow-x-auto border-b border-zinc-800/60 px-1 select-none touch-pan-x pr-8"
-                role="tablist"
-                aria-label="Abas da ficha"
-              >
-                {activeTabs.map(({ key, label, icon: Icon }) => (
-                  <button
-                    key={key}
-                    onClick={() => setActiveTab(key)}
-                    role="tab"
-                    id={`tab-${key}`}
-                    aria-selected={activeTab === key}
-                    aria-controls={`tab-panel-${key}`}
-                    tabIndex={activeTab === key ? 0 : -1}
-                    className={`flex items-center gap-1 px-2.5 py-2 text-[11px] whitespace-nowrap transition-all relative shrink-0 ${
-                      activeTab === key ? "text-red-400" : "text-zinc-600 hover:text-zinc-400"
-                    }`}
-                  >
-                    <Icon className="w-3 h-3" />
-                    <span>{label}</span>
-                    {activeTab === key && (
-                      <div className="absolute bottom-0 left-1.5 right-1.5 h-0.5 bg-red-500 rounded-full" />
-                    )}
-                  </button>
-                ))}
-              </nav>
-
-              {/* Tab Content */}
-              <div
-                id={`tab-panel-${activeTab}`}
-                role="tabpanel"
-                aria-labelledby={`tab-${activeTab}`}
-                className="p-4 max-h-[calc(100vh-160px)] overflow-y-auto"
-              >
-                {renderTabContent()}
-              </div>
-            </div>
+            <SheetTabs activeTabs={activeTabs} renderTabContent={renderTabContent} />
           </main>
 
           {/* ========== RIGHT COLUMN ========== */}
