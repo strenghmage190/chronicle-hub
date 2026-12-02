@@ -1,5 +1,6 @@
 "use client";
 
+import { RefugeShopModal, RefugeBalance, type BuyRefugeBuilding } from "./RefugeShopModal";
 import { RpgPanel } from "@/components/rpg";
 import { GroupEmblem } from "@/components/rpg/GroupEmblems";
 
@@ -7,7 +8,6 @@ import {
   AlertTriangle,
   Building,
   CheckCircle2,
-  CircleDot,
   Hammer,
   Minus,
   Package,
@@ -18,12 +18,11 @@ import {
 } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import {
-  ASSIMILACAO_BUILDING_CATALOG,
+  BUILDING_CATEGORIES,
   REFUGIO_RESERVE_TYPE_META,
   REFUGIO_STAT_META,
   calculateRefugioDependents,
   calculateRefugioSpentPoints,
-  type AssimilacaoBuilding,
   type GroupSheetData,
   type RefugioBuildingCategory,
   type RefugioReserveTypeKey,
@@ -41,15 +40,11 @@ interface AssimilacaoGroupSheetProps {
   onAdjustStat: (statKey: RefugioStatKey, bound: "current" | "max", delta: number) => void;
   onAdjustReserveType: (resourceKey: RefugioReserveTypeKey, delta: number) => void;
   onAdjustProject: (projectId: string, delta: number) => void;
-  onSaveFields: (fields: Record<string, unknown>) => Promise<void>;
+  buy: BuyRefugeBuilding;
+  onEditBuilding: (id: string, action: "remove" | "upgrade" | "downgrade") => void;
+  isStoryteller: boolean;
+  onBudget: (delta: number) => void;
 }
-
-const CATEGORY_LABELS: Record<RefugioBuildingCategory, string> = {
-  recursos: "Recursos",
-  infraestrutura: "Infraestrutura",
-  defesa: "Defesa",
-  social: "Social",
-};
 
 export function AssimilacaoGroupSheet({
   sheet,
@@ -61,10 +56,9 @@ export function AssimilacaoGroupSheet({
   onAdjustStat,
   onAdjustReserveType,
   onAdjustProject,
-  onSaveFields,
+  buy, isStoryteller, onBudget, onEditBuilding,
 }: AssimilacaoGroupSheetProps) {
   const [newThreat, setNewThreat] = useState("");
-  const [newProjectTitle, setNewProjectTitle] = useState("");
   const [newProjectMax, setNewProjectMax] = useState(5);
   const [newItemName, setNewItemName] = useState("");
   const [newItemQty, setNewItemQty] = useState(1);
@@ -83,43 +77,12 @@ export function AssimilacaoGroupSheet({
   const approxPeople = popLevel * 10;
   const dependents = calculateRefugioDependents(popLevel);
 
-  const updateBuildings = async (nextBuildings: AssimilacaoBuilding[]) => {
-    if (editMode) {
-      setDraft((p) => ({
-        ...p,
-        assimilacao: { ...p.assimilacao, buildings: nextBuildings },
-      }));
-      return;
-    }
-    await onSaveFields({ "assimilacao.buildings": nextBuildings });
-  };
-
-  const handleAddCatalogBuilding = async (
-    template: (typeof ASSIMILACAO_BUILDING_CATALOG)[number]
-  ) => {
-    if (!canEdit) return;
-    const next: AssimilacaoBuilding = {
-      id: `bld-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-      ...template,
-      built: true,
-    };
-    await updateBuildings([...sheet.assimilacao.buildings, next]);
-  };
-
+  const completed = sheet.assimilacao.buildings.filter(b => b.built);
   const handleAddCustomBuilding = async () => {
     if (!canEdit || !customBldName.trim()) return;
-    const next: AssimilacaoBuilding = {
-      id: `bld-${Date.now().toString(36)}`,
-      name: customBldName.trim(),
-      category: customBldCategory,
-      cost: Math.max(0, Math.min(20, Math.round(customBldCost))),
-      level: 1,
-      effect: customBldEffect.trim() || "Melhoria customizada do Refúgio.",
-      built: true,
-    };
-    await updateBuildings([...sheet.assimilacao.buildings, next]);
-    setCustomBldName("");
-    setCustomBldEffect("");
+    const ok = await buy({name: customBldName.trim(), category: customBldCategory, cost: customBldCost,
+      level: 1, effect: customBldEffect.trim()}, "points", false, newProjectMax);
+    if (ok) {setCustomBldName(""); setCustomBldEffect("");}
   };
 
   return (
@@ -187,27 +150,6 @@ export function AssimilacaoGroupSheet({
                 {spentPoints} / {sheet.assimilacao.creationPointsTotal}
               </span>
             </div>
-            {editMode && (
-              <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
-                <span className="text-[var(--text-muted)]">Orçamento do Assimilador</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={200}
-                  value={draft.assimilacao.creationPointsTotal}
-                  onChange={(e) =>
-                    setDraft((p) => ({
-                      ...p,
-                      assimilacao: {
-                        ...p.assimilacao,
-                        creationPointsTotal: Math.max(0, Number(e.target.value) || 0),
-                      },
-                    }))
-                  }
-                  className="w-20 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-right text-xs text-[var(--text-primary)]"
-                />
-              </div>
-            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
@@ -343,7 +285,7 @@ export function AssimilacaoGroupSheet({
                   <button
                     type="button"
                     disabled={!canEdit}
-                    onClick={() => onAdjustReserveType(key, -1)}
+                    aria-label={`Diminuir ${label}`} onClick={() => onAdjustReserveType(key, -1)}
                     className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                   >
                     <Minus className="h-3 w-3" />
@@ -352,7 +294,7 @@ export function AssimilacaoGroupSheet({
                   <button
                     type="button"
                     disabled={!canEdit}
-                    onClick={() => onAdjustReserveType(key, 1)}
+                    aria-label={`Aumentar ${label}`} onClick={() => onAdjustReserveType(key, 1)}
                     className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                   >
                     <Plus className="h-3 w-3" />
@@ -367,171 +309,23 @@ export function AssimilacaoGroupSheet({
       {/* Construções do Refúgio (Catálogo + Criador Customizado) */}
       <RpgPanel className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Building className="h-4 w-4 text-[var(--accent-muted)]" />
-            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Construções & Estruturas ({sheet.assimilacao.buildings.length})
-            </h2>
-          </div>
-
-          {canEdit && (
-            <button
-              type="button"
-              onClick={() => setShowCatalog((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {showCatalog ? "Fechar Catálogo" : "Catálogo de Construções"}
-            </button>
-          )}
+          <h2 className="flex items-center gap-2 font-display text-lg"><Building size={18}/>Construções concluídas ({completed.length})</h2>
+          {canEdit && <button className="codex-filter" onClick={() => setShowCatalog(true)}><Hammer size={16}/>Oficina de expansão</button>}
         </div>
-
-        {showCatalog && canEdit && (
-          <div className="grid gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {ASSIMILACAO_BUILDING_CATALOG.map((item) => (
-              <div
-                key={item.name}
-                className="flex flex-col justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--text-primary)]">
-                      {item.name}
-                    </span>
-                    <span className="rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">
-                      {item.cost} pts
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-[var(--text-muted)]">{item.effect}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleAddCatalogBuilding(item)}
-                  className="inline-flex items-center justify-center gap-1 rounded-md bg-[var(--assim-moss)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--assim-moss)]"
-                >
-                  <Plus className="h-3 w-3" />
-                  Adicionar ao Refúgio
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {sheet.assimilacao.buildings.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">
-            Nenhuma construção instalada ainda. Use o Catálogo acima ou crie uma estrutura customizada abaixo.
-          </p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {sheet.assimilacao.buildings.map((bld) => (
-              <div
-                key={bld.id}
-                className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[var(--text-primary)]">
-                        {bld.name}
-                      </span>
-                      <span className="rounded bg-[var(--bg-surface-elevated)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                        {CATEGORY_LABELS[bld.category]} · {bld.cost} pts
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--text-secondary)]">{bld.effect}</p>
-                  </div>
-
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateBuildings(
-                          sheet.assimilacao.buildings.filter((x) => x.id !== bld.id)
-                        )
-                      }
-                      className="text-[var(--accent-muted)] hover:text-[var(--accent-muted)]"
-                      title="Remover construção"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between border-t border-[var(--border)] pt-2">
-                  <button
-                    type="button"
-                    disabled={!canEdit}
-                    onClick={() =>
-                      updateBuildings(
-                        sheet.assimilacao.buildings.map((x) =>
-                          x.id === bld.id ? { ...x, built: !x.built } : x
-                        )
-                      )
-                    }
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${
-                      bld.built
-                        ? "border-[var(--border)] bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]"
-                        : "border-[var(--assim-blood)] bg-[var(--assim-blood)] text-[var(--accent-muted)]"
-                    }`}
-                  >
-                    {bld.built ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Concluída
-                      </>
-                    ) : (
-                      <>
-                        <CircleDot className="h-3.5 w-3.5" />
-                        Em construção
-                      </>
-                    )}
-                  </button>
-
-                  <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                    <span>Nível {bld.level}</span>
-                    {canEdit && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateBuildings(
-                              sheet.assimilacao.buildings.map((x) =>
-                                x.id === bld.id
-                                  ? { ...x, level: Math.max(1, x.level - 1) }
-                                  : x
-                              )
-                            )
-                          }
-                          className="rounded border border-[var(--border)] p-0.5"
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateBuildings(
-                              sheet.assimilacao.buildings.map((x) =>
-                                x.id === bld.id
-                                  ? { ...x, level: Math.min(10, x.level + 1) }
-                                  : x
-                              )
-                            )
-                          }
-                          className="rounded border border-[var(--border)] p-0.5"
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <RefugeBalance data={sheet.assimilacao} onBudget={isStoryteller ? onBudget : undefined}/>
+        <RefugeShopModal open={showCatalog && canEdit} onClose={() => setShowCatalog(false)} data={sheet.assimilacao} buy={buy} isStoryteller={isStoryteller} onBudget={isStoryteller ? onBudget : undefined}/>
+        {completed.length === 0 && <p className="text-sm text-[var(--text-muted)]">Nenhuma construção concluída.</p>}
+        <div className="grid gap-2 sm:grid-cols-2">{completed.map(b => <article key={b.id} className="rounded border border-[var(--border)] p-3">
+          <small>{BUILDING_CATEGORIES[b.category]} · Nível {b.level}</small><h3 className="font-display text-lg">{b.name}</h3><p className="text-sm">{b.effect}</p>
+          {editMode && <div className="codex-actions mt-2">
+            <button aria-label="Diminuir nível" disabled={b.level <= 1} onClick={() => onEditBuilding(b.id,"downgrade")}><Minus/></button>
+            <button aria-label="Aumentar nível" disabled={b.level >= 10} onClick={() => onEditBuilding(b.id,"upgrade")}><Plus/></button>
+            <button onClick={() => onEditBuilding(b.id,"remove")}><Trash2/>Remover</button>
+          </div>}
+        </article>)}</div>
 
         {/* Criador de Construção Customizada */}
-        {canEdit && (
+        {editMode && canEdit && (
           <div className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3 sm:grid-cols-6">
             <input
               value={customBldName}
@@ -549,14 +343,15 @@ export function AssimilacaoGroupSheet({
               <option value="recursos">Recursos</option>
               <option value="infraestrutura">Infraestrutura</option>
               <option value="defesa">Defesa</option>
-              <option value="social">Social</option>
+              <option value="social">Moral</option>
+              <option value="especial">Especial</option>
             </select>
             <input
               type="number"
               min={0}
               max={20}
               value={customBldCost}
-              onChange={(e) => setCustomBldCost(Math.max(0, Number(e.target.value) || 0))}
+              onChange={(e) => setCustomBldCost(Math.min(20,Math.max(0, Math.round(Number(e.target.value) || 0))))}
               placeholder="Custo"
               className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             />
@@ -566,6 +361,7 @@ export function AssimilacaoGroupSheet({
               placeholder="Efeito mecânico..."
               className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             />
+            <label className="text-xs">Etapas <input type="number" min={1} max={20} value={newProjectMax} onChange={e => setNewProjectMax(Math.min(20,Math.max(1, Number(e.target.value))))} className="w-14"/></label>
             <button
               type="button"
               disabled={!customBldName.trim()}
@@ -619,7 +415,7 @@ export function AssimilacaoGroupSheet({
                     <button
                       type="button"
                       disabled={!canEdit}
-                      onClick={() => onAdjustProject(proj.id, -1)}
+                      aria-label="Recuar obra" onClick={() => onAdjustProject(proj.id, -1)}
                       className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] disabled:opacity-40"
                     >
                       <Minus className="h-3 w-3" />
@@ -630,80 +426,18 @@ export function AssimilacaoGroupSheet({
                     <button
                       type="button"
                       disabled={!canEdit}
-                      onClick={() => onAdjustProject(proj.id, 1)}
+                      aria-label="Avançar obra" onClick={() => onAdjustProject(proj.id, 1)}
                       className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] disabled:opacity-40"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
-                    {editMode && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft((p) => ({
-                            ...p,
-                            assimilacao: {
-                              ...p.assimilacao,
-                              projects: p.assimilacao.projects.filter((x) => x.id !== proj.id),
-                            },
-                          }))
-                        }
-                        className="ml-1 text-[var(--accent-muted)] hover:text-[var(--accent-muted)]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                    {canEdit && <button aria-label="Concluir obra" className="codex-filter" onClick={() => onAdjustProject(proj.id, proj.max)}><CheckCircle2 size={14}/>Concluir</button>}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {editMode && (
-            <div className="flex gap-2 pt-1">
-              <input
-                value={newProjectTitle}
-                onChange={(e) => setNewProjectTitle(e.target.value)}
-                placeholder="Novo projeto (ex: Muro Norte)..."
-                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
-              />
-              <input
-                type="number"
-                min={1}
-                max={20}
-                value={newProjectMax}
-                onChange={(e) => setNewProjectMax(Math.max(1, Number(e.target.value) || 1))}
-                className="w-16 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
-              />
-              <button
-                type="button"
-                disabled={!newProjectTitle.trim()}
-                onClick={() => {
-                  const title = newProjectTitle.trim();
-                  if (!title) return;
-                  setDraft((p) => ({
-                    ...p,
-                    assimilacao: {
-                      ...p.assimilacao,
-                      projects: [
-                        ...p.assimilacao.projects,
-                        {
-                          id: `proj-${Date.now().toString(36)}`,
-                          title,
-                          current: 0,
-                          max: newProjectMax,
-                          completed: false,
-                        },
-                      ],
-                    },
-                  }));
-                  setNewProjectTitle("");
-                }}
-                className="rounded-lg bg-[var(--assim-moss)] px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
         </RpgPanel>
 
         {/* Ameaças & Moradores */}

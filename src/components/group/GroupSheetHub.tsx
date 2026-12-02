@@ -27,6 +27,7 @@ import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import {
   adjustAssimilacaoReserveType,
   adjustAssimilacaoStat,
+  purchaseRefugeBuilding, updateRefugeBuilding,
   adjustGroupNumericField,
   adjustGroupProjectStep,
   adjustGroupResourceBar,
@@ -120,6 +121,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
     vampire: { ...draft.vampire, havenDots: sheet.vampire.havenDots },
     assimilacao: {
       ...draft.assimilacao,
+      projects: sheet.assimilacao.projects, buildings: sheet.assimilacao.buildings, creationPointsTotal: sheet.assimilacao.creationPointsTotal,
       stats: sheet.assimilacao.stats,
       reserveBreakdown: sheet.assimilacao.reserveBreakdown,
     },
@@ -188,7 +190,8 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   const handleProjectStep = async (projectId: string, delta: number) => {
     if (!user || !canEdit) return;
     try {
-      await adjustGroupProjectStep(campaign.id, user.uid, projectId, delta, system, sheetId);
+      const completed = await adjustGroupProjectStep(campaign.id, user.uid, projectId, delta, system, sheetId);
+      if (completed) pushToast({title: "Obra concluída", description: "A estrutura já está disponível no Refúgio.", variant: "success"});
     } catch (err) {
       pushToast({
         title: "Erro ao atualizar projeto",
@@ -285,9 +288,6 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
         payload["vampire.meritsAndFlaws"] = draft.vampire.meritsAndFlaws;
         payload["vampire.boons"] = draft.vampire.boons;
       } else if (system === "assimilacao") {
-        payload["assimilacao.creationPointsTotal"] = draft.assimilacao.creationPointsTotal;
-        payload["assimilacao.buildings"] = draft.assimilacao.buildings;
-        payload["assimilacao.projects"] = draft.assimilacao.projects;
         payload["assimilacao.residentNpcIds"] = draft.assimilacao.residentNpcIds;
         payload["assimilacao.threats"] = draft.assimilacao.threats;
         payload["assimilacao.stockpile"] = draft.assimilacao.stockpile;
@@ -507,7 +507,27 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
           onAdjustStat={handleAdjustAssimilacaoStat}
           onAdjustReserveType={handleAdjustAssimilacaoReserveType}
           onAdjustProject={handleProjectStep}
-          onSaveFields={handleSaveFields}
+          isStoryteller={isStoryteller}
+          onBudget={delta => isStoryteller && handleAdjustNumeric("assimilacao.creationPointsTotal", delta, 0, 200)}
+          onEditBuilding={async (id, action) => {
+            if (!user || !canEdit) return;
+            try {
+              await updateRefugeBuilding(campaign.id, user.uid, sheetId, id, action);
+            } catch (error) {
+              pushToast({title: "Falha ao atualizar construção", description: formatFirebaseError(error), variant: "error"});
+            }
+          }}
+          buy={async (plan, payment, completed, steps) => {
+            if (!user || !canEdit || ((payment === "grant" || completed) && !isStoryteller)) return false;
+            try {
+              await purchaseRefugeBuilding(campaign.id, user.uid, sheetId, plan, payment, completed, steps);
+              pushToast({title: completed ? "Construção instalada" : "Obra iniciada", description: plan.name, variant: "success"});
+              return true;
+            } catch (error) {
+              pushToast({title: "Falha ao iniciar construção", description: formatFirebaseError(error), variant: "error"});
+              return false;
+            }
+          }}
         />
       )}
 
@@ -528,12 +548,12 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
       {/* Storyteller Secret Notes */}
       {isStoryteller && (
-        <SecretNotesPanel
+        <div className={system === "assimilacao" ? "refuge-secrets" : undefined}><SecretNotesPanel
           campaignId={campaign.id}
           entityType="group"
           entityId={sheetId}
           entityTitle={sheet.name}
-        />
+        /></div>
       )}
     </div>
   );

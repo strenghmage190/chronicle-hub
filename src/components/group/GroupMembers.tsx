@@ -1,3 +1,4 @@
+import { remainingGroupHealth } from "@/lib/systems/groupSheet";
 import Link from "next/link";
 import { RpgPanel } from "@/components/rpg";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
@@ -17,7 +18,7 @@ function memberDetails(character: CharacterData, system: CampaignSystem) {
   if (system === "assimilacao") {
     const data = normalizeAssimilacaoData(character.systemData);
     const max = getTotalHealthMax(data.instincts.potencia, data.instincts.resolucao);
-    return { detail: data.geracao, state: `Saúde ${Math.max(0, max - data.healthDamage)}/${max}` };
+    return { detail: data.geracao, state: `Saúde ${remainingGroupHealth(max, data.healthDamage)}/${max}` };
   }
   if (system === "generic") {
     const data = normalizeGenericData(character.systemData);

@@ -747,7 +747,8 @@ service cloud.firestore {
     }
 
     function isValidGroupSheet(data, campaignId) {
-      return data.campaignId == campaignId &&
+      return hasOnlyAllowedFields(data, ['id','campaignId','memberIds','allowPlayerEdit','name','subtitle','imageUrl','locationId','pinId','notes','vampire','assimilacao','team','updatedAt','updatedBy']) &&
+        data.campaignId == campaignId &&
         data.allowPlayerEdit is bool &&
         data.name is string &&
         data.name.size() <= 160 &&
@@ -2289,7 +2290,9 @@ service cloud.firestore {
 
         allow create: if isValidGroupSheet(request.resource.data, campaignId) && (
           isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && request.resource.data.allowPlayerEdit == true)
+          (isCampaignMember(campaignId) && sheetId == 'main' && request.resource.data.allowPlayerEdit == true &&
+           request.resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) == 12 &&
+           request.resource.data.get('assimilacao', {}).get('grants', 0) == 0)
         );
 
         allow update: if isValidGroupSheet(request.resource.data, campaignId) &&
@@ -2298,6 +2301,8 @@ service cloud.firestore {
             (
               isCampaignMember(campaignId) &&
               resource.data.allowPlayerEdit == true &&
+              request.resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) == resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) &&
+              request.resource.data.get('assimilacao', {}).get('grants', 0) == resource.data.get('assimilacao', {}).get('grants', 0) &&
               request.resource.data.allowPlayerEdit == true
             )
           );

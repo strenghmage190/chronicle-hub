@@ -1394,3 +1394,11 @@
 .codex-actions svg { width: 1rem; height: 1rem; }
 .codex-entry:hover, .codex-filter:hover, .codex-actions button:hover { background-color: var(--bg-surface-elevated); }
 .codex-entry[aria-pressed="true"], .codex-filter[aria-pressed="true"] { background: color-mix(in srgb, var(--accent-muted) 16%, transparent); box-shadow: inset 2px 0 var(--accent-muted); }
+.refuge-balance { border-left: 3px solid var(--assim-moss); background: var(--bg-base); padding: .8rem 1rem; }
+.refuge-balance button { border: 1px solid var(--border); padding: .25rem; }
+.refuge-balance svg { width: 1rem; height: 1rem; }
+.refuge-blueprint { background: repeating-linear-gradient(0deg, transparent 0 23px, #63908c10 23px 24px), var(--bg-base); }
+.refuge-blueprint button:disabled { opacity: .5; }
+.refuge-secrets { --color-violet-100: #e2e5d6; --color-violet-200: #c0ceb3; --color-violet-400: #a2b797; --color-violet-500: #829c7a; --color-violet-600: #536850; --color-violet-700: #435440; --color-violet-800: #475a48; --color-violet-900: #394638; --color-violet-950: #212b23; }
+.refuge-secrets > div { background-color: var(--bg-surface); }
+.refuge-blueprint .codex-actions > button:first-child:enabled { background-color: var(--assim-moss); color: white; }

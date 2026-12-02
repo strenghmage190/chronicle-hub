@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyNumericDelta,
+  ASSIMILACAO_BUILDING_CATALOG, startRefugeBuilding, advanceRefugeProject, remainingGroupHealth,
   applyProjectStep,
   applyRefugioStatDelta,
   calculateCoterieSpentPoints,
@@ -142,5 +143,50 @@ describe("groupSheet helpers", () => {
     });
     // domain (4) + haven (2) + merit (2) - flaw (1) = 7
     expect(spent).toBe(7);
+  });
+});
+
+describe("economia e obras do Refúgio", () => {
+  const wall = ASSIMILACAO_BUILDING_CATALOG.find(b => b.category === "defesa")!;
+  const initial = () => createDefaultGroupSheet("mesa", "assimilacao").assimilacao;
+
+  it("reserva os pontos imediatamente, promove a obra e aplica o teto uma única vez", () => {
+    const data = initial();
+    const started = startRefugeBuilding(data, wall, "muro", "points");
+    expect(started.projects[0]).toMatchObject({current: 0, max: 3});
+    expect(started.buildings[0].built).toBe(false);
+    expect(calculateRefugioSpentPoints(started)).toBe(12);
+    expect(() => startRefugeBuilding(started, wall, "segundo", "points")).toThrow("Faltam 2 pts");
+    const next = advanceRefugeProject(started, "muro", 2);
+    expect(next.stats.defense).toEqual(data.stats.defense);
+    const done = advanceRefugeProject(next, "muro", 1);
+    expect(done.projects).toHaveLength(0);
+    expect(done.buildings[0].built).toBe(true);
+    expect(done.stats.defense.max).toBe(data.stats.defense.max + 1);
+    expect(calculateRefugioSpentPoints(done)).toBe(12);
+    expect(() => advanceRefugeProject(done, "muro", 1)).toThrow();
+  });
+
+  it("cobra os materiais exatos e mantém os pontos livres ao concluir", () => {
+    const data = initial();
+    expect(() => startRefugeBuilding(data, wall, "muro", "supplies")).toThrow(/Madeira/);
+    data.reserveBreakdown.wood = 3;
+    data.reserveBreakdown.minerals = 1;
+    const started = startRefugeBuilding(data, wall, "muro", "supplies");
+    const done = advanceRefugeProject(started, "muro", 3);
+    expect(done.reserveBreakdown).toMatchObject({wood: 1, minerals: 0});
+    expect(calculateRefugioSpentPoints(done)).toBe(calculateRefugioSpentPoints(data));
+  });
+
+  it("recupera uma estrutura antiga em obra para a lista de projetos", () => {
+    const sheet = createDefaultGroupSheet("mesa","assimilacao");
+    sheet.assimilacao.buildings.push({...wall, id: "legado", built: false});
+    const normalized = normalizeGroupSheet(sheet, "mesa","assimilacao");
+    expect(normalized.assimilacao.projects[0].id).toBe("legado");
+    expect(advanceRefugeProject(normalized.assimilacao, "legado", 3).buildings).toHaveLength(1);
+  });
+
+  it("mostra saúde restante no refúgio para personagens ilesos, feridos e incapacitados", () => {
+    expect([0, 7, 24, 30].map(damage => remainingGroupHealth(24, damage))).toEqual([24, 17, 0, 0]);
   });
 });
