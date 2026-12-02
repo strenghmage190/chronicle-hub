@@ -1,0 +1,144 @@
+import { deleteApp, initializeApp } from "firebase/app";
+import {
+  connectFirestoreEmulator,
+  doc,
+  getDocFromServer,
+  getFirestore,
+  terminate,
+  updateDoc,
+  type Firestore,
+} from "firebase/firestore";
+import { expect, it, vi } from "vitest";
+import { createNpc, deleteNpc } from "./wiki";
+import { adjustNpcEnemyHp, saveNpcStatblock, sendEnemyToInitiative } from "./npcStatblocks";
+import { enemyPreset } from "../wiki/enemies";
+
+let db: Firestore;
+vi.mock("./config", () => ({
+  requireFirebaseDb: () => db,
+  getFirebaseDb: () => db,
+}));
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+it.skipIf(!host)(
+  "mantém a ficha revelada privada, cria atomicamente e separa os PV de cada cópia",
+  async () => {
+    const projectId = "demo-vampiras-qa",
+      campaign = crypto.randomUUID();
+    const url =
+      "http://" +
+      host +
+      "/v1/projects/" +
+      projectId +
+      "/databases/(default)/documents/campaigns/" +
+      campaign;
+    expect(
+      (
+        await fetch(url, {
+          method: "PATCH",
+          headers: {
+            Authorization: "Bearer owner",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            fields: {
+              storytellerId: { stringValue: "gm" },
+              memberIds: {
+                arrayValue: {
+                  values: ["gm", "player"].map((stringValue) => ({
+                    stringValue,
+                  })),
+                },
+              },
+            },
+          }),
+        })
+      ).ok,
+    ).toBe(true);
+    const apps = ["gm", "player"].map((uid) =>
+      initializeApp({ projectId }, uid + campaign),
+    );
+    const clients = apps.map((app, i) => {
+      const client = getFirestore(app),
+        [address, port] = host!.split(":");
+      connectFirestoreEmulator(client, address, Number(port), {
+        mockUserToken: { sub: i ? "player" : "gm" },
+      });
+      return client;
+    });
+    try {
+      const [gm, player] = clients;
+      db = gm;
+      const input = {
+        name: "Sentinela",
+        status: "alive",
+        visibilityState: "revealed",
+        relationship: "hostile",
+        avatarUrl: null,
+        affiliation: "",
+        factionId: null,
+        locationId: null,
+        roleTitle: "",
+        publicBio: "",
+      } as const;
+      const block = enemyPreset("generic");
+      const ref = (client: Firestore, col: string, id: string) =>
+        doc(client, "campaigns", campaign, col, id);
+      const read = async (client: Firestore, col: string, id: string) =>
+        (await getDocFromServer(ref(client, col, id))).data();
+      await expect(
+        createNpc(campaign, input, { ...block, hpMax: 0 }, true),
+      ).rejects.toMatchObject({ code: "permission-denied" });
+      expect(await read(gm, "liveState", "initiative")).toBeUndefined();
+      const id = await createNpc(campaign, input, block, true);
+      expect(
+        (await read(player, "npcDetails", id))?.quickStats,
+      ).toBeUndefined();
+      await expect(read(player, "npcStatblocks", id)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      await expect(
+        updateDoc(ref(player, "npcStatblocks", id), { hpCurrent: 1 }),
+      ).rejects.toMatchObject({ code: "permission-denied" });
+      await sendEnemyToInitiative(campaign, id, 2);
+      const entries = (await read(player, "liveState", "initiative"))!.entries;
+      expect(entries).toHaveLength(2);
+      expect(Object.keys(entries[0]).sort()).toEqual(
+        [
+          "conditions",
+          "id",
+          "initiative",
+          "kind",
+          "name",
+          "notes",
+          "npcId",
+        ].sort(),
+      );
+      await Promise.all([
+        adjustNpcEnemyHp(campaign, id, "hp", -1),
+        adjustNpcEnemyHp(campaign, id, "hp", -1),
+      ]);
+      expect((await read(gm, "npcStatblocks", id))?.hpCurrent).toBe(
+        block.hpMax - 2,
+      );
+      expect(
+        (await read(gm, "npcStatblocks", entries[1].npcId))?.hpCurrent,
+      ).toBe(block.hpMax);
+      const oldId = await createNpc(campaign, input);
+      const seeded = await fetch(url + "/npcDetails/" + oldId + "?updateMask.fieldPaths=quickStats", {
+        method:"PATCH", headers:{Authorization:"Bearer owner","Content-Type":"application/json"},
+        body:JSON.stringify({fields:{quickStats:{stringValue:"Garras: 2d6+1"}}}),
+      });
+      expect(seeded.ok).toBe(true);
+      await expect(read(player,"npcDetails",oldId)).rejects.toMatchObject({code:"permission-denied"});
+      await saveNpcStatblock(campaign,oldId,block,null);
+      expect((await read(player,"npcDetails",oldId))?.quickStats).toBeUndefined();
+      expect((await read(gm,"npcStatblocks",oldId))?.attacks.at(-1)?.name).toBe("Garras");
+      await deleteNpc(campaign, id);
+      expect(await read(gm, "npcStatblocks", id)).toBeUndefined();
+    } finally {
+      await Promise.all(clients.map(terminate));
+      await Promise.all(apps.map(deleteApp));
+    }
+  },
+  30000,
+);

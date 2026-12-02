@@ -6,6 +6,7 @@ import {
   getDoc,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   updateDoc,
   where,
@@ -18,6 +19,7 @@ import type {
   EntityGalleryImage,
   LocationType,
   NpcComposite,
+  NpcEnemyStatblock,
   NpcDetail,
   NpcLifeStatus,
   NpcPublic,
@@ -25,6 +27,7 @@ import type {
   NpcVisibilityState,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { appendEnemies, enemyEntry, statblockRef } from "./npcStatblocks";
 import { subscribeCached } from "./liveStore";
 
 function sanitizeTags(tags?: string[]): string[] {
@@ -93,14 +96,15 @@ export interface CreateNpcInput {
 
 export async function createNpc(
   campaignId: string,
-  input: CreateNpcInput
+  input: CreateNpcInput,
+  enemy?: NpcEnemyStatblock,
+  initiative = false,
 ): Promise<string> {
   const db = requireFirebaseDb();
   const npcRef = doc(collection(db, "campaigns", campaignId, "npcs"));
   const detailRef = doc(db, "campaigns", campaignId, "npcDetails", npcRef.id);
 
-  const batch = writeBatch(db);
-  batch.set(npcRef, {
+  const identity = {
     campaignId,
     name: input.name.trim().slice(0, 120),
     avatarUrl: input.avatarUrl?.trim() ? input.avatarUrl.trim().slice(0, 1500) : null,
@@ -109,7 +113,7 @@ export async function createNpc(
     relationship: input.relationship,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  });
+  };
 
   const detailPayload: Record<string, unknown> = {
     campaignId,
@@ -131,7 +135,7 @@ export async function createNpc(
   if (input.systemProfile !== undefined) {
     detailPayload.systemProfile = sanitizeSystemProfile(input.systemProfile);
   }
-  if (input.quickStats !== undefined) detailPayload.quickStats = input.quickStats.trim().slice(0, 4000);
+
   if (input.secondaryFactionIds !== undefined) {
     detailPayload.secondaryFactionIds = sanitizeIdList(input.secondaryFactionIds);
   }
@@ -141,9 +145,21 @@ export async function createNpc(
   if (input.tags !== undefined) detailPayload.tags = sanitizeTags(input.tags);
   if (input.gallery !== undefined) detailPayload.gallery = sanitizeGallery(input.gallery);
 
-  batch.set(detailRef, detailPayload);
-
-  await batch.commit();
+  const writeNpc = (writer: { set(ref: typeof npcRef, data: object): unknown }) => {
+    writer.set(npcRef, identity);
+    writer.set(detailRef, detailPayload);
+    if (enemy) writer.set(statblockRef(campaignId,npcRef.id),enemy);
+  };
+  if (initiative) {
+    await runTransaction(db, async tx => {
+      await appendEnemies(tx,campaignId,[enemyEntry(npcRef.id,input.visibilityState==="hidden" ? "Ameaça desconhecida" : input.name)]);
+      writeNpc(tx);
+    });
+  } else {
+    const batch = writeBatch(db);
+    writeNpc(batch);
+    await batch.commit();
+  }
   return npcRef.id;
 }
 
@@ -239,9 +255,7 @@ export async function updateNpc(
     if (detailPatch.systemProfile !== undefined) {
       sanitizedDetail.systemProfile = sanitizeSystemProfile(detailPatch.systemProfile);
     }
-    if (detailPatch.quickStats !== undefined) {
-      sanitizedDetail.quickStats = detailPatch.quickStats.trim().slice(0, 4000);
-    }
+
     if (detailPatch.secondaryFactionIds !== undefined) {
       sanitizedDetail.secondaryFactionIds = sanitizeIdList(detailPatch.secondaryFactionIds);
     }
@@ -279,6 +293,7 @@ export async function deleteNpc(campaignId: string, npcId: string): Promise<void
   const batch = writeBatch(db);
   batch.delete(doc(db, "campaigns", campaignId, "npcs", npcId));
   batch.delete(doc(db, "campaigns", campaignId, "npcDetails", npcId));
+  batch.delete(statblockRef(campaignId,npcId));
   await batch.commit();
 }
 
@@ -403,7 +418,7 @@ export function subscribeCampaignNpcs(
               detailUnsubs.set(id, () => {});
               void getDoc(doc(db, "campaigns", campaignId, "npcDetails", id))
                 .then((detSnap) => {
-                  if (disposed) return;
+                  if (disposed || publicMap.get(id)?.visibilityState !== "revealed") return;
                   if (detSnap.exists()) {
                     detailMap.set(id, detSnap.data() as NpcDetail);
                   } else {
@@ -413,6 +428,7 @@ export function subscribeCampaignNpcs(
                 })
                 .catch(() => {
                   if (disposed) return;
+                  detailUnsubs.delete(id);
                   detailMap.delete(id);
                   scheduleEmit();
                 });
