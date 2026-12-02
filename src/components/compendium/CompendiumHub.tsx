@@ -19,6 +19,7 @@ import { Modal } from "@/components/ui/Modal";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { useToast } from "@/components/ui/ToastProvider";
 import { stripMarkdown } from "@/lib/markdown";
+import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
 import { filterCompendiumItems, mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
@@ -461,8 +462,9 @@ function CampaignCompendium() {
                     : "border-white/10 bg-[var(--color-surface)]/50 hover:border-white/25"
                 )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+                <div className="flex items-start gap-3">
+                  <CompendiumArtwork item={item} />
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-[var(--color-text)]">
                         {item.nome}
@@ -486,7 +488,7 @@ function CampaignCompendium() {
                     </p>
                   </div>
 
-                  <span className="shrink-0 text-[10px] text-[var(--color-muted)]">
+                  <span className="max-w-[30%] text-right text-[10px] text-[var(--color-muted)]">
                     {item.livro_fonte}
                     {item.pagina ? `, p. ${item.pagina}` : ""}
                   </span>
@@ -534,9 +536,12 @@ function CampaignCompendium() {
                     {selectedItem.livro_fonte} ({selectedItem.pagina})
                   </span>
                 </div>
-                <h2 className="mt-2 text-lg font-bold text-[var(--color-text)]">
+                <div className="mt-3 flex items-center gap-3">
+                  <CompendiumArtwork item={selectedItem} large />
+                  <h2 className="text-lg font-bold text-[var(--color-text)]">
                   {selectedItem.nome}
-                </h2>
+                  </h2>
+                </div>
                 <p className="text-xs text-[var(--color-muted)]">
                   {selectedItem.categoria}
                   {selectedItem.subcategoria ? ` · ${selectedItem.subcategoria}` : ""}
