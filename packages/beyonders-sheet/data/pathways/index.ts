@@ -39,6 +39,7 @@ export const PATHWAYS_DATA: Record<string, PathwayData> = {
   [maeData.pathway]: maeData,
   [morteData.pathway]: morteData,
   [padreVermelhoData.pathway]: padreVermelhoData,
+  "CAMINHO DO PADRE VERMELHO": padreVermelhoData,
   [paragonData.pathway]: paragonData,
   [devoradorData.pathway]: devoradorData,
   [patriarcaData.pathway]: patriarcaData,
