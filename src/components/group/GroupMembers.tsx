@@ -43,7 +43,7 @@ export function GroupMembers({ characters, campaignId, system }: {
   return (
     <RpgPanel as="section" className="space-y-4 p-5">
       <h2 className="font-display text-lg font-bold">Membros ({characters.length})</h2>
-      {!characters.length && <p className="text-sm text-[var(--text-muted)]">Nenhuma ficha na campanha.</p>}
+      {!characters.length && <p className="text-sm text-[var(--text-muted)]">Nenhum membro nesta ficha.</p>}
       <div className="group-members">
         {characters.map((character) => {
           const { detail, symbol, state } = memberDetails(character, system);

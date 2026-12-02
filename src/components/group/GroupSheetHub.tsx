@@ -9,7 +9,7 @@ import {
   Save,
   Unlock,
 } from "lucide-react";
-import { RefugePicker } from "./RefugePicker";
+import { GroupSheetPicker } from "./GroupSheetPicker";
 import { GroupHero } from "./GroupHero";
 import { GroupMembers } from "./GroupMembers";
 import Link from "next/link";
@@ -121,6 +121,9 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
       reserveBreakdown: sheet.assimilacao.reserveBreakdown,
     },
   } : sheet;
+
+  const members = characters.filter((character) => activeSheet.memberIds?.includes(character.id) ?? true);
+  const membersEdited = useRef(false);
 
   const linkedLocation = useMemo(
     () => locations.find((loc) => loc.id === activeSheet.locationId) ?? null,
@@ -266,6 +269,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
         locationId: draft.locationId,
         notes: draft.notes,
       };
+      if (membersEdited.current) payload.memberIds = draft.memberIds;
       if (system === "vtm_v5" || system === "vtm_v20") {
         for (const key of ["chasse", "lien", "portillon"] as const) {
           if (draft.vampire.domain[key] !== initialDomain.current[key]) {
@@ -317,10 +321,8 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   return (
     <div className="group-sheet mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-24 sm:px-6"
       data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : system === "generic" ? campaign.theme : "crimson-gothic"}>
-      {system === "assimilacao" && (
-        <RefugePicker campaignId={campaign.id} selected={sheet} onSelect={selectSheet}
-          locked={editMode || saving} canCreate={isStoryteller} />
-      )}
+      <GroupSheetPicker campaignId={campaign.id} system={system} selected={sheet} onSelect={selectSheet}
+        locked={editMode || saving} canCreate={isStoryteller} />
       <GroupHero campaign={campaign} sheet={activeSheet} label={sysMeta.groupSheetLabel}>
           {linkedLocation && (
             <>
@@ -392,6 +394,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
               <button
                 type="button"
                 onClick={() => {
+                  membersEdited.current = false;
                   initialDomain.current = sheet.vampire.domain;
                   setDraft(sheet);
                   setEditMode(true);
@@ -434,6 +437,26 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
               </option>
             ))}
           </select>
+          <fieldset className="mt-4">
+            <legend className="text-sm font-semibold">Membros desta ficha</legend>
+            {characters.length === 0 && <p className="text-sm text-[var(--text-muted)]">Nenhum personagem na campanha.</p>}
+            <div className="mt-2 flex flex-wrap gap-3">
+              {characters.map((character) => (
+                <label key={character.id} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={draft.memberIds?.includes(character.id) ?? true}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      membersEdited.current = true;
+                      setDraft((previous) => {
+                        const ids = previous.memberIds ?? characters.map(({ id }) => id);
+                        return { ...previous, memberIds: checked ? [...ids, character.id] : ids.filter((id) => id !== character.id) };
+                      });
+                    }} />
+                  {character.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
       )}
 
@@ -447,7 +470,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
           editMode={editMode}
           canEdit={canEdit}
           isStoryteller={isStoryteller}
-          characters={characters}
+          characters={members}
           onAdjustNumeric={handleAdjustNumeric}
           onSaveFields={handleSaveFields}
         />
@@ -476,12 +499,12 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
           setDraft={setDraft}
           editMode={editMode}
           canEdit={canEdit}
-          characters={characters}
+          characters={members}
           onAdjustResource={handleResourceStep}
         />
       )}
 
-      {system === "assimilacao" && <GroupMembers characters={characters} campaignId={campaign.id} system={system} />}
+      {system === "assimilacao" && <GroupMembers characters={members} campaignId={campaign.id} system={system} />}
 
       {/* Storyteller Secret Notes */}
       {isStoryteller && (
