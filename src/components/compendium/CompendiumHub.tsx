@@ -359,7 +359,7 @@ function CampaignCompendium() {
     }
   };
   return (
-    <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-24 sm:px-6">
+    <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:h-dvh lg:min-h-[40rem]">
       <header className={cn("compendium-hero rpg-panel", ordem && "ordem-dossier-surface")} style={{backgroundImage: `linear-gradient(90deg, #090b0eed, #090b0e70 65%, #090b0ed9), url("${backdrop}")`}}>
         <div className="flex items-center gap-4">
           <CompendiumEmblem system={campaignSystem} item={{categoria: vampire ? "Códice" : "Regra"}} size="lg"/>
@@ -436,7 +436,7 @@ function CampaignCompendium() {
       )}
 
 
-      <div className="grid min-h-0 gap-4 lg:h-[calc(100vh-220px)] lg:min-h-96 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
+      <div className="grid min-h-0 gap-4 lg:min-h-96 lg:flex-1 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
         <RpgPanel as="aside" className="flex min-h-0 flex-col">
           <div className="space-y-3 border-b border-[var(--border)] p-4">
             <h2 className="font-display text-xl">Acervo</h2>
@@ -448,12 +448,12 @@ function CampaignCompendium() {
             </label>
             {!ordem && <div className="flex flex-wrap gap-1">{(["todos","oficial","homebrew"] as const).map((origin, i) =>
               <button key={origin} aria-pressed={origin === originFilter} className="codex-filter" onClick={() => setOriginFilter(origin)}>{["Todos","Oficial","Homebrew"][i]}</button>)}</div>}
-            <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">{categories.filter(c => c === "Todas" || categoryCounts.has(c) || c === categoryFilter).map(cat =>
+            <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto lg:max-h-36">{categories.filter(c => c === "Todas" || categoryCounts.has(c) || c === categoryFilter).map(cat =>
               <button key={cat} aria-pressed={cat === categoryFilter} className="codex-filter" onClick={() => setCategoryFilter(cat)}>
                 <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/>{cat} <small>{cat === "Todas" ? [...categoryCounts.values()].reduce((a,b)=>a+b,0) : categoryCounts.get(cat) ?? 0}</small>
               </button>)}</div>
           </div>
-          <div className="max-h-[48vh] overflow-y-auto p-2 lg:max-h-none">{filteredItems.slice(0, visibleCount).map(item =>
+          <div className="max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1">{filteredItems.slice(0, visibleCount).map(item =>
             <button key={item.origem + item.id} aria-pressed={selectedItem?.id === item.id && selectedItem.origem === item.origem} className="codex-entry" onClick={() => readItem(item)}>
               <CompendiumArtwork item={item} />
               <span className="min-w-0"><strong className="block break-words font-display">{stripMarkdown(item.nome)}</strong>

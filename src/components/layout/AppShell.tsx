@@ -770,7 +770,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           "min-w-0 flex-1",
           isMapPage
             ? "h-[calc(100dvh-124px)] overflow-hidden p-0 md:h-screen"
-            : "pb-24 md:pb-10"
+            : pathname === `${base}/compendium` ? "pb-24 md:pb-10 lg:pb-0" : "pb-24 md:pb-10"
         )}
       >
         {children}
