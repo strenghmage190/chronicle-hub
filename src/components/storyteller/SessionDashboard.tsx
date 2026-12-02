@@ -23,6 +23,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { EnemyForgeWizard } from "@/components/wiki/studio/EnemyForgeWizard";
+import { BeyondersMissions } from "./BeyondersMissions";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
 import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
 import {
@@ -99,6 +100,8 @@ import type {
   NpcComposite,
   TrackerField,
 } from "@/lib/v5/types";
+
+const BeyondersCombatCard = dynamic(() => import("./BeyondersCombatCard"));
 
 export function SessionDashboard() {
   const { campaign, member, isStoryteller } = useCampaign();
@@ -620,6 +623,7 @@ export function SessionDashboard() {
       </CampaignHero>
 
       {forgeOpen && <EnemyForgeWizard campaign={campaign.id} system={campaignSystem} onClose={()=>setForgeOpen(false)} onSaved={()=>setForgeOpen(false)}/>}
+      {campaignSystem === "beyonders" && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
       <SystemRulesShield campaignId={campaign.id} system={campaignSystem} />
 
       <InitiativeTracker
@@ -714,6 +718,10 @@ export function SessionDashboard() {
             const onWhisper = () => openWhisperModal(char.userId);
             const onSecret = () => setSecretTarget(char);
             const onAdjustXp = (d: number) => handleAdjustV5(char.id, "xp", d);
+
+            if (charSystem === "beyonders") {
+              return <BeyondersCombatCard key={campaign.id + char.id} campaignId={campaign.id} characterId={char.id} name={char.name} canRead={member.uid === campaign.storytellerId || member.uid === char.userId} onWhisper={onWhisper} onSecret={onSecret} />;
+            }
 
             if (charSystem === "vtm_v5") {
               return (
