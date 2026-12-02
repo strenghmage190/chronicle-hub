@@ -51,11 +51,12 @@ export function GroupMembers({ characters, campaignId, system }: {
           return (
             <Link className="group-member" key={character.id} href={`/c/${campaignId}/characters/${character.id}`}>
               <span className="group-portrait" aria-hidden="true">
-                {character.avatarUrl ? <img src={character.avatarUrl} alt="" /> : character.name.slice(0, 1)}
+                {character.avatarUrl ? <img src={character.avatarUrl} alt="" /> : symbol ?
+                  <WodSymbol src={symbol} className="size-9" /> : character.name.slice(0, 1)}
               </span>
               <span className="min-w-0">
                 <strong className="block truncate">{character.name}</strong>
-                <span className="flex items-center gap-1.5 text-sm"><WodSymbol src={symbol} className="size-5" />{detail}</span>
+                <span className="flex items-center gap-1.5 text-sm">{character.avatarUrl && <WodSymbol src={symbol} className="size-5" />}{detail}</span>
                 <small className="text-[var(--text-muted)]">{state}</small>
               </span>
             </Link>
