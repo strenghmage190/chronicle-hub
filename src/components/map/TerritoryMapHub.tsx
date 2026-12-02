@@ -592,6 +592,11 @@ export function TerritoryMapHub() {
   const paramLocation = searchParams.get("location");
   const paramPlaceLocation = searchParams.get("placeLocation");
 
+  const mapParam = searchParams.get("map");
+  useEffect(() => {
+    if (mapParam) setActiveMapId(normalizeMapId(mapParam));
+  }, [mapParam]);
+
   // Deep link: ?pin=<pinId>
   useEffect(() => {
     if (!paramPin || handledPinParamRef.current === paramPin) return;
@@ -910,7 +915,10 @@ export function TerritoryMapHub() {
     setCitySearching(true);
     setCitySearchAttempted(true);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+      const token = await user?.getIdToken();
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
       if (!res.ok) {
         setCityResults([]);
         return;

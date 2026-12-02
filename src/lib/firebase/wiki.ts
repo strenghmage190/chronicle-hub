@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   query,
   serverTimestamp,
@@ -31,6 +32,20 @@ function sanitizeTags(tags?: string[]): string[] {
   return Array.from(
     new Set(tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean))
   ).slice(0, 15);
+}
+
+function sanitizeSystemProfile(profile?: Record<string, string>): Record<string, string> {
+  if (!profile || typeof profile !== "object") return {};
+  const result: Record<string, string> = {};
+  for (const [rawKey, rawValue] of Object.entries(profile)) {
+    if (Object.keys(result).length >= 12) break;
+    const key = String(rawKey).trim().slice(0, 120);
+    const value = String(rawValue ?? "").trim().slice(0, 120);
+    if (key && value) {
+      result[key] = value;
+    }
+  }
+  return result;
 }
 
 function sanitizeIdList(ids?: string[]): string[] {
@@ -69,6 +84,7 @@ export interface CreateNpcInput {
   personality?: string;
   motivations?: string;
   quickStats?: string;
+  systemProfile?: Record<string, string>;
   secondaryFactionIds?: string[];
   frequentLocationIds?: string[];
   tags?: string[];
@@ -112,6 +128,9 @@ export async function createNpc(
   if (input.appearance !== undefined) detailPayload.appearance = input.appearance.trim().slice(0, 5000);
   if (input.personality !== undefined) detailPayload.personality = input.personality.trim().slice(0, 5000);
   if (input.motivations !== undefined) detailPayload.motivations = input.motivations.trim().slice(0, 5000);
+  if (input.systemProfile !== undefined) {
+    detailPayload.systemProfile = sanitizeSystemProfile(input.systemProfile);
+  }
   if (input.quickStats !== undefined) detailPayload.quickStats = input.quickStats.trim().slice(0, 4000);
   if (input.secondaryFactionIds !== undefined) {
     detailPayload.secondaryFactionIds = sanitizeIdList(input.secondaryFactionIds);
@@ -147,6 +166,7 @@ export async function updateNpc(
       | "appearance"
       | "personality"
       | "motivations"
+      | "systemProfile"
       | "quickStats"
       | "secondaryFactionIds"
       | "frequentLocationIds"
@@ -215,6 +235,9 @@ export async function updateNpc(
     }
     if (detailPatch.motivations !== undefined) {
       sanitizedDetail.motivations = detailPatch.motivations.trim().slice(0, 5000);
+    }
+    if (detailPatch.systemProfile !== undefined) {
+      sanitizedDetail.systemProfile = sanitizeSystemProfile(detailPatch.systemProfile);
     }
     if (detailPatch.quickStats !== undefined) {
       sanitizedDetail.quickStats = detailPatch.quickStats.trim().slice(0, 4000);
@@ -377,22 +400,22 @@ export function subscribeCampaignNpcs(
 
           for (const id of revealedIds) {
             if (!detailUnsubs.has(id)) {
-              const u = onSnapshot(
-                doc(db, "campaigns", campaignId, "npcDetails", id),
-                (detSnap) => {
+              detailUnsubs.set(id, () => {});
+              void getDoc(doc(db, "campaigns", campaignId, "npcDetails", id))
+                .then((detSnap) => {
+                  if (disposed) return;
                   if (detSnap.exists()) {
                     detailMap.set(id, detSnap.data() as NpcDetail);
                   } else {
                     detailMap.delete(id);
                   }
                   scheduleEmit();
-                },
-                () => {
+                })
+                .catch(() => {
+                  if (disposed) return;
                   detailMap.delete(id);
                   scheduleEmit();
-                }
-              );
-              detailUnsubs.set(id, u);
+                });
             }
           }
 
@@ -595,6 +618,7 @@ export async function createLocation(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
+  if (input.coverUrl !== undefined) payload.coverUrl = input.coverUrl?.trim().slice(0, 1500) || null;
   if (input.parentLocationId !== undefined) {
     payload.parentLocationId = input.parentLocationId || null;
   }
@@ -626,6 +650,7 @@ export async function updateLocation(
       | "name"
       | "district"
       | "imageUrl"
+      | "coverUrl"
       | "factionId"
       | "controllerNpcId"
       | "rules"
@@ -648,6 +673,7 @@ export async function updateLocation(
     if (!cleanName) throw new Error("Informe o nome do local.");
     sanitized.name = cleanName;
   }
+  if (patch.coverUrl !== undefined) sanitized.coverUrl = patch.coverUrl?.trim().slice(0, 1500) || null;
   if (patch.district !== undefined) {
     sanitized.district = patch.district.trim().slice(0, 120);
   }

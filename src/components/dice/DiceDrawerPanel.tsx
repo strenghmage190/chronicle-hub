@@ -169,7 +169,7 @@ export function DiceDrawerPanel({
   const [assimD12, setAssimD12] = useState(0);
   const [assimKeep, setAssimKeep] = useState(1);
   const route = useParams<{ characterId?: string }>();
-  const sheetId = rollRequest?.detail.characterId ?? route?.characterId ?? (activeCharacter?.campaignId === campaign.id ? activeCharacter.id : undefined);
+  const sheetId = rollRequest?.detail.npcRoll ? undefined : rollRequest?.detail.characterId ?? route?.characterId ?? (activeCharacter?.campaignId === campaign.id ? activeCharacter.id : undefined);
   const [sheetDocument, setSheetDocument] = useState<CharacterData | null>(null);
   const currentSheet = sheetDocument?.id === sheetId ? sheetDocument : null;
   const sheet = useMemo(() => currentSheet && campaign.system === "assimilacao"
@@ -215,7 +215,7 @@ export function DiceDrawerPanel({
   const lastAutoRollSeqRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!activeCharacter || activeCharacter.campaignId !== campaign.id) return;
+    if (rollRequest?.detail.npcRoll || !activeCharacter || activeCharacter.campaignId !== campaign.id) return;
     setCharacterId(activeCharacter.id);
     setCharacterName(activeCharacter.name);
     if (activeCharacter.v5Hunger !== undefined) {
@@ -227,7 +227,7 @@ export function DiceDrawerPanel({
     if (activeCharacter.v5WillpowerFree !== undefined) {
       setWillpowerAvailable(Math.max(0, activeCharacter.v5WillpowerFree));
     }
-  }, [activeCharacter, campaign.id]);
+  }, [activeCharacter, campaign.id, rollRequest?.detail.npcRoll]);
 
   const system = campaign.system ?? "vtm_v5";
   const [attributeKey, setAttributeKey] = useState("");
@@ -347,6 +347,11 @@ export function DiceDrawerPanel({
       setInstinct(detail.assimInstinct ?? "percepcao");
       setAptitude(detail.assimAptitude ?? "sobrevivencia");
       setManualPool(!detail.assimInstinct && detail.assimD6 !== undefined);
+    }
+    if (detail.npcRoll) {
+      setSecretRoll(isStoryteller && detail.secret === true);
+      setV5BloodSurge(false);
+      setV20Specialty(false);
     }
     setCharacterId(detail.characterId);
     setCharacterName(detail.characterName);

@@ -66,15 +66,13 @@ export function subscribeCached<T>(
       for (const errListener of Array.from(newEntry.errorListeners)) {
         errListener(err);
       }
-      if (newEntry.listeners.size === 0) {
-        if (newEntry.cleanupTimer !== null) {
-          clearTimeout(newEntry.cleanupTimer);
-          newEntry.cleanupTimer = null;
-        }
-        newEntry.unsub?.();
-        newEntry.unsub = null;
-        entries.delete(key);
+      if (newEntry.cleanupTimer !== null) {
+        clearTimeout(newEntry.cleanupTimer);
+        newEntry.cleanupTimer = null;
       }
+      newEntry.unsub?.();
+      newEntry.unsub = null;
+      entries.delete(key);
     };
 
     try {
