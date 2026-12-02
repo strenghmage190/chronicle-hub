@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge";
 import { CampaignHero } from "@/components/rpg";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -201,7 +202,7 @@ export function CharacterList() {
                         </p>
                       ) : (
                         <p className="text-xs font-medium text-[var(--text-secondary)]">
-                          {charSystem === "beyonders" ? "Beyonders" : [genericData?.archetype || "Personagem", genericData?.levelLabel].filter(Boolean).join(" · ")}
+                          {charSystem === "beyonders" ? <BeyondersSheetBadge campaignId={campaign.id} characterId={char.id} ownerId={char.userId} field="pathway" /> : [genericData?.archetype || "Personagem", genericData?.levelLabel].filter(Boolean).join(" · ")}
                         </p>
                       )}
 

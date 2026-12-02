@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge";
 import { EnemyInitiativeBadge } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
 import { RpgPanel } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -80,6 +81,21 @@ function getCharacterLiveBadge(char: CharacterData): string | null {
   const gen = normalizeGenericData(char.systemData);
   const first = gen.resources[0];
   return first ? `${first.label} ${first.current}/${first.max}` : null;
+}
+
+function InitiativeBadge({ character, campaignId, system, className }: {
+  character?: CharacterData;
+  campaignId: string;
+  system: CampaignSystem;
+  className: string;
+}) {
+  if (!character) return null;
+  if ((character.system ?? system) === "beyonders") {
+    return <BeyondersSheetBadge campaignId={campaignId} characterId={character.id}
+      ownerId={character.userId} field="vitality" className={className} />;
+  }
+  const label = getCharacterLiveBadge(character);
+  return label ? <span className={className}>{label}</span> : null;
 }
 
 function makeId(): string {
@@ -164,7 +180,6 @@ export function InitiativeTracker({
           {state.entries.map((entry, idx) => {
             const isTurn = idx === state.turnIndex;
             const linkedChar = findLinkedCharacter(entry);
-            const liveBadge = linkedChar ? getCharacterLiveBadge(linkedChar) : null;
             return (
               <div
                 key={entry.id}
@@ -177,11 +192,7 @@ export function InitiativeTracker({
               >
                 <span className="font-mono-num mr-1.5 font-semibold">{entry.initiative}</span>
                 <span className="font-medium">{entry.name}</span>
-                {liveBadge ? (
-                  <span className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
-                    {liveBadge}
-                  </span>
-                ) : null}
+                <InitiativeBadge character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]" />
                 {entry.conditions.length > 0 ? (
                   <span className="ml-1.5 text-[10px] text-amber-300">
                     ({entry.conditions.join(", ")})
@@ -458,7 +469,6 @@ export function InitiativeTracker({
             {state.entries.map((entry, idx) => {
               const activeTurn = idx === state.turnIndex;
               const linkedChar = findLinkedCharacter(entry);
-              const liveBadge = linkedChar ? getCharacterLiveBadge(linkedChar) : null;
               return (
                 <div
                   key={entry.id}
@@ -486,11 +496,7 @@ export function InitiativeTracker({
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--text-primary)]">
                       {entry.name}
                     </span>
-                    {liveBadge ? (
-                      <span className="font-mono-num shrink-0 rounded-lg border border-white/[0.08] bg-black/45 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]">
-                        {liveBadge}
-                      </span>
-                    ) : null}
+                    <InitiativeBadge character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num shrink-0 rounded-lg border border-white/[0.08] bg-black/45 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]" />
                     <button
                       type="button"
                       onClick={() =>
