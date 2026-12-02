@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { OrnamentDivider, RpgPanel } from "@/components/rpg";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { DotRating } from "@/components/ui/DotRating";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -924,9 +926,16 @@ export function VampireCreationWizard({
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
-                          {c.name}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <WodSymbol
+                            src={getClanSymbolSrc(c.name)}
+                            alt={c.name}
+                            className="h-5 w-5 text-[var(--accent-muted)]"
+                          />
+                          <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                            {c.name}
+                          </span>
+                        </div>
                         {selected ? <Check className="h-3.5 w-3.5 text-[var(--accent-muted)]" /> : null}
                       </div>
                       <p className="mt-1 text-[11px] font-medium text-[var(--accent-muted)]">
@@ -1749,10 +1758,17 @@ export function VampireCreationWizard({
                           : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--border-strong)]"
                       )}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
-                          {c.name}
-                        </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <WodSymbol
+                            src={getClanSymbolSrc(c.name)}
+                            alt={c.name}
+                            className="h-4 w-4 text-[var(--accent-muted)]"
+                          />
+                          <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
+                            {c.name}
+                          </span>
+                        </div>
                         <span className="text-[10px] text-[var(--text-muted)]">{c.nickname}</span>
                       </div>
                       <p className="mt-0.5 text-[10px] font-medium text-[var(--accent-muted)]">

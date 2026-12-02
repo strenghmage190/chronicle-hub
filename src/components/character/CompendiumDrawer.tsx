@@ -28,6 +28,8 @@ import {
   type V20DisciplinePowerEntry,
 } from "@/lib/compendium/vtm-v20";
 import { cn } from "@/lib/utils";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { V5_DISCIPLINES } from "@/lib/v5/constants";
 import type { AdvantageType } from "@/lib/v5/types";
 
@@ -397,21 +399,25 @@ export function CompendiumDrawer({
                 >
                   Todas
                 </button>
-                {allDisciplines.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setDisciplineFilter(d)}
-                    className={cn(
-                      "min-h-[32px] rounded-full border px-2.5 text-[11px] font-medium transition",
-                      disciplineFilter.toLowerCase() === d.toLowerCase()
-                        ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
-                        : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                    )}
-                  >
-                    {d}
-                  </button>
-                ))}
+                {allDisciplines.map((d) => {
+                  const discIcon = getDisciplineSymbolSrc(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDisciplineFilter(d)}
+                      className={cn(
+                        "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition",
+                        disciplineFilter.toLowerCase() === d.toLowerCase()
+                          ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                          : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                      )}
+                    >
+                      <WodSymbol src={discIcon} className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                      {d}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">

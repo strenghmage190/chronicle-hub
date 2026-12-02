@@ -4,25 +4,23 @@ import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users,
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Modal } from "@/components/ui/Modal";
 import { CampaignHero } from "@/components/rpg";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { useToast } from "@/components/ui/ToastProvider";
+import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 
-const VampireCreationWizard = dynamic(
+const CharacterCreationWizard = dynamic(
   () =>
-    import("@/components/character/VampireCreationWizard").then(
-      (m) => m.VampireCreationWizard
+    import("@/components/character/CharacterCreationWizard").then(
+      (m) => m.CharacterCreationWizard
     ),
   { ssr: false }
 );
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import {
-  createCharacter,
-  subscribeCampaignCharacters,
-} from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { normalizeGenericData } from "@/lib/systems/generic";
@@ -32,7 +30,7 @@ import { cn } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
 
 export function CharacterList() {
-  const { campaign, member } = useCampaign();
+  const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const router = useRouter();
   const { pushToast } = useToast();
@@ -44,10 +42,6 @@ export function CharacterList() {
   const [loading, setLoading] = useState(true);
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [playerName, setPlayerName] = useState(member.displayName);
-  const [concept, setConcept] = useState("");
-  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -90,11 +84,13 @@ export function CharacterList() {
         clan: "Agente",
         concept,
         system: campaignSystem,
+        initialCharacter: selectedAvatarUrl ? { avatarUrl: selectedAvatarUrl } : undefined,
       });
       pushToast({ title: "Ficha criada!", variant: "success" });
       setCreateOpen(false);
       setName("");
       setConcept("");
+      setSelectedAvatarUrl(null);
       router.push(`/c/${campaign.id}/characters/${id}`);
     } catch (err) {
       pushToast({
@@ -215,7 +211,12 @@ export function CharacterList() {
                       </div>
 
                       {charSystem === "vtm_v5" || charSystem === "vtm_v20" ? (
-                        <p className="text-xs font-medium text-rose-300">
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
+                          <WodSymbol
+                            src={getClanSymbolSrc(char.clan)}
+                            alt={char.clan}
+                            className="h-3.5 w-3.5 text-rose-300"
+                          />
                           {char.clan} · <span className="font-mono-num">{char.generation}ª</span> Ger.
                         </p>
                       ) : charSystem === "ordem_paranormal" && ordemData ? (
@@ -415,99 +416,16 @@ export function CharacterList() {
         </div>
       )}
 
-      {createOpen ? (
-        campaignSystem === "vtm_v5" || campaignSystem === "vtm_v20" ? (
-          user ? (
-            <VampireCreationWizard
-              open={createOpen}
-              onClose={() => setCreateOpen(false)}
-              campaignId={campaign.id}
-              userId={user.uid}
-              defaultPlayerName={member.displayName}
-              system={campaignSystem}
-              onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
-            />
-          ) : null
-        ) : (
-          <Modal
-            open={createOpen}
-            onClose={() => setCreateOpen(false)}
-            title={`Nova Ficha (${sysMeta.shortName})`}
-            subtitle="Crie o personagem e depois personalize atributos, perícias e poderes."
-            footer={
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(false)}
-                  className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  form="create-character-form"
-                  disabled={creating || !name.trim()}
-                  className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-                >
-                  {creating ? "Criando..." : "Criar Ficha"}
-                </button>
-              </div>
-            }
-          >
-            <form id="create-character-form" onSubmit={handleCreate} className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label htmlFor="char-name" className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Nome do Personagem
-                  </label>
-                  <input
-                    id="char-name"
-                    type="text"
-                    required
-                    maxLength={120}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Ex.: Arthur Cervero / Marcus"
-                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="player-name" className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Nome do Jogador
-                  </label>
-                  <input
-                    id="player-name"
-                    type="text"
-                    required
-                    maxLength={120}
-                    value={playerName}
-                    onChange={(e) => setPlayerName(e.target.value)}
-                    placeholder="Ex.: Alex, Clara..."
-                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5 sm:col-span-2">
-                  <label htmlFor="char-concept" className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Conceito / Ocupação
-                  </label>
-                  <input
-                    id="char-concept"
-                    type="text"
-                    maxLength={200}
-                    value={concept}
-                    onChange={(e) => setConcept(e.target.value)}
-                    placeholder="Ex.: Investigador Ocultista / Ex-policial"
-                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-            </form>
-          </Modal>
-        )
+      {createOpen && user ? (
+        <CharacterCreationWizard
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          campaign={campaign}
+          userId={user.uid}
+          defaultPlayerName={member.displayName}
+          isStoryteller={isStoryteller}
+          onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
+        />
       ) : null}
     </div>
   );

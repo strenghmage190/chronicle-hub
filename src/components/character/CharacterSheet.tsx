@@ -32,6 +32,8 @@ import {
   CompendiumDrawer,
   type CompendiumMode,
 } from "@/components/character/CompendiumDrawer";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
 import { SheetCockpitLayout } from "@/components/character/shared/SheetCockpitLayout";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -507,9 +509,16 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </div>
 
           <div className="min-w-0 flex-1">
-            <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
-              {character.name}
-            </h1>
+            <div className="flex items-center gap-1.5">
+              <WodSymbol
+                src={getClanSymbolSrc(character.clan)}
+                alt={character.clan}
+                className="h-5 w-5 text-[var(--accent-muted)]"
+              />
+              <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
+                {character.name}
+              </h1>
+            </div>
             <p className="truncate text-xs text-[var(--text-secondary)]">
               {character.clan} · {character.predatorType || "Sem Predador"}
             </p>
@@ -1991,6 +2000,11 @@ function DisciplinesTab({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
                 <div className="flex items-center gap-2">
+                  <WodSymbol
+                    src={getDisciplineSymbolSrc(disc.name)}
+                    alt={disc.name}
+                    className="h-4 w-4 text-[var(--accent-muted)]"
+                  />
                   <h4 className="font-display text-sm font-semibold text-[var(--text-primary)] uppercase tracking-wide">
                     {disc.name}
                   </h4>

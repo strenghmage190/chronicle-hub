@@ -1,19 +1,22 @@
 "use client";
 
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImagePlus, Images, Loader2, Trash2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState, type ChangeEvent } from "react";
+import { useOptionalCampaign } from "@/components/providers/CampaignProvider";
 import type { CropAspect } from "@/components/ui/ImageCropModal";
 import { useToast } from "@/components/ui/ToastProvider";
+import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
+import {
+  isCloudinaryConfigured,
+  uploadImageToCloudinary,
+} from "@/lib/upload/cloudinary";
+import { cn } from "@/lib/utils";
 
 const ImageCropModal = dynamic(
   () => import("@/components/ui/ImageCropModal").then((m) => m.ImageCropModal),
   { ssr: false }
 );
-import {
-  isCloudinaryConfigured,
-  uploadImageToCloudinary,
-} from "@/lib/upload/cloudinary";
 
 interface ImageUploadProps {
   value: string | null;
@@ -23,6 +26,7 @@ interface ImageUploadProps {
   placeholder?: string;
   showPreview?: boolean;
   aspect?: CropAspect;
+  enableAssimilacaoLibrary?: boolean;
 }
 
 export function ImageUpload({
@@ -33,11 +37,22 @@ export function ImageUpload({
   placeholder = "Cole uma URL (https://...) ou envie um arquivo",
   showPreview = false,
   aspect = "free",
+  enableAssimilacaoLibrary,
 }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const campaignCtx = useOptionalCampaign();
   const [uploading, setUploading] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryTab, setLibraryTab] = useState<"infectados" | "artes">("infectados");
   const { pushToast } = useToast();
+
+  const hasAssimilacaoLibrary =
+    enableAssimilacaoLibrary ?? campaignCtx?.campaign.system === "assimilacao";
+
+  const libraryItems = ASSIMILACAO_ART_GALLERY.filter(
+    (item) => item.category === libraryTab
+  );
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -77,6 +92,7 @@ export function ImageUpload({
 
       {showPreview && value ? (
         <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={value}
             alt="Pré-visualização da imagem"
@@ -122,6 +138,21 @@ export function ImageUpload({
               )}
               {uploading ? "Enviando..." : "Upload"}
             </button>
+            {hasAssimilacaoLibrary ? (
+              <button
+                type="button"
+                onClick={() => setLibraryOpen((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition",
+                  libraryOpen
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                    : "border-[var(--border)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                )}
+              >
+                <Images className="h-3.5 w-3.5" />
+                Biblioteca (67 artes)
+              </button>
+            ) : null}
             {value ? (
               <button
                 type="button"
@@ -137,7 +168,80 @@ export function ImageUpload({
         ) : null}
       </div>
 
-      {!disabled && !isCloudinaryConfigured ? (
+      {hasAssimilacaoLibrary && libraryOpen && !disabled ? (
+        <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setLibraryTab("infectados")}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition",
+                  libraryTab === "infectados"
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                    : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                Infectados (22)
+              </button>
+              <button
+                type="button"
+                onClick={() => setLibraryTab("artes")}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition",
+                  libraryTab === "artes"
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                    : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                Cenários & Criaturas (45)
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLibraryOpen(false)}
+              className="rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              aria-label="Fechar biblioteca"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
+            {libraryItems.map((asset) => {
+              const selected = value === asset.src;
+              return (
+                <button
+                  key={asset.id}
+                  type="button"
+                  onClick={() => {
+                    onChange(asset.src);
+                    setLibraryOpen(false);
+                  }}
+                  title={asset.id}
+                  className={cn(
+                    "group relative aspect-video overflow-hidden rounded-lg border transition",
+                    selected
+                      ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/60"
+                      : "border-[var(--border)] hover:border-[var(--accent)]/70"
+                  )}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={asset.src}
+                    alt={asset.id}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {!disabled && !isCloudinaryConfigured && !hasAssimilacaoLibrary ? (
         <p className="text-[11px] text-[var(--text-muted)]">
           Upload direto desativado (cole uma URL de imagem ou configure Cloudinary em{" "}
           <code>.env.local</code>).

@@ -18,3 +18,7 @@ export function useCampaign(): CampaignContextValue {
   }
   return ctx;
 }
+
+export function useOptionalCampaign(): CampaignContextValue | null {
+  return useContext(CampaignContext);
+}
