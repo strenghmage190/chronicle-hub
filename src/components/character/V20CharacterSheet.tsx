@@ -1,5 +1,7 @@
 "use client";
 
+import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
+
 import {
   ArrowLeft,
   Backpack,
@@ -119,6 +121,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const prevRef = useRef<CharacterData | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<Partial<CharacterData>>({});
+  const flushRef = useRef<(() => void) | null>(null);
   const pendingSystemRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
@@ -154,7 +157,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           }
         }
         prevRef.current = incoming;
-        setCharacter(incoming);
+        setCharacter({
+          ...incoming, ...pendingRef.current,
+          systemData: applySheetFields(incoming.systemData ?? {}, pendingSystemRef.current),
+        });
       },
       (err) => {
         setLoading(false);
@@ -173,6 +179,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
       unsub();
       unsubMembers();
       if (timerRef.current) clearTimeout(timerRef.current);
+      flushRef.current?.();
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -200,27 +207,20 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   }, [characterId]);
 
   const queuePatch = useCallback(
-    (patch: Partial<CharacterData>, immediate = false) => {
+    (restPatch: Partial<CharacterData>, immediate = false, fields: Record<string, unknown> = {}) => {
       if (!character || !canEdit) return;
-      const { systemData: nextSysData, ...restPatch } = patch;
-      setCharacter((prev) => {
-        if (!prev) return prev;
-        if (nextSysData) {
-          const prevSys = (prev.systemData ?? {}) as Record<string, unknown>;
-          const nextSys = nextSysData as Record<string, unknown>;
-          for (const key of Object.keys(nextSys)) {
-            if (nextSys[key] !== prevSys[key]) {
-              pendingSystemRef.current[key] = nextSys[key];
-            }
-          }
-        }
-        return { ...prev, ...patch };
-      });
+      Object.assign(pendingSystemRef.current, fields);
+      setCharacter((prev) => prev && ({
+        ...prev,
+        ...restPatch,
+        systemData: applySheetFields(prev.systemData ?? {}, fields),
+      }));
       pendingRef.current = { ...pendingRef.current, ...restPatch };
       setSaveState("saving");
       if (timerRef.current) clearTimeout(timerRef.current);
 
       const flush = async () => {
+        flushRef.current = null;
         const toSave = {
           ...pendingRef.current,
           ...(Object.keys(pendingSystemRef.current).length > 0
@@ -243,6 +243,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         }
       };
 
+      flushRef.current = flush;
       if (immediate) void flush();
       else timerRef.current = setTimeout(() => void flush(), 550);
     },
@@ -280,11 +281,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const woundPenalty = getV20WoundPenalty(v20.healthBoxes);
 
   const updateV20 = (patch: Partial<V20SystemData>, immediate = false) => {
-    const next = { ...v20, ...patch };
-    queuePatch(
-      { systemData: next as unknown as Record<string, unknown> },
-      immediate
-    );
+    queuePatch({}, immediate, changedSheetFields(v20, patch));
   };
 
   const handleGenerationChange = (rawGen: number) => {
@@ -298,9 +295,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
     queuePatch(
       {
         generation: clampedGen,
-        systemData: nextV20 as unknown as Record<string, unknown>,
       },
-      true
+      true,
+      changedSheetFields(v20, nextV20)
     );
   };
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
+
 import {
   AlertTriangle,
   ArrowLeft,
@@ -102,6 +104,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     { mutation: AssimilacaoMutationItem; upgraded: boolean }[]
   >([]);
 
+  const draftRef = useRef<AssimilacaoSheetData | null>(null);
+  const flushRef = useRef<(() => void) | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSystemPatchRef = useRef<Record<string, unknown>>({});
   const pendingMetaRef = useRef<Partial<CharacterData>>({});
@@ -113,7 +117,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       characterId,
       (doc) => {
         setCharacter(doc);
-        if (doc) setData(normalizeAssimilacaoData(doc.systemData));
+        draftRef.current = doc ? normalizeAssimilacaoData(applySheetFields(doc.systemData ?? {}, pendingSystemPatchRef.current)) : null;
+        setData(draftRef.current);
         setLoading(false);
       },
       (err) => {
@@ -125,7 +130,11 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         });
       }
     );
-    return () => unsub();
+    return () => {
+      unsub();
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      flushRef.current?.();
+    };
   }, [campaign.id, characterId, pushToast]);
 
   const canEdit = Boolean(
@@ -141,7 +150,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       }
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       setSaving(true);
-      saveTimerRef.current = setTimeout(async () => {
+      const flush = async () => {
+        flushRef.current = null;
         const systemDataPatch = { ...pendingSystemPatchRef.current };
         const metaPatch = { ...pendingMetaRef.current };
         pendingSystemPatchRef.current = {};
@@ -160,27 +170,23 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         } finally {
           setSaving(false);
         }
-      }, 320);
+      };
+      flushRef.current = flush;
+      saveTimerRef.current = setTimeout(flush, 320);
     },
     [campaign.id, canEdit, characterId, pushToast]
   );
 
   const patchData = useCallback(
     (updater: (prev: AssimilacaoSheetData) => AssimilacaoSheetData, meta?: Partial<CharacterData>) => {
-      setData((prev) => {
-        if (!prev) return prev;
-        const next = updater(prev);
-        const systemPatch: Record<string, unknown> = {};
-        for (const key of Object.keys(next) as Array<keyof AssimilacaoSheetData>) {
-          if (next[key] !== prev[key]) {
-            systemPatch[key as string] = next[key];
-          }
-        }
-        persist(systemPatch, meta);
-        return next;
-      });
+      const prev = draftRef.current;
+      if (!canEdit || !prev) return;
+      const next = updater(prev);
+      draftRef.current = next;
+      setData(next);
+      persist(changedSheetFields(prev, next), meta);
     },
-    [persist]
+    [canEdit, persist]
   );
 
   const handleDelete = async () => {
