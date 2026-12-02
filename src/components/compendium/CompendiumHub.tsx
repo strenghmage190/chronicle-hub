@@ -30,7 +30,7 @@ import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
-import { DEFAULT_ORDEM_COLLECTION, OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
+import { OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
 import { filterCompendiumItems, mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
 import { executeCompendiumItemRoll, type CompendiumItemRollReport } from "@/lib/compendium/rollItem";
 import {
@@ -76,7 +76,7 @@ function CampaignCompendium() {
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
-  const [collection, setCollection] = useState(DEFAULT_ORDEM_COLLECTION);
+  const [collection, setCollection] = useState("Todas as coleções");
   const [visibleCount, setVisibleCount] = useState(120);
   const [search, setSearch] = useState("");
   const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
@@ -92,7 +92,6 @@ function CampaignCompendium() {
     const initialQ = new URLSearchParams(window.location.search).get("q");
     if (initialQ) {
       setSearch(initialQ);
-      setCollection("Todas as coleções");
     }
   }, []);
 

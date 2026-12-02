@@ -65,7 +65,11 @@ it("leva cada ritual de Ordem à ficha com seu elemento, círculo, custo e fonte
 it("mantém OTA separado do livro básico e conserva as mecânicas importadas", () => {
   const items = getOfficialCompendiumItems("ordem_paranormal");
   const ota = items.filter(item => item.livro_fonte === "OTA · Ordem x Termina");
-  expect(ota).toHaveLength(91);
+  expect(ota.filter(item => item.categoria !== "Trilha")).toHaveLength(91);
+  expect(ota.filter(item => item.categoria === "Trilha")).toHaveLength(8);
+  expect(ota.find(item => item.categoria === "Trilha" && item.nome === "Devoto")).toMatchObject({
+    subcategoria: "Ocultista", descricao: expect.stringContaining("NEX 10%"),
+  });
   expect(ota.some(item => item.categoria === "Habilidade de trilha")).toBe(true);
   expect(ota.some(item => item.categoria === "Ritual")).toBe(true);
   expect(items.find(item => item.nome === "Amaldiçoar Arma (Sangue)" && item.livro_fonte === "Livro de Regras")).toMatchObject({
