@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 
 const FEATURE_PILLS = [
   { label: "Vampiro V5", icon: Flame, tone: "border-rose-500/30 bg-rose-500/10 text-rose-200" },
@@ -119,6 +120,19 @@ export function FinalCtaFooter() {
           </div>
 
           <span>© {new Date().getFullYear()} Chronicle Hub</span>
+        </div>
+
+        <div className="mt-6 flex flex-col items-center justify-center gap-3 border-t border-white/[0.05] pt-6 text-center text-[11px] text-zinc-500 sm:flex-row sm:text-left">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={WOD_LOGOS.darkPackBw}
+            alt="Dark Pack"
+            loading="lazy"
+            className="h-8 w-auto shrink-0 opacity-75"
+          />
+          <p className="max-w-2xl leading-relaxed">
+            Portions of the materials are the copyrights and trademarks of Paradox Interactive AB, and are used with permission. All rights reserved. For more information please visit worldofdarkness.com.
+          </p>
         </div>
       </div>
     </footer>

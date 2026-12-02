@@ -14,6 +14,7 @@ import {
   Eye,
   Flame,
   Heart,
+  Images,
   KeyRound,
   Lock,
   Minus,
@@ -31,15 +32,18 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
+import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { Modal } from "@/components/ui/Modal";
 import { CampaignHero } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 
-const VampireCreationWizard = dynamic(
+const CharacterCreationWizard = dynamic(
   () =>
-    import("@/components/character/VampireCreationWizard").then(
-      (m) => m.VampireCreationWizard
+    import("@/components/character/CharacterCreationWizard").then(
+      (m) => m.CharacterCreationWizard
     ),
   { ssr: false }
 );
@@ -120,6 +124,7 @@ export function SessionDashboard() {
 
   // Bulk XP Modal
   const [xpModalOpen, setXpModalOpen] = useState(false);
+  const [sceneSpotlightOpen, setSceneSpotlightOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [xpAmount, setXpAmount] = useState(3);
   const [grantingXp, setGrantingXp] = useState(false);
@@ -551,6 +556,16 @@ export function SessionDashboard() {
               <Eye className="h-3.5 w-3.5 text-cyan-400" strokeWidth={1.75} />
               Sussurro / Projetar
             </button>
+            {campaignSystem === "assimilacao" ? (
+              <button
+                type="button"
+                onClick={() => setSceneSpotlightOpen(true)}
+                className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-emerald-200"
+              >
+                <Images className="h-3.5 w-3.5 text-emerald-400" strokeWidth={1.75} />
+                Projetar Cenário (Spotlight)
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => setShieldNotesOpen((v) => !v)}
@@ -730,14 +745,25 @@ export function SessionDashboard() {
                       <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
                         {char.name}
                       </h2>
-                      <p className="truncate text-xs text-[var(--text-secondary)]">
-                        {charSystem === "vtm_v5" || charSystem === "vtm_v20"
-                          ? `${char.clan} · ${char.playerName || "Sem jogador"}`
-                          : charSystem === "ordem_paranormal" && ordem
-                            ? `${ordem.classe} · NEX ${ordem.nex}% · ${char.playerName}`
-                            : charSystem === "assimilacao" && assim
-                              ? `${assim.ocupacao || "Infectado"} · ${char.playerName}`
-                              : `${generic?.archetype || "Livre"} · ${char.playerName}`}
+                      <p className="flex items-center gap-1.5 truncate text-xs text-[var(--text-secondary)]">
+                        {charSystem === "vtm_v5" || charSystem === "vtm_v20" ? (
+                          <>
+                            <WodSymbol
+                              src={getClanSymbolSrc(char.clan)}
+                              alt={char.clan}
+                              className="h-3.5 w-3.5 text-[var(--accent-muted)]"
+                            />
+                            <span className="truncate">
+                              {char.clan} · {char.playerName || "Sem jogador"}
+                            </span>
+                          </>
+                        ) : charSystem === "ordem_paranormal" && ordem ? (
+                          `${ordem.classe} · NEX ${ordem.nex}% · ${char.playerName}`
+                        ) : charSystem === "assimilacao" && assim ? (
+                          `${assim.ocupacao || "Infectado"} · ${char.playerName}`
+                        ) : (
+                          `${generic?.archetype || "Livre"} · ${char.playerName}`
+                        )}
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {charSystem === "vtm_v5" && char.hunger >= 5 ? (
@@ -1249,88 +1275,17 @@ export function SessionDashboard() {
         </div>
       )}
 
-      {/* Quick Create Character Modal (or Vampire Wizard) */}
-      {createCharOpen ? (
-        campaignSystem === "vtm_v5" || campaignSystem === "vtm_v20" ? (
-          user ? (
-            <VampireCreationWizard
-              open={createCharOpen}
-              onClose={() => setCreateCharOpen(false)}
-              campaignId={campaign.id}
-              userId={user.uid}
-              defaultPlayerName={member.displayName}
-              system={campaignSystem}
-              onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
-            />
-          ) : null
-        ) : (
-          <Modal
-            open={createCharOpen}
-            onClose={() => setCreateCharOpen(false)}
-            title={`Nova Ficha (${sysMeta.shortName})`}
-            subtitle="Crie uma ficha diretamente do Escudo do Mestre."
-            footer={
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateCharOpen(false)}
-                  className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  form="quick-create-char-form"
-                  disabled={creatingChar || !newCharName.trim()}
-                  className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-                >
-                  {creatingChar ? "Criando..." : "Criar Ficha"}
-                </button>
-              </div>
-            }
-          >
-            <form id="quick-create-char-form" onSubmit={handleCreateQuickChar} className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Nome do Personagem
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newCharName}
-                    onChange={(e) => setNewCharName(e.target.value)}
-                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Jogador
-                  </label>
-                  <input
-                    type="text"
-                    value={newPlayerName}
-                    onChange={(e) => setNewPlayerName(e.target.value)}
-                    placeholder={member.displayName}
-                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Conceito
-                </label>
-                <input
-                  type="text"
-                  value={newConcept}
-                  onChange={(e) => setNewConcept(e.target.value)}
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-            </form>
-          </Modal>
-        )
+      {/* Character Creation Wizard */}
+      {createCharOpen && user ? (
+        <CharacterCreationWizard
+          open={createCharOpen}
+          onClose={() => setCreateCharOpen(false)}
+          campaign={campaign}
+          userId={user.uid}
+          defaultPlayerName={member.displayName}
+          isStoryteller={member.role === "storyteller"}
+          onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
+        />
       ) : null}
 
       {/* Whisper / Spotlight 1-to-1 Modal */}
@@ -1553,6 +1508,66 @@ export function SessionDashboard() {
             entityId={secretTarget.id}
             entityTitle={secretTarget.name}
           />
+        </Modal>
+      ) : null}
+
+      {sceneSpotlightOpen ? (
+        <Modal
+          open={sceneSpotlightOpen}
+          onClose={() => setSceneSpotlightOpen(false)}
+          title="Projetar Cenário (Spotlight · Assimilação)"
+        >
+          <p className="mb-3 text-xs text-[var(--text-secondary)]">
+            Selecione uma das 45 artes para exibir em tela cheia para toda a mesa.
+          </p>
+          <div className="grid max-h-[60vh] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+            {ASSIMILACAO_ART_GALLERY.filter((a) => a.category === "artes").map((asset) => (
+              <button
+                key={asset.id}
+                type="button"
+                onClick={async () => {
+                  if (!user) return;
+                  try {
+                    await publishSpotlight(campaign.id, {
+                      kind: "custom",
+                      title: `Cenário · ${asset.id}`,
+                      subtitle: "Cena em Destaque · Assimilação",
+                      body: "",
+                      imageUrl: asset.src,
+                      targetUid: null,
+                      targetName: null,
+                      triggeredBy: user.uid,
+                    });
+                    pushToast({
+                      title: "Cenário projetado na mesa!",
+                      variant: "success",
+                    });
+                    setSceneSpotlightOpen(false);
+                  } catch (err) {
+                    pushToast({
+                      title: "Erro ao projetar cenário",
+                      description: formatFirebaseError(err),
+                      variant: "error",
+                    });
+                  }
+                }}
+                title={asset.id}
+                className="group relative aspect-video overflow-hidden rounded-xl border border-[var(--border)] bg-black transition hover:border-[var(--accent)]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={asset.src}
+                  alt={asset.id}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                />
+                <span className="absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-zinc-200">
+                  {asset.id}
+                </span>
+              </button>
+            ))}
+          </div>
         </Modal>
       ) : null}
     </div>

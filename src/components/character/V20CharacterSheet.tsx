@@ -25,6 +25,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CompendiumDrawer, type CompendiumMode } from "@/components/character/CompendiumDrawer";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
@@ -431,11 +433,15 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 className="aspect-square w-full max-w-[200px] rounded-2xl border border-[var(--border)] object-cover"
               />
             ) : (
-              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
-                <span className="font-display text-5xl font-bold text-[var(--accent-muted)]">
+              <div className="relative flex aspect-square w-full max-w-[200px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
+                <WodSymbol
+                  src={getClanSymbolSrc(character.clan)}
+                  className="pointer-events-none absolute h-32 w-32 text-[var(--accent-muted)] opacity-15"
+                />
+                <span className="font-display relative text-5xl font-bold text-[var(--accent-muted)]">
                   {character.name.slice(0, 1).toUpperCase()}
                 </span>
-                <span className="mt-1 text-xs text-[var(--text-secondary)]">
+                <span className="relative mt-1 text-xs text-[var(--text-secondary)]">
                   {character.clan} · {character.generation}ª Ger.
                 </span>
               </div>
@@ -1047,6 +1053,11 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                         className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
                       >
                         <div className="flex items-center gap-2">
+                          <WodSymbol
+                            src={getDisciplineSymbolSrc(disc.name)}
+                            alt={disc.name}
+                            className="h-4 w-4 text-[var(--accent-muted)]"
+                          />
                           <input
                             type="text"
                             list="v20-disciplines-list"
