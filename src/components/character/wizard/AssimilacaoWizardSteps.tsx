@@ -24,6 +24,14 @@ import {
   type AssimilacaoTraitItem,
 } from "@/lib/systems/assimilacao";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
+import {
+  ASSIMILACAO_APTITUDE_BUDGET,
+  ASSIMILACAO_APTITUDE_MAX_CREATION,
+  ASSIMILACAO_INSTINCT_BUDGET,
+  ASSIMILACAO_INSTINCT_MAX_CREATION,
+  ASSIMILACAO_STARTING_XP,
+  validateAssimilacaoCreation,
+} from "@/lib/systems/wizardRules";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
@@ -197,6 +205,9 @@ export function AssimilacaoWizardSteps({
   const [traitQuery, setTraitQuery] = useState("");
 
   const [determinationLevel, setDeterminationLevel] = useState(9);
+  const [allowHouseRules, setAllowHouseRules] = useState(false);
+
+  const strict = mode === "guided" && !allowHouseRules;
 
   const { items: catalogItems } = useWizardCatalog({
     campaignId: campaign.id,
@@ -242,37 +253,50 @@ export function AssimilacaoWizardSteps({
   }, [catalogItems, traitQuery]);
 
   const instinctTotal = Object.values(instincts).reduce((sum, v) => sum + v, 0);
-  const instinctSpent = instinctTotal - 6; // base 1 in each of 6 instincts
+  const hasAdvancedStage = selectedTraits.some(
+    (t) => isAdvancedStageTrait(t.id) || isAdvancedStageTrait(t.name)
+  );
+  const validation = useMemo(
+    () =>
+      validateAssimilacaoCreation({
+        instincts,
+        knowledges,
+        practices,
+        selectedTraits,
+        determinationLevel,
+        hasAdvancedStage,
+      }),
+    [instincts, knowledges, practices, selectedTraits, determinationLevel, hasAdvancedStage]
+  );
+  const {
+    instinctSpent,
+    aptitudeSpent,
+    traitsCostTotal,
+    xpRemaining,
+  } = validation;
   const knowledgeSpent = Object.values(knowledges).reduce((sum, v) => sum + v, 0);
   const practiceSpent = Object.values(practices).reduce((sum, v) => sum + v, 0);
-  const aptitudeSpent = knowledgeSpent + practiceSpent;
 
   const healthPerLevel = getHealthPerLevel(instincts.potencia, instincts.resolucao);
   const healthMax = getTotalHealthMax(instincts.potencia, instincts.resolucao);
   const tugOfWar = clampTugOfWar(determinationLevel);
 
-  const warnings = useMemo(() => {
-    if (mode === "quick") return [];
-    const list: string[] = [];
-    if (instinctSpent !== 3) {
-      list.push(
-        instinctSpent < 3
-          ? `Instintos: faltam ${3 - instinctSpent} pt(s) do padrão inicial (+3 sobre a base 1).`
-          : `Instintos: excedeu ${instinctSpent - 3} pt(s) do padrão inicial (+3 sobre a base 1).`
-      );
-    }
-    if (aptitudeSpent !== 7) {
-      list.push(
-        aptitudeSpent < 7
-          ? `Conhecimentos & Práticas: faltam ${7 - aptitudeSpent} pt(s) do padrão inicial (7 pts).`
-          : `Conhecimentos & Práticas: excedeu ${aptitudeSpent - 7} pt(s) do padrão inicial (7 pts).`
-      );
-    }
-    return list;
-  }, [mode, instinctSpent, aptitudeSpent]);
-
-  const toggleTrait = (trait: (typeof traitOptions)[number]) => {
+  const toggleTrait = (trait: {
+    id: string;
+    name: string;
+    cost: number;
+    requirement: string;
+    description: string;
+  }) => {
     const exists = selectedTraits.some((t) => t.id === trait.id);
+    if (!exists && strict && traitsCostTotal + trait.cost > ASSIMILACAO_STARTING_XP) {
+      pushToast({
+        title: "XP inicial insuficiente",
+        description: `Você possui ${xpRemaining} XP disponível(is) de ${ASSIMILACAO_STARTING_XP} XP iniciais.`,
+        variant: "error",
+      });
+      return;
+    }
     const next = exists
       ? selectedTraits.filter((t) => t.id !== trait.id)
       : [
@@ -315,6 +339,7 @@ export function AssimilacaoWizardSteps({
         instincts: mode === "quick" ? defaults.instincts : instincts,
         knowledges: mode === "quick" ? defaults.knowledges : knowledges,
         practices: mode === "quick" ? defaults.practices : practices,
+        xpDisponivel: mode === "quick" ? defaults.xpDisponivel : Math.max(0, ASSIMILACAO_STARTING_XP - traitsCostTotal),
         determinationLevel: tugOfWar.determinationLevel,
         determinationPoints: tugOfWar.determinationLevel,
         assimilationLevel: tugOfWar.assimilationLevel,
@@ -445,8 +470,12 @@ export function AssimilacaoWizardSteps({
       steps={STEPS}
       stepIndex={stepIndex}
       onStepChange={setStepIndex}
-      warnings={warnings}
-      canSubmit={Boolean(name.trim())}
+      ruleErrors={mode === "guided" ? validation.errors : []}
+      stepErrors={mode === "guided" ? validation.stepErrors : undefined}
+      isStoryteller={isStoryteller}
+      allowHouseRules={allowHouseRules}
+      onToggleHouseRules={setAllowHouseRules}
+      canSubmit={Boolean(name.trim()) && (mode === "quick" || allowHouseRules || validation.isValid)}
       submitting={submitting}
       submitLabel="Registrar Infectado"
       onSubmit={handleSubmit}
@@ -681,10 +710,10 @@ export function AssimilacaoWizardSteps({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-950/25 px-4 py-3">
             <div>
               <p className="text-xs font-semibold text-amber-200">
-                Instintos (■) — Pontos distribuídos: {instinctSpent} / 3 recomendados
+                Instintos (■) — Pontos distribuídos: {instinctSpent} / {ASSIMILACAO_INSTINCT_BUDGET}
               </p>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Todos os Instintos começam em 1■.
+                Todos os Instintos começam em 1■ {strict ? `(máximo ${ASSIMILACAO_INSTINCT_MAX_CREATION}■ na criação)` : "(sem limite)"}.
               </p>
             </div>
             <div className="text-right">
@@ -707,7 +736,7 @@ export function AssimilacaoWizardSteps({
                 <SquarePipRating
                   value={instincts[inst.key]}
                   min={1}
-                  max={5}
+                  max={strict ? ASSIMILACAO_INSTINCT_MAX_CREATION : 5}
                   onChange={(val) =>
                     setInstincts((prev) => ({ ...prev, [inst.key]: val }))
                   }
@@ -720,7 +749,7 @@ export function AssimilacaoWizardSteps({
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-3">
             <span className="text-xs font-semibold text-emerald-200">
-              Conhecimentos & Práticas (◆) — {aptitudeSpent} / 7 pontos recomendados
+              Conhecimentos & Práticas (◆) — {aptitudeSpent} / {ASSIMILACAO_APTITUDE_BUDGET} pontos {strict ? `(máx ${ASSIMILACAO_APTITUDE_MAX_CREATION}◆)` : ""}
             </span>
             <span className="text-[11px] text-[var(--text-secondary)]">
               Conhecimentos: {knowledgeSpent} ◆ · Práticas: {practiceSpent} ◆
@@ -743,6 +772,7 @@ export function AssimilacaoWizardSteps({
                     </span>
                     <DiamondPipRating
                       value={knowledges[k.key]}
+                      max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
                       onChange={(val) =>
                         setKnowledges((prev) => ({ ...prev, [k.key]: val }))
                       }
@@ -767,6 +797,7 @@ export function AssimilacaoWizardSteps({
                     </span>
                     <DiamondPipRating
                       value={practices[p.key]}
+                      max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
                       onChange={(val) =>
                         setPractices((prev) => ({ ...prev, [p.key]: val }))
                       }
@@ -820,9 +851,18 @@ export function AssimilacaoWizardSteps({
 
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-amber-200">
-                Características ({selectedTraits.length} selecionada(s))
-              </span>
+              <div className="space-y-0.5">
+                <span className="text-xs font-semibold text-amber-200">
+                  Características ({selectedTraits.length} selecionada(s))
+                </span>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  XP Inicial:{" "}
+                  <strong className={xpRemaining < 0 ? "text-red-300" : "text-emerald-300"}>
+                    {xpRemaining} / {ASSIMILACAO_STARTING_XP} XP disponíveis
+                  </strong>{" "}
+                  (Gasto: {traitsCostTotal} XP)
+                </p>
+              </div>
               <div className="relative w-full sm:w-64">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
                 <input
@@ -841,12 +881,10 @@ export function AssimilacaoWizardSteps({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() =>
-                      setSelectedTraits((prev) => prev.filter((item) => item.id !== t.id))
-                    }
+                    onClick={() => toggleTrait(t)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200"
                   >
-                    <span>{t.name}</span>
+                    <span>{t.name} ({t.cost} XP)</span>
                     <Trash2 className="h-3 w-3" />
                   </button>
                 ))}
@@ -937,18 +975,22 @@ export function AssimilacaoWizardSteps({
             <div className="flex items-center justify-between gap-2 text-xs">
               <button
                 type="button"
+                disabled={strict}
                 onClick={() => setDeterminationLevel((prev) => Math.max(0, prev - 1))}
-                className="btn-ghost-glass min-h-[36px] rounded-lg px-3"
+                className="btn-ghost-glass min-h-[36px] rounded-lg px-3 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 −1 Determinação
               </button>
-              <span className="text-[11px] text-[var(--text-muted)]">
-                Soma sempre igual a 10
+              <span className="text-center text-[11px] text-[var(--text-muted)]">
+                {strict
+                  ? "Regra inicial: 9/1 (ou 8/2 com Estágio Avançado)"
+                  : "Soma sempre igual a 10"}
               </span>
               <button
                 type="button"
+                disabled={strict}
                 onClick={() => setDeterminationLevel((prev) => Math.min(10, prev + 1))}
-                className="btn-ghost-glass min-h-[36px] rounded-lg px-3"
+                className="btn-ghost-glass min-h-[36px] rounded-lg px-3 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 +1 Determinação
               </button>
