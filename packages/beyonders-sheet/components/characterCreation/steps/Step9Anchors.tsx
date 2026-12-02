@@ -1,4 +1,5 @@
-﻿import React from 'react';
+import { Heart, Eye, Focus, Droplet, Shield } from "lucide-react";
+import React from 'react';
 
 type AnchorType = 'amor' | 'medo' | 'obsessao' | 'corrupcao' | 'misterio';
 
@@ -15,12 +16,12 @@ interface Step9AnchorsProps {
     setAnchorDogmas: React.Dispatch<React.SetStateAction<[string, string, string]>>;
 }
 
-const ANCHOR_TYPE_META: Record<AnchorType, { label: string; icon: string }> = {
-    amor: { label: 'Fé / Amor', icon: '💚' },
-    medo: { label: 'Medo / Subjugação', icon: '🔴' },
-    obsessao: { label: 'Obsessão', icon: '🟣' },
-    corrupcao: { label: 'Corrupção / Decadência', icon: '🩸' },
-    misterio: { label: 'Mistério / Segredo', icon: '👁' }
+const ANCHOR_TYPE_META: Record<AnchorType, { label: string; icon: typeof Heart }> = {
+    amor: { label: 'Fé / Amor', icon: Heart },
+    medo: { label: 'Medo / Subjugação', icon: Shield },
+    obsessao: { label: 'Obsessão', icon: Focus },
+    corrupcao: { label: 'Corrupção / Decadência', icon: Droplet },
+    misterio: { label: 'Mistério / Segredo', icon: Eye }
 };
 
 export const Step9Anchors: React.FC<Step9AnchorsProps> = ({
@@ -30,22 +31,22 @@ export const Step9Anchors: React.FC<Step9AnchorsProps> = ({
     setAnchorDogmas
 }) => {
     return (
-        <div className="wizard-step-content anchors-step">
-            <div className="anchors-step__header">
-                <div className="anchors-step__icon">⚓</div>
-                <h2 className="anchors-step__title">Âncoras</h2>
-                <p className="anchors-step__description">
+        <div className="space-y-5">
+            <div>
+                <div>⚓</div>
+                <h2 className="font-display text-2xl text-[#dfbf85]">Âncoras</h2>
+                <p className="text-sm leading-relaxed text-slate-300">
                     Defina os vínculos que mantêm sua humanidade. Cada Âncora combina uma <strong>Convicção</strong> e um <strong>Símbolo</strong>.
                 </p>
             </div>
 
-            <div className="anchors-quick-helper">
+            <div className="flex flex-wrap gap-2 text-sm text-slate-300">
                 <strong>Exemplos rápidos:</strong>
                 <span>Convicção: “Protejo os inocentes.”</span>
                 <span>Símbolo: “Minha irmã Melissa.”</span>
             </div>
 
-            <div className="anchors-list-block">
+            <div className="space-y-4">
                 {anchors.map((anchor, index) => {
                     const typeMeta = ANCHOR_TYPE_META[anchor.type];
                     const isComplete = anchor.conviction.trim() !== '' && anchor.symbol.trim() !== '';
@@ -53,78 +54,79 @@ export const Step9Anchors: React.FC<Step9AnchorsProps> = ({
                     return (
                         <div
                             key={index}
-                            className={`anchor-item ${isComplete ? 'is-complete' : 'is-incomplete'} anchor-item--${anchor.type}`}
+                            className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3"
                         >
-                            <div className="anchor-item__header">
-                                <div className="anchor-item__header-left">
-                                    <span className="anchor-item__status-icon">{isComplete ? '⚓' : '○'}</span>
-                                    <span className="anchor-item__title">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span>{isComplete ? '⚓' : '○'}</span>
+                                    <span>
                                         Âncora {index + 1}
                                     </span>
                                     {isComplete && (
-                                        <span className="anchor-item__type-pill">
-                                            {typeMeta.icon} {typeMeta.label}
+                                        <span>
+                                            {typeMeta.label}
                                         </span>
                                     )}
                                     {index === 0 && (
-                                        <span className="anchor-item__required-pill">obrigatória</span>
+                                        <span className="text-xs text-amber-200">obrigatória</span>
                                     )}
                                 </div>
                                 {index > 0 && (
                                     <button
                                         type="button"
                                         onClick={() => setAnchors(prev => prev.filter((_, i) => i !== index))}
-                                        className="anchor-item__remove-btn"
+                                        className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                                     >
                                         × Remover
                                     </button>
                                 )}
                             </div>
 
-                            <div className="anchor-item__body">
-                                <div className="anchor-item__type-picker-wrap">
-                                    <label className="anchor-item__label">
+                            <div className="space-y-4">
+                                <div>
+                                    <label>
                                         Natureza do Vínculo
                                     </label>
-                                    <div className="anchor-item__type-picker" role="group" aria-label={`Natureza da Âncora ${index + 1}`}>
+                                    <div className="flex flex-wrap gap-2" role="group" aria-label={`Natureza da Âncora ${index + 1}`}>
                                         {(['amor', 'medo', 'obsessao', 'corrupcao', 'misterio'] as const).map(t => {
                                             const sel = anchor.type === t;
+                                            const Icon = ANCHOR_TYPE_META[t].icon;
                                             return (
                                                 <button
-                                                    key={t}
+                                                    key={t} aria-pressed={sel}
                                                     type="button"
                                                     onClick={() => setAnchors(prev => prev.map((a, i) => i === index ? { ...a, type: t } : a))}
-                                                    className={`anchor-type-btn anchor-type-btn--${t} ${sel ? 'is-selected' : ''}`}
+                                                    className={`inline-flex items-center gap-2 rounded-full border border-amber-200/30 px-3 py-2 text-sm ${sel ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                                                 >
-                                                    {ANCHOR_TYPE_META[t].icon} {ANCHOR_TYPE_META[t].label}
+                                                    <Icon size={16} aria-hidden /> {ANCHOR_TYPE_META[t].label}
                                                 </button>
                                             );
                                         })}
                                     </div>
                                 </div>
 
-                                <div className="anchor-item__fields">
-                                    <div className="anchor-item__field">
-                                        <label htmlFor={`anchor-conviction-${index}`} className="anchor-item__field-title anchor-item__field-title--conviction">
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <div>
+                                        <label htmlFor={`anchor-conviction-${index}`} >
                                             🧠 Convicção
                                         </label>
                                         <textarea
                                             id={`anchor-conviction-${index}`}
                                             rows={2}
-                                            className="form-input anchor-item__textarea"
+                                            className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                                             placeholder={`"Devo proteger os inocentes."\n"Minha família vem antes de tudo."`}
                                             value={anchor.conviction}
                                             onChange={(e) => setAnchors(prev => prev.map((a, i) => i === index ? { ...a, conviction: e.target.value } : a))}
                                         />
                                     </div>
-                                    <div className="anchor-item__field">
-                                        <label htmlFor={`anchor-symbol-${index}`} className="anchor-item__field-title anchor-item__field-title--symbol">
+                                    <div>
+                                        <label htmlFor={`anchor-symbol-${index}`} >
                                             💎 Símbolo
                                         </label>
                                         <textarea
                                             id={`anchor-symbol-${index}`}
                                             rows={2}
-                                            className="form-input anchor-item__textarea"
+                                            className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                                             placeholder={`Sua irmã mais nova, Melissa.\nO orfanato que você jurou proteger.`}
                                             value={anchor.symbol}
                                             onChange={(e) => setAnchors(prev => prev.map((a, i) => i === index ? { ...a, symbol: e.target.value } : a))}
@@ -133,15 +135,15 @@ export const Step9Anchors: React.FC<Step9AnchorsProps> = ({
                                 </div>
 
                                 {isComplete && (
-                                    <div className="anchor-item__summary">
-                                        <div className="anchor-item__summary-block">
-                                            <span className="anchor-item__summary-label">Convicção</span>
-                                            <p className="anchor-item__summary-value anchor-item__summary-value--conviction">&quot;{anchor.conviction}&quot;</p>
+                                    <div className="flex flex-wrap gap-3 text-sm text-slate-300">
+                                        <div>
+                                            <span>Convicção</span>
+                                            <p>&quot;{anchor.conviction}&quot;</p>
                                         </div>
-                                        <div className="anchor-item__summary-arrow">→</div>
-                                        <div className="anchor-item__summary-block">
-                                            <span className="anchor-item__summary-label">Símbolo</span>
-                                            <p className="anchor-item__summary-value">{anchor.symbol}</p>
+                                        <div>→</div>
+                                        <div>
+                                            <span>Símbolo</span>
+                                            <p>{anchor.symbol}</p>
                                         </div>
                                     </div>
                                 )}
@@ -154,29 +156,29 @@ export const Step9Anchors: React.FC<Step9AnchorsProps> = ({
                     <button
                         type="button"
                         onClick={() => setAnchors(prev => [...prev, { conviction: '', symbol: '', type: 'amor' }])}
-                        className="anchor-add-btn"
+                        className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                     >
-                        ⚓ Adicionar Âncora ({anchors.length} / 3 máximo)
+                        + Adicionar Âncora ({anchors.length} / 3 máximo)
                     </button>
                 )}
             </div>
 
-            <div className="anchor-dogmas-block">
-                <h3 className="anchor-dogmas-block__title">
+            <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                <h3>
                     Dogmas do Personagem
                 </h3>
-                <p className="anchor-dogmas-block__description">
+                <p>
                     Registre até 3 dogmas que regem seu personagem.
                 </p>
-                <div className="anchor-dogmas-list">
+                <div className="space-y-2">
                     {[0, 1, 2].map((idx) => (
-                        <div key={idx} className="anchor-dogma-item">
-                            <label htmlFor={`anchor-dogma-${idx}`} className="anchor-dogma-item__label">
+                        <div key={idx} >
+                            <label htmlFor={`anchor-dogma-${idx}`} >
                                 Dogma {idx + 1}
                             </label>
                             <input
                                 id={`anchor-dogma-${idx}`}
-                                className="form-input"
+                                className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                                 placeholder={`Ex: ${idx === 0 ? 'Nunca abandono meus aliados.' : idx === 1 ? 'A verdade acima de conveniências.' : 'O pacto deve ser honrado.'}`}
                                 value={anchorDogmas[idx]}
                                 onChange={(e) => setAnchorDogmas((prev) => {
@@ -190,9 +192,9 @@ export const Step9Anchors: React.FC<Step9AnchorsProps> = ({
                 </div>
             </div>
 
-            <div className="anchor-rules-compact">
-                <strong className="anchor-rules-compact__title">Regras Rápidas</strong>
-                <ul className="anchor-rules-compact__list">
+            <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                <strong>Regras Rápidas</strong>
+                <ul className="list-disc pl-5 text-sm text-slate-300">
                     <li>Dogma violado: gera Máculas.</li>
                     <li>Convicção quebrada: risco alto de queda de Humanidade.</li>
                     <li>Símbolo destruído: pode causar Luto.</li>

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 
 interface Step8EquipmentProps {
     nivelAcesso: number;
@@ -29,39 +29,41 @@ export const Step8Equipment: React.FC<Step8EquipmentProps> = ({
     isAmmunitionEquipment,
     toggleEquipment
 }) => {
+    const [query, setQuery] = React.useState("");
+    const results = availableEquipment.filter(item => item.name.toLowerCase().includes(query.toLowerCase()));
     const isOverCapacity = espacosUsados > capacidadeCarga;
     const capacityPercent = capacidadeCarga > 0
         ? Math.min((espacosUsados / capacidadeCarga) * 100, 100)
         : 0;
 
     return (
-        <div className="wizard-step-content equipment-step">
-            <h2 className="step-title">Seleção de Equipamentos</h2>
-            <p className="step-description">
+        <div className="space-y-4">
+            <h2 className="font-display text-2xl text-[#dfbf85]">Arsenal vitoriano</h2>
+            <p className="text-sm leading-relaxed text-slate-300">
                 Nível de Acesso e Capacidade de Carga definem o que você consegue levar para a missão.
             </p>
 
-            <div className="equipment-step__stats">
-                <div className="equipment-stat-card equipment-stat-card--access">
-                    <div className="equipment-stat-card__label">N.A. Disponível</div>
-                    <div className="equipment-stat-card__value">{nivelAcesso}</div>
-                    <div className="equipment-stat-card__meta">Status + Recursos + bônus de Antecedente</div>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                    <div>N.A. Disponível</div>
+                    <div>{nivelAcesso}</div>
+                    <div>Status + Recursos + bônus de Antecedente</div>
                 </div>
 
-                <div className={`equipment-stat-card equipment-stat-card--capacity ${isOverCapacity ? 'is-warning' : 'is-ok'}`}>
-                    <div className="equipment-stat-card__label">
+                <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                    <div>
                         Espaços: {espacosUsados} / {capacidadeCarga}
                     </div>
-                    <div className="equipment-capacity-bar" role="progressbar" aria-valuemin={0} aria-valuemax={capacidadeCarga} aria-valuenow={espacosUsados}>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-700" role="progressbar" aria-valuemin={0} aria-valuemax={capacidadeCarga} aria-valuenow={espacosUsados}>
                         <div
-                            className="equipment-capacity-bar__fill"
+                            className={isOverCapacity ? "h-full bg-rose-400" : "h-full bg-[#d6aa5e]"}
                             style={{ width: `${capacityPercent}%` }}
                         />
                     </div>
                 </div>
             </div>
 
-            <div className="equipment-tabs">
+            <div className="flex flex-wrap gap-2">
                 {Object.keys(equipmentTabLabels).map(tab => {
                     const isActive = equipmentTab === tab;
                     return (
@@ -69,7 +71,7 @@ export const Step8Equipment: React.FC<Step8EquipmentProps> = ({
                             key={tab}
                             type="button"
                             onClick={() => setEquipmentTab(tab)}
-                            className={`equipment-tab-btn ${isActive ? 'is-active' : ''}`}
+                            className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${isActive ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                         >
                             {equipmentTabLabels[tab]}
                         </button>
@@ -77,13 +79,14 @@ export const Step8Equipment: React.FC<Step8EquipmentProps> = ({
                 })}
             </div>
 
-            {availableEquipment.length === 0 ? (
-                <div className="equipment-empty-state">
-                    Nenhum item disponível para o N.A. atual nesta categoria.
+            <input className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100" aria-label="Buscar equipamento" placeholder="Buscar equipamento" value={query} onChange={e => setQuery(e.target.value)} />
+            {results.length === 0 ? (
+                <div>
+                    Nenhum item corresponde à busca nesta categoria e nível de acesso.
                 </div>
             ) : (
-                <div className="equipment-grid">
-                    {availableEquipment.map(item => {
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {results.map(item => {
                         const isSelected = selectedEquipmentIds.has(item.id);
                         const weaponItem = isWeaponEquipment(item) ? item : null;
                         const protectionItem = isProtectionEquipment(item) ? item : null;
@@ -91,22 +94,24 @@ export const Step8Equipment: React.FC<Step8EquipmentProps> = ({
                         return (
                             <div
                                 key={item.id}
-                                className={`equipment-card ${isSelected ? 'is-selected' : ''}`}
+                                className={`rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3 ${isSelected ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                             >
-                                <div className="equipment-card__name">{item.name}</div>
-                                <div className="equipment-card__category">{item.category}</div>
-                                {weaponItem && <div className="equipment-card__stat equipment-card__stat--weapon">Dano: {weaponItem.dano}</div>}
-                                {protectionItem && <div className="equipment-card__stat equipment-card__stat--protection">Proteção: +{protectionItem.bonusArmadura}</div>}
-                                {ammoItem && <div className="equipment-card__stat equipment-card__stat--ammo">Efeito: {ammoItem.efeito}</div>}
-                                <div className="equipment-card__meta">N.A.: {item.na}</div>
-                                <div className="equipment-card__meta">Espaços: {item.espacos}</div>
-                                <div className="equipment-card__description">{item.descricao}</div>
+                                <div className="font-display text-lg text-amber-100">{item.name}</div>
+                                <div className="text-xs uppercase text-slate-400">{item.category}</div>
+                                {weaponItem && <div className="inline-flex rounded-full bg-indigo-300/10 px-2 py-1 text-xs">Dano: {weaponItem.dano}</div>}
+                                {protectionItem && <div className="inline-flex rounded-full bg-indigo-300/10 px-2 py-1 text-xs">Proteção: +{protectionItem.bonusArmadura}</div>}
+                                {ammoItem && <div className="inline-flex rounded-full bg-indigo-300/10 px-2 py-1 text-xs">Efeito: {ammoItem.efeito}</div>}
+                                <div className="inline-flex rounded-full bg-amber-300/10 px-2 py-1 text-xs">N.A.: {item.na}</div>
+                                <div className="inline-flex rounded-full bg-amber-300/10 px-2 py-1 text-xs">Espaços: {item.espacos}</div>
+                                <div className="text-sm leading-relaxed text-slate-300">{item.descricao}</div>
+                                {item.qualidades?.length > 0 && <p className="text-xs text-amber-200">{item.qualidades.join(" · ")}</p>}
                                 <button
                                     type="button"
+                                    aria-pressed={isSelected}
                                     onClick={() => toggleEquipment(item)}
-                                    className={`equipment-card__toggle-btn ${isSelected ? 'is-remove' : 'is-equip'}`}
+                                    className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${isSelected ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                                 >
-                                    {isSelected ? 'Remover' : 'Equipar'}
+                                    {isSelected ? '✓ Equipado' : 'Equipar'}
                                 </button>
                             </div>
                         );

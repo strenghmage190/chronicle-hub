@@ -1,3 +1,5 @@
+import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
+import { PawPrint, UserRound } from "lucide-react";
 import React from 'react';
 import type { CompanionMold, CompanionOrigin, CompanionType } from '../../../wizard/creationTypes';
 
@@ -39,30 +41,30 @@ export const Step1Concept: React.FC<Step1ConceptProps> = ({
     pathwayDisplayNames
 }) => {
     return (
-        <div className="wizard-step-content concept-step">
-            <h2 className="step-title">Conceito e Identidade</h2>
-            <p className="step-description">
-                Defina o conceito básico do seu personagem. Quem ele é? Qual sua história?
+        <div className="space-y-5">
+            <h2 className="font-display text-2xl text-[#dfbf85]">Conceito e Identidade</h2>
+            <p className="text-sm leading-relaxed text-slate-300">
+                Que vida seu personagem levava antes de encontrar a névoa?
             </p>
 
-            <div className="cc-step1-identity-block">
-                <div className="form-group">
+            <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
                     <label htmlFor="character-name">Nome do Personagem</label>
                     <input
                         id="character-name"
                         type="text"
-                        className="form-input cc-step1-name-input"
+                        className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                         placeholder="Digite o nome do personagem"
                         value={characterName}
                         onChange={(e) => setCharacterName(e.target.value)}
                     />
                 </div>
 
-                <div className="form-group">
+                <div className="space-y-2">
                     <label htmlFor="character-concept">Conceito de Personagem</label>
                     <textarea
                         id="character-concept"
-                        className="form-textarea cc-step1-concept-input"
+                        className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                         placeholder="Uma breve descrição da identidade e foco do personagem (ex: 'Detetive particular obcecado por mistérios ocultos', 'Médico que busca a imortalidade')"
                         value={characterConcept}
                         onChange={(e) => setCharacterConcept(e.target.value)}
@@ -71,153 +73,117 @@ export const Step1Concept: React.FC<Step1ConceptProps> = ({
                 </div>
             </div>
 
-            <div className="form-group cc-step1-type-group">
-                <h3 className="cc-step1-type-title">
+            <div className="space-y-2">
+                <h3>
                     Escolha o Tipo de Personagem
                 </h3>
 
-                <div className="cc-type-grid">
-                    <div
-                        onClick={() => setCompanionType('humano')}
-                        className={`cc-type-card cc-type-card-human ${companionType === 'humano' ? 'is-selected' : ''}`}
-                    >
-                        <div className="cc-type-card-header">
-                            <div className={`cc-type-card-icon ${companionType !== 'humano' ? 'is-muted' : ''}`}>
-                                👤
-                            </div>
-                            <h4 className={`cc-type-card-title ${companionType === 'humano' ? 'is-selected' : ''}`}>
-                                Agente Humano
-                            </h4>
-                        </div>
-                        <p className="cc-type-card-description">
-                            Um ser humano que consumiu uma poção Beyonder e ganhou poderes sobrenaturais. Capaz de interagir socialmente e manipular objetos com destreza.
-                        </p>
-                        {companionType === 'humano' && (
-                            <div className="cc-type-card-badge cc-type-card-badge-human">
-                                <span className="cc-type-card-badge-text cc-type-card-badge-text-human">
-                                    ✓ Selecionado
-                                </span>
-                            </div>
-                        )}
-                    </div>
-
-                    <div
-                        onClick={() => setCompanionType('animal')}
-                        className={`cc-type-card cc-type-card-animal ${companionType === 'animal' ? 'is-selected' : ''}`}
-                    >
-                        <div className="cc-type-card-header">
-                            <div className={`cc-type-card-icon ${companionType !== 'animal' ? 'is-muted' : ''}`}>
-                                🐺
-                            </div>
-                            <h4 className={`cc-type-card-title ${companionType === 'animal' ? 'is-selected-animal' : ''}`}>
-                                Companheiro Beyonder
-                            </h4>
-                        </div>
-                        <p className="cc-type-card-description">
-                            Um animal senciente que ascendeu através de uma poção Beyonder. Possui instintos aguçados, habilidades bestiais naturais e conexão com o mundo selvagem.
-                        </p>
-                        {companionType === 'animal' && (
-                            <div className="cc-type-card-badge cc-type-card-badge-animal">
-                                <span className="cc-type-card-badge-text cc-type-card-badge-text-animal">
-                                    ✓ Selecionado
-                                </span>
-                            </div>
-                        )}
-                    </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {([
+                        { type: 'humano', name: 'Agente Humano', Icon: UserRound, description: 'Comece como mundano ou escolha uma poção para despertar.' },
+                        { type: 'animal', name: 'Companheiro Beyonder', Icon: PawPrint, description: 'Defina a origem, o molde e o caminho de um animal senciente.' },
+                    ] as const).map(({ type, name, Icon, description }) =>
+                        <button key={type} type="button" aria-pressed={companionType === type}
+                            onClick={() => setCompanionType(type)}
+                            className="flex items-start gap-3 rounded-xl border border-amber-200/20 bg-[#111422] p-4 text-left hover:border-amber-200/50 aria-pressed:border-[#d6aa5e] aria-pressed:bg-[#222032]">
+                            <Icon className="mt-1 size-5 shrink-0 text-[#d6aa5e]" aria-hidden />
+                            <span><strong className="block font-display text-lg text-amber-100">{name}</strong>
+                                <span className="mt-1 block text-sm text-slate-300">{description}</span></span>
+                        </button>)}
                 </div>
 
                 {companionType === 'humano' && (
-                    <div className="cc-step1-human-start-box">
-                        <h4 className="cc-step1-human-start-title">Inicio do Humano</h4>
-                        <div className="cc-human-start-actions">
+                    <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                        <h4>Início do agente</h4>
+                        <div className="flex flex-wrap gap-2">
                             <button
                                 type="button"
                                 onClick={() => setHumanStartMode('mundano')}
-                                className={`cc-human-start-btn cc-human-start-btn-mundano ${humanStartMode === 'mundano' ? 'is-selected' : ''}`}
+                                className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${humanStartMode === 'mundano' ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                             >
-                                Comecar Mundano
+                                Começar mundano
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setHumanStartMode('beyonder')}
-                                className={`cc-human-start-btn cc-human-start-btn-beyonder ${humanStartMode === 'beyonder' ? 'is-selected' : ''}`}
+                                className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${humanStartMode === 'beyonder' ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                             >
-                                Comecar ja Beyonder
+                                Começar já Beyonder
                             </button>
                         </div>
-                        <p className="cc-step1-human-start-description">
-                            Mundano: cria base humana e desperta depois na ficha. Beyonder: segue criacao completa com caminho agora.
+                        <p>
+                            O agente mundano pode despertar depois, durante a campanha.
                         </p>
                     </div>
                 )}
 
                 {companionType === 'animal' && (
-                    <div className="cc-step1-animal-box">
-                        <div className="cc-step1-animal-header">
-                            <span className="cc-step1-animal-icon">🐾</span>
+                    <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
+                        <div>
+                            <span>🐾</span>
                             <div>
-                                <h4 className="cc-step1-animal-title">
+                                <h4>
                                     Configuração do Companheiro Beyonder
                                 </h4>
-                                <p className="cc-step1-animal-subtitle">
+                                <p>
                                     Configure a origem, molde biológico e caminho sobrenatural do seu companheiro
                                 </p>
                             </div>
                         </div>
 
-                        <div className="cc-step1-animal-grid">
+                        <div className="grid gap-3 sm:grid-cols-2">
                             <div>
-                                <label className="cc-step1-animal-label">
+                                <label>
                                     🌟 Origem do Poder
                                 </label>
                                 <select
                                     value={companionOrigin}
                                     onChange={e => setCompanionOrigin(e.target.value as CompanionOrigin)}
-                                    className="cc-step1-animal-select"
+                                    className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                                 >
                                     <option value="Despertado">⚗️ Despertado (Pela Poção)</option>
                                     <option value="Herdeiro">👑 Herdeiro (Nascido Beyonder)</option>
                                     <option value="Antigo">📜 Antigo (Linhagem Adormecida)</option>
                                 </select>
-                                <p className="cc-step1-animal-note">
+                                <p>
                                     {companionOrigin === 'Despertado' && 'Vínculo Sensorial tem dificuldade -1'}
                                     {companionOrigin === 'Herdeiro' && 'Reserva máxima de PE +5 pontos'}
                                     {companionOrigin === 'Antigo' && 'Pergunta mística 1x por história'}
                                 </p>
                             </div>
                             <div>
-                                <label className="cc-step1-animal-label">
+                                <label>
                                     💪 Molde Biológico
                                 </label>
                                 <select
                                     value={companionMold}
                                     onChange={e => setCompanionMold(e.target.value as CompanionMold)}
-                                    className="cc-step1-animal-select"
+                                    className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                                 >
                                     <option value="Predador Ápice">🐻 Predador Ápice (Força Bruta)</option>
                                     <option value="Predador Astuto">🐆 Predador Astuto (Agilidade Letal)</option>
                                     <option value="Sobrevivente Adaptável">🦅 Sobrevivente Adaptável (Resiliência)</option>
                                 </select>
-                                <div className="cc-step1-animal-note">
+                                <div>
                                     {companionMold === 'Predador Ápice' && (
                                         <div>
-                                            <p className="cc-step1-animal-bonus">Bônus: +1 Força, +1 Vigor</p>
-                                            <p className="cc-step1-animal-aptitude">⚔️ Aptidão Inata: Ataques de Briga aumentam a Dificuldade de cura em +1</p>
-                                            <p className="cc-step1-animal-weakness">⚠️ Fraqueza: Visão de Túnel (-1 dado em Prontidão vs emboscadas)</p>
+                                            <p>Bônus: +1 Força, +1 Vigor</p>
+                                            <p>⚔️ Aptidão Inata: Ataques de Briga aumentam a Dificuldade de cura em +1</p>
+                                            <p>⚠️ Fraqueza: Visão de Túnel (-1 dado em Prontidão vs emboscadas)</p>
                                         </div>
                                     )}
                                     {companionMold === 'Predador Astuto' && (
                                         <div>
-                                            <p className="cc-step1-animal-bonus">Bônus: +1 Destreza, +1 Percepção</p>
-                                            <p className="cc-step1-animal-aptitude">🎭 Aptidão Inata: Primeiro sucesso em Furtividade conta como dois</p>
-                                            <p className="cc-step1-animal-weakness">⚠️ Fraqueza: Constituição Frágil (-1 Vigor ao calcular HP)</p>
+                                            <p>Bônus: +1 Destreza, +1 Percepção</p>
+                                            <p>🎭 Aptidão Inata: Primeiro sucesso em Furtividade conta como dois</p>
+                                            <p>⚠️ Fraqueza: Constituição Frágil (-1 Vigor ao calcular HP)</p>
                                         </div>
                                     )}
                                     {companionMold === 'Sobrevivente Adaptável' && (
                                         <div>
-                                            <p className="cc-step1-animal-bonus">Bônus: +1 Raciocínio, +1 Autocontrole</p>
-                                            <p className="cc-step1-animal-aptitude">🔮 Aptidão Inata: 1x/sessão, pressentir perigo (aviso do Narrador)</p>
-                                            <p className="cc-step1-animal-weakness">⚠️ Fraqueza: Aversão ao Confronto (-1 dado em ataques no 1º turno quando em menor número)</p>
+                                            <p>Bônus: +1 Raciocínio, +1 Autocontrole</p>
+                                            <p>🔮 Aptidão Inata: 1x/sessão, pressentir perigo (aviso do Narrador)</p>
+                                            <p>⚠️ Fraqueza: Aversão ao Confronto (-1 dado em ataques no 1º turno quando em menor número)</p>
                                         </div>
                                     )}
                                 </div>
@@ -225,25 +191,26 @@ export const Step1Concept: React.FC<Step1ConceptProps> = ({
                         </div>
 
                         <div>
-                            <label className="cc-step1-animal-label">
+                            <label>
                                 ✨ Caminho do Companheiro
                             </label>
-                            <div className="cc-step1-animal-pathway-grid">
+                            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                                 {pathways.map(p => (
                                     <button
                                         key={p}
                                         onClick={() => setCompanionPathway(p)}
-                                        className={`cc-step1-animal-pathway-btn ${companionPathway === p ? 'is-selected' : ''}`}
+                                        className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${companionPathway === p ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
                                     >
-                                        <div className={`cc-step1-animal-pathway-name ${companionPathway === p ? 'is-selected' : ''}`}>
+                                        {getPathwaySymbolSrc(p) && <img src={getPathwaySymbolSrc(p)!} alt="" width={48} height={48} />}
+                                        <div className="text-sm">
                                             {pathwayDisplayNames[p]}
                                         </div>
                                     </button>
                                 ))}
                             </div>
                             {companionPathway && (
-                                <div className="cc-step1-animal-selected-pathway">
-                                    <span className="cc-step1-animal-selected-pathway-text">
+                                <div>
+                                    <span>
                                         ✓ Caminho selecionado: {pathwayDisplayNames[companionPathway]}
                                     </span>
                                 </div>

@@ -94,7 +94,15 @@ const DEFAULT_OPEN_GROUPS: Record<GroupKey, boolean> = {
 
 const GROUPS_STORAGE_KEY = "chronicle:sidebar-groups";
 
-export function AppShell({ campaign, member, children }: AppShellProps) {
+export function AppShell(props: AppShellProps) {
+  const pathname = usePathname();
+  if (pathname?.endsWith("/characters/new")) {
+    return <div data-theme={normalizeCampaignTheme(props.campaign.theme)}>{props.children}</div>;
+  }
+  return <CampaignShell {...props} />;
+}
+
+function CampaignShell({ campaign, member, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useAuth();
