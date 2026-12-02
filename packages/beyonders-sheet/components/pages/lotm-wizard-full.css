@@ -79,36 +79,21 @@
     position: fixed;
     inset: 0;
     z-index: -2;
-    /* Rotating LOTM atmospheric backgrounds via keyframe animation */
-    background-image:
-        url('https://images.unsplash.com/photo-1481018085669-2bc6e4f00eed?w=1920&h=1080&fit=crop&auto=format');
-    background-size: cover;
-    background-position: center 30%;
-    background-repeat: no-repeat;
-    animation: lotmBgShift 40s ease-in-out infinite alternate;
+    background: #161419 url('/images/beyonders/maps/Loen-map.webp') center / cover no-repeat;
+    pointer-events: none;
 }
 
-@keyframes lotmBgShift {
-    0%   { background-position: center 30%; }
-    50%  { background-position: center 50%; }
-    100% { background-position: center 20%; }
+@media (max-width: 640px) {
+    .character-creation-wizard .wizard-background {
+        background-image: url('/images/beyonders/maps/Tingen_map.webp');
+    }
 }
 
 .character-creation-wizard .wizard-background::before {
     content: '';
     position: absolute;
     inset: 0;
-    background:
-        radial-gradient(ellipse 100% 70% at 50% 0%,
-            rgba(6, 6, 9, 0.45) 0%,
-            rgba(6, 6, 9, 0.82) 60%,
-            rgba(6, 6, 9, 0.97) 100%
-        ),
-        linear-gradient(180deg,
-            rgba(18, 25, 58, 0.25) 0%,
-            rgba(6, 6, 9, 0.70) 45%,
-            rgba(6, 6, 9, 0.96) 100%
-        );
+    background: linear-gradient(180deg, rgba(12, 11, 17, .48), rgba(12, 11, 17, .75));
 }
 
 /* Dark vignette edges */
