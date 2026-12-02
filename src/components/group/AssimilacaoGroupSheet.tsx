@@ -275,7 +275,7 @@ export function AssimilacaoGroupSheet({
                     <span className="text-[11px] text-[var(--text-muted)]">Atual</span>
                     <button
                       type="button"
-                      disabled={!canEdit}
+                      disabled={!canEdit || stat.current <= 0}
                       aria-label={`Diminuir ${label}`}
                       onClick={() => onAdjustStat(key, "current", -1)}
                       className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
@@ -284,7 +284,7 @@ export function AssimilacaoGroupSheet({
                     </button>
                     <button
                       type="button"
-                      disabled={!canEdit}
+                      disabled={!canEdit || stat.current >= stat.max}
                       aria-label={`Aumentar ${label}`}
                       onClick={() => onAdjustStat(key, "current", 1)}
                       className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
@@ -298,17 +298,19 @@ export function AssimilacaoGroupSheet({
                       <span className="text-[11px] text-[var(--accent-muted)]">Teto</span>
                       <button
                         type="button"
+                        disabled={!canEdit || stat.max <= 1}
                         aria-label={`Diminuir teto de ${label}`}
-                      onClick={() => onAdjustStat(key, "max", -1)}
-                        className="rounded border border-[var(--assim-blood)] p-1 text-[var(--accent-muted)] hover:bg-[var(--assim-blood)]"
+                        onClick={() => onAdjustStat(key, "max", -1)}
+                        className="rounded border border-[var(--assim-blood)] p-1 text-[var(--accent-muted)] hover:bg-[var(--assim-blood)] disabled:opacity-40"
                       >
                         <Minus className="h-3 w-3" />
                       </button>
                       <button
                         type="button"
+                        disabled={!canEdit || stat.max >= 50}
                         aria-label={`Aumentar teto de ${label}`}
-                      onClick={() => onAdjustStat(key, "max", 1)}
-                        className="rounded border border-[var(--assim-blood)] p-1 text-[var(--accent-muted)] hover:bg-[var(--assim-blood)]"
+                        onClick={() => onAdjustStat(key, "max", 1)}
+                        className="rounded border border-[var(--assim-blood)] p-1 text-[var(--accent-muted)] hover:bg-[var(--assim-blood)] disabled:opacity-40"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
@@ -342,7 +344,8 @@ export function AssimilacaoGroupSheet({
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
-                    disabled={!canEdit}
+                    disabled={!canEdit || val <= 0}
+                    aria-label={`Diminuir reserva de ${label}`}
                     onClick={() => onAdjustReserveType(key, -1)}
                     className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                   >
@@ -351,7 +354,8 @@ export function AssimilacaoGroupSheet({
                   <span className="text-base font-bold text-[var(--text-muted)]">{val}</span>
                   <button
                     type="button"
-                    disabled={!canEdit}
+                    disabled={!canEdit || val >= 999}
+                    aria-label={`Aumentar reserva de ${label}`}
                     onClick={() => onAdjustReserveType(key, 1)}
                     className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                   >
@@ -493,6 +497,8 @@ export function AssimilacaoGroupSheet({
                       <>
                         <button
                           type="button"
+                          disabled={bld.level <= 1}
+                          aria-label={`Diminuir nível de ${bld.name}`}
                           onClick={() =>
                             updateBuildings(
                               sheet.assimilacao.buildings.map((x) =>
@@ -502,12 +508,14 @@ export function AssimilacaoGroupSheet({
                               )
                             )
                           }
-                          className="rounded border border-[var(--border)] p-0.5"
+                          className="rounded border border-[var(--border)] p-0.5 disabled:opacity-40"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
                         <button
                           type="button"
+                          disabled={bld.level >= 10}
+                          aria-label={`Aumentar nível de ${bld.name}`}
                           onClick={() =>
                             updateBuildings(
                               sheet.assimilacao.buildings.map((x) =>
@@ -517,7 +525,7 @@ export function AssimilacaoGroupSheet({
                               )
                             )
                           }
-                          className="rounded border border-[var(--border)] p-0.5"
+                          className="rounded border border-[var(--border)] p-0.5 disabled:opacity-40"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
@@ -618,7 +626,8 @@ export function AssimilacaoGroupSheet({
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      disabled={!canEdit}
+                      disabled={!canEdit || proj.current <= 0}
+                      aria-label={`Recuar projeto ${proj.title}`}
                       onClick={() => onAdjustProject(proj.id, -1)}
                       className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] disabled:opacity-40"
                     >
@@ -629,7 +638,8 @@ export function AssimilacaoGroupSheet({
                     </span>
                     <button
                       type="button"
-                      disabled={!canEdit}
+                      disabled={!canEdit || proj.current >= proj.max}
+                      aria-label={`Avançar projeto ${proj.title}`}
                       onClick={() => onAdjustProject(proj.id, 1)}
                       className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] disabled:opacity-40"
                     >
