@@ -10,6 +10,7 @@ import {
   FileSearch,
   FileText,
   FolderArchive,
+  Landmark,
   LogOut,
   Map as MapIcon,
   MapPin,
@@ -221,6 +222,12 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
             href: `${base}/characters`,
             label: "Fichas",
             icon: FileText,
+          },
+          {
+            type: "link",
+            href: `${base}/group`,
+            label: sysMeta.groupSheetLabel,
+            icon: Landmark,
           },
           {
             type: "link",
