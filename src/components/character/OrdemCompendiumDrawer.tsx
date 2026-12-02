@@ -2,7 +2,7 @@
 
 import { BookOpen, Check, Flame, Plus, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { OriginFilter } from "@/lib/compendium/merge";
+import { DEFAULT_ORDEM_COLLECTION, OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
 import { useSheetCompendium } from "./useSheetCompendium";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { ORDEM_ELEMENTS, type OrdemElement } from "@/lib/systems/ordem";
@@ -76,7 +76,8 @@ export function OrdemCompendiumDrawer({
 }: OrdemCompendiumDrawerProps) {
   const [tab, setTab] = useState<OrdemCompendiumTab>(initialTab);
   const [search, setSearch] = useState("");
-  const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
+  const [collection, setCollection] = useState(DEFAULT_ORDEM_COLLECTION);
+  const [limit, setLimit] = useState(60);
   const [elementFilter, setElementFilter] = useState<"Todos" | OrdemElement>("Todos");
   const mergedItems = useSheetCompendium("ordem_paranormal", open);
 
@@ -98,11 +99,13 @@ export function OrdemCompendiumDrawer({
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return mergedItems.filter((item) => {
-      if (originFilter !== "todos" && item.origem !== originFilter) return false;
+      if (collection !== "Todas as coleções" && ordemCollection(item) !== collection) return false;
       const cat = item.categoria.toLowerCase();
       const isRitual = cat.includes("ritual");
       if (tab === "rituals" && !isRitual) return false;
       if (tab === "abilities" && (isRitual || cat.includes("regra"))) return false;
+      if (tab === "abilities" && item.id.startsWith("of-ordem_paranormal-foundry-")
+        && !/poder|habilidade|classe|trilha|origem/.test(cat)) return false;
       if (elementFilter !== "Todos" && inferOrdemElement(item) !== elementFilter) return false;
       if (!q) return true;
       return (
@@ -112,7 +115,7 @@ export function OrdemCompendiumDrawer({
         item.descricao.toLowerCase().includes(q)
       );
     });
-  }, [elementFilter, mergedItems, originFilter, search, tab]);
+  }, [elementFilter, mergedItems, collection, search, tab]);
 
   if (!open) return null;
 
@@ -190,30 +193,10 @@ export function OrdemCompendiumDrawer({
             />
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ["todos", "Todos"],
-                ["oficial", "Oficial"],
-                ["homebrew", "Homebrew"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setOriginFilter(key)}
-                className={cn(
-                  "rounded-lg border px-2.5 py-1 text-[11px] font-medium transition",
-                  originFilter === key
-                    ? "border-cyan-500 bg-cyan-950/50 text-cyan-100"
-                    : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
+          <OrdemCollectionFilter items={mergedItems} value={collection} onChange={value => {
+            setCollection(value);
+            setLimit(60);
+          }}/>
           <div className="flex flex-wrap gap-1.5">
             {(["Todos", "Sangue", "Morte", "Conhecimento", "Energia", "Medo"] as const).map((el) => {
               const tone = el === "Todos" ? null : getOrdemElementTone(el);
@@ -244,7 +227,7 @@ export function OrdemCompendiumDrawer({
               Nenhum item encontrado com esses filtros.
             </p>
           ) : (
-            filteredItems.map((item) => {
+            filteredItems.slice(0, limit).map((item) => {
               const key = item.nome.trim().toLowerCase();
               const alreadyOwned =
                 tab === "rituals" ? ownedRituals.has(key) : ownedAbilities.has(key);
@@ -325,6 +308,7 @@ export function OrdemCompendiumDrawer({
               );
             })
           )}
+          {filteredItems.length > limit && <button className="codex-filter w-full" onClick={() => setLimit(limit + 60)}>Mostrar mais</button>}
         </div>
       </aside>
     </div>
