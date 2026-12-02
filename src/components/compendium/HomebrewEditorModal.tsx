@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 type EditorTab = "geral" | "teste" | "dano" | "custos" | "efeitos";
 
 interface HomebrewEditorModalProps {
+  isStoryteller: boolean;
   open: boolean;
   initialItem: CompendiumItem | null;
   onClose: () => void;
@@ -62,6 +63,7 @@ const INPUT_CLASS =
 const LABEL_CLASS = "mb-1 block text-xs font-medium text-[var(--color-muted)]";
 
 export function HomebrewEditorModal({
+  isStoryteller,
   open,
   initialItem,
   onClose,
@@ -172,6 +174,7 @@ export function HomebrewEditorModal({
     }
     const parsed = CompendiumItemSchema.safeParse({
       ...draft,
+      isVisibleToPlayers: !isStoryteller || draft.isVisibleToPlayers !== false,
       origem: "homebrew",
     });
     if (!parsed.success) {
@@ -443,7 +446,7 @@ export function HomebrewEditorModal({
             />
           </div>
 
-          <div className="sm:col-span-2">
+          {isStoryteller && <div className="sm:col-span-2">
             <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-xs text-[var(--color-text)]">
               <input
                 type="checkbox"
@@ -453,7 +456,7 @@ export function HomebrewEditorModal({
               />
               <span>Visível para jogadores no Wizard de criação e Compêndio</span>
             </label>
-          </div>
+          </div>}
         </div>
       )}
 

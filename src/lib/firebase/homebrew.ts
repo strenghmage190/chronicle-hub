@@ -111,7 +111,7 @@ export async function importHomebrewItemsBatch(
     });
     const payload: StoredHomebrewItem = {
       ...validated,
-    isVisibleToPlayers: validated.isVisibleToPlayers ?? true,
+      isVisibleToPlayers: validated.isVisibleToPlayers ?? true,
       origem: "homebrew",
       campaignId,
       createdBy: userId,
