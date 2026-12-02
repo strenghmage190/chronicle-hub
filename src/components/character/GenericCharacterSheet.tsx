@@ -29,12 +29,12 @@ import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeChara
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers, updateCampaignSettings } from "@/lib/firebase/campaigns";
 import {
+  adjustGenericResource,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
-  applyGenericResourceDelta,
   normalizeGenericData,
   type GenericResourceColor,
   type GenericSystemData,
@@ -72,6 +72,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   const prevRef = useRef<CharacterData | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<Partial<CharacterData>>({});
+  const resourceBaseRef = useRef<GenericSystemData["resources"] | null>(null);
   const flushRef = useRef<(() => void) | null>(null);
   const pendingSystemRef = useRef<Record<string, unknown>>({});
 
@@ -173,10 +174,17 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         flushRef.current = null;
         const toSave = {
           ...pendingRef.current,
+          ...(resourceBaseRef.current && {
+            resourceEdits: {
+              before: resourceBaseRef.current,
+              after: pendingSystemRef.current.resources as GenericSystemData["resources"],
+            },
+          }),
           ...(Object.keys(pendingSystemRef.current).length > 0
             ? { systemDataPatch: { ...pendingSystemRef.current } }
             : {}),
         };
+        resourceBaseRef.current = null;
         pendingRef.current = {};
         pendingSystemRef.current = {};
         try {
@@ -227,12 +235,16 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
   const generic = normalizeGenericData(currentCharacter.systemData);
   const updateGeneric = (patch: Partial<GenericSystemData>, immediate = false) => {
-    queuePatch({}, immediate, changedSheetFields(generic, patch));
+    const fields = changedSheetFields(generic, patch);
+    if (fields.resources) resourceBaseRef.current ??= generic.resources;
+    queuePatch({}, immediate, fields);
   };
 
   const handleAdjustResource = (resourceId: string, delta: number) => {
     if (!canEdit) return;
-    updateGeneric(applyGenericResourceDelta(generic, resourceId, delta), true);
+    void adjustGenericResource(campaign.id, character.id, resourceId, delta).catch(err => pushToast({
+      title: "Erro ao atualizar recurso", description: formatFirebaseError(err), variant: "error",
+    }));
   };
 
   const handleSaveAsPreset = async () => {

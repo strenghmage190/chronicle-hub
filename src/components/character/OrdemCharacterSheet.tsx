@@ -40,6 +40,7 @@ import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
+  adjustOrdemResource,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
@@ -54,7 +55,6 @@ import {
   ORDEM_SKILL_ATTRIBUTE,
   ORDEM_SKILLS,
   ORDEM_TRILHAS_BY_CLASS,
-  applyOrdemResourceDelta,
   calcOrdemMaxLoad,
   calcOrdemUsedLoad,
   normalizeOrdemData,
@@ -303,7 +303,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   const handleAdjustResource = (field: "pv" | "san" | "pe" | "nex", delta: number) => {
     if (!canEdit) return;
-    updateOrdem(applyOrdemResourceDelta(ordem, field, delta), true);
+    void adjustOrdemResource(campaign.id, character.id, field, delta).catch(err => pushToast({
+      title: "Erro ao atualizar recurso", description: formatFirebaseError(err), variant: "error",
+    }));
   };
 
   const handleDelete = async () => {
