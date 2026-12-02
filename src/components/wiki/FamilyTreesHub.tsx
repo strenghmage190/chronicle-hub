@@ -260,20 +260,19 @@ export function FamilyTreesHub() {
     const publicMembers = nextMembers.filter((m) => !nextSecretMemberIds.has(m.id));
     const publicUnions = nextUnions.filter((u) => !nextSecretUnionIds.has(u.id));
 
-    await updateFamilyTree(campaign.id, activeTree.id, {
-      members: publicMembers,
-      unions: publicUnions,
-    });
-
-    if (isStoryteller) {
-      const secretMembers = nextMembers.filter((m) => nextSecretMemberIds.has(m.id));
-      const secretUnions = nextUnions.filter((u) => nextSecretUnionIds.has(u.id));
-      await saveFamilyTreeSecret(campaign.id, activeTree.id, {
-        members: secretMembers,
-        unions: secretUnions,
-        updatedBy: currentUid,
-      });
-    }
+    await Promise.all([
+      updateFamilyTree(campaign.id, activeTree.id, {
+        members: publicMembers,
+        unions: publicUnions,
+      }),
+      isStoryteller
+        ? saveFamilyTreeSecret(campaign.id, activeTree.id, {
+            members: nextMembers.filter((m) => nextSecretMemberIds.has(m.id)),
+            unions: nextUnions.filter((u) => nextSecretUnionIds.has(u.id)),
+            updatedBy: currentUid,
+          })
+        : Promise.resolve(),
+    ]);
   };
 
   const handleSaveMember = async (payload: TreeMemberSavePayload) => {

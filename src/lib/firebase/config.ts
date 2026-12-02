@@ -3,8 +3,7 @@ import { getAuth, type Auth } from "firebase/auth";
 import {
   getFirestore,
   initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
+  memoryLocalCache,
   type Firestore,
 } from "firebase/firestore";
 
@@ -45,13 +44,12 @@ export function getFirebaseDb(): Firestore | null {
   if (typeof window !== "undefined") {
     try {
       cachedDb = initializeFirestore(app, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
+        localCache: memoryLocalCache(),
+        experimentalAutoDetectLongPolling: true,
       });
       return cachedDb;
     } catch {
-      // Fallback if Firestore was already initialized (e.g. HMR) or IndexedDB is unavailable
+      // Fallback if Firestore was already initialized (e.g. HMR)
     }
   }
 
