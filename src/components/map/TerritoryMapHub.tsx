@@ -458,55 +458,12 @@ export function TerritoryMapHub() {
   const [cfgBounds, setCfgBounds] = useState<CampaignMapBounds | null>(null);
   const [savingCfg, setSavingCfg] = useState(false);
 
-  // Pin creation popover + editor modal
+  // Pin creation popover + inline inspector state
   const [pinCategoryPopoverOpen, setPinCategoryPopoverOpen] = useState(false);
   const [pendingPinCategory, setPendingPinCategory] = useState<MapPinCategory>("note");
-  const [pinModalOpen, setPinModalOpen] = useState(false);
-  const [editingPin, setEditingPin] = useState<CampaignMapPin | null>(null);
-  const [pinLabel, setPinLabel] = useState("");
-  const [pinSubtitle, setPinSubtitle] = useState("");
-  const [pinDesc, setPinDesc] = useState("");
-  const [pinLat, setPinLat] = useState(0);
-  const [pinLng, setPinLng] = useState(0);
-  const [pinCategory, setPinCategory] = useState<MapPinCategory>("note");
-  const [pinColor, setPinColor] = useState(PIN_CATEGORY_META.note.defaultColor);
-  const [pinLocationId, setPinLocationId] = useState("");
-  const [pinFactionId, setPinFactionId] = useState("");
-  const [pinNpcId, setPinNpcId] = useState("");
-  const [pinInGameDate, setPinInGameDate] = useState("");
-  const [pinLayer, setPinLayer] = useState<MapLayerId>("general");
-  const [pinVisibilityMode, setPinVisibilityMode] = useState<MapPinVisibilityMode>("fog_dependent");
-  const [savingPin, setSavingPin] = useState(false);
-
-  // Zone Editor modal
-  const [zoneModalOpen, setZoneModalOpen] = useState(false);
-  const [editingZone, setEditingZone] = useState<CampaignMapZone | null>(null);
-  const [zoneName, setZoneName] = useState("");
-  const [zoneFactionId, setZoneFactionId] = useState("");
-  const [zoneColor, setZoneColor] = useState("#9f1239");
-  const [zoneLat, setZoneLat] = useState(0);
-  const [zoneLng, setZoneLng] = useState(0);
-  const [zoneRadius, setZoneRadius] = useState(600);
-  const [zoneShape, setZoneShape] = useState<"circle" | "polygon">("circle");
-  const [zonePoints, setZonePoints] = useState<CampaignMapPoint[]>([]);
-  const [zoneLayer, setZoneLayer] = useState<MapLayerId>("general");
-  const [zoneNotes, setZoneNotes] = useState("");
-  const [zoneVisible, setZoneVisible] = useState(true);
-  const [savingZone, setSavingZone] = useState(false);
-
-  // Route Editor modal
-  const [routeModalOpen, setRouteModalOpen] = useState(false);
-  const [editingRoute, setEditingRoute] = useState<CampaignMapRoute | null>(null);
-  const [routeName, setRouteName] = useState("");
-  const [routeColor, setRouteColor] = useState("#f59e0b");
-  const [routeStyle, setRouteStyle] = useState<MapRouteStyle>("solid");
-  const [routeWeight, setRouteWeight] = useState(3);
-  const [routeDirectional, setRouteDirectional] = useState(false);
-  const [routeLayer, setRouteLayer] = useState<MapLayerId>("general");
-  const [routePoints, setRoutePoints] = useState<CampaignMapPoint[]>([]);
-  const [routeNotes, setRouteNotes] = useState("");
-  const [routeVisible, setRouteVisible] = useState(true);
-  const [savingRoute, setSavingRoute] = useState(false);
+  const [redrawingZoneId, setRedrawingZoneId] = useState<string | null>(null);
+  const [justCreatedItemId, setJustCreatedItemId] = useState<string | null>(null);
+  const [pinDescDraft, setPinDescDraft] = useState("");
 
   const handledPinParamRef = useRef<string | null>(null);
   const handledLocationParamRef = useRef<string | null>(null);
@@ -683,10 +640,8 @@ export function TerritoryMapHub() {
     Boolean(selectedPinId) ||
     Boolean(selectedZoneId) ||
     Boolean(selectedRouteId) ||
-    configOpen ||
-    pinModalOpen ||
-    zoneModalOpen ||
-    routeModalOpen;
+    Boolean(selectedLabelId) ||
+    configOpen;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -732,6 +687,7 @@ export function TerritoryMapHub() {
           setDraftPolygonPoints([]);
           setDraftRoutePoints([]);
           setPendingLocationId(null);
+          setRedrawingZoneId(null);
           return;
         }
         if (isFullscreen && !hasOverlayOpen) {
@@ -900,6 +856,10 @@ export function TerritoryMapHub() {
     () => (selectedLabelId ? labels.find((l) => l.id === selectedLabelId) ?? null : null),
     [labels, selectedLabelId]
   );
+
+  useEffect(() => {
+    setPinDescDraft(selectedPin?.description ?? "");
+  }, [selectedPin?.id, selectedPin?.description]);
 
   const pendingLocation = pendingLocationId ? locationMap.get(pendingLocationId) ?? null : null;
 
@@ -1165,231 +1125,118 @@ export function TerritoryMapHub() {
     );
   };
 
-  const applyWikiLocationToPinForm = (loc: CampaignLocation, overwriteAll: boolean) => {
-    setPinLocationId(loc.id);
-    if (overwriteAll || !pinLabel.trim()) setPinLabel(loc.name);
-    if (overwriteAll || !pinSubtitle.trim()) setPinSubtitle(loc.district);
-    if (overwriteAll || !pinDesc.trim()) setPinDesc(loc.description);
-    if (loc.factionId && (overwriteAll || !pinFactionId)) setPinFactionId(loc.factionId);
-    if (loc.controllerNpcId && (overwriteAll || !pinNpcId)) setPinNpcId(loc.controllerNpcId);
-    if (overwriteAll && isStoryteller) {
-      setPinVisibilityMode(loc.isVisible ? "fog_dependent" : "hidden");
-    }
-  };
-
-  const openCreatePin = (
+  const handleCreatePinAt = async (
     lat?: number,
     lng?: number,
     prefillLocId?: string | null,
     presetCategory?: MapPinCategory
   ) => {
-    const fallback = defaultCoords();
-    const loc = prefillLocId ? locationMap.get(prefillLocId) : undefined;
-    const defaultCat: MapPinCategory = loc ? "location" : presetCategory ?? pendingPinCategory;
-    setEditingPin(null);
-    setPinLabel(loc?.name ?? "");
-    setPinSubtitle(loc?.district ?? "");
-    setPinDesc(loc?.description ?? "");
-    setPinLat(lat ?? fallback.lat);
-    setPinLng(lng ?? fallback.lng);
-    setPinCategory(defaultCat);
-    setPinColor(PIN_CATEGORY_META[defaultCat].defaultColor);
-    setPinLocationId(loc?.id ?? "");
-    setPinFactionId(loc?.factionId ?? "");
-    setPinNpcId(loc?.controllerNpcId ?? "");
-    setPinInGameDate("");
-    setPinLayer(isStoryteller ? "general" : "player_notes");
-    setPinVisibilityMode("fog_dependent");
-    setPinModalOpen(true);
-  };
-
-  const openEditPin = (pin: CampaignMapPin) => {
-    setEditingPin(pin);
-    setPinLabel(pin.label);
-    setPinSubtitle(pin.subtitle);
-    setPinDesc(pin.description);
-    setPinLat(pin.lat);
-    setPinLng(pin.lng);
-    setPinCategory(pin.category);
-    setPinColor(pin.color);
-    setPinLocationId(pin.locationId ?? "");
-    setPinFactionId(pin.factionId ?? "");
-    setPinNpcId(pin.npcId ?? "");
-    setPinInGameDate(pin.inGameDate ?? "");
-    setPinLayer(normalizeMapLayer(pin.layer, "general"));
-    setPinVisibilityMode(
-      pin.visibilityMode ?? (pin.isSecret || !pin.isVisible ? "hidden" : "fog_dependent")
-    );
-    setPinModalOpen(true);
-  };
-
-  const handleSavePin = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!pinLabel.trim()) return;
     if (!isStoryteller && !user?.uid) {
       reportWriteError(
-        "Erro ao salvar marcador",
+        "Erro ao criar marcador",
         new Error("Você precisa estar autenticado para criar um marcador.")
       );
       return;
     }
-    const effectiveMode: MapPinVisibilityMode = isStoryteller ? pinVisibilityMode : "fog_dependent";
-    const effectiveSecret = effectiveMode === "hidden";
-    setSavingPin(true);
-    try {
-      if (editingPin) {
-        await updateMapPin(campaign.id, editingPin.id, {
-          label: pinLabel,
-          subtitle: pinSubtitle,
-          description: pinDesc,
-          lat: pinLat,
-          lng: pinLng,
-          category: pinCategory,
-          color: pinColor,
-          locationId: pinLocationId || null,
-          factionId: pinFactionId || null,
-          npcId: pinNpcId || null,
-          layer: pinLayer,
-          inGameDate: pinInGameDate,
-          visibilityMode: effectiveMode,
-          isSecret: effectiveSecret,
-          isVisible: !effectiveSecret,
-        });
-        pushToast({ title: "Marcador atualizado!", variant: "success" });
-      } else {
-        const authorName =
-          user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
-        const id = await createMapPin(campaign.id, {
-          mapId: activeMapId,
-          layer: pinLayer,
-          label: pinLabel,
-          subtitle: pinSubtitle,
-          description: pinDesc,
-          lat: pinLat,
-          lng: pinLng,
-          category: pinCategory,
-          color: pinColor,
-          locationId: pinLocationId || null,
-          factionId: pinFactionId || null,
-          npcId: pinNpcId || null,
-          inGameDate: pinInGameDate,
-          visibilityMode: effectiveMode,
-          isSecret: effectiveSecret,
-          isVisible: !effectiveSecret,
-          createdBy: user?.uid ?? null,
-          createdByName: authorName,
-        });
-        setSelectedPinId(id);
-        pushToast({ title: "Marcador criado no mapa!", variant: "success" });
-      }
-      setPinModalOpen(false);
-    } catch (err) {
-      reportWriteError("Erro ao salvar marcador", err);
-    } finally {
-      setSavingPin(false);
-    }
-  };
-
-  const openCreateZone = (lat?: number, lng?: number) => {
     const fallback = defaultCoords();
-    setEditingZone(null);
-    setZoneName("");
-    setZoneFactionId("");
-    setZoneColor("#9f1239");
-    setZoneLat(lat ?? fallback.lat);
-    setZoneLng(lng ?? fallback.lng);
-    setZoneRadius(config.mode === "image" ? 140 : 750);
-    setZoneShape("circle");
-    setZonePoints([]);
-    setZoneLayer("political");
-    setZoneNotes("");
-    setZoneVisible(true);
-    setZoneModalOpen(true);
-  };
-
-  const openPolygonZoneModal = (points: CampaignMapPoint[]) => {
-    const summary = computePolygonSummary(points, config.mode === "image");
-    setZoneLat(summary.lat);
-    setZoneLng(summary.lng);
-    setZoneRadius(summary.radius);
-    setZoneShape("polygon");
-    setZonePoints(points);
-    if (!editingZone) {
-      setZoneName("");
-      setZoneFactionId("");
-      setZoneColor("#9f1239");
-      setZoneLayer("political");
-      setZoneNotes("");
-      setZoneVisible(true);
-    }
-    setZoneModalOpen(true);
-  };
-
-  const openEditZone = (z: CampaignMapZone) => {
-    setEditingZone(z);
-    setZoneName(z.name);
-    setZoneFactionId(z.factionId ?? "");
-    setZoneColor(z.color);
-    setZoneLat(z.lat);
-    setZoneLng(z.lng);
-    setZoneRadius(z.radius);
-    setZoneShape(z.shape === "polygon" && (z.points?.length ?? 0) >= 3 ? "polygon" : "circle");
-    setZonePoints(z.points ?? []);
-    setZoneLayer(normalizeMapLayer(z.layer, "general"));
-    setZoneNotes(z.notes);
-    setZoneVisible(z.isVisible);
-    setZoneModalOpen(true);
-  };
-
-  const handleSaveZone = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!zoneName.trim()) return;
-    if (!isStoryteller) {
-      reportWriteError("Erro ao salvar território", new Error("Somente o Mestre pode delimitar territórios."));
-      return;
-    }
-    setSavingZone(true);
+    const loc = prefillLocId ? locationMap.get(prefillLocId) : undefined;
+    const defaultCat: MapPinCategory = loc ? "location" : presetCategory ?? pendingPinCategory;
+    const effectiveMode: MapPinVisibilityMode =
+      loc && isStoryteller && !loc.isVisible ? "hidden" : "fog_dependent";
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
     try {
-      const effectiveShape =
-        zoneShape === "polygon" && zonePoints.length >= 3 ? "polygon" : "circle";
-      if (editingZone) {
-        await updateMapZone(campaign.id, editingZone.id, {
-          name: zoneName,
-          factionId: zoneFactionId || null,
-          color: zoneColor,
-          lat: zoneLat,
-          lng: zoneLng,
-          radius: zoneRadius,
-          shape: effectiveShape,
-          points: effectiveShape === "polygon" ? zonePoints : [],
-          layer: zoneLayer,
-          notes: zoneNotes,
-          isVisible: zoneVisible,
+      const id = await createMapPin(campaign.id, {
+        mapId: activeMapId,
+        layer: isStoryteller ? "general" : "player_notes",
+        label: loc?.name || "Novo Marcador",
+        subtitle: loc?.district ?? "",
+        description: loc?.description ?? "",
+        lat: lat ?? fallback.lat,
+        lng: lng ?? fallback.lng,
+        category: defaultCat,
+        color: PIN_CATEGORY_META[defaultCat].defaultColor,
+        locationId: loc?.id ?? null,
+        factionId: loc?.factionId ?? null,
+        npcId: loc?.controllerNpcId ?? null,
+        inGameDate: "",
+        visibilityMode: effectiveMode,
+        isSecret: effectiveMode === "hidden",
+        isVisible: effectiveMode !== "hidden",
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
+      });
+      clearSelections();
+      setSelectedPinId(id);
+      setJustCreatedItemId(id);
+    } catch (err) {
+      reportWriteError("Erro ao criar marcador", err);
+    }
+  };
+
+  const handleCreateCircleZoneAt = async (lat?: number, lng?: number) => {
+    if (!isStoryteller) return;
+    const fallback = defaultCoords();
+    try {
+      const id = await createMapZone(campaign.id, {
+        mapId: activeMapId,
+        layer: "political",
+        name: "Novo Território",
+        factionId: null,
+        color: "#cf5268",
+        lat: lat ?? fallback.lat,
+        lng: lng ?? fallback.lng,
+        radius: config.mode === "image" ? 140 : 750,
+        shape: "circle",
+        points: [],
+        notes: "",
+        isVisible: true,
+      });
+      clearSelections();
+      setSelectedZoneId(id);
+      setJustCreatedItemId(id);
+    } catch (err) {
+      reportWriteError("Erro ao criar território", err);
+    }
+  };
+
+  const handleFinishPolygonZone = async (points: CampaignMapPoint[]) => {
+    if (!isStoryteller || points.length < 3) return;
+    const summary = computePolygonSummary(points, config.mode === "image");
+    try {
+      if (redrawingZoneId) {
+        const targetId = redrawingZoneId;
+        await updateMapZone(campaign.id, targetId, {
+          lat: summary.lat,
+          lng: summary.lng,
+          radius: summary.radius,
+          shape: "polygon",
+          points,
         });
-        pushToast({ title: "Território atualizado!", variant: "success" });
+        setRedrawingZoneId(null);
+        clearSelections();
+        setSelectedZoneId(targetId);
       } else {
         const id = await createMapZone(campaign.id, {
           mapId: activeMapId,
-          layer: zoneLayer,
-          name: zoneName,
-          factionId: zoneFactionId || null,
-          color: zoneColor,
-          lat: zoneLat,
-          lng: zoneLng,
-          radius: zoneRadius,
-          shape: effectiveShape,
-          points: effectiveShape === "polygon" ? zonePoints : [],
-          notes: zoneNotes,
-          isVisible: zoneVisible,
+          layer: "political",
+          name: "Novo Território",
+          factionId: null,
+          color: "#cf5268",
+          lat: summary.lat,
+          lng: summary.lng,
+          radius: summary.radius,
+          shape: "polygon",
+          points,
+          notes: "",
+          isVisible: true,
         });
+        clearSelections();
         setSelectedZoneId(id);
-        pushToast({ title: "Território delimitado com sucesso!", variant: "success" });
+        setJustCreatedItemId(id);
       }
-      setZoneModalOpen(false);
     } catch (err) {
       reportWriteError("Erro ao salvar território", err);
-    } finally {
-      setSavingZone(false);
     }
   };
 
@@ -1522,73 +1369,26 @@ export function TerritoryMapHub() {
     }
   };
 
-  const openRouteModal = (points: CampaignMapPoint[]) => {
-    setEditingRoute(null);
-    setRouteName("");
-    setRouteColor("#f59e0b");
-    setRouteStyle("solid");
-    setRouteWeight(3);
-    setRouteDirectional(false);
-    setRouteLayer("general");
-    setRoutePoints(points);
-    setRouteNotes("");
-    setRouteVisible(true);
-    setRouteModalOpen(true);
-  };
-
-  const openEditRoute = (route: CampaignMapRoute) => {
-    setEditingRoute(route);
-    setRouteName(route.name);
-    setRouteColor(route.color);
-    setRouteStyle(route.style);
-    setRouteWeight(route.weight);
-    setRouteDirectional(Boolean(route.directional));
-    setRouteLayer(normalizeMapLayer(route.layer, "general"));
-    setRoutePoints(route.points);
-    setRouteNotes(route.notes);
-    setRouteVisible(route.isVisible);
-    setRouteModalOpen(true);
-  };
-
-  const handleSaveRoute = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!routeName.trim() || routePoints.length < 2 || !isStoryteller) return;
-    setSavingRoute(true);
+  const handleCreateRoute = async (points: CampaignMapPoint[]) => {
+    if (!isStoryteller || points.length < 2) return;
     try {
-      if (editingRoute) {
-        await updateMapRoute(campaign.id, editingRoute.id, {
-          name: routeName,
-          color: routeColor,
-          style: routeStyle,
-          weight: routeWeight,
-          directional: routeDirectional,
-          layer: routeLayer,
-          points: routePoints,
-          notes: routeNotes,
-          isVisible: routeVisible,
-        });
-        pushToast({ title: "Rota atualizada!", variant: "success" });
-      } else {
-        const id = await createMapRoute(campaign.id, {
-          mapId: activeMapId,
-          layer: routeLayer,
-          name: routeName,
-          color: routeColor,
-          style: routeStyle,
-          weight: routeWeight,
-          directional: routeDirectional,
-          points: routePoints,
-          notes: routeNotes,
-          isVisible: routeVisible,
-        });
-        setSelectedRouteId(id);
-        pushToast({ title: "Rota criada no mapa!", variant: "success" });
-      }
-      setRouteModalOpen(false);
+      const id = await createMapRoute(campaign.id, {
+        mapId: activeMapId,
+        layer: "general",
+        name: "Nova Rota",
+        color: "#c99a62",
+        style: "solid",
+        weight: 3,
+        directional: false,
+        points,
+        notes: "",
+        isVisible: true,
+      });
+      clearSelections();
+      setSelectedRouteId(id);
+      setJustCreatedItemId(id);
     } catch (err) {
-      reportWriteError("Erro ao salvar rota", err);
-    } finally {
-      setSavingRoute(false);
+      reportWriteError("Erro ao criar rota", err);
     }
   };
 
@@ -1598,6 +1398,7 @@ export function TerritoryMapHub() {
     setSelectedRouteId(null);
     setSelectedLabelId(null);
     setEditingGeometry(null);
+    setJustCreatedItemId(null);
   };
 
   const handleCreateLabelAt = async (lat: number, lng: number) => {
@@ -1617,6 +1418,7 @@ export function TerritoryMapHub() {
       });
       clearSelections();
       setSelectedLabelId(id);
+      setJustCreatedItemId(id);
     } catch (err) {
       reportWriteError("Erro ao criar rótulo", err);
     }
@@ -1745,11 +1547,11 @@ export function TerritoryMapHub() {
               setPlacingMode("none");
               setPendingLocationId(null);
               if (mode === "pin") {
-                openCreatePin(lat, lng, locId, pendingPinCategory);
+                void handleCreatePinAt(lat, lng, locId, pendingPinCategory);
               } else if (mode === "label") {
                 void handleCreateLabelAt(lat, lng);
               } else if (mode === "zone") {
-                openCreateZone(lat, lng);
+                void handleCreateCircleZoneAt(lat, lng);
               }
             }}
           />
@@ -2880,7 +2682,7 @@ export function TerritoryMapHub() {
               onClick={() => {
                 const { lat, lng } = radialMenu;
                 setRadialMenu(null);
-                openCreatePin(lat, lng, null, pendingPinCategory);
+                void handleCreatePinAt(lat, lng, null, pendingPinCategory);
               }}
             >
               <MapPin className="h-4 w-4" />
@@ -3013,7 +2815,7 @@ export function TerritoryMapHub() {
                       const pts = draftRoutePoints;
                       setPlacingMode("none");
                       setDraftRoutePoints([]);
-                      openRouteModal(pts);
+                      void handleCreateRoute(pts);
                     }}
                     className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
                   >
@@ -3055,14 +2857,14 @@ export function TerritoryMapHub() {
                       const pts = draftPolygonPoints;
                       setPlacingMode("none");
                       setDraftPolygonPoints([]);
-                      openPolygonZoneModal(pts);
+                      void handleFinishPolygonZone(pts);
                     }}
                     className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-40"
                   >
                     <Check className="h-3 w-3" />
                     Fechar Terreno
                   </button>
-                  {!editingZone ? (
+                  {!redrawingZoneId ? (
                     <button
                       type="button"
                       onClick={() => {
@@ -3079,6 +2881,7 @@ export function TerritoryMapHub() {
                     onClick={() => {
                       setPlacingMode("none");
                       setDraftPolygonPoints([]);
+                      setRedrawingZoneId(null);
                     }}
                     className="rounded-lg px-2 py-1 text-amber-300 hover:text-white"
                   >
@@ -3133,8 +2936,8 @@ export function TerritoryMapHub() {
                         const locId = pendingLocationId;
                         setPlacingMode("none");
                         setPendingLocationId(null);
-                        if (mode === "pin") openCreatePin(undefined, undefined, locId);
-                        else openCreateZone();
+                        if (mode === "pin") void handleCreatePinAt(undefined, undefined, locId);
+                        else void handleCreateCircleZoneAt();
                       }}
                       className="rounded-lg border border-amber-400/50 px-2.5 py-1 font-medium hover:bg-amber-900/40"
                     >
@@ -3159,7 +2962,7 @@ export function TerritoryMapHub() {
 
         {/* Floating Right Contextual Inspector (Felt + LegendKeeper style) */}
         {(selectedPin || selectedZone || selectedRoute || selectedLabel) ? (
-          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[276px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-3.5 shadow-2xl backdrop-blur-md">
+          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[304px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-3.5 shadow-2xl backdrop-blur-md">
             {selectedPin ? (
               <>
                 <div className="flex items-center justify-between">
@@ -3169,7 +2972,17 @@ export function TerritoryMapHub() {
                   </span>
                   <button
                     type="button"
-                    onClick={clearSelections}
+                    onClick={() => {
+                      if (
+                        (isStoryteller || selectedPin.createdBy === user?.uid) &&
+                        pinDescDraft !== selectedPin.description
+                      ) {
+                        void updateMapPin(campaign.id, selectedPin.id, {
+                          description: pinDescDraft,
+                        });
+                      }
+                      clearSelections();
+                    }}
                     aria-label="Fechar inspetor"
                     className="grid h-6 w-6 place-items-center rounded-md text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
                   >
@@ -3177,18 +2990,55 @@ export function TerritoryMapHub() {
                   </button>
                 </div>
 
-                <input
-                  key={`pin-title-${selectedPin.id}`}
-                  defaultValue={selectedPin.label}
-                  disabled={!isStoryteller && selectedPin.createdBy !== user?.uid}
-                  onBlur={(e) => {
-                    const next = e.target.value.trim();
-                    if (next && next !== selectedPin.label) {
-                      void updateMapPin(campaign.id, selectedPin.id, { label: next });
-                    }
-                  }}
-                  className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
-                />
+                <div className="space-y-1">
+                  <input
+                    key={`pin-title-${selectedPin.id}`}
+                    ref={(el) => {
+                      if (el && justCreatedItemId === selectedPin.id) {
+                        requestAnimationFrame(() => {
+                          if (document.activeElement !== el) {
+                            el.focus();
+                            el.select();
+                          }
+                        });
+                      }
+                    }}
+                    defaultValue={selectedPin.label}
+                    disabled={!isStoryteller && selectedPin.createdBy !== user?.uid}
+                    onFocus={() => {
+                      if (justCreatedItemId === selectedPin.id) setJustCreatedItemId(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
+                    onBlur={(e) => {
+                      const next = e.target.value.trim();
+                      if (next && next !== selectedPin.label) {
+                        void updateMapPin(campaign.id, selectedPin.id, { label: next });
+                      }
+                    }}
+                    className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
+                  />
+                  {(isStoryteller || selectedPin.createdBy === user?.uid) ? (
+                    <input
+                      key={`pin-subtitle-${selectedPin.id}`}
+                      defaultValue={selectedPin.subtitle}
+                      placeholder="Subtítulo ou distrito..."
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                      }}
+                      onBlur={(e) => {
+                        const next = e.target.value.trim();
+                        if (next !== selectedPin.subtitle) {
+                          void updateMapPin(campaign.id, selectedPin.id, { subtitle: next });
+                        }
+                      }}
+                      className="w-full bg-transparent text-[11px] text-[var(--text-muted)] placeholder:text-[var(--text-muted)]/60 focus:text-[var(--text-secondary)] focus:outline-none"
+                    />
+                  ) : selectedPin.subtitle ? (
+                    <p className="text-[11px] text-[var(--text-muted)]">{selectedPin.subtitle}</p>
+                  ) : null}
+                </div>
 
                 {linkedLocation ? (
                   <button
@@ -3225,6 +3075,32 @@ export function TerritoryMapHub() {
 
                 {(isStoryteller || selectedPin.createdBy === user?.uid) ? (
                   <>
+                    <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 text-[11px]">
+                      <span className="text-[var(--text-muted)]">Categoria</span>
+                      <select
+                        value={selectedPin.category}
+                        onChange={(e) => {
+                          const next = e.target.value as MapPinCategory;
+                          void updateMapPin(campaign.id, selectedPin.id, {
+                            category: next,
+                            color: PIN_CATEGORY_META[next]?.defaultColor ?? selectedPin.color,
+                          });
+                        }}
+                        className="input-dark max-w-[175px] rounded-md px-2 py-1 text-[11px]"
+                      >
+                        {[
+                          ...PRIMARY_PIN_CATEGORIES,
+                          ...(PRIMARY_PIN_CATEGORIES.includes(selectedPin.category)
+                            ? []
+                            : [selectedPin.category]),
+                        ].map((k) => (
+                          <option key={k} value={k}>
+                            {PIN_CATEGORY_META[k].emoji} {PIN_CATEGORY_META[k].label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <div className="space-y-1.5 border-y border-[var(--border)] py-2.5">
                       <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
                         Cor do marcador
@@ -3248,58 +3124,246 @@ export function TerritoryMapHub() {
                             />
                           )
                         )}
+                        <input
+                          type="color"
+                          value={selectedPin.color}
+                          onChange={(e) =>
+                            void updateMapPin(campaign.id, selectedPin.id, { color: e.target.value })
+                          }
+                          aria-label="Cor personalizada"
+                          className="h-6 w-7 cursor-pointer rounded-md border border-white/15 bg-transparent"
+                        />
                       </div>
                     </div>
 
-                    <div className="space-y-1.5 border-b border-[var(--border)] pb-2.5">
-                      <div className="flex items-center justify-between text-[10px]">
-                        <span className="text-[var(--text-muted)]">Zoom mínimo / máximo</span>
-                        <span className="font-mono-num text-[#ba7783]">
-                          {selectedPin.minZoom ?? 0} — {selectedPin.maxZoom ?? 20}
+                    {isStoryteller ? (
+                      <div className="space-y-1">
+                        <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                          Visibilidade na Névoa
                         </span>
+                        <div className="grid grid-cols-3 gap-1">
+                          {(
+                            [
+                              { id: "hidden", label: "Oculto" },
+                              { id: "fog_dependent", label: "Névoa" },
+                              { id: "always_visible", label: "Visível" },
+                            ] as { id: MapPinVisibilityMode; label: string }[]
+                          ).map((opt) => {
+                            const currentMode: MapPinVisibilityMode =
+                              selectedPin.visibilityMode ??
+                              (selectedPin.isSecret || !selectedPin.isVisible
+                                ? "hidden"
+                                : "fog_dependent");
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  void updateMapPin(campaign.id, selectedPin.id, {
+                                    visibilityMode: opt.id,
+                                    isSecret: opt.id === "hidden",
+                                    isVisible: opt.id !== "hidden",
+                                  })
+                                }
+                                className={cn(
+                                  "rounded-md border py-1 text-[10px] font-semibold transition",
+                                  currentMode === opt.id
+                                    ? "border-[#d25a6f] bg-[#9f3448] text-white"
+                                    : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                                )}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="number"
-                          min={0}
-                          max={20}
-                          placeholder="Min (0)"
-                          defaultValue={selectedPin.minZoom ?? ""}
-                          onBlur={(e) => {
-                            const val = e.target.value === "" ? null : Number(e.target.value);
-                            void updateMapPin(campaign.id, selectedPin.id, { minZoom: val });
-                          }}
-                          className="input-dark rounded-md px-2 py-1 text-[11px]"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          max={20}
-                          placeholder="Max (20)"
-                          defaultValue={selectedPin.maxZoom ?? ""}
-                          onBlur={(e) => {
-                            const val = e.target.value === "" ? null : Number(e.target.value);
-                            void updateMapPin(campaign.id, selectedPin.id, { maxZoom: val });
-                          }}
-                          className="input-dark rounded-md px-2 py-1 text-[11px]"
-                        />
-                      </div>
+                    ) : null}
+
+                    <div className="space-y-1">
+                      <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                        Descrição (@menções e Markdown)
+                      </span>
+                      <MentionTextarea
+                        key={`pin-desc-${selectedPin.id}`}
+                        rows={3}
+                        value={pinDescDraft}
+                        onChange={setPinDescDraft}
+                        onBlur={() => {
+                          if (pinDescDraft !== selectedPin.description) {
+                            void updateMapPin(campaign.id, selectedPin.id, {
+                              description: pinDescDraft,
+                            });
+                          }
+                        }}
+                        placeholder="Nota rápida sobre este local..."
+                        targets={mentionTargets}
+                        className="rounded-lg bg-black/35 p-2 text-[11px] text-[var(--text-secondary)]"
+                      />
                     </div>
 
-                    <textarea
-                      key={`pin-desc-${selectedPin.id}`}
-                      rows={3}
-                      defaultValue={selectedPin.description}
-                      placeholder="Nota rápida sobre este local..."
-                      onBlur={(e) => {
-                        if (e.target.value !== selectedPin.description) {
-                          void updateMapPin(campaign.id, selectedPin.id, {
-                            description: e.target.value,
-                          });
-                        }
-                      }}
-                      className="w-full resize-none rounded-lg border border-[var(--border)] bg-black/35 p-2 text-[11px] text-[var(--text-secondary)] focus:outline-none"
-                    />
+                    <details className="rounded-lg border border-[var(--border)] bg-black/25 px-2.5 py-2">
+                      <summary className="cursor-pointer text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase select-none hover:text-[var(--text-primary)]">
+                        Vínculos, camada e zoom
+                      </summary>
+                      <div className="mt-2.5 space-y-2 border-t border-[var(--border)] pt-2">
+                        {locations.length > 0 ? (
+                          <div className="space-y-1">
+                            <span className="block text-[10px] text-[var(--text-muted)]">
+                              Local da Wiki
+                            </span>
+                            <select
+                              value={selectedPin.locationId ?? ""}
+                              onChange={(e) => {
+                                const id = e.target.value;
+                                const loc = id ? locationMap.get(id) : undefined;
+                                const patch: Partial<CampaignMapPin> = { locationId: id || null };
+                                if (loc && selectedPin.label === "Novo Marcador") {
+                                  patch.label = loc.name;
+                                  patch.subtitle = loc.district;
+                                  patch.description = loc.description;
+                                  if (loc.factionId) patch.factionId = loc.factionId;
+                                  if (loc.controllerNpcId) patch.npcId = loc.controllerNpcId;
+                                  setPinDescDraft(loc.description);
+                                }
+                                void updateMapPin(campaign.id, selectedPin.id, patch);
+                              }}
+                              className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                            >
+                              <option value="">Pin livre (sem vínculo)</option>
+                              {locations.map((l) => (
+                                <option key={l.id} value={l.id}>
+                                  {l.name}
+                                  {l.district ? ` — ${l.district}` : ""}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : null}
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <span className="block text-[10px] text-[var(--text-muted)]">Facção</span>
+                            <select
+                              value={selectedPin.factionId ?? ""}
+                              onChange={(e) =>
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  factionId: e.target.value || null,
+                                })
+                              }
+                              className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                            >
+                              <option value="">Nenhuma</option>
+                              {factions.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                  {f.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="space-y-1">
+                            <span className="block text-[10px] text-[var(--text-muted)]">NPC</span>
+                            <select
+                              value={selectedPin.npcId ?? ""}
+                              onChange={(e) =>
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  npcId: e.target.value || null,
+                                })
+                              }
+                              className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                            >
+                              <option value="">Nenhum</option>
+                              {npcs.map((n) => (
+                                <option key={n.id} value={n.id}>
+                                  {n.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="block text-[10px] text-[var(--text-muted)]">
+                            Camada Temática
+                          </span>
+                          <select
+                            value={normalizeMapLayer(selectedPin.layer, "general")}
+                            onChange={(e) =>
+                              void updateMapPin(campaign.id, selectedPin.id, {
+                                layer: e.target.value as MapLayerId,
+                              })
+                            }
+                            className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                          >
+                            {MAP_LAYERS.map((layer) => (
+                              <option key={layer.id} value={layer.id}>
+                                {layer.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="block text-[10px] text-[var(--text-muted)]">
+                            Data In-Game
+                          </span>
+                          <input
+                            key={`pin-date-${selectedPin.id}`}
+                            type="text"
+                            defaultValue={selectedPin.inGameDate ?? ""}
+                            placeholder="Ex.: Dia 14 — Outono, 23h"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                            }}
+                            onBlur={(e) => {
+                              if (e.target.value !== (selectedPin.inGameDate ?? "")) {
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  inGameDate: e.target.value,
+                                });
+                              }
+                            }}
+                            className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="text-[var(--text-muted)]">Zoom mínimo / máximo</span>
+                            <span className="font-mono-num text-[#ba7783]">
+                              {selectedPin.minZoom ?? 0} — {selectedPin.maxZoom ?? 20}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              key={`pin-minz-${selectedPin.id}`}
+                              type="number"
+                              min={0}
+                              max={20}
+                              placeholder="Min (0)"
+                              defaultValue={selectedPin.minZoom ?? ""}
+                              onBlur={(e) => {
+                                const val = e.target.value === "" ? null : Number(e.target.value);
+                                void updateMapPin(campaign.id, selectedPin.id, { minZoom: val });
+                              }}
+                              className="input-dark rounded-md px-2 py-1 text-[11px]"
+                            />
+                            <input
+                              key={`pin-maxz-${selectedPin.id}`}
+                              type="number"
+                              min={0}
+                              max={20}
+                              placeholder="Max (20)"
+                              defaultValue={selectedPin.maxZoom ?? ""}
+                              onBlur={(e) => {
+                                const val = e.target.value === "" ? null : Number(e.target.value);
+                                void updateMapPin(campaign.id, selectedPin.id, { maxZoom: val });
+                              }}
+                              className="input-dark rounded-md px-2 py-1 text-[11px]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </details>
                   </>
                 ) : (
                   <p className="text-xs text-[var(--text-secondary)]">
@@ -3310,32 +3374,33 @@ export function TerritoryMapHub() {
                 <div className="flex items-center justify-between gap-1.5 pt-1">
                   <div className="flex items-center gap-1">
                     {isStoryteller || selectedPin.createdBy === user?.uid ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => openEditPin(selectedPin)}
-                          className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
-                        >
-                          Mais opções
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!window.confirm(`Remover "${selectedPin.label}"?`)) return;
-                            await deleteMapPin(campaign.id, selectedPin.id);
-                            clearSelections();
-                          }}
-                          aria-label="Excluir pin"
-                          className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm(`Remover "${selectedPin.label}"?`)) return;
+                          await deleteMapPin(campaign.id, selectedPin.id);
+                          clearSelections();
+                        }}
+                        aria-label="Excluir pin"
+                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     ) : null}
                   </div>
                   <button
                     type="button"
-                    onClick={clearSelections}
+                    onClick={() => {
+                      if (
+                        (isStoryteller || selectedPin.createdBy === user?.uid) &&
+                        pinDescDraft !== selectedPin.description
+                      ) {
+                        void updateMapPin(campaign.id, selectedPin.id, {
+                          description: pinDescDraft,
+                        });
+                      }
+                      clearSelections();
+                    }}
                     className="rounded-lg bg-[#9f3448] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#b83f55]"
                   >
                     Concluído
@@ -3360,8 +3425,24 @@ export function TerritoryMapHub() {
 
                 <input
                   key={`zone-title-${selectedZone.id}`}
+                  ref={(el) => {
+                    if (el && justCreatedItemId === selectedZone.id) {
+                      requestAnimationFrame(() => {
+                        if (document.activeElement !== el) {
+                          el.focus();
+                          el.select();
+                        }
+                      });
+                    }
+                  }}
                   defaultValue={selectedZone.name}
                   disabled={!isStoryteller}
+                  onFocus={() => {
+                    if (justCreatedItemId === selectedZone.id) setJustCreatedItemId(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
                   onBlur={(e) => {
                     const next = e.target.value.trim();
                     if (next && next !== selectedZone.name) {
@@ -3391,6 +3472,17 @@ export function TerritoryMapHub() {
                           />
                         )
                       )}
+                      <input
+                        type="color"
+                        value={selectedZone.color}
+                        onChange={(e) =>
+                          void updateMapZone(campaign.id, selectedZone.id, {
+                            color: e.target.value,
+                          })
+                        }
+                        aria-label="Cor personalizada"
+                        className="h-6 w-7 cursor-pointer rounded-md border border-white/15 bg-transparent"
+                      />
                     </div>
 
                     <div className="flex items-center justify-between text-[11px]">
@@ -3410,58 +3502,184 @@ export function TerritoryMapHub() {
                     </div>
 
                     {selectedZone.shape === "polygon" && (selectedZone.points?.length ?? 0) >= 3 ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingGeometry((prev) =>
-                            prev?.id === selectedZone.id
-                              ? null
-                              : {
-                                  kind: "zone",
-                                  id: selectedZone.id,
-                                  points: selectedZone.points ?? [],
-                                }
-                          )
+                      <div className="space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingGeometry((prev) =>
+                              prev?.id === selectedZone.id
+                                ? null
+                                : {
+                                    kind: "zone",
+                                    id: selectedZone.id,
+                                    points: selectedZone.points ?? [],
+                                  }
+                            )
+                          }
+                          className={cn(
+                            "flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium",
+                            editingGeometry?.id === selectedZone.id
+                              ? "border-amber-400 bg-amber-950/70 text-amber-200"
+                              : "border-[var(--border)] bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.06]"
+                          )}
+                        >
+                          <Pencil className="h-3 w-3" />
+                          {editingGeometry?.id === selectedZone.id
+                            ? "Concluir edição de pontos"
+                            : "Editar pontos no mapa"}
+                        </button>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRedrawingZoneId(selectedZone.id);
+                              setDraftPolygonPoints([]);
+                              setPlacingMode("polygon");
+                            }}
+                            className="rounded-lg border border-amber-500/35 bg-amber-950/40 px-2 py-1 text-[10px] font-medium text-amber-200 hover:bg-amber-900/50"
+                          >
+                            Redesenhar cantos
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateMapZone(campaign.id, selectedZone.id, {
+                                shape: "circle",
+                                points: [],
+                              })
+                            }
+                            className="rounded-lg border border-[var(--border)] px-2 py-1 text-[10px] text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                          >
+                            Virar círculo
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="text-[var(--text-muted)]">
+                            Raio ({config.mode === "geo" ? "m" : "unid."})
+                          </span>
+                          <input
+                            key={`zone-radius-${selectedZone.id}`}
+                            type="number"
+                            min={10}
+                            max={5000000}
+                            defaultValue={selectedZone.radius}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                            }}
+                            onBlur={(e) => {
+                              const next = Number(e.target.value) || 500;
+                              if (next !== selectedZone.radius) {
+                                void updateMapZone(campaign.id, selectedZone.id, { radius: next });
+                              }
+                            }}
+                            className="input-dark font-mono-num w-24 rounded-md px-2 py-1 text-right text-[11px]"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRedrawingZoneId(selectedZone.id);
+                            setDraftPolygonPoints([]);
+                            setPlacingMode("polygon");
+                          }}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-950/40 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 hover:bg-amber-900/50"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Desenhar polígono
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <span className="block text-[10px] text-[var(--text-muted)]">Facção</span>
+                        <select
+                          value={selectedZone.factionId ?? ""}
+                          onChange={(e) =>
+                            void updateMapZone(campaign.id, selectedZone.id, {
+                              factionId: e.target.value || null,
+                            })
+                          }
+                          className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                        >
+                          <option value="">Nenhuma</option>
+                          {factions.map((f) => (
+                            <option key={f.id} value={f.id}>
+                              {f.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <span className="block text-[10px] text-[var(--text-muted)]">Camada</span>
+                        <select
+                          value={normalizeMapLayer(selectedZone.layer, "general")}
+                          onChange={(e) =>
+                            void updateMapZone(campaign.id, selectedZone.id, {
+                              layer: e.target.value as MapLayerId,
+                            })
+                          }
+                          className="input-dark w-full rounded-md px-2 py-1 text-[11px]"
+                        >
+                          {MAP_LAYERS.map((layer) => (
+                            <option key={layer.id} value={layer.id}>
+                              {layer.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <textarea
+                      key={`zone-notes-${selectedZone.id}`}
+                      rows={2}
+                      defaultValue={selectedZone.notes}
+                      placeholder="Notas sobre este território..."
+                      onBlur={(e) => {
+                        if (e.target.value !== selectedZone.notes) {
+                          void updateMapZone(campaign.id, selectedZone.id, {
+                            notes: e.target.value,
+                          });
                         }
-                        className={cn(
-                          "flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium",
-                          editingGeometry?.id === selectedZone.id
-                            ? "border-amber-400 bg-amber-950/70 text-amber-200"
-                            : "border-[var(--border)] bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.06]"
-                        )}
-                      >
-                        <Pencil className="h-3 w-3" />
-                        {editingGeometry?.id === selectedZone.id
-                          ? "Concluir edição de pontos"
-                          : "Editar pontos no mapa"}
-                      </button>
-                    ) : null}
+                      }}
+                      className="w-full resize-none rounded-lg border border-[var(--border)] bg-black/35 p-2 text-[11px] text-[var(--text-secondary)] focus:outline-none"
+                    />
+
+                    <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                      <span>Visível para os jogadores</span>
+                      <input
+                        type="checkbox"
+                        checked={selectedZone.isVisible}
+                        onChange={(e) =>
+                          void updateMapZone(campaign.id, selectedZone.id, {
+                            isVisible: e.target.checked,
+                          })
+                        }
+                        className="h-3.5 w-3.5 accent-[#b83f55]"
+                      />
+                    </label>
                   </>
+                ) : selectedZone.notes ? (
+                  <p className="text-xs text-[var(--text-secondary)]">{selectedZone.notes}</p>
                 ) : null}
 
                 <div className="flex items-center justify-between gap-1.5 pt-1">
                   <div className="flex items-center gap-1">
                     {isStoryteller ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => openEditZone(selectedZone)}
-                          className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--text-secondary)] hover:bg-white/5"
-                        >
-                          Mais opções
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!window.confirm(`Remover "${selectedZone.name}"?`)) return;
-                            await deleteMapZone(campaign.id, selectedZone.id);
-                            clearSelections();
-                          }}
-                          className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm(`Remover "${selectedZone.name}"?`)) return;
+                          await deleteMapZone(campaign.id, selectedZone.id);
+                          clearSelections();
+                        }}
+                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     ) : null}
                   </div>
                   <button
@@ -3491,8 +3709,24 @@ export function TerritoryMapHub() {
 
                 <input
                   key={`route-title-${selectedRoute.id}`}
+                  ref={(el) => {
+                    if (el && justCreatedItemId === selectedRoute.id) {
+                      requestAnimationFrame(() => {
+                        if (document.activeElement !== el) {
+                          el.focus();
+                          el.select();
+                        }
+                      });
+                    }
+                  }}
                   defaultValue={selectedRoute.name}
                   disabled={!isStoryteller}
+                  onFocus={() => {
+                    if (justCreatedItemId === selectedRoute.id) setJustCreatedItemId(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
                   onBlur={(e) => {
                     const next = e.target.value.trim();
                     if (next && next !== selectedRoute.name) {
@@ -3541,6 +3775,17 @@ export function TerritoryMapHub() {
                           />
                         )
                       )}
+                      <input
+                        type="color"
+                        value={selectedRoute.color}
+                        onChange={(e) =>
+                          void updateMapRoute(campaign.id, selectedRoute.id, {
+                            color: e.target.value,
+                          })
+                        }
+                        aria-label="Cor personalizada"
+                        className="h-6 w-7 cursor-pointer rounded-md border border-white/15 bg-transparent"
+                      />
                     </div>
 
                     <div className="flex items-center justify-between text-[11px]">
@@ -3558,6 +3803,90 @@ export function TerritoryMapHub() {
                         <option value="dashed">Tracejada</option>
                       </select>
                     </div>
+
+                    <div className="space-y-1 text-[11px]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--text-muted)]">Espessura</span>
+                        <span className="font-mono-num text-[var(--text-secondary)]">
+                          {selectedRoute.weight}px
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={10}
+                        value={selectedRoute.weight}
+                        onChange={(e) =>
+                          void updateMapRoute(campaign.id, selectedRoute.id, {
+                            weight: Number(e.target.value),
+                          })
+                        }
+                        className="w-full accent-[#b83f55]"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[var(--text-muted)]">Camada</span>
+                      <select
+                        value={normalizeMapLayer(selectedRoute.layer, "general")}
+                        onChange={(e) =>
+                          void updateMapRoute(campaign.id, selectedRoute.id, {
+                            layer: e.target.value as MapLayerId,
+                          })
+                        }
+                        className="input-dark max-w-[175px] rounded-md px-2 py-1 text-[11px]"
+                      >
+                        {MAP_LAYERS.map((layer) => (
+                          <option key={layer.id} value={layer.id}>
+                            {layer.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                        <span>Setas direcionais (→ investigação)</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(selectedRoute.directional)}
+                          onChange={(e) =>
+                            void updateMapRoute(campaign.id, selectedRoute.id, {
+                              directional: e.target.checked,
+                            })
+                          }
+                          className="h-3.5 w-3.5 accent-[#b83f55]"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                        <span>Visível para os jogadores</span>
+                        <input
+                          type="checkbox"
+                          checked={selectedRoute.isVisible}
+                          onChange={(e) =>
+                            void updateMapRoute(campaign.id, selectedRoute.id, {
+                              isVisible: e.target.checked,
+                            })
+                          }
+                          className="h-3.5 w-3.5 accent-[#b83f55]"
+                        />
+                      </label>
+                    </div>
+
+                    <textarea
+                      key={`route-notes-${selectedRoute.id}`}
+                      rows={2}
+                      defaultValue={selectedRoute.notes}
+                      placeholder="Notas sobre esta rota..."
+                      onBlur={(e) => {
+                        if (e.target.value !== selectedRoute.notes) {
+                          void updateMapRoute(campaign.id, selectedRoute.id, {
+                            notes: e.target.value,
+                          });
+                        }
+                      }}
+                      className="w-full resize-none rounded-lg border border-[var(--border)] bg-black/35 p-2 text-[11px] text-[var(--text-secondary)] focus:outline-none"
+                    />
 
                     <button
                       type="button"
@@ -3585,31 +3914,24 @@ export function TerritoryMapHub() {
                         : "Editar pontos no mapa"}
                     </button>
                   </>
+                ) : selectedRoute.notes ? (
+                  <p className="text-xs text-[var(--text-secondary)]">{selectedRoute.notes}</p>
                 ) : null}
 
                 <div className="flex items-center justify-between gap-1.5 pt-1">
                   <div className="flex items-center gap-1">
                     {isStoryteller ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => openEditRoute(selectedRoute)}
-                          className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[10px] font-medium text-[var(--text-secondary)] hover:bg-white/5"
-                        >
-                          Mais opções
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!window.confirm(`Remover "${selectedRoute.name}"?`)) return;
-                            await deleteMapRoute(campaign.id, selectedRoute.id);
-                            clearSelections();
-                          }}
-                          className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm(`Remover "${selectedRoute.name}"?`)) return;
+                          await deleteMapRoute(campaign.id, selectedRoute.id);
+                          clearSelections();
+                        }}
+                        className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     ) : null}
                   </div>
                   <button
@@ -3639,8 +3961,24 @@ export function TerritoryMapHub() {
 
                 <input
                   key={`lbl-text-${selectedLabel.id}`}
+                  ref={(el) => {
+                    if (el && justCreatedItemId === selectedLabel.id) {
+                      requestAnimationFrame(() => {
+                        if (document.activeElement !== el) {
+                          el.focus();
+                          el.select();
+                        }
+                      });
+                    }
+                  }}
                   defaultValue={selectedLabel.text}
                   disabled={!isStoryteller}
+                  onFocus={() => {
+                    if (justCreatedItemId === selectedLabel.id) setJustCreatedItemId(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
                   onBlur={(e) => {
                     const next = e.target.value.trim();
                     if (next && next !== selectedLabel.text) {
@@ -3652,6 +3990,37 @@ export function TerritoryMapHub() {
 
                 {isStoryteller ? (
                   <>
+                    <div className="flex items-center gap-1.5 border-y border-[var(--border)] py-2.5">
+                      {["#eee9e2", "#cf5268", "#c99a62", "#8f7bd9", "#5fa6a0", "#6e93c5"].map(
+                        (swatch) => (
+                          <button
+                            key={swatch}
+                            type="button"
+                            onClick={() =>
+                              void updateMapLabel(campaign.id, selectedLabel.id, { color: swatch })
+                            }
+                            style={{ backgroundColor: swatch }}
+                            className={cn(
+                              "h-6 w-6 rounded-md border border-white/15",
+                              selectedLabel.color.toLowerCase() === swatch.toLowerCase() &&
+                                "ring-2 ring-[#d25a6f] ring-offset-1 ring-offset-[#141617]"
+                            )}
+                          />
+                        )
+                      )}
+                      <input
+                        type="color"
+                        value={selectedLabel.color}
+                        onChange={(e) =>
+                          void updateMapLabel(campaign.id, selectedLabel.id, {
+                            color: e.target.value,
+                          })
+                        }
+                        aria-label="Cor personalizada"
+                        className="h-6 w-7 cursor-pointer rounded-md border border-white/15 bg-transparent"
+                      />
+                    </div>
+
                     <div className="grid grid-cols-3 gap-1">
                       {(["sm", "md", "lg"] as MapLabelSize[]).map((sz) => (
                         <button
@@ -3692,19 +4061,34 @@ export function TerritoryMapHub() {
                       ))}
                     </div>
 
-                    <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                      <span>Contorno legível</span>
-                      <input
-                        type="checkbox"
-                        checked={selectedLabel.outline}
-                        onChange={(e) =>
-                          void updateMapLabel(campaign.id, selectedLabel.id, {
-                            outline: e.target.checked,
-                          })
-                        }
-                        className="h-3.5 w-3.5 accent-[#b83f55]"
-                      />
-                    </label>
+                    <div className="space-y-1.5">
+                      <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                        <span>Contorno legível</span>
+                        <input
+                          type="checkbox"
+                          checked={selectedLabel.outline}
+                          onChange={(e) =>
+                            void updateMapLabel(campaign.id, selectedLabel.id, {
+                              outline: e.target.checked,
+                            })
+                          }
+                          className="h-3.5 w-3.5 accent-[#b83f55]"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                        <span>Visível para os jogadores</span>
+                        <input
+                          type="checkbox"
+                          checked={selectedLabel.isVisible}
+                          onChange={(e) =>
+                            void updateMapLabel(campaign.id, selectedLabel.id, {
+                              isVisible: e.target.checked,
+                            })
+                          }
+                          className="h-3.5 w-3.5 accent-[#b83f55]"
+                        />
+                      </label>
+                    </div>
                   </>
                 ) : null}
 
@@ -4012,525 +4396,6 @@ export function TerritoryMapHub() {
         </Modal>
       ) : null}
 
-      {/* Pin Editor Modal */}
-      {pinModalOpen ? (
-        <Modal
-          open={pinModalOpen}
-          onClose={() => setPinModalOpen(false)}
-          title={editingPin ? `Editar ${editingPin.label}` : "Novo Pin no Mapa"}
-          maxWidthClass="max-w-xl"
-          footer={
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPinModalOpen(false)}
-                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                form="pin-editor-form"
-                disabled={savingPin || !pinLabel.trim()}
-                className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-              >
-                {savingPin ? "Salvando..." : "Salvar Pin"}
-              </button>
-            </div>
-          }
-        >
-          <form id="pin-editor-form" onSubmit={handleSavePin} className="space-y-3.5">
-            {locations.length > 0 ? (
-              <div className="space-y-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-2.5">
-                <label className="text-xs font-medium text-[var(--accent-muted)]">
-                  Puxar Local já criado na Wiki
-                </label>
-                <select
-                  value={pinLocationId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    if (!id) {
-                      setPinLocationId("");
-                      return;
-                    }
-                    const loc = locationMap.get(id);
-                    if (loc) applyWikiLocationToPinForm(loc, !editingPin);
-                    else setPinLocationId(id);
-                  }}
-                  className="input-dark w-full rounded-xl px-2.5 py-2 text-xs"
-                >
-                  <option value="">Pin livre (sem vínculo obrigatório)</option>
-                  {locations.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name}
-                      {l.district ? ` — ${l.district}` : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">Nome *</label>
-                <input
-                  type="text"
-                  required
-                  value={pinLabel}
-                  onChange={(e) => setPinLabel(e.target.value)}
-                  placeholder="Ex.: Elysium do Teatro Municipal"
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Subtítulo
-                </label>
-                <input
-                  type="text"
-                  value={pinSubtitle}
-                  onChange={(e) => setPinSubtitle(e.target.value)}
-                  placeholder="Ex.: Centro Histórico"
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Categoria
-                </label>
-                <select
-                  value={pinCategory}
-                  onChange={(e) => {
-                    const next = e.target.value as MapPinCategory;
-                    setPinCategory(next);
-                    setPinColor(PIN_CATEGORY_META[next]?.defaultColor ?? "#d4a359");
-                  }}
-                  className="input-dark w-full rounded-xl px-3 py-2 text-xs"
-                >
-                  {[
-                    ...PRIMARY_PIN_CATEGORIES,
-                    ...(PRIMARY_PIN_CATEGORIES.includes(pinCategory) ? [] : [pinCategory]),
-                  ].map((k) => (
-                    <option key={k} value={k}>
-                      {PIN_CATEGORY_META[k].emoji} {PIN_CATEGORY_META[k].label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">Cor</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={pinColor}
-                    onChange={(e) => setPinColor(e.target.value)}
-                    className="h-9 w-12 cursor-pointer rounded-lg border border-[var(--border)] bg-transparent"
-                  />
-                  <span className="font-mono-num text-xs text-[var(--text-muted)]">{pinColor}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">Facção</label>
-                <select
-                  value={pinFactionId}
-                  onChange={(e) => setPinFactionId(e.target.value)}
-                  className="input-dark w-full rounded-xl px-2.5 py-2 text-xs"
-                >
-                  <option value="">Nenhuma</option>
-                  {factions.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">NPC</label>
-                <select
-                  value={pinNpcId}
-                  onChange={(e) => setPinNpcId(e.target.value)}
-                  className="input-dark w-full rounded-xl px-2.5 py-2 text-xs"
-                >
-                  <option value="">Nenhum</option>
-                  {npcs.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Data In-Game (opcional)
-                </label>
-                <input
-                  type="text"
-                  value={pinInGameDate}
-                  onChange={(e) => setPinInGameDate(e.target.value)}
-                  placeholder="Ex.: Dia 14 — Outono, 23h"
-                  className="input-dark w-full rounded-xl px-3 py-2 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Camada Temática
-                </label>
-                <select
-                  value={pinLayer}
-                  onChange={(e) => setPinLayer(e.target.value as MapLayerId)}
-                  className="input-dark w-full rounded-xl px-2.5 py-2 text-xs"
-                >
-                  {MAP_LAYERS.map((layer) => (
-                    <option key={layer.id} value={layer.id}>
-                      {layer.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Descrição / Informações (suporta @menções e Markdown)
-              </label>
-              <MentionTextarea
-                rows={3}
-                value={pinDesc}
-                onChange={setPinDesc}
-                targets={mentionTargets}
-              />
-            </div>
-
-            {isStoryteller ? (
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Visibilidade na Névoa de Guerra
-                </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(
-                    [
-                      { id: "hidden", label: "Oculto (Só Mestre)" },
-                      { id: "fog_dependent", label: "Com a Névoa" },
-                      { id: "always_visible", label: "Sempre Visível" },
-                    ] as { id: MapPinVisibilityMode; label: string }[]
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setPinVisibilityMode(opt.id)}
-                      className={cn(
-                        "rounded-xl border px-2 py-2 text-[11px] font-semibold transition",
-                        pinVisibilityMode === opt.id
-                          ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                          : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </form>
-        </Modal>
-      ) : null}
-
-      {/* Zone / Terrain Editor Modal */}
-      {zoneModalOpen ? (
-        <Modal
-          open={zoneModalOpen}
-          onClose={() => setZoneModalOpen(false)}
-          title={editingZone ? `Editar ${editingZone.name}` : "Delimitar Terreno / Zona"}
-          maxWidthClass="max-w-lg"
-          footer={
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setZoneModalOpen(false)}
-                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                form="zone-editor-form"
-                disabled={savingZone || !zoneName.trim()}
-                className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-              >
-                {savingZone ? "Salvando..." : "Salvar Terreno"}
-              </button>
-            </div>
-          }
-        >
-          <form id="zone-editor-form" onSubmit={handleSaveZone} className="space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 px-3 py-2 text-xs">
-              <span className="text-[var(--text-secondary)]">
-                Formato:{" "}
-                <strong className="text-[var(--text-primary)]">
-                  {zoneShape === "polygon" && zonePoints.length >= 3
-                    ? `Polígono (${zonePoints.length} cantos)`
-                    : "Círculo"}
-                </strong>
-              </span>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setZoneModalOpen(false);
-                    setDraftPolygonPoints([]);
-                    setPlacingMode("polygon");
-                  }}
-                  className="rounded-lg border border-amber-500/40 bg-amber-950/50 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-900"
-                >
-                  {zoneShape === "polygon" ? "Redesenhar cantos" : "Desenhar polígono"}
-                </button>
-                {zoneShape === "polygon" ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setZoneShape("circle");
-                      setZonePoints([]);
-                    }}
-                    className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    Mudar para círculo
-                  </button>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Nome do Terreno *
-              </label>
-              <input
-                type="text"
-                required
-                value={zoneName}
-                onChange={(e) => setZoneName(e.target.value)}
-                placeholder="Ex.: Domínio Toreador — Centro"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">Facção</label>
-                <select
-                  value={zoneFactionId}
-                  onChange={(e) => setZoneFactionId(e.target.value)}
-                  className="input-dark w-full rounded-xl px-2.5 py-2 text-xs"
-                >
-                  <option value="">Nenhuma</option>
-                  {factions.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {zoneShape === "circle" ? (
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-[var(--text-secondary)]">
-                    Raio ({config.mode === "geo" ? "metros" : "unid."})
-                  </label>
-                  <input
-                    type="number"
-                    min={10}
-                    max={5000000}
-                    value={zoneRadius}
-                    onChange={(e) => setZoneRadius(Number(e.target.value) || 500)}
-                    className="input-dark font-mono-num w-full rounded-xl px-3 py-2 text-xs"
-                  />
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-[var(--text-secondary)]">
-                    Área aprox.
-                  </label>
-                  <div className="font-mono-num flex h-9 items-center rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 text-xs text-[var(--text-muted)]">
-                    ~{zoneRadius * 2}
-                    {config.mode === "geo" ? "m diâm." : "u"}
-                  </div>
-                </div>
-              )}
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">Cor</label>
-                <input
-                  type="color"
-                  value={zoneColor}
-                  onChange={(e) => setZoneColor(e.target.value)}
-                  className="h-9 w-full cursor-pointer rounded-lg border border-[var(--border)] bg-transparent"
-                />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Camada Temática
-              </label>
-              <select
-                value={zoneLayer}
-                onChange={(e) => setZoneLayer(e.target.value as MapLayerId)}
-                className="input-dark w-full rounded-xl px-2.5 py-2 text-xs"
-              >
-                {MAP_LAYERS.map((layer) => (
-                  <option key={layer.id} value={layer.id}>
-                    {layer.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Notas</label>
-              <textarea
-                rows={3}
-                value={zoneNotes}
-                onChange={(e) => setZoneNotes(e.target.value)}
-                className="input-dark w-full rounded-xl p-2.5 text-xs"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-              <input
-                type="checkbox"
-                checked={zoneVisible}
-                onChange={(e) => setZoneVisible(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent)]"
-              />
-              Visível para os jogadores
-            </label>
-          </form>
-        </Modal>
-      ) : null}
-
-      {/* Route Editor Modal */}
-      {isStoryteller ? (
-        <Modal
-          open={routeModalOpen}
-          onClose={() => setRouteModalOpen(false)}
-          title={editingRoute ? "Editar Rota" : "Nova Rota / Linha"}
-          footer={
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRouteModalOpen(false)}
-                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                form="route-editor-form"
-                disabled={savingRoute || !routeName.trim() || routePoints.length < 2}
-                className="btn-blood rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
-              >
-                {savingRoute ? "Salvando..." : "Salvar Rota"}
-              </button>
-            </div>
-          }
-        >
-          <form id="route-editor-form" onSubmit={handleSaveRoute} className="space-y-3.5">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Nome da rota *
-              </label>
-              <input
-                type="text"
-                required
-                value={routeName}
-                onChange={(e) => setRouteName(e.target.value)}
-                placeholder="Ex.: Linha Vermelha do Metrô / Rota de Fuga"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">Estilo</label>
-                <select
-                  value={routeStyle}
-                  onChange={(e) => setRouteStyle(e.target.value as MapRouteStyle)}
-                  className="input-dark w-full rounded-xl px-2.5 py-2 text-xs"
-                >
-                  <option value="solid">Contínua</option>
-                  <option value="dashed">Tracejada</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">
-                  Espessura ({routeWeight}px)
-                </label>
-                <input
-                  type="range"
-                  min={1}
-                  max={10}
-                  value={routeWeight}
-                  onChange={(e) => setRouteWeight(Number(e.target.value))}
-                  className="mt-2 w-full accent-[var(--accent)]"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-[var(--text-secondary)]">Cor</label>
-                <input
-                  type="color"
-                  value={routeColor}
-                  onChange={(e) => setRouteColor(e.target.value)}
-                  className="h-9 w-full cursor-pointer rounded-lg border border-[var(--border)] bg-transparent"
-                />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Camada Temática
-              </label>
-              <select
-                value={routeLayer}
-                onChange={(e) => setRouteLayer(e.target.value as MapLayerId)}
-                className="input-dark w-full rounded-xl px-2.5 py-2 text-xs"
-              >
-                {MAP_LAYERS.map((layer) => (
-                  <option key={layer.id} value={layer.id}>
-                    {layer.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">Notas</label>
-              <textarea
-                rows={3}
-                value={routeNotes}
-                onChange={(e) => setRouteNotes(e.target.value)}
-                className="input-dark w-full rounded-xl p-2.5 text-xs"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-              <input
-                type="checkbox"
-                checked={routeDirectional}
-                onChange={(e) => setRouteDirectional(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent)]"
-              />
-              Setas direcionais (→ quadro de investigação)
-            </label>
-            <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-              <input
-                type="checkbox"
-                checked={routeVisible}
-                onChange={(e) => setRouteVisible(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent)]"
-              />
-              Visível para os jogadores
-            </label>
-          </form>
-        </Modal>
-      ) : null}
     </>
   );
 }
