@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "main": "../components/pages/CharacterCreationWizard.tsx",
+  "types": "./index.d.ts"
+}
