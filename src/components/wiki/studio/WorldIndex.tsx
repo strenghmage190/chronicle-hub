@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Building, Castle, ChevronDown, ChevronRight, DoorOpen, Flag, Globe, Map, MapPin, Plus } from "lucide-react";
 import { FogSeal } from "@/components/rpg";
 import { buildLocationTree, getLocationAncestors, type LocationTreeNode } from "@/lib/wiki/locationHierarchy";
-import { type Article, type Kind, type WorldData, names } from "./worldData";
+import { type Article, type Kind, type WorldData } from "./worldData";
 
 export const relations = { ally: "Aliado", neutral: "Neutro", hostile: "Hostil", unknown: "Desconhecido" };
 export const fogLabels = { hidden: "Oculto", partial: "Parcial", revealed: "Revelado" };
@@ -53,15 +53,14 @@ export function WorldIndex({ world, kind, gm, selected, select, create, statusLa
   const filtered = rows.filter(a => [a.name, a.roleTitle, a.affiliation, a.district, ...(a.tags ?? [])].join(" ").toLowerCase().includes(query) &&
     (!relation || a.relationship === relation) && (!status || a.status === status) && (!fog || a.visibilityState === fog) && (!faction || a.factionId === faction || a.secondaryFactionIds?.includes(faction)));
   return <div className="space-y-3">
-    {gm && <button type="button" className="btn-accent w-full" onClick={() => create()}>{kind === "faction" ? "+ Nova" : "+ Novo"} {names[kind]}</button>}
     <input aria-label="Buscar no acervo" type="search" placeholder="Buscar no acervo" value={search} onChange={e => setSearch(e.target.value)} />
     {kind === "npc" && <div className="space-y-2">
       <div className="flex gap-1 overflow-x-auto">{Object.entries({ "": "Todos", ally: "Aliados", neutral: "Neutros", hostile: "Hostis" }).map(([id, label]) =>
         <button type="button" key={id} aria-pressed={id===relation} className="rounded-full border border-[var(--border)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent)]/15 aria-pressed:text-[var(--accent)]" onClick={() => setRelation(id)}>{label}</button>)}</div>
-      <div className="flex gap-1 overflow-x-auto">
-        <select aria-label="Filtrar status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Status</option>{Object.entries(statusLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
-        {gm && <select aria-label="Filtrar névoa" value={fog} onChange={e=>setFog(e.target.value)}><option value="">Névoa</option>{Object.entries(fogLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>}
-        <select aria-label="Filtrar facção" value={faction} onChange={e=>setFaction(e.target.value)}><option value="">Facção</option>{world.factions.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
+      <div className={`grid gap-1.5 ${gm ? "grid-cols-3" : "grid-cols-2"}`}>
+        <select className="h-9 text-xs" aria-label="Filtrar status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Status</option>{Object.entries(statusLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+        {gm && <select className="h-9 text-xs" aria-label="Filtrar névoa" value={fog} onChange={e=>setFog(e.target.value)}><option value="">Névoa</option>{Object.entries(fogLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>}
+        <select className="h-9 text-xs" aria-label="Filtrar facção" value={faction} onChange={e=>setFaction(e.target.value)}><option value="">Facção</option>{world.factions.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
       </div></div>}
     {kind === "location" && !query ? buildLocationTree(world.locations).map(treeRow) :
       filtered.map(a => row(a, null, kind === "location" ? getLocationAncestors(world.locations,a.id).map(p=>p.name).join(" › ") : ""))}
