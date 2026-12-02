@@ -614,12 +614,12 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         </section>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[#2a2a2e] pb-2">
+        <div className="flex flex-wrap gap-1.5 border-b border-[#2a2a2e] pb-2">
           <button
             type="button"
             onClick={() => setActiveTab("stats")}
             className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
+              "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
               activeTab === "stats" ? "bg-zinc-800 text-white" : "text-zinc-400"
             )}
           >
@@ -629,7 +629,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             type="button"
             onClick={() => setActiveTab("abilities")}
             className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
+              "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
               activeTab === "abilities" ? "bg-zinc-800 text-white" : "text-zinc-400"
             )}
           >
@@ -639,7 +639,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             type="button"
             onClick={() => setActiveTab("inventory")}
             className={cn(
-              "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
+              "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
               activeTab === "inventory" ? "bg-zinc-800 text-white" : "text-zinc-400"
             )}
           >
@@ -650,7 +650,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               type="button"
               onClick={() => setActiveTab("secrets")}
               className={cn(
-                "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
+                "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
                 activeTab === "secrets"
                   ? "bg-violet-950/70 text-violet-100"
                   : "text-zinc-400"

@@ -6,14 +6,31 @@ interface WodSymbolProps {
   alt?: string;
   className?: string;
   title?: string;
+  mode?: "mask" | "image";
 }
 
 /**
- * Renders an official World of Darkness symbol using CSS mask-image so it
- * inherits `currentColor` cleanly on dark backgrounds regardless of source PNG color.
+ * Renders an official World of Darkness symbol.
+ * Uses `<img>` for full-color discipline badges (so inner white emblems remain visible)
+ * and CSS mask-image for monochrome clan/bloodline/faction silhouettes.
  */
-export function WodSymbol({ src, alt, className, title }: WodSymbolProps) {
+export function WodSymbol({ src, alt, className, title, mode }: WodSymbolProps) {
   if (!src) return null;
+
+  const resolvedMode = mode ?? (src.includes("/images/wod/disciplines/") ? "image" : "mask");
+
+  if (resolvedMode === "image") {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={src}
+        alt={alt ?? ""}
+        aria-hidden={!alt}
+        title={title ?? alt}
+        className={cn("inline-block shrink-0 select-none object-contain", className)}
+      />
+    );
+  }
 
   const maskStyle: CSSProperties = {
     backgroundColor: "currentColor",

@@ -2,6 +2,7 @@
 
 import { Dices } from "lucide-react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { QueuedDiceRollRequest } from "@/components/dice/DiceDrawerPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -30,6 +31,10 @@ export const DiceDrawer = memo(function DiceDrawer({
 }) {
   const { user } = useAuth();
   const { pushToast } = useToast();
+  const pathname = usePathname();
+  const isCharacterDetail = Boolean(
+    pathname && /^\/c\/[^/]+\/characters\/(?!new(?:\/|$))[^/]+/.test(pathname)
+  );
 
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
@@ -91,7 +96,7 @@ export const DiceDrawer = memo(function DiceDrawer({
 
   return (
     <>
-      {!hideFloatingTrigger ? (
+      {!hideFloatingTrigger && !isCharacterDetail ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
