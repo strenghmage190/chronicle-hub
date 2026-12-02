@@ -25,6 +25,7 @@ export interface DiceRollRequest {
   assimD12?: number;
   assimKeepAll?: boolean;
   assimKeep?: number;
+  isAssimilationTest?: boolean;
 }
 
 export const DICE_REQUEST_EVENT = "chronicle:roll-request";

@@ -160,6 +160,26 @@ export interface AssimilacaoEquipmentItem {
   notes: string;
 }
 
+export interface AssimilacaoPendingDraws {
+  evolutiva: number;
+  adaptativa: number;
+  inoportuna: number;
+  singular: number;
+}
+
+export function createEmptyPendingDraws(): AssimilacaoPendingDraws {
+  return { evolutiva: 0, adaptativa: 0, inoportuna: 0, singular: 0 };
+}
+
+export function getTotalPendingDraws(draws: AssimilacaoPendingDraws): number {
+  return (
+    Math.max(0, Math.trunc(draws.evolutiva || 0)) +
+    Math.max(0, Math.trunc(draws.adaptativa || 0)) +
+    Math.max(0, Math.trunc(draws.inoportuna || 0)) +
+    Math.max(0, Math.trunc(draws.singular || 0))
+  );
+}
+
 export interface AssimilacaoSheetData {
   geracao: string;
   refugio: string;
@@ -181,6 +201,8 @@ export interface AssimilacaoSheetData {
   purposes: AssimilacaoPurpose[];
   traits: AssimilacaoTraitItem[];
   mutations: AssimilacaoMutationItem[];
+  pendingAssimilationDraws: AssimilacaoPendingDraws;
+  lostToAssimilation: boolean;
   equipment: AssimilacaoEquipmentItem[];
   notes: string;
 }
@@ -253,6 +275,8 @@ export function createDefaultAssimilacaoData(): AssimilacaoSheetData {
     ],
     traits: [],
     mutations: [],
+    pendingAssimilationDraws: createEmptyPendingDraws(),
+    lostToAssimilation: false,
     equipment: [],
     notes: "",
   };
@@ -311,6 +335,22 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
       ? Math.max(0, Math.min(totalHealth, Math.trunc(r.healthDamage)))
       : 0;
 
+  const mutations = Array.isArray(r.mutations) ? (r.mutations as AssimilacaoMutationItem[]) : [];
+  const rawPending =
+    r.pendingAssimilationDraws && typeof r.pendingAssimilationDraws === "object"
+      ? (r.pendingAssimilationDraws as Record<string, unknown>)
+      : {};
+  const toNonNegInt = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.trunc(v)) : 0;
+  const pendingAssimilationDraws: AssimilacaoPendingDraws = {
+    evolutiva: toNonNegInt(rawPending.evolutiva),
+    adaptativa: toNonNegInt(rawPending.adaptativa),
+    inoportuna: toNonNegInt(rawPending.inoportuna),
+    singular: toNonNegInt(rawPending.singular),
+  };
+  const lostToAssimilation =
+    Boolean(r.lostToAssimilation) || getAccumulatedMutationPressures(mutations) >= 10;
+
   return {
     geracao: typeof r.geracao === "string" ? r.geracao : base.geracao,
     refugio: typeof r.refugio === "string" ? r.refugio : "",
@@ -329,8 +369,283 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
     healthDamage,
     purposes: Array.isArray(r.purposes) ? (r.purposes as AssimilacaoPurpose[]) : base.purposes,
     traits: Array.isArray(r.traits) ? (r.traits as AssimilacaoTraitItem[]) : [],
-    mutations: Array.isArray(r.mutations) ? (r.mutations as AssimilacaoMutationItem[]) : [],
+    mutations,
+    pendingAssimilationDraws,
+    lostToAssimilation,
     equipment: Array.isArray(r.equipment) ? (r.equipment as AssimilacaoEquipmentItem[]) : [],
     notes: typeof r.notes === "string" ? r.notes : "",
+  };
+}
+
+export type AssimilacaoResourceField =
+  | "healthDamage"
+  | "determinationPoints"
+  | "assimilationPoints"
+  | "determinationLevel";
+
+export function applyAssimilacaoResourceDelta(
+  data: AssimilacaoSheetData,
+  field: AssimilacaoResourceField,
+  delta: number
+): AssimilacaoSheetData {
+  const totalHealth = getTotalHealthMax(data.instincts.potencia, data.instincts.resolucao);
+  switch (field) {
+    case "healthDamage":
+      return {
+        ...data,
+        healthDamage: Math.max(0, Math.min(totalHealth, data.healthDamage + delta)),
+      };
+    case "determinationPoints":
+      return {
+        ...data,
+        determinationPoints: Math.max(
+          0,
+          Math.min(data.determinationLevel, data.determinationPoints + delta)
+        ),
+      };
+    case "assimilationPoints":
+      return {
+        ...data,
+        assimilationPoints: Math.max(
+          0,
+          Math.min(data.assimilationLevel, data.assimilationPoints + delta)
+        ),
+      };
+    case "determinationLevel": {
+      const { determinationLevel, assimilationLevel } = clampTugOfWar(
+        data.determinationLevel + delta
+      );
+      return {
+        ...data,
+        determinationLevel,
+        assimilationLevel,
+        determinationPoints: Math.min(data.determinationPoints, determinationLevel),
+        assimilationPoints: Math.min(data.assimilationPoints, assimilationLevel),
+      };
+    }
+  }
+}
+
+export function applyAssimilacaoMutationPressure(
+  data: AssimilacaoSheetData,
+  mutationId: string,
+  delta: number
+): AssimilacaoSheetData {
+  const nextMutations = data.mutations.map((m) =>
+    m.id === mutationId
+      ? { ...m, pressures: Math.max(0, Math.min(10, (m.pressures || 0) + delta)) }
+      : m
+  );
+  return {
+    ...data,
+    mutations: nextMutations,
+    lostToAssimilation: data.lostToAssimilation || getAccumulatedMutationPressures(nextMutations) >= 10,
+  };
+}
+
+export interface AssimilacaoMutationCardInput {
+  id: string;
+  name: string;
+  cardCode: string;
+  category: AssimilacaoMutationCategory;
+  description: string;
+  levelOne?: string;
+}
+
+/**
+ * Formats a mutation description without literal JSX tokens.
+ */
+export function formatMutationDescription(description: string, levelOne?: string): string {
+  const trimmedLevelOne = levelOne?.trim();
+  return trimmedLevelOne ? `${description} — Nível 1: ${trimmedLevelOne}` : description;
+}
+
+/**
+ * Applies Determination loss according to the Cabo de Guerra rules.
+ * When determinationPoints === 0 (Estado Suscetível), shifts the Cabo de Guerra
+ * toward Assimilation and signals that a Teste de Assimilação must be rolled.
+ */
+export function applyDeterminationLoss(
+  data: AssimilacaoSheetData,
+  amount = 1
+): {
+  nextData: AssimilacaoSheetData;
+  triggeredAssimilationTest: boolean;
+  assimilationStepsGained: number;
+} {
+  const loss = Math.max(0, Math.trunc(amount));
+  if (loss === 0) {
+    return { nextData: data, triggeredAssimilationTest: false, assimilationStepsGained: 0 };
+  }
+
+  if (data.determinationPoints >= loss) {
+    return {
+      nextData: {
+        ...data,
+        determinationPoints: data.determinationPoints - loss,
+      },
+      triggeredAssimilationTest: false,
+      assimilationStepsGained: 0,
+    };
+  }
+
+  const overflow = loss - data.determinationPoints;
+  const tug = clampTugOfWar(data.determinationLevel - overflow);
+  const assimilationStepsGained = Math.max(0, tug.assimilationLevel - data.assimilationLevel);
+
+  return {
+    nextData: {
+      ...data,
+      ...tug,
+      determinationPoints: 0,
+      assimilationPoints:
+        assimilationStepsGained > 0
+          ? tug.assimilationLevel
+          : Math.min(data.assimilationPoints, tug.assimilationLevel),
+    },
+    triggeredAssimilationTest: assimilationStepsGained > 0,
+    assimilationStepsGained,
+  };
+}
+
+/**
+ * Converts a confirmed Teste de Assimilação roll into pending card draws
+ * (Sucesso -> Evolutiva, Adaptação -> Adaptativa, Pressão -> Inoportuna)
+ * and checks whether accumulated Inoportuna pressures reached 10 (Perda Definitiva).
+ */
+export function resolveAssimilationTestOutcome(
+  data: AssimilacaoSheetData,
+  roll: { sucesso: number; adaptacao: number; pressao: number }
+): {
+  nextData: AssimilacaoSheetData;
+  addedDraws: Pick<AssimilacaoPendingDraws, "evolutiva" | "adaptativa" | "inoportuna">;
+  projectedPressures: number;
+  lostToAssimilation: boolean;
+} {
+  const addedDraws = {
+    evolutiva: Math.max(0, Math.trunc(roll.sucesso || 0)),
+    adaptativa: Math.max(0, Math.trunc(roll.adaptacao || 0)),
+    inoportuna: Math.max(0, Math.trunc(roll.pressao || 0)),
+  };
+
+  const currentPressures = getAccumulatedMutationPressures(data.mutations);
+  const projectedPressures = currentPressures + addedDraws.inoportuna;
+  const lostToAssimilation = data.lostToAssimilation || projectedPressures >= 10;
+
+  return {
+    nextData: {
+      ...data,
+      pendingAssimilationDraws: {
+        evolutiva: (data.pendingAssimilationDraws?.evolutiva || 0) + addedDraws.evolutiva,
+        adaptativa: (data.pendingAssimilationDraws?.adaptativa || 0) + addedDraws.adaptativa,
+        inoportuna: (data.pendingAssimilationDraws?.inoportuna || 0) + addedDraws.inoportuna,
+        singular: data.pendingAssimilationDraws?.singular || 0,
+      },
+      lostToAssimilation,
+    },
+    addedDraws,
+    projectedPressures,
+    lostToAssimilation,
+  };
+}
+
+/**
+ * Draws a mutation card from the given category, preferring unowned cards
+ * and falling back to an upgrade candidate if all cards in that suit are owned.
+ */
+export function drawAssimilacaoCard<T extends AssimilacaoMutationCardInput>(
+  category: AssimilacaoMutationCategory,
+  catalog: T[],
+  ownedMutations: AssimilacaoMutationItem[],
+  rng: () => number = Math.random
+): { card: T; isUpgrade: boolean } | null {
+  const suitCards = catalog.filter((c) => c.category === category);
+  if (suitCards.length === 0) return null;
+
+  const ownedCodes = new Set(ownedMutations.map((m) => m.cardCode.trim().toLowerCase()));
+  const ownedNames = new Set(ownedMutations.map((m) => m.name.trim().toLowerCase()));
+
+  const unowned = suitCards.filter(
+    (c) =>
+      !ownedCodes.has(c.cardCode.trim().toLowerCase()) &&
+      !ownedNames.has(c.name.trim().toLowerCase())
+  );
+
+  const pool = unowned.length > 0 ? unowned : suitCards;
+  const idx = Math.min(pool.length - 1, Math.max(0, Math.floor(rng() * pool.length)));
+  return {
+    card: pool[idx],
+    isUpgrade: unowned.length === 0,
+  };
+}
+
+/**
+ * Applies a drawn mutation card to the sheet (adding it or upgrading rank up to 6),
+ * optionally consuming one pending draw of that category and updating loss state.
+ */
+export function applyDrawnMutation(
+  data: AssimilacaoSheetData,
+  card: AssimilacaoMutationCardInput,
+  consumePending = true,
+  idSuffix?: string
+): {
+  nextData: AssimilacaoSheetData;
+  upgraded: boolean;
+  mutation: AssimilacaoMutationItem;
+} {
+  const codeKey = card.cardCode.trim().toLowerCase();
+  const nameKey = card.name.trim().toLowerCase();
+  const existingIdx = data.mutations.findIndex(
+    (m) =>
+      m.cardCode.trim().toLowerCase() === codeKey || m.name.trim().toLowerCase() === nameKey
+  );
+
+  let nextMutations: AssimilacaoMutationItem[];
+  let resultingMutation: AssimilacaoMutationItem;
+  let upgraded = false;
+
+  if (existingIdx >= 0) {
+    upgraded = true;
+    const existing = data.mutations[existingIdx];
+    resultingMutation = {
+      ...existing,
+      rank: Math.min(6, (existing.rank || 1) + 1),
+      pressures:
+        card.category === "inoportuna"
+          ? Math.min(10, (existing.pressures || 0) + 1)
+          : existing.pressures || 0,
+    };
+    nextMutations = data.mutations.map((m, i) => (i === existingIdx ? resultingMutation : m));
+  } else {
+    resultingMutation = {
+      id: `${card.id}-${idSuffix ?? Date.now()}`,
+      name: card.name,
+      category: card.category,
+      cardCode: card.cardCode,
+      rank: 1,
+      pressures: card.category === "inoportuna" ? 1 : 0,
+      description: formatMutationDescription(card.description, card.levelOne),
+    };
+    nextMutations = [...data.mutations, resultingMutation];
+  }
+
+  const currentDraws = data.pendingAssimilationDraws ?? createEmptyPendingDraws();
+  const nextPendingDraws: AssimilacaoPendingDraws = consumePending
+    ? {
+        ...currentDraws,
+        [card.category]: Math.max(0, (currentDraws[card.category] || 0) - 1),
+      }
+    : currentDraws;
+
+  return {
+    nextData: {
+      ...data,
+      mutations: nextMutations,
+      pendingAssimilationDraws: nextPendingDraws,
+      lostToAssimilation:
+        data.lostToAssimilation || getAccumulatedMutationPressures(nextMutations) >= 10,
+    },
+    upgraded,
+    mutation: resultingMutation,
   };
 }
