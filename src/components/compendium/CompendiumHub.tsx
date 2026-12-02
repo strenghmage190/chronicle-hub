@@ -24,6 +24,7 @@ import { RpgPanel, OrnamentDivider } from "@/components/rpg";
 import { CompendiumEmblem } from "@/components/rpg/CompendiumEmblem";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { publishSpotlight } from "@/lib/firebase/live";
+import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { getThemeMeta } from "@/lib/systems/catalog";
 import { stripMarkdown } from "@/lib/markdown";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
@@ -315,7 +316,7 @@ function CampaignCompendium() {
   const assim = campaignSystem === "assimilacao";
   const vampire = campaignSystem.startsWith("vtm_");
   const title = vampire ? "Códice da Noite" : ordem ? "Arquivo da Ordo Realitas" : assim ? "Manual Pós-Colapso" : "Compêndio da Campanha";
-  const backdrop = vampire ? "/images/themes/crimson-gothic.jpg" : ordem ? "/images/themes/terminal-ecdise.jpg" : assim ? "/images/themes/assimilacao.jpg" : getThemeMeta(campaign.theme).defaultBackdrop;
+  const backdrop = vampire ? "/images/themes/crimson-gothic.jpg" : ordem ? "/images/themes/terminal-ecdise.jpg" : assim ? (ASSIMILACAO_ART_GALLERY.find(asset => asset.category === "artes" && asset.width > asset.height)?.src ?? "/images/themes/assimilacao.jpg") : getThemeMeta(campaign.theme).defaultBackdrop;
   const [projecting, setProjecting] = useState(false);
   const reader = useRef<HTMLElement>(null);
   const categoryCounts = useMemo(() => {
@@ -340,16 +341,19 @@ function CampaignCompendium() {
   const readItem = (item: CompendiumItem) => {
     setSelectedItem(item);
     reader.current?.scrollTo(0, 0);
-    if (window.matchMedia("(max-width: 1023px)").matches) reader.current?.scrollIntoView({block: "start"});
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      reader.current?.focus({preventScroll: true});
+      reader.current?.scrollIntoView({block: "start"});
+    }
   };
   return (
-    <div className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-24 sm:px-6">
+    <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 pt-4 pb-24 sm:px-6">
       <header className={cn("compendium-hero rpg-panel", ordem && "ordem-dossier-surface")} style={{backgroundImage: `linear-gradient(90deg, #090b0eed, #090b0e70 65%, #090b0ed9), url("${backdrop}")`}}>
         <div className="flex items-center gap-4">
           <CompendiumEmblem system={campaignSystem} item={{categoria: vampire ? "Códice" : "Regra"}} size="lg"/>
           <div><p className="text-xs text-stone-300">{campaign.name}{ordem && " · ARQUIVO CLASSIFICADO"}</p>
             <h1 className="font-display text-3xl text-stone-100 sm:text-4xl">{title}</h1>
-            <p className="mt-1 text-sm text-stone-300">Oficial · {officialItems.length} &nbsp; Homebrew · {homebrewItems.length}</p>
+            <p className="mt-1 text-sm text-stone-300">{officialItems.length} oficiais · {homebrewItems.length} Homebrew</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -395,7 +399,7 @@ function CampaignCompendium() {
           <div className="flex items-center justify-between">
             <span className="font-semibold text-[var(--color-primary)]">
               Rolagem: {rollReport.itemNome}
-              {rollReport.isCritical ? " — CRÍTICO!" : ""}
+              {rollReport.isCritical && <span className="codex-tag ml-2">Crítico</span>}
             </span>
             <button
               type="button"
@@ -412,6 +416,7 @@ function CampaignCompendium() {
               <strong>{inst.result.summary}</strong>
             </p>
           ))}
+          {rollReport.costsSummary && <p className="mt-2">Custos: {rollReport.costsSummary}</p>}
           {rollReport.resistanceSummary && (
             <p className="mt-1 text-[var(--color-muted)]">{rollReport.resistanceSummary}</p>
           )}
@@ -438,14 +443,14 @@ function CampaignCompendium() {
               <CompendiumEmblem item={item} system={campaignSystem}/>
               <span className="min-w-0"><strong className="block break-words font-display">{stripMarkdown(item.nome)}</strong>
                 <small className="flex items-center gap-1 text-[var(--accent-muted)]">{item.isVisibleToPlayers === false && <LockKeyhole size={12} aria-label="Privado"/>}{item.origem === "oficial" ? "Oficial" : "Homebrew"} · {item.categoria}</small>
-                <span className="line-clamp-2 text-xs text-[var(--text-secondary)]">{stripMarkdown(item.descricao)}</span>
+                <span className="line-clamp-2 text-xs text-[var(--text-secondary)]">{assim ? <AssimilationRuleText text={stripMarkdown(item.descricao)}/> : stripMarkdown(item.descricao)}</span>
               </span>
             </button>)}
             {!filteredItems.length && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
           </div>
         </RpgPanel>
         <RpgPanel className="min-h-0">
-          <section ref={reader} className="relative h-full space-y-5 overflow-y-auto break-words p-5 sm:p-8">
+          <section tabIndex={-1} aria-label="Página de leitura" ref={reader} className="relative h-full space-y-5 overflow-y-auto break-words p-5 sm:p-8">
           {selectedItem ? <>
             <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>
             <div className="relative flex items-center gap-4"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/>
