@@ -140,6 +140,7 @@ export interface TeamGroupData {
 export interface GroupSheetData {
   id: string;
   campaignId: string;
+  memberIds: string[] | null;
   allowPlayerEdit: boolean;
   name: string;
   subtitle: string;
@@ -491,6 +492,7 @@ export function createDefaultGroupSheet(
   return {
     id: sheetId,
     campaignId,
+    memberIds: null,
     allowPlayerEdit: true,
     name: defaultGroupName(system),
     subtitle: "",
@@ -577,6 +579,7 @@ export function normalizeGroupSheet(
   return {
     id: sheetId,
     campaignId,
+    memberIds: Array.isArray(raw.memberIds) ? raw.memberIds.filter((id) => typeof id === "string") : null,
     allowPlayerEdit: typeof raw.allowPlayerEdit === "boolean" ? raw.allowPlayerEdit : base.allowPlayerEdit,
     name: typeof raw.name === "string" && raw.name.trim() ? raw.name : base.name,
     subtitle: typeof raw.subtitle === "string" ? raw.subtitle : "",

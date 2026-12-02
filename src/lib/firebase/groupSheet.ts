@@ -27,15 +27,16 @@ function groupSheetDocRef(campaignId: string, sheetId: string) {
   return doc(requireFirebaseDb(), "campaigns", campaignId, "groupSheets", sheetId);
 }
 
-export type RefugeOption = Pick<GroupSheetData, "id" | "name">;
+export type GroupSheetOption = Pick<GroupSheetData, "id" | "name">;
 
-export function subscribeRefuges(
+export function subscribeGroupSheetOptions(
   campaignId: string,
-  onData: (options: RefugeOption[]) => void,
+  system: CampaignSystem,
+  onData: (options: GroupSheetOption[]) => void,
   onError: (error: Error) => void
 ): Unsubscribe {
   const db = getFirebaseDb();
-  const main = createDefaultGroupSheet(campaignId, "assimilacao");
+  const main = createDefaultGroupSheet(campaignId, system);
   if (!db) {
     onData([main]);
     return () => {};
@@ -51,13 +52,14 @@ export function subscribeRefuges(
   }, onError);
 }
 
-export async function createRefuge(campaignId: string, userId: string, name: string) {
+export async function createGroupSheet(campaignId: string, system: CampaignSystem, userId: string, name: string) {
   const ref = doc(collection(requireFirebaseDb(), "campaigns", campaignId, "groupSheets"));
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 160) throw new Error("Use um nome de 1 a 160 caracteres.");
   await setDoc(ref, {
-    ...createDefaultGroupSheet(campaignId, "assimilacao", ref.id),
+    ...createDefaultGroupSheet(campaignId, system, ref.id),
     name: trimmed,
+    memberIds: [],
     allowPlayerEdit: false,
     updatedBy: userId,
     updatedAt: serverTimestamp(),
