@@ -47,6 +47,7 @@ interface WizardShellProps {
   canSubmit?: boolean;
   submitting?: boolean;
   submitLabel?: string;
+  secondaryAction?: ReactNode;
   onSubmit: () => void;
   backdropUrl?: string | null;
   watermarkSrc?: string | null;
@@ -141,6 +142,7 @@ export function WizardShell({
   onToggleHouseRules,
   canSubmit = true,
   submitting = false,
+  secondaryAction,
   submitLabel = "Finalizar Ficha",
   onSubmit,
   backdropUrl,
@@ -572,7 +574,8 @@ export function WizardShell({
             </span>
           )}
 
-          <div>
+          <div className="flex flex-wrap justify-end gap-2">
+            {secondaryAction}
             {mode === "guided" && !isLastStep ? (
               <button
                 type="button"

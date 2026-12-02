@@ -711,3 +711,42 @@ export interface CampaignMapCameraSync {
   triggeredByName: string;
   updatedAt?: unknown;
 }
+
+export type EnemyTier = "minion" | "standard" | "elite" | "boss";
+export interface EnemyAttack {
+  id: string;
+  name: string;
+  poolOrFormula: string;
+  damageFormula: string;
+  notes: string;
+}
+export interface NpcEnemyStatblock {
+  enabled: boolean;
+  tier: EnemyTier;
+  system: CampaignSystem;
+  archetype: string;
+  level: number;
+  hpCurrent: number;
+  hpMax: number;
+  hpSuperficial: number;
+  hpAggravated: number;
+  willpowerMax: number;
+  willpowerCurrent: number;
+  defense: number;
+  vd: number;
+  element: string;
+  disturbingPresence: string;
+  resistances: string;
+  immunities: string;
+  fearEnigma: string;
+  standardPools: { physical: number; social: number; mental: number };
+  attributes: string;
+  exceptions: string;
+  armor: string;
+  pressure: number;
+  disciplinesOrPowers: string[];
+  attacks: EnemyAttack[];
+  tactics: string;
+  weaknesses: string;
+  resources: { name: string; current: number; max: number }[];
+}
