@@ -3,9 +3,11 @@ import {
   applyNumericDelta,
   applyProjectStep,
   applyRefugioStatDelta,
+  calculateCoterieSpentPoints,
   calculateRefugioDependents,
   calculateRefugioSpentPoints,
   createDefaultGroupSheet,
+  getChasseHuntingDifficulty,
   normalizeGroupSheet,
   toggleBoonStatus,
   type GroupBoon,
@@ -36,8 +38,11 @@ describe("groupSheet helpers", () => {
         allowPlayerEdit: false,
         vampire: {
           coterieType: "Cérberos",
+          coteriePointsTotal: 4,
+          havenDots: 1,
           domain: { chasse: 9, lien: -2, portillon: 3 },
           backgrounds: [{ id: "1", name: "Aliados", dots: 7 }],
+          meritsAndFlaws: [],
           boons: [],
         },
       },
@@ -117,5 +122,25 @@ describe("groupSheet helpers", () => {
     });
     // default stats sum = 2+2+1+1+3+1 = 10, + building cost 2 = 12
     expect(spent).toBe(12);
+  });
+
+  it("calculates V5 Coterie Chasse difficulty and spent points", () => {
+    expect(getChasseHuntingDifficulty(0)).toBeNull();
+    expect(getChasseHuntingDifficulty(1)).toBe(6);
+    expect(getChasseHuntingDifficulty(3)).toBe(4);
+    expect(getChasseHuntingDifficulty(5)).toBe(2);
+
+    const vampire = createDefaultGroupSheet("c1", "vtm_v5");
+    const spent = calculateCoterieSpentPoints({
+      ...vampire.vampire,
+      havenDots: 2,
+      domain: { chasse: 2, lien: 1, portillon: 1 },
+      meritsAndFlaws: [
+        { id: "m1", name: "Biblioteca", kind: "merit", dots: 2 },
+        { id: "f1", name: "Assombrado", kind: "flaw", dots: 1 },
+      ],
+    });
+    // domain (4) + haven (2) + merit (2) - flaw (1) = 7
+    expect(spent).toBe(7);
   });
 });

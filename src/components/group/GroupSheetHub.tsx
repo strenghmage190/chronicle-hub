@@ -245,7 +245,9 @@ export function GroupSheetHub() {
       };
       if (system === "vtm_v5" || system === "vtm_v20") {
         payload["vampire.coterieType"] = draft.vampire.coterieType;
+        payload["vampire.coteriePointsTotal"] = draft.vampire.coteriePointsTotal;
         payload["vampire.backgrounds"] = draft.vampire.backgrounds;
+        payload["vampire.meritsAndFlaws"] = draft.vampire.meritsAndFlaws;
         payload["vampire.boons"] = draft.vampire.boons;
       } else if (system === "assimilacao") {
         payload["assimilacao.creationPointsTotal"] = draft.assimilacao.creationPointsTotal;
