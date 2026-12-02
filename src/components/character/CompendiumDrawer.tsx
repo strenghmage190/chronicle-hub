@@ -13,20 +13,11 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
-  V5_ADVANTAGES_CATALOG,
   V5_CLAN_COMPENDIUM,
-  V5_DISCIPLINE_POWERS,
   V5_PREDATOR_COMPENDIUM,
-  type V5AdvantageCatalogEntry,
-  type V5DisciplinePowerEntry,
 } from "@/lib/compendium/vtm-v5";
-import {
-  V20_BACKGROUND_CATALOG,
-  V20_DISCIPLINE_POWERS,
-  V20_FLAWS_CATALOG,
-  V20_MERITS_CATALOG,
-  type V20DisciplinePowerEntry,
-} from "@/lib/compendium/vtm-v20";
+import { useSheetCompendium } from "./useSheetCompendium";
+import { vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
 import { cn } from "@/lib/utils";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
@@ -131,69 +122,15 @@ export function CompendiumDrawer({
     [ownedAdvantageNames]
   );
 
-  const allDisciplines = useMemo(() => {
-    if (system === "vtm_v5") return [...V5_DISCIPLINES];
-    return Array.from(new Set(V20_DISCIPLINE_POWERS.map((p) => p.discipline)));
-  }, [system]);
+  const catalog = useSheetCompendium(system, open);
+  const { powers, advantages } = useMemo(() => vampireSheetCatalog(system, catalog), [system, catalog]);
+  const allDisciplines = useMemo(() => Array.from(new Set([
+    ...(system === "vtm_v5" ? V5_DISCIPLINES : []), ...powers.map(p => p.discipline),
+  ])), [system, powers]);
 
   const filteredPowers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    type DrawerPowerItem = {
-      id: string;
-      discipline: string;
-      level: number;
-      name: string;
-      summary: string;
-      cost?: string;
-      dicePool?: string;
-      amalgam?: string;
-      isHomebrew?: boolean;
-    };
-
-    const official: DrawerPowerItem[] =
-      system === "vtm_v5" ? V5_DISCIPLINE_POWERS : V20_DISCIPLINE_POWERS;
-
-    const homebrewPowers: DrawerPowerItem[] = homebrewItems
-      .filter((item) => {
-        if (item.sistema !== system) return false;
-        const cat = item.categoria.toLowerCase();
-        return (
-          !cat.includes("antecedente") &&
-          !cat.includes("qualidade") &&
-          !cat.includes("defeito") &&
-          !cat.includes("loresheet") &&
-          !cat.includes("vantagem") &&
-          !cat.includes("clã") &&
-          !cat.includes("cla") &&
-          !cat.includes("predador")
-        );
-      })
-      .map((item) => {
-        const levelMatch = item.nivelOuCirculo.match(/\d+/);
-        const level = levelMatch ? Math.max(1, Math.min(10, Number(levelMatch[0]))) : 1;
-        const costStr =
-          item.custos.length > 0
-            ? item.custos.map((c) => `${c.quantidade} ${c.recurso}`).join(", ")
-            : "";
-        const dicePool = item.rolagem.exigeTeste
-          ? [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") ||
-            item.rolagem.formulaDados
-          : "";
-        return {
-          id: item.id,
-          discipline: item.subcategoria || item.categoria || "Homebrew",
-          level,
-          name: item.nome,
-          cost: costStr,
-          dicePool,
-          summary: item.descricao,
-          isHomebrew: true,
-        };
-      });
-
-    const list: DrawerPowerItem[] = [...homebrewPowers, ...official];
-
-    return list.filter((p) => {
+    return powers.filter((p) => {
       if (disciplineFilter !== "all" && p.discipline.toLowerCase() !== disciplineFilter.toLowerCase()) {
         return false;
       }
@@ -214,84 +151,16 @@ export function CompendiumDrawer({
         ("amalgam" in p && p.amalgam ? p.amalgam.toLowerCase().includes(q) : false)
       );
     });
-  }, [disciplineFilter, homebrewItems, levelFilter, maxDisciplineLevel, respectMaxLevel, search, system]);
+  }, [disciplineFilter, levelFilter, maxDisciplineLevel, respectMaxLevel, search, powers]);
 
   const filteredAdvantages = useMemo(() => {
     const q = search.trim().toLowerCase();
-    type DrawerAdvantageItem = V5AdvantageCatalogEntry & { isHomebrew?: boolean };
-
-    const official: DrawerAdvantageItem[] =
-      system === "vtm_v5"
-        ? V5_ADVANTAGES_CATALOG
-        : [
-            ...V20_BACKGROUND_CATALOG.map((b, i) => ({
-              id: `v20-bg-${i}`,
-              name: b.name,
-              type: "background" as AdvantageType,
-              minDots: 1,
-              maxDots: 5,
-              summary: b.summary,
-            })),
-            ...V20_MERITS_CATALOG.map((m, i) => ({
-              id: `v20-mer-${i}`,
-              name: m.name,
-              type: "merit" as AdvantageType,
-              minDots: m.cost,
-              maxDots: m.cost,
-              summary: m.summary,
-            })),
-            ...V20_FLAWS_CATALOG.map((f, i) => ({
-              id: `v20-flw-${i}`,
-              name: f.name,
-              type: "flaw" as AdvantageType,
-              minDots: f.cost,
-              maxDots: f.cost,
-              summary: f.summary,
-            })),
-          ];
-
-    const homebrewAdvs: DrawerAdvantageItem[] = homebrewItems
-      .filter((item) => {
-        if (item.sistema !== system) return false;
-        const cat = item.categoria.toLowerCase();
-        return (
-          cat.includes("antecedente") ||
-          cat.includes("qualidade") ||
-          cat.includes("defeito") ||
-          cat.includes("loresheet") ||
-          cat.includes("vantagem")
-        );
-      })
-      .map((item) => {
-        const cat = item.categoria.toLowerCase();
-        const type: AdvantageType = cat.includes("defeito")
-          ? "flaw"
-          : cat.includes("qualidade")
-            ? "merit"
-            : cat.includes("loresheet")
-              ? "loresheet"
-              : "background";
-        const dotsMatch = item.nivelOuCirculo.match(/\d+/);
-        const dots = dotsMatch ? Math.max(1, Math.min(5, Number(dotsMatch[0]))) : 1;
-        return {
-          id: item.id,
-          name: item.nome,
-          type,
-          minDots: dots,
-          maxDots: dots,
-          summary: item.descricao,
-          isHomebrew: true,
-        };
-      });
-
-    const list: DrawerAdvantageItem[] = [...homebrewAdvs, ...official];
-
-    return list.filter((item) => {
+    return advantages.filter((item) => {
       if (advFilter !== "all" && item.type !== advFilter) return false;
       if (!q) return true;
       return item.name.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q);
     });
-  }, [advFilter, homebrewItems, search, system]);
+  }, [advFilter, search, advantages]);
 
   const filteredClans = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -566,7 +435,7 @@ export function CompendiumDrawer({
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                           <Check className="h-3.5 w-3.5" /> Já na ficha
                         </span>
-                      ) : canEdit && onAddPower ? (
+                      ) : canEdit && !power.private && onAddPower ? (
                         <button
                           type="button"
                           onClick={() =>
@@ -631,7 +500,7 @@ export function CompendiumDrawer({
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                           <Check className="h-3.5 w-3.5" /> Já na ficha
                         </span>
-                      ) : canEdit && onAddAdvantage ? (
+                      ) : canEdit && !item.private && onAddAdvantage ? (
                         <button
                           type="button"
                           onClick={() =>
@@ -655,7 +524,17 @@ export function CompendiumDrawer({
                 );
               })
             )
-          ) : clanTab === "clans" ? (
+          ) : <>
+            {catalog.filter(item => item.origem === "homebrew" &&
+              item.categoria === (clanTab === "clans" ? "Clã" : "Tipo de Predador") &&
+              `${item.nome} ${item.descricao}`.toLowerCase().includes(search.trim().toLowerCase())
+            ).map(item => (
+              <article key={item.id} className="space-y-2 rounded-xl border border-[var(--border)] p-3.5">
+                <h3 className="font-display text-sm font-bold">{item.nome}</h3>
+                <p className="text-xs text-[var(--text-secondary)]">{item.descricao}</p>
+              </article>
+            ))}
+            {clanTab === "clans" ? (
             filteredClans.map((clan) => {
               const isCurrent = activeClan?.toLowerCase() === clan.name.toLowerCase();
               return (
@@ -745,7 +624,7 @@ export function CompendiumDrawer({
                 </article>
               );
             })
-          )}
+          )}</>}
         </div>
 
         {/* Footer */}

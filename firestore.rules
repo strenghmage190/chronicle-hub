@@ -2176,18 +2176,36 @@ service cloud.firestore {
         allow delete: if isStoryteller(campaignId);
       }
 
+      match /privateHomebrewItems/{itemId} {
+        allow read, delete: if isStoryteller(campaignId);
+        allow create: if isStoryteller(campaignId) &&
+          !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/homebrewItems/$(itemId)) &&
+          request.resource.data.isVisibleToPlayers == false &&
+          isValidHomebrewItem(request.resource.data, campaignId);
+
+        allow update: if isStoryteller(campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
+          request.resource.data.isVisibleToPlayers == false &&
+          isValidHomebrewItem(request.resource.data, campaignId);
+      }
+
       // 24. Campaign Homebrew Items (shared library for campaign members)
       match /homebrewItems/{itemId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
+          !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/privateHomebrewItems/$(itemId)) &&
           request.resource.data.campaignId == campaignId &&
-          request.resource.data.createdBy == request.auth.uid &&
+          (request.resource.data.createdBy == request.auth.uid ||
+            (isStoryteller(campaignId) &&
+              get(/databases/$(database)/documents/campaigns/$(campaignId)/privateHomebrewItems/$(itemId)).data.createdBy == request.resource.data.createdBy)) &&
+          request.resource.data.get('isVisibleToPlayers', true) == true &&
           isValidHomebrewItem(request.resource.data, campaignId);
 
         allow update: if (isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid)) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
+          request.resource.data.get('isVisibleToPlayers', true) == true &&
           isValidHomebrewItem(request.resource.data, campaignId);
 
         allow delete: if isStoryteller(campaignId) ||

@@ -95,6 +95,8 @@ export const CompendiumItemSchema = z.object({
   descricao: z.string().default(""),
   livro_fonte: z.string().default("Homebrew da Campanha"),
   pagina: z.string().default("Custom"),
+  efeitoNivelUm: z.string().optional(),
+  isVisibleToPlayers: z.boolean().optional(),
   clonedFromId: z.string().optional(),
   // Aba 2: Teste e Rolagem
   rolagem: RollConfigSchema.default({

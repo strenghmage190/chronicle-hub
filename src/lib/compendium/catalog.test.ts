@@ -30,3 +30,12 @@ describe("Unified Official + Homebrew Catalog", () => {
     expect(official[0].origem).toBe("oficial");
   });
 });
+
+it("separa regras de cartas e conserva códigos e requisitos no catálogo da ficha", () => {
+  const catalog = getOfficialCompendiumItems("assimilacao");
+  const cards = catalog.filter(item => item.categoria.startsWith("Assimilação "));
+  expect(cards).toHaveLength(52);
+  expect(new Set(cards.map(item => item.subcategoria)).size).toBe(52);
+  expect(catalog.filter(item => item.categoria === "Característica").length).toBeGreaterThan(30);
+  expect(catalog.find(item => item.nome === "Perda Definitiva")?.categoria).toBe("Regra Oficial");
+});

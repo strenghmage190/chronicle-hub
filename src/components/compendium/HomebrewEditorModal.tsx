@@ -32,6 +32,7 @@ type EditorTab = "geral" | "teste" | "dano" | "custos" | "efeitos";
 
 interface HomebrewEditorModalProps {
   open: boolean;
+  canSetVisibility: boolean;
   initialItem: CompendiumItem | null;
   onClose: () => void;
   onSave: (item: CompendiumItem) => Promise<void> | void;
@@ -63,6 +64,7 @@ const LABEL_CLASS = "mb-1 block text-xs font-medium text-[var(--color-muted)]";
 
 export function HomebrewEditorModal({
   open,
+  canSetVisibility,
   initialItem,
   onClose,
   onSave,
@@ -294,6 +296,13 @@ export function HomebrewEditorModal({
       {tab === "geral" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
+            {canSetVisibility && (
+              <label className="mb-3 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={draft.isVisibleToPlayers !== false}
+                  onChange={e => updateDraft({ isVisibleToPlayers: e.target.checked })} />
+                Visível aos jogadores
+              </label>
+            )}
             <label className={LABEL_CLASS}>Nome *</label>
             <input
               className={INPUT_CLASS}
