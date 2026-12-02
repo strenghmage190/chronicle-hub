@@ -77,3 +77,13 @@ it("mantém OTA separado do livro básico e conserva as mecânicas importadas", 
     custos: [expect.objectContaining({ quantidade: 1 })],
   });
 });
+
+it("mostra os aprimoramentos nos rituais do acervo anterior e dos suplementos", () => {
+  const items = getOfficialCompendiumItems("ordem_paranormal");
+  const arma = items.find(item => item.nome === "Amaldiçoar Arma" && item.subcategoria === "Sangue");
+  expect(arma?.descricao).toContain("Discente (+2 PE)");
+  expect(arma?.descricao).toContain("Requer 3º círculo e afinidade");
+  const longinus = items.find(item => item.nome === "Longinus" && item.livro_fonte === "OTA · Ordem x Termina");
+  expect(longinus?.descricao).toContain("Discente: 14 PE no total, rolagem 20d8+20");
+  expect(longinus?.descricao).toContain("Verdadeiro: 18 PE no total, rolagem 25d8+25");
+});
