@@ -2,8 +2,8 @@
 
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
 import {
@@ -13,6 +13,11 @@ import {
 } from "@/lib/firebase/auth";
 
 export default function LoginPage() {
+  return <Suspense><LoginContent /></Suspense>;
+}
+
+function LoginContent() {
+  const inviteParam = useSearchParams().get("invite")?.trim() || "";
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -22,23 +27,15 @@ export default function LoginPage() {
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
-  const [inviteParam, setInviteParam] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const code = new URLSearchParams(window.location.search).get("invite");
-    if (code?.trim()) setInviteParam(code.trim());
-  }, []);
-
   const targetAfterAuth = inviteParam
     ? `/campaigns?invite=${encodeURIComponent(inviteParam)}`
     : "/campaigns";
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && !submitting) {
       router.replace(targetAfterAuth);
     }
-  }, [user, loading, router, targetAfterAuth]);
+  }, [user, loading, submitting, router, targetAfterAuth]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
