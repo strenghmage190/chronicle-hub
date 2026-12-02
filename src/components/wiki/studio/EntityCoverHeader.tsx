@@ -1,7 +1,8 @@
 "use client";
 
 import { BookOpen, Edit3, Radio, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { ImageUpload } from "@/components/ui/ImageUpload";
+import { useState, type ReactNode } from "react";
 
 interface EntityCoverHeaderProps {
   title: string;
@@ -11,6 +12,13 @@ interface EntityCoverHeaderProps {
   avatarFallback?: string;
   tags?: string[];
   badges?: ReactNode;
+  dead?: boolean;
+  onTitle?: (value: string) => void;
+  onSubtitle?: (value: string) => void;
+  subtitleLabel?: string;
+  onCover?: (value: string | null) => void;
+  onAvatar?: (value: string | null) => void;
+  onTags?: (value: string[]) => void;
   canEdit: boolean;
   editMode: boolean;
   onToggleEditMode: (next: boolean) => void;
@@ -32,8 +40,9 @@ export function EntityCoverHeader({
   onToggleEditMode,
   onSpotlight,
   onDelete,
-  extraActions,
+  extraActions, dead, onTitle, onSubtitle, subtitleLabel, onCover, onAvatar, onTags,
 }: EntityCoverHeaderProps) {
+  const [tag, setTag] = useState("");
   return (
     <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/70">
       {/* 16:9 / compact atmospheric banner */}
@@ -53,7 +62,7 @@ export function EntityCoverHeader({
             }}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-surface)] via-black/25 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-surface)] via-[var(--bg-surface)]/45 to-transparent" />
 
         {badges && (
           <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
@@ -72,7 +81,7 @@ export function EntityCoverHeader({
                   <img
                     src={avatarUrl}
                     alt={title}
-                    className="h-full w-full object-cover"
+                    className={`rpg-portrait h-full w-full object-cover ${dead ? "grayscale" : ""}`}
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-[var(--bg-raised)] text-xl font-bold text-[var(--text-primary)]">
@@ -152,14 +161,46 @@ export function EntityCoverHeader({
           </div>
         </div>
 
+        {editMode && canEdit && (
+          <div className="mt-4 grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/70 p-3.5 sm:grid-cols-2">
+            <label>Nome<input aria-label="Nome" maxLength={120} value={title} onChange={e => onTitle?.(e.target.value)} /></label>
+            {onSubtitle && <label>{subtitleLabel}<input maxLength={subtitleLabel === "Lema" ? 300 : 400} value={subtitle ?? ""} onChange={e => onSubtitle(e.target.value)} /></label>}
+            {onCover && <ImageUpload label="Banner 16:9" aspect={16/9} value={coverUrl ?? null} onChange={onCover} />}
+            {onAvatar && <ImageUpload label="Retrato ou brasão" aspect={1} value={avatarUrl ?? null} onChange={onAvatar} />}
+            <form onSubmit={e => {
+              e.preventDefault();
+              if (tag.trim() && tags.length < 15) onTags?.([...new Set([...tags, tag.trim()])]);
+              setTag("");
+            }} className="flex items-end gap-2">
+              <label className="min-w-0 flex-1">Tag<input maxLength={40} value={tag} onChange={e => setTag(e.target.value)} /></label>
+              <button
+                type="submit"
+                disabled={!tag.trim() || tags.length >= 15}
+                className="inline-flex min-h-[38px] shrink-0 items-center rounded-xl border border-[var(--border)] bg-[var(--bg-raised)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] disabled:opacity-40"
+              >
+                Adicionar
+              </button>
+            </form>
+          </div>
+        )}
         {tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
               >
                 #{tag}
+                {editMode && (
+                  <button
+                    type="button"
+                    aria-label={`Remover ${tag}`}
+                    onClick={() => onTags?.(tags.filter(t => t !== tag))}
+                    className="ml-1 text-[var(--text-muted)] hover:text-red-400"
+                  >
+                    ×
+                  </button>
+                )}
               </span>
             ))}
           </div>
