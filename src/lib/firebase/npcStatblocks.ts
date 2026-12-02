@@ -78,15 +78,23 @@ export function saveNpcStatblock(
         }
         tx.set(ref, {
           ...block,
-          ...(rating && /^\d{1,4}$/.test(rating) ? {vd: Number(rating)} : {}),
-          attributes: [block.attributes, rating && "VD ou NEX anterior: " + rating].filter(Boolean).join("\n"),
+          ...(rating && /^\d{1,4}$/.test(rating) ? { vd: Number(rating) } : {}),
+          attributes: [
+            block.attributes,
+            rating && "VD ou NEX anterior: " + rating,
+          ]
+            .filter(Boolean)
+            .join("\n"),
           attacks,
           exceptions: notes.filter(Boolean).join("\n"),
         });
-        tx.update(doc(requireFirebaseDb(),"campaigns",campaign,"npcs",npc),{updatedAt:serverTimestamp()});
+        tx.update(
+          doc(requireFirebaseDb(), "campaigns", campaign, "npcs", npc),
+          { updatedAt: serverTimestamp() },
+        );
         tx.update(detailRef, {
-          ...(legacy ? {quickStats: deleteField()} : {}),
-          ...(rating ? {"systemProfile.VD ou NEX": deleteField()} : {}),
+          ...(legacy ? { quickStats: deleteField() } : {}),
+          ...(rating ? { "systemProfile.VD ou NEX": deleteField() } : {}),
         });
       } else tx.set(ref, block);
       return;
@@ -138,6 +146,7 @@ export async function appendEnemies(
   tx: Transaction,
   campaign: string,
   entries: InitiativeEntry[],
+  numberFirst = false,
 ) {
   const ref = doc(
     requireFirebaseDb(),
@@ -157,7 +166,14 @@ export async function appendEnemies(
   tx.set(ref, {
     ...state,
     active: true,
-    entries: [...state.entries, ...additions],
+    entries: [
+      ...state.entries.map((e) =>
+        numberFirst && e.npcId === entries[0].npcId
+          ? { ...e, name: entries[0].name }
+          : e,
+      ),
+      ...additions,
+    ],
     updatedAt: serverTimestamp(),
   });
 }
@@ -185,16 +201,31 @@ export async function sendEnemyToInitiative(
       identity.data().visibilityState === "hidden"
         ? "Ameaça desconhecida"
         : String(identity.data().name);
-    await appendEnemies(tx, campaign, [
-      enemyEntry(npc, visibleName),
-      ...clones.map((ref, i) =>
-        enemyEntry(ref.id, visibleName + " #" + (i + 2)),
-      ),
-    ]);
+    const { copiesCreated = 0, ...copyStats } = stats.data();
+    const firstCopy = Number(copiesCreated) + 2;
+    const baseName = visibleName.slice(0, 93);
+    await appendEnemies(
+      tx,
+      campaign,
+      [
+        enemyEntry(npc, clones.length ? baseName + " #1" : visibleName),
+        ...clones.map((ref, i) =>
+          enemyEntry(ref.id, baseName + " #" + (firstCopy + i)),
+        ),
+      ],
+      clones.length > 0,
+    );
+    if (clones.length)
+      tx.update(statblockRef(campaign, npc), {
+        copiesCreated: Number(copiesCreated) + clones.length,
+      });
     clones.forEach((ref, i) => {
       tx.set(ref, {
         ...identity.data(),
-        name: (identity.data().name as string).slice(0, 114) + " #" + (i + 2),
+        name:
+          (identity.data().name as string).slice(0, 114) +
+          " #" +
+          (firstCopy + i),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -203,7 +234,7 @@ export async function sendEnemyToInitiative(
         npcId: ref.id,
         updatedAt: serverTimestamp(),
       });
-      tx.set(statblockRef(campaign, ref.id), stats.data());
+      tx.set(statblockRef(campaign, ref.id), copyStats);
     });
   });
 }

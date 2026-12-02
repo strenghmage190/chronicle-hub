@@ -71,8 +71,8 @@ export function NpcEnemyStatblockPanel({
       <legend className="font-display text-xl">Combate / Inimigo</legend>
       {legacy && !block && (
         <p className="text-sm">
-          Este NPC tem dados de combate no artigo antigo. Ao salvar a ficha de combate,
-          eles serão movidos para a área privada.
+          Este NPC tem dados de combate no artigo antigo. Ao salvar a ficha de
+          combate, eles serão movidos para a área privada.
         </p>
       )}
       {error && <p role="alert">{error}</p>}
@@ -196,6 +196,23 @@ export function EnemyInitiativeBadge({
   name: string;
 }) {
   const [block, setBlock] = useState<NpcEnemyStatblock | null>(null);
+  const { pushToast } = useToast();
+  const [pending, setPending] = useState(false);
+  async function update(action: () => Promise<void>) {
+    if (pending) return;
+    setPending(true);
+    try {
+      await action();
+    } catch (e) {
+      pushToast({
+        title: "Falha na iniciativa",
+        description: e instanceof Error ? e.message : undefined,
+        variant: "error",
+      });
+    } finally {
+      setPending(false);
+    }
+  }
   useEffect(
     () => subscribeNpcStatblock(campaign, npc, setBlock, () => setBlock(null)),
     [campaign, npc],
@@ -210,7 +227,27 @@ export function EnemyInitiativeBadge({
             block.system === "ordem_paranormal") &&
             " · Defesa " + block.defense}
         </summary>
-        <EnemyCard block={block} name={name} live />
+        <fieldset disabled={pending}>
+          <EnemyCard
+            block={block}
+            name={name}
+            live
+            adjust={(track, n) =>
+              void update(() => adjustNpcEnemyHp(campaign, npc, track, n))
+            }
+          />
+          {["minion", "standard"].includes(block.tier) && (
+            <button
+              type="button"
+              className={enemyButton}
+              onClick={() =>
+                void update(() => sendEnemyToInitiative(campaign, npc, 2))
+              }
+            >
+              + Duplicar na iniciativa
+            </button>
+          )}
+        </fieldset>
       </details>
     )
   );

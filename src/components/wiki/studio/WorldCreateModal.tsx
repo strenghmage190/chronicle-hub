@@ -101,9 +101,18 @@ function compactFields(template: WorldTemplate) {
 
 function presetForTemplate(system: CampaignSystem, template?: WorldTemplate) {
   const tag = template?.tags[0];
-  const archetype = tag === "Caçador" ? "Caçador da Segunda Inquisição" :
-    tag === "Anarquista" ? "Neófito hostil" : tag === "Camarilla" ? "Xerife / Ancião" :
-    tag === "Monstro" ? "Monstro" : tag === "Criatura" && system === "assimilacao" ? "Aberração" : undefined;
+  const archetype =
+    tag === "Caçador"
+      ? "Caçador da Segunda Inquisição"
+      : tag === "Anarquista"
+        ? "Neófito hostil"
+        : tag === "Camarilla"
+          ? "Xerife / Ancião"
+          : tag === "Monstro"
+            ? "Monstro"
+            : tag === "Criatura" && system === "assimilacao"
+              ? "Aberração"
+              : undefined;
   return enemyPreset(system, "standard", archetype);
 }
 
@@ -260,7 +269,9 @@ export function WorldCreateModal({
   const [combat, setCombat] = useState(
     initialTemplate?.relationship === "hostile" && initialKind === "npc",
   );
-  const [enemy, setEnemy] = useState(() => presetForTemplate(system, initialTemplate));
+  const [enemy, setEnemy] = useState(() =>
+    presetForTemplate(system, initialTemplate),
+  );
   const [concept, setConcept] = useState("");
   const [showUpload, setShowUpload] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -548,8 +559,19 @@ export function WorldCreateModal({
                           name,
                           image: picture,
                           visibility: visibility as NpcVisibilityState,
-                          clan: template.fields.some(f=>f.label==="Clã") ? values.affiliation ?? "" : "",
-                          fields: {...articleFields(kind,template,values,picture,visibility), publicBio:concept.trim()},
+                          clan: template.fields.some((f) => f.label === "Clã")
+                            ? (values.affiliation ?? "")
+                            : "",
+                          fields: {
+                            ...articleFields(
+                              kind,
+                              template,
+                              values,
+                              picture,
+                              visibility,
+                            ),
+                            publicBio: concept.trim(),
+                          },
                           block: enemy,
                         })
                       }

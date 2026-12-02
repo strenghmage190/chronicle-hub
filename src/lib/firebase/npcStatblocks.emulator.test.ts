@@ -10,7 +10,11 @@ import {
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { createNpc, deleteNpc } from "./wiki";
-import { adjustNpcEnemyHp, saveNpcStatblock, sendEnemyToInitiative } from "./npcStatblocks";
+import {
+  adjustNpcEnemyHp,
+  saveNpcStatblock,
+  sendEnemyToInitiative,
+} from "./npcStatblocks";
 import { enemyPreset } from "../wiki/enemies";
 
 let db: Firestore;
@@ -124,15 +128,30 @@ it.skipIf(!host)(
         (await read(gm, "npcStatblocks", entries[1].npcId))?.hpCurrent,
       ).toBe(block.hpMax);
       const oldId = await createNpc(campaign, input);
-      const seeded = await fetch(url + "/npcDetails/" + oldId + "?updateMask.fieldPaths=quickStats", {
-        method:"PATCH", headers:{Authorization:"Bearer owner","Content-Type":"application/json"},
-        body:JSON.stringify({fields:{quickStats:{stringValue:"Garras: 2d6+1"}}}),
-      });
+      const seeded = await fetch(
+        url + "/npcDetails/" + oldId + "?updateMask.fieldPaths=quickStats",
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: "Bearer owner",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            fields: { quickStats: { stringValue: "Garras: 2d6+1" } },
+          }),
+        },
+      );
       expect(seeded.ok).toBe(true);
-      await expect(read(player,"npcDetails",oldId)).rejects.toMatchObject({code:"permission-denied"});
-      await saveNpcStatblock(campaign,oldId,block,null);
-      expect((await read(player,"npcDetails",oldId))?.quickStats).toBeUndefined();
-      expect((await read(gm,"npcStatblocks",oldId))?.attacks.at(-1)?.name).toBe("Garras");
+      await expect(read(player, "npcDetails", oldId)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
+      await saveNpcStatblock(campaign, oldId, block, null);
+      expect(
+        (await read(player, "npcDetails", oldId))?.quickStats,
+      ).toBeUndefined();
+      expect(
+        (await read(gm, "npcStatblocks", oldId))?.attacks.at(-1)?.name,
+      ).toBe("Garras");
       await deleteNpc(campaign, id);
       expect(await read(gm, "npcStatblocks", id)).toBeUndefined();
     } finally {

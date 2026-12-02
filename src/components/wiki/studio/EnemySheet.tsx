@@ -154,9 +154,11 @@ export function EnemyNumbers({
                 });
               }}
             >
-              {[...new Set([...vdLevels,b.vd])].sort((a,c)=>a-c).map((n) => (
-                <option key={n}>{n}</option>
-              ))}
+              {[...new Set([...vdLevels, b.vd])]
+                .sort((a, c) => a - c)
+                .map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
             </select>
           </label>
         </>
@@ -594,6 +596,12 @@ export function EnemyCard({
         b.hpCurrent + "/" + b.hpMax,
         vampire ? [] : b.system === "assimilacao" ? [-1, 1] : [-5, -1, 1, 5],
       )}
+      <progress
+        aria-label="Saúde restante"
+        className="block h-2 w-full accent-[var(--accent)]"
+        max={b.hpMax}
+        value={b.hpCurrent}
+      />
       {vampire && (
         <>
           {track("Superficial", "sup", String(b.hpSuperficial), [-1, 1])}
@@ -679,6 +687,12 @@ export function EnemyCard({
       {b.resources.map((r, i) => (
         <p key={i}>
           {r.name} · {r.current}/{r.max}
+          <progress
+            aria-label={r.name || "Recurso"}
+            className="block h-2 w-full accent-[var(--accent)]"
+            max={Math.max(1, r.max)}
+            value={r.current}
+          />
         </p>
       ))}
       {b.attacks.map((a) => (

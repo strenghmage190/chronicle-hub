@@ -214,12 +214,27 @@ export function EnemyForgeWizard({
                         <select
                           value={clan}
                           onChange={(e) => {
-                            const next=e.target.value;
+                            const next = e.target.value;
                             setClan(next);
-                            const clans=system==="vtm_v20"?V20_CLANS:V5_CLANS;
-                            const oldPowers=clans.find(c=>c.name===clan)?.disciplines ?? [];
-                            const newPowers=clans.find(c=>c.name===next)?.disciplines ?? [];
-                            setBlock({...block,disciplinesOrPowers:[...new Set([...block.disciplinesOrPowers.filter(p=>!oldPowers.includes(p)),...newPowers])]});
+                            const clans =
+                              system === "vtm_v20" ? V20_CLANS : V5_CLANS;
+                            const oldPowers =
+                              clans.find((c) => c.name === clan)?.disciplines ??
+                              [];
+                            const newPowers =
+                              clans.find((c) => c.name === next)?.disciplines ??
+                              [];
+                            setBlock({
+                              ...block,
+                              disciplinesOrPowers: [
+                                ...new Set([
+                                  ...block.disciplinesOrPowers.filter(
+                                    (p) => !oldPowers.includes(p),
+                                  ),
+                                  ...newPowers,
+                                ]),
+                              ],
+                            });
                           }}
                         >
                           <option value="">Sem clã</option>
