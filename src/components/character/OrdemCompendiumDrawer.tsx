@@ -7,6 +7,7 @@ import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import type { OrdemElement } from "@/lib/systems/ordem";
+import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { cn } from "@/lib/utils";
 
 export type OrdemCompendiumTab = "rituals" | "abilities";
@@ -243,6 +244,7 @@ export function OrdemCompendiumDrawer({
               const alreadyOwned =
                 tab === "rituals" ? ownedRituals.has(key) : ownedAbilities.has(key);
               const element = inferOrdemElement(item);
+              const elementSymbol = getOrdemElementSymbolSrc(element);
 
               return (
                 <article
@@ -252,6 +254,15 @@ export function OrdemCompendiumDrawer({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
+                        {elementSymbol ? (
+                          <img
+                            src={elementSymbol}
+                            alt={element}
+                            title={element}
+                            draggable={false}
+                            className="h-5 w-5 shrink-0 object-contain"
+                          />
+                        ) : null}
                         <h3 className="text-sm font-semibold text-zinc-100">{item.nome}</h3>
                         <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
                           {item.categoria}
