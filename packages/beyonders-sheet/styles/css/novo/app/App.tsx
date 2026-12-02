@@ -60,7 +60,8 @@ import {
   ARMADURAS, ESCUDOS,
   type Weapon, type Armor,
 } from "../../../../data/equipment";
-import { computeDerivedFromPrimary, getActiveLanguageDefinitions, getLanguageSkillBonus } from "../../../../utils/calculations";
+import { combatResources } from "../../../../combat";
+import { getActiveLanguageDefinitions, getLanguageSkillBonus } from "../../../../utils/calculations";
 import { getPathwayDomainVocabulary } from "../../../../data/pathway-domain-vocabulary";
 import { GrayFogParticles } from "./components/GrayFogParticles";
 import { mudarTemaJogador } from "../../../../utils/themeUtils";
@@ -586,50 +587,8 @@ export default function App({ openDiceRequested, agent, campaignId: propCampaign
     // interaction. Use primaryPathway (parsed from agent record) as the authoritative
     // source so a stale '' or wrong fallback default can never shadow the real value.
     const activePrimary = localPrimary || primaryPathway;
-    const normActivePrimary = (activePrimary || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    const isBoon = normActivePrimary === 'CAMINHO DO DEVORADOR' || normActivePrimary === 'CAMINHO DO PATRIARCA';
-    const pathwayData = caminhosData.find((p) => p.pathway === activePrimary);
-    let maxVitality = ch.maxVitality ?? fallbackData.vitality.max;
-    let maxSpirituality = ch.maxSpirituality ?? fallbackData.spirituality.max;
-    const manualMaxVitality = typeof (ch as any).customMaxVitality === 'number' ? (ch as any).customMaxVitality : null;
-    const manualMaxSpirituality = typeof (ch as any).customMaxSpirituality === 'number' ? (ch as any).customMaxSpirituality : null;
-    if (pathwayData) {
-      try {
-        // Ensure sequence is always a number (undefined → seq 9 = starting level)
-        const derived = computeDerivedFromPrimary(
-          {
-            attributes: attrs,
-            character: { ...ch, sequence: isBoon ? (ch.boonSequence ?? 9) : (ch.sequence ?? 9) },
-            protections: agent.protections ?? [],
-          } as any,
-          pathwayData,
-        );
-        // Guard against NaN (e.g. from missing attributes)
-        if (manualMaxVitality == null && typeof derived.maxVitality === 'number' && !isNaN(derived.maxVitality) && derived.maxVitality > 0)
-          maxVitality = derived.maxVitality;
-        if (manualMaxSpirituality == null && typeof derived.maxSpirituality === 'number' && !isNaN(derived.maxSpirituality) && derived.maxSpirituality > 0)
-          maxSpirituality = derived.maxSpirituality;
-      } catch { /* keep stored values as fallback */ }
-    }
-
-    if (manualMaxVitality != null && manualMaxVitality > 0) {
-      maxVitality = manualMaxVitality;
-    }
-    if (manualMaxSpirituality != null && manualMaxSpirituality > 0) {
-      maxSpirituality = manualMaxSpirituality;
-    }
-
-    // Vitality: default current to max if never stored (new character)
-    const vitCurrent = typeof ch.vitality === 'number' && !isNaN(ch.vitality)
-      ? Math.min(ch.vitality, maxVitality)
-      : maxVitality;
-    const vitality = { current: vitCurrent, max: maxVitality };
-
-    // Spirituality: same pattern
-    const spiCurrent = typeof ch.spirituality === 'number' && !isNaN(ch.spirituality)
-      ? Math.min(ch.spirituality, maxSpirituality)
-      : maxSpirituality;
-    const spirituality = { current: spiCurrent, max: maxSpirituality };
+    const pathwayData = caminhosData.find(p => p.pathway === activePrimary);
+    const { vitality, spirituality } = combatResources(agent, activePrimary);
     const humanity: number = ch.humanity ?? fallbackData.humanity;
     const divinity: number = ch.divinity ?? fallbackData.divinity;
 
