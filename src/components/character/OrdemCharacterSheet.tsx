@@ -6,34 +6,33 @@ import {
   Backpack,
   BookMarked,
   BookOpen,
-  Brain,
-  Check,
   Dices,
   Flame,
-  Heart,
-  Loader2,
   Lock,
   Plus,
-  Printer,
+  Search,
   Sparkles,
-  Swords,
   Trash2,
-  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useCampaign } from "@/components/providers/CampaignProvider";
-import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   OrdemCompendiumDrawer,
   type OrdemCompendiumTab,
 } from "@/components/character/OrdemCompendiumDrawer";
+import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
+import { SheetCockpitLayout } from "@/components/character/shared/SheetCockpitLayout";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useCampaign } from "@/components/providers/CampaignProvider";
+import {
+  OrdemElementSymbol,
+  getOrdemElementTone,
+} from "@/components/rpg/OrdemElementSymbol";
 import { ImageUpload } from "@/components/ui/ImageUpload";
-import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { useToast } from "@/components/ui/ToastProvider";
-import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
+import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -44,20 +43,19 @@ import {
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
-  applyOrdemResourceDelta,
-  calcOrdemMaxLoad,
-  calcOrdemUsedLoad,
-  normalizeOrdemData,
   ORDEM_ATTRIBUTES,
   ORDEM_CLASSES,
   ORDEM_ELEMENTS,
   ORDEM_ITEM_CATEGORIES,
   ORDEM_ORIGENS,
   ORDEM_PATENTES,
-  ORDEM_SKILLS,
   ORDEM_SKILL_ATTRIBUTE,
+  ORDEM_SKILLS,
   ORDEM_TRILHAS_BY_CLASS,
-  type OrdemAttributeKey,
+  applyOrdemResourceDelta,
+  calcOrdemMaxLoad,
+  calcOrdemUsedLoad,
+  normalizeOrdemData,
   type OrdemClass,
   type OrdemElement,
   type OrdemInventoryItem,
@@ -68,10 +66,15 @@ import {
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
-type OrdemTab = "skills" | "rituals" | "inventory" | "secrets";
+type OrdemCenterTab = "rituals" | "abilities" | "inventory" | "secrets";
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function parsePeCostNumber(raw: string): number {
+  const m = raw.match(/\d+/);
+  return m ? Math.max(0, Number(m[0])) : 0;
 }
 
 export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
@@ -83,7 +86,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<OrdemTab>("skills");
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [centerTab, setCenterTab] = useState<OrdemCenterTab>("rituals");
+  const [skillFilter, setSkillFilter] = useState<"all" | "trained">("all");
+  const [skillSearch, setSkillSearch] = useState("");
   const [compendiumOpen, setCompendiumOpen] = useState(false);
   const [compendiumTab, setCompendiumTab] = useState<OrdemCompendiumTab>("rituals");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
@@ -199,11 +205,26 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     [campaign.id, canEdit, character, pushToast]
   );
 
+  const filteredSkills = useMemo(() => {
+    const currentOrd = character ? normalizeOrdemData(character.systemData) : null;
+    const q = skillSearch.trim().toLowerCase();
+    return ORDEM_SKILLS.filter((skill) => {
+      const bonus = currentOrd?.skills[skill] ?? 0;
+      if (skillFilter === "trained" && bonus <= 0) return false;
+      if (q && !skill.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [character, skillFilter, skillSearch]);
+
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-        <div className="h-44 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]" />
-        <div className="h-80 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]" />
+      <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-6 sm:px-6">
+        <div className="h-12 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+        <div className="grid gap-4 lg:grid-cols-[310px_minmax(0,1fr)_310px]">
+          <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+          <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+          <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+        </div>
       </div>
     );
   }
@@ -222,18 +243,13 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     );
   }
 
-  // Include not-yet-saved patches so rapid +/- clicks build on the latest values.
   const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
   const ordem = normalizeOrdemData(currentCharacter.systemData);
   const updateOrdem = (patch: Partial<OrdemSystemData>, immediate = false) => {
     const next = { ...ordem, ...patch };
-    queuePatch(
-      { systemData: next as unknown as Record<string, unknown> },
-      immediate
-    );
+    queuePatch({ systemData: next as unknown as Record<string, unknown> }, immediate);
   };
 
-  // Merge modern ordemInventory + any legacy basic inventory items seamlessly
   const ordemItems: OrdemInventoryItem[] =
     ordem.ordemInventory.length > 0
       ? ordem.ordemInventory
@@ -250,6 +266,20 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const usedLoad = calcOrdemUsedLoad(ordemItems);
   const overloaded = usedLoad > maxLoad;
   const classTrilhas = ORDEM_TRILHAS_BY_CLASS[ordem.classe] ?? [];
+
+  const categoryCounts = ordemItems.reduce<Record<OrdemItemCategory, number>>(
+    (acc, item) => {
+      acc[item.prestigeCategory] = (acc[item.prestigeCategory] ?? 0) + item.quantity;
+      return acc;
+    },
+    { "0": 0, I: 0, II: 0, III: 0, IV: 0 }
+  );
+
+  const pePerTurn = Math.max(1, Math.floor(ordem.nex / 5));
+  const isDying = ordem.pvCurrent <= 0;
+  const isBloodied = !isDying && ordem.pvCurrent <= Math.floor(ordem.pvMax / 2);
+  const isMaddening = ordem.sanCurrent <= 0;
+  const isDisturbed = !isMaddening && ordem.sanCurrent <= Math.floor(ordem.sanMax / 2);
 
   const handleAdjustResource = (field: "pv" | "san" | "pe" | "nex", delta: number) => {
     if (!canEdit) return;
@@ -271,19 +301,201 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     }
   };
 
-  return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/c/${campaign.id}/characters`}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100"
-        >
-          <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
-        </Link>
-        <div className="flex flex-wrap items-center gap-2.5">
+  const saveStatusText =
+    saveState === "saving"
+      ? "Salvando..."
+      : saveState === "saved"
+        ? "Salvo"
+        : "Sincronizado";
+
+  const leftColumn = (
+    <div
+      className={cn(
+        "ordem-dossier-surface space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl",
+        flash === "damage" && "animate-damage-flash",
+        flash === "xp" && "animate-xp-glow"
+      )}
+    >
+      {/* Identidade */}
+      <div className="flex items-start gap-3">
+        {character.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={character.avatarUrl}
+            alt={character.name}
+            className="h-20 w-20 shrink-0 rounded-xl border border-cyan-500/30 object-cover"
+          />
+        ) : (
+          <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-cyan-900/50 bg-gradient-to-br from-cyan-950/40 to-[#0d0d0d]">
+            <span className="font-display text-3xl font-bold text-cyan-300">
+              {character.name.slice(0, 1).toUpperCase()}
+            </span>
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1 space-y-1">
+          {isEditMode && canEdit ? (
+            <input
+              type="text"
+              value={character.name}
+              onChange={(e) => queuePatch({ name: e.target.value })}
+              className="font-display w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-base font-bold text-[var(--text-primary)]"
+            />
+          ) : (
+            <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
+              {character.name}
+            </h1>
+          )}
+
+          <p className="truncate text-xs text-cyan-300/90">
+            {ordem.classe}
+            {ordem.trilha ? ` · ${ordem.trilha}` : ""}
+          </p>
+          <p className="truncate text-[11px] text-[var(--text-muted)]">
+            {ordem.origem || "Origem não definida"} · {ordem.patente}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px]">
+            <span className="font-mono-num rounded border border-cyan-500/40 bg-cyan-950/40 px-1.5 py-0.5 font-bold text-cyan-200">
+              NEX {ordem.nex}%
+            </span>
+            <span className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[var(--text-secondary)]">
+              Def {ordem.defense}
+            </span>
+            <span className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[var(--text-secondary)]">
+              {ordem.movement}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {isEditMode && canEdit ? (
+        <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/65 p-2.5">
+          <ImageUpload
+            label=""
+            value={character.avatarUrl}
+            onChange={(nextUrl) => queuePatch({ avatarUrl: nextUrl }, true)}
+            placeholder="URL do retrato..."
+            aspect={1}
+          />
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <label className="space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">Jogador</span>
+              <input
+                type="text"
+                value={character.playerName}
+                onChange={(e) => queuePatch({ playerName: e.target.value })}
+                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">Patente</span>
+              <select
+                value={ordem.patente}
+                onChange={(e) => updateOrdem({ patente: e.target.value }, true)}
+                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+              >
+                {ORDEM_PATENTES.map((pat) => (
+                  <option key={pat} value={pat}>
+                    {pat}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">Classe</span>
+              <select
+                value={ordem.classe}
+                onChange={(e) => updateOrdem({ classe: e.target.value as OrdemClass }, true)}
+                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+              >
+                {ORDEM_CLASSES.map((cls) => (
+                  <option key={cls} value={cls}>
+                    {cls}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">Trilha</span>
+              <input
+                type="text"
+                list="ordem-trilhas-list"
+                value={ordem.trilha}
+                onChange={(e) => updateOrdem({ trilha: e.target.value })}
+                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+              />
+              <datalist id="ordem-trilhas-list">
+                {classTrilhas.map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
+            </label>
+            <label className="col-span-2 space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">Origem</span>
+              <input
+                type="text"
+                list="ordem-origens-list"
+                value={ordem.origem}
+                onChange={(e) => updateOrdem({ origem: e.target.value })}
+                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+              />
+              <datalist id="ordem-origens-list">
+                {ORDEM_ORIGENS.map((o) => (
+                  <option key={o} value={o} />
+                ))}
+              </datalist>
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">NEX %</span>
+              <input
+                type="number"
+                min={0}
+                max={99}
+                value={ordem.nex}
+                onChange={(e) =>
+                  updateOrdem({ nex: Math.max(0, Math.min(99, Number(e.target.value) || 0)) })
+                }
+                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-bold text-cyan-300"
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">Defesa</span>
+              <input
+                type="number"
+                min={0}
+                value={ordem.defense}
+                onChange={(e) =>
+                  updateOrdem({ defense: Math.max(0, Number(e.target.value) || 0) })
+                }
+                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">Desloc.</span>
+              <input
+                type="text"
+                value={ordem.movement}
+                onChange={(e) => updateOrdem({ movement: e.target.value })}
+                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase">XP</span>
+              <input
+                type="number"
+                min={0}
+                value={character.xpCurrent}
+                onChange={(e) =>
+                  queuePatch({ xpCurrent: Math.max(0, Number(e.target.value) || 0) })
+                }
+                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs text-amber-300"
+              />
+            </label>
+          </div>
+
           {isStoryteller && members.length > 0 ? (
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
-              <span className="text-zinc-500">Dono:</span>
+            <label className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2 text-[11px] text-[var(--text-muted)]">
+              <span>Dono:</span>
               <select
                 value={character.userId}
                 onChange={(e) => {
@@ -297,10 +509,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     true
                   );
                 }}
-                className="bg-transparent font-medium text-zinc-100 focus:outline-none"
+                className="rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs text-[var(--text-primary)]"
               >
                 {members.map((m) => (
-                  <option key={m.uid} value={m.uid} className="bg-zinc-900">
+                  <option key={m.uid} value={m.uid}>
                     {m.displayName} {m.role === "storyteller" ? "(Mestre)" : ""}
                   </option>
                 ))}
@@ -308,435 +520,631 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             </label>
           ) : null}
 
-          {saveState === "saving" ? (
-            <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-400" /> Salvando...
-            </span>
-          ) : saveState === "saved" ? (
-            <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
-              <Check className="h-3.5 w-3.5" /> Salvo
-            </span>
-          ) : null}
           <button
             type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
-            title="Imprimir ou salvar ficha como PDF"
+            onClick={handleDelete}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-900/50 bg-red-950/30 py-1.5 text-xs font-medium text-red-300 hover:bg-red-950/60"
           >
-            <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
+            <Trash2 className="h-3.5 w-3.5" /> Excluir Ficha
           </button>
-          {canEdit ? (
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-400 hover:border-red-800 hover:text-red-300"
-            >
-              <Trash2 className="h-3.5 w-3.5" /> Excluir
-            </button>
-          ) : null}
         </div>
+      ) : null}
+
+      {/* Badges automáticas de estado (sem pulo de layout) */}
+      <div className="flex min-h-[26px] flex-wrap items-center gap-1.5">
+        <span className="font-mono-num rounded-full border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+          Limite PE/Turno: {pePerTurn}
+        </span>
+        {isDying ? (
+          <span className="rounded-full border border-red-500/70 bg-red-950/70 px-2 py-0.5 text-[10px] font-bold text-red-200">
+            Morrendo
+          </span>
+        ) : isBloodied ? (
+          <span className="rounded-full border border-rose-500/50 bg-rose-950/50 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
+            Machucado
+          </span>
+        ) : null}
+        {isMaddening ? (
+          <span className="rounded-full border border-purple-500/70 bg-purple-950/70 px-2 py-0.5 text-[10px] font-bold text-purple-200">
+            Enlouquecendo
+          </span>
+        ) : isDisturbed ? (
+          <span className="rounded-full border border-cyan-500/50 bg-cyan-950/50 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+            Perturbado
+          </span>
+        ) : null}
+        {overloaded ? (
+          <span className="rounded-full border border-red-500/60 bg-red-950/60 px-2 py-0.5 text-[10px] font-semibold text-red-200">
+            Sobrecarga ({usedLoad}/{maxLoad})
+          </span>
+        ) : null}
       </div>
 
-      <div
-        className={cn(
-          "space-y-6 rounded-2xl border border-[#2a2a2e] bg-[#161618]/95 p-4 shadow-2xl sm:p-6",
-          flash === "damage" && "animate-damage-flash",
-          flash === "xp" && "animate-xp-glow"
-        )}
-      >
-        {/* Header */}
-        <section className="grid gap-5 lg:grid-cols-[200px_1fr]">
-          <div className="space-y-2.5">
-            {character.avatarUrl ? (
-              <img
-                src={character.avatarUrl}
-                alt={character.name}
-                className="aspect-square w-full max-w-[200px] rounded-2xl border border-[#2a2a2e] object-cover"
-              />
-            ) : (
-              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-2xl border border-cyan-900/50 bg-gradient-to-br from-cyan-950/40 to-[#0d0d0d] p-4 text-center">
-                <span className="font-display text-5xl font-bold text-cyan-300">
-                  {character.name.slice(0, 1).toUpperCase()}
-                </span>
-                <span className="mt-1 text-xs text-zinc-400">
-                  {ordem.classe} · {ordem.patente}
-                </span>
-              </div>
-            )}
-            {canEdit ? (
-              <ImageUpload
-                label=""
-                value={character.avatarUrl}
-                onChange={(nextUrl) => queuePatch({ avatarUrl: nextUrl }, true)}
-                placeholder="URL do retrato..."
-                aspect={1}
-              />
-            ) : null}
-          </div>
+      {/* Barras PV / SAN / PE */}
+      <div className="space-y-2.5">
+        <OrdemBar
+          label="Vida (PV)"
+          icon={<TrackerSymbol kind="ordem-pv" className="h-4 w-4" />}
+          barClass="bg-red-600"
+          current={ordem.pvCurrent}
+          max={ordem.pvMax}
+          disabled={!canEdit}
+          isEditMode={isEditMode}
+          onDelta={(d) => void handleAdjustResource("pv", d)}
+          onMaxChange={(m) =>
+            updateOrdem(
+              { pvMax: Math.max(1, m), pvCurrent: Math.min(ordem.pvCurrent, Math.max(1, m)) },
+              true
+            )
+          }
+        />
+        <OrdemBar
+          label="Sanidade (SAN)"
+          icon={<TrackerSymbol kind="ordem-san" className="h-4 w-4" />}
+          barClass="bg-cyan-500"
+          current={ordem.sanCurrent}
+          max={ordem.sanMax}
+          disabled={!canEdit}
+          isEditMode={isEditMode}
+          onDelta={(d) => void handleAdjustResource("san", d)}
+          onMaxChange={(m) =>
+            updateOrdem(
+              { sanMax: Math.max(1, m), sanCurrent: Math.min(ordem.sanCurrent, Math.max(1, m)) },
+              true
+            )
+          }
+        />
+        <OrdemBar
+          label="Esforço (PE)"
+          icon={<TrackerSymbol kind="ordem-pe" className="h-4 w-4" />}
+          barClass="bg-amber-500"
+          current={ordem.peCurrent}
+          max={ordem.peMax}
+          disabled={!canEdit}
+          isEditMode={isEditMode}
+          onDelta={(d) => void handleAdjustResource("pe", d)}
+          onMaxChange={(m) =>
+            updateOrdem(
+              { peMax: Math.max(1, m), peCurrent: Math.min(ordem.peCurrent, Math.max(1, m)) },
+              true
+            )
+          }
+        />
+      </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">Agente</label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={character.name}
-                onChange={(e) => queuePatch({ name: e.target.value })}
-                className="font-display w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm font-semibold text-zinc-100"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">Jogador</label>
-              <input
-                type="text"
-                disabled={!canEdit}
-                value={character.playerName}
-                onChange={(e) => queuePatch({ playerName: e.target.value })}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">Patente</label>
-              <select
-                disabled={!canEdit}
-                value={ordem.patente}
-                onChange={(e) => updateOrdem({ patente: e.target.value }, true)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
-              >
-                {ORDEM_PATENTES.map((pat) => (
-                  <option key={pat} value={pat}>
-                    {pat}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">Classe</label>
-              <select
-                disabled={!canEdit}
-                value={ordem.classe}
-                onChange={(e) => updateOrdem({ classe: e.target.value as OrdemClass }, true)}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
-              >
-                {ORDEM_CLASSES.map((cls) => (
-                  <option key={cls} value={cls}>
-                    {cls}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">Trilha</label>
-              <input
-                type="text"
-                list="ordem-trilhas-list"
-                disabled={!canEdit}
-                value={ordem.trilha}
-                onChange={(e) => updateOrdem({ trilha: e.target.value })}
-                placeholder="Ex.: Atirador de Elite..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
-              />
-              <datalist id="ordem-trilhas-list">
-                {classTrilhas.map((t) => (
-                  <option key={t} value={t} />
-                ))}
-              </datalist>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">Origem</label>
-              <input
-                type="text"
-                list="ordem-origens-list"
-                disabled={!canEdit}
-                value={ordem.origem}
-                onChange={(e) => updateOrdem({ origem: e.target.value })}
-                placeholder="Ex.: Acadêmico, Policial..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
-              />
-              <datalist id="ordem-origens-list">
-                {ORDEM_ORIGENS.map((o) => (
-                  <option key={o} value={o} />
-                ))}
-              </datalist>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 sm:col-span-2 lg:col-span-3">
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-zinc-400 uppercase">NEX %</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={99}
-                  disabled={!canEdit}
-                  value={ordem.nex}
-                  onChange={(e) =>
-                    updateOrdem({ nex: Math.max(0, Math.min(99, Number(e.target.value) || 0)) })
-                  }
-                  className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-2 text-sm font-bold text-cyan-300"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-zinc-400 uppercase">Defesa</label>
-                <input
-                  type="number"
-                  min={0}
-                  disabled={!canEdit}
-                  value={ordem.defense}
-                  onChange={(e) =>
-                    updateOrdem({ defense: Math.max(0, Number(e.target.value) || 0) })
-                  }
-                  className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-2 text-sm text-zinc-100"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-zinc-400 uppercase">Desloc.</label>
-                <input
-                  type="text"
-                  disabled={!canEdit}
-                  value={ordem.movement}
-                  onChange={(e) => updateOrdem({ movement: e.target.value })}
-                  className="font-mono-num w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-2 text-sm text-zinc-100"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Resource Bars */}
-        <section className="grid gap-3 md:grid-cols-3">
-          <OrdemBar
-            label="Pontos de Vida (PV)"
-            icon={<TrackerSymbol kind="ordem-pv" className="h-4 w-4" />}
-            barClass="bg-red-600"
-            current={ordem.pvCurrent}
-            max={ordem.pvMax}
-            disabled={!canEdit}
-            onDelta={(d) => void handleAdjustResource("pv", d)}
-            onMaxChange={(m) =>
-              updateOrdem(
-                { pvMax: Math.max(1, m), pvCurrent: Math.min(ordem.pvCurrent, Math.max(1, m)) },
-                true
-              )
-            }
-          />
-          <OrdemBar
-            label="Sanidade (SAN)"
-            icon={<TrackerSymbol kind="ordem-san" className="h-4 w-4" />}
-            barClass="bg-cyan-500"
-            current={ordem.sanCurrent}
-            max={ordem.sanMax}
-            disabled={!canEdit}
-            onDelta={(d) => void handleAdjustResource("san", d)}
-            onMaxChange={(m) =>
-              updateOrdem(
-                { sanMax: Math.max(1, m), sanCurrent: Math.min(ordem.sanCurrent, Math.max(1, m)) },
-                true
-              )
-            }
-          />
-          <OrdemBar
-            label="Pontos de Esforço (PE)"
-            icon={<TrackerSymbol kind="ordem-pe" className="h-4 w-4" />}
-            barClass="bg-amber-500"
-            current={ordem.peCurrent}
-            max={ordem.peMax}
-            disabled={!canEdit}
-            onDelta={(d) => void handleAdjustResource("pe", d)}
-            onMaxChange={(m) =>
-              updateOrdem(
-                { peMax: Math.max(1, m), peCurrent: Math.min(ordem.peCurrent, Math.max(1, m)) },
-                true
-              )
-            }
-          />
-        </section>
-
-        {/* Attributes + XP */}
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            {ORDEM_ATTRIBUTES.map((attr) => (
+      {/* Atributos (AGI / FOR / INT / PRE / VIG) */}
+      <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
+        <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+          <span>Atributos</span>
+          <span>Clique para rolar</span>
+        </div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {ORDEM_ATTRIBUTES.map((attr) => {
+            const val = ordem.attributes[attr.key];
+            return (
               <div
                 key={attr.key}
-                className="flex flex-col items-center rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2"
+                className="flex flex-col items-center rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-1.5"
               >
-                <span className="text-[10px] font-bold tracking-wider text-zinc-400">
-                  {attr.short}
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={5}
-                  disabled={!canEdit}
-                  value={ordem.attributes[attr.key]}
-                  onChange={(e) =>
-                    updateOrdem(
-                      {
-                        attributes: {
-                          ...ordem.attributes,
-                          [attr.key]: Math.max(0, Math.min(5, Number(e.target.value) || 0)),
-                        },
-                      },
-                      true
-                    )
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestDiceRoll({
+                      label: attr.label,
+                      characterId,
+                      characterName: character.name,
+                      attributeKey: attr.key,
+                      ordemAttr: val,
+                      ordemBonus: 0,
+                      autoRoll: true,
+                    })
                   }
-                  className="font-mono-num mt-0.5 w-12 bg-transparent text-center text-lg font-bold text-cyan-300 focus:outline-none"
-                />
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="text-xs text-zinc-400">
-              Carga:{" "}
-              <span
-                className={cn(
-                  "font-mono-num font-bold",
-                  overloaded ? "text-red-400" : "text-cyan-300"
-                )}
-              >
-                {usedLoad}/{maxLoad}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber-400" />
-              <label className="text-xs text-zinc-400">
-                XP Disponível:
-                <input
-                  type="number"
-                  min={0}
-                  disabled={!canEdit}
-                  value={character.xpCurrent}
-                  onChange={(e) =>
-                    queuePatch({ xpCurrent: Math.max(0, Number(e.target.value) || 0) })
-                  }
-                  className="font-mono-num ml-2 w-20 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2 py-1 text-sm font-bold text-amber-300"
-                />
-              </label>
-            </div>
-          </div>
-        </section>
-
-        {/* Tabs */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-[#2a2a2e] pb-2">
-          <OrdemTabBtn
-            active={activeTab === "skills"}
-            onClick={() => setActiveTab("skills")}
-            icon={Swords}
-            label="Perícias (28)"
-          />
-          <OrdemTabBtn
-            active={activeTab === "rituals"}
-            onClick={() => setActiveTab("rituals")}
-            icon={Flame}
-            label={`Rituais & Poderes (${ordem.rituals.length + ordem.abilities.length})`}
-          />
-          <OrdemTabBtn
-            active={activeTab === "inventory"}
-            onClick={() => setActiveTab("inventory")}
-            icon={Backpack}
-            label={`Inventário (${usedLoad}/${maxLoad} esp.)`}
-          />
-          {isStoryteller ? (
-            <OrdemTabBtn
-              active={activeTab === "secrets"}
-              onClick={() => setActiveTab("secrets")}
-              icon={Lock}
-              label="Segredos do Mestre"
-            />
-          ) : null}
-        </div>
-
-        {activeTab === "skills" ? (
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {ORDEM_SKILLS.map((skill) => {
-              const bonus = ordem.skills[skill] ?? 0;
-              const attrKey = ORDEM_SKILL_ATTRIBUTE[skill] ?? "int";
-              return (
-                <div
-                  key={skill}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#2a2a2e] bg-[#141416] px-3 py-2"
+                  title={`Rolar ${attr.label} (${val}d20)`}
+                  className="flex w-full flex-col items-center rounded-lg py-0.5 transition hover:bg-cyan-950/40"
                 >
+                  <span className="text-[10px] font-bold tracking-wider text-[var(--text-muted)]">
+                    {attr.short}
+                  </span>
+                  <span className="font-mono-num text-base font-bold text-cyan-300">
+                    {val}
+                  </span>
+                </button>
+                {isEditMode && canEdit ? (
+                  <div className="mt-1 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateOrdem(
+                          {
+                            attributes: {
+                              ...ordem.attributes,
+                              [attr.key]: Math.max(0, val - 1),
+                            },
+                          },
+                          true
+                        )
+                      }
+                      className="h-5 w-5 rounded border border-[var(--border)] text-[10px] text-[var(--text-secondary)] hover:bg-white/5"
+                    >
+                      -
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateOrdem(
+                          {
+                            attributes: {
+                              ...ordem.attributes,
+                              [attr.key]: Math.min(5, val + 1),
+                            },
+                          },
+                          true
+                        )
+                      }
+                      className="h-5 w-5 rounded border border-[var(--border)] text-[10px] text-[var(--text-secondary)] hover:bg-white/5"
+                    >
+                      +
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  const centerColumn = (
+    <div className="ordem-dossier-surface flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 shadow-xl">
+      {/* Abas com underline aceso */}
+      <div className="no-print flex items-center gap-1 overflow-x-auto border-b border-[var(--border)] px-3 pt-2">
+        {(
+          [
+            { id: "rituals", label: `Rituais (${ordem.rituals.length})`, icon: Flame },
+            { id: "abilities", label: `Poderes (${ordem.abilities.length})`, icon: Sparkles },
+            { id: "inventory", label: `Inventário (${usedLoad}/${maxLoad})`, icon: Backpack },
+            ...(isStoryteller
+              ? [{ id: "secrets" as const, label: "Segredos", icon: Lock }]
+              : []),
+          ] as const
+        ).map((t) => {
+          const Icon = t.icon;
+          const active = centerTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setCenterTab(t.id)}
+              className={cn(
+                "relative inline-flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition",
+                active
+                  ? "text-cyan-200 after:absolute after:right-2 after:bottom-0 after:left-2 after:h-0.5 after:rounded-full after:bg-cyan-400 after:shadow-[0_0_10px_rgba(34,211,238,0.8)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="p-4">
+        {centerTab === "rituals" ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                Rituais Paranormais
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompendiumTab("rituals");
+                    setCompendiumOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-950/40 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/50"
+                >
+                  <BookOpen className="h-3.5 w-3.5" /> Compêndio
+                </button>
+                {canEdit && isEditMode ? (
                   <button
                     type="button"
                     onClick={() =>
-                      requestDiceRoll({
-                        label: skill,
-                        attributeKey: attrKey,
-                        skillKey: skill,
-                        characterId,
-                        ordemAttr: ordem.attributes[attrKey] ?? 1,
-                        ordemBonus: bonus,
-                      })
-                    }
-                    title={`Rolar ${skill} (${attrKey.toUpperCase()} + ${bonus})`}
-                    className="inline-flex items-center gap-1.5 text-left text-sm text-zinc-200 transition hover:text-cyan-300"
-                  >
-                    <Dices className="no-print h-3.5 w-3.5 text-zinc-500" />
-                    <span>{skill}</span>
-                  </button>
-                  <select
-                    disabled={!canEdit}
-                    value={bonus}
-                    onChange={(e) =>
                       updateOrdem(
                         {
-                          skills: {
-                            ...ordem.skills,
-                            [skill]: Number(e.target.value) as OrdemTrainingBonus,
-                          },
+                          rituals: [
+                            ...ordem.rituals,
+                            {
+                              id: makeId(),
+                              name: "Novo Ritual",
+                              element: "Conhecimento",
+                              circle: 1,
+                              costPe: 1,
+                              execution: "Padrão",
+                              range: "Curto",
+                              description: "",
+                            },
+                          ],
                         },
                         true
                       )
                     }
-                    className={cn(
-                      "font-mono-num rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2 py-1 text-xs font-semibold",
-                      bonus >= 15
-                        ? "text-amber-300"
-                        : bonus >= 10
-                          ? "text-violet-300"
-                          : bonus >= 5
-                            ? "text-cyan-300"
-                            : "text-zinc-500"
-                    )}
+                    className="inline-flex items-center gap-1 rounded-lg bg-cyan-800 px-2.5 py-1.5 text-xs font-semibold text-white"
                   >
-                    <option value={0}>Destreinado (+0)</option>
-                    <option value={5}>Treinado (+5)</option>
-                    <option value={10}>Veterano (+10)</option>
-                    <option value={15}>Expert (+15)</option>
-                  </select>
-                </div>
-              );
-            })}
+                    <Plus className="h-3.5 w-3.5" /> Ritual
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {ordem.rituals.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
+                Nenhum ritual aprendido. Use o Compêndio para adicionar rituais.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {ordem.rituals.map((ritual) => {
+                  const tone = getOrdemElementTone(ritual.element);
+                  return (
+                    <PowerAccordionRow
+                      key={ritual.id}
+                      level={ritual.circle}
+                      name={ritual.name}
+                      cost={`${ritual.costPe} PE`}
+                      dicePool={`${ritual.execution} · ${ritual.range}`}
+                      description={ritual.description}
+                      icon={<OrdemElementSymbol element={ritual.element} size="sm" />}
+                      className={tone ? cn(tone.border, tone.bg) : undefined}
+                      canRoll
+                      onRoll={() =>
+                        requestDiceRoll({
+                          label: ritual.name,
+                          characterId,
+                          characterName: character.name,
+                          ordemAttr: ordem.attributes.pre,
+                          ordemBonus: ordem.skills["Ocultismo"] ?? 0,
+                          ordemElement: ritual.element,
+                          ordemPeCost: ritual.costPe,
+                          autoRoll: true,
+                        })
+                      }
+                      isEditMode={canEdit && isEditMode}
+                      onRemove={() =>
+                        updateOrdem(
+                          { rituals: ordem.rituals.filter((r) => r.id !== ritual.id) },
+                          true
+                        )
+                      }
+                      editForm={
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              type="text"
+                              value={ritual.name}
+                              onChange={(e) =>
+                                updateOrdem({
+                                  rituals: ordem.rituals.map((r) =>
+                                    r.id === ritual.id ? { ...r, name: e.target.value } : r
+                                  ),
+                                })
+                              }
+                              className="min-w-[140px] flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-semibold"
+                            />
+                            <select
+                              value={ritual.element}
+                              onChange={(e) =>
+                                updateOrdem(
+                                  {
+                                    rituals: ordem.rituals.map((r) =>
+                                      r.id === ritual.id
+                                        ? { ...r, element: e.target.value as OrdemElement }
+                                        : r
+                                    ),
+                                  },
+                                  true
+                                )
+                              }
+                              className="rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs text-cyan-200"
+                            >
+                              {ORDEM_ELEMENTS.map((el) => (
+                                <option key={el} value={el}>
+                                  {el}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+                            <label className="space-y-0.5 text-[var(--text-muted)]">
+                              <span>Círculo</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={4}
+                                value={ritual.circle}
+                                onChange={(e) =>
+                                  updateOrdem(
+                                    {
+                                      rituals: ordem.rituals.map((r) =>
+                                        r.id === ritual.id
+                                          ? {
+                                              ...r,
+                                              circle: Math.max(
+                                                1,
+                                                Math.min(4, Number(e.target.value) || 1)
+                                              ),
+                                            }
+                                          : r
+                                      ),
+                                    },
+                                    true
+                                  )
+                                }
+                                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+                              />
+                            </label>
+                            <label className="space-y-0.5 text-[var(--text-muted)]">
+                              <span>Custo PE</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={30}
+                                value={ritual.costPe}
+                                onChange={(e) =>
+                                  updateOrdem(
+                                    {
+                                      rituals: ordem.rituals.map((r) =>
+                                        r.id === ritual.id
+                                          ? {
+                                              ...r,
+                                              costPe: Math.max(0, Number(e.target.value) || 0),
+                                            }
+                                          : r
+                                      ),
+                                    },
+                                    true
+                                  )
+                                }
+                                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs text-amber-300"
+                              />
+                            </label>
+                            <label className="space-y-0.5 text-[var(--text-muted)]">
+                              <span>Execução</span>
+                              <input
+                                type="text"
+                                value={ritual.execution}
+                                onChange={(e) =>
+                                  updateOrdem({
+                                    rituals: ordem.rituals.map((r) =>
+                                      r.id === ritual.id
+                                        ? { ...r, execution: e.target.value }
+                                        : r
+                                    ),
+                                  })
+                                }
+                                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+                              />
+                            </label>
+                            <label className="space-y-0.5 text-[var(--text-muted)]">
+                              <span>Alcance</span>
+                              <input
+                                type="text"
+                                value={ritual.range}
+                                onChange={(e) =>
+                                  updateOrdem({
+                                    rituals: ordem.rituals.map((r) =>
+                                      r.id === ritual.id ? { ...r, range: e.target.value } : r
+                                    ),
+                                  })
+                                }
+                                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
+                              />
+                            </label>
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={ritual.description}
+                            onChange={(e) =>
+                              updateOrdem({
+                                rituals: ordem.rituals.map((r) =>
+                                  r.id === ritual.id
+                                    ? { ...r, description: e.target.value }
+                                    : r
+                                ),
+                              })
+                            }
+                            placeholder="Descrição e aprimoramentos..."
+                            className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] p-2 text-xs"
+                          />
+                        </div>
+                      }
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         ) : null}
 
-        {activeTab === "rituals" ? (
-          <OrdemRitualsAndAbilities
-            ordem={ordem}
-            canEdit={canEdit}
-            onUpdate={(patch) => updateOrdem(patch, true)}
-            onOpenCompendium={(tab) => {
-              setCompendiumTab(tab);
-              setCompendiumOpen(true);
-            }}
-          />
+        {centerTab === "abilities" ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                Poderes Paranormais & Habilidades
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompendiumTab("abilities");
+                    setCompendiumOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/50"
+                >
+                  <BookOpen className="h-3.5 w-3.5" /> Compêndio
+                </button>
+                {canEdit && isEditMode ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateOrdem(
+                        {
+                          abilities: [
+                            ...ordem.abilities,
+                            {
+                              id: makeId(),
+                              name: "Nova Habilidade",
+                              kind: "habilidade",
+                              element: "Nenhum",
+                              costPe: "2 PE",
+                              description: "",
+                            },
+                          ],
+                        },
+                        true
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg bg-amber-700 px-2.5 py-1.5 text-xs font-semibold text-white"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Habilidade
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {ordem.abilities.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
+                Nenhuma habilidade ou poder adicionado.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {ordem.abilities.map((ab) => {
+                  const tone = getOrdemElementTone(ab.element);
+                  const peCost = parsePeCostNumber(ab.costPe);
+                  const hasElement = Boolean(ab.element && ab.element !== "Nenhum");
+                  return (
+                    <PowerAccordionRow
+                      key={ab.id}
+                      name={ab.name}
+                      cost={ab.costPe}
+                      description={ab.description}
+                      icon={
+                        hasElement ? (
+                          <OrdemElementSymbol element={ab.element} size="sm" />
+                        ) : undefined
+                      }
+                      className={tone ? cn(tone.border, tone.bg) : undefined}
+                      canRoll={hasElement || peCost > 0}
+                      onRoll={() =>
+                        requestDiceRoll({
+                          label: ab.name,
+                          characterId,
+                          characterName: character.name,
+                          ordemAttr: ordem.attributes.pre,
+                          ordemBonus: 0,
+                          ordemElement: ab.element,
+                          ordemPeCost: peCost,
+                          autoRoll: true,
+                        })
+                      }
+                      isEditMode={canEdit && isEditMode}
+                      onRemove={() =>
+                        updateOrdem(
+                          { abilities: ordem.abilities.filter((a) => a.id !== ab.id) },
+                          true
+                        )
+                      }
+                      editForm={
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              type="text"
+                              value={ab.name}
+                              onChange={(e) =>
+                                updateOrdem({
+                                  abilities: ordem.abilities.map((a) =>
+                                    a.id === ab.id ? { ...a, name: e.target.value } : a
+                                  ),
+                                })
+                              }
+                              className="min-w-[130px] flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-semibold"
+                            />
+                            <select
+                              value={ab.element ?? "Nenhum"}
+                              onChange={(e) =>
+                                updateOrdem(
+                                  {
+                                    abilities: ordem.abilities.map((a) =>
+                                      a.id === ab.id
+                                        ? {
+                                            ...a,
+                                            element: e.target.value as OrdemElement,
+                                            kind:
+                                              e.target.value === "Nenhum"
+                                                ? "habilidade"
+                                                : "poder",
+                                          }
+                                        : a
+                                    ),
+                                  },
+                                  true
+                                )
+                              }
+                              className="rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs text-cyan-200"
+                            >
+                              {ORDEM_ELEMENTS.map((el) => (
+                                <option key={el} value={el}>
+                                  {el === "Nenhum" ? "Habilidade" : `Poder (${el})`}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="text"
+                              value={ab.costPe}
+                              onChange={(e) =>
+                                updateOrdem({
+                                  abilities: ordem.abilities.map((a) =>
+                                    a.id === ab.id ? { ...a, costPe: e.target.value } : a
+                                  ),
+                                })
+                              }
+                              className="w-20 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs text-amber-300"
+                            />
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={ab.description}
+                            onChange={(e) =>
+                              updateOrdem({
+                                abilities: ordem.abilities.map((a) =>
+                                  a.id === ab.id ? { ...a, description: e.target.value } : a
+                                ),
+                              })
+                            }
+                            placeholder="Efeito da habilidade ou poder..."
+                            className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] p-2 text-xs"
+                          />
+                        </div>
+                      }
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </div>
         ) : null}
 
-        {activeTab === "inventory" ? (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
+        {centerTab === "inventory" ? (
+          <div className="space-y-4">
+            <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="font-display text-base font-semibold text-zinc-200">
-                    Equipamentos & Itens Paranormais
-                  </h4>
-                  <p className="text-[11px] text-zinc-400">
-                    Carga atual:{" "}
+                  <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                    Carga & Categorias de Prestígio
+                  </h3>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Carga:{" "}
                     <strong className={overloaded ? "text-red-400" : "text-cyan-300"}>
                       {usedLoad} / {maxLoad} espaços
                     </strong>
@@ -748,7 +1156,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   </p>
                 </div>
 
-                {canEdit ? (
+                {canEdit && isEditMode ? (
                   <button
                     type="button"
                     onClick={() =>
@@ -776,97 +1184,108 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 ) : null}
               </div>
 
-              <div className="h-1.5 overflow-hidden rounded-full bg-zinc-900">
+              <div className="h-2 overflow-hidden rounded-full bg-zinc-900">
                 <div
                   className={cn(
                     "h-full transition-all",
                     overloaded ? "bg-red-500" : "bg-cyan-500"
                   )}
-                  style={{ width: `${Math.min(100, (usedLoad / Math.max(1, maxLoad)) * 100)}%` }}
+                  style={{
+                    width: `${Math.min(100, (usedLoad / Math.max(1, maxLoad)) * 100)}%`,
+                  }}
                 />
               </div>
 
-              <div className="space-y-2">
-                {ordemItems.length === 0 ? (
-                  <p className="text-xs text-zinc-500">Nenhum equipamento no inventário.</p>
-                ) : (
-                  ordemItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-2.5"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          type="text"
-                          disabled={!canEdit}
-                          value={item.name}
-                          onChange={(e) =>
-                            updateOrdem({
-                              ordemInventory: ordemItems.map((i) =>
-                                i.id === item.id ? { ...i, name: e.target.value } : i
-                              ),
-                            })
-                          }
-                          placeholder="Nome do item..."
-                          className="min-w-[140px] flex-1 rounded border border-[#2a2a2e] bg-[#161618] px-2.5 py-1 text-xs font-medium text-zinc-100"
-                        />
-                        <select
-                          disabled={!canEdit}
-                          value={item.prestigeCategory}
-                          title="Categoria / Prestígio"
-                          onChange={(e) =>
-                            updateOrdem(
-                              {
-                                ordemInventory: ordemItems.map((i) =>
-                                  i.id === item.id
-                                    ? {
-                                        ...i,
-                                        prestigeCategory: e.target.value as OrdemItemCategory,
-                                      }
-                                    : i
-                                ),
-                              },
-                              true
-                            )
-                          }
-                          className="rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-[11px] font-semibold text-amber-300"
-                        >
-                          {ORDEM_ITEM_CATEGORIES.map((cat) => (
-                            <option key={cat} value={cat}>
-                              Cat. {cat}
-                            </option>
-                          ))}
-                        </select>
-                        <label className="flex items-center gap-1 text-[10px] text-zinc-400">
-                          Esp.
+              <div className="flex flex-wrap gap-1.5 text-[10px]">
+                {(["I", "II", "III", "IV"] as const).map((cat) => (
+                  <span
+                    key={cat}
+                    className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--text-secondary)]"
+                  >
+                    Cat. {cat}: <strong>{categoryCounts[cat]}</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {ordemItems.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">
+                  Nenhum equipamento no inventário.
+                </p>
+              ) : (
+                ordemItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 p-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {isEditMode && canEdit ? (
+                        <>
                           <input
-                            type="number"
-                            min={0}
-                            max={20}
-                            disabled={!canEdit}
-                            value={item.spaces}
+                            type="text"
+                            value={item.name}
+                            onChange={(e) =>
+                              updateOrdem({
+                                ordemInventory: ordemItems.map((i) =>
+                                  i.id === item.id ? { ...i, name: e.target.value } : i
+                                ),
+                              })
+                            }
+                            className="min-w-[140px] flex-1 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-medium"
+                          />
+                          <select
+                            value={item.prestigeCategory}
                             onChange={(e) =>
                               updateOrdem(
                                 {
                                   ordemInventory: ordemItems.map((i) =>
                                     i.id === item.id
-                                      ? { ...i, spaces: Math.max(0, Number(e.target.value) || 0) }
+                                      ? {
+                                          ...i,
+                                          prestigeCategory: e.target.value as OrdemItemCategory,
+                                        }
                                       : i
                                   ),
                                 },
                                 true
                               )
                             }
-                            className="font-mono-num w-11 rounded border border-[#2a2a2e] bg-[#161618] px-1.5 py-1 text-center text-xs text-cyan-300"
+                            className="rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-semibold text-amber-300"
+                          >
+                            {ORDEM_ITEM_CATEGORIES.map((cat) => (
+                              <option key={cat} value={cat}>
+                                Cat. {cat}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="number"
+                            min={0}
+                            max={20}
+                            value={item.spaces}
+                            onChange={(e) =>
+                              updateOrdem(
+                                {
+                                  ordemInventory: ordemItems.map((i) =>
+                                    i.id === item.id
+                                      ? {
+                                          ...i,
+                                          spaces: Math.max(0, Number(e.target.value) || 0),
+                                        }
+                                      : i
+                                  ),
+                                },
+                                true
+                              )
+                            }
+                            className="font-mono-num w-11 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-1 text-center text-xs text-cyan-300"
+                            title="Espaços"
                           />
-                        </label>
-                        <label className="flex items-center gap-1 text-[10px] text-zinc-400">
-                          Qtd.
                           <input
                             type="number"
                             min={1}
                             max={99}
-                            disabled={!canEdit}
                             value={item.quantity}
                             onChange={(e) =>
                               updateOrdem(
@@ -883,10 +1302,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                                 true
                               )
                             }
-                            className="font-mono-num w-11 rounded border border-[#2a2a2e] bg-[#161618] px-1.5 py-1 text-center text-xs text-zinc-200"
+                            className="font-mono-num w-11 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-1 text-center text-xs"
+                            title="Quantidade"
                           />
-                        </label>
-                        {canEdit ? (
                           <button
                             type="button"
                             onClick={() =>
@@ -901,11 +1319,27 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        ) : null}
-                      </div>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-xs font-semibold text-[var(--text-primary)]">
+                            {item.name}
+                            {item.quantity > 1 ? ` ×${item.quantity}` : ""}
+                          </span>
+                          <div className="flex items-center gap-1.5 text-[10px]">
+                            <span className="rounded border border-amber-500/40 bg-amber-950/40 px-1.5 py-0.5 font-semibold text-amber-200">
+                              Cat. {item.prestigeCategory}
+                            </span>
+                            <span className="font-mono-num rounded border border-[var(--border)] px-1.5 py-0.5 text-cyan-300">
+                              {item.spaces * item.quantity} esp.
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    {isEditMode && canEdit ? (
                       <input
                         type="text"
-                        disabled={!canEdit}
                         value={item.notes}
                         onChange={(e) =>
                           updateOrdem({
@@ -914,35 +1348,37 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                             ),
                           })
                         }
-                        placeholder="Modificações, dano, alcance ou detalhes..."
-                        className="w-full rounded border border-[#2a2a2e] bg-[#161618] px-2.5 py-1 text-[11px] text-zinc-300"
+                        placeholder="Modificações, dano, alcance..."
+                        className="w-full rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-[11px]"
                       />
-                    </div>
-                  ))
-                )}
-              </div>
+                    ) : item.notes ? (
+                      <p className="text-[11px] text-[var(--text-muted)]">{item.notes}</p>
+                    ) : null}
+                  </div>
+                ))
+              )}
             </div>
 
-            <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
+            <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
               <div className="flex items-center gap-2">
-                <BookMarked className="h-4 w-4 text-zinc-400" />
-                <h4 className="font-display text-base font-semibold text-zinc-200">
+                <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
+                <h4 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                   Diário & Pistas do Agente
                 </h4>
               </div>
               <textarea
-                rows={10}
+                rows={4}
                 disabled={!canEdit}
                 value={character.personalNotes}
                 onChange={(e) => queuePatch({ personalNotes: e.target.value })}
                 placeholder="Anotações de investigação, contatos da Ordo Realitas..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3 text-sm text-zinc-200"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-2.5 text-xs text-[var(--text-primary)]"
               />
             </div>
           </div>
         ) : null}
 
-        {activeTab === "secrets" && isStoryteller ? (
+        {centerTab === "secrets" && isStoryteller ? (
           <SecretNotesPanel
             campaignId={campaign.id}
             entityType="character"
@@ -951,53 +1387,218 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           />
         ) : null}
       </div>
-
-      <OrdemCompendiumDrawer
-        open={compendiumOpen}
-        onClose={() => setCompendiumOpen(false)}
-        campaignId={campaign.id}
-        initialTab={compendiumTab}
-        ownedRitualNames={ordem.rituals.map((r) => r.name)}
-        ownedAbilityNames={ordem.abilities.map((a) => a.name)}
-        canEdit={canEdit}
-        onAddRitual={(ritual) => {
-          updateOrdem(
-            {
-              rituals: [
-                ...ordem.rituals,
-                {
-                  id: makeId(),
-                  ...ritual,
-                },
-              ],
-            },
-            true
-          );
-          pushToast({
-            title: `${ritual.name} adicionado`,
-            variant: "success",
-          });
-        }}
-        onAddAbility={(ability) => {
-          updateOrdem(
-            {
-              abilities: [
-                ...ordem.abilities,
-                {
-                  id: makeId(),
-                  ...ability,
-                },
-              ],
-            },
-            true
-          );
-          pushToast({
-            title: `${ability.name} adicionado`,
-            variant: "success",
-          });
-        }}
-      />
     </div>
+  );
+
+  const rightColumn = (
+    <div className="ordem-dossier-surface flex flex-col gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+          Perícias ({ORDEM_SKILLS.length})
+        </h2>
+        <div className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px]">
+          <button
+            type="button"
+            onClick={() => setSkillFilter("all")}
+            className={cn(
+              "rounded px-2 py-0.5 font-semibold transition",
+              skillFilter === "all"
+                ? "bg-cyan-950/70 text-cyan-200"
+                : "text-[var(--text-muted)]"
+            )}
+          >
+            Todas
+          </button>
+          <button
+            type="button"
+            onClick={() => setSkillFilter("trained")}
+            className={cn(
+              "rounded px-2 py-0.5 font-semibold transition",
+              skillFilter === "trained"
+                ? "bg-cyan-950/70 text-cyan-200"
+                : "text-[var(--text-muted)]"
+            )}
+          >
+            Treinadas
+          </button>
+        </div>
+      </div>
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+        <input
+          type="search"
+          value={skillSearch}
+          onChange={(e) => setSkillSearch(e.target.value)}
+          placeholder="Filtrar perícia..."
+          className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] py-1.5 pr-2.5 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-cyan-500 focus:outline-none"
+        />
+      </div>
+
+      <div className="max-h-[640px] space-y-1 overflow-y-auto pr-0.5">
+        {filteredSkills.map((skill) => {
+          const bonus = ordem.skills[skill] ?? 0;
+          const attrKey = ORDEM_SKILL_ATTRIBUTE[skill] ?? "int";
+          return (
+            <div
+              key={skill}
+              className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 px-2.5 py-1.5"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  requestDiceRoll({
+                    label: skill,
+                    attributeKey: attrKey,
+                    skillKey: skill,
+                    characterId,
+                    characterName: character.name,
+                    ordemAttr: ordem.attributes[attrKey] ?? 1,
+                    ordemBonus: bonus,
+                    autoRoll: true,
+                  })
+                }
+                title={`Rolar ${skill} (${attrKey.toUpperCase()} + ${bonus})`}
+                className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-[var(--text-primary)] transition hover:text-cyan-300"
+              >
+                <Dices className="no-print h-3 w-3 shrink-0 text-[var(--text-muted)]" />
+                <span className="truncate">{skill}</span>
+                <span className="shrink-0 rounded bg-white/5 px-1 py-0.5 text-[9px] font-bold text-[var(--text-muted)] uppercase">
+                  {attrKey}
+                </span>
+              </button>
+
+              {isEditMode && canEdit ? (
+                <select
+                  value={bonus}
+                  onChange={(e) =>
+                    updateOrdem(
+                      {
+                        skills: {
+                          ...ordem.skills,
+                          [skill]: Number(e.target.value) as OrdemTrainingBonus,
+                        },
+                      },
+                      true
+                    )
+                  }
+                  className={cn(
+                    "font-mono-num shrink-0 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-bold",
+                    bonus >= 15
+                      ? "text-amber-300"
+                      : bonus >= 10
+                        ? "text-violet-300"
+                        : bonus >= 5
+                          ? "text-cyan-300"
+                          : "text-zinc-500"
+                  )}
+                >
+                  <option value={0}>+0</option>
+                  <option value={5}>+5</option>
+                  <option value={10}>+10</option>
+                  <option value={15}>+15</option>
+                </select>
+              ) : (
+                <span
+                  className={cn(
+                    "font-mono-num shrink-0 text-xs font-bold",
+                    bonus >= 15
+                      ? "text-amber-300"
+                      : bonus >= 10
+                        ? "text-violet-300"
+                        : bonus >= 5
+                          ? "text-cyan-300"
+                          : "text-zinc-500"
+                  )}
+                >
+                  +{bonus}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <SheetCockpitLayout
+      backHref={`/c/${campaign.id}/characters`}
+      backLabel="Fichas"
+      saveStatusText={saveStatusText}
+      canEdit={canEdit}
+      isEditMode={isEditMode}
+      onToggleEditMode={() => setIsEditMode((v) => !v)}
+      onOpenCompendium={() => {
+        setCompendiumTab("rituals");
+        setCompendiumOpen(true);
+      }}
+      onOpenDice={() =>
+        requestDiceRoll({
+          label: "Teste da Ordem",
+          characterId,
+          characterName: character.name,
+          ordemAttr: ordem.attributes.int,
+          ordemBonus: 0,
+        })
+      }
+      onPrint={() => window.print()}
+      mobileLabels={{
+        vitals: "Vitais & Atributos",
+        center: "Rituais & Ficha",
+        skills: "Perícias",
+      }}
+      leftColumn={leftColumn}
+      centerColumn={centerColumn}
+      rightColumn={rightColumn}
+      dialogs={
+        <OrdemCompendiumDrawer
+          open={compendiumOpen}
+          onClose={() => setCompendiumOpen(false)}
+          campaignId={campaign.id}
+          initialTab={compendiumTab}
+          ownedRitualNames={ordem.rituals.map((r) => r.name)}
+          ownedAbilityNames={ordem.abilities.map((a) => a.name)}
+          canEdit={canEdit}
+          onAddRitual={(ritual) => {
+            updateOrdem(
+              {
+                rituals: [
+                  ...ordem.rituals,
+                  {
+                    id: makeId(),
+                    ...ritual,
+                  },
+                ],
+              },
+              true
+            );
+            pushToast({
+              title: `${ritual.name} adicionado`,
+              variant: "success",
+            });
+          }}
+          onAddAbility={(ability) => {
+            updateOrdem(
+              {
+                abilities: [
+                  ...ordem.abilities,
+                  {
+                    id: makeId(),
+                    ...ability,
+                  },
+                ],
+              },
+              true
+            );
+            pushToast({
+              title: `${ability.name} adicionado`,
+              variant: "success",
+            });
+          }}
+        />
+      }
+    />
   );
 }
 
@@ -1008,6 +1609,7 @@ function OrdemBar({
   current,
   max,
   disabled,
+  isEditMode,
   onDelta,
   onMaxChange,
 }: {
@@ -1017,31 +1619,35 @@ function OrdemBar({
   current: number;
   max: number;
   disabled: boolean;
+  isEditMode: boolean;
   onDelta: (d: number) => void;
   onMaxChange: (m: number) => void;
 }) {
   return (
-    <div className="space-y-2.5 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5">
+    <div className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
           {icon}
           {label}
         </span>
         <div className="flex items-center gap-1 text-xs">
           <span className="font-mono-num font-bold text-white">{current}</span>
-          <span className="text-zinc-500">/</span>
-          <input
-            type="number"
-            min={1}
-            disabled={disabled}
-            value={max}
-            onChange={(e) => onMaxChange(Number(e.target.value) || 1)}
-            className="font-mono-num w-12 rounded border border-[#2a2a2e] bg-[#0d0d0d] px-1.5 py-0.5 text-center text-xs text-zinc-300"
-          />
+          <span className="text-[var(--text-muted)]">/</span>
+          {isEditMode && !disabled ? (
+            <input
+              type="number"
+              min={1}
+              value={max}
+              onChange={(e) => onMaxChange(Number(e.target.value) || 1)}
+              className="font-mono-num w-12 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1 py-0.5 text-center text-xs"
+            />
+          ) : (
+            <span className="font-mono-num text-[var(--text-secondary)]">{max}</span>
+          )}
         </div>
       </div>
 
-      <div className="h-2.5 overflow-hidden rounded-full bg-zinc-900">
+      <div className="h-2 overflow-hidden rounded-full bg-zinc-900">
         <div
           className={cn("h-full transition-all", barClass)}
           style={{ width: `${Math.min(100, (current / Math.max(1, max)) * 100)}%` }}
@@ -1049,411 +1655,19 @@ function OrdemBar({
       </div>
 
       {!disabled ? (
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1">
           {[-5, -1, 1, 5].map((delta) => (
             <button
               key={delta}
               type="button"
               onClick={() => onDelta(delta)}
-              className="font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2 text-xs font-semibold text-zinc-200 hover:border-zinc-500"
+              className="font-mono-num flex h-6 min-w-7 items-center justify-center rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:border-zinc-500"
             >
               {delta > 0 ? `+${delta}` : delta}
             </button>
           ))}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function OrdemTabBtn({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: typeof Swords;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition",
-        active
-          ? "border-cyan-600 bg-cyan-950/60 text-cyan-100"
-          : "border-transparent bg-zinc-900/60 text-zinc-400 hover:text-zinc-100"
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" />
-      {label}
-    </button>
-  );
-}
-
-function OrdemRitualsAndAbilities({
-  ordem,
-  canEdit,
-  onUpdate,
-  onOpenCompendium,
-}: {
-  ordem: OrdemSystemData;
-  canEdit: boolean;
-  onUpdate: (patch: Partial<OrdemSystemData>) => void;
-  onOpenCompendium: (tab: OrdemCompendiumTab) => void;
-}) {
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-display text-base font-semibold text-zinc-200">Rituais</h4>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenCompendium("rituals")}
-              className="inline-flex items-center gap-1 rounded-lg border border-cyan-700/50 bg-cyan-950/40 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/50"
-            >
-              <BookOpen className="h-3.5 w-3.5" /> Compêndio
-            </button>
-            {canEdit ? (
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdate({
-                    rituals: [
-                      ...ordem.rituals,
-                      {
-                        id: makeId(),
-                        name: "Novo Ritual",
-                        element: "Conhecimento",
-                        circle: 1,
-                        costPe: 1,
-                        execution: "Padrão",
-                        range: "Curto",
-                        description: "",
-                      },
-                    ],
-                  })
-                }
-                className="inline-flex items-center gap-1 rounded-lg bg-cyan-800 px-3 py-1.5 text-xs font-semibold text-white"
-              >
-                <Plus className="h-3.5 w-3.5" /> Ritual
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="space-y-2.5">
-          {ordem.rituals.length === 0 ? (
-            <p className="text-xs text-zinc-500">Nenhum ritual aprendido.</p>
-          ) : (
-            ordem.rituals.map((ritual) => {
-              const elementSymbol = getOrdemElementSymbolSrc(ritual.element);
-              return (
-              <div
-                key={ritual.id}
-                className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  {elementSymbol ? (
-                    <img
-                      src={elementSymbol}
-                      alt={ritual.element}
-                      title={ritual.element}
-                      draggable={false}
-                      className="h-6 w-6 shrink-0 object-contain"
-                    />
-                  ) : null}
-                  <input
-                    type="text"
-                    disabled={!canEdit}
-                    value={ritual.name}
-                    onChange={(e) =>
-                      onUpdate({
-                        rituals: ordem.rituals.map((r) =>
-                          r.id === ritual.id ? { ...r, name: e.target.value } : r
-                        ),
-                      })
-                    }
-                    className="min-w-[140px] flex-1 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs font-semibold text-zinc-100"
-                  />
-                  <select
-                    disabled={!canEdit}
-                    value={ritual.element}
-                    onChange={(e) =>
-                      onUpdate({
-                        rituals: ordem.rituals.map((r) =>
-                          r.id === ritual.id
-                            ? { ...r, element: e.target.value as OrdemElement }
-                            : r
-                        ),
-                      })
-                    }
-                    className="rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-cyan-200"
-                  >
-                    {ORDEM_ELEMENTS.map((el) => (
-                      <option key={el} value={el}>
-                        {el}
-                      </option>
-                    ))}
-                  </select>
-                  {canEdit ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdate({
-                          rituals: ordem.rituals.filter((r) => r.id !== ritual.id),
-                        })
-                      }
-                      className="text-zinc-500 hover:text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
-                </div>
-
-                <div className="grid grid-cols-4 gap-2 text-[11px]">
-                  <label className="space-y-0.5 text-zinc-400">
-                    <span>Círculo</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={4}
-                      disabled={!canEdit}
-                      value={ritual.circle}
-                      onChange={(e) =>
-                        onUpdate({
-                          rituals: ordem.rituals.map((r) =>
-                            r.id === ritual.id
-                              ? { ...r, circle: Math.max(1, Math.min(4, Number(e.target.value) || 1)) }
-                              : r
-                          ),
-                        })
-                      }
-                      className="font-mono-num w-full rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-zinc-100"
-                    />
-                  </label>
-                  <label className="space-y-0.5 text-zinc-400">
-                    <span>Custo PE</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={30}
-                      disabled={!canEdit}
-                      value={ritual.costPe}
-                      onChange={(e) =>
-                        onUpdate({
-                          rituals: ordem.rituals.map((r) =>
-                            r.id === ritual.id
-                              ? { ...r, costPe: Math.max(0, Number(e.target.value) || 0) }
-                              : r
-                          ),
-                        })
-                      }
-                      className="font-mono-num w-full rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-amber-300"
-                    />
-                  </label>
-                  <label className="space-y-0.5 text-zinc-400">
-                    <span>Execução</span>
-                    <input
-                      type="text"
-                      disabled={!canEdit}
-                      value={ritual.execution}
-                      onChange={(e) =>
-                        onUpdate({
-                          rituals: ordem.rituals.map((r) =>
-                            r.id === ritual.id ? { ...r, execution: e.target.value } : r
-                          ),
-                        })
-                      }
-                      className="w-full rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-zinc-200"
-                    />
-                  </label>
-                  <label className="space-y-0.5 text-zinc-400">
-                    <span>Alcance</span>
-                    <input
-                      type="text"
-                      disabled={!canEdit}
-                      value={ritual.range}
-                      onChange={(e) =>
-                        onUpdate({
-                          rituals: ordem.rituals.map((r) =>
-                            r.id === ritual.id ? { ...r, range: e.target.value } : r
-                          ),
-                        })
-                      }
-                      className="w-full rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-zinc-200"
-                    />
-                  </label>
-                </div>
-
-                <textarea
-                  rows={2}
-                  disabled={!canEdit}
-                  value={ritual.description}
-                  onChange={(e) =>
-                    onUpdate({
-                      rituals: ordem.rituals.map((r) =>
-                        r.id === ritual.id ? { ...r, description: e.target.value } : r
-                      ),
-                    })
-                  }
-                  placeholder="Descrição e aprimoramentos (Discente / Verdadeiro)..."
-                  className="w-full rounded border border-[#2a2a2e] bg-[#161618] p-2 text-xs text-zinc-300"
-                />
-              </div>
-              );
-            })
-          )}
-        </div>
-      </div>
-
-      <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-display text-base font-semibold text-zinc-200">
-            Poderes Paranormais & Habilidades
-          </h4>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenCompendium("abilities")}
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-600/50 bg-amber-950/40 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/50"
-            >
-              <BookOpen className="h-3.5 w-3.5" /> Compêndio
-            </button>
-            {canEdit ? (
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdate({
-                    abilities: [
-                      ...ordem.abilities,
-                      {
-                        id: makeId(),
-                        name: "Novo Poder / Habilidade",
-                        kind: "habilidade",
-                        element: "Nenhum",
-                        costPe: "2 PE",
-                        description: "",
-                      },
-                    ],
-                  })
-                }
-                className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-zinc-950"
-              >
-                <Plus className="h-3.5 w-3.5" /> Poder / Habilidade
-              </button>
-            ) : null}
-          </div>
-        </div>
-        <div className="space-y-2.5">
-          {ordem.abilities.length === 0 ? (
-            <p className="text-xs text-zinc-500">Nenhuma habilidade ou poder adicionado.</p>
-          ) : (
-            ordem.abilities.map((ab) => {
-              const elementSymbol = getOrdemElementSymbolSrc(ab.element);
-              return (
-              <div
-                key={ab.id}
-                className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  {elementSymbol ? (
-                    <img
-                      src={elementSymbol}
-                      alt={ab.element ?? ""}
-                      title={ab.element ?? ""}
-                      draggable={false}
-                      className="h-6 w-6 shrink-0 object-contain"
-                    />
-                  ) : null}
-                  <input
-                    type="text"
-                    disabled={!canEdit}
-                    value={ab.name}
-                    onChange={(e) =>
-                      onUpdate({
-                        abilities: ordem.abilities.map((a) =>
-                          a.id === ab.id ? { ...a, name: e.target.value } : a
-                        ),
-                      })
-                    }
-                    className="min-w-[130px] flex-1 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs font-semibold text-zinc-100"
-                  />
-                  <select
-                    disabled={!canEdit}
-                    value={ab.element ?? "Nenhum"}
-                    onChange={(e) =>
-                      onUpdate({
-                        abilities: ordem.abilities.map((a) =>
-                          a.id === ab.id
-                            ? {
-                                ...a,
-                                element: e.target.value as OrdemElement,
-                                kind: e.target.value === "Nenhum" ? "habilidade" : "poder",
-                              }
-                            : a
-                        ),
-                      })
-                    }
-                    className="rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-cyan-200"
-                  >
-                    {ORDEM_ELEMENTS.map((el) => (
-                      <option key={el} value={el}>
-                        {el === "Nenhum" ? "Habilidade" : `Poder (${el})`}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    disabled={!canEdit}
-                    value={ab.costPe}
-                    onChange={(e) =>
-                      onUpdate({
-                        abilities: ordem.abilities.map((a) =>
-                          a.id === ab.id ? { ...a, costPe: e.target.value } : a
-                        ),
-                      })
-                    }
-                    className="w-20 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-amber-300"
-                  />
-                  {canEdit ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdate({
-                          abilities: ordem.abilities.filter((a) => a.id !== ab.id),
-                        })
-                      }
-                      className="text-zinc-500 hover:text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
-                </div>
-                <textarea
-                  rows={2}
-                  disabled={!canEdit}
-                  value={ab.description}
-                  onChange={(e) =>
-                    onUpdate({
-                      abilities: ordem.abilities.map((a) =>
-                        a.id === ab.id ? { ...a, description: e.target.value } : a
-                      ),
-                    })
-                  }
-                  placeholder="Efeito da habilidade, poder de classe ou poder paranormal..."
-                  className="w-full rounded border border-[#2a2a2e] bg-[#161618] p-2 text-xs text-zinc-300"
-                />
-              </div>
-              );
-            })
-          )}
-        </div>
-      </div>
     </div>
   );
 }

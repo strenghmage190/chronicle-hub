@@ -1,7 +1,8 @@
 "use client";
 
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
-import { ORDEM_SKILL_ATTRIBUTE } from "@/lib/systems/ordem";
+import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
+import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
@@ -46,6 +47,7 @@ import {
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   adjustCharacterTracker,
+  adjustOrdemResource,
   recordAssimilationTestResult,
   spendAssimilacaoRollPoints,
   subscribeCharacter,
@@ -156,6 +158,9 @@ export function DiceDrawerPanel({
   const [ordemLabel, setOrdemLabel] = useState("Teste de Perícia");
   const [ordemAttr, setOrdemAttr] = useState(2);
   const [ordemBonus, setOrdemBonus] = useState(5);
+  const [ordemElement, setOrdemElement] = useState<OrdemElement | undefined>(undefined);
+  const [ordemPeCost, setOrdemPeCost] = useState<number>(0);
+  const [ordemPeSpent, setOrdemPeSpent] = useState(false);
 
   // Assimilação controls
   const [manualLabel, setAssimLabel] = useState("Teste de Instinto + Prática");
@@ -355,6 +360,9 @@ export function DiceDrawerPanel({
     if (detail.v20Diff !== undefined) setV20Diff(Math.max(2, Math.min(10, detail.v20Diff)));
     if (detail.ordemAttr !== undefined) setOrdemAttr(Math.max(0, detail.ordemAttr));
     if (detail.ordemBonus !== undefined) setOrdemBonus(detail.ordemBonus);
+    setOrdemElement(detail.ordemElement);
+    setOrdemPeCost(detail.ordemPeCost ?? 0);
+    setOrdemPeSpent(false);
     if (detail.assimD6 !== undefined) setAssimD6(Math.max(0, detail.assimD6));
     if (detail.assimD10 !== undefined) setAssimD10(Math.max(0, detail.assimD10));
     if (detail.assimD12 !== undefined) setAssimD12(Math.max(0, detail.assimD12));
@@ -1089,6 +1097,57 @@ export function DiceDrawerPanel({
                   Rolar {ordemAttr <= 0 ? "2d20 (menor)" : `${ordemAttr}d20 (maior)`} +{" "}
                   {ordemBonus}
                 </button>
+                {ordemElement && ordemElement !== "Nenhum" ? (
+                  <div
+                    className={cn(
+                      "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2",
+                      getOrdemElementTone(ordemElement)?.border ?? "border-cyan-500/40",
+                      getOrdemElementTone(ordemElement)?.bg ?? "bg-cyan-950/30"
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <OrdemElementSymbol element={ordemElement} size="md" />
+                      <div className="text-xs">
+                        <p className="font-semibold text-zinc-100">{ordemElement}</p>
+                        {ordemPeCost > 0 ? (
+                          <p className="text-[11px] text-amber-300">Custo: {ordemPeCost} PE</p>
+                        ) : null}
+                      </div>
+                    </div>
+                    {ordemPeCost > 0 && (characterId || activeCharacter?.id) ? (
+                      <button
+                        type="button"
+                        disabled={ordemPeSpent}
+                        onClick={async () => {
+                          const targetCharId = characterId ?? activeCharacter?.id;
+                          if (!targetCharId) return;
+                          try {
+                            await adjustOrdemResource(
+                              campaign.id,
+                              targetCharId,
+                              "pe",
+                              -ordemPeCost
+                            );
+                            setOrdemPeSpent(true);
+                            pushToast({
+                              title: `-${ordemPeCost} PE gasto (${ordemLabel})`,
+                              variant: "success",
+                            });
+                          } catch (err) {
+                            pushToast({
+                              title: "Erro ao gastar PE",
+                              description: formatFirebaseError(err),
+                              variant: "error",
+                            });
+                          }
+                        }}
+                        className="rounded-lg border border-amber-500/50 bg-amber-950/60 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-900/60 disabled:opacity-50"
+                      >
+                        {ordemPeSpent ? "PE gasto ✓" : `Gastar ${ordemPeCost} PE na ficha`}
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {[4, 6, 8, 10, 12, 100].map((s) => (
                     <button

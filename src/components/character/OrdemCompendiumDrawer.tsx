@@ -7,7 +7,7 @@ import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import type { OrdemElement } from "@/lib/systems/ordem";
-import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
+import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { cn } from "@/lib/utils";
 
 export type OrdemCompendiumTab = "rituals" | "abilities";
@@ -78,6 +78,7 @@ export function OrdemCompendiumDrawer({
   const [tab, setTab] = useState<OrdemCompendiumTab>(initialTab);
   const [search, setSearch] = useState("");
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
+  const [elementFilter, setElementFilter] = useState<"Todos" | OrdemElement>("Todos");
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
 
   useEffect(() => {
@@ -122,6 +123,7 @@ export function OrdemCompendiumDrawer({
       const isRitual = cat.includes("ritual");
       if (tab === "rituals" && !isRitual) return false;
       if (tab === "abilities" && (isRitual || cat.includes("regra"))) return false;
+      if (elementFilter !== "Todos" && inferOrdemElement(item) !== elementFilter) return false;
       if (!q) return true;
       return (
         item.nome.toLowerCase().includes(q) ||
@@ -130,7 +132,7 @@ export function OrdemCompendiumDrawer({
         item.descricao.toLowerCase().includes(q)
       );
     });
-  }, [mergedItems, originFilter, search, tab]);
+  }, [elementFilter, mergedItems, originFilter, search, tab]);
 
   if (!open) return null;
 
@@ -231,6 +233,29 @@ export function OrdemCompendiumDrawer({
               </button>
             ))}
           </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {(["Todos", "Sangue", "Morte", "Conhecimento", "Energia", "Medo"] as const).map((el) => {
+              const tone = el === "Todos" ? null : getOrdemElementTone(el);
+              const active = elementFilter === el;
+              return (
+                <button
+                  key={el}
+                  type="button"
+                  onClick={() => setElementFilter(el)}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition",
+                    active
+                      ? tone?.badge ?? "border-cyan-500 bg-cyan-950/50 text-cyan-100"
+                      : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
+                  )}
+                >
+                  {el !== "Todos" ? <OrdemElementSymbol element={el} size="sm" className="h-3.5 w-3.5" /> : null}
+                  {el}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
@@ -244,7 +269,6 @@ export function OrdemCompendiumDrawer({
               const alreadyOwned =
                 tab === "rituals" ? ownedRituals.has(key) : ownedAbilities.has(key);
               const element = inferOrdemElement(item);
-              const elementSymbol = getOrdemElementSymbolSrc(element);
 
               return (
                 <article
@@ -254,15 +278,7 @@ export function OrdemCompendiumDrawer({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {elementSymbol ? (
-                          <img
-                            src={elementSymbol}
-                            alt={element}
-                            title={element}
-                            draggable={false}
-                            className="h-5 w-5 shrink-0 object-contain"
-                          />
-                        ) : null}
+                        <OrdemElementSymbol element={element} size="sm" />
                         <h3 className="text-sm font-semibold text-zinc-100">{item.nome}</h3>
                         <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
                           {item.categoria}

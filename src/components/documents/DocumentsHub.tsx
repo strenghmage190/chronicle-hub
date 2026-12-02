@@ -379,6 +379,7 @@ export function DocumentsHub() {
                 key={doc.id}
                 className={cn(
                   "cv-card surface-glass-interactive group flex flex-col justify-between overflow-hidden rounded-2xl",
+                  campaign.system === "ordem_paranormal" && "ordem-dossier-surface",
                   !doc.isVisible && "border-dashed border-amber-500/45 opacity-80"
                 )}
               >
