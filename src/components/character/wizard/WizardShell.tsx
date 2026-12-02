@@ -168,32 +168,45 @@ export function WizardShell({
         <img
           src={resolvedBackdrop}
           alt=""
-          className="h-full w-full scale-105 object-cover opacity-25"
+          className="h-full w-full scale-105 object-cover opacity-35"
         />
-        <div className={cn("absolute inset-0 bg-gradient-to-b", skin.vignetteClass)} />
+        <div
+          className={cn(
+            "absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(8,6,10,0.40)_0%,rgba(8,6,10,0.72)_65%,rgba(6,4,8,0.92)_100%)]"
+          )}
+        />
 
         {/* System-specific subtle overlays */}
         {isVampire ? (
           <>
-            <div className="absolute left-3 top-3 h-10 w-10 border-l-2 border-t-2 border-amber-500/35" />
-            <div className="absolute right-3 top-3 h-10 w-10 border-r-2 border-t-2 border-amber-500/35" />
-            <div className="absolute bottom-3 left-3 h-10 w-10 border-b-2 border-l-2 border-amber-500/35" />
-            <div className="absolute bottom-3 right-3 h-10 w-10 border-b-2 border-r-2 border-amber-500/35" />
+            <div
+              className="absolute inset-0 opacity-[0.06] mix-blend-overlay"
+              style={{
+                backgroundImage:
+                  "radial-gradient(rgba(245,158,11,0.35) 1px, transparent 1px), radial-gradient(rgba(185,28,28,0.3) 1px, transparent 1px)",
+                backgroundSize: "24px 24px",
+                backgroundPosition: "0 0, 12px 12px",
+              }}
+            />
+            <div className="absolute left-3 top-3 h-10 w-10 border-l-2 border-t-2 border-amber-500/45" />
+            <div className="absolute right-3 top-3 h-10 w-10 border-r-2 border-t-2 border-amber-500/45" />
+            <div className="absolute bottom-3 left-3 h-10 w-10 border-b-2 border-l-2 border-amber-500/45" />
+            <div className="absolute bottom-3 right-3 h-10 w-10 border-b-2 border-r-2 border-amber-500/45" />
           </>
         ) : null}
 
         {system === "ordem_paranormal" ? (
           <>
             <div
-              className="absolute inset-0 opacity-[0.06]"
+              className="absolute inset-0 opacity-[0.14] mix-blend-soft-light"
               style={{
                 backgroundImage: `url(${ORDEM_PAPERS[0]})`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",
               }}
             />
-            <div className="absolute left-4 top-4 h-6 w-6 border-l-2 border-t-2 border-emerald-400/40" />
-            <div className="absolute right-4 top-4 h-6 w-6 border-r-2 border-t-2 border-emerald-400/40" />
+            <div className="absolute left-4 top-4 h-6 w-6 border-l-2 border-t-2 border-emerald-400/45" />
+            <div className="absolute right-4 top-4 h-6 w-6 border-r-2 border-t-2 border-emerald-400/45" />
           </>
         ) : null}
 
@@ -201,7 +214,7 @@ export function WizardShell({
           <svg
             aria-hidden="true"
             viewBox="0 0 200 200"
-            className="absolute -bottom-10 -left-10 h-72 w-72 text-amber-500/10"
+            className="absolute -bottom-10 -left-10 h-72 w-72 text-amber-500/15"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.2"
@@ -212,25 +225,13 @@ export function WizardShell({
 
         {system === "generic" ? (
           <div
-            className="absolute inset-0 opacity-[0.06]"
+            className="absolute inset-0 opacity-[0.08]"
             style={{
               backgroundImage:
-                "linear-gradient(to right, rgba(56,189,248,0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.4) 1px, transparent 1px)",
+                "linear-gradient(to right, rgba(56,189,248,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.45) 1px, transparent 1px)",
               backgroundSize: "32px 32px",
             }}
           />
-        ) : null}
-
-        {/* Center/Right Watermark */}
-        {watermarkSrc ? (
-          <div className="absolute right-10 top-1/2 -translate-y-1/2 opacity-[0.07]">
-            {watermarkIsMask ? (
-              <WodSymbol src={watermarkSrc} className="h-80 w-80 text-amber-200" />
-            ) : (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={watermarkSrc} alt="" className="h-72 w-72 object-contain" />
-            )}
-          </div>
         ) : null}
       </div>
 
@@ -374,8 +375,23 @@ export function WizardShell({
         </main>
 
         {/* Right Live Preview Column (Desktop) */}
-        <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto border-l border-white/10 bg-black/40 p-5 backdrop-blur-sm lg:flex">
-          <div className={cn("rpg-panel rounded-2xl border p-4 space-y-3", skin.previewBorderClass)}>
+        <aside className="relative hidden min-h-0 flex-col gap-4 overflow-y-auto overflow-x-hidden border-l border-white/10 bg-black/35 p-5 backdrop-blur-[2px] lg:flex">
+          {watermarkSrc ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.10]">
+              {watermarkIsMask ? (
+                <WodSymbol src={watermarkSrc} className="h-64 w-64 text-amber-200" />
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={watermarkSrc} alt="" className="h-60 w-60 object-contain" />
+              )}
+            </div>
+          ) : null}
+          <div
+            className={cn(
+              "rpg-panel relative z-10 space-y-3 rounded-2xl border bg-black/45 p-4 backdrop-blur-[2px]",
+              skin.previewBorderClass
+            )}
+          >
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                 Resumo Vivo da Ficha
@@ -409,7 +425,7 @@ export function WizardShell({
       </div>
 
       {/* Fixed Studio Footer */}
-      <footer className="relative z-10 shrink-0 border-t border-white/10 bg-black/80 px-4 py-3 backdrop-blur-md sm:px-6">
+      <footer className="relative z-10 shrink-0 border-t border-white/10 bg-black/80 py-3 pl-14 pr-4 backdrop-blur-md sm:pl-16 sm:pr-6">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
           <div>
             {mode === "guided" && stepIndex > 0 ? (
@@ -461,7 +477,7 @@ export function WizardShell({
                 disabled={!canSubmit || submitting}
                 onClick={onSubmit}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+                  "inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:border disabled:border-white/25 disabled:bg-zinc-800/85 disabled:text-zinc-200 disabled:opacity-60 disabled:shadow-none",
                   skin.accentButtonClass
                 )}
               >
