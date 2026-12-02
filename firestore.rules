@@ -738,12 +738,24 @@ service cloud.firestore {
       return hasOnlyAllowedFields(data, fields) &&
         hasRequiredFields(data, fields) &&
         data.entityType is string &&
-        data.entityType in ['campaign', 'character', 'npc', 'location', 'faction', 'session', 'timeline'] &&
+        data.entityType in ['campaign', 'group', 'character', 'npc', 'location', 'faction', 'session', 'timeline'] &&
         isValidString(data.entityId, 1, 128) &&
         isValidString(data.content, 0, 20000) &&
         data.updatedAt is timestamp &&
         data.updatedBy is string &&
         data.updatedBy == request.auth.uid;
+    }
+
+    function isValidGroupSheet(data, campaignId) {
+      return data.campaignId == campaignId &&
+        data.allowPlayerEdit is bool &&
+        data.name is string &&
+        data.name.size() <= 160 &&
+        (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 20000)) &&
+        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 1500)) &&
+        (!('locationId' in data) || data.locationId == null || (data.locationId is string && data.locationId.size() <= 128)) &&
+        (!('pinId' in data) || data.pinId == null || (data.pinId is string && data.pinId.size() <= 128));
     }
 
     function isValidDocument(data, expectedCampaignId) {
@@ -2239,6 +2251,28 @@ service cloud.firestore {
 
         allow delete: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid);
+      }
+
+      // 25. Shared Group Sheet (Coterie / Refúgio / Base)
+      match /groupSheets/{sheetId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+
+        allow create: if isValidGroupSheet(request.resource.data, campaignId) && (
+          isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && request.resource.data.allowPlayerEdit == true)
+        );
+
+        allow update: if isValidGroupSheet(request.resource.data, campaignId) &&
+          areImmutableFieldsUnchanged(['campaignId']) && (
+            isStoryteller(campaignId) ||
+            (
+              isCampaignMember(campaignId) &&
+              resource.data.allowPlayerEdit == true &&
+              request.resource.data.allowPlayerEdit == true
+            )
+          );
+
+        allow delete: if isStoryteller(campaignId);
       }
     }
 
