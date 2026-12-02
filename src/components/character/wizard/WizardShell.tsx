@@ -2,10 +2,12 @@
 
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  ShieldAlert,
   Sparkles,
   Wand2,
   X,
@@ -37,6 +39,11 @@ interface WizardShellProps {
   stepIndex: number;
   onStepChange: (index: number) => void;
   warnings?: string[];
+  ruleErrors?: string[];
+  stepErrors?: Record<string, string[]>;
+  isStoryteller?: boolean;
+  allowHouseRules?: boolean;
+  onToggleHouseRules?: (next: boolean) => void;
   canSubmit?: boolean;
   submitting?: boolean;
   submitLabel?: string;
@@ -127,6 +134,11 @@ export function WizardShell({
   stepIndex,
   onStepChange,
   warnings = [],
+  ruleErrors = [],
+  stepErrors,
+  isStoryteller = false,
+  allowHouseRules = false,
+  onToggleHouseRules,
   canSubmit = true,
   submitting = false,
   submitLabel = "Finalizar Ficha",
@@ -145,7 +157,10 @@ export function WizardShell({
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const activeIssues = ruleErrors.length > 0 ? ruleErrors : warnings;
+  const hasBlockingIssues = mode === "guided" && !allowHouseRules && ruleErrors.length > 0;
+
+  return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
   if (!open) return null;
@@ -154,6 +169,9 @@ export function WizardShell({
   const isLastStep = stepIndex >= steps.length - 1;
   const resolvedBackdrop = backdropUrl || skin.defaultBackdrop;
   const isVampire = system === "vtm_v5" || system === "vtm_v20";
+
+  const activeIssues = ruleErrors.length > 0 ? ruleErrors : warnings;
+  const hasBlockingIssues = mode === "guided" && !allowHouseRules && ruleErrors.length > 0;
 
   return (
     <div
@@ -308,7 +326,12 @@ export function WizardShell({
             {steps.map((step, idx) => {
               const active = idx === stepIndex;
               const passed = idx < stepIndex;
-              return (
+              const hasStepError =
+                mode === "guided" && !allowHouseRules && (stepErrors?.[step.id]?.length ?? 0) > 0;
+              const activeIssues = ruleErrors.length > 0 ? ruleErrors : warnings;
+  const hasBlockingIssues = mode === "guided" && !allowHouseRules && ruleErrors.length > 0;
+
+  return (
                 <button
                   key={step.id}
                   type="button"
@@ -326,6 +349,12 @@ export function WizardShell({
                     {idx + 1}
                   </span>
                   <span className="whitespace-nowrap">{step.label}</span>
+                  {hasStepError ? (
+                    <span
+                      title={stepErrors?.[step.id]?.[0]}
+                      className="h-2 w-2 shrink-0 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.85)]"
+                    />
+                  ) : null}
                 </button>
               );
             })}
@@ -334,7 +363,7 @@ export function WizardShell({
       </header>
 
       {/* Mobile Collapsible Live Preview Bar */}
-      {livePreview || warnings.length > 0 ? (
+      {livePreview || activeIssues.length > 0 || mode === "guided" ? (
         <div className="relative z-10 shrink-0 border-b border-white/10 bg-black/55 px-4 py-2 lg:hidden">
           <button
             type="button"
@@ -344,9 +373,20 @@ export function WizardShell({
             <span className="inline-flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               Resumo Vivo da Ficha
-              {warnings.length > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-950/60 px-2 py-0.5 text-[10px] text-amber-200">
-                  <AlertTriangle className="h-3 w-3" /> {warnings.length}
+              {activeIssues.length > 0 ? (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px]",
+                    hasBlockingIssues
+                      ? "border-red-500/45 bg-red-950/60 text-red-200"
+                      : "border-amber-500/40 bg-amber-950/60 text-amber-200"
+                  )}
+                >
+                  <AlertTriangle className="h-3 w-3" /> {activeIssues.length}
+                </span>
+              ) : mode === "guided" ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-950/60 px-2 py-0.5 text-[10px] text-emerald-200">
+                  <CheckCircle2 className="h-3 w-3" /> OK
                 </span>
               ) : null}
             </span>
@@ -355,12 +395,37 @@ export function WizardShell({
           {mobilePreviewOpen ? (
             <div className="mt-2.5 max-h-64 space-y-2.5 overflow-y-auto pb-1">
               {livePreview}
-              {warnings.length > 0 ? (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-950/40 p-2.5 text-[11px] text-amber-200 space-y-1">
-                  {warnings.map((w, idx) => (
+              {activeIssues.length > 0 ? (
+                <div
+                  className={cn(
+                    "rounded-xl border p-2.5 text-[11px] space-y-1",
+                    hasBlockingIssues
+                      ? "border-red-500/35 bg-red-950/40 text-red-200"
+                      : "border-amber-500/30 bg-amber-950/40 text-amber-200"
+                  )}
+                >
+                  {activeIssues.map((w, idx) => (
                     <p key={idx}>• {w}</p>
                   ))}
                 </div>
+              ) : null}
+              {isStoryteller && mode === "guided" && onToggleHouseRules ? (
+                <button
+                  type="button"
+                  onClick={() => onToggleHouseRules(!allowHouseRules)}
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-medium transition",
+                    allowHouseRules
+                      ? "border-amber-400/50 bg-amber-950/45 text-amber-200"
+                      : "border-white/15 bg-black/40 text-[var(--text-secondary)]"
+                  )}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                    Regras da Casa (Narrador)
+                  </span>
+                  <span>{allowHouseRules ? "Ativo" : "Desativado"}</span>
+                </button>
               ) : null}
             </div>
           ) : null}
@@ -405,21 +470,70 @@ export function WizardShell({
             )}
           </div>
 
-          {warnings.length > 0 ? (
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-950/35 p-3.5 text-xs text-amber-200 space-y-1.5">
-              <div className="flex items-center gap-1.5 font-semibold text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>Contadores & Regras da Casa</span>
-              </div>
-              {warnings.map((w, idx) => (
-                <p key={idx} className="text-[11px] leading-relaxed">
-                  • {w}
+          {mode === "guided" ? (
+            activeIssues.length > 0 ? (
+              <div
+                className={cn(
+                  "rounded-2xl border p-3.5 text-xs space-y-1.5",
+                  hasBlockingIssues
+                    ? "border-red-500/35 bg-red-950/35 text-red-200"
+                    : "border-amber-500/30 bg-amber-950/35 text-amber-200"
+                )}
+              >
+                <div
+                  className={cn(
+                    "flex items-center gap-1.5 font-semibold",
+                    hasBlockingIssues ? "text-red-300" : "text-amber-300"
+                  )}
+                >
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>
+                    {hasBlockingIssues ? "Regras do Sistema" : "Regras da Casa Ativas"}
+                  </span>
+                </div>
+                {activeIssues.map((w, idx) => (
+                  <p key={idx} className="text-[11px] leading-relaxed">
+                    • {w}
+                  </p>
+                ))}
+                <p
+                  className={cn(
+                    "pt-1 text-[10px]",
+                    hasBlockingIssues ? "text-red-300/80" : "text-amber-300/75"
+                  )}
+                >
+                  {hasBlockingIssues
+                    ? "Corrija as pendências acima para finalizar a ficha."
+                    : "Regras da Casa ativas — bloqueio desativado pelo Narrador."}
                 </p>
-              ))}
-              <p className="pt-1 text-[10px] text-amber-300/75">
-                Informativo: nunca bloqueia a criação com regras da casa.
-              </p>
-            </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-950/30 px-3.5 py-2.5 text-xs font-medium text-emerald-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span>Ficha dentro das regras do sistema</span>
+              </div>
+            )
+          ) : null}
+
+          {isStoryteller && mode === "guided" && onToggleHouseRules ? (
+            <button
+              type="button"
+              onClick={() => onToggleHouseRules(!allowHouseRules)}
+              className={cn(
+                "flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-medium transition",
+                allowHouseRules
+                  ? "border-amber-400/50 bg-amber-950/40 text-amber-200"
+                  : "border-white/10 bg-black/35 text-[var(--text-secondary)] hover:border-white/25 hover:text-white"
+              )}
+            >
+              <span className="inline-flex items-center gap-2">
+                <ShieldAlert className="h-3.5 w-3.5" />
+                Regras da Casa (Narrador)
+              </span>
+              <span className="text-[11px] font-semibold">
+                {allowHouseRules ? "Liberado" : "Estrito"}
+              </span>
+            </button>
           ) : null}
         </aside>
       </div>

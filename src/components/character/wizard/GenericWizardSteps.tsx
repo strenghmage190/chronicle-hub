@@ -17,6 +17,7 @@ import {
   type GenericSkill,
   type GenericSystemData,
 } from "@/lib/systems/generic";
+import { validateGenericCreation } from "@/lib/systems/wizardRules";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
@@ -193,6 +194,9 @@ export function GenericWizardSteps({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [selectedPresetId, setSelectedPresetId] = useState<string>("fantasia");
   const [data, setData] = useState<GenericSystemData>(() => structuredClone(BUILTIN_PRESETS[0].data));
+  const [allowHouseRules, setAllowHouseRules] = useState(false);
+
+  const validation = useMemo(() => validateGenericCreation({ data }), [data]);
 
   const { homebrewItems } = useWizardCatalog({
     campaignId: campaign.id,
@@ -437,7 +441,12 @@ const renderPresetGrid = () => (
       steps={STEPS}
       stepIndex={stepIndex}
       onStepChange={setStepIndex}
-      canSubmit={Boolean(name.trim())}
+      ruleErrors={mode === "guided" ? validation.errors : []}
+      stepErrors={mode === "guided" ? validation.stepErrors : undefined}
+      isStoryteller={isStoryteller}
+      allowHouseRules={allowHouseRules}
+      onToggleHouseRules={setAllowHouseRules}
+      canSubmit={Boolean(name.trim()) && (mode === "quick" || allowHouseRules || validation.isValid)}
       submitting={submitting}
       submitLabel="Criar Ficha"
       onSubmit={handleSubmit}

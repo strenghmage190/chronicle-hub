@@ -27,6 +27,13 @@ import {
   type OrdemTrainingBonus,
 } from "@/lib/systems/ordem";
 import { getOrdemElementSymbolSrc, ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
+import {
+  getOrdemAttrRules,
+  getOrdemRitualAllowance,
+  getOrdemSkillRules,
+  ORDEM_VALID_NEX,
+  validateOrdemCreation,
+} from "@/lib/systems/wizardRules";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
@@ -306,12 +313,13 @@ export function OrdemWizardSteps({
     vig: 1,
   });
 
-  const [selectedSkills, setSelectedSkills] = useState<OrdemSkillName[]>([
-    ...(OFFICIAL_ORIGEM_DETAILS[ORDEM_ORIGENS[0]]?.skills ?? []),
-  ]);
+  const [manualSkills, setManualSkills] = useState<OrdemSkillName[]>([]);
   const [selectedRituals, setSelectedRituals] = useState<OrdemRitual[]>([]);
   const [ritualElementFilter, setRitualElementFilter] = useState<string>("Todos");
   const [ritualSearch, setRitualSearch] = useState("");
+  const [allowHouseRules, setAllowHouseRules] = useState(false);
+
+  const strict = mode === "guided" && !allowHouseRules;
 
   const { items: catalogItems } = useWizardCatalog({
     campaignId: campaign.id,
@@ -382,52 +390,90 @@ export function OrdemWizardSteps({
     });
   }, [catalogItems, ritualElementFilter, ritualSearch]);
 
-  const attrSpent = Object.values(attributes).reduce((sum, v) => sum + (v - 1), 0);
-  const attrRemaining = 4 - attrSpent;
-  const zeroedCount = Object.values(attributes).filter((v) => v === 0).length;
-
   const derivedStats = useMemo(
     () => calcOrdemStats(classe, nex, attributes.vig, attributes.pre),
     [classe, nex, attributes.vig, attributes.pre]
   );
   const maxLoad = calcOrdemMaxLoad(attributes.for);
 
-  const originSkills = currentOrigem?.skills ?? [];
-  const classSkillTarget = getBaseSkillAllowance(classe, attributes.int);
-  const extraTrainedCount = selectedSkills.filter((sk) => !originSkills.includes(sk)).length;
+  const originSkills = useMemo(() => currentOrigem?.skills ?? [], [currentOrigem]);
+  const skillRules = useMemo(
+    () => getOrdemSkillRules(classe, attributes.int),
+    [classe, attributes.int]
+  );
+  const attrRules = useMemo(() => getOrdemAttrRules(classe, nex), [classe, nex]);
+  const ritualAllowance = useMemo(() => getOrdemRitualAllowance(classe, nex), [classe, nex]);
 
-  const warnings = useMemo(() => {
-    if (mode === "quick") return [];
-    const list: string[] = [];
-    if (attrRemaining !== 0) {
-      list.push(
-        attrRemaining > 0
-          ? `Atributos: faltam ${attrRemaining} pt(s) para distribuir.`
-          : `Atributos: excedeu ${Math.abs(attrRemaining)} pt(s) do limite inicial.`
-      );
+  const selectedSkills = useMemo(() => {
+    const merged = new Set<OrdemSkillName>(originSkills);
+    if (strict) {
+      for (const req of skillRules.mandatoryFixed) {
+        merged.add(req);
+      }
     }
-    if (zeroedCount > 1) {
-      list.push("Regra padrão permite zerar no máximo 1 atributo para ganhar +1 ponto.");
+    for (const sk of manualSkills) {
+      merged.add(sk);
     }
-    if (extraTrainedCount !== classSkillTarget) {
-      list.push(
-        extraTrainedCount < classSkillTarget
-          ? `Perícias: faltam ${classSkillTarget - extraTrainedCount} perícia(s) treinada(s) pela Classe + INT.`
-          : `Perícias: excedeu ${extraTrainedCount - classSkillTarget} perícia(s) além de Classe + INT.`
-      );
-    }
-    return list;
-  }, [mode, attrRemaining, zeroedCount, extraTrainedCount, classSkillTarget]);
+    return Array.from(merged);
+  }, [originSkills, strict, skillRules.mandatoryFixed, manualSkills]);
+
+  const validation = useMemo(
+    () =>
+      validateOrdemCreation({
+        nex,
+        classe,
+        trilha,
+        attributes,
+        originSkills,
+        selectedSkills,
+        selectedRituals,
+      }),
+    [nex, classe, trilha, attributes, originSkills, selectedSkills, selectedRituals]
+  );
+
+  const { attrRemaining, zeroedCount, nonOriginTrainedCount: extraTrainedCount, skillTarget: classSkillTarget } =
+    validation;
 
   const handleSelectOrigem = (nextOrigemName: string) => {
     setOrigem(nextOrigemName);
-    const info = origemOptions.find((o) => o.name === nextOrigemName);
-    if (!info) return;
-    setSelectedSkills((prev) => {
-      const merged = new Set<OrdemSkillName>(prev);
-      for (const sk of info.skills) merged.add(sk);
-      return Array.from(merged);
-    });
+  };
+
+  const handleNexChange = (nextNex: number) => {
+    setNex(nextNex);
+    if (nextNex === 0) {
+      setClasse("Sobrevivente");
+      setTrilha("");
+      if (strict) setSelectedRituals([]);
+    } else {
+      if (classe === "Sobrevivente") {
+        setClasse("Especialista");
+      }
+      if (nextNex < 10) {
+        setTrilha("");
+      }
+    }
+    if (strict && nextNex < 20) {
+      setAttributes((prev) => ({
+        agi: Math.min(3, prev.agi),
+        for: Math.min(3, prev.for),
+        int: Math.min(3, prev.int),
+        pre: Math.min(3, prev.pre),
+        vig: Math.min(3, prev.vig),
+      }));
+    }
+  };
+
+  const handleClassChange = (nextClass: OrdemClass) => {
+    setClasse(nextClass);
+    setTrilha("");
+    if (nextClass === "Sobrevivente") {
+      setNex(0);
+    } else if (nex === 0) {
+      setNex(5);
+    }
+    if (strict && nextClass !== "Ocultista") {
+      setSelectedRituals([]);
+    }
   };
 
   const handleSubmit = async () => {
@@ -582,8 +628,12 @@ export function OrdemWizardSteps({
       steps={STEPS}
       stepIndex={stepIndex}
       onStepChange={setStepIndex}
-      warnings={warnings}
-      canSubmit={Boolean(name.trim())}
+      ruleErrors={mode === "guided" ? validation.errors : []}
+      stepErrors={mode === "guided" ? validation.stepErrors : undefined}
+      isStoryteller={isStoryteller}
+      allowHouseRules={allowHouseRules}
+      onToggleHouseRules={setAllowHouseRules}
+      canSubmit={Boolean(name.trim()) && (mode === "quick" || allowHouseRules || validation.isValid)}
       submitting={submitting}
       submitLabel="Arquivar Dossiê"
       onSubmit={handleSubmit}
@@ -622,13 +672,7 @@ export function OrdemWizardSteps({
               </label>
               <select
                 value={classe}
-                onChange={(e) => {
-                  const next = e.target.value as OrdemClass;
-                  setClasse(next);
-                  setTrilha("");
-                  if (next === "Sobrevivente") setNex(0);
-                  else if (nex === 0) setNex(5);
-                }}
+                onChange={(e) => handleClassChange(e.target.value as OrdemClass)}
                 className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               >
                 {ORDEM_CLASSES.map((c) => (
@@ -658,15 +702,17 @@ export function OrdemWizardSteps({
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 NEX inicial (%)
               </label>
-              <input
-                type="number"
-                min={0}
-                max={99}
-                step={5}
+              <select
                 value={nex}
-                onChange={(e) => setNex(Math.max(0, Math.min(99, Number(e.target.value) || 0)))}
+                onChange={(e) => handleNexChange(Number(e.target.value))}
                 className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
+              >
+                {ORDEM_VALID_NEX.map((n) => (
+                  <option key={n} value={n}>
+                    {n}% {n === 0 ? "(Sobrevivente)" : ""}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
@@ -738,10 +784,7 @@ export function OrdemWizardSteps({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setNex(0);
-                    setClasse("Sobrevivente");
-                  }}
+                  onClick={() => handleNexChange(0)}
                   className={cn(
                     "min-h-[40px] rounded-xl border px-3 text-xs font-semibold transition",
                     nex === 0
@@ -751,19 +794,17 @@ export function OrdemWizardSteps({
                 >
                   0% (Sobrevivente)
                 </button>
-                <input
-                  type="number"
-                  min={0}
-                  max={99}
-                  step={5}
+                <select
                   value={nex}
-                  onChange={(e) => {
-                    const v = Math.max(0, Math.min(99, Number(e.target.value) || 0));
-                    setNex(v);
-                    if (v > 0 && classe === "Sobrevivente") setClasse("Especialista");
-                  }}
-                  className="input-dark w-24 rounded-xl px-3 py-2 text-center font-mono text-sm"
-                />
+                  onChange={(e) => handleNexChange(Number(e.target.value))}
+                  className="input-dark w-28 rounded-xl px-3 py-2 text-center font-mono text-sm"
+                >
+                  {ORDEM_VALID_NEX.map((n) => (
+                    <option key={n} value={n}>
+                      {n}%
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             <div className="space-y-1.5">
@@ -807,16 +848,19 @@ export function OrdemWizardSteps({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-3 font-mono text-xs">
             <span className="font-semibold text-emerald-200">
-              Pontos restantes: {attrRemaining} / 4
+              Pontos restantes: {attrRemaining} / {attrRules.budget}
             </span>
             <span className="text-[11px] text-[var(--text-secondary)]">
-              Base 1 · Teto inicial 3 · Pode zerar 1 atributo para +1 pt
+              Base 1 · Teto {attrRules.maxAttr} (NEX {nex}%) · Pode zerar 1 atributo para +1 pt
             </span>
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-2">
             {ORDEM_ATTRIBUTES.map((attr) => {
               const val = attributes[attr.key];
+              const disableMinus = val <= 0 || (strict && val === 1 && zeroedCount >= 1);
+              const disablePlus =
+                val >= (strict ? attrRules.maxAttr : 5) || (strict && attrRemaining <= 0);
               return (
                 <div
                   key={attr.key}
@@ -831,13 +875,14 @@ export function OrdemWizardSteps({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
+                      disabled={disableMinus}
                       onClick={() =>
                         setAttributes((prev) => ({
                           ...prev,
                           [attr.key]: Math.max(0, prev[attr.key] - 1),
                         }))
                       }
-                      className="btn-ghost-glass h-9 w-9 rounded-lg text-sm font-bold"
+                      className="btn-ghost-glass h-9 w-9 rounded-lg text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       −
                     </button>
@@ -846,13 +891,14 @@ export function OrdemWizardSteps({
                     </span>
                     <button
                       type="button"
+                      disabled={disablePlus}
                       onClick={() =>
                         setAttributes((prev) => ({
                           ...prev,
-                          [attr.key]: Math.min(5, prev[attr.key] + 1),
+                          [attr.key]: Math.min(strict ? attrRules.maxAttr : 5, prev[attr.key] + 1),
                         }))
                       }
-                      className="btn-ghost-glass h-9 w-9 rounded-lg text-sm font-bold"
+                      className="btn-ghost-glass h-9 w-9 rounded-lg text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       +
                     </button>
@@ -869,12 +915,7 @@ export function OrdemWizardSteps({
               <button
                 key={c}
                 type="button"
-                onClick={() => {
-                  setClasse(c);
-                  setTrilha("");
-                  if (c === "Sobrevivente") setNex(0);
-                  else if (nex === 0) setNex(5);
-                }}
+                onClick={() => handleClassChange(c)}
                 className={cn(
                   "rounded-xl border p-3.5 text-left transition",
                   classe === c
@@ -898,12 +939,13 @@ export function OrdemWizardSteps({
 
           <div className="space-y-1.5">
             <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Trilha ({nex >= 10 ? "Disponível" : "Opcional / NEX 10%"})
+              Trilha ({nex >= 10 ? "Disponível" : "Desbloqueada apenas em NEX 10%"})
             </label>
             <select
               value={trilha}
+              disabled={strict && nex < 10}
               onChange={(e) => setTrilha(e.target.value)}
-              className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              className="input-dark w-full rounded-xl px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">Sem trilha definida</option>
               {ORDEM_TRILHAS_BY_CLASS[classe].map((t) => (
@@ -941,35 +983,48 @@ export function OrdemWizardSteps({
                 Perícias Treinadas (+5): {extraTrainedCount} / {classSkillTarget} (Classe + INT)
               </span>
               <span className="text-[11px] text-[var(--text-secondary)]">
-                +2 garantidas da Origem ({originSkills.join(", ")})
+                +2 da Origem ({originSkills.join(", ")})
+                {skillRules.mandatoryFixed.length > 0
+                  ? ` · Obrigatórias: ${skillRules.mandatoryFixed.join(", ")}`
+                  : skillRules.mandatoryGroups.length > 0
+                    ? ` · Obrigatórias: ${skillRules.mandatoryGroups.map((g) => g.join(" ou ")).join(" + ")}`
+                    : ""}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {ORDEM_SKILLS.map((sk) => {
                 const isOrigin = originSkills.includes(sk);
+                const isMandatoryFixed = strict && skillRules.mandatoryFixed.includes(sk);
                 const isSelected = selectedSkills.includes(sk);
+                const locked = isOrigin || isMandatoryFixed;
+                const atLimit = strict && !isSelected && extraTrainedCount >= classSkillTarget;
                 return (
                   <button
                     key={sk}
                     type="button"
+                    disabled={locked || atLimit}
                     onClick={() => {
-                      if (isOrigin) return;
-                      setSelectedSkills((prev) =>
-                        prev.includes(sk) ? prev.filter((item) => item !== sk) : [...prev, sk]
-                      );
+                      if (locked) return;
+                      setManualSkills((prev) => {
+                        if (prev.includes(sk)) return prev.filter((item) => item !== sk);
+                        if (strict && extraTrainedCount >= classSkillTarget) return prev;
+                        return [...prev, sk];
+                      });
                     }}
                     className={cn(
-                      "flex min-h-[38px] items-center justify-between rounded-lg border px-2.5 text-xs transition",
-                      isOrigin
+                      "flex min-h-[38px] items-center justify-between rounded-lg border px-2.5 text-xs transition disabled:cursor-not-allowed",
+                      locked
                         ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
                         : isSelected
                           ? "border-sky-400/60 bg-sky-500/15 text-sky-100"
-                          : "border-white/10 bg-black/30 text-[var(--text-secondary)] hover:border-white/25"
+                          : atLimit
+                            ? "border-white/5 bg-black/20 text-[var(--text-muted)] opacity-50"
+                            : "border-white/10 bg-black/30 text-[var(--text-secondary)] hover:border-white/25"
                     )}
                   >
                     <span className="truncate">{sk}</span>
-                    {isSelected || isOrigin ? <Check className="h-3.5 w-3.5 shrink-0" /> : null}
+                    {isSelected ? <Check className="h-3.5 w-3.5 shrink-0" /> : null}
                   </button>
                 );
               })}
@@ -980,8 +1035,13 @@ export function OrdemWizardSteps({
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                Rituais Iniciais ({selectedRituals.length})
-                {classe !== "Ocultista" ? " — opcional" : ""}
+                Rituais Iniciais ({selectedRituals.length}
+                {strict
+                  ? ritualAllowance.max > 0
+                    ? ` / ${ritualAllowance.max} · mín. ${ritualAllowance.min}`
+                    : " — exclusivo de Ocultista"
+                  : ""}
+                )
               </h3>
               <div className="relative w-full sm:w-56">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -1017,10 +1077,13 @@ export function OrdemWizardSteps({
             <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
               {ritualCatalog.map((r) => {
                 const selected = selectedRituals.some((item) => item.id === r.id);
+                const ritualLocked =
+                  strict && !selected && selectedRituals.length >= ritualAllowance.max;
                 return (
                   <button
                     key={r.id}
                     type="button"
+                    disabled={ritualLocked}
                     onClick={() =>
                       setSelectedRituals((prev) =>
                         selected
@@ -1041,7 +1104,7 @@ export function OrdemWizardSteps({
                       )
                     }
                     className={cn(
-                      "w-full rounded-xl border p-2.5 text-left transition",
+                      "w-full rounded-xl border p-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-45",
                       selected
                         ? "border-emerald-400/60 bg-emerald-500/15"
                         : "border-white/10 bg-black/30 hover:border-white/25"

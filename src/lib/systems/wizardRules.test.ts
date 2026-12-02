@@ -1,0 +1,344 @@
+import { describe, expect, it } from "vitest";
+import type { Advantage } from "@/lib/v5/types";
+import { createDefaultAttributes, createDefaultSkills } from "@/lib/v5/rules";
+import {
+  getOrdemAttrRules,
+  getOrdemRitualAllowance,
+  getOrdemSkillRules,
+  swapV20Priority,
+  validateAssimilacaoCreation,
+  validateGenericCreation,
+  validateOrdemCreation,
+  validateV20Creation,
+  validateV5Creation,
+} from "./wizardRules";
+import type { GenericSystemData } from "./generic";
+import { V20_ABILITIES, type V20AttributeKey } from "./v20";
+import type {
+  AssimilacaoInstinctKey,
+  AssimilacaoKnowledgeKey,
+  AssimilacaoPracticeKey,
+} from "./assimilacao";
+import type { OrdemAttributeKey } from "./ordem";
+
+function makeValidV5Input() {
+  const attrs = {
+    ...createDefaultAttributes(),
+    strength: 4,
+    dexterity: 3,
+    stamina: 3,
+    charisma: 3,
+    manipulation: 2,
+    composure: 2,
+    intelligence: 2,
+    wits: 2,
+    resolve: 1,
+  };
+  const skills = {
+    ...createDefaultSkills(),
+    athletics: 3,
+    brawl: 3,
+    persuasion: 3,
+    stealth: 2,
+    subterfuge: 2,
+    insight: 2,
+    intimidation: 2,
+    awareness: 2,
+    academics: 1,
+    occult: 1,
+    investigation: 1,
+    firearms: 1,
+    drive: 1,
+    etiquette: 1,
+    streetwise: 1,
+  };
+  return {
+    clan: "Brujah",
+    clanDisciplines: ["Rapidez", "Potência", "Presença"],
+    generation: 13,
+    bloodPotency: 1,
+    attributes: attrs,
+    skillSpread: "balanced" as const,
+    skills,
+    specialties: [
+      { id: "s1", skill: "academics" as const, label: "História" },
+      { id: "s2", skill: "brawl" as const, label: "Boxe" },
+    ],
+    predatorDiscipline: "Potência" as string | null,
+    disciplines: [
+      {
+        id: "d1",
+        name: "Potência",
+        level: 2,
+        powers: [
+          { id: "p1", name: "Corpo Letal", level: 1, cost: "", dicePool: "", description: "" },
+          { id: "p2", name: "Potência", level: 2, cost: "", dicePool: "", description: "" },
+          { id: "p3", name: "Brutalidade", level: 3, cost: "", dicePool: "", description: "" },
+        ],
+      },
+      {
+        id: "d2",
+        name: "Rapidez",
+        level: 1,
+        powers: [
+          { id: "p4", name: "Graça Felina", level: 1, cost: "", dicePool: "", description: "" },
+        ],
+      },
+    ],
+    advantages: [
+      { id: "a1", type: "background" as const, name: "Recursos", dots: 3, description: "" },
+      { id: "a2", type: "background" as const, name: "Aliados", dots: 4, description: "" },
+      { id: "a3", type: "flaw" as const, name: "Inimigo", dots: 2, description: "" },
+    ] as Advantage[],
+    touchstones: [{ id: "t1", name: "Irmã", conviction: "Proteger a família" }],
+  };
+}
+
+function makeValidV20Input() {
+  const attributes: Record<V20AttributeKey, number> = {
+    strength: 3,
+    dexterity: 4,
+    stamina: 3, // +7
+    charisma: 3,
+    manipulation: 3,
+    appearance: 2, // +5
+    perception: 2,
+    intelligence: 2,
+    wits: 2, // +3
+  };
+  const abilities: Record<string, number> = {};
+  for (const ab of V20_ABILITIES) abilities[ab.key] = 0;
+  // Talents (13)
+  abilities.alertness = 3;
+  abilities.athletics = 3;
+  abilities.brawl = 3;
+  abilities.intimidation = 2;
+  abilities.empathy = 2;
+  // Skills (9)
+  abilities.stealth = 3;
+  abilities.firearms = 3;
+  abilities.melee = 3;
+  // Knowledges (5)
+  abilities.academics = 3;
+  abilities.occult = 2;
+
+  return {
+    clan: "Brujah",
+    clanDisciplines: ["Rapidez", "Potência", "Presença"],
+    attrPrio: { physical: 0 as const, social: 1 as const, mental: 2 as const },
+    attributes,
+    abPrio: { talents: 0 as const, skills: 1 as const, knowledges: 2 as const },
+    abilities,
+    disciplines: [
+      { id: "d1", name: "Rapidez", level: 2, powers: [] },
+      { id: "d2", name: "Potência", level: 1, powers: [] },
+    ],
+    virtues: { conscience: 3, selfControl: 4, courage: 3 },
+    backgrounds: [
+      { id: "b1", name: "Contatos", rating: 3, notes: "" },
+      { id: "b2", name: "Recursos", rating: 2, notes: "" },
+    ],
+    merits: [{ id: "m1", name: "Senso Comum", rating: 1, notes: "" }],
+    flaws: [],
+  };
+}
+
+describe("wizardRules", () => {
+  describe("V5", () => {
+    it("accepts a valid V5 character", () => {
+      const res = validateV5Creation(makeValidV5Input());
+      expect(res.isValid).toBe(true);
+      expect(res.errors).toEqual([]);
+    });
+
+    it("rejects V5 missing free specialty, wrong discipline count, and missing flaws", () => {
+      const base = makeValidV5Input();
+      base.specialties = [{ id: "s2", skill: "brawl", label: "Boxe" }]; // missing academics free spec
+      base.disciplines[0].level = 3; // total 4 instead of 2+1
+      base.advantages = [{ id: "a1", type: "background", name: "Recursos", dots: 5, description: "" }];
+      const res = validateV5Creation(base);
+      expect(res.isValid).toBe(false);
+      expect(res.stepErrors.pericias?.length).toBeGreaterThan(0);
+      expect(res.stepErrors.disciplinas?.length).toBeGreaterThan(0);
+      expect(res.stepErrors.vantagens?.length).toBeGreaterThan(0);
+    });
+
+    it("enforces Sangue-Ralo rules (gen 14-16, BP 0, 1-3 merits balanced by flaws)", () => {
+      const base = makeValidV5Input();
+      base.clan = "Sangue-Ralo";
+      base.generation = 14;
+      base.bloodPotency = 0;
+      base.predatorDiscipline = null;
+      base.disciplines = [];
+      base.advantages = [
+        { id: "a1", type: "merit", name: "Bebedor Diurno", dots: 2, description: "" },
+        { id: "a2", type: "flaw", name: "Estigma", dots: 2, description: "" },
+      ];
+      expect(validateV5Creation(base).isValid).toBe(true);
+
+      base.generation = 13;
+      expect(validateV5Creation(base).isValid).toBe(false);
+    });
+  });
+
+  describe("V20", () => {
+    it("accepts a valid V20 character", () => {
+      const res = validateV20Creation(makeValidV20Input());
+      expect(res.isValid).toBe(true);
+    });
+
+    it("swaps priorities cleanly without duplicates", () => {
+      const next = swapV20Priority({ physical: 0, social: 1, mental: 2 }, "mental", 0);
+      expect(next).toEqual({ physical: 2, social: 1, mental: 0 });
+    });
+
+    it("enforces Nosferatu appearance 0 and ability creation cap of 3", () => {
+      const base = makeValidV20Input();
+      base.clan = "Nosferatu";
+      base.clanDisciplines = ["Animalismo", "Ofuscação", "Potência"];
+      base.disciplines = [
+        { id: "d1", name: "Ofuscação", level: 2, powers: [] },
+        { id: "d2", name: "Potência", level: 1, powers: [] },
+      ];
+      base.attributes.appearance = 2; // invalid for Nosferatu
+      base.abilities.alertness = 4; // exceeds creation cap 3
+      const res = validateV20Creation(base);
+      expect(res.isValid).toBe(false);
+      expect(res.stepErrors.atributos?.some((e) => e.includes("Nosferatu"))).toBe(true);
+      expect(res.stepErrors.habilidades?.some((e) => e.includes("3●"))).toBe(true);
+    });
+  });
+
+  describe("Ordem Paranormal", () => {
+    it("computes NEX-based attribute budget and ritual allowance", () => {
+      expect(getOrdemAttrRules("Sobrevivente", 0)).toEqual({ budget: 3, maxAttr: 3 });
+      expect(getOrdemAttrRules("Especialista", 5)).toEqual({ budget: 4, maxAttr: 3 });
+      expect(getOrdemAttrRules("Combatente", 20)).toEqual({ budget: 5, maxAttr: 5 });
+      expect(getOrdemAttrRules("Ocultista", 50)).toEqual({ budget: 6, maxAttr: 5 });
+      expect(getOrdemRitualAllowance("Ocultista", 5)).toEqual({ min: 3, max: 3 });
+      expect(getOrdemRitualAllowance("Combatente", 15)).toEqual({ min: 0, max: 0 });
+      expect(getOrdemSkillRules("Ocultista", 2).totalNonOriginTarget).toBe(7);
+      expect(getOrdemSkillRules("Combatente", 1).totalNonOriginTarget).toBe(4);
+    });
+
+    it("validates Ocultista and rejects trilha below NEX 10%", () => {
+      const attrs: Record<OrdemAttributeKey, number> = { agi: 2, for: 1, int: 2, pre: 3, vig: 1 };
+      const res = validateOrdemCreation({
+        nex: 5,
+        classe: "Ocultista",
+        trilha: "",
+        attributes: attrs,
+        originSkills: ["Ciências", "Investigação"],
+        selectedSkills: [
+          "Ciências",
+          "Investigação",
+          "Ocultismo",
+          "Vontade",
+          "Percepção",
+          "Intuição",
+          "Diplomacia",
+          "Enganação",
+          "Iniciativa",
+        ],
+        selectedRituals: [
+          { id: "1", name: "R1", element: "Sangue", circle: 1, costPe: 1, execution: "", range: "", description: "" },
+          { id: "2", name: "R2", element: "Morte", circle: 1, costPe: 1, execution: "", range: "", description: "" },
+          { id: "3", name: "R3", element: "Energia", circle: 1, costPe: 1, execution: "", range: "", description: "" },
+        ],
+      });
+      expect(res.isValid).toBe(true);
+
+      const withEarlyTrilha = validateOrdemCreation({
+        nex: 5,
+        classe: "Ocultista",
+        trilha: "Graduado",
+        attributes: attrs,
+        originSkills: ["Ciências", "Investigação"],
+        selectedSkills: ["Ciências", "Investigação", "Ocultismo", "Vontade", "Percepção", "Intuição", "Diplomacia"],
+        selectedRituals: [],
+      });
+      expect(withEarlyTrilha.isValid).toBe(false);
+      expect(withEarlyTrilha.stepErrors.classe?.length).toBeGreaterThan(0);
+      expect(withEarlyTrilha.stepErrors.treinamento?.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe("Assimilação", () => {
+    const baseInstincts: Record<AssimilacaoInstinctKey, number> = {
+      influencia: 1,
+      percepcao: 2,
+      potencia: 2,
+      reacao: 2,
+      resolucao: 1,
+      sagacidade: 1,
+    };
+    const baseKnowledges: Record<AssimilacaoKnowledgeKey, number> = {
+      biologia: 2,
+      erudicao: 1,
+      engenharia: 0,
+      geografia: 1,
+      medicina: 0,
+      seguranca: 0,
+    };
+    const basePractices: Record<AssimilacaoPracticeKey, number> = {
+      armas: 1,
+      atletismo: 1,
+      expressao: 0,
+      furtividade: 1,
+      manufaturas: 0,
+      sobrevivencia: 0,
+    };
+
+    it("accepts valid Assimilação character and Estágio Avançado 8/2", () => {
+      expect(
+        validateAssimilacaoCreation({
+          instincts: baseInstincts,
+          knowledges: baseKnowledges,
+          practices: basePractices,
+          selectedTraits: [
+            { id: "t1", name: "Estágio Avançado", cost: 3, requirement: "", description: "" },
+          ],
+          determinationLevel: 8,
+          hasAdvancedStage: true,
+        }).isValid
+      ).toBe(true);
+    });
+
+    it("rejects XP overflow and aptitude > 2", () => {
+      const res = validateAssimilacaoCreation({
+        instincts: baseInstincts,
+        knowledges: { ...baseKnowledges, biologia: 3, erudicao: 0 },
+        practices: basePractices,
+        selectedTraits: [
+          { id: "t1", name: "A", cost: 4, requirement: "", description: "" },
+          { id: "t2", name: "B", cost: 4, requirement: "", description: "" },
+        ],
+        determinationLevel: 9,
+        hasAdvancedStage: false,
+      });
+      expect(res.isValid).toBe(false);
+      expect(res.stepErrors.aptidoes?.length).toBeGreaterThan(0);
+      expect(res.stepErrors.propositos?.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe("Genérico", () => {
+    it("validates resource bars and labels", () => {
+      const valid: GenericSystemData = {
+        archetype: "Herói",
+        levelLabel: "Nível 1",
+        resources: [{ id: "hp", label: "Vida", current: 10, max: 10, color: "red" }],
+        attributes: [{ id: "for", label: "Força", value: "2" }],
+        skills: [],
+        abilities: [],
+      };
+      expect(validateGenericCreation({ data: valid }).isValid).toBe(true);
+
+      const invalid: GenericSystemData = {
+        ...valid,
+        resources: [{ id: "hp", label: "Vida", current: 15, max: 10, color: "red" }],
+      };
+      expect(validateGenericCreation({ data: invalid }).isValid).toBe(false);
+    });
+  });
+});
