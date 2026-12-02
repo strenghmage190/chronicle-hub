@@ -61,3 +61,15 @@ it("leva cada ritual de Ordem à ficha com seu elemento, círculo, custo e fonte
   expect(itens.find(item => item.nome === "Concentração")?.categoria).toBe("Regra Oficial");
   expect(new Set(itens.map(item => item.id)).size).toBe(itens.length);
 });
+
+it("mantém OTA separado do livro básico e conserva as mecânicas importadas", () => {
+  const items = getOfficialCompendiumItems("ordem_paranormal");
+  const ota = items.filter(item => item.livro_fonte === "OTA · Ordem x Termina");
+  expect(ota).toHaveLength(91);
+  expect(ota.some(item => item.categoria === "Habilidade de trilha")).toBe(true);
+  expect(ota.some(item => item.categoria === "Ritual")).toBe(true);
+  expect(items.find(item => item.nome === "Amaldiçoar Arma (Sangue)" && item.livro_fonte === "Livro de Regras")).toMatchObject({
+    subcategoria: "Sangue", nivelOuCirculo: "1º Círculo", alcance: "Toque",
+    custos: [expect.objectContaining({ quantidade: 1 })],
+  });
+});

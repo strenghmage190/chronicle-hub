@@ -21,6 +21,7 @@ import v5VantagensJson from "../../../compendio/json/vtm_v5/vantagens.json";
 import v5RegrasJson from "../../../compendio/json/vtm_v5/regras.json";
 import v5PredadoresJson from "../../../compendio/json/vtm_v5/predadores.json";
 
+import ordemFoundry from "../../../compendio/json/ordem_paranormal/foundry.json";
 import ordemClassesJson from "../../../compendio/json/ordem_paranormal/classes.json";
 import ordemPoderesJson from "../../../compendio/json/ordem_paranormal/poderes_e_origens.json";
 import ordemRituaisJson from "../../../compendio/json/ordem_paranormal/rituais.json";
@@ -220,6 +221,14 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
       ...(ordemRegrasJson as RawCompendiumJsonEntry[]).map((e) =>
         mapRawEntry(e, "ordem_paranormal", "Regra Oficial", ["Regra"])
       ),
+      ...ordemFoundry.map(entry => CompendiumItemSchema.parse({
+        acao: "passivo",
+        ...entry,
+        id: `of-ordem_paranormal-${entry.id}`,
+        sistema: "ordem_paranormal",
+        origem: "oficial",
+        pagina: "",
+      })),
     ];
   } else if (system === "vtm_v20") {
     result = buildV20OfficialItems();

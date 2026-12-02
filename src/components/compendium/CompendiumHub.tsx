@@ -30,6 +30,7 @@ import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { DEFAULT_ORDEM_COLLECTION, OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
 import { filterCompendiumItems, mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
 import { executeCompendiumItemRoll, type CompendiumItemRollReport } from "@/lib/compendium/rollItem";
 import {
@@ -75,6 +76,7 @@ function CampaignCompendium() {
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
+  const [collection, setCollection] = useState(DEFAULT_ORDEM_COLLECTION);
   const [visibleCount, setVisibleCount] = useState(120);
   const [search, setSearch] = useState("");
   const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
@@ -88,7 +90,10 @@ function CampaignCompendium() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const initialQ = new URLSearchParams(window.location.search).get("q");
-    if (initialQ) setSearch(initialQ);
+    if (initialQ) {
+      setSearch(initialQ);
+      setCollection("Todas as coleções");
+    }
   }, []);
 
   useEffect(() => {
@@ -106,10 +111,13 @@ function CampaignCompendium() {
     [campaignSystem]
   );
 
-  const mergedItems = useMemo(
+  const allItems = useMemo(
     () => mergeCompendiumItems(officialItems, homebrewItems),
     [officialItems, homebrewItems]
   );
+
+  const mergedItems = useMemo(() => campaignSystem === "ordem_paranormal" && collection !== "Todas as coleções"
+    ? allItems.filter(item => ordemCollection(item) === collection) : allItems, [campaignSystem, allItems, collection]);
 
   const selectedItem = selection?.origem === "homebrew"
     ? homebrewItems.find(item => item.id === selection.id) ?? null : selection;
@@ -432,11 +440,14 @@ function CampaignCompendium() {
         <RpgPanel as="aside" className="flex min-h-0 flex-col">
           <div className="space-y-3 border-b border-[var(--border)] p-4">
             <h2 className="font-display text-xl">Acervo</h2>
+            {ordem && <OrdemCollectionFilter items={allItems} value={collection} onChange={value => {
+              setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null); setVisibleCount(120);
+            }}/>}
             <label className="flex items-center gap-2 rounded border border-[var(--border)] bg-black/20 px-3">
               <Search size={16}/><input aria-label="Buscar no acervo" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar nome, tag ou regra" className="min-w-0 flex-1 bg-transparent py-2 text-sm"/>
             </label>
-            <div className="flex flex-wrap gap-1">{(["todos","oficial","homebrew"] as const).map((origin, i) =>
-              <button key={origin} aria-pressed={origin === originFilter} className="codex-filter" onClick={() => setOriginFilter(origin)}>{["Todos","Oficial","Homebrew"][i]}</button>)}</div>
+            {!ordem && <div className="flex flex-wrap gap-1">{(["todos","oficial","homebrew"] as const).map((origin, i) =>
+              <button key={origin} aria-pressed={origin === originFilter} className="codex-filter" onClick={() => setOriginFilter(origin)}>{["Todos","Oficial","Homebrew"][i]}</button>)}</div>}
             <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">{categories.filter(c => c === "Todas" || categoryCounts.has(c) || c === categoryFilter).map(cat =>
               <button key={cat} aria-pressed={cat === categoryFilter} className="codex-filter" onClick={() => setCategoryFilter(cat)}>
                 <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/>{cat} <small>{cat === "Todas" ? [...categoryCounts.values()].reduce((a,b)=>a+b,0) : categoryCounts.get(cat) ?? 0}</small>
@@ -446,7 +457,7 @@ function CampaignCompendium() {
             <button key={item.origem + item.id} aria-pressed={selectedItem?.id === item.id && selectedItem.origem === item.origem} className="codex-entry" onClick={() => readItem(item)}>
               <CompendiumArtwork item={item} />
               <span className="min-w-0"><strong className="block break-words font-display">{stripMarkdown(item.nome)}</strong>
-                <small className="flex items-center gap-1 text-[var(--accent-muted)]">{item.isVisibleToPlayers === false && <LockKeyhole size={12} aria-label="Privado"/>}{item.origem === "oficial" ? "Oficial" : "Homebrew"} · {item.categoria}</small>
+                <small className="flex items-center gap-1 text-[var(--accent-muted)]">{item.isVisibleToPlayers === false && <LockKeyhole size={12} aria-label="Privado"/>}{ordem ? ordemCollection(item) : item.origem === "oficial" ? "Oficial" : "Homebrew"} · {item.categoria}</small>
                 <span className="line-clamp-2 text-xs text-[var(--text-secondary)]">{assim ? <AssimilationRuleText text={stripMarkdown(item.descricao)}/> : stripMarkdown(item.descricao)}</span>
               </span>
             </button>)}
@@ -459,7 +470,7 @@ function CampaignCompendium() {
           {selectedItem ? <>
             <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>
             <div className="relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
-              <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
+              <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : ordem ? ordemCollection(selectedItem) : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
                 <h2 className="font-display text-3xl">{stripMarkdown(selectedItem.nome)}</h2>
                 <p className="text-sm text-[var(--text-secondary)]">{[selectedItem.subcategoria, selectedItem.nivelOuCirculo].filter(Boolean).map(stripMarkdown).join(" · ")}</p>
               </div>
