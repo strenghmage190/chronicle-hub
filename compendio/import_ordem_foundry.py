@@ -36,6 +36,11 @@ def load_catalog(root):
     folders = {f.parent: json.loads(f.read_text())["name"] for f in root.rglob("_folder.json")}
     sources = {folder.name: name for folder, name in folders.items() if folder.parent.parent == root}
     sources.update({"renascimento": "Renascimento", "ordem-termina": "OTA · Ordem x Termina"})
+    path_classes = {"pathFighter": "Combatente", "pathSpecialist": "Especialista", "pathOccultist": "Ocultista"}
+    # Algumas coleções publicam as trilhas somente como pastas de habilidades por NEX.
+    path_sources = {f.relative_to(root / "paths").parts[0] for f in (root / "paths").rglob("*.json")
+                    if f.name != "_folder.json"}
+    path_abilities = {}
     entries = []
     for pack, category in CATEGORIES.items():
         for file in sorted((root / pack).rglob("*.json")):
@@ -78,6 +83,17 @@ def load_catalog(root):
                 entry["prerequisitos"] = clean(system["preRequisite"])
             entry["descricao"] = "\n\n".join(filter(None, (clean(s) for s in body)))
             entries.append(entry)
+            if pack in path_classes and parts[1] not in path_sources:
+                folder = root.joinpath(*parts[:3])
+                path_abilities.setdefault(folder, []).append(entry)
+
+    for folder, abilities in sorted(path_abilities.items()):
+        pack, collection, slug = folder.relative_to(root).parts
+        entries.append(dict(
+            id=f"foundry-trilha-{pack}-{collection}-{slug}", nome=folders[folder],
+            categoria="Trilha", subcategoria=path_classes[pack], livro_fonte=sources[collection],
+            descricao="\n\n".join(f"**{a['nome']}**\n\n{a['descricao']}" for a in abilities),
+        ))
     assert len({e["id"] for e in entries}) == len(entries)
     return entries
 
