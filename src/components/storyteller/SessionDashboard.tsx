@@ -1,29 +1,20 @@
 "use client";
 
 import {
-  AlertOctagon,
   BookOpen,
-  Brain,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   Crown,
-  Droplet,
-  ExternalLink,
   Eye,
-  Flame,
-  Heart,
   Images,
   KeyRound,
   Lock,
-  Minus,
-  Plus,
   Shield,
   Sparkles,
   UserPlus,
   Users,
-  Zap,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -32,10 +23,15 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
-import { WodSymbol } from "@/components/rpg/WodSymbol";
+import {
+  AssimilacaoMiniSheet,
+  GenericMiniSheet,
+  OrdemMiniSheet,
+  V20MiniSheet,
+  V5MiniSheet,
+} from "@/components/storyteller/mini-sheets";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
-import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { Modal } from "@/components/ui/Modal";
 import { CampaignHero } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -59,8 +55,6 @@ import {
 import {
   applyAssimilacaoMutationPressure,
   applyAssimilacaoResourceDelta,
-  getAccumulatedMutationPressures,
-  getTotalHealthMax,
   normalizeAssimilacaoData,
   type AssimilacaoResourceField,
 } from "@/lib/systems/assimilacao";
@@ -86,7 +80,7 @@ import {
   type OrdemResourceField,
 } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
-import { applyCharacterTrackerField, isTrackerImpaired } from "@/lib/v5/rules";
+import { applyCharacterTrackerField } from "@/lib/v5/rules";
 import type {
   CampaignLocation,
   CampaignMember,
@@ -683,593 +677,95 @@ export function SessionDashboard() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {characters.map((char) => {
             const charSystem = char.system ?? campaignSystem;
-            const mode = getMode(char.id);
-            const healthLeft = Math.max(
-              0,
-              char.healthMax - char.healthSuperficial - char.healthAggravated
-            );
-            const wpLeft = Math.max(
-              0,
-              char.willpowerMax - char.willpowerSuperficial - char.willpowerAggravated
-            );
-            const impaired =
-              charSystem === "vtm_v5" &&
-              (isTrackerImpaired(
-                char.healthSuperficial,
-                char.healthAggravated,
-                char.healthMax
-              ) ||
-                isTrackerImpaired(
-                  char.willpowerSuperficial,
-                  char.willpowerAggravated,
-                  char.willpowerMax
-                ));
+            const onWhisper = () => openWhisperModal(char.userId);
+            const onSecret = () => setSecretTarget(char);
+            const onAdjustXp = (d: number) => handleAdjustV5(char.id, "xp", d);
 
-            const v20 =
-              charSystem === "vtm_v20" ? normalizeV20Data(char.systemData, char.generation) : null;
-            const ordem =
-              charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
-            const assim =
-              charSystem === "assimilacao" ? normalizeAssimilacaoData(char.systemData) : null;
-            const generic =
-              charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
+            if (charSystem === "vtm_v5") {
+              return (
+                <V5MiniSheet
+                  key={char.id}
+                  char={char}
+                  campaignId={campaign.id}
+                  damageMode={getMode(char.id)}
+                  onSetMode={(tracker, kind) => setCharMode(char.id, tracker, kind)}
+                  onAdjustV5={(field, delta) => handleAdjustV5(char.id, field, delta)}
+                  onWhisper={onWhisper}
+                  onSecret={onSecret}
+                />
+              );
+            }
+
+            if (charSystem === "vtm_v20") {
+              return (
+                <V20MiniSheet
+                  key={char.id}
+                  char={char}
+                  campaignId={campaign.id}
+                  v20={normalizeV20Data(char.systemData, char.generation)}
+                  healthKind={v20HealthKind[char.id] ?? "bashing"}
+                  onSetHealthKind={(kind) =>
+                    setV20HealthKind((prev) => ({ ...prev, [char.id]: kind }))
+                  }
+                  onAdjustV20={(field, delta) => handleAdjustV20(char.id, field, delta)}
+                  onAdjustV20Health={(kind, delta) =>
+                    handleAdjustV20Health(char.id, kind, delta)
+                  }
+                  onAdjustXp={onAdjustXp}
+                  onWhisper={onWhisper}
+                  onSecret={onSecret}
+                />
+              );
+            }
+
+            if (charSystem === "ordem_paranormal") {
+              return (
+                <OrdemMiniSheet
+                  key={char.id}
+                  char={char}
+                  campaignId={campaign.id}
+                  ordem={normalizeOrdemData(char.systemData)}
+                  onAdjustOrdem={(field, delta) => handleAdjustOrdem(char.id, field, delta)}
+                  onAdjustXp={onAdjustXp}
+                  onWhisper={onWhisper}
+                  onSecret={onSecret}
+                />
+              );
+            }
+
+            if (charSystem === "assimilacao") {
+              return (
+                <AssimilacaoMiniSheet
+                  key={char.id}
+                  char={char}
+                  campaignId={campaign.id}
+                  assim={normalizeAssimilacaoData(char.systemData)}
+                  onAdjustAssimilacao={(field, delta) =>
+                    handleAdjustAssimilacao(char.id, field, delta)
+                  }
+                  onAdjustPressure={(mutationId, delta) =>
+                    handleAdjustAssimilacaoPressure(char.id, mutationId, delta)
+                  }
+                  onAdjustXp={onAdjustXp}
+                  onWhisper={onWhisper}
+                  onSecret={onSecret}
+                />
+              );
+            }
 
             return (
-              <article
+              <GenericMiniSheet
                 key={char.id}
-                className={cn(
-                  "surface-glass flex flex-col justify-between gap-4 rounded-2xl p-4",
-                  charSystem === "vtm_v5" && char.hunger >= 5 && "animate-hunger-pulse border-red-600"
-                )}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    {char.avatarUrl ? (
-                      <img
-                        src={char.avatarUrl}
-                        alt={char.name}
-                        className="h-12 w-12 shrink-0 rounded-xl border border-white/[0.1] object-cover"
-                      />
-                    ) : (
-                      <div
-                        className="font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] text-lg font-semibold text-white"
-                        style={{
-                          backgroundImage:
-                            "linear-gradient(135deg, var(--accent-soft), rgba(0,0,0,0.6))",
-                        }}
-                      >
-                        {char.name.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
-                        {char.name}
-                      </h2>
-                      <p className="flex items-center gap-1.5 truncate text-xs text-[var(--text-secondary)]">
-                        {charSystem === "vtm_v5" || charSystem === "vtm_v20" ? (
-                          <>
-                            <WodSymbol
-                              src={getClanSymbolSrc(char.clan)}
-                              alt={char.clan}
-                              className="h-3.5 w-3.5 text-[var(--accent-muted)]"
-                            />
-                            <span className="truncate">
-                              {char.clan} · {char.playerName || "Sem jogador"}
-                            </span>
-                          </>
-                        ) : charSystem === "ordem_paranormal" && ordem ? (
-                          `${ordem.classe} · NEX ${ordem.nex}% · ${char.playerName}`
-                        ) : charSystem === "assimilacao" && assim ? (
-                          `${assim.ocupacao || "Infectado"} · ${char.playerName}`
-                        ) : (
-                          `${generic?.archetype || "Livre"} · ${char.playerName}`
-                        )}
-                      </p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {charSystem === "vtm_v5" && char.hunger >= 5 ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-950/70 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
-                            <Flame className="h-2.5 w-2.5 text-rose-400" />
-                            Fome 5
-                          </span>
-                        ) : null}
-                        {impaired ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-950/70 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                            <AlertOctagon className="h-2.5 w-2.5" />
-                            Debilitado
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openWhisperModal(char.userId)}
-                      title="Enviar sussurro privado"
-                      aria-label={`Sussurro para ${char.name}`}
-                      className="btn-ghost-glass flex h-9 w-9 items-center justify-center rounded-xl text-cyan-300"
-                    >
-                      <Eye className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSecretTarget(char)}
-                      title="Segredos do Mestre"
-                      aria-label={`Segredos de ${char.name}`}
-                      className="btn-ghost-glass flex h-9 w-9 items-center justify-center rounded-xl text-violet-300"
-                    >
-                      <Lock className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
-                    <Link
-                      href={`/c/${campaign.id}/characters/${char.id}`}
-                      title="Abrir ficha completa"
-                      aria-label={`Abrir ficha de ${char.name}`}
-                      className="btn-ghost-glass flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-white"
-                    >
-                      <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
-                    </Link>
-                  </div>
-                </div>
-
-                {charSystem === "vtm_v5" ? (
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                      <div>
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
-                          <Droplet className="h-3.5 w-3.5" /> Fome
-                        </p>
-                        <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
-                          {char.hunger} <span className="text-xs text-[var(--text-muted)]">/ 5</span>
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleAdjustV5(char.id, "hunger", -1)}
-                          disabled={char.hunger <= 0}
-                          aria-label="Reduzir Fome"
-                          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95 disabled:opacity-35"
-                        >
-                          <Minus className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAdjustV5(char.id, "hunger", 1)}
-                          disabled={char.hunger >= 5}
-                          aria-label="Aumentar Fome"
-                          className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-500/50 bg-rose-900/70 text-white transition hover:bg-rose-800 active:scale-95 disabled:opacity-35"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-                          <Heart className="h-3.5 w-3.5 text-rose-400" />
-                          Vitalidade{" "}
-                          <span className="font-mono-num text-[var(--text-muted)]">
-                            ({healthLeft}/{char.healthMax})
-                          </span>
-                        </p>
-                        <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
-                          <button
-                            type="button"
-                            onClick={() => setCharMode(char.id, "health", "superficial")}
-                            className={cn(
-                              "rounded-md px-2 py-1",
-                              mode.health === "superficial"
-                                ? "bg-amber-950/90 text-amber-200"
-                                : "text-[var(--text-muted)]"
-                            )}
-                          >
-                            Sup /
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCharMode(char.id, "health", "aggravated")}
-                            className={cn(
-                              "rounded-md px-2 py-1",
-                              mode.health === "aggravated"
-                                ? "bg-rose-800 text-white"
-                                : "text-[var(--text-muted)]"
-                            )}
-                          >
-                            Agr X
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV5(
-                              char.id,
-                              mode.health === "superficial"
-                                ? "health_superficial"
-                                : "health_aggravated",
-                              1
-                            )
-                          }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 text-xs font-semibold text-rose-200 hover:bg-rose-900/70"
-                        >
-                          <Minus className="h-4 w-4" /> Dano
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV5(
-                              char.id,
-                              mode.health === "superficial"
-                                ? "health_superficial"
-                                : "health_aggravated",
-                              -1
-                            )
-                          }
-                          className="btn-ghost-glass flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-semibold text-emerald-300"
-                        >
-                          <Plus className="h-4 w-4" /> Curar
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-                          <Shield className="h-3.5 w-3.5 text-violet-400" />
-                          Força de Vontade{" "}
-                          <span className="font-mono-num text-[var(--text-muted)]">
-                            ({wpLeft}/{char.willpowerMax})
-                          </span>
-                        </p>
-                        <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
-                          <button
-                            type="button"
-                            onClick={() => setCharMode(char.id, "willpower", "superficial")}
-                            className={cn(
-                              "rounded-md px-2 py-1",
-                              mode.willpower === "superficial"
-                                ? "bg-amber-950/90 text-amber-200"
-                                : "text-[var(--text-muted)]"
-                            )}
-                          >
-                            Sup /
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCharMode(char.id, "willpower", "aggravated")}
-                            className={cn(
-                              "rounded-md px-2 py-1",
-                              mode.willpower === "aggravated"
-                                ? "bg-violet-800 text-white"
-                                : "text-[var(--text-muted)]"
-                            )}
-                          >
-                            Agr X
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV5(
-                              char.id,
-                              mode.willpower === "superficial"
-                                ? "willpower_superficial"
-                                : "willpower_aggravated",
-                              1
-                            )
-                          }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-violet-500/40 bg-violet-950/60 px-3 text-xs font-semibold text-violet-200 hover:bg-violet-900/70"
-                        >
-                          <Minus className="h-4 w-4" /> Gastar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV5(
-                              char.id,
-                              mode.willpower === "superficial"
-                                ? "willpower_superficial"
-                                : "willpower_aggravated",
-                              -1
-                            )
-                          }
-                          className="btn-ghost-glass flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-semibold text-emerald-300"
-                        >
-                          <Plus className="h-4 w-4" /> Recup.
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : charSystem === "vtm_v20" && v20 ? (
-                  <div className="space-y-2.5">
-                    <CompactResourceRow
-                      label="Sangue"
-                      icon={<Droplet className="h-3.5 w-3.5 text-rose-400" />}
-                      current={v20.bloodPoolCurrent}
-                      max={v20.bloodPoolMax}
-                      onDelta={(d) => handleAdjustV20(char.id, "blood", d)}
-                    />
-                    <CompactResourceRow
-                      label="FdV Temp."
-                      icon={<Shield className="h-3.5 w-3.5 text-violet-400" />}
-                      current={v20.willpowerTemp}
-                      max={v20.willpowerPerm}
-                      onDelta={(d) => handleAdjustV20(char.id, "willpowerTemp", d)}
-                    />
-                    <CompactResourceRow
-                      label={v20.pathName || "Humanidade"}
-                      icon={<Sparkles className="h-3.5 w-3.5 text-amber-400" />}
-                      current={v20.pathRating}
-                      max={10}
-                      onDelta={(d) => handleAdjustV20(char.id, "pathRating", d)}
-                    />
-                    <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-                          <Heart className="h-3.5 w-3.5 text-rose-400" />
-                          Vitalidade{" "}
-                          <span className="font-mono-num text-[var(--text-muted)]">
-                            ({v20.healthBoxes.filter((b) => b === "none").length}/7)
-                          </span>
-                        </p>
-                        <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
-                          {(
-                            [
-                              ["bashing", "Cont."],
-                              ["lethal", "Letal"],
-                              ["aggravated", "Agr."],
-                            ] as const
-                          ).map(([kind, label]) => {
-                            const active = (v20HealthKind[char.id] ?? "bashing") === kind;
-                            return (
-                              <button
-                                key={kind}
-                                type="button"
-                                onClick={() =>
-                                  setV20HealthKind((prev) => ({ ...prev, [char.id]: kind }))
-                                }
-                                className={cn(
-                                  "rounded-md px-2 py-1",
-                                  active
-                                    ? "bg-rose-800 text-white"
-                                    : "text-[var(--text-muted)]"
-                                )}
-                              >
-                                {label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV20Health(
-                              char.id,
-                              v20HealthKind[char.id] ?? "bashing",
-                              1
-                            )
-                          }
-                          className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 text-xs font-semibold text-rose-200 hover:bg-rose-900/70"
-                        >
-                          <Minus className="h-4 w-4" /> Dano
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdjustV20Health(
-                              char.id,
-                              v20HealthKind[char.id] ?? "bashing",
-                              -1
-                            )
-                          }
-                          className="btn-ghost-glass flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-semibold text-emerald-300"
-                        >
-                          <Plus className="h-4 w-4" /> Curar
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : charSystem === "ordem_paranormal" && ordem ? (
-                  <div className="space-y-2.5">
-                    <CompactResourceRow
-                      label="PV"
-                      icon={<Heart className="h-3.5 w-3.5 text-rose-400" />}
-                      current={ordem.pvCurrent}
-                      max={ordem.pvMax}
-                      onDelta={(d) => void handleAdjustOrdem(char.id, "pv", d)}
-                    />
-                    <CompactResourceRow
-                      label="Sanidade"
-                      icon={<Brain className="h-3.5 w-3.5 text-cyan-400" />}
-                      current={ordem.sanCurrent}
-                      max={ordem.sanMax}
-                      onDelta={(d) => void handleAdjustOrdem(char.id, "san", d)}
-                    />
-                    <CompactResourceRow
-                      label="PE"
-                      icon={<Zap className="h-3.5 w-3.5 text-amber-400" />}
-                      current={ordem.peCurrent}
-                      max={ordem.peMax}
-                      onDelta={(d) => void handleAdjustOrdem(char.id, "pe", d)}
-                    />
-                  </div>
-                ) : charSystem === "assimilacao" && assim ? (
-                  (() => {
-                    const totalHealth = getTotalHealthMax(
-                      assim.instincts.potencia,
-                      assim.instincts.resolucao
-                    );
-                    const currentHealth = Math.max(0, totalHealth - assim.healthDamage);
-                    const totalPressures = getAccumulatedMutationPressures(assim.mutations);
-                    const pressureMutations = assim.mutations.filter(
-                      (m) => m.category === "inoportuna" || (m.pressures ?? 0) > 0
-                    );
-                    return (
-                      <div className="space-y-2.5">
-                        <CompactResourceRow
-                          label="Saúde"
-                          icon={<Heart className="h-3.5 w-3.5 text-rose-400" />}
-                          current={currentHealth}
-                          max={totalHealth}
-                          onDelta={(d) => handleAdjustAssimilacao(char.id, "healthDamage", -d)}
-                        />
-                        <CompactResourceRow
-                          label="Determinação"
-                          icon={<Shield className="h-3.5 w-3.5 text-cyan-400" />}
-                          current={assim.determinationPoints}
-                          max={assim.determinationLevel}
-                          onDelta={(d) =>
-                            handleAdjustAssimilacao(char.id, "determinationPoints", d)
-                          }
-                        />
-                        <CompactResourceRow
-                          label="Assimilação"
-                          icon={<Flame className="h-3.5 w-3.5 text-amber-400" />}
-                          current={assim.assimilationPoints}
-                          max={assim.assimilationLevel}
-                          onDelta={(d) =>
-                            handleAdjustAssimilacao(char.id, "assimilationPoints", d)
-                          }
-                        />
-                        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                          <div className="min-w-0">
-                            <p className="text-[11px] font-medium text-[var(--text-primary)]">
-                              Cabo de Guerra
-                            </p>
-                            <p className="font-mono-num text-xs text-[var(--text-muted)]">
-                              Det {assim.determinationLevel} · Assim {assim.assimilationLevel}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleAdjustAssimilacao(char.id, "determinationLevel", 1)
-                              }
-                              disabled={assim.determinationLevel >= 10}
-                              className="btn-ghost-glass flex h-9 items-center rounded-xl px-2.5 text-[11px] font-semibold text-cyan-300 disabled:opacity-35"
-                            >
-                              +Det
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleAdjustAssimilacao(char.id, "determinationLevel", -1)
-                              }
-                              disabled={assim.determinationLevel <= 0}
-                              className="btn-ghost-glass flex h-9 items-center rounded-xl px-2.5 text-[11px] font-semibold text-amber-300 disabled:opacity-35"
-                            >
-                              +Assim
-                            </button>
-                          </div>
-                        </div>
-                        {pressureMutations.length > 0 || totalPressures > 0 ? (
-                          <div className="space-y-1.5 rounded-xl border border-rose-500/25 bg-rose-950/20 p-2.5">
-                            <div className="flex items-center justify-between text-[11px]">
-                              <span className="font-semibold text-rose-200">
-                                Pressões Inoportunas
-                              </span>
-                              <span className="font-mono-num text-rose-300">
-                                Total: {totalPressures}
-                              </span>
-                            </div>
-                            {pressureMutations.map((m) => (
-                              <div
-                                key={m.id}
-                                className="flex items-center justify-between gap-2 text-xs"
-                              >
-                                <span className="truncate text-[var(--text-secondary)]">
-                                  {m.name}
-                                </span>
-                                <div className="flex shrink-0 items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleAdjustAssimilacaoPressure(char.id, m.id, -1)
-                                    }
-                                    disabled={(m.pressures ?? 0) <= 0}
-                                    aria-label={`Reduzir pressão de ${m.name}`}
-                                    className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg disabled:opacity-35"
-                                  >
-                                    <Minus className="h-3 w-3" />
-                                  </button>
-                                  <span className="font-mono-num w-8 text-center font-semibold text-rose-200">
-                                    {m.pressures ?? 0}/10
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleAdjustAssimilacaoPressure(char.id, m.id, 1)
-                                    }
-                                    disabled={(m.pressures ?? 0) >= 10}
-                                    aria-label={`Aumentar pressão de ${m.name}`}
-                                    className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg text-rose-300 disabled:opacity-35"
-                                  >
-                                    <Plus className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })()
-                ) : (
-                  <div className="space-y-2.5">
-                    {(generic?.resources ?? []).map((res) => (
-                      <CompactResourceRow
-                        key={res.id}
-                        label={res.label}
-                        icon={<Sparkles className="h-3.5 w-3.5 text-[var(--accent-muted)]" />}
-                        current={res.current}
-                        max={res.max}
-                        onDelta={(d) => void handleAdjustGeneric(char.id, res.id, d)}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-                  <div>
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-amber-300">
-                      <Sparkles className="h-3.5 w-3.5" /> XP
-                    </p>
-                    <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
-                      {char.xpCurrent}{" "}
-                      <span className="text-xs font-normal text-[var(--text-muted)]">
-                        (Total {char.xpTotal})
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustV5(char.id, "xp", -1)}
-                      disabled={char.xpCurrent <= 0}
-                      aria-label="Reduzir XP"
-                      className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95 disabled:opacity-35"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustV5(char.id, "xp", 1)}
-                      aria-label="Adicionar XP"
-                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-500/45 bg-amber-950/60 text-amber-200 transition hover:bg-amber-900/70 active:scale-95"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </article>
+                char={char}
+                campaignId={campaign.id}
+                generic={normalizeGenericData(char.systemData)}
+                onAdjustGeneric={(resourceId, delta) =>
+                  handleAdjustGeneric(char.id, resourceId, delta)
+                }
+                onAdjustXp={onAdjustXp}
+                onWhisper={onWhisper}
+                onSecret={onSecret}
+              />
             );
           })}
         </div>
@@ -1570,52 +1066,6 @@ export function SessionDashboard() {
           </div>
         </Modal>
       ) : null}
-    </div>
-  );
-}
-
-function CompactResourceRow({
-  label,
-  icon,
-  current,
-  max,
-  onDelta,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  current: number;
-  max: number;
-  onDelta: (d: number) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-      <div>
-        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-          {icon}
-          {label}
-        </p>
-        <p className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
-          {current} <span className="text-xs font-normal text-[var(--text-muted)]">/ {max}</span>
-        </p>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => onDelta(-1)}
-          aria-label={`Reduzir ${label}`}
-          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl active:scale-95"
-        >
-          <Minus className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => onDelta(1)}
-          aria-label={`Aumentar ${label}`}
-          className="btn-ghost-glass flex h-11 w-11 items-center justify-center rounded-xl text-emerald-300 active:scale-95"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
-      </div>
     </div>
   );
 }
