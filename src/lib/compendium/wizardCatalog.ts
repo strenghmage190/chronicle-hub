@@ -53,6 +53,7 @@ export function useWizardCatalog(params: {
     try {
       unsub = subscribeHomebrewItems(
         campaignId,
+        isStoryteller,
         (items) => {
           setHomebrewItems(items);
           setLoading(false);
@@ -70,7 +71,7 @@ export function useWizardCatalog(params: {
     return () => {
       unsub?.();
     };
-  }, [campaignId]);
+  }, [campaignId, isStoryteller]);
 
   const officialItems = useMemo(() => getOfficialCompendiumItems(system), [system]);
 

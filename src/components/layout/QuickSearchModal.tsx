@@ -108,7 +108,7 @@ export function QuickSearchModal({
       subscribeCampaignDocuments(campaign.id, isStoryteller, user.uid, setDocuments, () => {}),
       subscribeCampaignSessions(campaign.id, isStoryteller, setSessions, () => {}),
       subscribeFamilyTrees(campaign.id, isStoryteller, user.uid, setFamilyTrees, () => {}),
-      subscribeHomebrewItems(campaign.id, setHomebrewItems, () => {}),
+      subscribeHomebrewItems(campaign.id, isStoryteller, setHomebrewItems, () => {}),
     ];
 
     return () => {
