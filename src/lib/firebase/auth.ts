@@ -54,7 +54,9 @@ export async function updateUserProfile(
   if (!cleanName) {
     throw new Error("O nome de exibição não pode ficar vazio.");
   }
-  const cleanAvatar = input.avatarUrl?.trim() ? input.avatarUrl.trim().slice(0, 1500) : null;
+  const cleanAvatar = input.avatarUrl?.trim() ? input.avatarUrl.trim() : null;
+
+  if (cleanAvatar && cleanAvatar.length > 1000) throw new Error("A URL do avatar excede 1000 caracteres.");
 
   await updateProfile(user, {
     displayName: cleanName,

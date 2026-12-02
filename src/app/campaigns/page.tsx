@@ -22,11 +22,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { CopyCode, CoverArt } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
+import { UserProfileModal } from "@/components/ui/UserProfileModal";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
-import { formatFirebaseError, logoutUser, updateUserProfile } from "@/lib/firebase/auth";
+import { formatFirebaseError, logoutUser } from "@/lib/firebase/auth";
 import {
   createCampaign,
   joinCampaignByCode,
@@ -99,10 +100,6 @@ export default function CampaignsLobbyPage() {
   const [lastCampaignId, setLastCampaignId] = useState<string | null>(null);
 
   const [profileOpen, setProfileOpen] = useState(false);
-  const [profileName, setProfileName] = useState("");
-  const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
-  const [savingProfile, setSavingProfile] = useState(false);
-
   useEffect(() => {
     try {
       setLastCampaignId(localStorage.getItem(LAST_CAMPAIGN_KEY));
@@ -258,35 +255,6 @@ export default function CampaignsLobbyPage() {
     router.replace("/login");
   };
 
-  const openProfileModal = () => {
-    if (!user) return;
-    setProfileName(user.displayName || user.email?.split("@")[0] || "");
-    setProfileAvatar(user.photoURL || null);
-    setProfileOpen(true);
-  };
-
-  const handleSaveProfile = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setSavingProfile(true);
-    try {
-      await updateUserProfile(user, {
-        displayName: profileName,
-        avatarUrl: profileAvatar,
-      });
-      pushToast({ title: "Perfil atualizado!", variant: "success" });
-      setProfileOpen(false);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao atualizar perfil",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setSavingProfile(false);
-    }
-  };
-
   if (loading || !user) {
     return (
       <div data-theme="obsidian" className="flex min-h-screen items-center justify-center bg-[var(--bg-base)]">
@@ -407,7 +375,7 @@ export default function CampaignsLobbyPage() {
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={openProfileModal}
+              onClick={() => setProfileOpen(true)}
               title="Editar perfil do usuário"
               className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 transition hover:border-white/25 hover:bg-white/[0.08]"
             >
@@ -995,56 +963,7 @@ export default function CampaignsLobbyPage() {
       </Modal>
 
       {/* Modal de Perfil do Usuário */}
-      <Modal
-        open={profileOpen}
-        onClose={() => setProfileOpen(false)}
-        title="Seu Perfil"
-        subtitle="Atualize seu nome de exibição e avatar nas mesas."
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setProfileOpen(false)}
-              className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="profile-form"
-              disabled={savingProfile || !profileName.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {savingProfile ? "Salvando..." : "Salvar perfil"}
-            </button>
-          </div>
-        }
-      >
-        <form id="profile-form" onSubmit={handleSaveProfile} className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="profile-name" className="block text-xs font-medium text-[var(--text-secondary)]">
-              Nome de Exibição *
-            </label>
-            <input
-              id="profile-name"
-              type="text"
-              required
-              maxLength={80}
-              value={profileName}
-              onChange={(e) => setProfileName(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
-            />
-          </div>
-          <ImageUpload
-            label="Avatar do Usuário"
-            value={profileAvatar}
-            onChange={setProfileAvatar}
-            placeholder="Cole uma URL ou envie via Cloudinary"
-            showPreview
-            aspect={1}
-          />
-        </form>
-      </Modal>
+      {profileOpen && <UserProfileModal user={user} onClose={() => setProfileOpen(false)} />}
     </div>
   );
 }

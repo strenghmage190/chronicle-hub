@@ -1,5 +1,7 @@
 "use client";
 
+import { UserProfileModal } from "@/components/ui/UserProfileModal";
+
 import {
   BookOpen,
   Building2,
@@ -98,6 +100,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
   const [diceOpen, setDiceOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -310,7 +313,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     router.replace("/login");
   };
 
-  const displayName = member.displayName || user?.displayName || "Membro da Mesa";
+  const displayName = user?.displayName || member.displayName || "Membro da Mesa";
   const userEmail = member.email || user?.email || "";
   const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
 
@@ -482,9 +485,21 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
         ) : null}
 
         <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 py-2">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            aria-label="Editar perfil"
+            title="Editar perfil"
+            onClick={() => {
+              if (isMobileDrawer) setMobileMenuOpen(false);
+              setProfileOpen(true);
+            }}
+            className="flex min-w-0 items-center gap-2.5 rounded-lg text-left"
+          >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent-muted)]">
-              {userInitial}
+              {user?.photoURL ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={user.photoURL} alt="" className="h-full w-full rounded-lg object-cover" />
+              ) : userInitial}
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs font-medium text-[var(--text-primary)]">
@@ -494,7 +509,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
                 {userEmail || (isStoryteller ? "Mestre" : "Jogador")}
               </p>
             </div>
-          </div>
+          </button>
 
           <button
             type="button"
@@ -840,6 +855,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
       ) : null}
 
       {/* Storyteller Appearance & Settings Modal — lazy mounted on open */}
+      {profileOpen && user && <UserProfileModal user={user} onClose={() => setProfileOpen(false)} />}
       {isStoryteller && appearanceOpen ? (
         <CampaignAppearanceModal
           open={appearanceOpen}
