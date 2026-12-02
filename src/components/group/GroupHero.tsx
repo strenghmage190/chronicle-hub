@@ -20,7 +20,7 @@ export function GroupHero({ campaign, sheet, label, children }: {
   const refuge = system === "assimilacao";
   const fallback = vampire ? "/images/themes/crimson-gothic.jpg"
     : ordem ? "/images/themes/terminal-ecdise.jpg"
-    : refuge ? "/images/themes/assimilacao.jpg"
+    : refuge ? "/images/assimilacao/artes/arte-03.webp"
     : campaign.wallpaperUrl || getThemeMeta(campaign.theme).defaultBackdrop;
   return (
     <header className="group-hero rpg-panel">

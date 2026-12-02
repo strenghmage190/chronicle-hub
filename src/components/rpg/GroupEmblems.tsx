@@ -14,10 +14,22 @@ const motifs = {
 };
 
 export function GroupEmblem({ kind }: { kind: RefugioStatKey | "chasse" | "lien" | "portillon" | "haven" }) {
+  const heraldic = ["chasse", "lien", "portillon", "haven"].includes(kind);
   return (
     <svg viewBox="0 0 40 44" className="group-emblem" fill="none" stroke="currentColor" aria-hidden="true">
-      <path d="m20 2 16 6-2 22-14 12L6 30 4 8Z" fill="currentColor" fillOpacity=".09" />
-      <path d="m20 5 13 5-2 19-11 9-11-9-2-19Z" strokeDasharray="9 2 1 2" opacity=".65" />
+      {heraldic ? (
+        <g>
+          <path d="m20 2 16 6-2 22-14 12L6 30 4 8Z" fill="currentColor" fillOpacity=".09" />
+          <path d="m20 5 13 5-2 19-11 9-11-9-2-19Z" opacity=".65" />
+          <path d="m13 8 2 1 1-3 2 2m4 0 2-2 1 3 2-1" />
+        </g>
+      ) : (
+        <g>
+          <path d="m5 7 24-3 6 5-1 26-24 4-5-5Z" fill="currentColor" fillOpacity=".12" />
+          <path d="m8 10 20-3 4 4-1 21-20 4-3-3Z" strokeDasharray="4 2 1 2" opacity=".65" />
+          <circle cx="9" cy="11" r="1" /><circle cx="30" cy="31" r="1" />
+        </g>
+      )}
       <path d={motifs[kind]} transform="translate(5 5)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
       <path d="m18 32 2 2 2-2" />
     </svg>
