@@ -1,9 +1,32 @@
 "use client";
 
-import { AlertTriangle, Hammer, Minus, Plus, Trash2, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  Building,
+  CheckCircle2,
+  CircleDot,
+  Hammer,
+  Minus,
+  Package,
+  Plus,
+  Sparkles,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
-import type { GroupSheetData } from "@/lib/systems/groupSheet";
+import {
+  ASSIMILACAO_BUILDING_CATALOG,
+  REFUGIO_RESERVE_TYPE_META,
+  REFUGIO_STAT_META,
+  calculateRefugioDependents,
+  calculateRefugioSpentPoints,
+  type AssimilacaoBuilding,
+  type GroupSheetData,
+  type RefugioBuildingCategory,
+  type RefugioReserveTypeKey,
+  type RefugioStatKey,
+} from "@/lib/systems/groupSheet";
 import type { NpcComposite } from "@/lib/v5/types";
 
 interface AssimilacaoGroupSheetProps {
@@ -13,17 +36,18 @@ interface AssimilacaoGroupSheetProps {
   editMode: boolean;
   canEdit: boolean;
   npcs: NpcComposite[];
-  onAdjustNumeric: (fieldPath: string, delta: number, min: number, max: number) => void;
+  onAdjustStat: (statKey: RefugioStatKey, bound: "current" | "max", delta: number) => void;
+  onAdjustReserveType: (resourceKey: RefugioReserveTypeKey, delta: number) => void;
   onAdjustProject: (projectId: string, delta: number) => void;
+  onSaveFields: (fields: Record<string, unknown>) => Promise<void>;
 }
 
-const INFRA_LABELS: { key: keyof GroupSheetData["assimilacao"]["infrastructure"]; label: string }[] = [
-  { key: "defense", label: "Defesa / Fortificação" },
-  { key: "supplies", label: "Suprimentos / Água" },
-  { key: "workshop", label: "Oficina / Manufatura" },
-  { key: "infirmary", label: "Enfermaria" },
-  { key: "energy", label: "Energia / Comunicação" },
-];
+const CATEGORY_LABELS: Record<RefugioBuildingCategory, string> = {
+  recursos: "Recursos",
+  infraestrutura: "Infraestrutura",
+  defesa: "Defesa",
+  social: "Social",
+};
 
 export function AssimilacaoGroupSheet({
   sheet,
@@ -32,8 +56,10 @@ export function AssimilacaoGroupSheet({
   editMode,
   canEdit,
   npcs,
-  onAdjustNumeric,
+  onAdjustStat,
+  onAdjustReserveType,
   onAdjustProject,
+  onSaveFields,
 }: AssimilacaoGroupSheetProps) {
   const [newThreat, setNewThreat] = useState("");
   const [newProjectTitle, setNewProjectTitle] = useState("");
@@ -41,9 +67,62 @@ export function AssimilacaoGroupSheet({
   const [newItemName, setNewItemName] = useState("");
   const [newItemQty, setNewItemQty] = useState(1);
 
+  // Custom building form
+  const [customBldName, setCustomBldName] = useState("");
+  const [customBldCategory, setCustomBldCategory] =
+    useState<RefugioBuildingCategory>("infraestrutura");
+  const [customBldCost, setCustomBldCost] = useState(2);
+  const [customBldEffect, setCustomBldEffect] = useState("");
+  const [showCatalog, setShowCatalog] = useState(false);
+
+  const spentPoints = calculateRefugioSpentPoints(sheet.assimilacao);
+  const remainingPoints = sheet.assimilacao.creationPointsTotal - spentPoints;
+  const popLevel = sheet.assimilacao.stats.population.current;
+  const approxPeople = popLevel * 10;
+  const dependents = calculateRefugioDependents(popLevel);
+
+  const updateBuildings = async (nextBuildings: AssimilacaoBuilding[]) => {
+    if (editMode) {
+      setDraft((p) => ({
+        ...p,
+        assimilacao: { ...p.assimilacao, buildings: nextBuildings },
+      }));
+      return;
+    }
+    await onSaveFields({ "assimilacao.buildings": nextBuildings });
+  };
+
+  const handleAddCatalogBuilding = async (
+    template: (typeof ASSIMILACAO_BUILDING_CATALOG)[number]
+  ) => {
+    if (!canEdit) return;
+    const next: AssimilacaoBuilding = {
+      id: `bld-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      ...template,
+      built: true,
+    };
+    await updateBuildings([...sheet.assimilacao.buildings, next]);
+  };
+
+  const handleAddCustomBuilding = async () => {
+    if (!canEdit || !customBldName.trim()) return;
+    const next: AssimilacaoBuilding = {
+      id: `bld-${Date.now().toString(36)}`,
+      name: customBldName.trim(),
+      category: customBldCategory,
+      cost: Math.max(0, Math.min(20, Math.round(customBldCost))),
+      level: 1,
+      effect: customBldEffect.trim() || "Melhoria customizada do Refúgio.",
+      built: true,
+    };
+    await updateBuildings([...sheet.assimilacao.buildings, next]);
+    setCustomBldName("");
+    setCustomBldEffect("");
+  };
+
   return (
     <div className="space-y-6">
-      {/* Identidade & População/Moral */}
+      {/* Identidade & Criação / Demografia */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row">
@@ -108,56 +187,162 @@ export function AssimilacaoGroupSheet({
           </div>
         </div>
 
-        {/* População & Moral */}
+        {/* Painel de Criação & Demografia */}
         <div className="space-y-3 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
-          <h2 className="font-display text-base font-bold text-emerald-100">
-            Sobreviventes & Moral
-          </h2>
-          {(
-            [
-              ["assimilacao.population", "População", sheet.assimilacao.population, 0, 999],
-              ["assimilacao.morale", "Moral", sheet.assimilacao.morale, 0, 10],
-            ] as const
-          ).map(([fieldPath, label, value, min, max]) => (
-            <div
-              key={fieldPath}
-              className="flex items-center justify-between rounded-xl border border-emerald-900/40 bg-[#0b100e] px-3.5 py-2.5"
-            >
-              <span className="text-sm font-medium text-emerald-100">{label}</span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => onAdjustNumeric(fieldPath, -1, min, max)}
-                  className="rounded-md border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <span className="min-w-[2.5rem] text-center text-sm font-bold text-emerald-300">
-                  {value}
-                </span>
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => onAdjustNumeric(fieldPath, 1, min, max)}
-                  className="rounded-md border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-emerald-400" />
+            <h2 className="font-display text-base font-bold text-emerald-100">
+              Pontos & Demografia
+            </h2>
+          </div>
+
+          <div className="rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-emerald-200/80">Pontos gastos / Criação</span>
+              <span
+                className={`font-bold ${
+                  remainingPoints < 0 ? "text-amber-300" : "text-emerald-300"
+                }`}
+              >
+                {spentPoints} / {sheet.assimilacao.creationPointsTotal}
+              </span>
             </div>
-          ))}
+            {editMode && (
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-emerald-900/40 pt-2">
+                <span className="text-emerald-300/70">Orçamento do Assimilador</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={200}
+                  value={draft.assimilacao.creationPointsTotal}
+                  onChange={(e) =>
+                    setDraft((p) => ({
+                      ...p,
+                      assimilacao: {
+                        ...p.assimilacao,
+                        creationPointsTotal: Math.max(0, Number(e.target.value) || 0),
+                      },
+                    }))
+                  }
+                  className="w-20 rounded border border-emerald-900/60 bg-[#111714] px-2 py-1 text-right text-xs text-emerald-100"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3">
+              <p className="text-emerald-300/70">Habitantes</p>
+              <p className="mt-0.5 text-base font-bold text-emerald-200">
+                ~{approxPeople}
+              </p>
+            </div>
+            <div className="rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3">
+              <p className="text-emerald-300/70">Dependentes</p>
+              <p className="mt-0.5 text-base font-bold text-amber-200">
+                {dependents} {dependents === 1 ? "nível" : "níveis"}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Infraestrutura & Reservas */}
+      {/* 6 Características Oficiais do Refúgio */}
       <div className="space-y-3 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
-        <h2 className="font-display text-lg font-bold text-emerald-100">
-          Infraestrutura & Reservas
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {INFRA_LABELS.map(({ key, label }) => {
-            const val = sheet.assimilacao.infrastructure[key];
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-bold text-emerald-100">
+            Características do Refúgio (Atual / Teto)
+          </h2>
+          <span className="text-xs text-emerald-300/70">
+            Ative o Modo Edição para ajustar os tetos máximos
+          </span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {REFUGIO_STAT_META.map(({ key, label, hint }) => {
+            const stat = sheet.assimilacao.stats[key];
+            const pct = Math.min(100, (stat.current / Math.max(1, stat.max)) * 100);
+            return (
+              <div
+                key={key}
+                className="flex flex-col justify-between gap-2.5 rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3.5"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-emerald-100">{label}</span>
+                    <span className="text-sm font-bold text-emerald-300">
+                      {stat.current} / {stat.max}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-emerald-300/60">{hint}</p>
+                </div>
+
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-950">
+                  <div
+                    className="h-full bg-emerald-500 transition-all"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-emerald-300/70">Atual</span>
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => onAdjustStat(key, "current", -1)}
+                      className="rounded border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => onAdjustStat(key, "current", 1)}
+                      className="rounded border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
+
+                  {editMode && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-amber-300/80">Teto</span>
+                      <button
+                        type="button"
+                        onClick={() => onAdjustStat(key, "max", -1)}
+                        className="rounded border border-amber-900/60 p-1 text-amber-200 hover:bg-amber-950/50"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onAdjustStat(key, "max", 1)}
+                        className="rounded border border-amber-900/60 p-1 text-amber-200 hover:bg-amber-950/50"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Reservas Tipadas */}
+      <div className="space-y-3 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
+        <div className="flex items-center gap-2">
+          <Package className="h-4 w-4 text-emerald-400" />
+          <h2 className="font-display text-lg font-bold text-emerald-100">
+            Reservas por Tipo de Suprimento
+          </h2>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => {
+            const val = sheet.assimilacao.reserveBreakdown[key];
             return (
               <div
                 key={key}
@@ -168,29 +353,240 @@ export function AssimilacaoGroupSheet({
                   <button
                     type="button"
                     disabled={!canEdit}
-                    onClick={() =>
-                      onAdjustNumeric(`assimilacao.infrastructure.${key}`, -1, 0, 10)
-                    }
-                    className="rounded-md border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
+                    onClick={() => onAdjustReserveType(key, -1)}
+                    className="rounded border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
                   >
-                    <Minus className="h-3.5 w-3.5" />
+                    <Minus className="h-3 w-3" />
                   </button>
-                  <span className="text-base font-bold text-emerald-300">{val}/10</span>
+                  <span className="text-base font-bold text-emerald-300">{val}</span>
                   <button
                     type="button"
                     disabled={!canEdit}
-                    onClick={() =>
-                      onAdjustNumeric(`assimilacao.infrastructure.${key}`, 1, 0, 10)
-                    }
-                    className="rounded-md border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
+                    onClick={() => onAdjustReserveType(key, 1)}
+                    className="rounded border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-3 w-3" />
                   </button>
                 </div>
               </div>
             );
           })}
         </div>
+      </div>
+
+      {/* Construções do Refúgio (Catálogo + Criador Customizado) */}
+      <div className="space-y-4 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Building className="h-4 w-4 text-emerald-400" />
+            <h2 className="font-display text-lg font-bold text-emerald-100">
+              Construções & Estruturas ({sheet.assimilacao.buildings.length})
+            </h2>
+          </div>
+
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setShowCatalog((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/60 bg-emerald-950/40 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-900/40"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {showCatalog ? "Fechar Catálogo" : "Catálogo de Construções"}
+            </button>
+          )}
+        </div>
+
+        {showCatalog && canEdit && (
+          <div className="grid gap-2.5 rounded-xl border border-emerald-800/50 bg-[#0b100e] p-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {ASSIMILACAO_BUILDING_CATALOG.map((item) => (
+              <div
+                key={item.name}
+                className="flex flex-col justify-between gap-2 rounded-lg border border-emerald-900/40 bg-[#111714] p-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-emerald-100">
+                      {item.name}
+                    </span>
+                    <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      {item.cost} pts
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-emerald-300/70">{item.effect}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleAddCatalogBuilding(item)}
+                  className="inline-flex items-center justify-center gap-1 rounded-md bg-emerald-700/80 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-600"
+                >
+                  <Plus className="h-3 w-3" />
+                  Adicionar ao Refúgio
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {sheet.assimilacao.buildings.length === 0 ? (
+          <p className="text-xs text-emerald-300/60">
+            Nenhuma construção instalada ainda. Use o Catálogo acima ou crie uma estrutura customizada abaixo.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {sheet.assimilacao.buildings.map((bld) => (
+              <div
+                key={bld.id}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-emerald-100">
+                        {bld.name}
+                      </span>
+                      <span className="rounded bg-emerald-950 px-2 py-0.5 text-[10px] uppercase tracking-wider text-emerald-300">
+                        {CATEGORY_LABELS[bld.category]} · {bld.cost} pts
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-emerald-200/75">{bld.effect}</p>
+                  </div>
+
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateBuildings(
+                          sheet.assimilacao.buildings.filter((x) => x.id !== bld.id)
+                        )
+                      }
+                      className="text-emerald-400/60 hover:text-rose-400"
+                      title="Remover construção"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between border-t border-emerald-900/30 pt-2">
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() =>
+                      updateBuildings(
+                        sheet.assimilacao.buildings.map((x) =>
+                          x.id === bld.id ? { ...x, built: !x.built } : x
+                        )
+                      )
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${
+                      bld.built
+                        ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
+                        : "border-amber-700/60 bg-amber-950/40 text-amber-300"
+                    }`}
+                  >
+                    {bld.built ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Concluída
+                      </>
+                    ) : (
+                      <>
+                        <CircleDot className="h-3.5 w-3.5" />
+                        Em construção
+                      </>
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-1.5 text-xs text-emerald-200">
+                    <span>Nível {bld.level}</span>
+                    {canEdit && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBuildings(
+                              sheet.assimilacao.buildings.map((x) =>
+                                x.id === bld.id
+                                  ? { ...x, level: Math.max(1, x.level - 1) }
+                                  : x
+                              )
+                            )
+                          }
+                          className="rounded border border-emerald-900/60 p-0.5"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBuildings(
+                              sheet.assimilacao.buildings.map((x) =>
+                                x.id === bld.id
+                                  ? { ...x, level: Math.min(10, x.level + 1) }
+                                  : x
+                              )
+                            )
+                          }
+                          className="rounded border border-emerald-900/60 p-0.5"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Criador de Construção Customizada */}
+        {canEdit && (
+          <div className="grid gap-2 rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3 sm:grid-cols-6">
+            <input
+              value={customBldName}
+              onChange={(e) => setCustomBldName(e.target.value)}
+              placeholder="Nova construção customizada..."
+              className="rounded-lg border border-emerald-900/50 bg-[#111714] px-2.5 py-1.5 text-xs text-emerald-50 sm:col-span-2"
+            />
+            <select
+              value={customBldCategory}
+              onChange={(e) =>
+                setCustomBldCategory(e.target.value as RefugioBuildingCategory)
+              }
+              className="rounded-lg border border-emerald-900/50 bg-[#111714] px-2.5 py-1.5 text-xs text-emerald-50"
+            >
+              <option value="recursos">Recursos</option>
+              <option value="infraestrutura">Infraestrutura</option>
+              <option value="defesa">Defesa</option>
+              <option value="social">Social</option>
+            </select>
+            <input
+              type="number"
+              min={0}
+              max={20}
+              value={customBldCost}
+              onChange={(e) => setCustomBldCost(Math.max(0, Number(e.target.value) || 0))}
+              placeholder="Custo"
+              className="rounded-lg border border-emerald-900/50 bg-[#111714] px-2.5 py-1.5 text-xs text-emerald-50"
+            />
+            <input
+              value={customBldEffect}
+              onChange={(e) => setCustomBldEffect(e.target.value)}
+              placeholder="Efeito mecânico..."
+              className="rounded-lg border border-emerald-900/50 bg-[#111714] px-2.5 py-1.5 text-xs text-emerald-50"
+            />
+            <button
+              type="button"
+              disabled={!customBldName.trim()}
+              onClick={handleAddCustomBuilding}
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Criar
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Projetos & Ameaças */}
@@ -325,7 +721,7 @@ export function AssimilacaoGroupSheet({
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-400" />
             <h2 className="font-display text-lg font-bold text-emerald-100">
-              Ameaças & Problemas Ativos
+              Ameaças & Crises Ativas
             </h2>
           </div>
 
@@ -366,7 +762,7 @@ export function AssimilacaoGroupSheet({
               <input
                 value={newThreat}
                 onChange={(e) => setNewThreat(e.target.value)}
-                placeholder="Nova ameaça (ex: Escassez, Rastro de Infectados)..."
+                placeholder="Nova ameaça (ex: Escassez, Contaminação)..."
                 className="flex-1 rounded-lg border border-emerald-900/50 bg-[#0b100e] px-2.5 py-1.5 text-xs text-emerald-50"
               />
               <button

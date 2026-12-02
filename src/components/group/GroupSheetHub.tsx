@@ -23,6 +23,8 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import {
+  adjustAssimilacaoReserveType,
+  adjustAssimilacaoStat,
   adjustGroupNumericField,
   adjustGroupProjectStep,
   adjustGroupResourceBar,
@@ -32,7 +34,12 @@ import {
 } from "@/lib/firebase/groupSheet";
 import { subscribeCampaignLocations, subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
-import { createDefaultGroupSheet, type GroupSheetData } from "@/lib/systems/groupSheet";
+import {
+  createDefaultGroupSheet,
+  type GroupSheetData,
+  type RefugioReserveTypeKey,
+  type RefugioStatKey,
+} from "@/lib/systems/groupSheet";
 import type { CampaignLocation, CharacterData, NpcComposite } from "@/lib/v5/types";
 
 export function GroupSheetHub() {
@@ -175,6 +182,39 @@ export function GroupSheetHub() {
     }
   };
 
+  const handleAdjustAssimilacaoStat = async (
+    statKey: RefugioStatKey,
+    bound: "current" | "max",
+    delta: number
+  ) => {
+    if (!user || !canEdit) return;
+    try {
+      await adjustAssimilacaoStat(campaign.id, user.uid, statKey, bound, delta, system);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao atualizar característica",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
+  const handleAdjustAssimilacaoReserveType = async (
+    resourceKey: RefugioReserveTypeKey,
+    delta: number
+  ) => {
+    if (!user || !canEdit) return;
+    try {
+      await adjustAssimilacaoReserveType(campaign.id, user.uid, resourceKey, delta, system);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao atualizar reserva",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  };
+
   const handleSaveFields = async (fields: Record<string, unknown>) => {
     if (!user || !canEdit) return;
     setSaving(true);
@@ -208,6 +248,12 @@ export function GroupSheetHub() {
         payload["vampire.backgrounds"] = draft.vampire.backgrounds;
         payload["vampire.boons"] = draft.vampire.boons;
       } else if (system === "assimilacao") {
+        payload["assimilacao.creationPointsTotal"] = draft.assimilacao.creationPointsTotal;
+        payload["assimilacao.stats"] = draft.assimilacao.stats;
+        payload["assimilacao.population"] = draft.assimilacao.stats.population.current;
+        payload["assimilacao.morale"] = draft.assimilacao.stats.morale.current;
+        payload["assimilacao.reserveBreakdown"] = draft.assimilacao.reserveBreakdown;
+        payload["assimilacao.buildings"] = draft.assimilacao.buildings;
         payload["assimilacao.projects"] = draft.assimilacao.projects;
         payload["assimilacao.residentNpcIds"] = draft.assimilacao.residentNpcIds;
         payload["assimilacao.threats"] = draft.assimilacao.threats;
@@ -396,8 +442,10 @@ export function GroupSheetHub() {
           editMode={editMode}
           canEdit={canEdit}
           npcs={npcs}
-          onAdjustNumeric={handleAdjustNumeric}
+          onAdjustStat={handleAdjustAssimilacaoStat}
+          onAdjustReserveType={handleAdjustAssimilacaoReserveType}
           onAdjustProject={handleProjectStep}
+          onSaveFields={handleSaveFields}
         />
       )}
 

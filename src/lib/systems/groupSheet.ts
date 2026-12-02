@@ -57,7 +57,53 @@ export interface VampireGroupData {
   boons: GroupBoon[];
 }
 
+export type RefugioStatKey =
+  | "population"
+  | "reserves"
+  | "mobility"
+  | "defense"
+  | "morale"
+  | "belligerence";
+
+export type RefugioReserveTypeKey =
+  | "water"
+  | "plants"
+  | "animals"
+  | "wood"
+  | "minerals"
+  | "biomass";
+
+export type RefugioBuildingCategory =
+  | "recursos"
+  | "infraestrutura"
+  | "defesa"
+  | "social";
+
+export interface RefugioStatValue {
+  current: number;
+  max: number;
+}
+
+export type RefugioStatsMap = Record<RefugioStatKey, RefugioStatValue>;
+
+export type RefugioReserveBreakdown = Record<RefugioReserveTypeKey, number>;
+
+export interface AssimilacaoBuilding {
+  id: string;
+  name: string;
+  category: RefugioBuildingCategory;
+  cost: number;
+  level: number;
+  effect: string;
+  built: boolean;
+  notes?: string;
+}
+
 export interface AssimilacaoGroupData {
+  creationPointsTotal: number;
+  stats: RefugioStatsMap;
+  reserveBreakdown: RefugioReserveBreakdown;
+  buildings: AssimilacaoBuilding[];
   population: number;
   morale: number;
   infrastructure: {
@@ -103,6 +149,142 @@ export const BOON_TYPE_LABELS: Record<BoonType, string> = {
   major: "Maior",
   blood: "De Sangue",
 };
+
+export const REFUGIO_STAT_META: {
+  key: RefugioStatKey;
+  label: string;
+  hint: string;
+}[] = [
+  { key: "population", label: "População", hint: "~10 pessoas por nível" },
+  { key: "reserves", label: "Reservas", hint: "Capacidade de estocagem" },
+  { key: "mobility", label: "Mobilidade", hint: "Deslocamento do grupo" },
+  { key: "defense", label: "Defesa", hint: "Proteção contra ameaças" },
+  { key: "morale", label: "Moral", hint: "Coesão e esperança" },
+  { key: "belligerence", label: "Beligerância", hint: "Postura militar / conflito" },
+];
+
+export const REFUGIO_RESERVE_TYPE_META: {
+  key: RefugioReserveTypeKey;
+  label: string;
+}[] = [
+  { key: "water", label: "Água" },
+  { key: "plants", label: "Plantas / Grãos" },
+  { key: "animals", label: "Animais / Carne" },
+  { key: "wood", label: "Madeira" },
+  { key: "minerals", label: "Minerais / Sucata" },
+  { key: "biomass", label: "Biomassa" },
+];
+
+export const ASSIMILACAO_BUILDING_CATALOG: Omit<AssimilacaoBuilding, "id" | "built">[] = [
+  {
+    name: "Fonte de Água / Cisterna",
+    category: "recursos",
+    cost: 2,
+    level: 1,
+    effect: "Garante abastecimento hídrico regular e sustenta maior População.",
+  },
+  {
+    name: "Celeiro & Despensa",
+    category: "recursos",
+    cost: 2,
+    level: 1,
+    effect: "Amplia capacidade de estocagem de alimentos e plantas (+teto de Reservas).",
+  },
+  {
+    name: "Horta / Estufa Protegida",
+    category: "recursos",
+    cost: 2,
+    level: 1,
+    effect: "Produção contínua de plantas e redução de crises de escassez.",
+  },
+  {
+    name: "Oficina de Manufaturas",
+    category: "infraestrutura",
+    cost: 2,
+    level: 1,
+    effect: "Permite manutenção, reparo e criação de equipamentos e melhorias.",
+  },
+  {
+    name: "Enfermaria",
+    category: "infraestrutura",
+    cost: 2,
+    level: 1,
+    effect: "Tratamento de ferimentos graves (Medicina) e contenção de doenças.",
+  },
+  {
+    name: "Dormitórios Estruturados",
+    category: "social",
+    cost: 1,
+    level: 1,
+    effect: "Melhora descanso completo dos Infectados e estabiliza Moral.",
+  },
+  {
+    name: "Muralha / Paliçada",
+    category: "defesa",
+    cost: 2,
+    level: 1,
+    effect: "Reforça o perímetro contra invasões e criaturas assimiladas (+Defesa).",
+  },
+  {
+    name: "Torre de Vigia & Sinais",
+    category: "defesa",
+    cost: 1,
+    level: 1,
+    effect: "Antecipa ameaças externas e melhora reação a cercos.",
+  },
+  {
+    name: "Gerador / Rede de Energia",
+    category: "infraestrutura",
+    cost: 3,
+    level: 1,
+    effect: "Alimenta iluminação, rádio e equipamentos avançados da base.",
+  },
+  {
+    name: "Ponto de Escambo",
+    category: "social",
+    cost: 1,
+    level: 1,
+    effect: "Facilita trocas com outros refúgios e viajantes do Colapso.",
+  },
+];
+
+export function calculateRefugioDependents(populationCurrent: number): number {
+  return Math.floor(Math.max(0, Math.round(populationCurrent)) / 6);
+}
+
+export function calculateRefugioSpentPoints(data: AssimilacaoGroupData): number {
+  const statsCost = Object.values(data.stats).reduce(
+    (sum, stat) => sum + Math.max(0, Math.round(stat.current)),
+    0
+  );
+  const buildingsCost = data.buildings.reduce(
+    (sum, b) => sum + Math.max(0, Math.round(b.cost)) * Math.max(1, Math.round(b.level || 1)),
+    0
+  );
+  return statsCost + buildingsCost;
+}
+
+export function applyRefugioStatDelta(
+  stats: RefugioStatsMap,
+  key: RefugioStatKey,
+  bound: "current" | "max",
+  delta: number
+): RefugioStatsMap {
+  const target = stats[key] ?? { current: 0, max: 5 };
+  if (bound === "max") {
+    const nextMax = applyNumericDelta(target.max, delta, 1, 50);
+    const nextCurrent = clampGroupMetric(target.current, 0, nextMax);
+    return {
+      ...stats,
+      [key]: { current: nextCurrent, max: nextMax },
+    };
+  }
+  const nextCurrent = applyNumericDelta(target.current, delta, 0, Math.max(1, target.max));
+  return {
+    ...stats,
+    [key]: { current: nextCurrent, max: Math.max(1, target.max) },
+  };
+}
 
 export function clampGroupMetric(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -205,7 +387,25 @@ export function createDefaultGroupSheet(
       boons: [],
     },
     assimilacao: {
-      population: 10,
+      creationPointsTotal: 12,
+      stats: {
+        population: { current: 2, max: 4 },
+        reserves: { current: 2, max: 4 },
+        mobility: { current: 1, max: 2 },
+        defense: { current: 1, max: 2 },
+        morale: { current: 3, max: 6 },
+        belligerence: { current: 1, max: 2 },
+      },
+      reserveBreakdown: {
+        water: 2,
+        plants: 2,
+        animals: 1,
+        wood: 1,
+        minerals: 0,
+        biomass: 0,
+      },
+      buildings: [],
+      population: 2,
       morale: 3,
       infrastructure: {
         defense: 1,
@@ -279,48 +479,89 @@ export function normalizeGroupSheet(
           }))
         : [],
     },
-    assimilacao: {
-      population: clampGroupMetric(Number(rawAssim.population ?? base.assimilacao.population), 0, 999),
-      morale: clampGroupMetric(Number(rawAssim.morale ?? base.assimilacao.morale), 0, 10),
-      infrastructure: {
-        defense: clampGroupMetric(Number(rawInfra.defense ?? 1), 0, 10),
-        supplies: clampGroupMetric(Number(rawInfra.supplies ?? 2), 0, 10),
-        workshop: clampGroupMetric(Number(rawInfra.workshop ?? 0), 0, 10),
-        infirmary: clampGroupMetric(Number(rawInfra.infirmary ?? 0), 0, 10),
-        energy: clampGroupMetric(Number(rawInfra.energy ?? 0), 0, 10),
-      },
-      projects: Array.isArray(rawAssim.projects)
-        ? rawAssim.projects.map((p) => {
-            const safeMax = Math.max(1, Math.round(Number(p.max ?? 1)));
-            const safeCur = clampGroupMetric(Number(p.current ?? 0), 0, safeMax);
-            return {
-              id: String(p.id ?? ""),
-              title: String(p.title ?? ""),
-              current: safeCur,
-              max: safeMax,
-              completed: safeCur >= safeMax,
-              ...(typeof p.notes === "string" ? { notes: p.notes } : {}),
-            };
-          })
-        : [],
-      residentNpcIds: Array.isArray(rawAssim.residentNpcIds)
-        ? rawAssim.residentNpcIds.map(String)
-        : [],
-      threats: Array.isArray(rawAssim.threats)
-        ? rawAssim.threats.map(String).filter(Boolean)
-        : [],
-      stockpile: Array.isArray(rawAssim.stockpile)
-        ? rawAssim.stockpile.map((item) => ({
-            id: String(item.id ?? ""),
-            name: String(item.name ?? ""),
-            quantity: Math.max(0, Math.round(Number(item.quantity ?? 1))),
-            ...(typeof item.quality === "string" ? { quality: item.quality } : {}),
-            ...(typeof item.uses === "number" ? { uses: item.uses } : {}),
-            ...(typeof item.maxUses === "number" ? { maxUses: item.maxUses } : {}),
-            ...(typeof item.notes === "string" ? { notes: item.notes } : {}),
-          }))
-        : [],
-    },
+    assimilacao: (() => {
+      const legacyPop = clampGroupMetric(Number(rawAssim.population ?? base.assimilacao.population), 0, 50);
+      const legacyMorale = clampGroupMetric(Number(rawAssim.morale ?? base.assimilacao.morale), 0, 50);
+      const rawStats = (rawAssim.stats ?? {}) as Partial<RefugioStatsMap>;
+      const normStat = (key: RefugioStatKey, fallbackCur: number, fallbackMax: number): RefugioStatValue => {
+        const entry = rawStats[key];
+        const max = clampGroupMetric(Number(entry?.max ?? fallbackMax), 1, 50);
+        const current = clampGroupMetric(Number(entry?.current ?? fallbackCur), 0, max);
+        return { current, max };
+      };
+      const rawRes = (rawAssim.reserveBreakdown ?? {}) as Partial<RefugioReserveBreakdown>;
+      return {
+        creationPointsTotal: clampGroupMetric(Number(rawAssim.creationPointsTotal ?? base.assimilacao.creationPointsTotal), 0, 200),
+        stats: {
+          population: normStat("population", legacyPop, Math.max(4, legacyPop * 2)),
+          reserves: normStat("reserves", Number(rawInfra.supplies ?? 2), Math.max(4, Number(rawInfra.supplies ?? 2) * 2)),
+          mobility: normStat("mobility", base.assimilacao.stats.mobility.current, base.assimilacao.stats.mobility.max),
+          defense: normStat("defense", Number(rawInfra.defense ?? 1), Math.max(2, Number(rawInfra.defense ?? 1) * 2)),
+          morale: normStat("morale", legacyMorale, Math.max(6, legacyMorale * 2)),
+          belligerence: normStat("belligerence", base.assimilacao.stats.belligerence.current, base.assimilacao.stats.belligerence.max),
+        },
+        reserveBreakdown: {
+          water: clampGroupMetric(Number(rawRes.water ?? base.assimilacao.reserveBreakdown.water), 0, 999),
+          plants: clampGroupMetric(Number(rawRes.plants ?? base.assimilacao.reserveBreakdown.plants), 0, 999),
+          animals: clampGroupMetric(Number(rawRes.animals ?? base.assimilacao.reserveBreakdown.animals), 0, 999),
+          wood: clampGroupMetric(Number(rawRes.wood ?? base.assimilacao.reserveBreakdown.wood), 0, 999),
+          minerals: clampGroupMetric(Number(rawRes.minerals ?? base.assimilacao.reserveBreakdown.minerals), 0, 999),
+          biomass: clampGroupMetric(Number(rawRes.biomass ?? base.assimilacao.reserveBreakdown.biomass), 0, 999),
+        },
+        buildings: Array.isArray(rawAssim.buildings)
+          ? rawAssim.buildings.map((b) => ({
+              id: String(b.id ?? ""),
+              name: String(b.name ?? ""),
+              category: b.category ?? "infraestrutura",
+              cost: clampGroupMetric(Number(b.cost ?? 1), 0, 20),
+              level: clampGroupMetric(Number(b.level ?? 1), 1, 10),
+              effect: String(b.effect ?? ""),
+              built: Boolean(b.built),
+              ...(typeof b.notes === "string" ? { notes: b.notes } : {}),
+            }))
+          : [],
+        population: legacyPop,
+        morale: legacyMorale,
+        infrastructure: {
+          defense: clampGroupMetric(Number(rawInfra.defense ?? 1), 0, 10),
+          supplies: clampGroupMetric(Number(rawInfra.supplies ?? 2), 0, 10),
+          workshop: clampGroupMetric(Number(rawInfra.workshop ?? 0), 0, 10),
+          infirmary: clampGroupMetric(Number(rawInfra.infirmary ?? 0), 0, 10),
+          energy: clampGroupMetric(Number(rawInfra.energy ?? 0), 0, 10),
+        },
+        projects: Array.isArray(rawAssim.projects)
+          ? rawAssim.projects.map((p) => {
+              const safeMax = Math.max(1, Math.round(Number(p.max ?? 1)));
+              const safeCur = clampGroupMetric(Number(p.current ?? 0), 0, safeMax);
+              return {
+                id: String(p.id ?? ""),
+                title: String(p.title ?? ""),
+                current: safeCur,
+                max: safeMax,
+                completed: safeCur >= safeMax,
+                ...(typeof p.notes === "string" ? { notes: p.notes } : {}),
+              };
+            })
+          : [],
+        residentNpcIds: Array.isArray(rawAssim.residentNpcIds)
+          ? rawAssim.residentNpcIds.map(String)
+          : [],
+        threats: Array.isArray(rawAssim.threats)
+          ? rawAssim.threats.map(String).filter(Boolean)
+          : [],
+        stockpile: Array.isArray(rawAssim.stockpile)
+          ? rawAssim.stockpile.map((item) => ({
+              id: String(item.id ?? ""),
+              name: String(item.name ?? ""),
+              quantity: Math.max(0, Math.round(Number(item.quantity ?? 1))),
+              ...(typeof item.quality === "string" ? { quality: item.quality } : {}),
+              ...(typeof item.uses === "number" ? { uses: item.uses } : {}),
+              ...(typeof item.maxUses === "number" ? { maxUses: item.maxUses } : {}),
+              ...(typeof item.notes === "string" ? { notes: item.notes } : {}),
+            }))
+          : [],
+      };
+    })(),
     team: {
       rankOrTier: typeof rawTeam.rankOrTier === "string" ? rawTeam.rankOrTier : base.team.rankOrTier,
       resources: Array.isArray(rawTeam.resources)

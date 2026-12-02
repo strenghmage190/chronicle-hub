@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   applyNumericDelta,
   applyProjectStep,
+  applyRefugioStatDelta,
+  calculateRefugioDependents,
+  calculateRefugioSpentPoints,
   createDefaultGroupSheet,
   normalizeGroupSheet,
   toggleBoonStatus,
@@ -18,7 +21,8 @@ describe("groupSheet helpers", () => {
 
     const assim = createDefaultGroupSheet("c2", "assimilacao");
     expect(assim.name).toBe("Refúgio sem Nome");
-    expect(assim.assimilacao.population).toBe(10);
+    expect(assim.assimilacao.stats.population).toEqual({ current: 2, max: 4 });
+    expect(assim.assimilacao.creationPointsTotal).toBe(12);
 
     const ordem = createDefaultGroupSheet("c3", "ordem_paranormal");
     expect(ordem.team.rankOrTier).toBe("Recruta");
@@ -84,5 +88,34 @@ describe("groupSheet helpers", () => {
 
     const reopened = toggleBoonStatus(settled, "b1");
     expect(reopened[0]?.status).toBe("active");
+  });
+
+  it("handles Assimilacao Refugio stats, dependents and spent points", () => {
+    const sheet = createDefaultGroupSheet("c2", "assimilacao");
+    expect(calculateRefugioDependents(12)).toBe(2);
+    expect(calculateRefugioDependents(5)).toBe(0);
+
+    const raised = applyRefugioStatDelta(sheet.assimilacao.stats, "population", "current", 5);
+    expect(raised.population).toEqual({ current: 4, max: 4 });
+
+    const loweredMax = applyRefugioStatDelta(raised, "population", "max", -2);
+    expect(loweredMax.population).toEqual({ current: 2, max: 2 });
+
+    const spent = calculateRefugioSpentPoints({
+      ...sheet.assimilacao,
+      buildings: [
+        {
+          id: "b1",
+          name: "Fonte de Água",
+          category: "recursos",
+          cost: 2,
+          level: 1,
+          effect: "Água",
+          built: true,
+        },
+      ],
+    });
+    // default stats sum = 2+2+1+1+3+1 = 10, + building cost 2 = 12
+    expect(spent).toBe(12);
   });
 });
