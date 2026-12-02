@@ -71,38 +71,6 @@ export function CharacterList() {
     ];
   }, [characters, user?.uid]);
 
-  const handleCreate = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setCreating(true);
-    try {
-      const id = await createCharacter({
-        campaignId: campaign.id,
-        userId: user.uid,
-        name,
-        playerName,
-        clan: "Agente",
-        concept,
-        system: campaignSystem,
-        initialCharacter: selectedAvatarUrl ? { avatarUrl: selectedAvatarUrl } : undefined,
-      });
-      pushToast({ title: "Ficha criada!", variant: "success" });
-      setCreateOpen(false);
-      setName("");
-      setConcept("");
-      setSelectedAvatarUrl(null);
-      router.push(`/c/${campaign.id}/characters/${id}`);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao criar ficha",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setCreating(false);
-    }
-  };
-
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
       <CampaignHero

@@ -1,0 +1,925 @@
+"use client";
+
+import { Check, Plus, Search, Shield, Sparkles, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
+import { ImageUpload } from "@/components/ui/ImageUpload";
+import { useToast } from "@/components/ui/ToastProvider";
+import { ASSIMILACAO_TRAITS_CATALOG } from "@/lib/compendium/assimilacao";
+import { useWizardCatalog } from "@/lib/compendium/wizardCatalog";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import { createCharacter } from "@/lib/firebase/characters";
+import {
+  ASSIMILACAO_HEALTH_LEVELS,
+  ASSIMILACAO_INSTINCTS,
+  ASSIMILACAO_KNOWLEDGES,
+  ASSIMILACAO_PRACTICES,
+  clampTugOfWar,
+  createDefaultAssimilacaoData,
+  getHealthPerLevel,
+  getTotalHealthMax,
+  type AssimilacaoInstinctKey,
+  type AssimilacaoKnowledgeKey,
+  type AssimilacaoPracticeKey,
+  type AssimilacaoTraitItem,
+} from "@/lib/systems/assimilacao";
+import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
+import { cn } from "@/lib/utils";
+import type { Campaign } from "@/lib/v5/types";
+import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
+
+interface AssimilacaoWizardStepsProps {
+  open: boolean;
+  onClose: () => void;
+  campaign: Campaign;
+  userId: string;
+  defaultPlayerName: string;
+  isStoryteller: boolean;
+  onCreated: (characterId: string) => void;
+  initialMode?: WizardMode;
+}
+
+const STEPS: readonly WizardStepDef[] = [
+  { id: "colapso", label: "Colapso & Origens" },
+  { id: "instintos", label: "Instintos (■)" },
+  { id: "aptidoes", label: "Conhecimentos & Práticas (◆)" },
+  { id: "propositos", label: "Propósitos & Características" },
+  { id: "revisao", label: "Cabo de Guerra & Revisão" },
+];
+
+const GENERATIONS = ["Pré-Colapso", "Colapso", "Pós-Colapso"] as const;
+
+const INFECTADO_PORTRAITS = ASSIMILACAO_ART_GALLERY.filter(
+  (asset) => asset.category === "infectados"
+);
+
+function SquarePipRating({
+  value,
+  min = 0,
+  max = 5,
+  onChange,
+}: {
+  value: number;
+  min?: number;
+  max?: number;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {Array.from({ length: max }, (_, idx) => {
+        const dotValue = idx + 1;
+        const filled = dotValue <= value;
+        return (
+          <button
+            key={dotValue}
+            type="button"
+            onClick={() => {
+              if (dotValue === value && value > min) {
+                onChange(Math.max(min, dotValue - 1));
+              } else {
+                onChange(Math.max(min, dotValue));
+              }
+            }}
+            aria-label={`Definir para ${dotValue}`}
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded border text-xs transition",
+              filled
+                ? "border-amber-400 bg-amber-500 text-stone-950 font-bold"
+                : "border-white/15 bg-black/40 text-zinc-500 hover:border-amber-400/50"
+            )}
+          >
+            ■
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function DiamondPipRating({
+  value,
+  max = 5,
+  onChange,
+}: {
+  value: number;
+  max?: number;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      {Array.from({ length: max }, (_, idx) => {
+        const dotValue = idx + 1;
+        const filled = dotValue <= value;
+        return (
+          <button
+            key={dotValue}
+            type="button"
+            onClick={() => onChange(dotValue === value ? dotValue - 1 : dotValue)}
+            aria-label={`Definir para ${dotValue}`}
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded border text-xs transition",
+              filled
+                ? "border-emerald-400 bg-emerald-500/85 text-stone-950 font-bold"
+                : "border-white/15 bg-black/40 text-zinc-500 hover:border-emerald-400/50"
+            )}
+          >
+            ◆
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function isAdvancedStageTrait(idOrName: string): boolean {
+  const norm = idOrName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  return norm.includes("estagio avancado") || norm.includes("est-gio-avan-ado");
+}
+
+export function AssimilacaoWizardSteps({
+  open,
+  onClose,
+  campaign,
+  userId,
+  defaultPlayerName,
+  isStoryteller,
+  onCreated,
+  initialMode = "guided",
+}: AssimilacaoWizardStepsProps) {
+  const { pushToast } = useToast();
+  const [mode, setMode] = useState<WizardMode>(initialMode);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [name, setName] = useState("");
+  const [playerName, setPlayerName] = useState(defaultPlayerName);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(INFECTADO_PORTRAITS[0]?.src ?? null);
+  const [geracao, setGeracao] = useState<string>("Pós-Colapso");
+  const [refugio, setRefugio] = useState("");
+  const [eventoMarcante, setEventoMarcante] = useState("");
+  const [ocupacao, setOcupacao] = useState("");
+
+  const [instincts, setInstincts] = useState<Record<AssimilacaoInstinctKey, number>>({
+    influencia: 1,
+    percepcao: 1,
+    potencia: 1,
+    reacao: 1,
+    resolucao: 1,
+    sagacidade: 1,
+  });
+
+  const [knowledges, setKnowledges] = useState<Record<AssimilacaoKnowledgeKey, number>>({
+    biologia: 0,
+    erudicao: 0,
+    engenharia: 0,
+    geografia: 0,
+    medicina: 0,
+    seguranca: 0,
+  });
+
+  const [practices, setPractices] = useState<Record<AssimilacaoPracticeKey, number>>({
+    armas: 0,
+    atletismo: 0,
+    expressao: 0,
+    furtividade: 0,
+    manufaturas: 0,
+    sobrevivencia: 0,
+  });
+
+  const [personalPurpose1, setPersonalPurpose1] = useState("");
+  const [personalPurpose2, setPersonalPurpose2] = useState("");
+  const [collectivePurpose, setCollectivePurpose] = useState("");
+
+  const [selectedTraits, setSelectedTraits] = useState<AssimilacaoTraitItem[]>([]);
+  const [traitQuery, setTraitQuery] = useState("");
+
+  const [determinationLevel, setDeterminationLevel] = useState(9);
+
+  const { items: catalogItems } = useWizardCatalog({
+    campaignId: campaign.id,
+    system: "assimilacao",
+    isStoryteller,
+    allowPlayerHomebrew: campaign.allowPlayerHomebrew,
+  });
+
+  const traitOptions = useMemo(() => {
+    const official = ASSIMILACAO_TRAITS_CATALOG.map((t) => ({
+      id: t.id,
+      name: t.name,
+      cost: t.cost,
+      requirement: t.requirement,
+      description: t.description,
+      origem: "oficial" as const,
+    }));
+
+    const homebrew = catalogItems
+      .filter(
+        (item) =>
+          item.origem === "homebrew" &&
+          /caracter|vantagem|habilidade|talento/i.test(item.categoria)
+      )
+      .map((item) => ({
+        id: item.id,
+        name: item.nome,
+        cost: Number.parseInt(item.nivelOuCirculo || "1", 10) || 1,
+        requirement: item.prerequisitos,
+        description: item.descricao,
+        origem: "homebrew" as const,
+      }));
+
+    const combined = [...homebrew, ...official];
+    const q = traitQuery.trim().toLowerCase();
+    if (!q) return combined;
+    return combined.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.requirement.toLowerCase().includes(q)
+    );
+  }, [catalogItems, traitQuery]);
+
+  const instinctTotal = Object.values(instincts).reduce((sum, v) => sum + v, 0);
+  const instinctSpent = instinctTotal - 6; // base 1 in each of 6 instincts
+  const knowledgeSpent = Object.values(knowledges).reduce((sum, v) => sum + v, 0);
+  const practiceSpent = Object.values(practices).reduce((sum, v) => sum + v, 0);
+  const aptitudeSpent = knowledgeSpent + practiceSpent;
+
+  const healthPerLevel = getHealthPerLevel(instincts.potencia, instincts.resolucao);
+  const healthMax = getTotalHealthMax(instincts.potencia, instincts.resolucao);
+  const tugOfWar = clampTugOfWar(determinationLevel);
+
+  const warnings = useMemo(() => {
+    if (mode === "quick") return [];
+    const list: string[] = [];
+    if (instinctSpent !== 3) {
+      list.push(
+        instinctSpent < 3
+          ? `Instintos: faltam ${3 - instinctSpent} pt(s) do padrão inicial (+3 sobre a base 1).`
+          : `Instintos: excedeu ${instinctSpent - 3} pt(s) do padrão inicial (+3 sobre a base 1).`
+      );
+    }
+    if (aptitudeSpent !== 7) {
+      list.push(
+        aptitudeSpent < 7
+          ? `Conhecimentos & Práticas: faltam ${7 - aptitudeSpent} pt(s) do padrão inicial (7 pts).`
+          : `Conhecimentos & Práticas: excedeu ${aptitudeSpent - 7} pt(s) do padrão inicial (7 pts).`
+      );
+    }
+    return list;
+  }, [mode, instinctSpent, aptitudeSpent]);
+
+  const toggleTrait = (trait: (typeof traitOptions)[number]) => {
+    const exists = selectedTraits.some((t) => t.id === trait.id);
+    const next = exists
+      ? selectedTraits.filter((t) => t.id !== trait.id)
+      : [
+          ...selectedTraits,
+          {
+            id: trait.id,
+            name: trait.name,
+            cost: trait.cost,
+            requirement: trait.requirement,
+            description: trait.description,
+          },
+        ];
+    setSelectedTraits(next);
+
+    if (isAdvancedStageTrait(trait.id) || isAdvancedStageTrait(trait.name)) {
+      if (!exists) {
+        setDeterminationLevel((prev) => Math.min(prev, 8));
+      } else {
+        setDeterminationLevel(9);
+      }
+    }
+  };
+
+  const handleSubmit = async () => {
+    const cleanName = name.trim();
+    if (!cleanName) {
+      pushToast({ title: "Informe o nome do Infectado", variant: "error" });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const defaults = createDefaultAssimilacaoData();
+      const systemData = {
+        ...defaults,
+        geracao,
+        refugio: refugio.trim(),
+        eventoMarcante: eventoMarcante.trim(),
+        ocupacao: ocupacao.trim(),
+        instincts: mode === "quick" ? defaults.instincts : instincts,
+        knowledges: mode === "quick" ? defaults.knowledges : knowledges,
+        practices: mode === "quick" ? defaults.practices : practices,
+        determinationLevel: tugOfWar.determinationLevel,
+        determinationPoints: tugOfWar.determinationLevel,
+        assimilationLevel: tugOfWar.assimilationLevel,
+        assimilationPoints: tugOfWar.assimilationLevel,
+        purposes: [
+          {
+            id: "p1",
+            text: personalPurpose1.trim(),
+            type: "pessoal" as const,
+            state: "ativo" as const,
+          },
+          {
+            id: "p2",
+            text: personalPurpose2.trim(),
+            type: "pessoal" as const,
+            state: "ativo" as const,
+          },
+          {
+            id: "c1",
+            text: collectivePurpose.trim(),
+            type: "coletivo" as const,
+            state: "ativo" as const,
+          },
+        ],
+        traits: selectedTraits,
+      };
+
+      const id = await createCharacter({
+        campaignId: campaign.id,
+        userId,
+        name: cleanName,
+        playerName: playerName.trim() || defaultPlayerName,
+        clan: geracao,
+        concept: ocupacao.trim() || eventoMarcante.trim() || "Infectado",
+        system: "assimilacao",
+        initialCharacter: {
+          avatarUrl: avatarUrl || null,
+        },
+        initialSystemData: systemData as unknown as Record<string, unknown>,
+      });
+
+      pushToast({ title: "Registro de Infectado criado!", variant: "success" });
+      onClose();
+      onCreated(id);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao criar ficha",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <WizardShell
+      open={open}
+      onClose={onClose}
+      system="assimilacao"
+      title="Registro de Infectado"
+      subtitle="Assimilação RPG — Preencha passo a passo ou crie em segundos."
+      mode={mode}
+      onModeChange={setMode}
+      steps={STEPS}
+      stepIndex={stepIndex}
+      onStepChange={setStepIndex}
+      warnings={warnings}
+      canSubmit={Boolean(name.trim())}
+      submitting={submitting}
+      submitLabel="Registrar Infectado"
+      onSubmit={handleSubmit}
+    >
+      {mode === "quick" ? (
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Nome do Infectado *
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex.: Clara Mendes"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Nome do Jogador
+              </label>
+              <input
+                type="text"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Geração
+              </label>
+              <select
+                value={geracao}
+                onChange={(e) => setGeracao(e.target.value)}
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              >
+                {GENERATIONS.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Refúgio
+              </label>
+              <input
+                type="text"
+                value={refugio}
+                onChange={(e) => setRefugio(e.target.value)}
+                placeholder="Ex.: Estação Sul"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Evento Marcante
+              </label>
+              <input
+                type="text"
+                value={eventoMarcante}
+                onChange={(e) => setEventoMarcante(e.target.value)}
+                placeholder="Ex.: Queda da Ponte"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Ocupação
+              </label>
+              <input
+                type="text"
+                value={ocupacao}
+                onChange={(e) => setOcupacao(e.target.value)}
+                placeholder="Ex.: Socorrista"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-xs font-medium text-[var(--text-secondary)]">
+              Retrato rápido ({INFECTADO_PORTRAITS.length} Infectados)
+            </span>
+            <div className="grid grid-cols-6 gap-2 sm:grid-cols-11">
+              {INFECTADO_PORTRAITS.map((art) => (
+                <button
+                  key={art.id}
+                  type="button"
+                  onClick={() => setAvatarUrl(art.src)}
+                  className={cn(
+                    "relative aspect-square overflow-hidden rounded-lg border transition",
+                    avatarUrl === art.src
+                      ? "border-amber-400 ring-2 ring-amber-400/50"
+                      : "border-white/10 opacity-75 hover:opacity-100"
+                  )}
+                >
+                  <img src={art.src} alt={art.id} className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : stepIndex === 0 ? (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Nome do Infectado *
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ex.: Clara Mendes"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Jogador
+              </label>
+              <input
+                type="text"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Geração
+              </label>
+              <select
+                value={geracao}
+                onChange={(e) => setGeracao(e.target.value)}
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              >
+                {GENERATIONS.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Refúgio
+              </label>
+              <input
+                type="text"
+                value={refugio}
+                onChange={(e) => setRefugio(e.target.value)}
+                placeholder="Onde o grupo se abriga"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Origem 1 — Evento Marcante
+              </label>
+              <input
+                type="text"
+                value={eventoMarcante}
+                onChange={(e) => setEventoMarcante(e.target.value)}
+                placeholder="O trauma ou marco do Colapso"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Origem 2 — Ocupação
+              </label>
+              <input
+                type="text"
+                value={ocupacao}
+                onChange={(e) => setOcupacao(e.target.value)}
+                placeholder="Função antes ou depois do Colapso"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <ImageUpload
+            value={avatarUrl}
+            onChange={setAvatarUrl}
+            label="Retrato personalizado (URL ou upload)"
+            showPreview
+          />
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-amber-200">
+                Galeria de Infectados ({INFECTADO_PORTRAITS.length} retratos)
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)]">Clique para aplicar</span>
+            </div>
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+              {INFECTADO_PORTRAITS.map((art) => (
+                <button
+                  key={art.id}
+                  type="button"
+                  onClick={() => setAvatarUrl(art.src)}
+                  className={cn(
+                    "relative aspect-square overflow-hidden rounded-xl border transition",
+                    avatarUrl === art.src
+                      ? "border-amber-400 ring-2 ring-amber-400/50"
+                      : "border-white/10 opacity-80 hover:opacity-100"
+                  )}
+                >
+                  <img src={art.src} alt={art.id} className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : stepIndex === 1 ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-950/25 px-4 py-3">
+            <div>
+              <p className="text-xs font-semibold text-amber-200">
+                Instintos (■) — Pontos distribuídos: {instinctSpent} / 3 recomendados
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Todos os Instintos começam em 1■.
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="font-mono-num text-sm font-bold text-amber-300">
+                Saúde: {healthPerLevel}/nível ({healthMax} total)
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                1 + Potência ({instincts.potencia}) + Resolução ({instincts.resolucao}) × 6 níveis
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ASSIMILACAO_INSTINCTS.map((inst) => (
+              <div
+                key={inst.key}
+                className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3.5 py-2.5"
+              >
+                <span className="text-sm font-medium text-[var(--text-primary)]">{inst.label}</span>
+                <SquarePipRating
+                  value={instincts[inst.key]}
+                  min={1}
+                  max={5}
+                  onChange={(val) =>
+                    setInstincts((prev) => ({ ...prev, [inst.key]: val }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : stepIndex === 2 ? (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-3">
+            <span className="text-xs font-semibold text-emerald-200">
+              Conhecimentos & Práticas (◆) — {aptitudeSpent} / 7 pontos recomendados
+            </span>
+            <span className="text-[11px] text-[var(--text-secondary)]">
+              Conhecimentos: {knowledgeSpent} ◆ · Práticas: {practiceSpent} ◆
+            </span>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                Conhecimentos
+              </h3>
+              <div className="space-y-2">
+                {ASSIMILACAO_KNOWLEDGES.map((k) => (
+                  <div
+                    key={k.key}
+                    className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3 py-2"
+                  >
+                    <span className="text-xs font-medium text-[var(--text-primary)]">
+                      {k.label}
+                    </span>
+                    <DiamondPipRating
+                      value={knowledges[k.key]}
+                      onChange={(val) =>
+                        setKnowledges((prev) => ({ ...prev, [k.key]: val }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                Práticas
+              </h3>
+              <div className="space-y-2">
+                {ASSIMILACAO_PRACTICES.map((p) => (
+                  <div
+                    key={p.key}
+                    className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3 py-2"
+                  >
+                    <span className="text-xs font-medium text-[var(--text-primary)]">
+                      {p.label}
+                    </span>
+                    <DiamondPipRating
+                      value={practices[p.key]}
+                      onChange={(val) =>
+                        setPractices((prev) => ({ ...prev, [p.key]: val }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : stepIndex === 3 ? (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Propósito Pessoal 1
+              </label>
+              <input
+                type="text"
+                value={personalPurpose1}
+                onChange={(e) => setPersonalPurpose1(e.target.value)}
+                placeholder="Ex.: Encontrar minha irmã"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Propósito Pessoal 2
+              </label>
+              <input
+                type="text"
+                value={personalPurpose2}
+                onChange={(e) => setPersonalPurpose2(e.target.value)}
+                placeholder="Ex.: Não perder minha humanidade"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
+                Propósito Coletivo
+              </label>
+              <input
+                type="text"
+                value={collectivePurpose}
+                onChange={(e) => setCollectivePurpose(e.target.value)}
+                placeholder="Objetivo compartilhado pelo grupo"
+                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-amber-200">
+                Características ({selectedTraits.length} selecionada(s))
+              </span>
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <input
+                  type="text"
+                  value={traitQuery}
+                  onChange={(e) => setTraitQuery(e.target.value)}
+                  placeholder="Buscar característica..."
+                  className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
+                />
+              </div>
+            </div>
+
+            {selectedTraits.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedTraits.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedTraits((prev) => prev.filter((item) => item.id !== t.id))
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200"
+                  >
+                    <span>{t.name}</span>
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+              {traitOptions.slice(0, 40).map((trait) => {
+                const selected = selectedTraits.some((t) => t.id === trait.id);
+                return (
+                  <button
+                    key={trait.id}
+                    type="button"
+                    onClick={() => toggleTrait(trait)}
+                    className={cn(
+                      "w-full rounded-xl border p-3 text-left transition",
+                      selected
+                        ? "border-amber-400/60 bg-amber-500/10"
+                        : "border-white/10 bg-black/30 hover:border-white/25"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">
+                          {trait.name}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
+                            trait.origem === "homebrew"
+                              ? "border-purple-400/40 bg-purple-950/50 text-purple-200"
+                              : "border-white/15 bg-white/5 text-[var(--text-secondary)]"
+                          )}
+                        >
+                          {trait.origem === "homebrew" ? "Homebrew" : "Oficial"}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300">
+                        {selected ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                        Custo {trait.cost}
+                      </span>
+                    </div>
+                    {trait.requirement ? (
+                      <p className="mt-1 text-[11px] text-amber-300/80">
+                        Req.: {trait.requirement}
+                      </p>
+                    ) : null}
+                    <p className="mt-1 line-clamp-2 text-[11px] text-[var(--text-secondary)]">
+                      <AssimilationRuleText text={trait.description} />
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {/* Cabo de Guerra */}
+          <div className="rounded-xl border border-amber-500/25 bg-black/35 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Shield className="h-4 w-4 text-sky-400" />
+                <span className="text-xs font-semibold text-sky-200">
+                  Determinação (▷): {tugOfWar.determinationLevel}
+                </span>
+              </div>
+              <span className="text-xs font-bold text-amber-300">▷◁ Cabo de Guerra</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-purple-200">
+                  Assimilação (◁): {tugOfWar.assimilationLevel}
+                </span>
+                <Sparkles className="h-4 w-4 text-purple-400" />
+              </div>
+            </div>
+
+            <div className="flex h-4 overflow-hidden rounded-full border border-white/15 bg-black/50">
+              <div
+                className="bg-sky-500 transition-all"
+                style={{ width: `${tugOfWar.determinationLevel * 10}%` }}
+              />
+              <div
+                className="bg-purple-600 transition-all"
+                style={{ width: `${tugOfWar.assimilationLevel * 10}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setDeterminationLevel((prev) => Math.max(0, prev - 1))}
+                className="btn-ghost-glass min-h-[36px] rounded-lg px-3"
+              >
+                −1 Determinação
+              </button>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                Soma sempre igual a 10
+              </span>
+              <button
+                type="button"
+                onClick={() => setDeterminationLevel((prev) => Math.min(10, prev + 1))}
+                className="btn-ghost-glass min-h-[36px] rounded-lg px-3"
+              >
+                +1 Determinação
+              </button>
+            </div>
+          </div>
+
+          {/* 3 Health Bands */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              Faixas de Saúde ({healthPerLevel} caixas/nível · {healthMax} total)
+            </h3>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {[
+                {
+                  title: "Faixa Superior (6–5)",
+                  tone: "border-emerald-500/30 bg-emerald-950/20 text-emerald-200",
+                  levels: ASSIMILACAO_HEALTH_LEVELS.slice(0, 2),
+                },
+                {
+                  title: "Faixa Média (4–3)",
+                  tone: "border-amber-500/30 bg-amber-950/20 text-amber-200",
+                  levels: ASSIMILACAO_HEALTH_LEVELS.slice(2, 4),
+                },
+                {
+                  title: "Faixa Crítica (2–1)",
+                  tone: "border-red-500/30 bg-red-950/20 text-red-200",
+                  levels: ASSIMILACAO_HEALTH_LEVELS.slice(4, 6),
+                },
+              ].map((band) => (
+                <div key={band.title} className={cn("rounded-xl border p-3 space-y-1.5", band.tone)}>
+                  <p className="text-xs font-bold">{band.title}</p>
+                  {band.levels.map((lvl) => (
+                    <div key={lvl.level} className="text-[11px] opacity-90">
+                      <span className="font-semibold">{lvl.label}</span>
+                      <p className="text-[10px] opacity-75">{lvl.penalty}</p>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </WizardShell>
+  );
+}

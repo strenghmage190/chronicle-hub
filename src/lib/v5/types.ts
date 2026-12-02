@@ -155,6 +155,13 @@ export interface CharacterData {
 
 export type CampaignRole = "storyteller" | "player";
 
+export interface CampaignGenericPreset {
+  id: string;
+  name: string;
+  description: string;
+  systemData: Record<string, unknown>;
+}
+
 export interface Campaign {
   id: string;
   name: string;
@@ -169,6 +176,8 @@ export interface Campaign {
   wallpaperOpacity?: number;
   wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
+  allowPlayerHomebrew?: boolean;
+  genericPresets?: CampaignGenericPreset[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }

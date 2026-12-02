@@ -119,6 +119,7 @@ export const CompendiumItemSchema = z.object({
   // Aba 5: Efeitos e Modificadores
   modificadores: z.array(ItemModifierSchema).default([]),
   // Metadados Homebrew
+  isVisibleToPlayers: z.boolean().optional(),
   createdBy: z.string().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),

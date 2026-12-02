@@ -324,6 +324,8 @@ export async function updateCampaignSettings(
       | "wallpaperOpacity"
       | "wallpaperBlur"
       | "ecdiseCaseUrl"
+      | "allowPlayerHomebrew"
+      | "genericPresets"
     >
   >
 ): Promise<void> {
@@ -357,6 +359,20 @@ export async function updateCampaignSettings(
     sanitized.ecdiseCaseUrl = patch.ecdiseCaseUrl?.trim()
       ? patch.ecdiseCaseUrl.trim().slice(0, 1000)
       : null;
+  }
+  if (patch.allowPlayerHomebrew !== undefined) {
+    sanitized.allowPlayerHomebrew = Boolean(patch.allowPlayerHomebrew);
+  }
+  if (patch.genericPresets !== undefined) {
+    sanitized.genericPresets = patch.genericPresets.slice(0, 10).map((preset) => ({
+      id: String(preset.id || "").trim().slice(0, 64) || `preset-${Date.now().toString(36)}`,
+      name: String(preset.name || "").trim().slice(0, 80) || "Molde sem nome",
+      description: String(preset.description || "").trim().slice(0, 300),
+      systemData:
+        preset.systemData && typeof preset.systemData === "object" && !Array.isArray(preset.systemData)
+          ? preset.systemData
+          : {},
+    }));
   }
   await updateDoc(doc(db, "campaigns", campaignId), {
     ...sanitized,
