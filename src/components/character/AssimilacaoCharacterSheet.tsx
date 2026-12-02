@@ -1661,6 +1661,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         rightColumn={skills}
       />
       <AssimilacaoCompendiumDrawer
+        isStoryteller={isStoryteller}
         open={compendiumOpen}
         onClose={() => setCompendiumOpen(false)}
         campaignId={campaign.id}

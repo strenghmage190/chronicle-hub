@@ -53,7 +53,7 @@ function downloadJsonFile(filename: string, payload: unknown) {
 }
 
 export function CompendiumHub() {
-  const { campaign, member } = useCampaign();
+  const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
   const campaignSystem: CampaignSystem = campaign.system ?? "generic";
@@ -79,11 +79,12 @@ export function CompendiumHub() {
   useEffect(() => {
     const unsub = subscribeHomebrewItems(
       campaign.id,
+      isStoryteller,
       (items) => setHomebrewItems(items),
       (err) => pushToast({ variant: "error", title: "Compêndio", description: err })
     );
     return () => unsub();
-  }, [campaign.id, pushToast]);
+  }, [campaign.id, isStoryteller, pushToast]);
 
   const officialItems = useMemo(
     () => getOfficialCompendiumItems(campaignSystem),

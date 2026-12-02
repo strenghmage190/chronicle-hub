@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 export type AssimilacaoCompendiumMode = "traits" | "mutations";
 
 interface AssimilacaoCompendiumDrawerProps {
+  isStoryteller: boolean;
   open: boolean;
   onClose: () => void;
   campaignId?: string;
@@ -45,6 +46,7 @@ export function AssimilacaoCompendiumDrawer({
   open,
   onClose,
   campaignId,
+  isStoryteller,
   mode,
   ownedTraitNames,
   ownedMutationNames,
@@ -63,9 +65,9 @@ export function AssimilacaoCompendiumDrawer({
       setHomebrewItems([]);
       return;
     }
-    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
+    const unsub = subscribeHomebrewItems(campaignId, isStoryteller, setHomebrewItems);
     return () => unsub();
-  }, [open, campaignId]);
+  }, [open, campaignId, isStoryteller]);
 
   // Sync tab when opened
   const activeTab = open ? tab : mode;

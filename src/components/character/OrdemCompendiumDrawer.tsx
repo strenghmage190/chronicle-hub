@@ -31,6 +31,7 @@ export interface OrdemCompendiumAbilitySelection {
 }
 
 interface OrdemCompendiumDrawerProps {
+  isStoryteller: boolean;
   open: boolean;
   onClose: () => void;
   campaignId: string;
@@ -68,6 +69,7 @@ export function OrdemCompendiumDrawer({
   open,
   onClose,
   campaignId,
+  isStoryteller,
   initialTab,
   ownedRitualNames,
   ownedAbilityNames,
@@ -92,9 +94,9 @@ export function OrdemCompendiumDrawer({
       setHomebrewItems([]);
       return;
     }
-    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
+    const unsub = subscribeHomebrewItems(campaignId, isStoryteller, setHomebrewItems);
     return () => unsub();
-  }, [open, campaignId]);
+  }, [open, campaignId, isStoryteller]);
 
   const officialItems = useMemo(() => getOfficialCompendiumItems("ordem_paranormal"), []);
   const mergedItems = useMemo(

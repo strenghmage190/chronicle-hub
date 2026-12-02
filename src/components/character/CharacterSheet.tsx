@@ -1438,6 +1438,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       {/* Navigable Compendium Drawer */}
       <CompendiumDrawer
+        isStoryteller={isStoryteller}
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
         campaignId={campaign.id}

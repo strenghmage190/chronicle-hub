@@ -1574,6 +1574,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       rightColumn={rightColumn}
       dialogs={
         <OrdemCompendiumDrawer
+          isStoryteller={isStoryteller}
           open={compendiumOpen}
           onClose={() => setCompendiumOpen(false)}
           campaignId={campaign.id}

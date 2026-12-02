@@ -52,6 +52,7 @@ export interface CompendiumAdvantageSelection {
 }
 
 interface CompendiumDrawerProps {
+  isStoryteller: boolean;
   open: boolean;
   onClose: () => void;
   campaignId?: string;
@@ -80,6 +81,7 @@ export function CompendiumDrawer({
   open,
   onClose,
   campaignId,
+  isStoryteller,
   system,
   mode,
   initialDiscipline,
@@ -106,9 +108,9 @@ export function CompendiumDrawer({
       setHomebrewItems([]);
       return;
     }
-    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
+    const unsub = subscribeHomebrewItems(campaignId, isStoryteller, setHomebrewItems);
     return () => unsub();
-  }, [open, campaignId]);
+  }, [open, campaignId, isStoryteller]);
 
   useEffect(() => {
     if (!open) return;

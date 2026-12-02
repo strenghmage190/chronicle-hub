@@ -6,6 +6,7 @@ import {
   orderBy,
   query,
   setDoc,
+  where,
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
@@ -22,12 +23,15 @@ export interface StoredHomebrewItem extends CompendiumItem {
 
 export function subscribeHomebrewItems(
   campaignId: string,
+  isStoryteller: boolean,
   onData: (items: StoredHomebrewItem[]) => void,
   onError?: (msg: string) => void
 ): Unsubscribe {
   const db = requireFirebaseDb();
   const ref = collection(db, "campaigns", campaignId, "homebrewItems");
-  const q = query(ref, orderBy("updatedAt", "desc"));
+  const q = isStoryteller
+    ? query(ref, orderBy("updatedAt", "desc"))
+    : query(ref, where("isVisibleToPlayers", "==", true), orderBy("updatedAt", "desc"));
 
   return onSnapshot(
     q,
@@ -73,6 +77,7 @@ export async function saveHomebrewItem(
   const now = new Date().toISOString();
   const payload: StoredHomebrewItem = {
     ...validated,
+    isVisibleToPlayers: validated.isVisibleToPlayers ?? true,
     origem: "homebrew",
     campaignId,
     createdBy: existingCreatedBy || userId,
@@ -106,6 +111,7 @@ export async function importHomebrewItemsBatch(
     });
     const payload: StoredHomebrewItem = {
       ...validated,
+    isVisibleToPlayers: validated.isVisibleToPlayers ?? true,
       origem: "homebrew",
       campaignId,
       createdBy: userId,

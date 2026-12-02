@@ -1248,6 +1248,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
       </div>
 
       <CompendiumDrawer
+        isStoryteller={isStoryteller}
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
         campaignId={campaign.id}

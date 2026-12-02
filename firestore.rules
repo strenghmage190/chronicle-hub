@@ -2178,7 +2178,8 @@ service cloud.firestore {
 
       // 24. Campaign Homebrew Items (shared library for campaign members)
       match /homebrewItems/{itemId} {
-        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+        allow read: if isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.isVisibleToPlayers == true);
 
         allow create: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
           request.resource.data.campaignId == campaignId &&
@@ -2186,12 +2187,12 @@ service cloud.firestore {
           isValidHomebrewItem(request.resource.data, campaignId);
 
         allow update: if (isStoryteller(campaignId) ||
-            (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid)) &&
+            (isCampaignMember(campaignId) && resource.data.isVisibleToPlayers == true && resource.data.createdBy == request.auth.uid)) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
           isValidHomebrewItem(request.resource.data, campaignId);
 
         allow delete: if isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid);
+          (isCampaignMember(campaignId) && resource.data.isVisibleToPlayers == true && resource.data.createdBy == request.auth.uid);
       }
     }
 
