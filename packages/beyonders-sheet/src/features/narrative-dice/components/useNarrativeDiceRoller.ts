@@ -6,6 +6,7 @@ import {
   calcularResultado,
   obterNomeMaestria,
   rolarDados,
+  rollBeyondersPool,
   selecionarDado,
   getFormulaStep,
   rollFormula,
@@ -457,7 +458,7 @@ export const useNarrativeDiceRoller = ({
       (periciaSelecionada?.quantidade || 0) +
       (modo === 'controle' ? 0 : bonusPericia + selectedRollSkillBonus + sefirahAutoModifiers.autoBonusPericia);
 
-    if (quantidadePericia === 0 && quantidadeAtributo === 0) {
+    if (quantidadePericia === 0 && quantidadeAtributo === 0 && arcaneDiceCount === 0) {
       setErrorMessage('Configure pelo menos um pool de dados (atributo ou perícia)!');
       return;
     }
@@ -553,11 +554,12 @@ export const useNarrativeDiceRoller = ({
       quantidadePericiaFinal += modificadorDados;
     }
 
-    const dadosAtributo = quantidadeAtributoFinal > 0 ? rolarDados(tipoAtributo, quantidadeAtributoFinal) : [];
-    const dadosPericia = quantidadePericiaFinal > 0 ? rolarDados(tipoPericia, quantidadePericiaFinal) : [];
-    const dadosArcanos = arcaneDiceCount > 0 ? rolarDados('d12', arcaneDiceCount) : [];
-
-    const todosDados = [...dadosAtributo, ...dadosPericia, ...dadosArcanos];
+    const todosDados = rollBeyondersPool(
+      tipoAtributo === 'd6' ? quantidadeAtributoFinal : 0,
+      tipoPericia === 'd10' ? quantidadePericiaFinal : 0,
+      arcaneDiceCount + (tipoAtributo === 'd12' ? quantidadeAtributoFinal : 0) +
+        (tipoPericia === 'd12' ? quantidadePericiaFinal : 0),
+    );
 
     if (todosDados.length === 0) {
       setErrorMessage('Nenhum dado para rolar!');
@@ -752,7 +754,7 @@ export const useNarrativeDiceRoller = ({
     setWillCost(0);
     setModificadorDados(0);
     dispatchWeaver({ type: 'RESET' });
-  }, []);
+  }, [initialArcaneDice]);
 
   const handleMudarModo = useCallback((novoModo: ModoNarrativeRoller) => {
     setModo(novoModo);

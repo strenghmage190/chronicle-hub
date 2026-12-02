@@ -412,3 +412,7 @@ export function rollAssimilacaoPool(
     summary: `Assimilação (${d6}d6 ${d10}d10 ${d12}d12, manter ${keepCount}): ${totalSucesso}✦ Sucesso · ${totalAdaptacao}◈ Adaptação · ${totalPressao}⚠ Pressão`,
   };
 }
+
+export function summarizeBeyondersRoll(result: { sucessos: number; corrupcao: number; atuacao: number; atuacaoGasta?: number }) {
+  return `Sucessos: ${result.sucessos} · Corrupção: ${result.corrupcao} · Atuação: ${result.atuacao} (gasta: ${result.atuacaoGasta ?? 0})`;
+}

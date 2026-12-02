@@ -14,12 +14,15 @@ export function parseNpcRoll(line: string, npc: string, system: CampaignSystem):
     if (system === "ordem_paranormal") return { ...base, ordemAttr: count, ordemBonus: 0 };
     if (system === "generic") return { ...base, genCount: count, genSides: 6, genMod: 0 };
   }
-  if (system === "assimilacao" && /^(?:[1-9]\d?)?d(?:6|10|12)(?:\+(?:[1-9]\d?)?d(?:6|10|12))*$/.test(expr)) {
+  if ((system === "assimilacao" || system === "beyonders") && /^(?:[1-9]\d?)?d(?:6|10|12)(?:\+(?:[1-9]\d?)?d(?:6|10|12))*$/.test(expr)) {
     const counts = new Map<string, number>();
     for (const term of expr.split("+")) {
       const [count, sides] = term.split("d");
       counts.set(sides, (counts.get(sides) ?? 0) + Number(count || 1));
     }
+    if (system === "beyonders") return { ...base, beyondersPool: {
+      d6: counts.get("6") ?? 0, d10: counts.get("10") ?? 0, d12: counts.get("12") ?? 0,
+    } };
     return { ...base, assimD6: counts.get("6") ?? 0, assimD10: counts.get("10") ?? 0,
       assimD12: counts.get("12") ?? 0, assimKeep: 1 };
   }

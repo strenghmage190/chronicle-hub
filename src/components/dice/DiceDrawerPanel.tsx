@@ -3,7 +3,7 @@
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
@@ -64,6 +64,8 @@ import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
 import { getBloodPotencyInfo } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
+
+const BeyondersDiceTray = dynamic(() => import("./BeyondersDiceTray"));
 
 export interface QueuedDiceRollRequest {
   seq: number;
@@ -1288,11 +1290,12 @@ export function DiceDrawerPanel({
                 </div>
               </div>
             ) : system === "beyonders" ? (
-              <Link className="rounded-xl border border-[var(--accent)] p-3 text-center"
-                onClick={onClose}
-                href={sheetId ? `/c/${campaign.id}/characters/${sheetId}?dados=1` : `/c/${campaign.id}/characters`}>
-                {sheetId ? "Rolar dados narrativos da ficha" : "Escolher ficha para rolar dados narrativos"}
-              </Link>
+              <BeyondersDiceTray
+                key={[campaign.id, sheetId, rollRequest?.seq].join("/")}
+                campaignId={campaign.id} sheetId={sheetId} request={rollRequest?.detail}
+                rollerName={rollRequest?.detail.characterName || currentSheet?.name || rollerName}
+                rollerUid={member.uid} saveRoll={saveRoll}
+              />
             ) : (
               <div className="space-y-3">
                 <input

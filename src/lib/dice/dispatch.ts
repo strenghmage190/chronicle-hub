@@ -3,6 +3,7 @@ import type { OrdemElement } from "@/lib/systems/ordem";
 
 export interface DiceRollRequest {
   label: string;
+  beyondersPool?: { d6: number; d10: number; d12: number; sequence?: number };
   npcRoll?: boolean;
   formulaMode?: boolean;
   secret?: boolean;
