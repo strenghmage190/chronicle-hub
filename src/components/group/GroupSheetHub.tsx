@@ -308,7 +308,7 @@ export function GroupSheetHub() {
             <>
               <Link
                 href={`/c/${campaign.id}/map?location=${linkedLocation.id}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
               >
                 <MapPin className="h-3.5 w-3.5 text-[var(--accent)]" />
                 Ver no Mapa
@@ -316,7 +316,7 @@ export function GroupSheetHub() {
               {linkedLocation.linkedSubMapId && (
                 <Link
                   href={`/c/${campaign.id}/map?submap=${linkedLocation.linkedSubMapId}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
                   <ExternalLink className="h-3.5 w-3.5 text-[var(--accent)]" />
                   Planta Interna
@@ -325,7 +325,7 @@ export function GroupSheetHub() {
             </>
           )}
 
-          <button disabled={!isStoryteller}
+          <button data-player-edit={sheet.allowPlayerEdit} disabled={!isStoryteller}
               type="button"
               onClick={handleToggleAllowPlayerEdit}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
@@ -378,7 +378,7 @@ export function GroupSheetHub() {
                   setDraft(sheet);
                   setEditMode(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
               >
                 <span className="border-r border-current/30 pr-2">Leitura</span>
                 <Edit3 className="h-3.5 w-3.5" />
@@ -386,7 +386,7 @@ export function GroupSheetHub() {
               </button>
             )
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs text-[var(--text-muted)]">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs text-[var(--text-muted)]">
               <Eye className="h-3.5 w-3.5" />
               Somente Leitura
             </span>
@@ -407,7 +407,7 @@ export function GroupSheetHub() {
                 locationId: e.target.value || null,
               }))
             }
-            className="mt-1.5 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+            className="mt-1.5 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
           >
             <option value="">Nenhum local vinculado</option>
             {locations.map((loc) => (
