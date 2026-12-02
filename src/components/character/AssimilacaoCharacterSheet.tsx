@@ -1,5 +1,7 @@
 "use client";
 
+import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
+
 import {
   AlertTriangle,
   ArrowLeft,
@@ -19,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AssimilacaoCompendiumDrawer,
   type AssimilacaoCompendiumMode,
@@ -105,13 +107,12 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     { mutation: AssimilacaoMutationItem; upgraded: boolean }[]
   >([]);
 
+  const mutationBaseRef = useRef<AssimilacaoMutationItem[] | null>(null);
+  const draftRef = useRef<AssimilacaoSheetData | null>(null);
+  const flushRef = useRef<(() => void) | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSystemPatchRef = useRef<Record<string, unknown>>({});
   const pendingMetaRef = useRef<Partial<CharacterData>>({});
-
-  const draft = useRef<AssimilacaoSheetData | null>(null);
-  const pending = useRef<Record<string, unknown>>({});
-  const revision = useRef(0);
 
   useEffect(() => {
     setLoading(true);
@@ -121,8 +122,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       characterId,
       (doc) => {
         setCharacter(doc);
-        draft.current = doc ? overlayAssimilacaoFields(normalizeAssimilacaoData(doc.systemData), pending.current) : null;
-        setData(draft.current);
+        draftRef.current = doc ? normalizeAssimilacaoData(applySheetFields(doc.systemData ?? {}, pendingSystemPatchRef.current)) : null;
+        setData(draftRef.current);
         setLoading(false);
       },
       (err) => {
@@ -137,14 +138,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     return () => {
       unsub();
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      if (Object.keys(pending.current).length) {
-        void updateAssimilacaoFields(campaign.id, characterId, pending.current).catch(err =>
-          pushToast({ title: "Erro ao salvar ficha", description: formatFirebaseError(err), variant: "error" })
-        );
-      }
-      pending.current = {};
-      draft.current = null;
-      revision.current++;
+      flushRef.current?.();
     };
   }, [campaign.id, characterId, pushToast]);
 
@@ -152,29 +146,56 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     character && user && (isStoryteller || character.userId === user.uid)
   );
 
-  function patchData(updater: (prev: AssimilacaoSheetData) => AssimilacaoSheetData) {
-    if (!canEdit || !draft.current) return;
-    const next = updater(draft.current);
-    const patch = diffAssimilacaoFields(draft.current, next);
-    if (!Object.keys(patch).length) return;
-    Object.assign(pending.current, patch);
-    draft.current = next;
-    setData(next);
-    setSaving(true);
-    const version = ++revision.current;
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(async () => {
-      const fields = pending.current;
-      pending.current = {};
-      try {
-        await updateAssimilacaoFields(campaign.id, characterId, fields);
-      } catch (err) {
-        pushToast({ title: "Erro ao salvar ficha", description: formatFirebaseError(err), variant: "error" });
-      } finally {
-        if (revision.current === version) setSaving(false);
-      }
-    }, 320);
-  }
+  const persist = useCallback(
+    (fields: Record<string, unknown>, meta?: Partial<CharacterData>) => {
+      if (!canEdit) return;
+      Object.assign(pendingSystemPatchRef.current, fields);
+      if (meta) Object.assign(pendingMetaRef.current, meta);
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      setSaving(true);
+      const flush = async () => {
+        flushRef.current = null;
+        const systemDataPatch = { ...pendingSystemPatchRef.current };
+        const mutationBase = mutationBaseRef.current;
+        mutationBaseRef.current = null;
+        const metaPatch = { ...pendingMetaRef.current };
+        pendingSystemPatchRef.current = {};
+        pendingMetaRef.current = {};
+        try {
+          await updateCharacter(campaign.id, characterId, {
+            ...metaPatch,
+            ...(mutationBase && { mutationEdits: { before: mutationBase, after: systemDataPatch.mutations as AssimilacaoMutationItem[] } }),
+            ...(Object.keys(systemDataPatch).length > 0 ? { systemDataPatch } : {}),
+          });
+        } catch (err) {
+          pushToast({
+            title: "Erro ao salvar ficha",
+            description: formatFirebaseError(err),
+            variant: "error",
+          });
+        } finally {
+          setSaving(false);
+        }
+      };
+      flushRef.current = flush;
+      saveTimerRef.current = setTimeout(flush, 320);
+    },
+    [campaign.id, canEdit, characterId, pushToast]
+  );
+
+  const patchData = useCallback(
+    (updater: (prev: AssimilacaoSheetData) => AssimilacaoSheetData, meta?: Partial<CharacterData>) => {
+      const prev = draftRef.current;
+      if (!canEdit || !prev) return;
+      const next = updater(prev);
+      draftRef.current = next;
+      setData(next);
+      const fields = changedSheetFields(prev, next);
+      if (fields.mutations) mutationBaseRef.current ??= prev.mutations;
+      persist(fields, meta);
+    },
+    [canEdit, persist]
+  );
 
   const handleDelete = async () => {
     if (!character || !canEdit) return;

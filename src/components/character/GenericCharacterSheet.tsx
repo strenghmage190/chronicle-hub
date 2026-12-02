@@ -1,5 +1,7 @@
 "use client";
 
+import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
+
 import {
   ArrowLeft,
   Backpack,
@@ -28,12 +30,12 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers, updateCampaignSettings } from "@/lib/firebase/campaigns";
 import {
+  adjustGenericResource,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
-  applyGenericResourceDelta,
   normalizeGenericData,
   type GenericResourceColor,
   type GenericSystemData,
@@ -64,10 +66,16 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [activeTab, setActiveTab] = useState<GenericTab>("stats");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
   const prevRef = useRef<CharacterData | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<Partial<CharacterData>>({});
+  const resourceBaseRef = useRef<GenericSystemData["resources"] | null>(null);
+  const flushRef = useRef<(() => void) | null>(null);
+  const pendingSystemRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -105,7 +113,10 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           }
         }
         prevRef.current = incoming;
-        setCharacter(incoming);
+        setCharacter({
+          ...incoming, ...pendingRef.current,
+          systemData: applySheetFields(incoming.systemData ?? {}, pendingSystemRef.current),
+        });
       },
       (err) => {
         setLoading(false);
@@ -122,6 +133,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
     return () => {
       unsub();
       unsubMembers();
+      if (timerRef.current) clearTimeout(timerRef.current);
+      flushRef.current?.();
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -145,18 +158,56 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
     };
   }, [characterId]);
 
-  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
-    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-  }, []);
+  const queuePatch = useCallback(
+    (restPatch: Partial<CharacterData>, immediate = false, fields: Record<string, unknown> = {}) => {
+      if (!character || !canEdit) return;
+      Object.assign(pendingSystemRef.current, fields);
+      setCharacter((prev) => prev && ({
+        ...prev,
+        ...restPatch,
+        systemData: applySheetFields(prev.systemData ?? {}, fields),
+      }));
+      pendingRef.current = { ...pendingRef.current, ...restPatch };
+      setSaveState("saving");
+      if (timerRef.current) clearTimeout(timerRef.current);
 
-  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
-    campaignId: campaign.id,
-    characterId: character?.id,
-    canEdit,
-    currentSystemData: (character?.systemData as Record<string, unknown> | undefined) ?? undefined,
-    onOptimisticPatch: handleOptimisticPatch,
-    pushToast,
-  });
+      const flush = async () => {
+        flushRef.current = null;
+        const toSave = {
+          ...pendingRef.current,
+          ...(resourceBaseRef.current && {
+            resourceEdits: {
+              before: resourceBaseRef.current,
+              after: pendingSystemRef.current.resources as GenericSystemData["resources"],
+            },
+          }),
+          ...(Object.keys(pendingSystemRef.current).length > 0
+            ? { systemDataPatch: { ...pendingSystemRef.current } }
+            : {}),
+        };
+        resourceBaseRef.current = null;
+        pendingRef.current = {};
+        pendingSystemRef.current = {};
+        try {
+          await updateCharacter(campaign.id, character.id, toSave);
+          setSaveState("saved");
+          setTimeout(() => setSaveState("idle"), 1500);
+        } catch (err) {
+          setSaveState("idle");
+          pushToast({
+            title: "Erro ao salvar",
+            description: formatFirebaseError(err),
+            variant: "error",
+          });
+        }
+      };
+
+      flushRef.current = flush;
+      if (immediate) void flush();
+      else timerRef.current = setTimeout(() => void flush(), 550);
+    },
+    [campaign.id, canEdit, character, pushToast]
+  );
 
   if (loading) {
     return (
@@ -185,13 +236,16 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
   const generic = normalizeGenericData(currentCharacter.systemData);
   const updateGeneric = (patch: Partial<GenericSystemData>, immediate = false) => {
-    const next = { ...generic, ...patch };
-    queuePatch({ systemData: next as unknown as Record<string, unknown> }, immediate);
+    const fields = changedSheetFields(generic, patch);
+    if (fields.resources) resourceBaseRef.current ??= generic.resources;
+    queuePatch({}, immediate, fields);
   };
 
   const handleAdjustResource = (resourceId: string, delta: number) => {
     if (!canEdit) return;
-    updateGeneric(applyGenericResourceDelta(generic, resourceId, delta), true);
+    void adjustGenericResource(campaign.id, character.id, resourceId, delta).catch(err => pushToast({
+      title: "Erro ao atualizar recurso", description: formatFirebaseError(err), variant: "error",
+    }));
   };
 
   const handleSaveAsPreset = async () => {

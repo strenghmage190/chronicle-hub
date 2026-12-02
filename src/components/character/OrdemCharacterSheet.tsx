@@ -1,5 +1,7 @@
 "use client";
 
+import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
+
 import {
   AlertTriangle,
   ArrowLeft,
@@ -39,6 +41,7 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
+  adjustOrdemResource,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
@@ -53,7 +56,6 @@ import {
   ORDEM_SKILL_ATTRIBUTE,
   ORDEM_SKILLS,
   ORDEM_TRILHAS_BY_CLASS,
-  applyOrdemResourceDelta,
   calcOrdemMaxLoad,
   calcOrdemUsedLoad,
   normalizeOrdemData,
@@ -87,6 +89,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [character, setCharacter] = useState<CharacterData | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [isEditMode, setIsEditMode] = useState(false);
   const [centerTab, setCenterTab] = useState<OrdemCenterTab>("rituals");
   const [skillFilter, setSkillFilter] = useState<"all" | "trained">("all");
@@ -96,6 +99,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
   const prevRef = useRef<CharacterData | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<Partial<CharacterData>>({});
+  const flushRef = useRef<(() => void) | null>(null);
+  const pendingSystemRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -128,7 +135,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           }
         }
         prevRef.current = incoming;
-        setCharacter(incoming);
+        setCharacter({
+          ...incoming, ...pendingRef.current,
+          systemData: applySheetFields(incoming.systemData ?? {}, pendingSystemRef.current),
+        });
       },
       (err) => {
         setLoading(false);
@@ -146,6 +156,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     return () => {
       unsub();
       unsubMembers();
+      if (timerRef.current) clearTimeout(timerRef.current);
+      flushRef.current?.();
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -171,18 +183,49 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     };
   }, [characterId]);
 
-  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
-    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-  }, []);
+  const queuePatch = useCallback(
+    (restPatch: Partial<CharacterData>, immediate = false, fields: Record<string, unknown> = {}) => {
+      if (!character || !canEdit) return;
+      Object.assign(pendingSystemRef.current, fields);
+      setCharacter((prev) => prev && ({
+        ...prev,
+        ...restPatch,
+        systemData: applySheetFields(prev.systemData ?? {}, fields),
+      }));
+      pendingRef.current = { ...pendingRef.current, ...restPatch };
+      setSaveState("saving");
+      if (timerRef.current) clearTimeout(timerRef.current);
 
-  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
-    campaignId: campaign.id,
-    characterId: character?.id,
-    canEdit,
-    currentSystemData: (character?.systemData as Record<string, unknown> | undefined) ?? undefined,
-    onOptimisticPatch: handleOptimisticPatch,
-    pushToast,
-  });
+      const flush = async () => {
+        flushRef.current = null;
+        const toSave = {
+          ...pendingRef.current,
+          ...(Object.keys(pendingSystemRef.current).length > 0
+            ? { systemDataPatch: { ...pendingSystemRef.current } }
+            : {}),
+        };
+        pendingRef.current = {};
+        pendingSystemRef.current = {};
+        try {
+          await updateCharacter(campaign.id, character.id, toSave);
+          setSaveState("saved");
+          setTimeout(() => setSaveState("idle"), 1500);
+        } catch (err) {
+          setSaveState("idle");
+          pushToast({
+            title: "Erro ao salvar",
+            description: formatFirebaseError(err),
+            variant: "error",
+          });
+        }
+      };
+
+      flushRef.current = flush;
+      if (immediate) void flush();
+      else timerRef.current = setTimeout(() => void flush(), 550);
+    },
+    [campaign.id, canEdit, character, pushToast]
+  );
 
   const filteredSkills = useMemo(() => {
     const currentOrd = character ? normalizeOrdemData(character.systemData) : null;
@@ -225,8 +268,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const currentCharacter = { ...character, ...pendingRef.current } as CharacterData;
   const ordem = normalizeOrdemData(currentCharacter.systemData);
   const updateOrdem = (patch: Partial<OrdemSystemData>, immediate = false) => {
-    const next = { ...ordem, ...patch };
-    queuePatch({ systemData: next as unknown as Record<string, unknown> }, immediate);
+    queuePatch({}, immediate, changedSheetFields(ordem, patch));
   };
 
   const ordemItems: OrdemInventoryItem[] =
@@ -262,7 +304,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   const handleAdjustResource = (field: "pv" | "san" | "pe" | "nex", delta: number) => {
     if (!canEdit) return;
-    updateOrdem(applyOrdemResourceDelta(ordem, field, delta), true);
+    void adjustOrdemResource(campaign.id, character.id, field, delta).catch(err => pushToast({
+      title: "Erro ao atualizar recurso", description: formatFirebaseError(err), variant: "error",
+    }));
   };
 
   const handleDelete = async () => {
