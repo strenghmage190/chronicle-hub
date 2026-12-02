@@ -8,6 +8,7 @@ export function combatResources(agent: Record<string, any>, activePrimary = getP
     const attrs = agent.attributes ?? {};
     const normActivePrimary = (activePrimary || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     const isBoon = normActivePrimary === 'CAMINHO DO DEVORADOR' || normActivePrimary === 'CAMINHO DO PATRIARCA';
+    const sequence = isBoon ? (ch.boonSequence ?? 9) : (ch.sequence ?? 9);
     const pathwayData = caminhosData.find((p) => p.pathway === activePrimary);
     let maxVitality = ch.maxVitality ?? fallbackData.vitality.max;
     let maxSpirituality = ch.maxSpirituality ?? fallbackData.spirituality.max;
@@ -19,7 +20,7 @@ export function combatResources(agent: Record<string, any>, activePrimary = getP
         const derived = computeDerivedFromPrimary(
           {
             attributes: attrs,
-            character: { ...ch, sequence: isBoon ? (ch.boonSequence ?? 9) : (ch.sequence ?? 9) },
+            character: { ...ch, sequence },
             protections: agent.protections ?? [],
           } as any,
           pathwayData,
@@ -51,5 +52,5 @@ export function combatResources(agent: Record<string, any>, activePrimary = getP
       : maxSpirituality;
     const spirituality = { current: spiCurrent, max: maxSpirituality };
     const maxSanity = ch.maxSanity ?? ch.sanity ?? 0;
-    return { vitality, spirituality, sanity: { current: Math.min(ch.sanity ?? maxSanity, maxSanity), max: maxSanity }, primaryPathway: activePrimary };
+    return { vitality, spirituality, sanity: { current: Math.min(ch.sanity ?? maxSanity, maxSanity), max: maxSanity }, primaryPathway: activePrimary, sequence };
 }
