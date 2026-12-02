@@ -25,6 +25,7 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers, updateCampaignSettings } from "@/lib/firebase/campaigns";
 import {
   deleteCharacter,
@@ -64,13 +65,9 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<GenericTab>("stats");
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
 
   const prevRef = useRef<CharacterData | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRef = useRef<Partial<CharacterData>>({});
-  const pendingSystemRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -125,7 +122,6 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
     return () => {
       unsub();
       unsubMembers();
-      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
 
@@ -149,55 +145,18 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
     };
   }, [characterId]);
 
-  const queuePatch = useCallback(
-    (patch: Partial<CharacterData>, immediate = false) => {
-      if (!character || !canEdit) return;
-      const { systemData: nextSysData, ...restPatch } = patch;
-      setCharacter((prev) => {
-        if (!prev) return prev;
-        if (nextSysData) {
-          const prevSys = (prev.systemData ?? {}) as Record<string, unknown>;
-          const nextSys = nextSysData as Record<string, unknown>;
-          for (const key of Object.keys(nextSys)) {
-            if (nextSys[key] !== prevSys[key]) {
-              pendingSystemRef.current[key] = nextSys[key];
-            }
-          }
-        }
-        return { ...prev, ...patch };
-      });
-      pendingRef.current = { ...pendingRef.current, ...restPatch };
-      setSaveState("saving");
-      if (timerRef.current) clearTimeout(timerRef.current);
+  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
+    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
 
-      const flush = async () => {
-        const toSave = {
-          ...pendingRef.current,
-          ...(Object.keys(pendingSystemRef.current).length > 0
-            ? { systemDataPatch: { ...pendingSystemRef.current } }
-            : {}),
-        };
-        pendingRef.current = {};
-        pendingSystemRef.current = {};
-        try {
-          await updateCharacter(campaign.id, character.id, toSave);
-          setSaveState("saved");
-          setTimeout(() => setSaveState("idle"), 1500);
-        } catch (err) {
-          setSaveState("idle");
-          pushToast({
-            title: "Erro ao salvar",
-            description: formatFirebaseError(err),
-            variant: "error",
-          });
-        }
-      };
-
-      if (immediate) void flush();
-      else timerRef.current = setTimeout(() => void flush(), 550);
-    },
-    [campaign.id, canEdit, character, pushToast]
-  );
+  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
+    campaignId: campaign.id,
+    characterId: character?.id,
+    canEdit,
+    currentSystemData: (character?.systemData as Record<string, unknown> | undefined) ?? undefined,
+    onOptimisticPatch: handleOptimisticPatch,
+    pushToast,
+  });
 
   if (loading) {
     return (

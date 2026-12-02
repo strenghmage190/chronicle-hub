@@ -491,7 +491,7 @@ service cloud.firestore {
         request.auth.uid in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.memberIds;
     }
 
-    function isStoryteller(campaignId) {
+    function isPrimaryStoryteller(campaignId) {
       return isAuthenticated() &&
         exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
         (
@@ -501,6 +501,17 @@ service cloud.firestore {
             get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.role == 'storyteller'
           )
         );
+    }
+
+    function isCoStoryteller(campaignId) {
+      return isAuthenticated() &&
+        isCampaignMember(campaignId) &&
+        exists(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.role == 'storyteller';
+    }
+
+    function isStoryteller(campaignId) {
+      return isPrimaryStoryteller(campaignId) || isCoStoryteller(campaignId);
     }
 
     function ownsCharacter(campaignId, characterId) {
@@ -1698,7 +1709,7 @@ service cloud.firestore {
         isValidCampaign(request.resource.data) &&
         areImmutableFieldsUnchanged(['storytellerId', 'createdAt']) &&
         (
-          // Storyteller updating campaign settings, regenerating invite code, or managing members
+          // Primary storyteller updating campaign settings, regenerating invite code, or managing members
           (
             resource.data.storytellerId == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -1715,6 +1726,22 @@ service cloud.firestore {
               'ecdiseCaseUrl',
               'allowPlayerHomebrew',
               'genericPresets',
+              'updatedAt'
+            ])
+          ) ||
+          // Co-storyteller updating campaign settings and appearance (cannot modify memberIds or inviteCode)
+          (
+            isCoStoryteller(campaignId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'name',
+              'description',
+              'chronicleTenets',
+              'system',
+              'theme',
+              'wallpaperUrl',
+              'wallpaperOpacity',
+              'wallpaperBlur',
+              'ecdiseCaseUrl',
               'updatedAt'
             ])
           ) ||
@@ -1770,16 +1797,18 @@ service cloud.firestore {
           areImmutableFieldsUnchanged(['uid', 'email', 'role', 'inviteCodeUsed', 'joinedAt']);
 
         // Primary campaign owner updating another member's role
-        allow update: if isAuthenticated() &&
+        allow update: if isPrimaryStoryteller(campaignId) &&
           uid != request.auth.uid &&
-          exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
-          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid &&
           isValidMember(request.resource.data, uid) &&
           request.resource.data.role in ['player', 'storyteller'] &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']) &&
           areImmutableFieldsUnchanged(['uid', 'email', 'displayName', 'inviteCodeUsed', 'joinedAt']);
 
-        allow delete: if (isStoryteller(campaignId) && uid != request.auth.uid) ||
+        allow delete: if (
+            isStoryteller(campaignId) &&
+            uid != request.auth.uid &&
+            uid != get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId
+          ) ||
           (isOwner(uid) && resource.data.role != 'storyteller');
       }
 

@@ -27,6 +27,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { MentionText } from "@/components/wiki/MentionText";
 import { MentionTextarea } from "@/components/wiki/MentionTextarea";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { runOptimisticWrite } from "@/lib/firebase/optimisticWrite";
 import {
   createSessionEntry,
   deleteSessionEntry,
@@ -303,12 +304,22 @@ export function DiaryHub() {
         isPublished,
       };
       if (editingSession) {
-        await updateSessionEntry(campaign.id, editingSession.id, payload);
+        runOptimisticWrite(
+          updateSessionEntry(campaign.id, editingSession.id, payload),
+          (err) =>
+            pushToast({
+              title: "Erro ao salvar sessão",
+              description: formatFirebaseError(err),
+              variant: "error",
+            })
+        );
         pushToast({ title: "Sessão atualizada!", variant: "success" });
-      } else {
-        await createSessionEntry(campaign.id, payload);
-        pushToast({ title: "Sessão registrada na Timeline!", variant: "success" });
+        setSessionEditorOpen(false);
+        setSavingSession(false);
+        return;
       }
+      await createSessionEntry(campaign.id, payload);
+      pushToast({ title: "Sessão registrada na Timeline!", variant: "success" });
       setSessionEditorOpen(false);
     } catch (err) {
       pushToast({
