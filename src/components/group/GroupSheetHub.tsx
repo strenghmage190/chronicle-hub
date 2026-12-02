@@ -10,6 +10,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { GroupSheetPicker } from "./GroupSheetPicker";
+import { GroupImageEditor } from "./GroupImageEditor";
 import { GroupHero } from "./GroupHero";
 import { GroupMembers } from "./GroupMembers";
 import Link from "next/link";
@@ -70,6 +71,8 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   const [loading, setLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
   const initialDomain = useRef(sheet.vampire.domain);
+  const [focusImage, setFocusImage] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [characters, setCharacters] = useState<CharacterData[]>([]);
@@ -309,6 +312,15 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
     }
   };
 
+  function startEditing(image: boolean) {
+    membersEdited.current = false;
+    initialDomain.current = sheet.vampire.domain;
+    setFocusImage(image);
+    setImageUploading(false);
+    setDraft(sheet);
+    setEditMode(true);
+  }
+
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
@@ -372,6 +384,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  disabled={saving || imageUploading}
                   onClick={() => {
                     setDraft(sheet);
                     setEditMode(false);
@@ -382,7 +395,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
                 </button>
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || imageUploading}
                   onClick={handleCommitEditMode}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                 >
@@ -391,20 +404,21 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  membersEdited.current = false;
-                  initialDomain.current = sheet.vampire.domain;
-                  setDraft(sheet);
-                  setEditMode(true);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
-              >
-                <span className="border-r border-current/30 pr-2">Leitura</span>
-                <Edit3 className="h-3.5 w-3.5" />
-                Editar
-              </button>
+              <>
+                <button type="button" onClick={() => startEditing(true)}
+                  className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium">
+                  Trocar imagem
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startEditing(false)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  <span className="border-r border-current/30 pr-2">Leitura</span>
+                  <Edit3 className="h-3.5 w-3.5" />
+                  Editar
+                </button>
+              </>
             )
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs text-[var(--text-muted)]">
@@ -413,6 +427,12 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
             </span>
           )}
       </GroupHero>
+
+      {editMode && (
+        <GroupImageEditor value={draft.imageUrl} focus={focusImage} disabled={saving}
+          onUploadingChange={setImageUploading}
+          onChange={(imageUrl) => setDraft((prev) => ({ ...prev, imageUrl }))} />
+      )}
 
       {/* Location selector when in edit mode */}
       {editMode && (

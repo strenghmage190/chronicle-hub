@@ -33,7 +33,7 @@ it.skipIf(!host).each(systems)("mantém membros e recursos independentes em %s",
   await saveGroupSheetSection(id, master.uid, { name: "Centro" }, system);
   const read = (sheetId: string) => getDoc(doc(db, "campaigns", id, "groupSheets", sheetId));
   expect((await read(second)).get("memberIds")).toEqual([]);
-  await saveGroupSheetSection(id, master.uid, { memberIds: ["aurora"] }, system, second);
+  await saveGroupSheetSection(id, master.uid, { memberIds: ["aurora"], imageUrl: "/images/themes/victorian-occult.jpg" }, system, second);
   expect(await list()).toEqual([{ id: "main", name: "Centro" }, { id: second, name: "Torre" }]);
   if (system === "assimilacao") {
     await adjustAssimilacaoStat(id, master.uid, "population", "current", 1, system, second);
@@ -51,5 +51,7 @@ it.skipIf(!host).each(systems)("mantém membros e recursos independentes em %s",
   }
   expect((await read("main")).get("memberIds")).toBeNull();
   expect((await read(second)).get("memberIds")).toEqual(["aurora"]);
+  expect((await read("main")).get("imageUrl")).toBeNull();
+  expect((await read(second)).get("imageUrl")).toBe("/images/themes/victorian-occult.jpg");
   expect((await read(second)).get("allowPlayerEdit")).toBe(false);
 }, 30000);

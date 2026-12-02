@@ -28,6 +28,7 @@ interface ImageUploadProps {
   aspect?: CropAspect;
   enableAssimilacaoLibrary?: boolean;
   initialLibraryOpen?: boolean;
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 export function ImageUpload({
@@ -40,6 +41,7 @@ export function ImageUpload({
   aspect = "free",
   enableAssimilacaoLibrary,
   initialLibraryOpen = false,
+  onUploadingChange,
 }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const campaignCtx = useOptionalCampaign();
@@ -65,6 +67,7 @@ export function ImageUpload({
 
   const uploadFile = async (file: File) => {
     setUploading(true);
+    onUploadingChange?.(true);
     try {
       const url = await uploadImageToCloudinary(file);
       onChange(url);
@@ -81,6 +84,7 @@ export function ImageUpload({
       });
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
     }
   };
 
