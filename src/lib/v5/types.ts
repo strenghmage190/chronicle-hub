@@ -270,6 +270,7 @@ export interface NpcDetail {
   personality?: string;
   motivations?: string;
   quickStats?: string;
+  systemProfile?: Record<string, string>;
   secondaryFactionIds?: string[];
   frequentLocationIds?: string[];
   tags?: string[];
@@ -304,6 +305,7 @@ export interface CampaignFaction {
 }
 
 export interface CampaignLocation {
+  coverUrl?: string | null;
   id: string;
   campaignId: string;
   name: string;

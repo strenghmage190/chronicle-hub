@@ -1,0 +1,169 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { useCampaign } from "@/components/providers/CampaignProvider";
+import { FogSeal } from "@/components/rpg";
+import { useToast } from "@/components/ui/ToastProvider";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import { publishSpotlight } from "@/lib/firebase/live";
+import { deleteNpc, deleteFaction, deleteLocation, updateNpc, updateFaction, updateLocation } from "@/lib/firebase/wiki";
+import { getSystemWikiLabels } from "@/lib/systems/catalog";
+import { getLocationAncestors, wouldCreateLocationCycle } from "@/lib/wiki/locationHierarchy";
+import { EntityCoverHeader } from "./EntityCoverHeader";
+import { WorldSplitWorkspace } from "./WorldSplitWorkspace";
+import { BacklinksPanel } from "./BacklinksPanel";
+import { WorldIndex, relations } from "./WorldIndex";
+import { WorldNarrative } from "./WorldNarrative";
+import { WorldInfobox } from "./WorldInfobox";
+import { backlinks, createHidden, names, useWorldData, type Article, type Kind } from "./worldData";
+import "./worldStudio.css";
+
+export function WorldStudio({ kind }: {kind: Kind}) {
+  const { campaign, isStoryteller } = useCampaign();
+  const { user } = useAuth();
+  return <Studio key={JSON.stringify([campaign.id, user?.uid, isStoryteller,kind])} kind={kind}/>;
+}
+
+function Studio({kind}: {kind:Kind}) {
+  const { campaign, isStoryteller:gm }=useCampaign();
+  const { user }=useAuth();
+  const { pushToast }=useToast();
+  const error=useCallback((err:unknown)=>pushToast({title:"Estúdio de mundo",description:formatFirebaseError(err),variant:"error"}),[pushToast]);
+  const world=useWorldData(campaign.id,gm,user?.uid ?? "",error);
+  const params=useSearchParams();
+  const selected=params.get("selected");
+  const [editor,setEditor]=useState<{id:string; patch:Partial<Article>}|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [newParent,setNewParent]=useState<string|null>(null);
+  const [name,setName]=useState("");
+  const source:Article|undefined=world.articles[kind].find(x=>x.id===selected);
+  const edit=gm && !!editor && editor.id===selected;
+  const dirty=edit && Object.keys(editor.patch).length>0;
+  const a=source && edit ? {...source,...editor.patch} : source;
+  const system=campaign.system ?? "vtm_v5";
+  const statusLabels={alive:"Vivo",dead:"Morto",missing:"Desaparecido",torpor:getSystemWikiLabels(system).incapacitatedLabel};
+  const sealed=kind==="npc" && !gm && a?.visibilityState==="partial";
+  const base=`/c/${campaign.id}`;
+  const mentions=useMemo(()=>selected && !sealed ? backlinks(world,campaign.id,kind,selected) : [],[world,campaign.id,kind,selected,sealed]);
+  const discard=()=>!busy && (!dirty || window.confirm("Descartar as alterações não salvas?"));
+  useEffect(()=>{
+    if (!dirty) return;
+    const unload=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
+    const anchor=(e:MouseEvent)=>{
+      const link=e.target instanceof Element && e.target.closest("a[href]");
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (busy || !window.confirm("Descartar as alterações não salvas?")) {e.preventDefault();e.stopPropagation();}
+      else setEditor(null);
+    };
+    window.addEventListener("beforeunload",unload);
+    document.addEventListener("click",anchor,true);
+    return ()=>{window.removeEventListener("beforeunload",unload);document.removeEventListener("click",anchor,true);};
+  },[dirty,busy]);
+  function navigate(id:string|null) {
+    const url=new URL(window.location.href);
+    if(id) url.searchParams.set("selected",id); else url.searchParams.delete("selected");
+    window.history.replaceState(null,"",url);
+    setNewParent(null);setEditor(null);
+  }
+  function select(id:string|null) { if (id!==selected && discard()) navigate(id); }
+  function change(patch:Partial<Article>) {
+    setEditor(prev=>prev && prev.id===selected ? {...prev,patch:{...prev.patch,...patch}} : prev);
+  }
+  async function quickCreate(target:Kind,value:string) {
+    if (!gm || !value.trim()) return null;
+    try { return await createHidden(campaign.id,target,value.trim()); } catch(err) {error(err);return null;}
+  }
+  function start(parent="") {
+    if (!discard()) return;
+    setEditor(null);setNewParent(parent);setName("");
+  }
+  async function create() {
+    if (!gm || busy || !name.trim()) return;
+    setBusy(true);
+    try {
+      const id=await createHidden(campaign.id,kind,name.trim(),newParent || null);
+      navigate(id);setEditor({id,patch:{}});
+    } catch(err) {error(err);} finally {setBusy(false);}
+  }
+  async function save() {
+    if (!a || !edit || busy || !a.name.trim()) return;
+    setBusy(true);
+    try {
+      const p=editor.patch;
+      if (kind==="npc") await updateNpc(campaign.id,a.id,p,p);
+      else if (kind==="faction") await updateFaction(campaign.id,a.id,p);
+      else {
+        if (p.parentLocationId && wouldCreateLocationCycle(world.locations,a.id,p.parentLocationId)) throw new Error("Este vínculo criaria um ciclo entre locais.");
+        await updateLocation(campaign.id,a.id,p);
+      }
+      setEditor(null);pushToast({title:"Alterações salvas",variant:"success"});
+    } catch(err) {error(err);} finally {setBusy(false);}
+  }
+  async function remove() {
+    if (!gm || !a || busy || !window.confirm(`Excluir “${a.name}” e descartar as edições abertas?`)) return;
+    setBusy(true);
+    try {await ({npc:deleteNpc,location:deleteLocation,faction:deleteFaction}[kind])(campaign.id,a.id);navigate(null);}
+    catch(err){error(err);} finally {setBusy(false);}
+  }
+  const avatarKey=kind==="npc" ? "avatarUrl" : kind==="faction" ? "crestUrl" : "imageUrl";
+  const subtitleKey=kind==="npc" ? "quote" : "motto";
+  const spotlight=gm && user && a ? async (url:string|null, caption:string,body="")=>{
+    try {
+      await publishSpotlight(campaign.id,{kind,title:a.name,subtitle:caption,imageUrl:url,body,triggeredBy:user.uid});
+      pushToast({title:"Projetado para a mesa",variant:"success"});
+    } catch(err) {error(err);}
+  } : undefined;
+  const list=<WorldIndex kind={kind} world={world} gm={gm} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
+  const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
+  const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");
+  const detail=!a ? <p className="p-5 text-[var(--text-muted)]">{selected ? "Aguardando registro disponível." : "Selecione um registro no acervo."}</p> :
+    sealed ? <article className="mx-auto max-w-lg space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/60 px-6 py-10 text-center">
+      {a.avatarUrl ? (
+        <img className={`rpg-portrait mx-auto size-28 rounded-full object-cover ${a.status==="dead" ? "grayscale" : ""}`} alt="" src={a.avatarUrl}/>
+      ) : (
+        <div className="mx-auto grid size-28 place-items-center rounded-full border border-[var(--border)] bg-[var(--bg-surface)] text-2xl font-bold text-[var(--text-primary)]">
+          {a.name.slice(0, 2).toUpperCase()}
+        </div>
+      )}
+      <div className="flex justify-center"><FogSeal state="partial"/></div>
+      <h2 className="font-display text-3xl text-[var(--text-primary)]">{a.name}</h2>
+      <p className="text-sm text-[var(--text-secondary)]">{statusLabels[a.status!]} · {relations[a.relationship!]}</p>
+      <p className="text-xs font-medium tracking-wide text-[var(--text-muted)] uppercase">Informação restrita · Em investigação</p>
+    </article> :
+    <fieldset disabled={busy} key={a.id} className="min-w-0 space-y-5">
+      {kind==="location" && <nav aria-label="Caminho do local" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
+        {getLocationAncestors(world.locations,a.id).map(l=><button type="button" className="hover:text-[var(--accent)]" key={l.id} onClick={()=>select(l.id)}>{l.name} ›</button>)}<span className="font-medium text-[var(--text-primary)]">{a.name}</span></nav>}
+      <EntityCoverHeader title={a.name} avatarUrl={a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
+        subtitle={a[subtitleKey] ?? a.district} tags={a.tags} badges={<FogSeal state={fog}/>} dead={a.status==="dead"}
+        canEdit={gm} editMode={edit} onToggleEditMode={next=>{
+          if(next && !edit) setEditor({id:a.id,patch:{}}); else if(!next && discard()) setEditor(null);
+        }} onTitle={name=>change({name})} onAvatar={v=>change({[avatarKey]:v})} onCover={coverUrl=>change({coverUrl})}
+        subtitleLabel={kind==="npc" ? "Frase marcante" : "Lema"} onSubtitle={kind==="location" ? undefined : v=>change({[subtitleKey]:v})}
+        onTags={tags=>change({tags})} onDelete={remove}
+        onSpotlight={spotlight && (()=>void spotlight(a[avatarKey] ?? a.coverUrl ?? null,a[subtitleKey] ?? "",a.publicBio || a.philosophy || a.description))}
+        extraActions={edit && <button type="button" className="btn-accent" disabled={!dirty || !a.name.trim()} onClick={save}>{busy ? "Salvando…" : "Salvar"}</button>}/>
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
+        <main className="min-w-0 space-y-5">
+          <WorldNarrative key={`${a.id}-${edit}`} kind={kind} article={a} system={system} targets={world.targets} gm={gm} edit={edit} change={change} spotlight={gallerySpotlight}/>
+          {kind==="location" && world.locations.some(l=>l.parentLocationId===a.id) && <section><h3 className="studio-heading">Dentro deste local</h3>
+            {world.locations.filter(l=>l.parentLocationId===a.id).map(l=><button type="button" className="studio-ref" key={l.id} onClick={()=>select(l.id)}>{l.name}</button>)}</section>}
+          {gm && <SecretNotesPanel campaignId={campaign.id} entityType={kind} entityId={a.id} entityTitle={a.name}/>}
+        </main>
+        <div className="min-w-0 space-y-4"><WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>
+          <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
+        </div>
+      </div>
+    </fieldset>;
+  return <div className="world-studio mx-auto max-w-[1600px] space-y-4 px-3 py-5 sm:px-6">
+    <h1 className="font-display text-3xl">{({npc:"Dossiês de NPCs",location:"Atlas de locais",faction:"Facções"})[kind]}</h1>
+    {newParent!==null && <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/80 p-4" onSubmit={e=>{e.preventDefault();void create();}}>
+      <label className="min-w-[220px] flex-1">{newParent ? "Nome do sub-local" : `Nome · ${names[kind]}`}<input autoFocus required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
+      <button type="submit" disabled={!name.trim() || busy} className="btn-accent">Criar rascunho</button>
+      <button type="button" disabled={busy} onClick={()=>setNewParent(null)} className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">Cancelar</button>
+    </form>}
+    <WorldSplitWorkspace hasSelection={!!selected} onClearSelection={()=>select(null)} sidebar={list} detail={detail}/>
+  </div>;
+}

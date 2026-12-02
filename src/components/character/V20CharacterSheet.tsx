@@ -119,6 +119,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const prevRef = useRef<CharacterData | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<Partial<CharacterData>>({});
+  const pendingSystemRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -201,14 +202,33 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const queuePatch = useCallback(
     (patch: Partial<CharacterData>, immediate = false) => {
       if (!character || !canEdit) return;
-      setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-      pendingRef.current = { ...pendingRef.current, ...patch };
+      const { systemData: nextSysData, ...restPatch } = patch;
+      setCharacter((prev) => {
+        if (!prev) return prev;
+        if (nextSysData) {
+          const prevSys = (prev.systemData ?? {}) as Record<string, unknown>;
+          const nextSys = nextSysData as Record<string, unknown>;
+          for (const key of Object.keys(nextSys)) {
+            if (nextSys[key] !== prevSys[key]) {
+              pendingSystemRef.current[key] = nextSys[key];
+            }
+          }
+        }
+        return { ...prev, ...patch };
+      });
+      pendingRef.current = { ...pendingRef.current, ...restPatch };
       setSaveState("saving");
       if (timerRef.current) clearTimeout(timerRef.current);
 
       const flush = async () => {
-        const toSave = { ...pendingRef.current };
+        const toSave = {
+          ...pendingRef.current,
+          ...(Object.keys(pendingSystemRef.current).length > 0
+            ? { systemDataPatch: { ...pendingSystemRef.current } }
+            : {}),
+        };
         pendingRef.current = {};
+        pendingSystemRef.current = {};
         try {
           await updateCharacter(campaign.id, character.id, toSave);
           setSaveState("saved");
