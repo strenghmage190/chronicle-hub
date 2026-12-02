@@ -60,7 +60,8 @@ export function useWizardCatalog(params: {
         () => {
           setHomebrewItems([]);
           setLoading(false);
-        }
+        },
+        isStoryteller
       );
     } catch {
       setHomebrewItems([]);
@@ -70,7 +71,7 @@ export function useWizardCatalog(params: {
     return () => {
       unsub?.();
     };
-  }, [campaignId]);
+  }, [campaignId, isStoryteller]);
 
   const officialItems = useMemo(() => getOfficialCompendiumItems(system), [system]);
 

@@ -452,17 +452,6 @@ export function HomebrewEditorModal({
             />
           </div>
 
-          <div className="sm:col-span-2">
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-xs text-[var(--color-text)]">
-              <input
-                type="checkbox"
-                checked={draft.isVisibleToPlayers !== false}
-                onChange={(e) => updateDraft({ isVisibleToPlayers: e.target.checked })}
-                className="h-4 w-4 accent-[var(--color-primary)]"
-              />
-              <span>Visível para jogadores no Wizard de criação e Compêndio</span>
-            </label>
-          </div>
         </div>
       )}
 

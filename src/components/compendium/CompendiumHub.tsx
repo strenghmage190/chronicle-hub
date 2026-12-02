@@ -54,18 +54,19 @@ function downloadJsonFile(filename: string, payload: unknown) {
 
 export function CompendiumHub() {
   const { campaign, isStoryteller } = useCampaign();
-  return <CampaignCompendium key={JSON.stringify([campaign.id, isStoryteller])} />;
+  return <CampaignCompendium key={JSON.stringify([campaign.id, campaign.system, isStoryteller])} />;
 }
 
 function CampaignCompendium() {
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
-  const campaignSystem: CampaignSystem = campaign.system ?? "generic";
+  const campaignSystem: CampaignSystem = campaign.system ?? "vtm_v5";
 
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
+  const [visibleCount, setVisibleCount] = useState(120);
   const [search, setSearch] = useState("");
   const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -84,12 +85,12 @@ function CampaignCompendium() {
   useEffect(() => {
     const unsub = subscribeHomebrewItems(
       campaign.id,
-      (items) => setHomebrewItems(items),
+      (items) => setHomebrewItems(items.filter(item => item.sistema === campaignSystem)),
       (err) => pushToast({ variant: "error", title: "Compêndio", description: err }),
       isStoryteller
     );
     return () => unsub();
-  }, [campaign.id, isStoryteller, pushToast]);
+  }, [campaign.id, campaignSystem, isStoryteller, pushToast]);
 
   const officialItems = useMemo(
     () => getOfficialCompendiumItems(campaignSystem),
@@ -284,9 +285,11 @@ function CampaignCompendium() {
         }
       }
 
+      if (itemsToImport.some(item => item.sistema !== campaignSystem)) {
+        throw new Error("O arquivo contém itens de outro sistema de RPG.");
+      }
       const normalized = itemsToImport.map((it) => ({
         ...it,
-        sistema: campaignSystem,
         origem: "homebrew" as const,
       }));
       const count = await importHomebrewItemsBatch(campaign.id, user.uid, normalized, homebrewItems);
@@ -444,7 +447,7 @@ function CampaignCompendium() {
       {/* Lista + Detalhes */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-2 lg:col-span-2">
-          {filteredItems.slice(0, 120).map((item) => {
+          {filteredItems.slice(0, visibleCount).map((item) => {
             const isHb = item.origem === "homebrew";
             const active = selectedItem?.id === item.id;
             return (
@@ -492,10 +495,11 @@ function CampaignCompendium() {
             );
           })}
 
-          {filteredItems.length > 120 && (
-            <p className="text-center text-xs text-[var(--color-muted)]">
-              Exibindo 120 de {filteredItems.length} resultados. Refine a busca para ver mais.
-            </p>
+          {filteredItems.length > visibleCount && (
+            <button type="button" onClick={() => setVisibleCount(count => count + 120)}
+              className="w-full rounded-lg border border-white/15 p-3 text-sm text-[var(--color-text)]">
+              Mostrar mais ({visibleCount} de {filteredItems.length})
+            </button>
           )}
 
           {filteredItems.length === 0 && (

@@ -1414,7 +1414,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <CompendiumDrawer
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
-        campaignId={campaign.id}
         system="vtm_v5"
         mode={compendium.mode}
         initialDiscipline={compendium.initialDiscipline}
