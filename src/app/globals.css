@@ -1358,3 +1358,39 @@
   .group-sheet .rpg-panel .flex:has(> .group-emblem) { flex-wrap: wrap; }
   .group-sheet .rpg-panel .flex:has(> .group-emblem) > [role="group"] { margin-left: auto; }
 }
+
+.compendium-hero {
+  min-height: 150px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background-size: cover;
+  background-position: center 42%;
+}
+.compendium-emblem {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--accent-muted);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 24% 3%;
+}
+.compendium-emblem[data-size="lg"] { width: 4rem; height: 4rem; }
+.compendium-emblem .assim-glyph { width: 72%; height: 72%; color: inherit; }
+.codex-entry { display: flex; align-items: center; width: 100%; gap: .8rem; text-align: left; padding: .75rem; border-bottom: 1px solid var(--border); }
+.codex-filter, .codex-actions button, .codex-tag {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .6rem;
+  border: 1px solid var(--border); border-radius: .35rem; font-size: .75rem;
+}
+.codex-filter .compendium-emblem { width: 1rem; height: 1rem; border: 0; background: transparent; }
+.codex-filter .compendium-emblem svg, .codex-filter .compendium-emblem img { max-width: 100%; max-height: 100%; }
+.codex-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.codex-actions svg { width: 1rem; height: 1rem; }
+.codex-entry:hover, .codex-filter:hover, .codex-actions button:hover { background-color: var(--bg-surface-elevated); }
+.codex-entry[aria-pressed="true"], .codex-filter[aria-pressed="true"] { background: color-mix(in srgb, var(--accent-muted) 16%, transparent); box-shadow: inset 2px 0 var(--accent-muted); }
