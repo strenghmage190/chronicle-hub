@@ -1,5 +1,7 @@
 "use client";
 
+import { isPortraitSrc } from "@/lib/systems/beyondersAssets";
+import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { ImagePlus, Images, Loader2, Trash2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState, type ChangeEvent } from "react";
@@ -54,6 +56,7 @@ export function ImageUpload({
   const hasAssimilacaoLibrary =
     enableAssimilacaoLibrary ?? campaignCtx?.campaign.system === "assimilacao";
 
+  const bey = campaignCtx?.campaign.system === "beyonders";
   const libraryItems = ASSIMILACAO_ART_GALLERY.filter(
     (item) => item.category === libraryTab
   );
@@ -96,7 +99,7 @@ export function ImageUpload({
         </label>
       ) : null}
 
-      {showPreview && value ? (
+      {showPreview && value && (!bey || isPortraitSrc(value)) ? (
         <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -145,7 +148,7 @@ export function ImageUpload({
               )}
               {uploading ? "Enviando..." : "Upload"}
             </button>
-            {hasAssimilacaoLibrary ? (
+            {hasAssimilacaoLibrary || bey ? (
               <button
                 type="button"
                 onClick={() => setLibraryOpen((v) => !v)}
@@ -157,7 +160,7 @@ export function ImageUpload({
                 )}
               >
                 <Images className="h-3.5 w-3.5" />
-                Biblioteca (67 artes)
+                {bey ? "Biblioteca de Osot" : "Biblioteca (67 artes)"}
               </button>
             ) : null}
             {value ? (
@@ -175,7 +178,8 @@ export function ImageUpload({
         ) : null}
       </div>
 
-      {hasAssimilacaoLibrary && libraryOpen && !disabled ? (
+      {bey && libraryOpen && !disabled && <BeyondersGallery onSelect={src => { onChange(src); setLibraryOpen(false); }} />}
+      {!bey && hasAssimilacaoLibrary && libraryOpen && !disabled ? (
         <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
@@ -248,7 +252,7 @@ export function ImageUpload({
         </div>
       ) : null}
 
-      {!disabled && !isCloudinaryConfigured && !hasAssimilacaoLibrary ? (
+      {!disabled && !isCloudinaryConfigured && !hasAssimilacaoLibrary && !bey ? (
         <p className="text-[11px] text-[var(--text-muted)]">
           Upload direto desativado (cole uma URL de imagem ou configure Cloudinary em{" "}
           <code>.env.local</code>).
