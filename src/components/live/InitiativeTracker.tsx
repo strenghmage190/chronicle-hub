@@ -52,7 +52,7 @@ const QUICK_CONDITIONS_BY_SYSTEM: Record<CampaignSystem, string[]> = {
     "Caído",
     "Pressionado",
   ],
-  beyonders: ["Ferido", "Atordoado", "Vulnerável", "Caído", "Agonia"],
+  beyonders: ["Ferido", "Sangrando", "Atordoado", "Vulnerável", "Caído", "Em agonia"],
   generic: ["Ferido", "Sangrando", "Atordoado", "Vulnerável", "Caído", "Incapacitado"],
 };
 
