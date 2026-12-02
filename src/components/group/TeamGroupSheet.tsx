@@ -1,6 +1,9 @@
 "use client";
 
-import { Minus, Plus, Trash2, Users } from "lucide-react";
+import { RpgPanel } from "@/components/rpg";
+import { GroupMembers } from "./GroupMembers";
+
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import type { GroupSheetData } from "@/lib/systems/groupSheet";
@@ -34,28 +37,18 @@ export function TeamGroupSheet({
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5 lg:col-span-2">
+        <RpgPanel className="space-y-4 p-5 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row">
-            <div className="w-full sm:w-36 shrink-0">
-              {editMode ? (
+            {editMode && (
+              <div className="w-full sm:w-36 shrink-0">
                 <ImageUpload
                   value={draft.imageUrl}
                   onChange={(url) => setDraft((p) => ({ ...p, imageUrl: url }))}
                   label="Insígnia / Base"
                   aspect={1}
                 />
-              ) : sheet.imageUrl ? (
-                <img
-                  src={sheet.imageUrl}
-                  alt={sheet.name}
-                  className="h-36 w-36 rounded-xl border border-[var(--border)] object-cover"
-                />
-              ) : (
-                <div className="flex h-36 w-36 items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)]">
-                  Sem imagem
-                </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="flex-1 space-y-3">
               {editMode ? (
@@ -122,10 +115,10 @@ export function TeamGroupSheet({
               />
             </div>
           )}
-        </div>
+        </RpgPanel>
 
         {/* Recursos Coletivos */}
-        <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <RpgPanel className="space-y-3 p-5">
           <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
             Recursos Coletivos
           </h2>
@@ -160,12 +153,12 @@ export function TeamGroupSheet({
               </div>
             </div>
           ))}
-        </div>
+        </RpgPanel>
       </div>
 
       {/* Inventário Compartilhado & Integrantes */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <RpgPanel className="space-y-3 p-5">
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             Inventário Compartilhado
           </h2>
@@ -242,30 +235,9 @@ export function TeamGroupSheet({
               </button>
             </div>
           )}
-        </div>
+        </RpgPanel>
 
-        <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[var(--accent)]" />
-            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Integrantes ({characters.length})
-            </h2>
-          </div>
-          {characters.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)]">Nenhuma ficha na campanha.</p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {characters.map((c) => (
-                <div
-                  key={c.id}
-                  className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
-                >
-                  {c.name}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <GroupMembers characters={characters} campaignId={sheet.campaignId} system={system} />
       </div>
     </div>
   );

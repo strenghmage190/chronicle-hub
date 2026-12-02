@@ -1,5 +1,8 @@
 "use client";
 
+import { RpgPanel } from "@/components/rpg";
+import { GroupEmblem } from "@/components/rpg/GroupEmblems";
+
 import {
   AlertTriangle,
   Building,
@@ -124,10 +127,10 @@ export function AssimilacaoGroupSheet({
     <div className="space-y-6">
       {/* Identidade & Criação / Demografia */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5 lg:col-span-2">
+        <RpgPanel className="space-y-4 p-5 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row">
-            <div className="w-full sm:w-44 shrink-0">
-              {editMode ? (
+            {editMode && (
+              <div className="w-full sm:w-44 shrink-0">
                 <ImageUpload
                   value={draft.imageUrl}
                   onChange={(url) => setDraft((p) => ({ ...p, imageUrl: url }))}
@@ -135,81 +138,71 @@ export function AssimilacaoGroupSheet({
                   aspect={16 / 9}
                   enableAssimilacaoLibrary
                 />
-              ) : sheet.imageUrl ? (
-                <img
-                  src={sheet.imageUrl}
-                  alt={sheet.name}
-                  className="h-32 w-full rounded-xl border border-emerald-900/50 object-cover"
-                />
-              ) : (
-                <div className="flex h-32 w-full items-center justify-center rounded-xl border border-dashed border-emerald-900/50 bg-[#0b100e] text-xs text-emerald-300/60">
-                  Sem foto do refúgio
-                </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="flex-1 space-y-3">
               {editMode ? (
                 <>
                   <div>
-                    <label className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       Nome do Refúgio
                     </label>
                     <input
                       value={draft.name}
                       onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))}
-                      className="mt-1 w-full rounded-lg border border-emerald-900/50 bg-[#0b100e] px-3 py-2 text-sm text-emerald-50"
+                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold uppercase tracking-wider text-emerald-300/70">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       Descrição / Notas de Sobrevivência
                     </label>
                     <textarea
                       rows={3}
                       value={draft.notes}
                       onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
-                      className="mt-1 w-full rounded-lg border border-emerald-900/50 bg-[#0b100e] px-3 py-2 text-sm text-emerald-50"
+                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
                     />
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-muted)]">
                     Situação do Refúgio
                   </p>
-                  <p className="whitespace-pre-wrap text-sm text-emerald-100/80">
+                  <p className="whitespace-pre-wrap text-sm text-[var(--text-primary)]">
                     {sheet.notes || "Nenhuma descrição registrada para o refúgio."}
                   </p>
                 </>
               )}
             </div>
           </div>
-        </div>
+        </RpgPanel>
 
         {/* Painel de Criação & Demografia */}
-        <div className="space-y-3 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
+        <RpgPanel className="space-y-3 p-5">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-emerald-400" />
-            <h2 className="font-display text-base font-bold text-emerald-100">
+            <Sparkles className="h-4 w-4 text-[var(--accent-muted)]" />
+            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
               Pontos & Demografia
             </h2>
           </div>
 
-          <div className="rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3 text-xs">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-emerald-200/80">Pontos gastos / Criação</span>
+              <span className="text-[var(--text-secondary)]">Pontos gastos / Criação</span>
               <span
                 className={`font-bold ${
-                  remainingPoints < 0 ? "text-amber-300" : "text-emerald-300"
+                  remainingPoints < 0 ? "text-[var(--accent-muted)]" : "text-[var(--text-muted)]"
                 }`}
               >
                 {spentPoints} / {sheet.assimilacao.creationPointsTotal}
               </span>
             </div>
             {editMode && (
-              <div className="mt-2 flex items-center justify-between gap-2 border-t border-emerald-900/40 pt-2">
-                <span className="text-emerald-300/70">Orçamento do Assimilador</span>
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
+                <span className="text-[var(--text-muted)]">Orçamento do Assimilador</span>
                 <input
                   type="number"
                   min={0}
@@ -224,36 +217,36 @@ export function AssimilacaoGroupSheet({
                       },
                     }))
                   }
-                  className="w-20 rounded border border-emerald-900/60 bg-[#111714] px-2 py-1 text-right text-xs text-emerald-100"
+                  className="w-20 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-right text-xs text-[var(--text-primary)]"
                 />
               </div>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3">
-              <p className="text-emerald-300/70">Habitantes</p>
-              <p className="mt-0.5 text-base font-bold text-emerald-200">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3">
+              <p className="text-[var(--text-muted)]">Habitantes</p>
+              <p className="mt-0.5 text-base font-bold text-[var(--text-secondary)]">
                 ~{approxPeople}
               </p>
             </div>
-            <div className="rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3">
-              <p className="text-emerald-300/70">Dependentes</p>
-              <p className="mt-0.5 text-base font-bold text-amber-200">
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3">
+              <p className="text-[var(--text-muted)]">Dependentes</p>
+              <p className="mt-0.5 text-base font-bold text-[var(--accent-muted)]">
                 {dependents} {dependents === 1 ? "nível" : "níveis"}
               </p>
             </div>
           </div>
-        </div>
+        </RpgPanel>
       </div>
 
       {/* 6 Características Oficiais do Refúgio */}
-      <div className="space-y-3 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
+      <RpgPanel className="space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold text-emerald-100">
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             Características do Refúgio (Atual / Teto)
           </h2>
-          <span className="text-xs text-emerald-300/70">
+          <span className="text-xs text-[var(--text-muted)]">
             Ative o Modo Edição para ajustar os tetos máximos
           </span>
         </div>
@@ -261,45 +254,53 @@ export function AssimilacaoGroupSheet({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {REFUGIO_STAT_META.map(({ key, label, hint }) => {
             const stat = sheet.assimilacao.stats[key];
-            const pct = Math.min(100, (stat.current / Math.max(1, stat.max)) * 100);
             return (
               <div
                 key={key}
-                className="flex flex-col justify-between gap-2.5 rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3.5"
+                data-stat={key}
+                className="flex flex-col justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3.5"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-emerald-100">{label}</span>
-                    <span className="text-sm font-bold text-emerald-300">
+                    <span className="flex items-center gap-2 text-sm font-semibold"><GroupEmblem kind={key} />{label}</span>
+                    <span className="text-sm font-bold text-[var(--text-muted)]">
                       {stat.current} / {stat.max}
                     </span>
                   </div>
-                  <p className="text-[11px] text-emerald-300/60">{hint}</p>
+                  <p className="text-[11px] text-[var(--text-muted)]">{hint}</p>
                 </div>
 
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-950">
-                  <div
-                    className="h-full bg-emerald-500 transition-all"
-                    style={{ width: `${pct}%` }}
-                  />
+                <div className="refuge-marks" role="group" aria-label={label}>
+                  {Array.from({ length: stat.max }, (_, index) => {
+                    const level = index + 1;
+                    const next = stat.current === level ? index : level;
+                    return (
+                      <button key={level} type="button" disabled={!canEdit}
+                        aria-pressed={level <= stat.current} aria-label={`${label}: ajustar para ${next}`}
+                        onClick={() => onAdjustStat(key, "current", next - stat.current)}
+                      />
+                    );
+                  })}
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-emerald-300/70">Atual</span>
+                    <span className="text-[11px] text-[var(--text-muted)]">Atual</span>
                     <button
                       type="button"
                       disabled={!canEdit}
+                      aria-label={`Diminuir ${label}`}
                       onClick={() => onAdjustStat(key, "current", -1)}
-                      className="rounded border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
+                      className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
                     >
                       <Minus className="h-3 w-3" />
                     </button>
                     <button
                       type="button"
                       disabled={!canEdit}
+                      aria-label={`Aumentar ${label}`}
                       onClick={() => onAdjustStat(key, "current", 1)}
-                      className="rounded border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
+                      className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -307,18 +308,20 @@ export function AssimilacaoGroupSheet({
 
                   {editMode && (
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-amber-300/80">Teto</span>
+                      <span className="text-[11px] text-[var(--accent-muted)]">Teto</span>
                       <button
                         type="button"
-                        onClick={() => onAdjustStat(key, "max", -1)}
-                        className="rounded border border-amber-900/60 p-1 text-amber-200 hover:bg-amber-950/50"
+                        aria-label={`Diminuir teto de ${label}`}
+                      onClick={() => onAdjustStat(key, "max", -1)}
+                        className="rounded border border-[var(--assim-blood)] p-1 text-[var(--accent-muted)] hover:bg-[var(--assim-blood)]"
                       >
                         <Minus className="h-3 w-3" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => onAdjustStat(key, "max", 1)}
-                        className="rounded border border-amber-900/60 p-1 text-amber-200 hover:bg-amber-950/50"
+                        aria-label={`Aumentar teto de ${label}`}
+                      onClick={() => onAdjustStat(key, "max", 1)}
+                        className="rounded border border-[var(--assim-blood)] p-1 text-[var(--accent-muted)] hover:bg-[var(--assim-blood)]"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
@@ -329,13 +332,13 @@ export function AssimilacaoGroupSheet({
             );
           })}
         </div>
-      </div>
+      </RpgPanel>
 
       {/* Reservas Tipadas */}
-      <div className="space-y-3 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
+      <RpgPanel className="space-y-3 p-5">
         <div className="flex items-center gap-2">
-          <Package className="h-4 w-4 text-emerald-400" />
-          <h2 className="font-display text-lg font-bold text-emerald-100">
+          <Package className="h-4 w-4 text-[var(--accent-muted)]" />
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             Reservas por Tipo de Suprimento
           </h2>
         </div>
@@ -346,24 +349,24 @@ export function AssimilacaoGroupSheet({
             return (
               <div
                 key={key}
-                className="flex flex-col justify-between gap-2 rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3"
+                className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3"
               >
-                <span className="text-xs font-medium text-emerald-200/80">{label}</span>
+                <span className="text-xs font-medium text-[var(--text-secondary)]">{label}</span>
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
                     disabled={!canEdit}
                     onClick={() => onAdjustReserveType(key, -1)}
-                    className="rounded border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
+                    className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
                   >
                     <Minus className="h-3 w-3" />
                   </button>
-                  <span className="text-base font-bold text-emerald-300">{val}</span>
+                  <span className="text-base font-bold text-[var(--text-muted)]">{val}</span>
                   <button
                     type="button"
                     disabled={!canEdit}
                     onClick={() => onAdjustReserveType(key, 1)}
-                    className="rounded border border-emerald-900/60 p-1 text-emerald-200 hover:bg-emerald-950/60 disabled:opacity-40"
+                    className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
                   >
                     <Plus className="h-3 w-3" />
                   </button>
@@ -372,14 +375,14 @@ export function AssimilacaoGroupSheet({
             );
           })}
         </div>
-      </div>
+      </RpgPanel>
 
       {/* Construções do Refúgio (Catálogo + Criador Customizado) */}
-      <div className="space-y-4 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
+      <RpgPanel className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Building className="h-4 w-4 text-emerald-400" />
-            <h2 className="font-display text-lg font-bold text-emerald-100">
+            <Building className="h-4 w-4 text-[var(--accent-muted)]" />
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Construções & Estruturas ({sheet.assimilacao.buildings.length})
             </h2>
           </div>
@@ -388,7 +391,7 @@ export function AssimilacaoGroupSheet({
             <button
               type="button"
               onClick={() => setShowCatalog((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-700/60 bg-emerald-950/40 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-900/40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
             >
               <Plus className="h-3.5 w-3.5" />
               {showCatalog ? "Fechar Catálogo" : "Catálogo de Construções"}
@@ -397,27 +400,27 @@ export function AssimilacaoGroupSheet({
         </div>
 
         {showCatalog && canEdit && (
-          <div className="grid gap-2.5 rounded-xl border border-emerald-800/50 bg-[#0b100e] p-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {ASSIMILACAO_BUILDING_CATALOG.map((item) => (
               <div
                 key={item.name}
-                className="flex flex-col justify-between gap-2 rounded-lg border border-emerald-900/40 bg-[#111714] p-3"
+                className="flex flex-col justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-emerald-100">
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">
                       {item.name}
                     </span>
-                    <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                    <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">
                       {item.cost} pts
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-emerald-300/70">{item.effect}</p>
+                  <p className="mt-1 text-[11px] text-[var(--text-muted)]">{item.effect}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleAddCatalogBuilding(item)}
-                  className="inline-flex items-center justify-center gap-1 rounded-md bg-emerald-700/80 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-600"
+                  className="inline-flex items-center justify-center gap-1 rounded-md bg-[var(--assim-moss)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--assim-moss)]"
                 >
                   <Plus className="h-3 w-3" />
                   Adicionar ao Refúgio
@@ -428,7 +431,7 @@ export function AssimilacaoGroupSheet({
         )}
 
         {sheet.assimilacao.buildings.length === 0 ? (
-          <p className="text-xs text-emerald-300/60">
+          <p className="text-xs text-[var(--text-muted)]">
             Nenhuma construção instalada ainda. Use o Catálogo acima ou crie uma estrutura customizada abaixo.
           </p>
         ) : (
@@ -436,19 +439,19 @@ export function AssimilacaoGroupSheet({
             {sheet.assimilacao.buildings.map((bld) => (
               <div
                 key={bld.id}
-                className="flex flex-col justify-between gap-2 rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3.5"
+                className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-emerald-100">
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
                         {bld.name}
                       </span>
-                      <span className="rounded bg-emerald-950 px-2 py-0.5 text-[10px] uppercase tracking-wider text-emerald-300">
+                      <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                         {CATEGORY_LABELS[bld.category]} · {bld.cost} pts
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-emerald-200/75">{bld.effect}</p>
+                    <p className="mt-1 text-xs text-[var(--text-secondary)]">{bld.effect}</p>
                   </div>
 
                   {canEdit && (
@@ -459,7 +462,7 @@ export function AssimilacaoGroupSheet({
                           sheet.assimilacao.buildings.filter((x) => x.id !== bld.id)
                         )
                       }
-                      className="text-emerald-400/60 hover:text-rose-400"
+                      className="text-[var(--accent-muted)] hover:text-[var(--accent-muted)]"
                       title="Remover construção"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -467,7 +470,7 @@ export function AssimilacaoGroupSheet({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-emerald-900/30 pt-2">
+                <div className="flex items-center justify-between border-t border-[var(--border)] pt-2">
                   <button
                     type="button"
                     disabled={!canEdit}
@@ -480,8 +483,8 @@ export function AssimilacaoGroupSheet({
                     }
                     className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${
                       bld.built
-                        ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
-                        : "border-amber-700/60 bg-amber-950/40 text-amber-300"
+                        ? "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                        : "border-[var(--assim-blood)] bg-[var(--assim-blood)] text-[var(--accent-muted)]"
                     }`}
                   >
                     {bld.built ? (
@@ -497,7 +500,7 @@ export function AssimilacaoGroupSheet({
                     )}
                   </button>
 
-                  <div className="flex items-center gap-1.5 text-xs text-emerald-200">
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                     <span>Nível {bld.level}</span>
                     {canEdit && (
                       <>
@@ -512,7 +515,7 @@ export function AssimilacaoGroupSheet({
                               )
                             )
                           }
-                          className="rounded border border-emerald-900/60 p-0.5"
+                          className="rounded border border-[var(--border)] p-0.5"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
@@ -527,7 +530,7 @@ export function AssimilacaoGroupSheet({
                               )
                             )
                           }
-                          className="rounded border border-emerald-900/60 p-0.5"
+                          className="rounded border border-[var(--border)] p-0.5"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
@@ -542,19 +545,19 @@ export function AssimilacaoGroupSheet({
 
         {/* Criador de Construção Customizada */}
         {canEdit && (
-          <div className="grid gap-2 rounded-xl border border-emerald-900/40 bg-[#0b100e] p-3 sm:grid-cols-6">
+          <div className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3 sm:grid-cols-6">
             <input
               value={customBldName}
               onChange={(e) => setCustomBldName(e.target.value)}
               placeholder="Nova construção customizada..."
-              className="rounded-lg border border-emerald-900/50 bg-[#111714] px-2.5 py-1.5 text-xs text-emerald-50 sm:col-span-2"
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] sm:col-span-2"
             />
             <select
               value={customBldCategory}
               onChange={(e) =>
                 setCustomBldCategory(e.target.value as RefugioBuildingCategory)
               }
-              className="rounded-lg border border-emerald-900/50 bg-[#111714] px-2.5 py-1.5 text-xs text-emerald-50"
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             >
               <option value="recursos">Recursos</option>
               <option value="infraestrutura">Infraestrutura</option>
@@ -568,57 +571,57 @@ export function AssimilacaoGroupSheet({
               value={customBldCost}
               onChange={(e) => setCustomBldCost(Math.max(0, Number(e.target.value) || 0))}
               placeholder="Custo"
-              className="rounded-lg border border-emerald-900/50 bg-[#111714] px-2.5 py-1.5 text-xs text-emerald-50"
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             />
             <input
               value={customBldEffect}
               onChange={(e) => setCustomBldEffect(e.target.value)}
               placeholder="Efeito mecânico..."
-              className="rounded-lg border border-emerald-900/50 bg-[#111714] px-2.5 py-1.5 text-xs text-emerald-50"
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             />
             <button
               type="button"
               disabled={!customBldName.trim()}
               onClick={handleAddCustomBuilding}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--assim-moss)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               Criar
             </button>
           </div>
         )}
-      </div>
+      </RpgPanel>
 
       {/* Projetos & Ameaças */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
+        <RpgPanel className="space-y-3 p-5">
           <div className="flex items-center gap-2">
-            <Hammer className="h-4 w-4 text-emerald-400" />
-            <h2 className="font-display text-lg font-bold text-emerald-100">
+            <Hammer className="h-4 w-4 text-[var(--assim-teal)]" />
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Projetos de Construção
             </h2>
           </div>
 
           {sheet.assimilacao.projects.length === 0 ? (
-            <p className="text-xs text-emerald-300/60">Nenhum projeto em andamento.</p>
+            <p className="text-xs text-[var(--text-muted)]">Nenhum projeto em andamento.</p>
           ) : (
             <div className="space-y-2.5">
               {sheet.assimilacao.projects.map((proj) => (
                 <div
                   key={proj.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-emerald-900/40 bg-[#0b100e] px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2.5"
                 >
                   <div className="min-w-0 flex-1">
                     <p
                       className={`truncate text-sm font-medium ${
-                        proj.completed ? "line-through text-emerald-400" : "text-emerald-100"
+                        proj.completed ? "line-through text-[var(--accent-muted)]" : "text-[var(--text-primary)]"
                       }`}
                     >
                       {proj.title}
                     </p>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-emerald-950">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                       <div
-                        className="h-full bg-emerald-500 transition-all"
+                        className="h-full bg-[var(--assim-teal)] transition-all"
                         style={{
                           width: `${Math.min(100, (proj.current / Math.max(1, proj.max)) * 100)}%`,
                         }}
@@ -630,18 +633,18 @@ export function AssimilacaoGroupSheet({
                       type="button"
                       disabled={!canEdit}
                       onClick={() => onAdjustProject(proj.id, -1)}
-                      className="rounded border border-emerald-900/60 p-1 text-emerald-200 disabled:opacity-40"
+                      className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] disabled:opacity-40"
                     >
                       <Minus className="h-3 w-3" />
                     </button>
-                    <span className="min-w-[2.5rem] text-center text-xs font-bold text-emerald-300">
+                    <span className="min-w-[2.5rem] text-center text-xs font-bold text-[var(--text-muted)]">
                       {proj.current}/{proj.max}
                     </span>
                     <button
                       type="button"
                       disabled={!canEdit}
                       onClick={() => onAdjustProject(proj.id, 1)}
-                      className="rounded border border-emerald-900/60 p-1 text-emerald-200 disabled:opacity-40"
+                      className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] disabled:opacity-40"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -657,7 +660,7 @@ export function AssimilacaoGroupSheet({
                             },
                           }))
                         }
-                        className="ml-1 text-emerald-400/60 hover:text-rose-400"
+                        className="ml-1 text-[var(--accent-muted)] hover:text-[var(--accent-muted)]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -674,7 +677,7 @@ export function AssimilacaoGroupSheet({
                 value={newProjectTitle}
                 onChange={(e) => setNewProjectTitle(e.target.value)}
                 placeholder="Novo projeto (ex: Muro Norte)..."
-                className="flex-1 rounded-lg border border-emerald-900/50 bg-[#0b100e] px-2.5 py-1.5 text-xs text-emerald-50"
+                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <input
                 type="number"
@@ -682,7 +685,7 @@ export function AssimilacaoGroupSheet({
                 max={20}
                 value={newProjectMax}
                 onChange={(e) => setNewProjectMax(Math.max(1, Number(e.target.value) || 1))}
-                className="w-16 rounded-lg border border-emerald-900/50 bg-[#0b100e] px-2 py-1.5 text-xs text-emerald-50"
+                className="w-16 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <button
                 type="button"
@@ -708,31 +711,31 @@ export function AssimilacaoGroupSheet({
                   }));
                   setNewProjectTitle("");
                 }}
-                className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-[var(--assim-moss)] px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
-        </div>
+        </RpgPanel>
 
         {/* Ameaças & Moradores */}
-        <div className="space-y-4 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
+        <RpgPanel className="space-y-4 p-5">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
-            <h2 className="font-display text-lg font-bold text-emerald-100">
+            <AlertTriangle className="h-4 w-4 text-[var(--assim-blood)]" />
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Ameaças & Crises Ativas
             </h2>
           </div>
 
           <div className="flex flex-wrap gap-2">
             {sheet.assimilacao.threats.length === 0 ? (
-              <p className="text-xs text-emerald-300/60">Nenhuma ameaça registrada.</p>
+              <p className="text-xs text-[var(--text-muted)]">Nenhuma ameaça registrada.</p>
             ) : (
               sheet.assimilacao.threats.map((threat, idx) => (
                 <span
                   key={`${threat}-${idx}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-700/50 bg-amber-950/30 px-3 py-1 text-xs font-medium text-amber-200"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--assim-blood)] bg-[var(--assim-blood)] px-3 py-1 text-xs font-medium text-[var(--accent-muted)]"
                 >
                   {threat}
                   {editMode && (
@@ -747,7 +750,7 @@ export function AssimilacaoGroupSheet({
                           },
                         }))
                       }
-                      className="text-amber-300/70 hover:text-rose-400"
+                      className="text-[var(--accent-muted)] hover:text-[var(--accent-muted)]"
                     >
                       ×
                     </button>
@@ -763,7 +766,7 @@ export function AssimilacaoGroupSheet({
                 value={newThreat}
                 onChange={(e) => setNewThreat(e.target.value)}
                 placeholder="Nova ameaça (ex: Escassez, Contaminação)..."
-                className="flex-1 rounded-lg border border-emerald-900/50 bg-[#0b100e] px-2.5 py-1.5 text-xs text-emerald-50"
+                className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
               />
               <button
                 type="button"
@@ -780,7 +783,7 @@ export function AssimilacaoGroupSheet({
                   }));
                   setNewThreat("");
                 }}
-                className="rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                className="rounded-lg bg-[var(--assim-blood)] px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -788,10 +791,10 @@ export function AssimilacaoGroupSheet({
           )}
 
           {/* Moradores NPCs */}
-          <div className="border-t border-emerald-900/40 pt-3">
+          <div className="border-t border-[var(--border)] pt-3">
             <div className="mb-2 flex items-center gap-2">
-              <Users className="h-4 w-4 text-emerald-400" />
-              <h3 className="text-sm font-semibold text-emerald-100">
+              <Users className="h-4 w-4 text-[var(--accent-muted)]" />
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 Moradores NPCs ({sheet.assimilacao.residentNpcIds.length})
               </h3>
             </div>
@@ -802,7 +805,7 @@ export function AssimilacaoGroupSheet({
                   return (
                     <label
                       key={npc.id}
-                      className="flex items-center gap-2 rounded-lg border border-emerald-900/40 bg-[#0b100e] px-2.5 py-1.5 text-xs text-emerald-100"
+                      className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                     >
                       <input
                         type="checkbox"
@@ -827,7 +830,7 @@ export function AssimilacaoGroupSheet({
             ) : (
               <div className="flex flex-wrap gap-2">
                 {sheet.assimilacao.residentNpcIds.length === 0 ? (
-                  <span className="text-xs text-emerald-300/60">
+                  <span className="text-xs text-[var(--text-muted)]">
                     Nenhum NPC morador vinculado.
                   </span>
                 ) : (
@@ -836,7 +839,7 @@ export function AssimilacaoGroupSheet({
                     return (
                       <span
                         key={id}
-                        className="rounded-lg border border-emerald-900/50 bg-[#0b100e] px-2.5 py-1 text-xs text-emerald-200"
+                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs text-[var(--text-secondary)]"
                       >
                         {npc?.name ?? id}
                       </span>
@@ -846,22 +849,22 @@ export function AssimilacaoGroupSheet({
               </div>
             )}
           </div>
-        </div>
+        </RpgPanel>
       </div>
 
       {/* Estoque Coletivo */}
-      <div className="space-y-3 rounded-2xl border border-emerald-900/50 bg-[#111714] p-5">
-        <h2 className="font-display text-lg font-bold text-emerald-100">
+      <RpgPanel className="space-y-3 p-5">
+        <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
           Estoque Coletivo
         </h2>
         {sheet.assimilacao.stockpile.length === 0 ? (
-          <p className="text-xs text-emerald-300/60">Estoque vazio.</p>
+          <p className="text-xs text-[var(--text-muted)]">Estoque vazio.</p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {sheet.assimilacao.stockpile.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between rounded-xl border border-emerald-900/40 bg-[#0b100e] px-3 py-2 text-xs text-emerald-100"
+                className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
               >
                 <span>
                   {item.name} <strong>×{item.quantity}</strong>
@@ -878,7 +881,7 @@ export function AssimilacaoGroupSheet({
                         },
                       }))
                     }
-                    className="text-emerald-400/60 hover:text-rose-400"
+                    className="text-[var(--accent-muted)] hover:text-[var(--accent-muted)]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -894,14 +897,14 @@ export function AssimilacaoGroupSheet({
               value={newItemName}
               onChange={(e) => setNewItemName(e.target.value)}
               placeholder="Item / suprimento..."
-              className="flex-1 rounded-lg border border-emerald-900/50 bg-[#0b100e] px-2.5 py-1.5 text-xs text-emerald-50"
+              className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             />
             <input
               type="number"
               min={1}
               value={newItemQty}
               onChange={(e) => setNewItemQty(Math.max(1, Number(e.target.value) || 1))}
-              className="w-20 rounded-lg border border-emerald-900/50 bg-[#0b100e] px-2 py-1.5 text-xs text-emerald-50"
+              className="w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
             />
             <button
               type="button"
@@ -921,13 +924,13 @@ export function AssimilacaoGroupSheet({
                 }));
                 setNewItemName("");
               }}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              className="rounded-lg bg-[var(--assim-moss)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
-      </div>
+      </RpgPanel>
     </div>
   );
 }
