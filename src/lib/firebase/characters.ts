@@ -189,7 +189,9 @@ function clampInt(value: number, min: number, max: number): number {
 export async function updateCharacter(
   campaignId: string,
   characterId: string,
-  partial: Partial<Omit<CharacterData, "id" | "campaignId" | "createdAt">>
+  partial: Partial<Omit<CharacterData, "id" | "campaignId" | "createdAt">> & {
+    systemDataPatch?: Record<string, unknown>;
+  }
 ): Promise<void> {
   const db = requireFirebaseDb();
   const sanitized: Record<string, unknown> = {};
@@ -234,6 +236,13 @@ export async function updateCharacter(
   }
   if (partial.system !== undefined) sanitized.system = partial.system;
   if (partial.systemData !== undefined) sanitized.systemData = partial.systemData;
+  if (partial.systemDataPatch !== undefined) {
+    for (const [key, value] of Object.entries(partial.systemDataPatch)) {
+      if (key && value !== undefined) {
+        sanitized[`systemData.${key}`] = value;
+      }
+    }
+  }
   if (partial.generation !== undefined) {
     sanitized.generation = clampInt(partial.generation, 4, 16);
   }

@@ -90,6 +90,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const [newEquipNotes, setNewEquipNotes] = useState("");
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSystemPatchRef = useRef<Record<string, unknown>>({});
+  const pendingMetaRef = useRef<Partial<CharacterData>>({});
 
   useEffect(() => {
     setLoading(true);
@@ -118,15 +120,23 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   );
 
   const persist = useCallback(
-    (nextData: AssimilacaoSheetData, meta?: Partial<CharacterData>) => {
+    (systemPatch: Record<string, unknown>, meta?: Partial<CharacterData>) => {
       if (!canEdit) return;
+      pendingSystemPatchRef.current = { ...pendingSystemPatchRef.current, ...systemPatch };
+      if (meta) {
+        pendingMetaRef.current = { ...pendingMetaRef.current, ...meta };
+      }
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       setSaving(true);
       saveTimerRef.current = setTimeout(async () => {
+        const systemDataPatch = { ...pendingSystemPatchRef.current };
+        const metaPatch = { ...pendingMetaRef.current };
+        pendingSystemPatchRef.current = {};
+        pendingMetaRef.current = {};
         try {
           await updateCharacter(campaign.id, characterId, {
-            ...meta,
-            systemData: nextData as unknown as Record<string, unknown>,
+            ...metaPatch,
+            ...(Object.keys(systemDataPatch).length > 0 ? { systemDataPatch } : {}),
           });
         } catch (err) {
           pushToast({
@@ -147,7 +157,13 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       setData((prev) => {
         if (!prev) return prev;
         const next = updater(prev);
-        persist(next, meta);
+        const systemPatch: Record<string, unknown> = {};
+        for (const key of Object.keys(next) as Array<keyof AssimilacaoSheetData>) {
+          if (next[key] !== prev[key]) {
+            systemPatch[key as string] = next[key];
+          }
+        }
+        persist(systemPatch, meta);
         return next;
       });
     },
