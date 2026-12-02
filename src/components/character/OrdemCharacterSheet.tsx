@@ -1579,7 +1579,6 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         <OrdemCompendiumDrawer
           open={compendiumOpen}
           onClose={() => setCompendiumOpen(false)}
-          campaignId={campaign.id}
           initialTab={compendiumTab}
           ownedRitualNames={ordem.rituals.map((r) => r.name)}
           ownedAbilityNames={ordem.abilities.map((a) => a.name)}

@@ -2,6 +2,7 @@ import { ASSIMILACAO_MUTATIONS_CATALOG, ASSIMILACAO_TRAITS_CATALOG } from "./ass
 import type { CampaignSystem } from "@/lib/systems/types";
 import { V20_CLANS } from "@/lib/systems/v20";
 import {
+  V20_BACKGROUND_CATALOG,
   V20_DISCIPLINE_POWERS,
   V20_FLAWS_CATALOG,
   V20_MERITS_CATALOG,
@@ -120,6 +121,13 @@ function buildV20OfficialItems(): CompendiumItem[] {
       })
     );
   }
+  for (const background of V20_BACKGROUND_CATALOG) {
+    items.push(CompendiumItemSchema.parse({
+      id: `of-vtm_v20-antecedente-${slugifyCompendiumId(background.name)}`,
+      nome: background.name, sistema: "vtm_v20", origem: "oficial", categoria: "Antecedente",
+      descricao: background.summary, livro_fonte: "V20 Core Rulebook", pagina: "V20",
+    }));
+  }
   for (const merit of V20_MERITS_CATALOG) {
     items.push(
       CompendiumItemSchema.parse({
@@ -200,9 +208,15 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
           e.categoria.includes("Origem") ? "Origem" : "Poder Paranormal"
         )
       ),
-      ...(ordemRituaisJson as RawCompendiumJsonEntry[]).map((e) =>
-        mapRawEntry(e, "ordem_paranormal", "Ritual")
-      ),
+      ...ordemRituaisJson.map((entry) => {
+        const item = mapRawEntry(entry, "ordem_paranormal");
+        if (!entry.circulo) return item;
+        return {
+          ...item, subcategoria: entry.elemento, nivelOuCirculo: `${entry.circulo}º Círculo`,
+          prerequisitos: entry.prerequisitos, acao: "padrao" as const,
+          custos: [{ id: "pe", recurso: "PE", quantidade: entry.circulo * (entry.circulo + 1) / 2, porUsoOuTurno: "uso" as const }],
+        };
+      }),
       ...(ordemRegrasJson as RawCompendiumJsonEntry[]).map((e) =>
         mapRawEntry(e, "ordem_paranormal", "Regra Oficial", ["Regra"])
       ),
