@@ -194,6 +194,10 @@ export function enemyRoll(
   formula: string,
   damage = false,
 ) {
+  if (system === "beyonders" && !damage) {
+    const narrative = parseNpcRoll(action + ": " + formula, name, system);
+    if (narrative) return narrative;
+  }
   const useFormula = system === "beyonders" || (damage && system === "ordem_paranormal");
   const mode = useFormula ? "generic" : system;
   const request = parseNpcRoll(action + ": " + formula, name, mode);
