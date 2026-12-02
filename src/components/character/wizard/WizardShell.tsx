@@ -1,9 +1,22 @@
 "use client";
 
-import { AlertTriangle, ChevronLeft, ChevronRight, Sparkles, Wand2, X, Zap } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Sparkles,
+  Wand2,
+  X,
+  Zap,
+} from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
+import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 
 export type WizardMode = "guided" | "quick";
 
@@ -28,72 +41,77 @@ interface WizardShellProps {
   submitting?: boolean;
   submitLabel?: string;
   onSubmit: () => void;
+  backdropUrl?: string | null;
+  watermarkSrc?: string | null;
+  watermarkIsMask?: boolean;
+  livePreview?: ReactNode;
   children: ReactNode;
 }
 
 interface SystemSkin {
   badge: string;
-  containerClass: string;
+  defaultBackdrop: string;
   headerClass: string;
   titleClass: string;
   activeStepClass: string;
   accentButtonClass: string;
-  backgroundStyle?: React.CSSProperties;
+  previewBorderClass: string;
+  vignetteClass: string;
 }
 
 const SYSTEM_SKINS: Record<CampaignSystem, SystemSkin> = {
   vtm_v5: {
     badge: "CÓDICE // RITUAL DO ABRAÇO",
-    containerClass:
-      "border-amber-500/30 bg-[#120b0e] shadow-[0_24px_70px_rgba(127,29,29,0.4)]",
-    headerClass:
-      "border-b border-amber-500/20 bg-gradient-to-r from-red-950/55 via-[#180c10] to-amber-950/30",
+    defaultBackdrop: "/images/themes/crimson-gothic.jpg",
+    headerClass: "border-b border-amber-500/20 bg-gradient-to-r from-red-950/75 via-[#14090c]/90 to-amber-950/35",
     titleClass: "font-display text-amber-100",
-    activeStepClass: "border-amber-400/70 bg-amber-500/15 text-amber-200",
+    activeStepClass: "border-amber-400/75 bg-amber-500/15 text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.18)]",
     accentButtonClass: "btn-accent",
+    previewBorderClass: "border-amber-500/30",
+    vignetteClass: "from-[#0c0508]/85 via-[#12070b]/80 to-[#090406]/95",
   },
   vtm_v20: {
     badge: "CÓDICE V20 // ABRAÇO CLÁSSICO",
-    containerClass:
-      "border-amber-500/30 bg-[#110b10] shadow-[0_24px_70px_rgba(120,25,45,0.4)]",
-    headerClass:
-      "border-b border-amber-500/20 bg-gradient-to-r from-rose-950/55 via-[#150c14] to-amber-950/25",
+    defaultBackdrop: "/images/themes/crimson-gothic.jpg",
+    headerClass: "border-b border-amber-500/20 bg-gradient-to-r from-rose-950/75 via-[#130911]/90 to-amber-950/35",
     titleClass: "font-display text-amber-100",
-    activeStepClass: "border-amber-400/70 bg-amber-500/15 text-amber-200",
+    activeStepClass: "border-amber-400/75 bg-amber-500/15 text-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.18)]",
     accentButtonClass: "btn-accent",
+    previewBorderClass: "border-amber-500/30",
+    vignetteClass: "from-[#0c050a]/85 via-[#110710]/80 to-[#090409]/95",
   },
   ordem_paranormal: {
-    badge: "DOSSIÊ // RECRUTA",
-    containerClass:
-      "border-emerald-500/30 bg-[#0b100e] shadow-[0_24px_70px_rgba(6,78,59,0.35)]",
-    headerClass:
-      "border-b border-emerald-500/20 bg-gradient-to-r from-emerald-950/45 via-[#0d1411] to-zinc-950/70",
+    badge: "CONFIDENCIAL // ORDO REALITAS",
+    defaultBackdrop: "/images/themes/terminal-ecdise.jpg",
+    headerClass: "border-b border-emerald-500/25 bg-gradient-to-r from-emerald-950/65 via-[#09110e]/90 to-zinc-950/85",
     titleClass: "font-mono tracking-wide text-emerald-100",
-    activeStepClass: "border-emerald-400/70 bg-emerald-500/15 text-emerald-200",
+    activeStepClass: "border-emerald-400/75 bg-emerald-500/15 text-emerald-100 shadow-[0_0_16px_rgba(16,185,129,0.18)]",
     accentButtonClass:
       "bg-emerald-600 text-white hover:bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.25)]",
+    previewBorderClass: "border-emerald-500/30",
+    vignetteClass: "from-[#060b09]/85 via-[#08100d]/82 to-[#050807]/95",
   },
   assimilacao: {
     badge: "REGISTRO // INFECTADO",
-    containerClass:
-      "border-amber-600/35 bg-[#12110c] shadow-[0_24px_70px_rgba(120,80,20,0.35)]",
-    headerClass:
-      "border-b border-amber-600/25 bg-gradient-to-r from-stone-900 via-[#19160e] to-amber-950/35",
+    defaultBackdrop: "/images/themes/assimilacao.jpg",
+    headerClass: "border-b border-amber-600/25 bg-gradient-to-r from-stone-950/85 via-[#16140d]/90 to-amber-950/45",
     titleClass: "font-display text-amber-100",
-    activeStepClass: "border-amber-500/70 bg-amber-500/15 text-amber-200",
+    activeStepClass: "border-amber-500/75 bg-amber-500/15 text-amber-100 shadow-[0_0_16px_rgba(217,119,6,0.18)]",
     accentButtonClass:
       "bg-amber-600 text-stone-950 font-bold hover:bg-amber-500 shadow-[0_0_20px_rgba(217,119,6,0.25)]",
+    previewBorderClass: "border-amber-600/30",
+    vignetteClass: "from-[#0d0d09]/85 via-[#13120c]/80 to-[#090906]/95",
   },
   generic: {
     badge: "BLUEPRINT // FORJA DE FICHA",
-    containerClass:
-      "border-sky-400/30 bg-[#0b111a] shadow-[0_24px_70px_rgba(14,116,144,0.3)]",
-    headerClass:
-      "border-b border-sky-400/20 bg-gradient-to-r from-sky-950/45 via-[#0d1520] to-slate-950/60",
+    defaultBackdrop: "/images/themes/chronicle-obsidian.jpg",
+    headerClass: "border-b border-sky-400/20 bg-gradient-to-r from-sky-950/65 via-[#0b121b]/90 to-slate-950/85",
     titleClass: "font-display text-sky-100",
-    activeStepClass: "border-sky-400/70 bg-sky-500/15 text-sky-200",
+    activeStepClass: "border-sky-400/75 bg-sky-500/15 text-sky-100 shadow-[0_0_16px_rgba(14,165,233,0.18)]",
     accentButtonClass:
       "bg-sky-600 text-white hover:bg-sky-500 shadow-[0_0_20px_rgba(14,165,233,0.25)]",
+    previewBorderClass: "border-sky-400/30",
+    vignetteClass: "from-[#070b12]/85 via-[#0a1019]/82 to-[#06090f]/95",
   },
 };
 
@@ -111,10 +129,16 @@ export function WizardShell({
   warnings = [],
   canSubmit = true,
   submitting = false,
-  submitLabel = "Criar Ficha",
+  submitLabel = "Finalizar Ficha",
   onSubmit,
+  backdropUrl,
+  watermarkSrc,
+  watermarkIsMask = false,
+  livePreview,
   children,
 }: WizardShellProps) {
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -128,28 +152,99 @@ export function WizardShell({
 
   const skin = SYSTEM_SKINS[system] ?? SYSTEM_SKINS.generic;
   const isLastStep = stepIndex >= steps.length - 1;
+  const resolvedBackdrop = backdropUrl || skin.defaultBackdrop;
+  const isVampire = system === "vtm_v5" || system === "vtm_v20";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-0 backdrop-blur-sm sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)]"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={cn(
-          "flex h-[100dvh] w-full flex-col overflow-hidden border sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:rounded-2xl",
-          skin.containerClass
-        )}
-      >
-        {/* Header */}
-        <div className={cn("shrink-0 px-4 py-3.5 sm:px-6", skin.headerClass)}>
-          <div className="flex items-start justify-between gap-3">
+      {/* Atmospheric Backdrop Layer */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={resolvedBackdrop}
+          alt=""
+          className="h-full w-full scale-105 object-cover opacity-25"
+        />
+        <div className={cn("absolute inset-0 bg-gradient-to-b", skin.vignetteClass)} />
+
+        {/* System-specific subtle overlays */}
+        {isVampire ? (
+          <>
+            <div className="absolute left-3 top-3 h-10 w-10 border-l-2 border-t-2 border-amber-500/35" />
+            <div className="absolute right-3 top-3 h-10 w-10 border-r-2 border-t-2 border-amber-500/35" />
+            <div className="absolute bottom-3 left-3 h-10 w-10 border-b-2 border-l-2 border-amber-500/35" />
+            <div className="absolute bottom-3 right-3 h-10 w-10 border-b-2 border-r-2 border-amber-500/35" />
+          </>
+        ) : null}
+
+        {system === "ordem_paranormal" ? (
+          <>
+            <div
+              className="absolute inset-0 opacity-[0.06]"
+              style={{
+                backgroundImage: `url(${ORDEM_PAPERS[0]})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            />
+            <div className="absolute left-4 top-4 h-6 w-6 border-l-2 border-t-2 border-emerald-400/40" />
+            <div className="absolute right-4 top-4 h-6 w-6 border-r-2 border-t-2 border-emerald-400/40" />
+          </>
+        ) : null}
+
+        {system === "assimilacao" ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 200 200"
+            className="absolute -bottom-10 -left-10 h-72 w-72 text-amber-500/10"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          >
+            <path d="M10 190 C40 140, 70 120, 120 80 M40 160 C60 155, 85 165, 110 140 M70 120 C65 95, 80 70, 100 50" />
+          </svg>
+        ) : null}
+
+        {system === "generic" ? (
+          <div
+            className="absolute inset-0 opacity-[0.06]"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, rgba(56,189,248,0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.4) 1px, transparent 1px)",
+              backgroundSize: "32px 32px",
+            }}
+          />
+        ) : null}
+
+        {/* Center/Right Watermark */}
+        {watermarkSrc ? (
+          <div className="absolute right-10 top-1/2 -translate-y-1/2 opacity-[0.07]">
+            {watermarkIsMask ? (
+              <WodSymbol src={watermarkSrc} className="h-80 w-80 text-amber-200" />
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={watermarkSrc} alt="" className="h-72 w-72 object-contain" />
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Header */}
+      <header className={cn("relative z-10 shrink-0 px-4 py-3 sm:px-6", skin.headerClass)}>
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {isVampire ? (
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-black/45 sm:flex">
+                <WodSymbol src={WOD_LOGOS.vtmAnkhWhite} className="h-6 w-6 text-amber-300" />
+              </div>
+            ) : null}
             <div className="min-w-0">
-              <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-secondary)]">
+              <div className="mb-1 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-secondary)]">
                 <Sparkles className="h-3 w-3 text-amber-400" />
                 {skin.badge}
               </div>
@@ -157,165 +252,225 @@ export function WizardShell({
                 {title}
               </h2>
               {subtitle ? (
-                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{subtitle}</p>
+                <p className="hidden truncate text-xs text-[var(--text-secondary)] sm:block">
+                  {subtitle}
+                </p>
               ) : null}
             </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Fechar wizard"
-              className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-white/10 bg-black/30 text-[var(--text-secondary)] transition hover:bg-white/10 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
           </div>
 
-          {/* Mode Toggle */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-xl border border-white/15 bg-black/40 p-1">
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-xl border border-white/15 bg-black/45 p-1">
               <button
                 type="button"
                 onClick={() => onModeChange("guided")}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition",
+                  "inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition",
                   mode === "guided"
                     ? "bg-white/15 text-white shadow-sm"
                     : "text-[var(--text-secondary)] hover:text-white"
                 )}
               >
                 <Wand2 className="h-3.5 w-3.5" />
-                Criação Guiada
+                <span className="hidden sm:inline">Criação</span> Guiada
               </button>
               <button
                 type="button"
                 onClick={() => onModeChange("quick")}
                 className={cn(
-                  "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition",
+                  "inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition",
                   mode === "quick"
                     ? "bg-white/15 text-white shadow-sm"
                     : "text-[var(--text-secondary)] hover:text-white"
                 )}
               >
                 <Zap className="h-3.5 w-3.5" />
-                Criação Rápida
+                <span className="hidden sm:inline">Criação</span> Rápida
               </button>
             </div>
 
-            {mode === "guided" && steps.length > 0 ? (
-              <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                Etapa {stepIndex + 1} de {steps.length}
-              </span>
-            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar estúdio de criação"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-black/40 px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+              <span className="hidden sm:inline">Esc</span>
+            </button>
           </div>
+        </div>
 
-          {/* Horizontal Scrollable Stepper */}
-          {mode === "guided" && steps.length > 0 ? (
-            <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-              {steps.map((step, idx) => {
-                const active = idx === stepIndex;
-                const passed = idx < stepIndex;
-                return (
-                  <button
-                    key={step.id}
-                    type="button"
-                    onClick={() => onStepChange(idx)}
-                    className={cn(
-                      "inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-medium transition",
-                      active
-                        ? skin.activeStepClass
-                        : passed
-                          ? "border-white/15 bg-white/[0.06] text-[var(--text-primary)]"
-                          : "border-white/10 bg-black/25 text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-                    )}
-                  >
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/35 text-[10px] font-bold">
-                      {idx + 1}
-                    </span>
-                    <span className="whitespace-nowrap">{step.label}</span>
-                  </button>
-                );
-              })}
+        {/* Full-visibility Stepper (wrap on md+, scrollable on <md) */}
+        {mode === "guided" && steps.length > 0 ? (
+          <div className="mx-auto mt-3 flex max-w-[1440px] flex-nowrap gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+            {steps.map((step, idx) => {
+              const active = idx === stepIndex;
+              const passed = idx < stepIndex;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => onStepChange(idx)}
+                  className={cn(
+                    "inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition",
+                    active
+                      ? skin.activeStepClass
+                      : passed
+                        ? "border-white/20 bg-white/[0.07] text-[var(--text-primary)]"
+                        : "border-white/10 bg-black/35 text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                  )}
+                >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black/40 text-[10px] font-bold">
+                    {idx + 1}
+                  </span>
+                  <span className="whitespace-nowrap">{step.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </header>
+
+      {/* Mobile Collapsible Live Preview Bar */}
+      {livePreview || warnings.length > 0 ? (
+        <div className="relative z-10 shrink-0 border-b border-white/10 bg-black/55 px-4 py-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobilePreviewOpen((v) => !v)}
+            className="flex w-full items-center justify-between text-xs font-semibold text-[var(--text-primary)]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              Resumo Vivo da Ficha
+              {warnings.length > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-950/60 px-2 py-0.5 text-[10px] text-amber-200">
+                  <AlertTriangle className="h-3 w-3" /> {warnings.length}
+                </span>
+              ) : null}
+            </span>
+            {mobilePreviewOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
+          {mobilePreviewOpen ? (
+            <div className="mt-2.5 max-h-64 space-y-2.5 overflow-y-auto pb-1">
+              {livePreview}
+              {warnings.length > 0 ? (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-950/40 p-2.5 text-[11px] text-amber-200 space-y-1">
+                  {warnings.map((w, idx) => (
+                    <p key={idx}>• {w}</p>
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
+      ) : null}
 
-        {/* Non-blocking informative warnings */}
-        {warnings.length > 0 ? (
-          <div className="shrink-0 border-b border-amber-500/20 bg-amber-950/35 px-4 py-2.5 sm:px-6">
-            <div className="flex items-start gap-2 text-xs text-amber-200">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <div className="space-y-0.5">
-                {warnings.map((w, idx) => (
-                  <p key={idx}>{w}</p>
-                ))}
-                <p className="text-[11px] text-amber-300/80">
-                  Aviso informativo: você ainda pode criar a ficha normalmente com regras da casa.
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        {/* Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+      {/* 2-Column Studio Body */}
+      <div className="relative z-10 mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {/* Main Creation Area */}
+        <main className="min-h-0 overflow-y-auto px-4 py-5 sm:px-8 sm:py-6">
           {children}
-        </div>
+        </main>
 
-        {/* Sticky Footer */}
-        <div className="sticky bottom-0 z-10 shrink-0 border-t border-white/10 bg-black/75 px-4 py-3 backdrop-blur-md sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              {mode === "guided" && stepIndex > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => onStepChange(Math.max(0, stepIndex - 1))}
-                  className="btn-ghost-glass inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-xs font-medium"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Voltar
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="btn-ghost-glass inline-flex min-h-[44px] items-center rounded-xl px-4 text-xs font-medium"
-                >
-                  Cancelar
-                </button>
-              )}
+        {/* Right Live Preview Column (Desktop) */}
+        <aside className="hidden min-h-0 flex-col gap-4 overflow-y-auto border-l border-white/10 bg-black/40 p-5 backdrop-blur-sm lg:flex">
+          <div className={cn("rpg-panel rounded-2xl border p-4 space-y-3", skin.previewBorderClass)}>
+            <div className="flex items-center justify-between border-b border-white/10 pb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                Resumo Vivo da Ficha
+              </span>
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
             </div>
+            {livePreview ?? (
+              <p className="text-xs text-[var(--text-muted)]">
+                Preencha os campos ao lado para visualizar a ficha em tempo real.
+              </p>
+            )}
+          </div>
 
-            <div className="flex items-center gap-2">
-              {mode === "guided" && !isLastStep ? (
-                <button
-                  type="button"
-                  onClick={() => onStepChange(Math.min(steps.length - 1, stepIndex + 1))}
-                  className={cn(
-                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-5 text-xs font-semibold transition",
-                    skin.accentButtonClass
-                  )}
-                >
-                  Próximo
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!canSubmit || submitting}
-                  onClick={onSubmit}
-                  className={cn(
-                    "inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
-                    skin.accentButtonClass
-                  )}
-                >
-                  {submitting ? "Criando..." : submitLabel}
-                </button>
-              )}
+          {warnings.length > 0 ? (
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-950/35 p-3.5 text-xs text-amber-200 space-y-1.5">
+              <div className="flex items-center gap-1.5 font-semibold text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>Contadores & Regras da Casa</span>
+              </div>
+              {warnings.map((w, idx) => (
+                <p key={idx} className="text-[11px] leading-relaxed">
+                  • {w}
+                </p>
+              ))}
+              <p className="pt-1 text-[10px] text-amber-300/75">
+                Informativo: nunca bloqueia a criação com regras da casa.
+              </p>
             </div>
+          ) : null}
+        </aside>
+      </div>
+
+      {/* Fixed Studio Footer */}
+      <footer className="relative z-10 shrink-0 border-t border-white/10 bg-black/80 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
+          <div>
+            {mode === "guided" && stepIndex > 0 ? (
+              <button
+                type="button"
+                onClick={() => onStepChange(Math.max(0, stepIndex - 1))}
+                className="btn-ghost-glass inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-xs font-medium"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Voltar
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-ghost-glass inline-flex min-h-[44px] items-center rounded-xl px-4 text-xs font-medium"
+              >
+                Cancelar
+              </button>
+            )}
+          </div>
+
+          {mode === "guided" && steps.length > 0 ? (
+            <span className="text-xs font-medium text-[var(--text-muted)]">
+              Etapa {stepIndex + 1} de {steps.length} — {steps[stepIndex]?.label}
+            </span>
+          ) : (
+            <span className="text-xs font-medium text-[var(--text-muted)]">
+              Modo Rápido
+            </span>
+          )}
+
+          <div>
+            {mode === "guided" && !isLastStep ? (
+              <button
+                type="button"
+                onClick={() => onStepChange(Math.min(steps.length - 1, stepIndex + 1))}
+                className={cn(
+                  "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-5 text-xs font-semibold transition",
+                  skin.accentButtonClass
+                )}
+              >
+                Próximo
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!canSubmit || submitting}
+                onClick={onSubmit}
+                className={cn(
+                  "inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+                  skin.accentButtonClass
+                )}
+              >
+                {submitting ? "Criando..." : submitLabel}
+              </button>
+            )}
           </div>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

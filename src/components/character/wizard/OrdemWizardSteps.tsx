@@ -26,7 +26,7 @@ import {
   type OrdemSkillName,
   type OrdemTrainingBonus,
 } from "@/lib/systems/ordem";
-import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
+import { getOrdemElementSymbolSrc, ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
@@ -504,6 +504,72 @@ export function OrdemWizardSteps({
     }
   };
 
+  const elementWatermark =
+    ritualElementFilter !== "Todos" ? getOrdemElementSymbolSrc(ritualElementFilter) : null;
+
+  const ordemLivePreview = (
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center gap-3">
+        {avatarUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={avatarUrl}
+            alt={name || "Agente"}
+            className="h-14 w-14 shrink-0 rounded-xl border border-emerald-500/35 object-cover"
+          />
+        ) : (
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-950/40 font-mono text-lg font-bold text-emerald-200">
+            {(name || "?").slice(0, 1).toUpperCase()}
+          </div>
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-mono text-sm font-bold text-emerald-100">
+            {name.trim() || "RECRUTA // SEM NOME"}
+          </p>
+          <p className="truncate text-[11px] text-emerald-300/85">
+            {classe}
+            {trilha ? ` · ${trilha}` : ""} · NEX {nex}%
+          </p>
+          <p className="truncate text-[11px] text-[var(--text-muted)]">
+            {origem} · {patente}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-emerald-500/20 bg-black/40 p-2.5 text-center font-mono">
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">PV MÁX</p>
+          <p className="text-sm font-bold text-red-300">{derivedStats.pvMax}</p>
+        </div>
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">SAN MÁX</p>
+          <p className="text-sm font-bold text-sky-300">{derivedStats.sanMax}</p>
+        </div>
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">PE MÁX</p>
+          <p className="text-sm font-bold text-amber-300">{derivedStats.peMax}</p>
+        </div>
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">LIMITE PE</p>
+          <p className="text-sm font-bold text-emerald-300">{derivedStats.peLimit}/turno</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 font-mono text-[11px]">
+        <span>Defesa: {10 + attributes.agi}</span>
+        <span>Carga: {maxLoad} esp.</span>
+        <span>Rituais: {selectedRituals.length}</span>
+      </div>
+
+      <div className="space-y-1">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          Perícias da Origem
+        </p>
+        <p className="text-[11px] text-emerald-200">{originSkills.join(" · ")}</p>
+      </div>
+    </div>
+  );
+
   return (
     <WizardShell
       open={open}
@@ -521,6 +587,8 @@ export function OrdemWizardSteps({
       submitting={submitting}
       submitLabel="Arquivar Dossiê"
       onSubmit={handleSubmit}
+      watermarkSrc={elementWatermark}
+      livePreview={ordemLivePreview}
     >
       {mode === "quick" ? (
         <div className="space-y-4">
@@ -980,8 +1048,8 @@ export function OrdemWizardSteps({
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <OrdemElementSymbol element={r.element} size="sm" />
+                      <div className="flex items-center gap-2.5">
+                        <OrdemElementSymbol element={r.element} size="md" />
                         <span className="text-xs font-semibold text-white">{r.name}</span>
                         <span
                           className={cn(
@@ -999,7 +1067,7 @@ export function OrdemWizardSteps({
                         {r.costPe} PE
                       </span>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-[11px] text-[var(--text-secondary)]">
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                       {r.description}
                     </p>
                   </button>

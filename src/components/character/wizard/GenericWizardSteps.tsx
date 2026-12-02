@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { useWizardCatalog } from "@/lib/compendium/wizardCatalog";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createCharacter } from "@/lib/firebase/characters";
+import { getThemeMeta } from "@/lib/systems/catalog";
 import {
   normalizeGenericData,
   type GenericAbility,
@@ -247,59 +248,99 @@ export function GenericWizardSteps({
     }
   };
 
-  const renderPresetGrid = () => (
-    <div className="space-y-3">
+const BAR_DOT_CLASS: Record<GenericResourceColor, string> = {
+  red: "bg-red-500",
+  blue: "bg-sky-400",
+  purple: "bg-purple-400",
+  emerald: "bg-emerald-400",
+  amber: "bg-amber-400",
+};
+
+const renderPresetGrid = () => (
+    <div className="space-y-4">
       {campaignPresets.length > 0 ? (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <span className="flex items-center gap-1.5 text-xs font-semibold text-sky-300">
             <Sparkles className="h-3.5 w-3.5" />
             Moldes da Mesa ({campaignPresets.length})
           </span>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {campaignPresets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyPreset(preset.id, normalizeGenericData(preset.systemData))}
-                className={cn(
-                  "rounded-xl border p-3 text-left transition",
-                  selectedPresetId === preset.id
-                    ? "border-sky-400 bg-sky-500/15"
-                    : "border-white/10 bg-black/30 hover:border-white/25"
-                )}
-              >
-                <p className="text-xs font-semibold text-[var(--text-primary)]">{preset.name}</p>
-                {preset.description ? (
-                  <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                    {preset.description}
-                  </p>
-                ) : null}
-              </button>
-            ))}
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {campaignPresets.map((preset) => {
+              const norm = normalizeGenericData(preset.systemData);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset.id, norm)}
+                  className={cn(
+                    "rounded-xl border p-3.5 text-left transition space-y-2",
+                    selectedPresetId === preset.id
+                      ? "border-sky-400 bg-sky-500/15 shadow-[0_0_20px_rgba(14,165,233,0.12)]"
+                      : "border-white/10 bg-black/35 hover:border-white/25"
+                  )}
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">{preset.name}</p>
+                    {preset.description ? (
+                      <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                        {preset.description}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {norm.resources.slice(0, 3).map((r) => (
+                      <span
+                        key={r.id}
+                        className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 text-[10px]"
+                      >
+                        <span className={cn("h-2 w-2 rounded-full", BAR_DOT_CLASS[r.color])} />
+                        {r.label} ({r.max})
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <span className="block text-xs font-semibold text-[var(--text-secondary)]">
           Moldes Prontos
         </span>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           {BUILTIN_PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
               onClick={() => applyPreset(preset.id, preset.data)}
               className={cn(
-                "rounded-xl border p-3 text-left transition",
+                "rounded-xl border p-3.5 text-left transition space-y-2",
                 selectedPresetId === preset.id
-                  ? "border-sky-400 bg-sky-500/15"
-                  : "border-white/10 bg-black/30 hover:border-white/25"
+                  ? "border-sky-400 bg-sky-500/15 shadow-[0_0_20px_rgba(14,165,233,0.12)]"
+                  : "border-white/10 bg-black/35 hover:border-white/25"
               )}
             >
-              <p className="text-xs font-semibold text-[var(--text-primary)]">{preset.name}</p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                {preset.description}
+              <div>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">{preset.name}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                  {preset.description}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {preset.data.resources.map((r) => (
+                  <span
+                    key={r.id}
+                    className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-black/40 px-1.5 py-0.5 text-[10px]"
+                  >
+                    <span className={cn("h-2 w-2 rounded-full", BAR_DOT_CLASS[r.color])} />
+                    {r.label} ({r.max})
+                  </span>
+                ))}
+              </div>
+              <p className="text-[10px] text-[var(--text-muted)]">
+                Atributos: {preset.data.attributes.map((a) => a.label).join(" · ")}
               </p>
             </button>
           ))}
@@ -307,19 +348,80 @@ export function GenericWizardSteps({
             type="button"
             onClick={() => applyPreset("blank", BLANK_DATA)}
             className={cn(
-              "rounded-xl border border-dashed p-3 text-left transition sm:col-span-2",
+              "rounded-xl border border-dashed p-3.5 text-left transition sm:col-span-2",
               selectedPresetId === "blank"
                 ? "border-sky-400 bg-sky-500/15"
-                : "border-white/15 bg-black/20 hover:border-white/30"
+                : "border-white/15 bg-black/25 hover:border-white/30"
             )}
           >
-            <p className="text-xs font-semibold text-[var(--text-primary)]">Em Branco</p>
+            <p className="text-sm font-semibold text-[var(--text-primary)]">Em Branco</p>
             <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
               Comece com 1 barra de Vida e personalize tudo do zero.
             </p>
           </button>
         </div>
       </div>
+    </div>
+  );
+
+  const genericBackdrop =
+    campaign.wallpaperUrl || getThemeMeta(campaign.theme).defaultBackdrop;
+
+  const genericLivePreview = (
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center gap-3">
+        {avatarUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={avatarUrl}
+            alt={name || "Personagem"}
+            className="h-14 w-14 shrink-0 rounded-xl border border-sky-400/35 object-cover"
+          />
+        ) : (
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-sky-400/35 bg-sky-950/40 font-display text-lg font-bold text-sky-200">
+            {(name || "?").slice(0, 1).toUpperCase()}
+          </div>
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-display text-base font-bold text-sky-100">
+            {name.trim() || "Personagem Sem Nome"}
+          </p>
+          <p className="truncate text-[11px] text-sky-300/85">
+            {data.archetype.trim() || "Sistema Livre"} · {data.levelLabel || "Nível 1"}
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/35 p-2.5">
+        {data.resources.map((r) => (
+          <div key={r.id} className="space-y-0.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span>{r.label}</span>
+              <span className="font-mono font-bold">
+                {r.current}/{r.max}
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-black/60">
+              <div className={cn("h-full w-full", BAR_DOT_CLASS[r.color])} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {data.attributes.map((a) => (
+          <span
+            key={a.id}
+            className="rounded-lg border border-white/10 bg-black/35 px-2 py-1 text-[11px]"
+          >
+            {a.label}: <strong>{a.value}</strong>
+          </span>
+        ))}
+      </div>
+
+      <p className="text-[11px] text-[var(--text-muted)]">
+        {data.skills.length} perícia(s) · {data.abilities.length} habilidade(s)
+      </p>
     </div>
   );
 
@@ -339,6 +441,8 @@ export function GenericWizardSteps({
       submitting={submitting}
       submitLabel="Criar Ficha"
       onSubmit={handleSubmit}
+      backdropUrl={genericBackdrop}
+      livePreview={genericLivePreview}
     >
       {mode === "quick" ? (
         <div className="space-y-4">

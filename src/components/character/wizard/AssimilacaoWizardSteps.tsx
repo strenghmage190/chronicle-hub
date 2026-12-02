@@ -370,6 +370,69 @@ export function AssimilacaoWizardSteps({
     }
   };
 
+  const backdropArt =
+    ASSIMILACAO_ART_GALLERY.find((asset) => asset.category === "artes")?.src ??
+    "/images/themes/assimilacao.jpg";
+
+  const assimilacaoLivePreview = (
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center gap-3">
+        {avatarUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={avatarUrl}
+            alt={name || "Infectado"}
+            className="h-14 w-14 shrink-0 rounded-xl border border-amber-500/40 object-cover"
+          />
+        ) : (
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-stone-900 font-display text-lg font-bold text-amber-200">
+            {(name || "?").slice(0, 1).toUpperCase()}
+          </div>
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-display text-base font-bold text-amber-100">
+            {name.trim() || "Infectado Sem Nome"}
+          </p>
+          <p className="truncate text-[11px] text-amber-300/85">
+            {geracao}
+            {refugio.trim() ? ` · ${refugio.trim()}` : ""}
+          </p>
+          {ocupacao.trim() ? (
+            <p className="truncate text-[11px] text-[var(--text-muted)]">{ocupacao.trim()}</p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/35 p-2.5 text-center">
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">Saúde / Nível</p>
+          <p className="font-mono text-sm font-bold text-amber-200">{healthPerLevel} ■</p>
+        </div>
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">Saúde Total (6 níveis)</p>
+          <p className="font-mono text-sm font-bold text-emerald-300">{healthMax}</p>
+        </div>
+      </div>
+
+      <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/30 p-2.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="text-sky-300">▷ Det. {tugOfWar.determinationLevel}</span>
+          <span className="text-purple-300">Ass. {tugOfWar.assimilationLevel} ◁</span>
+        </div>
+        <div className="flex h-2.5 overflow-hidden rounded-full bg-black/60">
+          <div className="bg-sky-500" style={{ width: `${tugOfWar.determinationLevel * 10}%` }} />
+          <div className="bg-purple-600" style={{ width: `${tugOfWar.assimilationLevel * 10}%` }} />
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+        <span>Instintos: {instinctTotal} ■</span>
+        <span>Aptidões: {aptitudeSpent} ◆</span>
+        <span>Carac.: {selectedTraits.length}</span>
+      </div>
+    </div>
+  );
+
   return (
     <WizardShell
       open={open}
@@ -387,6 +450,8 @@ export function AssimilacaoWizardSteps({
       submitting={submitting}
       submitLabel="Registrar Infectado"
       onSubmit={handleSubmit}
+      backdropUrl={backdropArt}
+      livePreview={assimilacaoLivePreview}
     >
       {mode === "quick" ? (
         <div className="space-y-4">
@@ -585,7 +650,7 @@ export function AssimilacaoWizardSteps({
               </span>
               <span className="text-[11px] text-[var(--text-muted)]">Clique para aplicar</span>
             </div>
-            <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+            <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 md:grid-cols-8">
               {INFECTADO_PORTRAITS.map((art) => (
                 <button
                   key={art.id}
@@ -594,11 +659,18 @@ export function AssimilacaoWizardSteps({
                   className={cn(
                     "relative aspect-square overflow-hidden rounded-xl border transition",
                     avatarUrl === art.src
-                      ? "border-amber-400 ring-2 ring-amber-400/50"
-                      : "border-white/10 opacity-80 hover:opacity-100"
+                      ? "border-amber-400 ring-2 ring-amber-400/60 scale-[1.03]"
+                      : "border-white/15 opacity-80 hover:opacity-100"
                   )}
                 >
-                  <img src={art.src} alt={art.id} className="h-full w-full object-cover" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={art.src}
+                    alt={art.id}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -822,7 +894,7 @@ export function AssimilacaoWizardSteps({
                         Req.: {trait.requirement}
                       </p>
                     ) : null}
-                    <p className="mt-1 line-clamp-2 text-[11px] text-[var(--text-secondary)]">
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                       <AssimilationRuleText text={trait.description} />
                     </p>
                   </button>
