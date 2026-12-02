@@ -116,7 +116,7 @@ export function CharacterList() {
         actions={
           <button
             type="button"
-            onClick={() => setCreateOpen(true)}
+            onClick={() => campaignSystem === "beyonders" ? router.push(`/c/${campaign.id}/characters/new`) : setCreateOpen(true)}
             className="btn-accent inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" strokeWidth={2} />
@@ -142,7 +142,7 @@ export function CharacterList() {
           </p>
           <button
             type="button"
-            onClick={() => setCreateOpen(true)}
+            onClick={() => campaignSystem === "beyonders" ? router.push(`/c/${campaign.id}/characters/new`) : setCreateOpen(true)}
             className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" />
