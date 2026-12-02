@@ -1,28 +1,28 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   parseMarkdownBlocks,
   type MarkdownInlineNode,
 } from "@/lib/markdown";
 import { cn } from "@/lib/utils";
 
-function renderInlineNodes(nodes: MarkdownInlineNode[], keyPrefix: string) {
+function renderInlineNodes(nodes: MarkdownInlineNode[], keyPrefix: string, renderText?: (text: string) => ReactNode) {
   return nodes.map((node, index) => {
     const key = `${keyPrefix}-${index}`;
     switch (node.type) {
       case "text":
-        return <Fragment key={key}>{node.content}</Fragment>;
+        return <Fragment key={key}>{renderText ? renderText(node.content) : node.content}</Fragment>;
       case "strong":
         return (
           <strong key={key} className="font-semibold text-[var(--color-text)]">
-            {renderInlineNodes(node.children, key)}
+            {renderInlineNodes(node.children, key, renderText)}
           </strong>
         );
       case "em":
         return (
           <em key={key} className="italic text-[var(--color-muted)]">
-            {renderInlineNodes(node.children, key)}
+            {renderInlineNodes(node.children, key, renderText)}
           </em>
         );
       case "code":
@@ -52,10 +52,11 @@ function renderInlineNodes(nodes: MarkdownInlineNode[], keyPrefix: string) {
 
 interface MarkdownContentProps {
   content: string;
+  renderText?: (text: string) => ReactNode;
   className?: string;
 }
 
-export function MarkdownContent({ content, className }: MarkdownContentProps) {
+export function MarkdownContent({ content, className, renderText }: MarkdownContentProps) {
   const blocks = parseMarkdownBlocks(content);
 
   if (blocks.length === 0) {
@@ -84,19 +85,19 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
                   block.level === 3 && "text-xs"
                 )}
               >
-                {renderInlineNodes(block.children, key)}
+                {renderInlineNodes(block.children, key, renderText)}
               </Tag>
             );
           }
           case "paragraph":
-            return <p key={key}>{renderInlineNodes(block.children, key)}</p>;
+            return <p key={key}>{renderInlineNodes(block.children, key, renderText)}</p>;
           case "blockquote":
             return (
               <blockquote
                 key={key}
                 className="border-l-2 border-[var(--color-primary)]/50 pl-3 italic text-[var(--color-muted)]"
               >
-                {renderInlineNodes(block.children, key)}
+                {renderInlineNodes(block.children, key, renderText)}
               </blockquote>
             );
           case "ul":
@@ -104,7 +105,7 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
               <ul key={key} className="list-disc space-y-1.5 pl-4">
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-li-${itemIdx}`}>
-                    {renderInlineNodes(item, `${key}-li-${itemIdx}`)}
+                    {renderInlineNodes(item, `${key}-li-${itemIdx}`, renderText)}
                   </li>
                 ))}
               </ul>
@@ -114,7 +115,7 @@ export function MarkdownContent({ content, className }: MarkdownContentProps) {
               <ol key={key} className="list-decimal space-y-1.5 pl-4">
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-li-${itemIdx}`}>
-                    {renderInlineNodes(item, `${key}-li-${itemIdx}`)}
+                    {renderInlineNodes(item, `${key}-li-${itemIdx}`, renderText)}
                   </li>
                 ))}
               </ol>

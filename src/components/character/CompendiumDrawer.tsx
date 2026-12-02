@@ -20,7 +20,8 @@ import { useSheetCompendium } from "./useSheetCompendium";
 import { vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
 import { cn } from "@/lib/utils";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
-import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
+import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
+import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { V5_DISCIPLINES } from "@/lib/v5/constants";
 import type { AdvantageType } from "@/lib/v5/types";
 
@@ -548,7 +549,8 @@ export function CompendiumDrawer({
                   )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                    <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[var(--text-primary)]">
+                      <WodSymbol src={getClanSymbolSrc(clan.name)} className="size-8 text-amber-300" />
                       {clan.name}
                     </h3>
                     {isCurrent ? (
@@ -598,7 +600,8 @@ export function CompendiumDrawer({
                   )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                    <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[var(--text-primary)]">
+                      <PredatorEmblem name={pred.name} />
                       {pred.name}
                     </h3>
                     {isCurrent ? (
