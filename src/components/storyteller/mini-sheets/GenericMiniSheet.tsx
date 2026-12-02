@@ -54,6 +54,7 @@ export function GenericMiniSheet({
       character={char}
       campaignId={campaignId}
       accentBarClass="from-[var(--accent)]/85 via-[var(--accent-muted)]/40 to-transparent"
+      cardClassName="ring-1 ring-inset ring-white/[0.08]"
       subtitle={
         <span className="truncate">
           {generic.archetype || "Livre"}

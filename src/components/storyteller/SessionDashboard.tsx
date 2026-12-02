@@ -23,6 +23,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
+import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
 import {
   AssimilacaoMiniSheet,
   GenericMiniSheet,
@@ -47,10 +48,17 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { publishSpotlight } from "@/lib/firebase/live";
 import {
+  adjustAssimilacaoInSession,
+  adjustAssimilacaoPressureInSession,
+  adjustCharacterTracker,
+  adjustGenericResource,
+  adjustOrdemResource,
+  adjustV20HealthDelta,
+  adjustV20Resource,
   createCharacter,
+  cycleV20Health,
   grantBulkXp,
   subscribeCampaignCharacters,
-  updateCharacter,
 } from "@/lib/firebase/characters";
 import {
   applyAssimilacaoMutationPressure,
@@ -61,6 +69,7 @@ import {
 import {
   applyV20HealthDelta,
   applyV20ResourceDelta,
+  cycleV20HealthBox,
   normalizeV20Data,
   type V20HealthDamage,
   type V20ResourceField,
@@ -141,12 +150,10 @@ export function SessionDashboard() {
   const [whisperImageUrl, setWhisperImageUrl] = useState("");
   const [sendingWhisper, setSendingWhisper] = useState(false);
 
-  // Optimistic +/- controls: render immediately, persist in the background.
+  // Optimistic +/- controls: render immediately, persist via atomic Firestore transaction.
   const charactersRef = useRef<CharacterData[]>([]);
   const serverSnapshotRef = useRef<Map<string, CharacterData>>(new Map());
-  const pendingPatchesRef = useRef<Map<string, Partial<CharacterData>>>(new Map());
-  const flushTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const clearTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const inFlightCountRef = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     if (!isStoryteller) {
@@ -159,13 +166,17 @@ export function SessionDashboard() {
     const unsubChars = subscribeCampaignCharacters(
       campaign.id,
       (list) => {
-        const optimistic = list.map((char) => {
+        const nextList = list.map((char) => {
           serverSnapshotRef.current.set(char.id, char);
-          const pending = pendingPatchesRef.current.get(char.id);
-          return pending ? { ...char, ...pending } : char;
+          const inFlight = inFlightCountRef.current.get(char.id) ?? 0;
+          if (inFlight > 0) {
+            const local = charactersRef.current.find((c) => c.id === char.id);
+            return local ?? char;
+          }
+          return char;
         });
-        charactersRef.current = optimistic;
-        setCharacters(optimistic);
+        charactersRef.current = nextList;
+        setCharacters(nextList);
         setLoading(false);
       },
       (err) => {
@@ -180,17 +191,11 @@ export function SessionDashboard() {
     const unsubMembers = subscribeCampaignMembers(campaign.id, setMembers);
     const unsubNpcs = subscribeCampaignNpcs(campaign.id, true, setNpcs, () => {});
     const unsubLocs = subscribeCampaignLocations(campaign.id, true, setLocations, () => {});
-    const flushTimers = flushTimersRef.current;
-    const clearTimers = clearTimersRef.current;
     return () => {
       unsubChars();
       unsubMembers();
       unsubNpcs();
       unsubLocs();
-      flushTimers.forEach((timer) => clearTimeout(timer));
-      clearTimers.forEach((timer) => clearTimeout(timer));
-      flushTimers.clear();
-      clearTimers.clear();
     };
   }, [campaign.id, pushToast]);
 
@@ -223,56 +228,40 @@ export function SessionDashboard() {
     }));
   };
 
-  const flushCharacterPatch = async (charId: string) => {
-    flushTimersRef.current.delete(charId);
-    const patch = pendingPatchesRef.current.get(charId);
-    if (!patch) return;
-
-    try {
-      await updateCharacter(campaign.id, charId, patch);
-      // Keep the optimistic value until the local Firestore snapshot catches up.
-      const clearTimer = setTimeout(() => {
-        pendingPatchesRef.current.delete(charId);
-        clearTimersRef.current.delete(charId);
-      }, 300);
-      clearTimersRef.current.set(charId, clearTimer);
-    } catch (err) {
-      const clearTimer = clearTimersRef.current.get(charId);
-      if (clearTimer) clearTimeout(clearTimer);
-      clearTimersRef.current.delete(charId);
-      pendingPatchesRef.current.delete(charId);
-
-      const base = serverSnapshotRef.current.get(charId);
-      if (base) {
-        charactersRef.current = charactersRef.current.map((char) =>
-          char.id === charId ? base : char
-        );
-        setCharacters(charactersRef.current);
-      }
-      pushToast({
-        title: "Falha ao atualizar status",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    }
-  };
-
-  const stageCharacterPatch = (charId: string, patch: Partial<CharacterData>) => {
-    const previous = pendingPatchesRef.current.get(charId) ?? {};
-    pendingPatchesRef.current.set(charId, { ...previous, ...patch });
-
-    const clearTimer = clearTimersRef.current.get(charId);
-    if (clearTimer) clearTimeout(clearTimer);
-    clearTimersRef.current.delete(charId);
-
+  const applyOptimisticAndCommit = (
+    charId: string,
+    optimisticPatch: Partial<CharacterData>,
+    commitFn: () => Promise<void>
+  ) => {
+    inFlightCountRef.current.set(charId, (inFlightCountRef.current.get(charId) ?? 0) + 1);
     charactersRef.current = charactersRef.current.map((char) =>
-      char.id === charId ? { ...char, ...patch } : char
+      char.id === charId ? { ...char, ...optimisticPatch } : char
     );
     setCharacters(charactersRef.current);
 
-    const flushTimer = flushTimersRef.current.get(charId);
-    if (flushTimer) clearTimeout(flushTimer);
-    flushTimersRef.current.set(charId, setTimeout(() => void flushCharacterPatch(charId), 180));
+    void commitFn()
+      .catch((err) => {
+        const base = serverSnapshotRef.current.get(charId);
+        if (base) {
+          charactersRef.current = charactersRef.current.map((char) =>
+            char.id === charId ? base : char
+          );
+          setCharacters(charactersRef.current);
+        }
+        pushToast({
+          title: "Falha ao atualizar status",
+          description: formatFirebaseError(err),
+          variant: "error",
+        });
+      })
+      .finally(() => {
+        const remaining = Math.max(0, (inFlightCountRef.current.get(charId) ?? 1) - 1);
+        if (remaining === 0) {
+          inFlightCountRef.current.delete(charId);
+        } else {
+          inFlightCountRef.current.set(charId, remaining);
+        }
+      });
   };
 
   const getOptimisticCharacter = (charId: string) =>
@@ -281,7 +270,9 @@ export function SessionDashboard() {
   const handleAdjustV5 = (charId: string, field: TrackerField, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
-    stageCharacterPatch(charId, applyCharacterTrackerField(char, field, delta));
+    applyOptimisticAndCommit(charId, applyCharacterTrackerField(char, field, delta), () =>
+      adjustCharacterTracker(campaign.id, charId, field, delta)
+    );
   };
 
   const handleAdjustOrdem = (
@@ -292,14 +283,22 @@ export function SessionDashboard() {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
     const next = applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta);
-    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustOrdemResource(campaign.id, charId, field, delta)
+    );
   };
 
   const handleAdjustGeneric = (charId: string, resourceId: string, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
     const next = applyGenericResourceDelta(normalizeGenericData(char.systemData), resourceId, delta);
-    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustGenericResource(campaign.id, charId, resourceId, delta)
+    );
   };
 
   const handleAdjustV20 = (charId: string, field: V20ResourceField, delta: number) => {
@@ -310,7 +309,11 @@ export function SessionDashboard() {
       field,
       delta
     );
-    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustV20Resource(campaign.id, charId, field, delta)
+    );
   };
 
   const handleAdjustV20Health = (
@@ -325,7 +328,23 @@ export function SessionDashboard() {
       kind,
       delta
     );
-    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustV20HealthDelta(campaign.id, charId, kind, delta)
+    );
+  };
+
+  const handleCycleV20Health = (charId: string, boxIndex: number) => {
+    const char = getOptimisticCharacter(charId);
+    if (!char) return;
+    const v20Data = normalizeV20Data(char.systemData, char.generation);
+    const nextBoxes = cycleV20HealthBox(v20Data.healthBoxes, boxIndex);
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: { ...v20Data, healthBoxes: nextBoxes } as unknown as Record<string, unknown> },
+      () => cycleV20Health(campaign.id, charId, boxIndex)
+    );
   };
 
   const handleAdjustAssimilacao = (
@@ -340,7 +359,11 @@ export function SessionDashboard() {
       field,
       delta
     );
-    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustAssimilacaoInSession(campaign.id, charId, field, delta)
+    );
   };
 
   const handleAdjustAssimilacaoPressure = (
@@ -355,7 +378,11 @@ export function SessionDashboard() {
       mutationId,
       delta
     );
-    stageCharacterPatch(charId, { systemData: next as unknown as Record<string, unknown> });
+    applyOptimisticAndCommit(
+      charId,
+      { systemData: next as unknown as Record<string, unknown> },
+      () => adjustAssimilacaoPressureInSession(campaign.id, charId, mutationId, delta)
+    );
   };
 
   const handleCreateQuickChar = async (e: FormEvent) => {
@@ -588,6 +615,8 @@ export function SessionDashboard() {
         ) : null}
       </CampaignHero>
 
+      <SystemRulesShield campaignId={campaign.id} system={campaignSystem} />
+
       <InitiativeTracker
         campaignId={campaign.id}
         isStoryteller={isStoryteller}
@@ -710,6 +739,9 @@ export function SessionDashboard() {
                   onAdjustV20={(field, delta) => handleAdjustV20(char.id, field, delta)}
                   onAdjustV20Health={(kind, delta) =>
                     handleAdjustV20Health(char.id, kind, delta)
+                  }
+                  onCycleV20Health={(boxIndex) =>
+                    handleCycleV20Health(char.id, boxIndex)
                   }
                   onAdjustXp={onAdjustXp}
                   onWhisper={onWhisper}

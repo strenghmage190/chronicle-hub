@@ -1,6 +1,8 @@
 "use client";
 
-import { AlertOctagon, Brain, Heart, Zap } from "lucide-react";
+import { AlertOctagon } from "lucide-react";
+import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
+import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import {
   ORDEM_ATTRIBUTES,
   calcOrdemMaxLoad,
@@ -40,12 +42,21 @@ export function OrdemMiniSheet({
   const isShaken = !isInsane && ordem.sanCurrent <= Math.floor(ordem.sanMax / 2);
   const usedLoad = calcOrdemUsedLoad(ordem.ordemInventory);
   const maxLoad = calcOrdemMaxLoad(ordem.attributes.for, ordem.maxLoadOverride);
+  const knownElements = Array.from(
+    new Set(
+      ordem.rituals
+        .map((r) => r.element)
+        .filter((el) => el && el !== "Nenhum")
+    )
+  );
 
   return (
     <MiniSheetCardShell
       character={char}
       campaignId={campaignId}
       accentBarClass="from-cyan-500/85 via-violet-500/45 to-transparent"
+      cardClassName="ring-1 ring-inset ring-cyan-500/15"
+      cornerBrackets
       alertClassName={
         isDying || isInsane ? "border-rose-500/65" : undefined
       }
@@ -71,6 +82,13 @@ export function OrdemMiniSheet({
             </StatusBadge>
           ) : isShaken ? (
             <StatusBadge tone="warn">Perturbado</StatusBadge>
+          ) : null}
+          {knownElements.length > 0 ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-black/45 px-2 py-0.5">
+              {knownElements.map((el) => (
+                <OrdemElementSymbol key={el} element={el} size="sm" className="h-3.5 w-3.5" />
+              ))}
+            </span>
           ) : null}
         </>
       }
@@ -110,8 +128,9 @@ export function OrdemMiniSheet({
                 {ordem.rituals.map((r) => (
                   <span
                     key={r.id}
-                    className="rounded-md border border-cyan-500/25 bg-cyan-950/35 px-2 py-0.5 text-[11px] text-cyan-100"
+                    className="inline-flex items-center gap-1 rounded-md border border-cyan-500/25 bg-cyan-950/35 px-2 py-0.5 text-[11px] text-cyan-100"
                   >
+                    <OrdemElementSymbol element={r.element} size="sm" className="h-3.5 w-3.5" />
                     {r.name} · {r.costPe} PE
                   </span>
                 ))}
@@ -144,7 +163,7 @@ export function OrdemMiniSheet({
     >
       <GaugeResourceRow
         label="PV"
-        icon={<Heart className="h-3.5 w-3.5 text-rose-400" />}
+        icon={<TrackerSymbol kind="ordem-pv" className="h-3.5 w-3.5" />}
         current={ordem.pvCurrent}
         max={ordem.pvMax}
         color="rose"
@@ -161,7 +180,7 @@ export function OrdemMiniSheet({
 
       <GaugeResourceRow
         label="Sanidade"
-        icon={<Brain className="h-3.5 w-3.5 text-cyan-400" />}
+        icon={<TrackerSymbol kind="ordem-san" className="h-3.5 w-3.5" />}
         current={ordem.sanCurrent}
         max={ordem.sanMax}
         color="cyan"
@@ -178,7 +197,7 @@ export function OrdemMiniSheet({
 
       <GaugeResourceRow
         label="PE"
-        icon={<Zap className="h-3.5 w-3.5 text-amber-400" />}
+        icon={<TrackerSymbol kind="ordem-pe" className="h-3.5 w-3.5" />}
         current={ordem.peCurrent}
         max={ordem.peMax}
         color="amber"
