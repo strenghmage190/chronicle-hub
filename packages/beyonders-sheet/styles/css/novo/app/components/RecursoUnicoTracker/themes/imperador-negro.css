@@ -1,0 +1,192 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO IMPERADOR NEGRO — Jurisprudência Abissal    ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--imperador,
+.recurso--imperador-negro {
+  border-color: rgba(180, 83, 9, 0.3);
+  background: linear-gradient(135deg, rgba(20, 10, 30, 0.98), rgba(46, 16, 101, 0.95));
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.recurso--imperador .accent-bar,
+.recurso--imperador-negro .accent-bar {
+  background: linear-gradient(180deg, transparent, #b45309, #fbbf24, #b45309, transparent);
+  width: 4px;
+}
+
+.recurso--imperador .recurso-header,
+.recurso--imperador-negro .recurso-header {
+  background: linear-gradient(90deg, rgba(76, 29, 149, 0.4), rgba(180, 83, 9, 0.1), transparent);
+  border-bottom: 1px solid rgba(180, 83, 9, 0.2);
+  padding: 14px 18px;
+}
+
+.recurso--imperador .recurso-header h4,
+.recurso--imperador-negro .recurso-header h4 {
+  color: #fde68a;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.recurso--imperador .recurso-header .dot-icon,
+.recurso--imperador-negro .recurso-header .dot-icon {
+  background: #b45309;
+  border: 1px solid #fde68a;
+}
+
+/* Estado no limite máximo */
+.recurso--imperador.is-at-max,
+.recurso--imperador-negro.is-at-max {
+  border-color: #fbbf24;
+}
+
+.recurso--imperador.is-at-max .recurso-header h4,
+.recurso--imperador-negro.is-at-max .recurso-header h4 {
+  color: #fef3c7;
+}
+
+.recurso--imperador.is-at-max .dot-icon,
+.recurso--imperador-negro.is-at-max .dot-icon {
+  background: #fbbf24;
+}
+
+/* Ciclo de Subversão Visual */
+.subversao-cycle {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+  perspective: 1000px;
+}
+
+.subversao-phase {
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(180, 83, 9, 0.2);
+  text-align: center;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: help;
+}
+
+.subversao-phase:hover {
+  background: rgba(76, 29, 149, 0.2);
+  border-color: #fbbf24;
+  transform: translateY(-2px) translateZ(10px);
+}
+
+.subversao-phase-name {
+  color: #fde68a;
+  font-weight: 900;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+
+.subversao-phase-sub {
+  color: #a78bfa;
+  font-size: 11px;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* Tracker de PS */
+.ps-tracker {
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 10px;
+  padding: 16px;
+  border: 1px solid rgba(124, 58, 237, 0.2);
+  margin-top: 15px;
+}
+
+.ps-label {
+  font-size: 10px;
+  color: #c4b5fd;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.ps-pips {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.ps-pip {
+  width: 24px;
+  height: 24px;
+  background: rgba(76, 29, 149, 0.3);
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  transform: rotate(45deg);
+  transition: all 0.3s;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ps-pip.active {
+  background: #7c3aed;
+  border-color: #ddd6fe;
+}
+
+.ps-pip.active::before {
+  opacity: 1;
+  background: #fff;
+}
+
+/* Botões de Ação de Subversão */
+.subversao-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.btn-subversao {
+  background: rgba(180, 83, 9, 0.1);
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  padding: 12px 8px;
+  border-radius: 8px;
+  color: #fcd34d;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-subversao:hover {
+  background: rgba(180, 83, 9, 0.2);
+  border-color: #fbbf24;
+}
+
+.btn-subversao .cost {
+  font-size: 8px;
+  color: #a78bfa;
+  font-weight: 600;
+}
+
+.btn-subversao.critical {
+  border-color: #991b1b;
+  color: #f87171;
+}
+
+.btn-subversao.critical:hover {
+  background: rgba(153, 27, 27, 0.2);
+}
+}

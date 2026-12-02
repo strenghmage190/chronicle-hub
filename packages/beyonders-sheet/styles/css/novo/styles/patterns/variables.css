@@ -1,0 +1,69 @@
+
+@scope (.beyonders-sheet) {
+:scope {
+  /* Core palette extracted from the new sheet (zinc + amber accents) */
+  --ficha-color-bg-app: #09090b;
+  --ficha-color-bg-overlay: rgba(9, 9, 11, 0.9);
+  --ficha-color-surface-1: rgba(24, 24, 27, 0.72);
+  --ficha-color-surface-2: rgba(39, 39, 42, 0.82);
+  --ficha-color-surface-3: rgba(63, 63, 70, 0.45);
+
+  --ficha-color-border-soft: rgba(63, 63, 70, 0.45);
+  --ficha-color-border-strong: rgba(82, 82, 91, 0.7);
+
+  --ficha-color-text-strong: #f4f4f5;
+  --ficha-color-text-main: #d4d4d8;
+  --ficha-color-text-muted: #a1a1aa;
+  --ficha-color-text-subtle: #71717a;
+  --ficha-color-text-disabled: #52525b;
+
+  /* Accent and semantic tones seen across tabs/buttons/badges */
+  --ficha-color-accent: #f59e0b;
+  --ficha-color-accent-soft: rgba(245, 158, 11, 0.2);
+  --ficha-color-accent-strong: #fbbf24;
+
+  --ficha-color-success: #34d399;
+  --ficha-color-success-soft: rgba(16, 185, 129, 0.2);
+
+  --ficha-color-danger: #f87171;
+  --ficha-color-danger-soft: rgba(127, 29, 29, 0.35);
+
+  --ficha-color-info: #60a5fa;
+  --ficha-color-info-soft: rgba(30, 58, 138, 0.35);
+
+  /* Typography extracted from App.tsx and related tabs */
+  --ficha-font-body: "Inter", "Segoe UI", sans-serif;
+  --ficha-font-title: "Cinzel", "Times New Roman", serif;
+  --ficha-font-mono: "JetBrains Mono", "Fira Code", monospace;
+
+  --ficha-text-xs: 0.75rem;
+  --ficha-text-sm: 0.875rem;
+  --ficha-text-md: 1rem;
+  --ficha-text-lg: 1.125rem;
+
+  /* Radius scale mirrors rounded-lg/xl/2xl usage */
+  --ficha-radius-sm: 0.5rem;
+  --ficha-radius-md: 0.75rem;
+  --ficha-radius-lg: 1rem;
+  --ficha-radius-xl: 1.25rem;
+
+  /* Spacing for component internals */
+  --ficha-space-1: 0.25rem;
+  --ficha-space-2: 0.5rem;
+  --ficha-space-3: 0.75rem;
+  --ficha-space-4: 1rem;
+  --ficha-space-5: 1.25rem;
+  --ficha-space-6: 1.5rem;
+
+  --ficha-shadow-soft: 0 8px 20px rgba(0, 0, 0, 0.32);
+  --ficha-shadow-elevated: 0 18px 48px rgba(0, 0, 0, 0.48);
+
+  --ficha-backdrop-blur: 12px;
+
+  --ficha-transition-fast: 160ms ease;
+  --ficha-transition-base: 220ms ease;
+
+  --ficha-focus-ring: 0 0 0 2px rgba(245, 158, 11, 0.45);
+  --ficha-z-modal: 9999;
+}
+}

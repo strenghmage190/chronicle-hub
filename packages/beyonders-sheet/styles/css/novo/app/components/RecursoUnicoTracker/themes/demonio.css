@@ -1,0 +1,177 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO DEMÔNIO — Ecos de Malícia                   ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--demonio {
+  border-color: rgba(112, 26, 117, 0.4); /* fuchsia-900 */
+}
+.recurso--demonio::before,
+.recurso--demonio::after {
+  border-color: rgba(59, 7, 100, 0.6); /* purple-950 */
+}
+.recurso--demonio .accent-bar {
+  background: linear-gradient(180deg, transparent, rgba(162, 28, 175, 0.4), transparent); /* fuchsia-700 */
+}
+.recurso--demonio .recurso-header {
+  background: linear-gradient(90deg, rgba(30, 27, 75, 0.8), transparent); /* indigo-950 */
+}
+.recurso--demonio .recurso-header h4 { color: #f0abfc; text-shadow: 0 0 5px rgba(217, 70, 239, 0.4); } /* fuchsia-300 */
+.recurso--demonio .recurso-header .dot-icon { background: #d946ef; box-shadow: 0 0 8px rgba(192, 38, 211, 0.6); } /* fuchsia-500 */
+.recurso--demonio .diamond { background: #c026d3; } /* fuchsia-600 */
+
+/* Sementes do Pecado (Cards Mágicos das Bruxas) */
+.pecado-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.pecado-card {
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+  background: rgba(88, 28, 135, 0.2);
+  border: 1px solid rgba(134, 25, 143, 0.3);
+  cursor: pointer;
+  transition: var(--transition);
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.4);
+}
+.pecado-card:hover {
+  background: rgba(134, 25, 143, 0.4);
+  border-color: #d946ef;
+  transform: translateY(-2px);
+}
+.pecado-card.semeado {
+  background: rgba(162, 28, 175, 0.4);
+  border-color: #f0abfc;
+  box-shadow: 0 0 6px rgba(192, 38, 211, 0.5);
+}
+.pecado-card.germinado {
+  animation: pulsoPecado 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  background: linear-gradient(135deg, rgba(217, 70, 239, 0.5), rgba(134, 25, 143, 0.5));
+  border-color: #fdf4ff; /* fuchsia-50 */
+}
+@keyframes pulsoPecado {
+  0% { transform: scale(0.9); }
+  50% { transform: scale(1.1); box-shadow: 0 0 12px rgba(217, 70, 239, 0.8); }
+  100% { transform: scale(1); }
+}
+
+.pecado-icon { font-size: 14px; margin-bottom: 2px; }
+.pecado-name { font-size: 8px; font-family: var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: #f5d0fe; }
+
+/* Ecos de Malícia Pips (Gotas de caos espelhadas e losangos) */
+.recurso--demonio .marca-track, .recurso--demonio .pips-container {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.recurso--demonio .pip {
+  background: rgba(30, 27, 75, 0.5);
+  border-color: rgba(134, 25, 143, 0.4);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); /* Losangos mágicos */
+  border-radius: 0;
+  width: 18px;
+  height: 18px;
+  box-shadow: inset 0 0 5px rgba(0,0,0,0.8);
+  transition: var(--transition);
+  cursor: pointer;
+}
+.recurso--demonio .pip.active {
+  background: linear-gradient(180deg, #e879f9, #a21caf); /* fuchsia-400 to fuchsia-700 */
+  border-color: #fdf4ff;
+  box-shadow: 0 0 10px rgba(217, 70, 239, 0.6), inset 0 0 3px rgba(30, 27, 75, 0.8);
+}
+.recurso--demonio .pip:hover { transform: scale(1.2) rotate(180deg); transition: 0.4s ease-out; border-color: #d946ef; }
+
+.recurso--demonio .tracker-input { color: #f0abfc; }
+.recurso--demonio .acao-icon  { background: rgba(88, 28, 135, 0.4); color: #f0abfc; border-radius: 0; clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%); }
+.recurso--demonio .acao-custo { background: rgba(30, 27, 75, 0.6); color: #f5d0fe; font-weight: bold; }
+
+.recurso--demonio.is-at-max {
+  box-shadow:
+    0 0 30px rgba(217, 70, 239, 0.3),
+    0 0 56px rgba(126, 34, 206, 0.22),
+    inset 0 0 16px rgba(217, 70, 239, 0.14);
+  animation: demonio-flicker 2.4s steps(18, end) infinite;
+}
+
+.recurso--demonio.is-at-max .recurso-header h4 {
+  text-shadow: 0 0 10px rgba(240, 171, 252, 0.75), 0 0 22px rgba(217, 70, 239, 0.4);
+}
+
+.recurso--demonio.is-at-max .dot-icon {
+  box-shadow: 0 0 12px #d946ef, 0 0 24px rgba(192, 38, 211, 0.55);
+  animation: demonio-core 1.6s ease-in-out infinite;
+}
+
+.recurso--demonio.is-at-max .accent-bar {
+  animation: demonio-burn 1.9s linear infinite;
+}
+
+.recurso--demonio.is-at-max .pip.active {
+  animation: demonio-rune 1.2s ease-in-out infinite;
+}
+
+@keyframes demonio-flicker {
+  0%, 100% { filter: brightness(1) saturate(1); }
+  18% { filter: brightness(1.08) saturate(1.15); }
+  19% { filter: brightness(0.98) saturate(0.95); }
+  20% { filter: brightness(1.12) saturate(1.2); }
+  60% { filter: brightness(1.04) saturate(1.05); }
+}
+
+@keyframes demonio-core {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+}
+
+@keyframes demonio-burn {
+  0% { filter: hue-rotate(0deg); }
+  50% { filter: hue-rotate(-12deg); }
+  100% { filter: hue-rotate(0deg); }
+}
+
+@keyframes demonio-rune {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.15) rotate(45deg); }
+}
+
+/* Estilos Premium Adicionais para Botões de Sementes e Ações */
+.pecado-card {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+}
+.pecado-card:hover:not(:disabled) {
+  filter: brightness(1.2);
+  box-shadow: 0 0 12px rgba(217, 70, 239, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+}
+.pecado-card.semeado {
+  animation: pecado-pulse 2s infinite alternate;
+}
+@keyframes pecado-pulse {
+  0% { box-shadow: 0 0 8px rgba(217, 70, 239, 0.2); }
+  100% { box-shadow: 0 0 15px rgba(217, 70, 239, 0.5); }
+}
+
+.demonio-acoes button {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+}
+.demonio-acoes button:hover:not(:disabled) {
+  filter: brightness(1.15);
+  box-shadow: 0 0 12px rgba(217, 70, 239, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+}
+
+.demonio-pip {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.demonio-pip.active {
+  filter: drop-shadow(0 0 6px rgba(217, 70, 239, 0.75));
+}
+.demonio-pip:hover {
+  transform: scale(1.18) !important;
+  filter: drop-shadow(0 0 12px rgba(217, 70, 239, 0.95)) !important;
+}
+}

@@ -1,0 +1,87 @@
+@scope (.beyonders-sheet) {
+/* ── PADRE VERMELHO — State of the Art ──────────────────────────── */
+
+.recurso--padre-vermelho {
+  --war-red: #ef4444;
+  --war-glow: rgba(220, 38, 38, 0.4);
+  --war-iron: #27272a;
+  --accent-color: var(--war-glow);
+}
+
+.recurso--padre-vermelho .recurso-header h4 {
+  color: #fca5a5;
+}
+
+.recurso--padre-vermelho .accent-bar {
+  background: linear-gradient(180deg, transparent, #ef4444, transparent);
+}
+
+.recurso--padre-vermelho .pip.active {
+  --pip-bg: #dc2626;
+  --pip-glow: var(--war-glow);
+  transform: translateY(-2px) rotate(3deg);
+}
+
+/* Grid & Buttons */
+.vermelho-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.vermelho-btn {
+  background: rgba(153, 27, 27, 0.04) !important;
+  border: 1px solid rgba(239, 68, 68, 0.15) !important;
+  color: #fca5a5 !important;
+}
+
+.vermelho-btn:hover:not(:disabled) {
+  background: rgba(153, 27, 27, 0.1) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+}
+
+.vermelho-btn.gen {
+  grid-column: span 2;
+  background: linear-gradient(to bottom, rgba(220, 38, 38, 0.1), rgba(153, 27, 27, 0.2)) !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Tabs */
+.vermelho-tabs {
+  display: flex;
+  gap: 12px;
+  margin-top: 15px;
+  border-bottom: 2px solid rgba(239, 68, 68, 0.05);
+}
+
+.vermelho-tabs button {
+  background: none !important;
+  border: none !important;
+  padding: 6px 4px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--zinc-500);
+  border-bottom: 3px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.vermelho-tabs button:hover {
+  color: var(--zinc-200);
+}
+
+.vermelho-tabs button.active {
+  color: #f87171 !important;
+  border-bottom-color: #ef4444 !important;
+}
+
+/* War Animation at Max */
+.recurso--padre-vermelho.is-at-max {
+  border-color: rgba(239, 68, 68, 0.6);
+}
+}

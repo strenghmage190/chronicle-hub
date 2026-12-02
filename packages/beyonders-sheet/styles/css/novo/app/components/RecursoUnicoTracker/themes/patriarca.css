@@ -1,0 +1,184 @@
+@scope (.beyonders-sheet) {
+/* Caminho do Patriarca - Murmurios Parasitas */
+
+.recurso--patriarca {
+  --patriarca-green: #4a7c2f;
+  --patriarca-glow: rgba(74, 124, 47, 0.28);
+  --patriarca-warn: #8b1a1a;
+  border-color: rgba(74, 124, 47, 0.26);
+  background: linear-gradient(145deg, #111012 0%, #171619 100%) !important;
+}
+
+.recurso--patriarca .recurso-header h4 {
+  color: #b7dfb7;
+  letter-spacing: 1px;
+}
+
+.recurso--patriarca .accent-bar {
+  background: linear-gradient(180deg, transparent, rgba(74, 124, 47, 0.34), transparent);
+}
+
+.recurso--patriarca .diamond {
+  background: var(--patriarca-green) !important;
+}
+
+.recurso--patriarca .recurso-section-title {
+  color: #7aa87a;
+  letter-spacing: 0.8px;
+  font-size: 0.72rem;
+}
+
+.recurso--patriarca .murmurioCounter {
+  background: linear-gradient(135deg, rgba(45, 80, 22, 0.2), rgba(30, 30, 30, 0.18));
+  border: 1px solid rgba(74, 124, 47, 0.22);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+
+.recurso--patriarca .murmurioDisplay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recurso--patriarca .murmurioLabel {
+  font-size: 0.8rem;
+  color: #b7dfb7;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+}
+
+.recurso--patriarca .murmurioValue {
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: var(--patriarca-green);
+  font-family: "Courier New", monospace;
+  min-width: 64px;
+  text-align: center;
+}
+
+.recurso--patriarca .murmurioMax {
+  font-size: 0.72rem;
+  color: #7aa87a;
+  opacity: 0.75;
+  margin-left: 4px;
+}
+
+.recurso--patriarca .patriarca-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.recurso--patriarca .patriarca-tab {
+  padding: 8px;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: #7aa87a;
+  border: 1px solid rgba(74, 124, 47, 0.25);
+  border-radius: 6px;
+  background: rgba(74, 124, 47, 0.07);
+  cursor: pointer;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  transition: 0.22s ease;
+}
+
+.recurso--patriarca .patriarca-tab:hover {
+  background: rgba(74, 124, 47, 0.16);
+  border-color: rgba(74, 124, 47, 0.45);
+}
+
+.recurso--patriarca .patriarca-tab.active {
+  color: #ecffec;
+  border-color: var(--patriarca-green);
+  background: rgba(74, 124, 47, 0.2);
+}
+
+.recurso--patriarca .patriarca-info-box {
+  background: rgba(45, 80, 22, 0.16);
+  border: 1px solid rgba(74, 124, 47, 0.25);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 8px 0;
+  font-size: 0.78rem;
+  color: #a8d5a8;
+  line-height: 1.5;
+  position: relative;
+  overflow: hidden;
+}
+
+.recurso--patriarca .patriarca-info-box::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #4a7c2f, transparent);
+}
+
+.recurso--patriarca .patriarca-info-box.warning {
+  background: rgba(139, 26, 26, 0.12);
+  border-color: rgba(139, 26, 26, 0.28);
+  color: #e3b8b8;
+}
+
+.recurso--patriarca .patriarca-info-box.warning::before {
+  background: linear-gradient(180deg, var(--patriarca-warn), transparent);
+}
+
+.recurso--patriarca .patriarca-info-box strong {
+  color: #c9edc9;
+  font-weight: 700;
+}
+
+.recurso--patriarca .patriarca-action-btn {
+  padding: 8px 12px;
+  font-size: 0.73rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 6px;
+  border: 1px solid rgba(74, 124, 47, 0.35);
+  background: rgba(74, 124, 47, 0.11);
+  color: #b4ddb4;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.recurso--patriarca .patriarca-action-btn:hover {
+  background: rgba(74, 124, 47, 0.2);
+  border-color: var(--patriarca-green);
+  color: #d9f2d9;
+}
+
+.recurso--patriarca .patriarca-action-btn:active {
+  transform: translateY(0);
+}
+
+.recurso--patriarca .patriarca-action-btn.drain {
+  border-color: rgba(139, 26, 26, 0.4);
+  background: rgba(139, 26, 26, 0.14);
+  color: #e3b8b8;
+}
+
+.recurso--patriarca .patriarca-action-btn.drain:hover {
+  background: rgba(139, 26, 26, 0.24);
+}
+
+@media (max-width: 768px) {
+  .recurso--patriarca .patriarca-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .recurso--patriarca .murmurioValue {
+    font-size: 1.5rem;
+  }
+}
+}

@@ -1,0 +1,66 @@
+@scope (.beyonders-sheet) {
+/* ── TREVAS — Harmonized Theme ─────────────────────────────────── */
+
+.recurso--trevas {
+  --shadow-slate: #475569;
+  --shadow-glow: rgba(71, 85, 105, 0.3);
+  --accent-color: var(--shadow-glow);
+}
+
+.recurso--trevas .recurso-header h4 {
+  color: #94a3b8;
+}
+
+.recurso--trevas .accent-bar {
+  background: linear-gradient(180deg, transparent, var(--shadow-slate), transparent);
+}
+
+.recurso--trevas .pip.active {
+  --pip-bg: var(--shadow-slate);
+  --pip-glow: var(--shadow-glow);
+}
+
+/* Fios Container Aligned */
+.fios-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.fios-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fios-actions > div {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--zinc-400);
+  text-align: center;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.fios-actions > div:hover {
+  background: rgba(71, 85, 105, 0.08);
+  border-color: rgba(71, 85, 105, 0.3);
+  color: var(--zinc-200);
+  transform: translateY(-1px);
+}
+
+/* Web/Teia visual subtle */
+.sombra-web {
+  padding: 4px 0;
+  margin: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.recurso--trevas.is-at-max {
+  border-color: #475569;
+}
+}

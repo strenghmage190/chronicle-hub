@@ -1,0 +1,28 @@
+
+@scope (.beyonders-sheet) {
+/* Global scrollbar pattern for the new sheet */
+* {
+  scrollbar-color: rgba(245, 158, 11, 0.5) rgba(24, 24, 27, 0.72);
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: rgba(24, 24, 27, 0.72);
+  border-radius: var(--ficha-radius-lg);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.42) 0%, rgba(120, 53, 15, 0.56) 100%);
+  border: 2px solid rgba(24, 24, 27, 0.85);
+  border-radius: var(--ficha-radius-lg);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.6) 0%, rgba(120, 53, 15, 0.72) 100%);
+}
+}
