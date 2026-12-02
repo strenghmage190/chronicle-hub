@@ -33,6 +33,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { useToast } from "@/components/ui/ToastProvider";
+import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -1149,12 +1150,23 @@ function OrdemRitualsAndAbilities({
           {ordem.rituals.length === 0 ? (
             <p className="text-xs text-zinc-500">Nenhum ritual aprendido.</p>
           ) : (
-            ordem.rituals.map((ritual) => (
+            ordem.rituals.map((ritual) => {
+              const elementSymbol = getOrdemElementSymbolSrc(ritual.element);
+              return (
               <div
                 key={ritual.id}
                 className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
+                  {elementSymbol ? (
+                    <img
+                      src={elementSymbol}
+                      alt={ritual.element}
+                      title={ritual.element}
+                      draggable={false}
+                      className="h-6 w-6 shrink-0 object-contain"
+                    />
+                  ) : null}
                   <input
                     type="text"
                     disabled={!canEdit}
@@ -1293,7 +1305,8 @@ function OrdemRitualsAndAbilities({
                   className="w-full rounded border border-[#2a2a2e] bg-[#161618] p-2 text-xs text-zinc-300"
                 />
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
@@ -1340,12 +1353,23 @@ function OrdemRitualsAndAbilities({
           {ordem.abilities.length === 0 ? (
             <p className="text-xs text-zinc-500">Nenhuma habilidade ou poder adicionado.</p>
           ) : (
-            ordem.abilities.map((ab) => (
+            ordem.abilities.map((ab) => {
+              const elementSymbol = getOrdemElementSymbolSrc(ab.element);
+              return (
               <div
                 key={ab.id}
                 className="space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
+                  {elementSymbol ? (
+                    <img
+                      src={elementSymbol}
+                      alt={ab.element ?? ""}
+                      title={ab.element ?? ""}
+                      draggable={false}
+                      className="h-6 w-6 shrink-0 object-contain"
+                    />
+                  ) : null}
                   <input
                     type="text"
                     disabled={!canEdit}
@@ -1425,7 +1449,8 @@ function OrdemRitualsAndAbilities({
                   className="w-full rounded border border-[#2a2a2e] bg-[#161618] p-2 text-xs text-zinc-300"
                 />
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
