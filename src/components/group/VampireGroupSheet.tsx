@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, ScrollText, Trash2, Users } from "lucide-react";
+import { Plus, ScrollText, Sparkles, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { DotRating } from "@/components/ui/DotRating";
@@ -10,9 +10,13 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import {
   BOON_TYPE_LABELS,
+  COTERIE_TYPE_PRESETS,
+  calculateCoterieSpentPoints,
+  getChasseHuntingDifficulty,
   toggleBoonStatus,
   type BoonType,
   type GroupSheetData,
+  type VampireCoterieMeritFlaw,
 } from "@/lib/systems/groupSheet";
 import type { Campaign, CharacterData } from "@/lib/v5/types";
 
@@ -50,7 +54,16 @@ export function VampireGroupSheet({
   const [newBoonType, setNewBoonType] = useState<BoonType>("minor");
   const [newBoonReason, setNewBoonReason] = useState("");
 
+  // Merits & Flaws inline creation
+  const [mfName, setMfName] = useState("");
+  const [mfKind, setMfKind] = useState<"merit" | "flaw">("merit");
+  const [mfDots, setMfDots] = useState(1);
+  const [mfNotes, setMfNotes] = useState("");
+
   const activeTenets = campaign.chronicleTenets ?? [];
+  const spentCoteriePoints = calculateCoterieSpentPoints(sheet.vampire);
+  const remainingCoteriePoints = sheet.vampire.coteriePointsTotal - spentCoteriePoints;
+  const huntingDifficulty = getChasseHuntingDifficulty(sheet.vampire.domain.chasse);
 
   const handleSaveTenets = async (nextTenets: string[]) => {
     if (!isStoryteller) return;
@@ -67,6 +80,66 @@ export function VampireGroupSheet({
     } finally {
       setSavingTenets(false);
     }
+  };
+
+  const handleApplyCoteriePreset = (presetId: string) => {
+    const preset = COTERIE_TYPE_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setDraft((p) => ({
+      ...p,
+      vampire: {
+        ...p.vampire,
+        coterieType: preset.name,
+      },
+    }));
+  };
+
+  const handleApplySuggestedDomain = async (presetId: string) => {
+    const preset = COTERIE_TYPE_PRESETS.find((p) => p.id === presetId);
+    if (!preset || !canEdit) return;
+    await onSaveFields({
+      "vampire.coterieType": preset.name,
+      "vampire.domain": preset.suggestedDomain,
+    });
+  };
+
+  const handleAddMeritFlaw = async () => {
+    if (!canEdit || !mfName.trim()) return;
+    const item: VampireCoterieMeritFlaw = {
+      id: `mf-${Date.now().toString(36)}`,
+      name: mfName.trim(),
+      kind: mfKind,
+      dots: Math.max(1, Math.min(5, Math.round(mfDots))),
+      ...(mfNotes.trim() ? { notes: mfNotes.trim() } : {}),
+    };
+    const nextList = [...sheet.vampire.meritsAndFlaws, item];
+    if (editMode) {
+      setDraft((p) => ({
+        ...p,
+        vampire: { ...p.vampire, meritsAndFlaws: [...p.vampire.meritsAndFlaws, item] },
+      }));
+    } else {
+      await onSaveFields({ "vampire.meritsAndFlaws": nextList });
+    }
+    setMfName("");
+    setMfNotes("");
+  };
+
+  const handleRemoveMeritFlaw = async (id: string) => {
+    if (!canEdit) return;
+    if (editMode) {
+      setDraft((p) => ({
+        ...p,
+        vampire: {
+          ...p.vampire,
+          meritsAndFlaws: p.vampire.meritsAndFlaws.filter((m) => m.id !== id),
+        },
+      }));
+      return;
+    }
+    await onSaveFields({
+      "vampire.meritsAndFlaws": sheet.vampire.meritsAndFlaws.filter((m) => m.id !== id),
+    });
   };
 
   const handleAddBoon = async () => {
@@ -128,6 +201,10 @@ export function VampireGroupSheet({
     });
   };
 
+  const matchedPreset = COTERIE_TYPE_PRESETS.find(
+    (p) => p.name.toLowerCase() === sheet.vampire.coterieType.toLowerCase()
+  );
+
   return (
     <div className="space-y-6">
       {/* Identidade & Princípios */}
@@ -168,33 +245,102 @@ export function VampireGroupSheet({
                       className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
                     />
                   </div>
-                  <div>
-                    <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      Tipo de Coterie
-                    </label>
-                    <input
-                      value={draft.vampire.coterieType}
-                      placeholder="Ex: Cérberos, Sanguessugas, Fang Gang, Vehme..."
-                      onChange={(e) =>
-                        setDraft((p) => ({
-                          ...p,
-                          vampire: { ...p.vampire, coterieType: e.target.value },
-                        }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
-                    />
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Preset Oficial (V5)
+                      </label>
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          if (e.target.value) handleApplyCoteriePreset(e.target.value);
+                        }}
+                        className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs text-[var(--text-primary)]"
+                      >
+                        <option value="">Escolher tipo pronto...</option>
+                        {COTERIE_TYPE_PRESETS.map((preset) => (
+                          <option key={preset.id} value={preset.id}>
+                            {preset.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Tipo de Coterie
+                      </label>
+                      <input
+                        value={draft.vampire.coterieType}
+                        placeholder="Ex: Cérberos, Sanguessugas, Vehme..."
+                        onChange={(e) =>
+                          setDraft((p) => ({
+                            ...p,
+                            vampire: { ...p.vampire, coterieType: e.target.value },
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                      />
+                    </div>
                   </div>
                 </>
               ) : (
                 <>
-                  <div>
-                    <span className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
-                      Tipo de Coterie
-                    </span>
-                    <p className="text-base font-semibold text-[var(--text-primary)]">
-                      {sheet.vampire.coterieType || "Não definido"}
-                    </p>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <span className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                        Tipo de Coterie
+                      </span>
+                      <p className="text-base font-semibold text-[var(--text-primary)]">
+                        {sheet.vampire.coterieType || "Não definido"}
+                      </p>
+                      {matchedPreset && (
+                        <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                          {matchedPreset.summary}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-right">
+                      <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                        Pontos de Coterie
+                      </p>
+                      <p
+                        className={`text-sm font-bold ${
+                          remainingCoteriePoints < 0
+                            ? "text-amber-300"
+                            : "text-[var(--accent)]"
+                        }`}
+                      >
+                        {spentCoteriePoints} / {sheet.vampire.coteriePointsTotal}
+                      </p>
+                    </div>
                   </div>
+
+                  {!matchedPreset && canEdit && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                        <Sparkles className="h-3 w-3 text-[var(--accent)]" />
+                        Aplicar modelo pronto:
+                      </span>
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          if (e.target.value) void handleApplySuggestedDomain(e.target.value);
+                        }}
+                        className="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1 text-xs text-[var(--text-primary)]"
+                      >
+                        <option value="">Selecionar tipo de Coterie...</option>
+                        {COTERIE_TYPE_PRESETS.map((preset) => (
+                          <option key={preset.id} value={preset.id}>
+                            {preset.name} (Caça {preset.suggestedDomain.chasse} / Vínculo{" "}
+                            {preset.suggestedDomain.lien} / Portillon{" "}
+                            {preset.suggestedDomain.portillon})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   <div>
                     <span className="text-xs uppercase tracking-wider text-[var(--text-muted)]">
                       Notas da Coterie
@@ -209,16 +355,39 @@ export function VampireGroupSheet({
           </div>
 
           {editMode && (
-            <div>
-              <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Notas Gerais da Coterie
-              </label>
-              <textarea
-                rows={3}
-                value={draft.notes}
-                onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
-              />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Notas Gerais da Coterie
+                </label>
+                <textarea
+                  rows={3}
+                  value={draft.notes}
+                  onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Pontos de Criação (1/jogador)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={draft.vampire.coteriePointsTotal}
+                  onChange={(e) =>
+                    setDraft((p) => ({
+                      ...p,
+                      vampire: {
+                        ...p.vampire,
+                        coteriePointsTotal: Math.max(0, Number(e.target.value) || 0),
+                      },
+                    }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                />
+              </div>
             </div>
           )}
         </div>
@@ -292,25 +461,40 @@ export function VampireGroupSheet({
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-            Domínio Compartilhado
+            Domínio & Refúgio Compartilhado
           </h2>
           <div className="space-y-3">
             {(
               [
-                ["chasse", "Caçada (Chasse)"],
-                ["lien", "Vínculo (Lien)"],
-                ["portillon", "Porteira (Portillon)"],
+                [
+                  "chasse",
+                  "Caçada (Chasse)",
+                  huntingDifficulty !== null
+                    ? `Dif. de Caça: ${huntingDifficulty}`
+                    : "Sem domínio de caça",
+                ],
+                [
+                  "lien",
+                  "Vínculo (Lien)",
+                  `+${sheet.vampire.domain.lien} dados (mortais no domínio)`,
+                ],
+                [
+                  "portillon",
+                  "Porteira (Portillon)",
+                  `-${sheet.vampire.domain.portillon} dados (para intrusos)`,
+                ],
               ] as const
-            ).map(([key, label]) => {
+            ).map(([key, label, ruleHint]) => {
               const val = sheet.vampire.domain[key];
               return (
                 <div
                   key={key}
-                  className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5"
                 >
-                  <span className="text-sm font-medium text-[var(--text-primary)]">
-                    {label}
-                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">{ruleHint}</p>
+                  </div>
                   <DotRating
                     value={val}
                     max={5}
@@ -323,6 +507,26 @@ export function VampireGroupSheet({
                 </div>
               );
             })}
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[var(--text-primary)]">
+                  Refúgio Compartilhado (Haven)
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Base segura da Coterie (0 a 3 pontos)
+                </p>
+              </div>
+              <DotRating
+                value={sheet.vampire.havenDots}
+                max={3}
+                disabled={!canEdit}
+                label="Refúgio Compartilhado"
+                onChange={(next) =>
+                  onAdjustNumeric("vampire.havenDots", next - sheet.vampire.havenDots, 0, 3)
+                }
+              />
+            </div>
           </div>
         </div>
 
@@ -444,6 +648,101 @@ export function VampireGroupSheet({
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Méritos & Defeitos da Coterie / Refúgio */}
+      <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+        <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+          Méritos & Defeitos da Coterie / Refúgio
+        </h2>
+
+        {sheet.vampire.meritsAndFlaws.length === 0 ? (
+          <p className="text-xs text-[var(--text-muted)]">
+            Nenhum mérito ou defeito coletivo registrado (ex.: Biblioteca, Segurança, Cirurgia, Inimigo).
+          </p>
+        ) : (
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {sheet.vampire.meritsAndFlaws.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-start justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-2.5"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-[var(--text-primary)]">
+                      {item.name}
+                    </span>
+                    <span
+                      className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        item.kind === "merit"
+                          ? "bg-emerald-950/60 text-emerald-300"
+                          : "bg-rose-950/60 text-rose-300"
+                      }`}
+                    >
+                      {item.kind === "merit" ? `Mérito •${item.dots}` : `Defeito •${item.dots}`}
+                    </span>
+                  </div>
+                  {item.notes && (
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">{item.notes}</p>
+                  )}
+                </div>
+
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMeritFlaw(item.id)}
+                    className="text-[var(--text-muted)] hover:text-rose-400"
+                    title="Remover"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {canEdit && (
+          <div className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] p-3 sm:grid-cols-6">
+            <input
+              value={mfName}
+              onChange={(e) => setMfName(e.target.value)}
+              placeholder="Mérito ou Defeito (ex: Biblioteca)..."
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] sm:col-span-2"
+            />
+            <select
+              value={mfKind}
+              onChange={(e) => setMfKind(e.target.value as "merit" | "flaw")}
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+            >
+              <option value="merit">Mérito (+pts)</option>
+              <option value="flaw">Defeito (-pts)</option>
+            </select>
+            <input
+              type="number"
+              min={1}
+              max={5}
+              value={mfDots}
+              onChange={(e) => setMfDots(Math.max(1, Math.min(5, Number(e.target.value) || 1)))}
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+            />
+            <input
+              value={mfNotes}
+              onChange={(e) => setMfNotes(e.target.value)}
+              placeholder="Efeito / observação..."
+              className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+            />
+            <button
+              type="button"
+              disabled={!mfName.trim()}
+              onClick={handleAddMeritFlaw}
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Adicionar
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Livro de Prestações (Boon Tracker) */}

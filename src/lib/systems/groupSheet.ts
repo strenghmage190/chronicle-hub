@@ -46,14 +46,25 @@ export interface GroupResourceBar {
   max: number;
 }
 
+export interface VampireCoterieMeritFlaw {
+  id: string;
+  name: string;
+  kind: "merit" | "flaw";
+  dots: number;
+  notes?: string;
+}
+
 export interface VampireGroupData {
   coterieType: string;
+  coteriePointsTotal: number;
+  havenDots: number;
   domain: {
     chasse: number;
     lien: number;
     portillon: number;
   };
   backgrounds: GroupBackgroundItem[];
+  meritsAndFlaws: VampireCoterieMeritFlaw[];
   boons: GroupBoon[];
 }
 
@@ -149,6 +160,122 @@ export const BOON_TYPE_LABELS: Record<BoonType, string> = {
   major: "Maior",
   blood: "De Sangue",
 };
+
+export interface CoterieTypePreset {
+  id: string;
+  name: string;
+  summary: string;
+  suggestedDomain: { chasse: number; lien: number; portillon: number };
+}
+
+export const COTERIE_TYPE_PRESETS: CoterieTypePreset[] = [
+  {
+    id: "cerberus",
+    name: "Cérberos (Cerberus)",
+    summary: "Guardiões de um local, relíquia ou domínio específico.",
+    suggestedDomain: { chasse: 1, lien: 0, portillon: 2 },
+  },
+  {
+    id: "fang-gang",
+    name: "Gangue de Presas (Fang Gang)",
+    summary: "Bando violento focado em território, intimidação e combate.",
+    suggestedDomain: { chasse: 2, lien: 0, portillon: 1 },
+  },
+  {
+    id: "hunting-party",
+    name: "Grupo de Caça (Hunting Party)",
+    summary: "Especialistas em capturar alvos ou presas difíceis.",
+    suggestedDomain: { chasse: 3, lien: 0, portillon: 0 },
+  },
+  {
+    id: "plumaires",
+    name: "Plumaires",
+    summary: "Coterie social e artística ligada à alta sociedade e Elysium.",
+    suggestedDomain: { chasse: 2, lien: 2, portillon: 0 },
+  },
+  {
+    id: "vehme",
+    name: "Vehme",
+    summary: "Investigadores e executores da Máscara na cidade.",
+    suggestedDomain: { chasse: 1, lien: 2, portillon: 0 },
+  },
+  {
+    id: "blood-cult",
+    name: "Culto de Sangue (Blood Cult)",
+    summary: "Vampiros que lideram ou exploram um rebanho devoto.",
+    suggestedDomain: { chasse: 2, lien: 2, portillon: 1 },
+  },
+  {
+    id: "champions",
+    name: "Campeões (Champions)",
+    summary: "Defensores de uma causa mortal ou facção na cidade.",
+    suggestedDomain: { chasse: 1, lien: 3, portillon: 0 },
+  },
+  {
+    id: "commando",
+    name: "Comando (Commando)",
+    summary: "Unidade tática de operações secretas e sabotagem.",
+    suggestedDomain: { chasse: 1, lien: 0, portillon: 2 },
+  },
+  {
+    id: "day-watch",
+    name: "Vigília Diurna (Day Watch)",
+    summary: "Focados em proteção durante o dia com carniçais e seguranças.",
+    suggestedDomain: { chasse: 1, lien: 1, portillon: 2 },
+  },
+  {
+    id: "marechal",
+    name: "Marechal (Maréchal)",
+    summary: "Guarda pessoal ou braço direito de um Príncipe ou Barão.",
+    suggestedDomain: { chasse: 2, lien: 0, portillon: 1 },
+  },
+  {
+    id: "nomads",
+    name: "Nômades (Nomads)",
+    summary: "Viajantes sem domínio fixo que cruzam territórios.",
+    suggestedDomain: { chasse: 0, lien: 0, portillon: 0 },
+  },
+  {
+    id: "questari",
+    name: "Questari",
+    summary: "Exploradores em busca de mistérios, artefatos ou conhecimento.",
+    suggestedDomain: { chasse: 1, lien: 1, portillon: 0 },
+  },
+  {
+    id: "regency",
+    name: "Regência (Regency)",
+    summary: "Guardiões temporários do legado de um ancião ausente.",
+    suggestedDomain: { chasse: 2, lien: 1, portillon: 2 },
+  },
+  {
+    id: "sbirri",
+    name: "Sbirri",
+    summary: "Infiltrados disfarçados atuando como agentes duplos.",
+    suggestedDomain: { chasse: 1, lien: 1, portillon: 1 },
+  },
+  {
+    id: "watchmen",
+    name: "Sentinelas (Watchmen)",
+    summary: "Patrulheiros de fronteiras contra invasores e Lupinos.",
+    suggestedDomain: { chasse: 1, lien: 2, portillon: 1 },
+  },
+];
+
+export function getChasseHuntingDifficulty(chasseDots: number): number | null {
+  const dots = clampGroupMetric(chasseDots, 0, 5);
+  if (dots <= 0) return null;
+  return Math.max(2, 7 - dots);
+}
+
+export function calculateCoterieSpentPoints(data: VampireGroupData): number {
+  const domainSum = data.domain.chasse + data.domain.lien + data.domain.portillon;
+  const bgSum = data.backgrounds.reduce((sum, bg) => sum + Math.max(0, bg.dots), 0);
+  const meritsSum = data.meritsAndFlaws.reduce(
+    (sum, item) => sum + (item.kind === "merit" ? Math.max(0, item.dots) : -Math.max(0, item.dots)),
+    0
+  );
+  return domainSum + Math.max(0, data.havenDots) + bgSum + meritsSum;
+}
 
 export const REFUGIO_STAT_META: {
   key: RefugioStatKey;
@@ -372,6 +499,8 @@ export function createDefaultGroupSheet(
     notes: "",
     vampire: {
       coterieType: "",
+      coteriePointsTotal: 4,
+      havenDots: 0,
       domain: {
         chasse: 0,
         lien: 0,
@@ -384,6 +513,7 @@ export function createDefaultGroupSheet(
         { id: "bg-contacts", name: "Contatos", dots: 0 },
         { id: "bg-status", name: "Status", dots: 0 },
       ],
+      meritsAndFlaws: [],
       boons: [],
     },
     assimilacao: {
@@ -454,6 +584,8 @@ export function normalizeGroupSheet(
     notes: typeof raw.notes === "string" ? raw.notes : "",
     vampire: {
       coterieType: typeof rawVampire.coterieType === "string" ? rawVampire.coterieType : "",
+      coteriePointsTotal: clampGroupMetric(Number(rawVampire.coteriePointsTotal ?? 4), 0, 50),
+      havenDots: clampGroupMetric(Number(rawVampire.havenDots ?? 0), 0, 3),
       domain: {
         chasse: clampGroupMetric(Number(rawDomain.chasse ?? 0), 0, 5),
         lien: clampGroupMetric(Number(rawDomain.lien ?? 0), 0, 5),
@@ -467,6 +599,15 @@ export function normalizeGroupSheet(
             ...(typeof bg.notes === "string" ? { notes: bg.notes } : {}),
           }))
         : base.vampire.backgrounds,
+      meritsAndFlaws: Array.isArray(rawVampire.meritsAndFlaws)
+        ? rawVampire.meritsAndFlaws.map((item) => ({
+            id: String(item.id ?? ""),
+            name: String(item.name ?? ""),
+            kind: item.kind === "flaw" ? "flaw" : "merit",
+            dots: clampGroupMetric(Number(item.dots ?? 1), 1, 5),
+            ...(typeof item.notes === "string" ? { notes: item.notes } : {}),
+          }))
+        : [],
       boons: Array.isArray(rawVampire.boons)
         ? rawVampire.boons.map((boon) => ({
             id: String(boon.id ?? ""),
