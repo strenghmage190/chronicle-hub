@@ -44,7 +44,12 @@ import {
   type V5RollResult,
 } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { adjustCharacterTracker, subscribeCharacter, spendAssimilacaoRollPoints } from "@/lib/firebase/characters";
+import {
+  adjustCharacterTracker,
+  recordAssimilationTestResult,
+  spendAssimilacaoRollPoints,
+  subscribeCharacter,
+} from "@/lib/firebase/characters";
 import {
   deleteDiceLog,
   deleteSecretDiceLog,
@@ -94,7 +99,22 @@ type TrayResult =
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
-  | { kind: "assimilacao"; label: string; res: AssimilacaoRollResult; confirmed: boolean; owner: string; secret: boolean; sheetId?: string; keepAll: boolean }
+  | {
+      kind: "assimilacao";
+      label: string;
+      res: AssimilacaoRollResult;
+      confirmed: boolean;
+      owner: string;
+      secret: boolean;
+      sheetId?: string;
+      keepAll: boolean;
+      isAssimilationTest?: boolean;
+      testOutcome?: {
+        addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
+        projectedPressures: number;
+        lostToAssimilation: boolean;
+      };
+    }
   | { kind: "generic"; label: string; res: GenericRollResult };
 
 export function DiceDrawerPanel({
@@ -152,6 +172,7 @@ export function DiceDrawerPanel({
     : null, [currentSheet, campaign.system]);
   const [secondInstinct, setSecondInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
   const keepAll = rollRequest?.detail.assimKeepAll === true;
+  const isAssimilationTest = rollRequest?.detail.isAssimilationTest === true;
   const [instinct, setInstinct] = useState<AssimilacaoInstinctKey>("percepcao");
   const [aptitude, setAptitude] = useState<Aptitude>("sobrevivencia");
   const [manualPool, setManualPool] = useState(false);
@@ -591,7 +612,17 @@ export function DiceDrawerPanel({
       }
       const instinctName = ASSIMILACAO_INSTINCTS.find(i => i.key === secondInstinct)?.label;
       const label = byInstinct ? `Agir por Instinto · ${linked ? firstLabel : `${assimD6}d6`} + ${instinctName}` : assimLabel.trim() || "Teste de Assimilação";
-      setTrayResult({ kind: "assimilacao", label, res, confirmed: false, owner: sheet?.name ?? rollerName, secret: isStoryteller && secretRoll, sheetId, keepAll });
+      setTrayResult({
+        kind: "assimilacao",
+        label,
+        res,
+        confirmed: false,
+        owner: sheet?.name ?? rollerName,
+        secret: isStoryteller && secretRoll,
+        sheetId,
+        keepAll,
+        isAssimilationTest,
+      });
       setAssimKeptIndices(res.dice.length <= res.keepCount ? res.dice.map((_, i) => i) : []);
       setRollAnimKey(k => k + 1);
       setMobileTab("tray");
@@ -616,6 +647,20 @@ export function DiceDrawerPanel({
         await spendAssimilacaoRollPoints(campaign.id, trayResult.sheetId, 1, 0);
         setTrayResult({ ...trayResult, res: { ...res, keepCount: res.keepCount + 1 } });
       } else {
+        let testOutcome:
+          | {
+              addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
+              projectedPressures: number;
+              lostToAssimilation: boolean;
+            }
+          | undefined;
+        if (trayResult.isAssimilationTest && trayResult.sheetId) {
+          testOutcome = await recordAssimilationTestResult(campaign.id, trayResult.sheetId, {
+            sucesso: kept.sucesso,
+            adaptacao: kept.adaptacao,
+            pressao: kept.pressao,
+          });
+        }
         const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
         await log(campaign.id, {
           rollerUid: user.uid, rollerName: trayResult.owner, system: "assimilacao",
@@ -624,7 +669,7 @@ export function DiceDrawerPanel({
           details: { dice: kept.dice.map(d => `${d.dieType}:${formatAssimilacaoFace(d)}`), keptIndices: assimKeptIndices, keepCount: res.keepCount, sucesso: kept.sucesso, adaptacao: kept.adaptacao, pressao: kept.pressao },
           outcome: kept.sucesso ? "success" : kept.pressao ? "pressure" : "neutral",
         });
-        setTrayResult({ ...trayResult, confirmed: true });
+        setTrayResult({ ...trayResult, confirmed: true, testOutcome });
       }
     } catch (err) {
       pushToast({ title: empenho ? "Erro ao aplicar Empenho" : "Erro ao confirmar seleção", description: formatFirebaseError(err), variant: "error" });
@@ -1536,6 +1581,31 @@ export function DiceDrawerPanel({
                               <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
                                 Confirmar Seleção
                               </button>
+                            </div>
+                          )}
+                          {trayResult.isAssimilationTest && (
+                            <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 text-xs space-y-2">
+                              <p className="font-semibold text-amber-200">
+                                {trayResult.confirmed
+                                  ? "Cartas adicionadas às pendências da ficha (Repouso):"
+                                  : "Ao confirmar, este Teste de Assimilação gera:"}
+                              </p>
+                              <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                                <span className="rounded-md border border-emerald-500/40 bg-emerald-950/40 px-2 py-0.5 text-emerald-300">
+                                  +{sumS} Evolutiva ♥
+                                </span>
+                                <span className="rounded-md border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-amber-300">
+                                  +{sumA} Adaptativa ♦
+                                </span>
+                                <span className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-rose-300">
+                                  +{sumP} Inoportuna ♠
+                                </span>
+                              </div>
+                              {trayResult.testOutcome?.lostToAssimilation ? (
+                                <p className="rounded-lg border border-rose-500/60 bg-rose-950/60 px-2.5 py-1.5 font-bold text-rose-200">
+                                  ⚠ Perda Definitiva! Pressões acumuladas atingiram {trayResult.testOutcome.projectedPressures}/10 — o personagem foi perdido para a Assimilação.
+                                </p>
+                              ) : null}
                             </div>
                           )}
                         </>

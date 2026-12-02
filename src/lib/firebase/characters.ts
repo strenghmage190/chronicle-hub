@@ -15,7 +15,11 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
-import { createDefaultAssimilacaoData, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
+import {
+  createDefaultAssimilacaoData,
+  normalizeAssimilacaoData,
+  resolveAssimilationTestOutcome,
+} from "@/lib/systems/assimilacao";
 import {
   applyGenericResourceDelta,
   createDefaultGenericData,
@@ -397,6 +401,31 @@ export async function spendAssimilacaoRollPoints(
       "systemData.assimilationPoints": sheet.assimilationPoints - assimilation,
       updatedAt: serverTimestamp(),
     });
+  });
+}
+
+export async function recordAssimilationTestResult(
+  campaignId: string,
+  characterId: string,
+  roll: { sucesso: number; adaptacao: number; pressao: number }
+) {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "characters", characterId);
+  return runTransaction(db, async (tx) => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists()) throw new Error("Ficha não encontrada.");
+    const sheet = normalizeAssimilacaoData(snapshot.data().systemData);
+    const outcome = resolveAssimilationTestOutcome(sheet, roll);
+    tx.update(ref, {
+      "systemData.pendingAssimilationDraws": outcome.nextData.pendingAssimilationDraws,
+      "systemData.lostToAssimilation": outcome.lostToAssimilation,
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      addedDraws: outcome.addedDraws,
+      projectedPressures: outcome.projectedPressures,
+      lostToAssimilation: outcome.lostToAssimilation,
+    };
   });
 }
 

@@ -8,11 +8,17 @@ import {
   rollAssimilacaoPool,
 } from "@/lib/dice/engine";
 import {
+  applyDeterminationLoss,
+  applyDrawnMutation,
   clampTugOfWar,
   createDefaultAssimilacaoData,
+  drawAssimilacaoCard,
+  formatMutationDescription,
   getHealthPerLevel,
   getTotalHealthMax,
+  getTotalPendingDraws,
   normalizeAssimilacaoData,
+  resolveAssimilationTestOutcome,
 } from "@/lib/systems/assimilacao";
 import { CAMPAIGN_SYSTEMS } from "@/lib/systems/catalog";
 
@@ -87,5 +93,121 @@ describe("Assimilação RPG system & dice", () => {
   it("contains all 52 Assimilação cards and Características catalog", () => {
     expect(ASSIMILACAO_MUTATIONS_CATALOG).toHaveLength(52);
     expect(ASSIMILACAO_TRAITS_CATALOG.length).toBeGreaterThan(30);
+  });
+
+  it("handles Determination loss normally and triggers Assimilation Test in Estado Suscetível", () => {
+    const base = createDefaultAssimilacaoData();
+    const normal = applyDeterminationLoss(base, 2);
+    expect(normal.triggeredAssimilationTest).toBe(false);
+    expect(normal.nextData.determinationPoints).toBe(7);
+    expect(normal.nextData.assimilationLevel).toBe(1);
+
+    const susceptible = { ...base, determinationPoints: 0, determinationLevel: 9, assimilationLevel: 1 };
+    const triggered = applyDeterminationLoss(susceptible, 1);
+    expect(triggered.triggeredAssimilationTest).toBe(true);
+    expect(triggered.assimilationStepsGained).toBe(1);
+    expect(triggered.nextData.determinationLevel).toBe(8);
+    expect(triggered.nextData.assimilationLevel).toBe(2);
+    expect(triggered.nextData.assimilationPoints).toBe(2);
+
+    const atFloor = { ...base, determinationPoints: 0, determinationLevel: 0, assimilationLevel: 10 };
+    const clamped = applyDeterminationLoss(atFloor, 1);
+    expect(clamped.triggeredAssimilationTest).toBe(false);
+    expect(clamped.nextData.determinationLevel).toBe(0);
+    expect(clamped.nextData.assimilationLevel).toBe(10);
+  });
+
+  it("converts Assimilation Test symbols into pending draws and detects Perda Definitiva at >= 10 pressures", () => {
+    const base = createDefaultAssimilacaoData();
+    const outcome = resolveAssimilationTestOutcome(base, {
+      sucesso: 2,
+      adaptacao: 1,
+      pressao: 3,
+    });
+    expect(outcome.addedDraws).toEqual({ evolutiva: 2, adaptativa: 1, inoportuna: 3 });
+    expect(outcome.nextData.pendingAssimilationDraws).toEqual({
+      evolutiva: 2,
+      adaptativa: 1,
+      inoportuna: 3,
+      singular: 0,
+    });
+    expect(getTotalPendingDraws(outcome.nextData.pendingAssimilationDraws)).toBe(6);
+    expect(outcome.lostToAssimilation).toBe(false);
+
+    const nearLimit = {
+      ...base,
+      mutations: [
+        {
+          id: "m1",
+          name: "Mutação 1",
+          category: "inoportuna" as const,
+          cardCode: "A♠",
+          rank: 1,
+          pressures: 8,
+          description: "Teste",
+        },
+      ],
+    };
+    const fatal = resolveAssimilationTestOutcome(nearLimit, {
+      sucesso: 0,
+      adaptacao: 0,
+      pressao: 2,
+    });
+    expect(fatal.projectedPressures).toBe(10);
+    expect(fatal.lostToAssimilation).toBe(true);
+    expect(fatal.nextData.lostToAssimilation).toBe(true);
+  });
+
+  it("draws unowned mutation cards deterministically and upgrades rank when suit is exhausted", () => {
+    const base = {
+      ...createDefaultAssimilacaoData(),
+      pendingAssimilationDraws: { evolutiva: 2, adaptativa: 0, inoportuna: 1, singular: 0 },
+    };
+
+    const firstPick = drawAssimilacaoCard("evolutiva", ASSIMILACAO_MUTATIONS_CATALOG, base.mutations, () => 0);
+    expect(firstPick).not.toBeNull();
+    expect(firstPick!.isUpgrade).toBe(false);
+
+    const appliedFirst = applyDrawnMutation(base, firstPick!.card, true, "t1");
+    expect(appliedFirst.upgraded).toBe(false);
+    expect(appliedFirst.mutation.description).not.toContain("<AssimilationRuleText");
+    expect(appliedFirst.nextData.pendingAssimilationDraws.evolutiva).toBe(1);
+
+    const evolutivas = ASSIMILACAO_MUTATIONS_CATALOG.filter((c) => c.category === "evolutiva");
+    let fullSheet = base;
+    for (const card of evolutivas) {
+      fullSheet = applyDrawnMutation(fullSheet, card, false, card.id).nextData;
+    }
+
+    const upgradePick = drawAssimilacaoCard("evolutiva", ASSIMILACAO_MUTATIONS_CATALOG, fullSheet.mutations, () => 0);
+    expect(upgradePick).not.toBeNull();
+    expect(upgradePick!.isUpgrade).toBe(true);
+
+    const upgraded = applyDrawnMutation(fullSheet, upgradePick!.card, true, "up");
+    expect(upgraded.upgraded).toBe(true);
+    expect(upgraded.mutation.rank).toBe(2);
+
+    const inoportunaPick = drawAssimilacaoCard("inoportuna", ASSIMILACAO_MUTATIONS_CATALOG, base.mutations, () => 0);
+    const appliedInop = applyDrawnMutation(base, inoportunaPick!.card, true, "inop");
+    expect(appliedInop.mutation.pressures).toBe(1);
+    expect(appliedInop.nextData.pendingAssimilationDraws.inoportuna).toBe(0);
+
+    expect(formatMutationDescription("Desc", "Efeito")).toBe("Desc — Nível 1: Efeito");
+    expect(formatMutationDescription("Desc", "")).toBe("Desc");
+  });
+
+  it("normalizes legacy Assimilação sheets without pendingAssimilationDraws or lostToAssimilation", () => {
+    const legacy = normalizeAssimilacaoData({
+      mutations: [
+        { id: "m1", name: "Inop", category: "inoportuna", cardCode: "2♠", rank: 1, pressures: 10, description: "x" },
+      ],
+    });
+    expect(legacy.pendingAssimilationDraws).toEqual({
+      evolutiva: 0,
+      adaptativa: 0,
+      inoportuna: 0,
+      singular: 0,
+    });
+    expect(legacy.lostToAssimilation).toBe(true);
   });
 });
