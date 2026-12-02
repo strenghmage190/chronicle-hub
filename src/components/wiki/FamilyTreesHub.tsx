@@ -20,6 +20,8 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 import { DetailDrawer, InfoboxRow } from "@/components/ui/DetailDrawer";
 import { Modal } from "@/components/ui/Modal";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
@@ -695,7 +697,13 @@ export function FamilyTreesHub() {
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">
                   {activeTree.name}
                 </h2>
-                <span className="rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                  {activeTree.mode === "bloodline" ? (
+                    <WodSymbol
+                      src={WOD_LOGOS.vtmAnkhWhite}
+                      className="h-3 w-3 text-[var(--accent-muted)]"
+                    />
+                  ) : null}
                   {MODE_LABELS[activeTree.mode]}
                 </span>
                 <span className="text-[11px] text-[var(--text-muted)]">

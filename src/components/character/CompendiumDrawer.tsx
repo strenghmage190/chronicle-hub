@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
   V5_ADVANTAGES_CATALOG,
   V5_CLAN_COMPENDIUM,
@@ -27,6 +28,8 @@ import {
   type V20DisciplinePowerEntry,
 } from "@/lib/compendium/vtm-v20";
 import { cn } from "@/lib/utils";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { V5_DISCIPLINES } from "@/lib/v5/constants";
 import type { AdvantageType } from "@/lib/v5/types";
 
@@ -51,6 +54,7 @@ export interface CompendiumAdvantageSelection {
 interface CompendiumDrawerProps {
   open: boolean;
   onClose: () => void;
+  campaignId?: string;
   system: "vtm_v5" | "vtm_v20";
   mode: CompendiumMode;
   initialDiscipline?: string;
@@ -75,6 +79,7 @@ const ADVANTAGE_TYPE_LABELS: Record<AdvantageType, string> = {
 export function CompendiumDrawer({
   open,
   onClose,
+  campaignId,
   system,
   mode,
   initialDiscipline,
@@ -94,6 +99,16 @@ export function CompendiumDrawer({
   const [respectMaxLevel, setRespectMaxLevel] = useState(true);
   const [advFilter, setAdvFilter] = useState<"all" | AdvantageType>("all");
   const [clanTab, setClanTab] = useState<"clans" | "predators">("clans");
+  const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
+
+  useEffect(() => {
+    if (!open || !campaignId) {
+      setHomebrewItems([]);
+      return;
+    }
+    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
+    return () => unsub();
+  }, [open, campaignId]);
 
   useEffect(() => {
     if (!open) return;
@@ -123,8 +138,60 @@ export function CompendiumDrawer({
 
   const filteredPowers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list: Array<V5DisciplinePowerEntry | (V20DisciplinePowerEntry & { cost?: string; dicePool?: string; amalgam?: string })> =
+    type DrawerPowerItem = {
+      id: string;
+      discipline: string;
+      level: number;
+      name: string;
+      summary: string;
+      cost?: string;
+      dicePool?: string;
+      amalgam?: string;
+      isHomebrew?: boolean;
+    };
+
+    const official: DrawerPowerItem[] =
       system === "vtm_v5" ? V5_DISCIPLINE_POWERS : V20_DISCIPLINE_POWERS;
+
+    const homebrewPowers: DrawerPowerItem[] = homebrewItems
+      .filter((item) => {
+        if (item.sistema !== system) return false;
+        const cat = item.categoria.toLowerCase();
+        return (
+          !cat.includes("antecedente") &&
+          !cat.includes("qualidade") &&
+          !cat.includes("defeito") &&
+          !cat.includes("loresheet") &&
+          !cat.includes("vantagem") &&
+          !cat.includes("clã") &&
+          !cat.includes("cla") &&
+          !cat.includes("predador")
+        );
+      })
+      .map((item) => {
+        const levelMatch = item.nivelOuCirculo.match(/\d+/);
+        const level = levelMatch ? Math.max(1, Math.min(10, Number(levelMatch[0]))) : 1;
+        const costStr =
+          item.custos.length > 0
+            ? item.custos.map((c) => `${c.quantidade} ${c.recurso}`).join(", ")
+            : "";
+        const dicePool = item.rolagem.exigeTeste
+          ? [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") ||
+            item.rolagem.formulaDados
+          : "";
+        return {
+          id: item.id,
+          discipline: item.subcategoria || item.categoria || "Homebrew",
+          level,
+          name: item.nome,
+          cost: costStr,
+          dicePool,
+          summary: item.descricao,
+          isHomebrew: true,
+        };
+      });
+
+    const list: DrawerPowerItem[] = [...homebrewPowers, ...official];
 
     return list.filter((p) => {
       if (disciplineFilter !== "all" && p.discipline.toLowerCase() !== disciplineFilter.toLowerCase()) {
@@ -144,14 +211,16 @@ export function CompendiumDrawer({
         p.name.toLowerCase().includes(q) ||
         p.discipline.toLowerCase().includes(q) ||
         p.summary.toLowerCase().includes(q) ||
-        (p.amalgam?.toLowerCase().includes(q) ?? false)
+        ("amalgam" in p && p.amalgam ? p.amalgam.toLowerCase().includes(q) : false)
       );
     });
-  }, [disciplineFilter, levelFilter, maxDisciplineLevel, respectMaxLevel, search, system]);
+  }, [disciplineFilter, homebrewItems, levelFilter, maxDisciplineLevel, respectMaxLevel, search, system]);
 
   const filteredAdvantages = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list: V5AdvantageCatalogEntry[] =
+    type DrawerAdvantageItem = V5AdvantageCatalogEntry & { isHomebrew?: boolean };
+
+    const official: DrawerAdvantageItem[] =
       system === "vtm_v5"
         ? V5_ADVANTAGES_CATALOG
         : [
@@ -181,12 +250,48 @@ export function CompendiumDrawer({
             })),
           ];
 
+    const homebrewAdvs: DrawerAdvantageItem[] = homebrewItems
+      .filter((item) => {
+        if (item.sistema !== system) return false;
+        const cat = item.categoria.toLowerCase();
+        return (
+          cat.includes("antecedente") ||
+          cat.includes("qualidade") ||
+          cat.includes("defeito") ||
+          cat.includes("loresheet") ||
+          cat.includes("vantagem")
+        );
+      })
+      .map((item) => {
+        const cat = item.categoria.toLowerCase();
+        const type: AdvantageType = cat.includes("defeito")
+          ? "flaw"
+          : cat.includes("qualidade")
+            ? "merit"
+            : cat.includes("loresheet")
+              ? "loresheet"
+              : "background";
+        const dotsMatch = item.nivelOuCirculo.match(/\d+/);
+        const dots = dotsMatch ? Math.max(1, Math.min(5, Number(dotsMatch[0]))) : 1;
+        return {
+          id: item.id,
+          name: item.nome,
+          type,
+          minDots: dots,
+          maxDots: dots,
+          summary: item.descricao,
+          isHomebrew: true,
+        };
+      });
+
+    const list: DrawerAdvantageItem[] = [...homebrewAdvs, ...official];
+
     return list.filter((item) => {
       if (advFilter !== "all" && item.type !== advFilter) return false;
       if (!q) return true;
       return item.name.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q);
     });
-  }, [advFilter, search, system]);
+  }, [advFilter, homebrewItems, search, system]);
 
   const filteredClans = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -294,21 +399,25 @@ export function CompendiumDrawer({
                 >
                   Todas
                 </button>
-                {allDisciplines.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setDisciplineFilter(d)}
-                    className={cn(
-                      "min-h-[32px] rounded-full border px-2.5 text-[11px] font-medium transition",
-                      disciplineFilter.toLowerCase() === d.toLowerCase()
-                        ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
-                        : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                    )}
-                  >
-                    {d}
-                  </button>
-                ))}
+                {allDisciplines.map((d) => {
+                  const discIcon = getDisciplineSymbolSrc(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDisciplineFilter(d)}
+                      className={cn(
+                        "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition",
+                        disciplineFilter.toLowerCase() === d.toLowerCase()
+                          ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                          : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                      )}
+                    >
+                      <WodSymbol src={discIcon} className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                      {d}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -428,6 +537,11 @@ export function CompendiumDrawer({
                           <span className="font-mono-num rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]">
                             {power.discipline} · Nv {power.level}
                           </span>
+                          {power.isHomebrew ? (
+                            <span className="rounded border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                              Homebrew
+                            </span>
+                          ) : null}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {"cost" in power && power.cost ? (
@@ -500,6 +614,11 @@ export function CompendiumDrawer({
                           <span className="rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                             {ADVANTAGE_TYPE_LABELS[item.type]}
                           </span>
+                          {item.isHomebrew ? (
+                            <span className="rounded border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                              Homebrew
+                            </span>
+                          ) : null}
                           <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
                             {item.minDots === item.maxDots
                               ? `${item.minDots}●`

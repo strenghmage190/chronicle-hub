@@ -144,7 +144,7 @@ export const CAMPAIGN_THEMES: ThemeCatalogEntry[] = [
     swatchPrimary: "#b86b3a",
     swatchSecondary: "#2ea1a8",
     fontLabel: "Cormorant",
-    defaultBackdrop: "/images/themes/assimilacao.svg",
+    defaultBackdrop: "/images/themes/assimilacao.jpg",
   },
   {
     id: "cyber-noir",

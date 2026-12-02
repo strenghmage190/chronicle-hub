@@ -8,6 +8,8 @@ import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { CampaignHero, CoverArt, FogSeal, RpgPanel } from "@/components/rpg";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
+import { getFactionSymbolSrc } from "@/lib/v5/wodAssets";
 import { DetailDrawer, InfoboxRow } from "@/components/ui/DetailDrawer";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
@@ -324,7 +326,17 @@ export function FactionsHub() {
                   <CoverArt
                     url={fac.crestUrl}
                     seed={fac.id}
-                    icon={<Building2 className="h-14 w-14" strokeWidth={1.25} />}
+                    icon={
+                      getFactionSymbolSrc(fac.name) ? (
+                        <WodSymbol
+                          src={getFactionSymbolSrc(fac.name)}
+                          alt={fac.name}
+                          className="h-16 w-16 text-[var(--accent-muted)]"
+                        />
+                      ) : (
+                        <Building2 className="h-14 w-14" strokeWidth={1.25} />
+                      )
+                    }
                   >
                     {isStoryteller ? (
                       <div className="absolute top-2.5 right-2.5">

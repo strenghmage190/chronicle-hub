@@ -453,3 +453,39 @@ export function applyV20ResourceDelta(
       };
   }
 }
+
+const V20_DAMAGE_ORDER: Record<V20HealthDamage, number> = {
+  aggravated: 3,
+  lethal: 2,
+  bashing: 1,
+  none: 0,
+};
+
+export function applyV20HealthDelta(
+  data: V20SystemData,
+  kind: Exclude<V20HealthDamage, "none">,
+  delta: 1 | -1
+): V20SystemData {
+  const boxes: V20HealthDamage[] = Array.from({ length: 7 }, (_, i) => data.healthBoxes[i] ?? "none");
+  if (delta > 0) {
+    const emptyIdx = boxes.indexOf("none");
+    if (emptyIdx === -1) return data;
+    boxes[emptyIdx] = kind;
+    boxes.sort((a, b) => V20_DAMAGE_ORDER[b] - V20_DAMAGE_ORDER[a]);
+    return { ...data, healthBoxes: boxes };
+  }
+
+  let healIdx = boxes.lastIndexOf(kind);
+  if (healIdx === -1) {
+    for (let i = boxes.length - 1; i >= 0; i -= 1) {
+      if (boxes[i] !== "none") {
+        healIdx = i;
+        break;
+      }
+    }
+  }
+  if (healIdx === -1) return data;
+  boxes[healIdx] = "none";
+  boxes.sort((a, b) => V20_DAMAGE_ORDER[b] - V20_DAMAGE_ORDER[a]);
+  return { ...data, healthBoxes: boxes };
+}

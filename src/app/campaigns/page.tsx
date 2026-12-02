@@ -13,6 +13,7 @@ import {
   ScrollText,
   Search,
   Shield,
+  User as UserIcon,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +26,7 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
-import { formatFirebaseError, logoutUser } from "@/lib/firebase/auth";
+import { formatFirebaseError, logoutUser, updateUserProfile } from "@/lib/firebase/auth";
 import {
   createCampaign,
   joinCampaignByCode,
@@ -97,6 +98,11 @@ export default function CampaignsLobbyPage() {
   const [query, setQuery] = useState("");
   const [lastCampaignId, setLastCampaignId] = useState<string | null>(null);
 
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+
   useEffect(() => {
     try {
       setLastCampaignId(localStorage.getItem(LAST_CAMPAIGN_KEY));
@@ -106,8 +112,23 @@ export default function CampaignsLobbyPage() {
   }, []);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace("/login");
+    if (loading) return;
+    const inviteParam =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("invite")?.trim() ?? ""
+        : "";
+
+    if (!user) {
+      router.replace(
+        inviteParam ? `/login?invite=${encodeURIComponent(inviteParam)}` : "/login"
+      );
+      return;
+    }
+
+    if (inviteParam) {
+      setInviteCode(inviteParam.toUpperCase());
+      setJoinOpen(true);
+      window.history.replaceState({}, "", "/campaigns");
     }
   }, [loading, user, router]);
 
@@ -237,6 +258,35 @@ export default function CampaignsLobbyPage() {
     router.replace("/login");
   };
 
+  const openProfileModal = () => {
+    if (!user) return;
+    setProfileName(user.displayName || user.email?.split("@")[0] || "");
+    setProfileAvatar(user.photoURL || null);
+    setProfileOpen(true);
+  };
+
+  const handleSaveProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSavingProfile(true);
+    try {
+      await updateUserProfile(user, {
+        displayName: profileName,
+        avatarUrl: profileAvatar,
+      });
+      pushToast({ title: "Perfil atualizado!", variant: "success" });
+      setProfileOpen(false);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao atualizar perfil",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   if (loading || !user) {
     return (
       <div data-theme="obsidian" className="flex min-h-screen items-center justify-center bg-[var(--bg-base)]">
@@ -355,14 +405,29 @@ export default function CampaignsLobbyPage() {
             </Link>
           </div>
           <div className="flex items-center gap-2.5">
-            <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 sm:flex">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#d4a359]/20 text-[11px] font-semibold text-[#e6c488]">
-                {userInitial}
-              </span>
-              <span className="max-w-[160px] truncate text-xs font-medium text-zinc-300">
+            <button
+              type="button"
+              onClick={openProfileModal}
+              title="Editar perfil do usuário"
+              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 transition hover:border-white/25 hover:bg-white/[0.08]"
+            >
+              {user.photoURL ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || "Avatar"}
+                  className="h-5 w-5 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#d4a359]/20 text-[11px] font-semibold text-[#e6c488]">
+                  {userInitial}
+                </span>
+              )}
+              <span className="hidden max-w-[160px] truncate text-xs font-medium text-zinc-300 sm:inline">
                 {user.displayName || user.email}
               </span>
-            </div>
+              <UserIcon className="h-3.5 w-3.5 text-zinc-400 sm:hidden" />
+            </button>
             <button
               type="button"
               onClick={handleLogout}
@@ -926,6 +991,58 @@ export default function CampaignsLobbyPage() {
               />
             </div>
           </div>
+        </form>
+      </Modal>
+
+      {/* Modal de Perfil do Usuário */}
+      <Modal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        title="Seu Perfil"
+        subtitle="Atualize seu nome de exibição e avatar nas mesas."
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setProfileOpen(false)}
+              className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="profile-form"
+              disabled={savingProfile || !profileName.trim()}
+              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              {savingProfile ? "Salvando..." : "Salvar perfil"}
+            </button>
+          </div>
+        }
+      >
+        <form id="profile-form" onSubmit={handleSaveProfile} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="profile-name" className="block text-xs font-medium text-[var(--text-secondary)]">
+              Nome de Exibição *
+            </label>
+            <input
+              id="profile-name"
+              type="text"
+              required
+              maxLength={80}
+              value={profileName}
+              onChange={(e) => setProfileName(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+          <ImageUpload
+            label="Avatar do Usuário"
+            value={profileAvatar}
+            onChange={setProfileAvatar}
+            placeholder="Cole uma URL ou envie via Cloudinary"
+            showPreview
+            aspect={1}
+          />
         </form>
       </Modal>
     </div>

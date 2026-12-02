@@ -16,12 +16,23 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inviteParam, setInviteParam] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const code = new URLSearchParams(window.location.search).get("invite");
+    if (code?.trim()) setInviteParam(code.trim());
+  }, []);
+
+  const targetAfterAuth = inviteParam
+    ? `/campaigns?invite=${encodeURIComponent(inviteParam)}`
+    : "/campaigns";
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace("/campaigns");
+      router.replace(targetAfterAuth);
     }
-  }, [user, loading, router]);
+  }, [user, loading, router, targetAfterAuth]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -33,7 +44,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await registerWithEmail(email, password, displayName);
-      router.replace("/campaigns");
+      router.replace(targetAfterAuth);
     } catch (err) {
       setError(formatFirebaseError(err));
     } finally {
@@ -185,7 +196,7 @@ export default function RegisterPage() {
           <p className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
             Já possui conta?{" "}
             <Link
-              href="/login"
+              href={inviteParam ? `/login?invite=${encodeURIComponent(inviteParam)}` : "/login"}
               className="font-medium text-[#d4a359] underline-offset-4 hover:underline"
             >
               Fazer login
