@@ -1238,8 +1238,8 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             id: makeId(),
             name: pow.name,
             level: pow.level,
-            cost: "",
-            dicePool: "",
+            cost: pow.cost,
+            dicePool: pow.dicePool,
             description: pow.description,
           };
           if (existing) {

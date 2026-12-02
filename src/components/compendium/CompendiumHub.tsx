@@ -51,7 +51,12 @@ function downloadJsonFile(filename: string, payload: unknown) {
 }
 
 export function CompendiumHub() {
-  const { campaign, member } = useCampaign();
+  const { campaign, isStoryteller } = useCampaign();
+  return <CampaignCompendium key={JSON.stringify([campaign.id, isStoryteller])} />;
+}
+
+function CampaignCompendium() {
+  const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
   const campaignSystem: CampaignSystem = campaign.system ?? "generic";
@@ -60,7 +65,7 @@ export function CompendiumHub() {
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
   const [search, setSearch] = useState("");
-  const [selectedItem, setSelectedItem] = useState<CompendiumItem | null>(null);
+  const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CompendiumItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CompendiumItem | null>(null);
@@ -72,10 +77,11 @@ export function CompendiumHub() {
     const unsub = subscribeHomebrewItems(
       campaign.id,
       (items) => setHomebrewItems(items),
-      (err) => pushToast({ variant: "error", title: "Compêndio", description: err })
+      (err) => pushToast({ variant: "error", title: "Compêndio", description: err }),
+      isStoryteller
     );
     return () => unsub();
-  }, [campaign.id, pushToast]);
+  }, [campaign.id, isStoryteller, pushToast]);
 
   const officialItems = useMemo(
     () => getOfficialCompendiumItems(campaignSystem),
@@ -86,6 +92,9 @@ export function CompendiumHub() {
     () => mergeCompendiumItems(officialItems, homebrewItems),
     [officialItems, homebrewItems]
   );
+
+  const selectedItem = selection?.origem === "homebrew"
+    ? homebrewItems.find(item => item.id === selection.id) ?? null : selection;
 
   const categories = useMemo(() => {
     const presetCats = SYSTEM_PRESETS[campaignSystem]?.categories ?? [];
@@ -130,8 +139,7 @@ export function CompendiumHub() {
       campaign.id,
       user.uid,
       item,
-      existing?.createdBy,
-      existing?.createdAt
+      existing
     );
     setSelectedItem(saved);
     pushToast({
@@ -144,7 +152,7 @@ export function CompendiumHub() {
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await deleteHomebrewItem(campaign.id, deleteTarget.id);
+      await deleteHomebrewItem(campaign.id, deleteTarget.id, deleteTarget.isVisibleToPlayers);
       if (selectedItem?.id === deleteTarget.id) setSelectedItem(null);
       pushToast({
         variant: "info",
@@ -242,7 +250,7 @@ export function CompendiumHub() {
         sistema: campaignSystem,
         origem: "homebrew" as const,
       }));
-      const count = await importHomebrewItemsBatch(campaign.id, user.uid, normalized);
+      const count = await importHomebrewItemsBatch(campaign.id, user.uid, normalized, homebrewItems);
       pushToast({
         variant: "success",
         title: "Importação concluída",
@@ -477,7 +485,7 @@ export function CompendiumHub() {
                         : "border border-sky-400/30 bg-sky-500/10 text-sky-300"
                     )}
                   >
-                    {selectedItem.origem === "homebrew" ? "Homebrew" : "Oficial"}
+                    {selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : selectedItem.origem === "homebrew" ? "Homebrew" : "Oficial"}
                   </span>
                   <span className="text-[11px] text-[var(--color-muted)]">
                     {selectedItem.livro_fonte} ({selectedItem.pagina})
@@ -586,6 +594,7 @@ export function CompendiumHub() {
       {/* Modal Editor 5 Abas */}
       <HomebrewEditorModal
         open={editorOpen}
+        canSetVisibility={isStoryteller}
         initialItem={editingItem}
         onClose={() => setEditorOpen(false)}
         onSave={handleSaveHomebrew}

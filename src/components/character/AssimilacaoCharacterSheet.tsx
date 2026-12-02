@@ -271,7 +271,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           cardCode: m.cardCode,
           rank: 1,
           pressures: m.category === "inoportuna" ? 1 : 0,
-          description: m.levelOne ? `$<AssimilationRuleText text={m.description} /> — Nível 1: ${m.levelOne}` : m.description,
+          description: m.levelOne ? `${m.description} — Nível 1: ${m.levelOne}` : m.description,
         },
       ],
     }));
@@ -1402,6 +1402,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         rightColumn={skills}
       />
       <AssimilacaoCompendiumDrawer
+        key={compendiumMode}
         open={compendiumOpen}
         onClose={() => setCompendiumOpen(false)}
         mode={compendiumMode}
