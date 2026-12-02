@@ -1,5 +1,7 @@
 "use client";
 
+import { CompendiumEmblem } from "@/components/rpg/CompendiumEmblem";
+
 import {
   Activity,
   AlertTriangle,
@@ -198,7 +200,7 @@ export function HomebrewEditorModal({
       onClose={onClose}
       title={draft.nome ? `Editar Homebrew: ${draft.nome}` : "Novo Item Homebrew"}
       subtitle="Configure mecânicas, rolagens, danos, custos e modificadores compatíveis com as fichas."
-      maxWidthClass="max-w-4xl"
+      maxWidthClass="rpg-panel max-w-4xl"
       footer={
         <div className="flex w-full flex-col gap-3">
           {testReport && (
@@ -268,7 +270,14 @@ export function HomebrewEditorModal({
         </div>
       }
     >
-      {/* Abas do Editor */}
+      <div className="rpg-panel mb-4 flex items-center gap-4 p-4" aria-label="Prévia do cabeçalho">
+        <CompendiumEmblem item={draft} system={draft.sistema} size="lg" />
+        <div className="min-w-0 break-words">
+          <p className="text-xs text-[var(--text-secondary)]">{draft.categoria} · {draft.isVisibleToPlayers === false ? "Homebrew privado" : "Homebrew"}</p>
+          <h3 className="font-display text-xl">{draft.nome || "Item sem título"}</h3>
+          <p className="text-xs text-[var(--text-muted)]">{[draft.subcategoria, draft.nivelOuCirculo, draft.livro_fonte].filter(Boolean).join(" · ")}</p>
+        </div>
+      </div>
       <div className="mb-4 flex flex-wrap gap-1.5 border-b border-white/10 pb-3">
         {TABS.map((t) => {
           const Icon = t.icon;
