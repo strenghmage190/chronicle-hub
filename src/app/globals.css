@@ -1238,8 +1238,18 @@
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: repeating-linear-gradient(7deg, #cdc39a20 0 1px, transparent 1px 4px);
+  background: url("/images/grain.jpg") center / 18rem repeat;
+  opacity: .32;
   mix-blend-mode: soft-light;
+}
+/* Grain stays beneath the text and leaves the artwork in the banner visible. */
+.group-sheet[data-theme="assimilacao-overgrown"] .rpg-panel:not(.group-hero) {
+  background-image: linear-gradient(120deg, #31291ee8, #191e16f2), url("/images/grain.jpg");
+  background-size: auto, 16rem;
+}
+.group-sheet[data-theme="assimilacao-overgrown"] [data-stat] {
+  border-radius: .2rem .6rem .25rem .3rem;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--stat-ink) 17%, var(--bg-base)), var(--bg-base));
 }
 .group-sheet[data-theme="crimson-gothic"] {
   --group-shadow: #340914;
@@ -1308,7 +1318,7 @@
   border-block: 1px solid var(--border);
   background: linear-gradient(105deg, var(--bg-surface-elevated), transparent);
 }
-.group-member:hover { border-color: var(--accent); }
+.group-member:focus-visible, .group-member:hover { border-color: var(--accent); }
 .group-portrait {
   display: grid;
   place-items: center;
