@@ -88,7 +88,8 @@ export type RefugioBuildingCategory =
   | "recursos"
   | "infraestrutura"
   | "defesa"
-  | "social";
+  | "social"
+  | "especial";
 
 export interface RefugioStatValue {
   current: number;
@@ -107,10 +108,12 @@ export interface AssimilacaoBuilding {
   level: number;
   effect: string;
   built: boolean;
+  appliedBonus?: number;
   notes?: string;
 }
 
 export interface AssimilacaoGroupData {
+  grants?: number;
   creationPointsTotal: number;
   stats: RefugioStatsMap;
   reserveBreakdown: RefugioReserveBreakdown;
@@ -362,7 +365,7 @@ export const ASSIMILACAO_BUILDING_CATALOG: Omit<AssimilacaoBuilding, "id" | "bui
   },
   {
     name: "Gerador / Rede de Energia",
-    category: "infraestrutura",
+    category: "especial",
     cost: 3,
     level: 1,
     effect: "Alimenta iluminação, rádio e equipamentos avançados da base.",
@@ -375,6 +378,106 @@ export const ASSIMILACAO_BUILDING_CATALOG: Omit<AssimilacaoBuilding, "id" | "bui
     effect: "Facilita trocas com outros refúgios e viajantes do Colapso.",
   },
 ];
+
+export type RefugeBlueprint = Omit<AssimilacaoBuilding, "id" | "built">;
+export type RefugePayment = "points" | "supplies" | "grant";
+export const BUILDING_CATEGORIES = { defesa: "Defesa", recursos: "Sobrevivência", infraestrutura: "Infraestrutura", social: "Moral", especial: "Especial" };
+export const BUILDING_TERMS: Record<string, {
+  stat?: RefugioStatKey;
+  facility?: keyof AssimilacaoGroupData["infrastructure"];
+  benefit: string;
+  materials: Partial<RefugioReserveBreakdown>;
+}> = {
+  "Fonte de Água / Cisterna": { stat: "population", benefit: "+1 teto de População", materials: {wood: 1, minerals: 2} },
+  "Celeiro & Despensa": { stat: "reserves", benefit: "+1 teto de Reservas", materials: {wood: 2, minerals: 1} },
+  "Horta / Estufa Protegida": { stat: "reserves", benefit: "+1 teto de Reservas", materials: {plants: 2, biomass: 1} },
+  "Oficina de Manufaturas": { facility: "workshop", benefit: "Oficina de itens", materials: {wood: 2, minerals: 1} },
+  "Enfermaria": { facility: "infirmary", benefit: "Tratamento de ferimentos", materials: {plants: 2, minerals: 1} },
+  "Dormitórios Estruturados": { stat: "morale", benefit: "+1 teto de Moral", materials: {wood: 2} },
+  "Muralha / Paliçada": { stat: "defense", benefit: "+1 teto de Defesa", materials: {wood: 2, minerals: 1} },
+  "Torre de Vigia & Sinais": { stat: "defense", benefit: "+1 teto de Defesa", materials: {wood: 2} },
+  "Gerador / Rede de Energia": { facility: "energy", benefit: "Energia na base", materials: {minerals: 3, biomass: 1} },
+  "Ponto de Escambo": { stat: "mobility", benefit: "+1 teto de Mobilidade", materials: {wood: 1, animals: 1} },
+};
+
+export function refugePrice(data: AssimilacaoGroupData, plan: RefugeBlueprint, payment: RefugePayment) {
+  if (payment === "grant") return {label: "Concessão do Mestre", missing: ""};
+  if (payment === "points") {
+    const total = plan.cost * plan.level;
+    const deficit = total - (data.creationPointsTotal - calculateRefugioSpentPoints(data));
+    return {label: total + " pts", missing: total > 0 && deficit > 0 ? "Faltam " + deficit + " pts" : ""};
+  }
+  const materials = BUILDING_TERMS[plan.name]?.materials;
+  if (!materials) return {label: "", missing: "Sem preço em suprimentos"};
+  const price: string[] = [];
+  const missing: string[] = [];
+  for (const {key,label} of REFUGIO_RESERVE_TYPE_META) {
+    const required = materials[key] ?? 0;
+    if (!required) continue;
+    price.push(required + " " + label);
+    const deficit = required - data.reserveBreakdown[key];
+    if (deficit > 0) missing.push(deficit + " " + label);
+  }
+  return {label: price.join(" + "), missing: missing.length ? "Faltam " + missing.join(" + ") : ""};
+}
+
+export function startRefugeBuilding(data: AssimilacaoGroupData, plan: RefugeBlueprint, id: string, payment: RefugePayment, steps = 3) {
+  if (data.buildings.some(b => b.id === id)) return data;
+  const { missing } = refugePrice(data, plan, payment);
+  if (missing) throw new Error(missing);
+  const reserveBreakdown = {...data.reserveBreakdown};
+  if (payment === "supplies") {
+    for (const {key} of REFUGIO_RESERVE_TYPE_META) reserveBreakdown[key] -= BUILDING_TERMS[plan.name].materials[key] ?? 0;
+  }
+  const building = {...plan, id, cost: payment === "points" ? plan.cost : 0, built: false};
+  return {...data, reserveBreakdown, grants: (data.grants ?? 0) + Number(payment === "grant"),
+    buildings: [...data.buildings, building],
+    projects: [...data.projects, {id, title: plan.name, current: 0, max: clampGroupMetric(steps, 1, 20)}],
+  };
+}
+
+export function advanceRefugeProject(data: AssimilacaoGroupData, id: string, delta: number): AssimilacaoGroupData {
+  const project = data.projects.find(p => p.id === id);
+  if (!project) throw new Error("Esta obra já foi encerrada.");
+  const projects = applyProjectStep(data.projects, id, delta);
+  const next = projects.find(p => p.id === id)!;
+  if (project.current === next.current && !next.completed) throw new Error("A obra já está no limite.");
+  if (!next.completed) return {...data, projects};
+  const building = data.buildings.find(b => b.id === id) ?? {
+    id, name: project.title, category: "especial", cost: 0, level: 1, effect: project.notes || "", built: false,
+  };
+  const terms = BUILDING_TERMS[building.name];
+  const stats = terms?.stat ? applyRefugioStatDelta(data.stats, terms.stat, "max", 1) : data.stats;
+  const infrastructure = {...data.infrastructure};
+  if (terms?.facility) infrastructure[terms.facility] = applyNumericDelta(infrastructure[terms.facility], 1, 0, 10);
+  const appliedBonus = terms?.stat ? stats[terms.stat].max - data.stats[terms.stat].max :
+    terms?.facility ? infrastructure[terms.facility] - data.infrastructure[terms.facility] : 0;
+  return {...data, stats, infrastructure, projects: projects.filter(p => p.id !== id),
+    buildings: [...data.buildings.filter(b => b.id !== id), {...building, built: true, appliedBonus}]};
+}
+
+export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, action: "remove" | "upgrade" | "downgrade") {
+  const building = data.buildings.find(b => b.id === id && b.built);
+  if (!building) throw new Error("A construção já foi removida.");
+  if (action !== "remove") {
+    const level = applyNumericDelta(building.level, action === "upgrade" ? 1 : -1, 1, 10);
+    if (level === building.level) throw new Error("Nível limite atingido.");
+    const available = data.creationPointsTotal - calculateRefugioSpentPoints(data);
+    if (action === "upgrade" && building.cost > 0 && available < building.cost) throw new Error("Pontos insuficientes para aumentar o nível.");
+    return {...data, buildings: data.buildings.map(b => b.id === id ? {...b, level} : b)};
+  }
+  const terms = BUILDING_TERMS[building.name];
+  const bonus = building.appliedBonus ?? 0;
+  const stats = bonus && terms?.stat ? applyRefugioStatDelta(data.stats, terms.stat, "max", -bonus) : data.stats;
+  const infrastructure = {...data.infrastructure};
+  if (bonus && terms?.facility) infrastructure[terms.facility] = applyNumericDelta(infrastructure[terms.facility], -bonus, 0, 10);
+  return {...data, stats, population: stats.population.current, morale: stats.morale.current,
+    infrastructure, buildings: data.buildings.filter(b => b.id !== id)};
+}
+
+export function remainingGroupHealth(total: number, damage: number) {
+  return clampGroupMetric(total - damage, 0, total);
+}
 
 export function calculateRefugioDependents(populationCurrent: number): number {
   return Math.floor(Math.max(0, Math.round(populationCurrent)) / 6);
@@ -637,6 +740,7 @@ export function normalizeGroupSheet(
       };
       const rawRes = (rawAssim.reserveBreakdown ?? {}) as Partial<RefugioReserveBreakdown>;
       return {
+        grants: clampGroupMetric(Number(rawAssim.grants ?? 0), 0, Number.MAX_SAFE_INTEGER),
         creationPointsTotal: clampGroupMetric(Number(rawAssim.creationPointsTotal ?? base.assimilacao.creationPointsTotal), 0, 200),
         stats: {
           population: normStat("population", legacyPop, Math.max(4, legacyPop * 2)),
@@ -663,6 +767,7 @@ export function normalizeGroupSheet(
               level: clampGroupMetric(Number(b.level ?? 1), 1, 10),
               effect: String(b.effect ?? ""),
               built: Boolean(b.built),
+              ...(b.appliedBonus ? {appliedBonus: b.appliedBonus} : {}),
               ...(typeof b.notes === "string" ? { notes: b.notes } : {}),
             }))
           : [],
@@ -675,7 +780,7 @@ export function normalizeGroupSheet(
           infirmary: clampGroupMetric(Number(rawInfra.infirmary ?? 0), 0, 10),
           energy: clampGroupMetric(Number(rawInfra.energy ?? 0), 0, 10),
         },
-        projects: Array.isArray(rawAssim.projects)
+        projects: [...(Array.isArray(rawAssim.projects)
           ? rawAssim.projects.map((p) => {
               const safeMax = Math.max(1, Math.round(Number(p.max ?? 1)));
               const safeCur = clampGroupMetric(Number(p.current ?? 0), 0, safeMax);
@@ -688,7 +793,9 @@ export function normalizeGroupSheet(
                 ...(typeof p.notes === "string" ? { notes: p.notes } : {}),
               };
             })
-          : [],
+          : []), ...(Array.isArray(rawAssim.buildings) ? rawAssim.buildings : [])
+            .filter(b => !b.built && !rawAssim.projects?.some(p => p.id === b.id))
+            .map(b => ({id: b.id, title: b.name, current: 0, max: 3}))],
         residentNpcIds: Array.isArray(rawAssim.residentNpcIds)
           ? rawAssim.residentNpcIds.map(String)
           : [],

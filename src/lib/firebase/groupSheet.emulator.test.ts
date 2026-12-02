@@ -2,8 +2,10 @@ import { initializeApp } from "firebase/app";
 import type { User } from "firebase/auth";
 import { connectFirestoreEmulator, doc, getDoc, getFirestore } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { createCampaign } from "./campaigns";
+import { ASSIMILACAO_BUILDING_CATALOG } from "../systems/groupSheet";
+import { createCampaign, joinCampaignByCode } from "./campaigns";
 import {
+  purchaseRefugeBuilding, adjustGroupProjectStep, adjustAssimilacaoReserveType,
   adjustAssimilacaoStat,
   adjustGroupNumericField,
   adjustGroupResourceBar,
@@ -25,16 +27,33 @@ it.skipIf(!host).each(systems)("mantém membros e recursos independentes em %s",
   const endpoint = new URL("http://" + host);
   connectFirestoreEmulator(db, endpoint.hostname, Number(endpoint.port), { mockUserToken: { sub: master.uid } });
   const { id } = await createCampaign(master, { name: "Mesa", system });
-  const list = () => new Promise<GroupSheetOption[]>((resolve, reject) => {
-    const stop = subscribeGroupSheetOptions(id, system, (options) => { stop(); resolve(options); }, reject);
+  const list = (mainName?: string) => new Promise<GroupSheetOption[]>((resolve, reject) => {
+    const stop = subscribeGroupSheetOptions(id, system, (options) => {
+      if (mainName && options[0]?.name !== mainName) return; // A listener may first replay its local cache.
+      stop(); resolve(options);
+    }, reject);
   });
   expect((await list()).map((option) => option.id)).toEqual(["main"]);
+  if (system === "assimilacao") {
+    const wall = ASSIMILACAO_BUILDING_CATALOG.find(b => b.category === "defesa")!;
+    const purchases = await Promise.allSettled([1, 2].map(() => purchaseRefugeBuilding(id, master.uid, "main", wall, "points", false, 3)));
+    const success = purchases.find(p => p.status === "fulfilled");
+    expect(success).toBeDefined();
+    expect(purchases.filter(p => p.status === "rejected")).toHaveLength(1);
+    if (success?.status === "fulfilled") {
+      await adjustGroupProjectStep(id, master.uid, success.value, 3, system);
+      const main = await getDoc(doc(db, "campaigns", id, "groupSheets", "main"));
+      expect(main.get("assimilacao.projects")).toEqual([]);
+      expect(main.get("assimilacao.stats.defense.max")).toBe(3);
+    }
+    await adjustAssimilacaoReserveType(id, master.uid, "wood", 1, system);
+  }
   const second = await createGroupSheet(id, system, master.uid, "Torre");
   await saveGroupSheetSection(id, master.uid, { name: "Centro" }, system);
   const read = (sheetId: string) => getDoc(doc(db, "campaigns", id, "groupSheets", sheetId));
   expect((await read(second)).get("memberIds")).toEqual([]);
   await saveGroupSheetSection(id, master.uid, { memberIds: ["aurora"], imageUrl: "/images/themes/victorian-occult.jpg" }, system, second);
-  expect(await list()).toEqual([{ id: "main", name: "Centro" }, { id: second, name: "Torre" }]);
+  expect(await list("Centro")).toEqual([{ id: "main", name: "Centro" }, { id: second, name: "Torre" }]);
   if (system === "assimilacao") {
     await adjustAssimilacaoStat(id, master.uid, "population", "current", 1, system, second);
     expect((await read("main")).get("assimilacao.stats.population.current")).toBe(2);
@@ -54,4 +73,32 @@ it.skipIf(!host).each(systems)("mantém membros e recursos independentes em %s",
   expect((await read("main")).get("imageUrl")).toBeNull();
   expect((await read(second)).get("imageUrl")).toBe("/images/themes/victorian-occult.jpg");
   expect((await read(second)).get("allowPlayerEdit")).toBe(false);
+}, 30000);
+
+it.skipIf(!host)("permite a primeira escrita do jogador e reserva o orçamento e concessões ao Mestre", async () => {
+  const endpoint = new URL("http://" + host);
+  const client = (uid: string) => {
+    const store = getFirestore(initializeApp({projectId: "demo-vampiras"}, uid));
+    connectFirestoreEmulator(store, endpoint.hostname, Number(endpoint.port), {mockUserToken: {sub: uid}});
+    return store;
+  };
+  const gm = {uid: "oficina-gm", displayName: "Mestre", email: "gm@example.org"} as User;
+  const player = {uid: "oficina-jogador", displayName: "Jogador", email: "player@example.org"} as User;
+  const masterDb = client(gm.uid);
+  db = masterDb;
+  const {id, inviteCode} = await createCampaign(gm, {name: "Oficina", system: "assimilacao"});
+  const playerDb = client(player.uid);
+  db = playerDb;
+  await joinCampaignByCode(player, inviteCode);
+  await adjustAssimilacaoStat(id, player.uid, "population", "current", -1, "assimilacao");
+  await adjustAssimilacaoReserveType(id, player.uid, "water", 1, "assimilacao");
+  const ref = doc(db, "campaigns", id, "groupSheets", "main");
+  expect((await getDoc(ref)).get("assimilacao.stats.population.current")).toBe(1);
+  await expect(adjustGroupNumericField(id, player.uid, "assimilacao.creationPointsTotal", 1, 0, 200, "assimilacao")).rejects.toMatchObject({code: "permission-denied"});
+  await expect(purchaseRefugeBuilding(id, player.uid, "main", ASSIMILACAO_BUILDING_CATALOG[0], "grant", false, 3)).rejects.toMatchObject({code: "permission-denied"});
+  await purchaseRefugeBuilding(id, player.uid, "main", ASSIMILACAO_BUILDING_CATALOG[0], "points", false, 3);
+  db = masterDb;
+  await saveGroupSheetSection(id, gm.uid, {allowPlayerEdit: false}, "assimilacao");
+  db = playerDb;
+  await expect(adjustAssimilacaoReserveType(id, player.uid, "water", 1, "assimilacao")).rejects.toMatchObject({code: "permission-denied"});
 }, 30000);

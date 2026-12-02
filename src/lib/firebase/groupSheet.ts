@@ -1,12 +1,10 @@
 import {
   collection,
   doc,
-  getDoc,
   onSnapshot,
   runTransaction,
   serverTimestamp,
   setDoc,
-  updateDoc,
   type Unsubscribe,
 } from "firebase/firestore";
 import { getFirebaseDb, requireFirebaseDb } from "@/lib/firebase/config";
@@ -14,7 +12,10 @@ import { subscribeCached } from "@/lib/firebase/liveStore";
 import type { CampaignSystem } from "@/lib/systems/types";
 import {
   applyNumericDelta,
-  applyProjectStep,
+  advanceRefugeProject, editRefugeBuilding,
+  startRefugeBuilding,
+  type RefugePayment,
+  type RefugeBlueprint,
   applyRefugioStatDelta,
   createDefaultGroupSheet,
   normalizeGroupSheet,
@@ -141,24 +142,16 @@ export async function saveGroupSheetSection(
   sheetId = "main"
 ): Promise<void> {
   const ref = groupSheetDocRef(campaignId, sheetId);
-  const existing = await getDoc(ref);
-  if (!existing.exists()) {
-    const base = createDefaultGroupSheet(campaignId, system, sheetId) as unknown as Record<string, unknown>;
-    for (const [key, val] of Object.entries(fields)) {
-      setNestedValue(base, key, val);
+  await runTransaction(requireFirebaseDb(), async tx => {
+    const snap = await tx.get(ref);
+    const audit = {updatedBy: userId, updatedAt: serverTimestamp()};
+    if (snap.exists()) {
+      tx.update(ref, {...fields, ...audit});
+    } else {
+      const base = createDefaultGroupSheet(campaignId, system, sheetId) as unknown as Record<string, unknown>;
+      for (const [key, value] of Object.entries(fields)) setNestedValue(base, key, value);
+      tx.set(ref, {...base, ...audit});
     }
-    await setDoc(ref, {
-      ...base,
-      updatedBy: userId,
-      updatedAt: serverTimestamp(),
-    });
-    return;
-  }
-
-  await updateDoc(ref, {
-    ...fields,
-    updatedBy: userId,
-    updatedAt: serverTimestamp(),
   });
 }
 
@@ -202,6 +195,7 @@ export async function adjustGroupNumericField(
     const data = snap.data() as Record<string, unknown>;
     const current = getNestedNumber(data, fieldPath, min);
     const next = applyNumericDelta(current, delta, min, max);
+    if (next === current) throw new Error("O valor já está no limite permitido.");
     tx.update(ref, {
       [fieldPath]: next,
       updatedBy: userId,
@@ -210,42 +204,40 @@ export async function adjustGroupNumericField(
   });
 }
 
-export async function adjustGroupProjectStep(
-  campaignId: string,
-  userId: string,
-  projectId: string,
-  delta: number,
-  system: CampaignSystem,
-  sheetId = "main"
-): Promise<void> {
-  const db = requireFirebaseDb();
+async function transactRefuge<T>(
+  campaignId: string, userId: string, system: CampaignSystem, sheetId: string,
+  change: (data: GroupSheetData["assimilacao"]) => {data: GroupSheetData["assimilacao"]; result: T},
+) {
   const ref = groupSheetDocRef(campaignId, sheetId);
-
-  await runTransaction(db, async (tx) => {
+  return runTransaction(requireFirebaseDb(), async tx => {
     const snap = await tx.get(ref);
-    const normalized = normalizeGroupSheet(
-      snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
-      campaignId,
-      system,
-      sheetId
-    );
-    const nextProjects = applyProjectStep(normalized.assimilacao.projects, projectId, delta);
+    const sheet = normalizeGroupSheet(snap.data(), campaignId, system, sheetId);
+    const {data, result} = change(sheet.assimilacao);
+    const fields = {assimilacao: data, updatedBy: userId, updatedAt: serverTimestamp()};
+    if (snap.exists()) tx.update(ref, fields);
+    else tx.set(ref, {...sheet, ...fields});
+    return result;
+  });
+}
 
-    if (!snap.exists()) {
-      tx.set(ref, {
-        ...normalized,
-        assimilacao: { ...normalized.assimilacao, projects: nextProjects },
-        updatedBy: userId,
-        updatedAt: serverTimestamp(),
-      });
-      return;
-    }
+export function purchaseRefugeBuilding(campaignId: string, userId: string, sheetId: string,
+  plan: RefugeBlueprint, payment: RefugePayment, completed: boolean, steps: number) {
+  const id = crypto.randomUUID();
+  return transactRefuge(campaignId, userId, "assimilacao", sheetId, data => {
+    const started = startRefugeBuilding(data, plan, id, payment, steps);
+    return {data: completed ? advanceRefugeProject(started, id, steps) : started, result: id};
+  });
+}
 
-    tx.update(ref, {
-      "assimilacao.projects": nextProjects,
-      updatedBy: userId,
-      updatedAt: serverTimestamp(),
-    });
+export function updateRefugeBuilding(campaignId: string, userId: string, sheetId: string, id: string, action: "remove" | "upgrade" | "downgrade") {
+  return transactRefuge(campaignId, userId, "assimilacao", sheetId, data => ({data: editRefugeBuilding(data, id, action), result: undefined}));
+}
+
+export function adjustGroupProjectStep(campaignId: string, userId: string, projectId: string,
+  delta: number, system: CampaignSystem, sheetId = "main") {
+  return transactRefuge(campaignId, userId, system, sheetId, data => {
+    const next = advanceRefugeProject(data, projectId, delta);
+    return {data: next, result: !next.projects.some(p => p.id === projectId)};
   });
 }
 
@@ -314,6 +306,9 @@ export async function adjustAssimilacaoStat(
     );
     const nextStats = applyRefugioStatDelta(normalized.assimilacao.stats, statKey, bound, delta);
 
+    if (nextStats[statKey][bound] === normalized.assimilacao.stats[statKey][bound]) {
+      throw new Error("A característica já está no limite permitido.");
+    }
     if (!snap.exists()) {
       tx.set(ref, {
         ...normalized,
@@ -368,6 +363,9 @@ export async function adjustAssimilacaoReserveType(
       ),
     };
 
+    if (nextBreakdown[resourceKey] === normalized.assimilacao.reserveBreakdown[resourceKey]) {
+      throw new Error("O estoque já está no limite permitido.");
+    }
     if (!snap.exists()) {
       tx.set(ref, {
         ...normalized,
