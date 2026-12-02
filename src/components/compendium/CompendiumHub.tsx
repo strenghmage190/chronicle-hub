@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  ChevronDown,
   Copy,
   Dices,
   Download,
@@ -74,6 +75,7 @@ function CampaignCompendium() {
   const campaignSystem: CampaignSystem = campaign.system ?? "vtm_v5";
 
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
   const [collection, setCollection] = useState("Todas as coleções");
@@ -324,6 +326,8 @@ function CampaignCompendium() {
   };
 
   const ordem = campaignSystem === "ordem_paranormal";
+  const activeFilters = Number(categoryFilter !== "Todas") +
+    Number(ordem ? collection !== "Todas as coleções" : originFilter !== "todos");
   const assim = campaignSystem === "assimilacao";
   const vampire = campaignSystem.startsWith("vtm_");
   const title = vampire ? "Códice da Noite" : ordem ? "Arquivo da Ordo Realitas" : assim ? "Manual Pós-Colapso" : "Compêndio da Campanha";
@@ -437,20 +441,37 @@ function CampaignCompendium() {
 
       <div className="grid min-h-0 gap-4 lg:min-h-96 lg:flex-1 lg:grid-cols-[minmax(19rem,2fr)_minmax(0,3fr)]">
         <RpgPanel as="aside" className="flex min-h-0 flex-col">
-          <div className="space-y-3 border-b border-[var(--border)] p-4">
-            <h2 className="font-display text-xl">Acervo</h2>
-            {ordem && <OrdemCollectionFilter items={allItems} value={collection} onChange={value => {
-              setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null); setVisibleCount(120);
-            }}/>}
+          <div className="shrink-0 space-y-2 border-b border-[var(--border)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-xl">Acervo</h2>
+              <button type="button" className="codex-filter min-h-9" aria-expanded={filtersOpen}
+                aria-controls="acervo-filtros" onClick={() => setFiltersOpen(open => !open)}>
+                Filtros{activeFilters > 0 && ` (${activeFilters})`}
+                <ChevronDown aria-hidden="true" size={14} className={filtersOpen ? "rotate-180" : ""}/>
+              </button>
+            </div>
             <label className="flex items-center gap-2 rounded border border-[var(--border)] bg-black/20 px-3">
               <Search size={16}/><input aria-label="Buscar no acervo" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar nome, tag ou regra" className="min-w-0 flex-1 bg-transparent py-2 text-sm"/>
             </label>
-            {!ordem && <div className="flex flex-wrap gap-1">{(["todos","oficial","homebrew"] as const).map((origin, i) =>
-              <button key={origin} aria-pressed={origin === originFilter} className="codex-filter" onClick={() => setOriginFilter(origin)}>{["Todos","Oficial","Homebrew"][i]}</button>)}</div>}
-            <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto lg:max-h-36">{categories.filter(c => c === "Todas" || categoryCounts.has(c) || c === categoryFilter).map(cat =>
-              <button key={cat} aria-pressed={cat === categoryFilter} className="codex-filter" onClick={() => setCategoryFilter(cat)}>
-                <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/>{cat} <small>{cat === "Todas" ? [...categoryCounts.values()].reduce((a,b)=>a+b,0) : categoryCounts.get(cat) ?? 0}</small>
-              </button>)}</div>
+            <div id="acervo-filtros" hidden={!filtersOpen}>
+              {filtersOpen && <div className="compendium-filter-fields grid grid-cols-2 gap-2">
+                {ordem ? <OrdemCollectionFilter items={allItems} value={collection} onChange={value => {
+                  setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null); setVisibleCount(120);
+                }}/> : <label>Origem
+                  <select value={originFilter} onChange={e => setOriginFilter(e.target.value as OriginFilter)}>
+                    <option value="todos">Todos</option>
+                    <option value="oficial">Oficial</option>
+                    <option value="homebrew">Homebrew</option>
+                  </select>
+                </label>}
+                <label>Categoria
+                  <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+                    {categories.filter(cat => cat === "Todas" || categoryCounts.has(cat) || cat === categoryFilter).map(cat =>
+                      <option key={cat} value={cat}>{cat} ({cat === "Todas" ? [...categoryCounts.values()].reduce((a,b) => a+b, 0) : categoryCounts.get(cat) ?? 0})</option>)}
+                  </select>
+                </label>
+              </div>}
+            </div>
           </div>
           <div className="max-h-[48vh] overflow-y-auto p-2 lg:min-h-0 lg:max-h-none lg:flex-1">{filteredItems.slice(0, visibleCount).map(item =>
             <button key={item.origem + item.id} aria-pressed={selectedItem?.id === item.id && selectedItem.origem === item.origem} className="codex-entry" onClick={() => readItem(item)}>
