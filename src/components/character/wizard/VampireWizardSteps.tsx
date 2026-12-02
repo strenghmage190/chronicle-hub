@@ -2,6 +2,7 @@
 
 import { Check, Plus, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { DotRating } from "@/components/ui/DotRating";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -152,23 +153,30 @@ function formatSpreadRemaining(remaining: Record<1 | 2 | 3 | 4, number>): string
     .join(" · ");
 }
 
-function ClanCrestBadge({ clanName }: { clanName: string }) {
+function ClanCrestBadge({ clanName, size = "md" }: { clanName: string; size?: "md" | "lg" }) {
   const src = getClanSymbolSrc(clanName);
+  const boxClass = size === "lg" ? "h-12 w-12" : "h-10 w-10";
+  const iconClass = size === "lg" ? "h-8 w-8" : "h-7 w-7";
   if (!src) {
     return (
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-zinc-950/90 font-display text-xs font-bold text-amber-200">
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-zinc-950/90 font-display text-xs font-bold text-amber-200",
+          boxClass
+        )}
+      >
         {clanName.slice(0, 2).toUpperCase()}
       </div>
     );
   }
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-500/35 bg-zinc-950/95 p-1 shadow-inner">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={clanName}
-        className="h-full w-full object-contain brightness-125 invert contrast-125"
-      />
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-zinc-950/90 p-1.5 shadow-inner",
+        boxClass
+      )}
+    >
+      <WodSymbol src={src} alt={clanName} className={cn(iconClass, "text-amber-300")} />
     </div>
   );
 }
@@ -177,13 +185,8 @@ function DisciplineCrestBadge({ disciplineName }: { disciplineName: string }) {
   const src = getDisciplineSymbolSrc(disciplineName);
   if (!src) return null;
   return (
-    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-amber-500/30 bg-zinc-950/95 p-1">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={disciplineName}
-        className="h-full w-full object-contain brightness-125 invert contrast-125"
-      />
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-500/35 bg-red-950/50 p-1">
+      <WodSymbol src={src} alt={disciplineName} className="h-5 w-5 text-amber-300" />
     </div>
   );
 }
@@ -737,6 +740,86 @@ export function VampireWizardSteps({
     }
   };
 
+  const vampireLivePreview = (
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center gap-3">
+        {avatarUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={avatarUrl}
+            alt={name || "Personagem"}
+            className="h-14 w-14 shrink-0 rounded-xl border border-amber-500/35 object-cover"
+          />
+        ) : (
+          <ClanCrestBadge clanName={clan} size="lg" />
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-display text-base font-bold text-amber-100">
+            {name.trim() || "Neófito Sem Nome"}
+          </p>
+          <p className="truncate text-[11px] text-amber-300/85">
+            {clan} · {isV20 ? `${v20EffectiveGeneration}ª Ger.` : `${generation}ª Ger.`}
+          </p>
+          {concept.trim() ? (
+            <p className="truncate text-[11px] text-[var(--text-muted)]">{concept.trim()}</p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/35 p-2 text-center">
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">Vitalidade</p>
+          <p className="font-mono font-bold text-red-300">
+            {isV20 ? 7 : calcDerivedHealthMax(v5Attrs.stamina)}
+          </p>
+        </div>
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">Força de Vont.</p>
+          <p className="font-mono font-bold text-amber-200">
+            {isV20
+              ? clamp(v20Virtues.courage, 1, 10)
+              : calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve)}
+          </p>
+        </div>
+        <div>
+          <p className="text-[10px] text-[var(--text-muted)]">Humanidade</p>
+          <p className="font-mono font-bold text-sky-200">
+            {isV20
+              ? clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10)
+              : clamp(7 + v5Predator.humanityDelta, 0, 10)}
+          </p>
+        </div>
+      </div>
+
+      {!isV20 && v5Predator ? (
+        <div className="rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[11px]">
+          <span className="text-[var(--text-muted)]">Predador: </span>
+          <span className="font-semibold text-amber-200">{v5Predator.name}</span>
+        </div>
+      ) : null}
+
+      <div className="space-y-1">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          Disciplinas
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {(isV20 ? v20Disciplines : v5Disciplines).map((d) => (
+            <span
+              key={d.id}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-950/30 px-2 py-1 text-[11px] text-amber-100"
+            >
+              <WodSymbol
+                src={getDisciplineSymbolSrc(d.name)}
+                className="h-3.5 w-3.5 text-amber-300"
+              />
+              {d.name} {d.level}●
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <WizardShell
       open={open}
@@ -758,6 +841,9 @@ export function VampireWizardSteps({
       submitting={saving}
       submitLabel="Concluir Abraço"
       onSubmit={handleSubmit}
+      watermarkSrc={getClanSymbolSrc(clan)}
+      watermarkIsMask
+      livePreview={vampireLivePreview}
     >
       {mode === "quick" ? (
         <div className="space-y-4">
@@ -1257,7 +1343,7 @@ export function VampireWizardSteps({
                       }
                     />
                   </div>
-                  <div className="grid gap-1.5 sm:grid-cols-2">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {officialPowers.map((pow) => {
                       const active = disc.powers.some((p) => p.name === pow.name);
                       return (
@@ -1266,23 +1352,37 @@ export function VampireWizardSteps({
                           type="button"
                           onClick={() => toggleV5Power(disc.id, pow)}
                           className={cn(
-                            "rounded-lg border p-2 text-left text-xs transition",
+                            "rounded-xl border p-3 text-left text-xs transition",
                             active
                               ? "border-amber-400 bg-amber-500/15 text-amber-100"
-                              : "border-white/10 bg-black/30 text-[var(--text-secondary)]"
+                              : "border-white/10 bg-black/35 text-[var(--text-secondary)] hover:border-white/25"
                           )}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-amber-100">
                               Nív.{pow.level} · {pow.name}
                             </span>
-                            {active ? <Check className="h-3.5 w-3.5" /> : null}
+                            {active ? <Check className="h-3.5 w-3.5 shrink-0 text-amber-300" /> : null}
                           </div>
+                          {(pow.cost || pow.dicePool) ? (
+                            <p className="mt-1 text-[10px] font-medium text-amber-300/85">
+                              {pow.cost ? `Custo: ${pow.cost}` : ""}
+                              {pow.cost && pow.dicePool ? " · " : ""}
+                              {pow.dicePool ? `Parada: ${pow.dicePool}` : ""}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                            {pow.amalgam ? `[Amálgama: ${pow.amalgam}] ` : ""}
+                            {pow.summary}
+                          </p>
                         </button>
                       );
                     })}
                     {hbForDisc.map((item) => {
                       const active = disc.powers.some((p) => p.name === item.nome);
+                      const costText = item.custos[0]
+                        ? `${item.custos[0].quantidade} ${item.custos[0].recurso}`
+                        : "";
                       return (
                         <button
                           key={item.id}
@@ -1291,22 +1391,32 @@ export function VampireWizardSteps({
                             toggleV5Power(disc.id, {
                               name: item.nome,
                               level: Number.parseInt(item.nivelOuCirculo || "1", 10) || 1,
-                              cost: item.custos[0] ? `${item.custos[0].quantidade} ${item.custos[0].recurso}` : "",
+                              cost: costText,
                               dicePool: "",
                               summary: item.descricao,
                             })
                           }
                           className={cn(
-                            "rounded-lg border p-2 text-left text-xs transition",
+                            "rounded-xl border p-3 text-left text-xs transition",
                             active
                               ? "border-purple-400 bg-purple-950/40 text-purple-100"
-                              : "border-purple-400/25 bg-black/30 text-[var(--text-secondary)]"
+                              : "border-purple-400/25 bg-black/35 text-[var(--text-secondary)] hover:border-purple-400/50"
                           )}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold">{item.nome} (Homebrew)</span>
-                            {active ? <Check className="h-3.5 w-3.5" /> : null}
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-purple-100">
+                              {item.nome} (Homebrew)
+                            </span>
+                            {active ? <Check className="h-3.5 w-3.5 shrink-0 text-purple-300" /> : null}
                           </div>
+                          {costText ? (
+                            <p className="mt-1 text-[10px] font-medium text-purple-300/85">
+                              Custo: {costText}
+                            </p>
+                          ) : null}
+                          <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                            {item.descricao || "Poder homebrew da campanha."}
+                          </p>
                         </button>
                       );
                     })}
@@ -1679,7 +1789,7 @@ export function VampireWizardSteps({
                       }
                     />
                   </div>
-                  <div className="grid gap-1.5 sm:grid-cols-2">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {powers.map((p) => {
                       const active = disc.powers.some((x) => x.name === p.name);
                       return (
@@ -1688,13 +1798,21 @@ export function VampireWizardSteps({
                           type="button"
                           onClick={() => toggleV20Power(disc.id, p.name, p.level, p.summary)}
                           className={cn(
-                            "rounded-lg border p-2 text-left text-xs",
+                            "rounded-xl border p-3 text-left text-xs transition",
                             active
-                              ? "border-amber-400 bg-amber-500/15"
-                              : "border-white/10 bg-black/30"
+                              ? "border-amber-400 bg-amber-500/15 text-amber-100"
+                              : "border-white/10 bg-black/35 text-[var(--text-secondary)] hover:border-white/25"
                           )}
                         >
-                          Nív.{p.level} · {p.name}
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-amber-100">
+                              Nív.{p.level} · {p.name}
+                            </span>
+                            {active ? <Check className="h-3.5 w-3.5 shrink-0 text-amber-300" /> : null}
+                          </div>
+                          <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                            {p.summary}
+                          </p>
                         </button>
                       );
                     })}
