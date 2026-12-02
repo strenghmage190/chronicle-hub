@@ -17,8 +17,8 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { CopyCode, CoverArt } from "@/components/rpg";
 import { FirebaseSetupBanner } from "@/components/ui/FirebaseSetupBanner";
@@ -74,6 +74,11 @@ function CharCount({ campaignId }: { campaignId: string }) {
 }
 
 export default function CampaignsLobbyPage() {
+  return <Suspense><CampaignsLobbyContent /></Suspense>;
+}
+
+function CampaignsLobbyContent() {
+  const inviteParam = useSearchParams().get("invite")?.trim() || "";
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const { pushToast } = useToast();
@@ -92,6 +97,7 @@ export default function CampaignsLobbyPage() {
   const [ecdiseCaseUrl, setEcdiseCaseUrl] = useState("");
   const [creating, setCreating] = useState(false);
 
+  const inviteAttempt = useRef<{ key: string; result: ReturnType<typeof joinCampaignByCode> } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [joining, setJoining] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -110,11 +116,6 @@ export default function CampaignsLobbyPage() {
 
   useEffect(() => {
     if (loading) return;
-    const inviteParam =
-      typeof window !== "undefined"
-        ? new URLSearchParams(window.location.search).get("invite")?.trim() ?? ""
-        : "";
-
     if (!user) {
       router.replace(
         inviteParam ? `/login?invite=${encodeURIComponent(inviteParam)}` : "/login"
@@ -122,12 +123,30 @@ export default function CampaignsLobbyPage() {
       return;
     }
 
-    if (inviteParam) {
-      setInviteCode(inviteParam.toUpperCase());
-      setJoinOpen(true);
-      window.history.replaceState({}, "", "/campaigns");
+    if (!inviteParam) return;
+    const code = inviteParam.toUpperCase();
+    const key = JSON.stringify([user.uid, code]);
+    if (inviteAttempt.current?.key !== key) {
+      inviteAttempt.current = { key, result: joinCampaignByCode(user, code) };
     }
-  }, [loading, user, router]);
+    let active = true;
+    setJoining(true);
+    setInviteCode(code);
+    inviteAttempt.current.result.then(
+      (campaign) => {
+        if (active) router.replace(`/c/${campaign.id}/characters`);
+      },
+      (err) => {
+        if (!active) return;
+        setJoining(false);
+        setJoinOpen(true);
+        pushToast({ title: "Erro ao entrar na campanha", description: formatFirebaseError(err), variant: "error" });
+        router.replace("/campaigns");
+        inviteAttempt.current = null;
+      }
+    );
+    return () => { active = false; };
+  }, [inviteParam, loading, user, router, pushToast]);
 
   useEffect(() => {
     if (!user) return;
