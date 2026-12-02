@@ -119,11 +119,13 @@ export function SefirotAvatar({ src, name, sequence }: SefirotAvatarProps) {
           `,
         }}
       >
-        <img
-          src={src}
-          alt={name}
-          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-        />
+        {src?.trim() && (
+          <img
+            src={src}
+            alt={name}
+            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+        )}
 
         {/* Shimmer sweep overlay */}
         <div
