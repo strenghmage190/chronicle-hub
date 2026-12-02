@@ -1,0 +1,309 @@
+
+@scope (.beyonders-sheet) {
+/* ==========================================================================
+   MÓDULO DE ESTILOS DE ARMAS & MELHORIAS (GLASSMORPHISM DARK FANTASY AAA)
+   ========================================================================== */
+
+/* === TOKENS DE RARIDADE === */
+.weapon-rarity--common {
+  --weapon-glow-color: rgba(100, 100, 110, 0.1);
+  --weapon-border-color: rgba(60, 60, 75, 0.35);
+  --weapon-accent-color: #d4d4d8;
+  --weapon-bg-gradient: linear-gradient(135deg, rgba(22, 22, 28, 0.9), rgba(12, 12, 16, 0.98));
+}
+
+.weapon-rarity--uncommon {
+  --weapon-glow-color: rgba(34, 197, 94, 0.25);
+  --weapon-border-color: rgba(34, 197, 94, 0.35);
+  --weapon-accent-color: #4ade80;
+  --weapon-bg-gradient: linear-gradient(135deg, rgba(18, 32, 22, 0.9), rgba(10, 18, 14, 0.98));
+}
+
+.weapon-rarity--rare {
+  --weapon-glow-color: rgba(59, 130, 246, 0.35);
+  --weapon-border-color: rgba(59, 130, 246, 0.45);
+  --weapon-accent-color: #60a5fa;
+  --weapon-bg-gradient: linear-gradient(135deg, rgba(18, 26, 42, 0.9), rgba(10, 14, 25, 0.98));
+}
+
+.weapon-rarity--epic {
+  --weapon-glow-color: rgba(168, 85, 247, 0.45);
+  --weapon-border-color: rgba(168, 85, 247, 0.55);
+  --weapon-accent-color: #c084fc;
+  --weapon-bg-gradient: linear-gradient(135deg, rgba(30, 18, 42, 0.9), rgba(14, 9, 22, 0.98));
+}
+
+.weapon-rarity--mystic {
+  --weapon-glow-color: rgba(245, 158, 11, 0.55);
+  --weapon-border-color: rgba(245, 158, 11, 0.65);
+  --weapon-accent-color: #fbbf24;
+  --weapon-bg-gradient: linear-gradient(135deg, rgba(38, 25, 12, 0.9), rgba(18, 12, 4, 0.98));
+}
+
+/* === CARD PRINCIPAL DE ARMA (BEM) === */
+.weapon-card {
+  position: relative;
+  background: var(--weapon-bg-gradient, linear-gradient(135deg, rgba(20, 20, 26, 0.9), rgba(12, 12, 16, 0.98))) !important;
+  border: 1px solid var(--weapon-border-color, rgba(60, 60, 75, 0.35)) !important;
+  border-radius: 14px;
+  padding: 16px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), inset 0 0 12px var(--weapon-glow-color, transparent);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  overflow: hidden;
+}
+
+.weapon-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--weapon-border-color, rgba(160, 50, 50, 0.5)) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8), 0 0 18px var(--weapon-glow-color, rgba(0, 0, 0, 0.4));
+}
+
+.weapon-card--glass {
+  background: rgba(18, 18, 24, 0.85) !important;
+  border: 1px solid var(--weapon-border-color, rgba(60, 60, 75, 0.35)) !important;
+}
+
+.weapon-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.weapon-card__title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--weapon-accent-color, #f4f4f5);
+  letter-spacing: 0.5px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.weapon-card__damage {
+  font-size: 0.95rem;
+  color: #e4e4e7;
+  font-weight: 600;
+}
+
+/* === CONTÊINER & SLOTS RÚNICOS DE MELHORIA === */
+.weapon-slots-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(10, 10, 14, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.weapon-slots-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.weapon-slots-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #a1a1aa;
+}
+
+.weapon-slot {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(18, 18, 24, 0.85);
+  font-size: 14px;
+  transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.6);
+}
+
+.weapon-slot--active {
+  border-color: #f59e0b;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.35) 0%, rgba(25, 20, 15, 0.95) 100%);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.5), inset 0 0 8px rgba(245, 158, 11, 0.3);
+  animation: weaponSlotPulse 2.5s infinite ease-in-out;
+}
+
+.weapon-slot--empty {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(12, 12, 16, 0.6);
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.weapon-slot__icon {
+  width: 14px;
+  height: 14px;
+  color: #fbbf24;
+}
+
+/* === BADGES DE UPGRADE & MODIFICADORES === */
+.weapon-upgrade-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-family: system-ui, -apple-system, sans-serif !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  background: rgba(30, 25, 45, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fef08a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  transition: all 0.2s ease;
+}
+
+.weapon-upgrade-badge:hover {
+  border-color: rgba(245, 158, 11, 0.8);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
+}
+
+/* === UPGRADE EDITOR CARD & INPUTS === */
+.weapon-upgrade-card {
+  background: rgba(18, 18, 26, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px;
+  padding: 14px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  transition: all 0.2s ease;
+}
+
+.weapon-upgrade-card:hover {
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+
+.weapon-upgrade-input-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: rgba(10, 10, 14, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-width: 68px;
+}
+
+.weapon-upgrade-input-box label {
+  font-family: system-ui, -apple-system, sans-serif !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
+  color: #a1a1aa !important;
+}
+
+.weapon-upgrade-input-box input {
+  font-family: system-ui, -apple-system, sans-serif !important;
+  background: transparent !important;
+  border: none !important;
+  color: #fbbf24 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  width: 100% !important;
+  outline: none !important;
+  text-transform: none !important;
+}
+
+.weapon-upgrade-select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  font-family: system-ui, -apple-system, sans-serif !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  background: linear-gradient(135deg, rgba(28, 25, 20, 0.95), rgba(16, 16, 22, 0.98)) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  color: #fbbf24 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  padding: 8px 32px 8px 34px !important;
+  outline: none !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  transition: all 0.25s ease !important;
+}
+
+.weapon-upgrade-select:hover {
+  border-color: rgba(245, 158, 11, 0.7) !important;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.weapon-upgrade-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, rgba(28, 28, 36, 0.95), rgba(18, 18, 24, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f4f4f5;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: all 0.25s ease;
+}
+
+.weapon-upgrade-btn:hover {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: linear-gradient(135deg, rgba(38, 38, 48, 0.95), rgba(24, 24, 32, 1));
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+}
+
+.weapon-modal-input {
+  font-family: system-ui, -apple-system, sans-serif !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  background: rgba(12, 12, 18, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  padding: 9px 14px !important;
+  font-size: 13px !important;
+  color: #f4f4f5 !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+  transition: all 0.2s ease !important;
+}
+
+.weapon-modal-input:focus {
+  outline: none !important;
+  border-color: rgba(239, 68, 68, 0.7) !important;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.3), inset 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* === ANIMAÇÕES === */
+@keyframes weaponSlotPulse {
+  0% {
+    box-shadow: 0 0 4px rgba(245, 158, 11, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 4px rgba(245, 158, 11, 0.3);
+  }
+}
+}

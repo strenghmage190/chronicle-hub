@@ -14,6 +14,7 @@ const labels = {
   vtm_v20: coterie,
   assimilacao: { noun: "Refúgio", add: "Novo refúgio", plural: "Refúgios" },
   ordem_paranormal: { noun: "Base", add: "Nova base", plural: "Bases" },
+  beyonders: { noun: "Organização", add: "Nova organização", plural: "Organizações" },
   generic: { noun: "Grupo", add: "Novo grupo", plural: "Grupos" },
 } satisfies Record<CampaignSystem, typeof coterie>;
 

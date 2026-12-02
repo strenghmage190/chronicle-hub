@@ -82,7 +82,7 @@ export type ItemModifier = z.infer<typeof ItemModifierSchema>;
 export const CompendiumItemSchema = z.object({
   id: z.string().min(1),
   nome: z.string().min(1, "Nome é obrigatório").max(140),
-  sistema: z.enum(["vtm_v5", "vtm_v20", "ordem_paranormal", "assimilacao", "generic"]),
+  sistema: z.enum(["vtm_v5", "vtm_v20", "ordem_paranormal", "assimilacao", "beyonders", "generic"]),
   origem: CompendiumOriginSchema.default("homebrew"),
   categoria: z.string().min(1, "Categoria é obrigatória"),
   subcategoria: z.string().default(""),
@@ -243,6 +243,15 @@ export const SYSTEM_PRESETS: Record<CampaignSystem, SystemPreset> = {
     damageTypes: ["Físico", "Biológico / Mutação", "Psíquico / Determinação", "Ambiental"],
     costResources: ["Pontos de Determinação", "Pontos de Assimilação", "Pontos de Saúde", "Recursos / Suprimentos"],
     rarities: ["Comum", "Escasso", "Raro", "Artefato"],
+  },
+  beyonders: {
+    defaultRollMode: "formula",
+    categories: ["Poder", "Ritual", "Artefato", "Equipamento"],
+    attributes: ["Força", "Destreza", "Vigor", "Carisma", "Manipulação", "Autocontrole", "Percepção", "Inteligência", "Raciocínio"],
+    skills: [],
+    damageTypes: ["Físico", "Espiritual"],
+    costResources: ["Espiritualidade", "Sanidade", "PE"],
+    rarities: ["Comum", "Raro"],
   },
   generic: {
     defaultRollMode: "formula",

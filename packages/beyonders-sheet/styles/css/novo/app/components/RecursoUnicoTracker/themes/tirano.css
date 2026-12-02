@@ -1,0 +1,111 @@
+@scope (.beyonders-sheet) {
+/* ╔══════════════════════════════════════════════════════════╗
+   ║   CAMINHO DO TIRANO — Pontos de Fúria / Estágios         ║
+   ╚══════════════════════════════════════════════════════════╝ */
+
+.recurso--tirano {
+  border: none !important;
+  background: linear-gradient(100deg, rgba(6,182,212,0.04) 0%, transparent 100%);
+}
+.recurso--tirano::before,
+.recurso--tirano::after {
+  border-color: #164e63 !important;
+}
+.recurso--tirano .accent-bar {
+  background: linear-gradient(180deg, transparent, #06b6d4 60%, transparent);
+}
+.recurso--tirano .recurso-header {
+  background: linear-gradient(90deg, #0e7490 60%, transparent);
+  border-bottom: 1.5px solid #164e63;
+}
+.recurso--tirano .recurso-header h4 { color: #67e8f9; letter-spacing: 0.12em; }
+.recurso--tirano .recurso-header .dot-icon { background: #06b6d4; }
+.recurso--tirano .diamond { background: #22d3ee; }
+
+/* Estágios da Tempestade (5 estágios) — visual limpo e alinhado */
+.estagio-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 14px 7px 8px;
+  border-radius: 8px;
+  border: 1.5px solid #164e63;
+  background: rgba(6,182,212,0.03);
+  margin-bottom: 6px;
+  transition: background 0.2s, border-color 0.2s;
+}
+.estagio-row.active {
+  background: rgba(6,182,212,0.13);
+  border-color: #06b6d4;
+}
+.estagio-number {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(6,182,212,0.10);
+  border: 1.5px solid #164e63;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  color: #164e63;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.estagio-row.active .estagio-number {
+  background: #06b6d4;
+  border-color: #22d3ee;
+  color: #fff;
+}
+.estagio-content {
+  flex: 1;
+  min-width: 0;
+}
+.estagio-name {
+  font-size: 11px;
+  font-family: var(--font-display);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #0891b2;
+  font-weight: 600;
+  margin-bottom: 1px;
+  white-space: pre-line;
+}
+.estagio-row.active .estagio-name {
+  color: #67e8f9;
+}
+.estagio-desc {
+  font-size: 10px;
+  color: #334155;
+  line-height: 1.4;
+  margin-top: 1px;
+  white-space: pre-line;
+}
+
+.recurso--tirano .tracker-input { color: #67e8f9; }
+.recurso--tirano .pip.active { background: #06b6d4; }
+.recurso--tirano .acao-icon  { background: rgba(6,182,212,0.08); color: #67e8f9; }
+.recurso--tirano .acao-custo { background: rgba(6,182,212,0.1); color: #67e8f9; }
+
+/* fix: estagio-desc legibility */
+.recurso--tirano .estagio-desc { color: #94a3b8; }
+.recurso--tirano .estagio-row.active .estagio-desc { color: #bae6fd; }
+
+/* ── Calamidade Viva: Fúria Máxima ─────────────────────── */
+.recurso--tirano.is-at-max {
+  border: 1px solid #22d3ee !important;
+}
+.recurso--tirano.is-at-max .recurso-header h4 {
+  color: #ecfeff;
+}
+.recurso--tirano.is-at-max .accent-bar {
+  background: linear-gradient(180deg, #67e8f9, #06b6d4, #0891b2, #06b6d4, #67e8f9);
+  width: 5px;
+}
+.recurso--tirano.is-at-max .dot-icon {
+  background: #ffffff !important;
+}
+}

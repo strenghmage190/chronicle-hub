@@ -3,6 +3,7 @@ export type CampaignSystem =
   | "vtm_v20"
   | "ordem_paranormal"
   | "assimilacao"
+  | "beyonders"
   | "generic";
 
 export type CampaignTheme =

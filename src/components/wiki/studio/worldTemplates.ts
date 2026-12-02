@@ -116,5 +116,5 @@ const catalog = {
   },
 };
 export function templatesFor(system: CampaignSystem, kind: Kind): WorldTemplate[] {
-  return [...catalog[system][kind], blank];
+  return [...catalog[system === "beyonders" ? "generic" : system][kind], blank];
 }

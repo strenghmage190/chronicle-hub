@@ -1,0 +1,79 @@
+
+@scope (.beyonders-sheet) {
+/* ==========================================================================
+   BEYONDERS DESIGN SYSTEM — DEPRECATED TOKEN ALIASES
+   Maps legacy --ds-*, --ficha-*, and --v2-* custom properties to --beyonders-*
+   ========================================================================== */
+
+:scope {
+  /* ── @deprecated --ds-* tokens ── */
+  --ds-bg: var(--beyonders-bg);                           /* @deprecated Use --beyonders-bg */
+  --ds-bg-1: var(--beyonders-surface-1);                  /* @deprecated Use --beyonders-surface-1 */
+  --ds-bg-2: var(--beyonders-surface-2);                  /* @deprecated Use --beyonders-surface-2 */
+  --ds-border: var(--beyonders-border);                   /* @deprecated Use --beyonders-border */
+  --ds-gold: var(--beyonders-gold);                       /* @deprecated Use --beyonders-gold */
+  --ds-gold-2: var(--beyonders-gold-strong);              /* @deprecated Use --beyonders-gold-strong */
+  --ds-text: var(--beyonders-text);                       /* @deprecated Use --beyonders-text */
+  --ds-text-muted: var(--beyonders-text-muted);           /* @deprecated Use --beyonders-text-muted */
+  --ds-text-faint: var(--beyonders-text-subtle);          /* @deprecated Use --beyonders-text-subtle */
+  --ds-gold-glow: var(--beyonders-gold-soft);             /* @deprecated Use --beyonders-gold-soft */
+
+  /* ── @deprecated --ficha-* tokens ── */
+  --ficha-color-bg-app: var(--beyonders-bg);              /* @deprecated Use --beyonders-bg */
+  --ficha-color-bg-overlay: var(--beyonders-bg-overlay);  /* @deprecated Use --beyonders-bg-overlay */
+  --ficha-color-surface-1: var(--beyonders-surface-1);    /* @deprecated Use --beyonders-surface-1 */
+  --ficha-color-surface-2: var(--beyonders-surface-2);    /* @deprecated Use --beyonders-surface-2 */
+  --ficha-color-surface-3: var(--beyonders-surface-3);    /* @deprecated Use --beyonders-surface-3 */
+  --ficha-color-border-soft: var(--beyonders-border-soft);/* @deprecated Use --beyonders-border-soft */
+  --ficha-color-border-strong: var(--beyonders-border);   /* @deprecated Use --beyonders-border */
+  --ficha-color-text-strong: var(--beyonders-text-strong);/* @deprecated Use --beyonders-text-strong */
+  --ficha-color-text-main: var(--beyonders-text);         /* @deprecated Use --beyonders-text */
+  --ficha-color-text-muted: var(--beyonders-text-muted);   /* @deprecated Use --beyonders-text-muted */
+  --ficha-color-text-subtle: var(--beyonders-text-subtle);/* @deprecated Use --beyonders-text-subtle */
+  --ficha-color-text-disabled: var(--beyonders-text-disabled); /* @deprecated Use --beyonders-text-disabled */
+  --ficha-color-accent: var(--beyonders-gold);           /* @deprecated Use --beyonders-gold */
+  --ficha-color-accent-soft: var(--beyonders-gold-soft);  /* @deprecated Use --beyonders-gold-soft */
+  --ficha-color-accent-strong: var(--beyonders-gold-strong); /* @deprecated Use --beyonders-gold-strong */
+  --ficha-color-success: var(--beyonders-success);        /* @deprecated Use --beyonders-success */
+  --ficha-color-success-soft: var(--beyonders-success-soft); /* @deprecated Use --beyonders-success-soft */
+  --ficha-color-danger: var(--beyonders-danger);          /* @deprecated Use --beyonders-danger */
+  --ficha-color-danger-soft: var(--beyonders-danger-soft);/* @deprecated Use --beyonders-danger-soft */
+  --ficha-color-info: var(--beyonders-info);              /* @deprecated Use --beyonders-info */
+  --ficha-color-info-soft: var(--beyonders-info-soft);    /* @deprecated Use --beyonders-info-soft */
+  --ficha-font-body: var(--beyonders-font-body);          /* @deprecated Use --beyonders-font-body */
+  --ficha-font-title: var(--beyonders-font-display);      /* @deprecated Use --beyonders-font-display */
+  --ficha-font-mono: var(--beyonders-font-mono);          /* @deprecated Use --beyonders-font-mono */
+  --ficha-text-xs: var(--beyonders-fs-xs);                /* @deprecated Use --beyonders-fs-xs */
+  --ficha-text-sm: var(--beyonders-fs-sm);                /* @deprecated Use --beyonders-fs-sm */
+  --ficha-text-md: var(--beyonders-fs-md);                /* @deprecated Use --beyonders-fs-md */
+  --ficha-text-lg: var(--beyonders-fs-lg);                /* @deprecated Use --beyonders-fs-lg */
+  --ficha-radius-sm: var(--beyonders-radius-sm);          /* @deprecated Use --beyonders-radius-sm */
+  --ficha-radius-md: var(--beyonders-radius-md);          /* @deprecated Use --beyonders-radius-md */
+  --ficha-radius-lg: var(--beyonders-radius-lg);          /* @deprecated Use --beyonders-radius-lg */
+  --ficha-radius-xl: var(--beyonders-radius-xl);          /* @deprecated Use --beyonders-radius-xl */
+  --ficha-space-1: var(--beyonders-space-1);              /* @deprecated Use --beyonders-space-1 */
+  --ficha-space-2: var(--beyonders-space-2);              /* @deprecated Use --beyonders-space-2 */
+  --ficha-space-3: var(--beyonders-space-3);              /* @deprecated Use --beyonders-space-3 */
+  --ficha-space-4: var(--beyonders-space-4);              /* @deprecated Use --beyonders-space-4 */
+  --ficha-space-5: var(--beyonders-space-5);              /* @deprecated Use --beyonders-space-5 */
+  --ficha-space-6: var(--beyonders-space-6);              /* @deprecated Use --beyonders-space-6 */
+  --ficha-shadow-soft: var(--beyonders-shadow-soft);      /* @deprecated Use --beyonders-shadow-soft */
+  --ficha-shadow-elevated: var(--beyonders-shadow-elevated); /* @deprecated Use --beyonders-shadow-elevated */
+  --ficha-transition-fast: var(--beyonders-duration-fast);/* @deprecated Use --beyonders-duration-fast */
+  --ficha-transition-base: var(--beyonders-duration-normal); /* @deprecated Use --beyonders-duration-normal */
+
+  /* ── @deprecated --v2-* tokens ── */
+  --v2-c-bg-0: var(--beyonders-bg);                       /* @deprecated Use --beyonders-bg */
+  --v2-c-bg-1: var(--beyonders-surface-1);                  /* @deprecated Use --beyonders-surface-1 */
+  --v2-c-bg-2: var(--beyonders-surface-2);                  /* @deprecated Use --beyonders-surface-2 */
+  --v2-c-border: var(--beyonders-border);                   /* @deprecated Use --beyonders-border */
+  --v2-c-accent: var(--beyonders-gold);                     /* @deprecated Use --beyonders-gold */
+  --v2-c-accent-2: var(--beyonders-gold-strong);            /* @deprecated Use --beyonders-gold-strong */
+  --v2-c-text: var(--beyonders-text);                       /* @deprecated Use --beyonders-text */
+  --v2-c-muted: var(--beyonders-text-muted);                 /* @deprecated Use --beyonders-text-muted */
+  --v2-c-faint: var(--beyonders-text-subtle);                /* @deprecated Use --beyonders-text-subtle */
+  --v2-c-glow: var(--beyonders-gold-soft);                  /* @deprecated Use --beyonders-gold-soft */
+  --v2-radius-md: var(--beyonders-radius-md);               /* @deprecated Use --beyonders-radius-md */
+  --v2-radius-lg: var(--beyonders-radius-lg);               /* @deprecated Use --beyonders-radius-lg */
+}
+}

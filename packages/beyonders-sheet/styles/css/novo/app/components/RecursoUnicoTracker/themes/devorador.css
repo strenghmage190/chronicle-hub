@@ -1,0 +1,145 @@
+@scope (.beyonders-sheet) {
+/* Caminho do Devorador - Fosso Gastrico */
+
+.recurso--devorador {
+  --dev-acid: #fb923c;
+  --dev-glow: rgba(251, 146, 60, 0.2);
+  border-color: rgba(124, 45, 18, 0.36);
+  background: linear-gradient(145deg, #120d0a 0%, #1a1410 100%) !important;
+}
+
+.recurso--devorador .recurso-header h4 {
+  color: #fdba74;
+  letter-spacing: 1px;
+}
+
+.recurso--devorador .accent-bar {
+  background: linear-gradient(180deg, transparent, rgba(180, 83, 9, 0.35), transparent);
+}
+
+.recurso--devorador .diamond {
+  background: var(--dev-acid) !important;
+}
+
+.recurso--devorador .fossoCounter {
+  background: linear-gradient(140deg, rgba(124, 45, 18, 0.2), rgba(67, 20, 7, 0.18));
+  border: 1px solid rgba(251, 146, 60, 0.2);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 10px 0;
+}
+
+.recurso--devorador .fossoHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.recurso--devorador .fossoLabel {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #fdba74;
+  font-weight: 700;
+}
+
+.recurso--devorador .fossoValue {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #fb923c;
+  line-height: 1;
+  font-family: "Courier New", monospace;
+}
+
+.recurso--devorador .fossoMax {
+  font-size: 0.74rem;
+  opacity: 0.7;
+  margin-left: 4px;
+}
+
+.recurso--devorador .devorador-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.recurso--devorador .devorador-tab {
+  border: 1px solid rgba(251, 146, 60, 0.23);
+  background: rgba(124, 45, 18, 0.12);
+  color: #fdba74;
+  border-radius: 6px;
+  padding: 7px 6px;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.recurso--devorador .devorador-tab:hover {
+  border-color: rgba(251, 146, 60, 0.44);
+  background: rgba(124, 45, 18, 0.24);
+}
+
+.recurso--devorador .devorador-tab.active {
+  color: #fff7ed;
+  border-color: #fb923c;
+  background: rgba(194, 65, 12, 0.32);
+}
+
+.recurso--devorador .devorador-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.recurso--devorador .devorador-action {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid rgba(251, 146, 60, 0.22);
+  background: linear-gradient(155deg, rgba(124, 45, 18, 0.13), rgba(67, 20, 7, 0.18));
+  border-radius: 8px;
+  padding: 8px;
+  color: #fed7aa;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.recurso--devorador .devorador-action:hover {
+  border-color: rgba(251, 146, 60, 0.46);
+  background: linear-gradient(155deg, rgba(124, 45, 18, 0.18), rgba(67, 20, 7, 0.22));
+}
+
+.recurso--devorador .devorador-action.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.recurso--devorador .devorador-action-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fdba74;
+}
+
+.recurso--devorador .devorador-action-desc {
+  font-size: 0.64rem;
+  opacity: 0.82;
+  min-height: 28px;
+}
+
+.recurso--devorador .devorador-action-cost {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #fb923c;
+}
+
+@media (max-width: 768px) {
+  .recurso--devorador .devorador-grid {
+    grid-template-columns: 1fr;
+  }
+}
+}

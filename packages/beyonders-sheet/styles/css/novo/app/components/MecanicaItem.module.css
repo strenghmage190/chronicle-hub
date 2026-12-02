@@ -1,0 +1,106 @@
+
+@scope (.beyonders-sheet) {
+.card {
+  position: relative;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.ornament { display: block; width: 0.625rem; height: 0.625rem; }
+.accentBar { position: absolute; left: 0; top: 0; bottom: 0; width: 0.125rem; }
+.container { padding: 0.75rem; }
+.titleRow { display: flex; align-items: center; justify-content: space-between; }
+.titleLeft { display: flex; align-items: center; gap: 0.5rem; }
+.dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; }
+.titleText { font-size: 0.875rem; color: #e5e7eb; }
+.badgeRow { display: flex; gap: 0.5rem; align-items: center; }
+.pipTrack { display: flex; gap: 0.25rem; align-items: center; }
+.trackerBtn { display: inline-flex; align-items: center; justify-content: center; }
+.trackerInput { width: 3rem; }
+.valueBox { display: flex; align-items: center; gap: 0.5rem; }
+.trackerRow { display:flex; align-items:center; gap:0.75rem; }
+/* CSS Module for MecanicaItem: structural styles only. */
+
+.card {
+  position: relative;
+  border-radius: 0.75rem; /* rounded-xl */
+  overflow: hidden;
+}
+
+.ornament {
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.accentBar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0.125rem;
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+.container {
+  padding-left: 1.25rem; /* pl-5 */
+  padding-right: 1rem; /* pr-4 */
+  padding-top: 0.75rem; /* pt-3 */
+  padding-bottom: 0.75rem; /* pb-3 */
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.titleLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.titleText {
+  font-size: 0.9375rem; /* text-sm */
+  color: var(--texto-principal);
+  font-weight: 500;
+}
+
+.badgeRow {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.625rem;
+}
+
+.divDot {
+  width: 0.25rem;
+  height: 0.25rem;
+  transform: rotate(45deg);
+  opacity: 0.5;
+}
+
+.desc {
+  font-size: 0.8125rem; /* text-xs */
+  color: rgba(255,255,255,0.75);
+  line-height: 1.3;
+}
+}

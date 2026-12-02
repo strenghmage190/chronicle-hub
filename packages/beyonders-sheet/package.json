@@ -1,0 +1,6 @@
+{
+  "name": "@chronicle/beyonders-sheet",
+  "private": true,
+  "main": "./styles/css/novo/app/App.tsx",
+  "types": "./contract.d.ts"
+}

@@ -67,7 +67,7 @@ interface SystemSkin {
   vignetteClass: string;
 }
 
-const SYSTEM_SKINS: Record<CampaignSystem, SystemSkin> = {
+const SYSTEM_SKINS: Partial<Record<CampaignSystem, SystemSkin>> & { generic: SystemSkin } = {
   vtm_v5: {
     badge: "CÓDICE // RITUAL DO ABRAÇO",
     defaultBackdrop: "/images/themes/crimson-gothic.jpg",
