@@ -291,7 +291,7 @@ export function AssimilacaoGroupSheet({
                       disabled={!canEdit}
                       aria-label={`Diminuir ${label}`}
                       onClick={() => onAdjustStat(key, "current", -1)}
-                      className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
+                      className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                     >
                       <Minus className="h-3 w-3" />
                     </button>
@@ -300,7 +300,7 @@ export function AssimilacaoGroupSheet({
                       disabled={!canEdit}
                       aria-label={`Aumentar ${label}`}
                       onClick={() => onAdjustStat(key, "current", 1)}
-                      className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
+                      className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -357,7 +357,7 @@ export function AssimilacaoGroupSheet({
                     type="button"
                     disabled={!canEdit}
                     onClick={() => onAdjustReserveType(key, -1)}
-                    className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
+                    className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                   >
                     <Minus className="h-3 w-3" />
                   </button>
@@ -366,7 +366,7 @@ export function AssimilacaoGroupSheet({
                     type="button"
                     disabled={!canEdit}
                     onClick={() => onAdjustReserveType(key, 1)}
-                    className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] disabled:opacity-40"
+                    className="rounded border border-[var(--border)] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)] disabled:opacity-40"
                   >
                     <Plus className="h-3 w-3" />
                   </button>
@@ -391,7 +391,7 @@ export function AssimilacaoGroupSheet({
             <button
               type="button"
               onClick={() => setShowCatalog((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-elevated)]"
             >
               <Plus className="h-3.5 w-3.5" />
               {showCatalog ? "Fechar Catálogo" : "Catálogo de Construções"}
@@ -411,7 +411,7 @@ export function AssimilacaoGroupSheet({
                     <span className="text-xs font-semibold text-[var(--text-primary)]">
                       {item.name}
                     </span>
-                    <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">
+                    <span className="rounded bg-[var(--bg-surface-elevated)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">
                       {item.cost} pts
                     </span>
                   </div>
@@ -447,7 +447,7 @@ export function AssimilacaoGroupSheet({
                       <span className="text-sm font-semibold text-[var(--text-primary)]">
                         {bld.name}
                       </span>
-                      <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                      <span className="rounded bg-[var(--bg-surface-elevated)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                         {CATEGORY_LABELS[bld.category]} · {bld.cost} pts
                       </span>
                     </div>
@@ -483,7 +483,7 @@ export function AssimilacaoGroupSheet({
                     }
                     className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${
                       bld.built
-                        ? "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                        ? "border-[var(--border)] bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]"
                         : "border-[var(--assim-blood)] bg-[var(--assim-blood)] text-[var(--accent-muted)]"
                     }`}
                   >
@@ -619,7 +619,7 @@ export function AssimilacaoGroupSheet({
                     >
                       {proj.title}
                     </p>
-                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-elevated)]">
                       <div
                         className="h-full bg-[var(--assim-teal)] transition-all"
                         style={{
