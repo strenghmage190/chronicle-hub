@@ -492,7 +492,13 @@ service cloud.firestore {
     function isStoryteller(campaignId) {
       return isAuthenticated() &&
         exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
-        get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid;
+        (
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid ||
+          (
+            exists(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.role == 'storyteller'
+          )
+        );
     }
 
     function ownsCharacter(campaignId, characterId) {
@@ -820,6 +826,7 @@ service cloud.firestore {
         'personality',
         'motivations',
         'quickStats',
+        'systemProfile',
         'secondaryFactionIds',
         'frequentLocationIds',
         'tags',
@@ -850,6 +857,7 @@ service cloud.firestore {
         (!('appearance' in data) || isValidString(data.appearance, 0, 5000)) &&
         (!('personality' in data) || isValidString(data.personality, 0, 5000)) &&
         (!('motivations' in data) || isValidString(data.motivations, 0, 5000)) &&
+        (!('systemProfile' in data) || (data.systemProfile is map && data.systemProfile.size() <= 12)) &&
         (!('quickStats' in data) || isValidString(data.quickStats, 0, 4000)) &&
         (!('secondaryFactionIds' in data) || (data.secondaryFactionIds is list && data.secondaryFactionIds.size() <= 30)) &&
         (!('frequentLocationIds' in data) || (data.frequentLocationIds is list && data.frequentLocationIds.size() <= 30)) &&
@@ -919,6 +927,7 @@ service cloud.firestore {
         'district',
         'parentLocationId',
         'locationType',
+        'coverUrl',
         'imageUrl',
         'factionId',
         'controllerNpcId',
@@ -951,6 +960,7 @@ service cloud.firestore {
         isValidString(data.district, 0, 120) &&
         isValidOptionalNullableString(data, 'parentLocationId', 128) &&
         (!('locationType' in data) || (data.locationType is string && data.locationType in ['world', 'region', 'city', 'district', 'building', 'room', 'landmark'])) &&
+        isValidOptionalNullableString(data, 'coverUrl', 1500) &&
         isValidOptionalNullableString(data, 'imageUrl', 1500) &&
         isValidOptionalNullableString(data, 'factionId', 128) &&
         isValidOptionalNullableString(data, 'controllerNpcId', 128) &&
