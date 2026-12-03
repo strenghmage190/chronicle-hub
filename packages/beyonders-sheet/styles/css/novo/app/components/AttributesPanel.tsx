@@ -54,7 +54,7 @@ function AttributeCategory({
       <div className="space-y-1">
         {attributes.map((attr) => {
           const isRolling = rolling === attr.name;
-          const attrKey = attr.name.toLowerCase();
+          const attrKey = attr.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
           return (
             <div
               key={attr.name}
@@ -137,7 +137,7 @@ export function AttributesPanel({ fisicos, sociais, mentais, espiritual, onAttri
         Atributos
       </h3>
       <AttributeCategory
-        title="Fisicos"
+        title="Físicos"
         icon={<Sword className="w-4 h-4" />}
         attributes={fisicos}
         accentColor="#ef4444"
@@ -162,7 +162,7 @@ export function AttributesPanel({ fisicos, sociais, mentais, espiritual, onAttri
       />
       <AttributeCategory
         title="Espiritual"
-        subtitle="Beyonder — aumenta com Sequencia"
+        subtitle="Beyonder — aumenta com Sequência"
         icon={<Sparkles className="w-4 h-4" />}
         attributes={espiritual}
         accentColor="#d4af37"
