@@ -1,34 +1,11 @@
 import { useState, useMemo } from "react";
-import { caminhosData } from "../../../../../data/beyonders-data";
-import { computeDerivedFromPrimary } from "../../../../../utils/calculations";
 import { ATTR_KEYS_FOR_AWAKENING, normalizeSkillName, canonicalSkillName } from "../utils/characterMapping";
-import type { Permissions } from "./PathwayManager";
 
-export interface AwakeningModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  agent: any;
-  d: any;
-  permissions: Permissions;
-  localSecondary: string[];
-  onConfirm: (updatedFields: {
-    attributes: any;
-    habilidades: any;
-    character: any;
-    awakeningPathway: string;
-  }) => void;
-}
+const attributeLabels = { forca: 'Força', destreza: 'Destreza', vigor: 'Vigor', carisma: 'Carisma',
+  manipulacao: 'Manipulação', autocontrole: 'Autocontrole', percepcao: 'Percepção',
+  inteligencia: 'Inteligência', raciocinio: 'Raciocínio' };
 
-export function AwakeningModal({
-  isOpen,
-  onClose,
-  agent,
-  d,
-  permissions,
-  localSecondary,
-  onConfirm,
-}: AwakeningModalProps) {
-  const [awakeningPathway, setAwakeningPathway] = useState('');
+export function useAwakeningAllocation(agent: any, d: any) {
   const [awakeningAttrAlloc, setAwakeningAttrAlloc] = useState<Record<string, number>>({});
   const [awakeningGeneralAlloc, setAwakeningGeneralAlloc] = useState<Record<string, number>>({});
   const [awakeningSocialAlloc, setAwakeningSocialAlloc] = useState<Record<string, number>>({});
@@ -95,18 +72,6 @@ export function AwakeningModal({
     return awakeningAttrPool - used;
   }, [awakeningAttrAlloc]);
 
-  const awakeningVisiblePathways = useMemo(() => {
-    return caminhosData.filter((p: any) => {
-      const name = (p.pathway || '').toUpperCase();
-      if (!p.isSecret) return true;
-      if (name.includes('ÉON') || name.includes('AEON')) return permissions.can_see_pathway_aeon === true;
-      if (name.includes('PRIMOGÊNITO') || name.includes('PRIMOGENITO') || name.includes('VÉU')) return permissions.can_see_pathway_veu === true;
-      if (name.includes('PATRIARCA')) return permissions.can_see_pathway_patriarca === true;
-      if (name.includes('DEVORADOR')) return permissions.can_see_pathway_devorador === true;
-      return false;
-    });
-  }, [permissions]);
-
   const adjustAwakeningAttr = (attrKey: string, delta: number) => {
     const currentAlloc = awakeningAttrAlloc[attrKey] || 0;
     const nextAlloc = currentAlloc + delta;
@@ -137,10 +102,6 @@ export function AwakeningModal({
       setAwakeningInvestigativeAlloc((prev) => ({ ...prev, [skillName]: nextAlloc }));
     }
   };
-
-  const confirmAwakening = () => {
-    if (!awakeningPathway) return;
-    if (awakeningAttrRemaining !== 0 || awakeningPrimaryRemaining !== 0 || awakeningSecondaryRemaining !== 0 || awakeningTertiaryRemaining !== 0) return;
 
     const currentAttrs = { ...(agent.attributes || {}) } as Record<string, number>;
     const nextAttrs = { ...currentAttrs };
@@ -265,54 +226,8 @@ export function AwakeningModal({
     applyMissingAlloc(nextSociais, normalizedSocialAlloc, false);
     applyMissingAlloc(nextInvestigativas, normalizedInvestigativeAlloc, true);
 
-    const pathwayData = caminhosData.find((p) => p.pathway === awakeningPathway);
-    let nextCharacterPatch: Record<string, any> = {
-      pathways: {
-        primary: awakeningPathway,
-        secondary: localSecondary,
-      },
-      pathway: awakeningPathway,
-      isMundane: false,
-      humanity: 9,
-      divinity: 1,
-      sequence: Number(agent.character?.sequence || 9),
-      maxSanity: Math.min(Number(agent.character?.maxSanity || 10), 10),
-      sanity: Math.min(Number(agent.character?.sanity || 10), 10),
-    };
-
-    if (pathwayData) {
-      try {
-        const derived = computeDerivedFromPrimary(
-          {
-            attributes: nextAttrs,
-            character: {
-              ...(agent.character || {}),
-              sequence: Number(agent.character?.sequence || 9),
-            },
-            protections: agent.protections ?? [],
-          } as any,
-          pathwayData,
-        );
-
-        if (typeof derived.maxVitality === 'number' && !Number.isNaN(derived.maxVitality)) {
-          nextCharacterPatch.maxVitality = derived.maxVitality;
-          nextCharacterPatch.vitality = derived.maxVitality;
-        }
-        if (typeof derived.maxSpirituality === 'number' && !Number.isNaN(derived.maxSpirituality)) {
-          nextCharacterPatch.maxSpirituality = derived.maxSpirituality;
-          nextCharacterPatch.spirituality = derived.maxSpirituality;
-        }
-        if (typeof derived.maxSanity === 'number' && !Number.isNaN(derived.maxSanity)) {
-          nextCharacterPatch.maxSanity = derived.maxSanity;
-          nextCharacterPatch.sanity = Math.min(nextCharacterPatch.sanity, derived.maxSanity);
-        }
-      } catch {
-        nextCharacterPatch.spirituality = Math.max(1, Number(agent.character?.spirituality || 1));
-      }
-    }
-
-    onConfirm({
-      attributes: nextAttrs,
+  const complete = [awakeningAttrRemaining, awakeningPrimaryRemaining, awakeningSecondaryRemaining, awakeningTertiaryRemaining].every(n => n === 0);
+  return { complete, attributes: nextAttrs,
       habilidades: {
         ...baseHabilidades,
         gerais: nextGerais,
@@ -324,40 +239,7 @@ export function AwakeningModal({
           maxPts: Math.min(3, Number(baseHabilidades.ocultismo?.pts ?? baseHabilidades.ocultismo?.points ?? d.ocultismo?.pts ?? 0) + (awakeningInvestigativeAlloc['Ocultismo'] || 0)),
         },
       },
-      character: nextCharacterPatch,
-      awakeningPathway,
-    });
-  };
-
-  if (!isOpen || !agent) return null;
-
-  return (
-    <div className="fixed inset-0 z-[9998] bg-zinc-950/85 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
-      <div className="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl border border-amber-700/40 bg-zinc-900 p-4 md:p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <h3 className="text-amber-300 text-base" style={{ fontFamily: "'Cinzel', serif" }}>Despertar Beyonder</h3>
-            <p className="text-xs text-zinc-300 mt-1">
-              Escolha o Caminho e distribua o pacote de despertar: +4 atributos, +3 na categoria primária de perícias e +2 na secundária.
-            </p>
-          </div>
-          <button onClick={onClose} className="text-zinc-400 hover:text-zinc-200">✕</button>
-        </div>
-
-        <div className="rounded-lg border border-zinc-700/50 bg-zinc-950/40 p-3 mb-4">
-          <label className="text-xs text-zinc-400 block mb-1">Caminho do Despertar</label>
-          <select
-            value={awakeningPathway}
-            onChange={(e) => setAwakeningPathway(e.target.value)}
-            className="w-full rounded-md bg-zinc-900 border border-zinc-700 px-2 py-2 text-sm text-zinc-100"
-          >
-            <option value="" className="bg-zinc-900 text-zinc-100">Selecione um caminho...</option>
-            {awakeningVisiblePathways.map((p: any) => (
-              <option key={p.pathway} value={p.pathway} className="bg-zinc-900 text-zinc-100">{p.pathway}</option>
-            ))}
-          </select>
-        </div>
-
+    controls: (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="rounded-lg border border-zinc-700/50 bg-zinc-950/40 p-3">
             <div className="flex items-center justify-between mb-2">
@@ -371,7 +253,7 @@ export function AwakeningModal({
                 const next = current + add;
                 return (
                   <div key={attrKey} className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-300">{attrKey}</span>
+                    <span className="text-zinc-300">{attributeLabels[attrKey]}</span>
                     <div className="flex items-center gap-2">
                       <button className="w-5 h-5 rounded bg-zinc-800 text-zinc-200" onClick={() => adjustAwakeningAttr(attrKey, -1)}>−</button>
                       <span className="text-zinc-200 min-w-[78px] text-center">{current} + {add} = {next}</span>
@@ -502,22 +384,5 @@ export function AwakeningModal({
             </div>
           </div>
         </div>
-
-        <div className="mt-4 rounded-lg border border-zinc-700/50 bg-zinc-950/40 p-3 text-xs text-zinc-300">
-          <p>Ao confirmar, será aplicado automaticamente: Espiritualidade = 1 (mínimo), Humanidade = 9, Divindade = 1, estado mundano removido e Caminho definido como primário.</p>
-        </div>
-
-        <div className="mt-4 flex justify-end gap-2">
-          <button className="px-3 py-1.5 rounded border border-zinc-700 text-zinc-300" onClick={onClose}>Cancelar</button>
-          <button
-            className="px-3 py-1.5 rounded bg-amber-700 text-amber-100 disabled:opacity-40 font-bold"
-            disabled={!awakeningPathway || awakeningAttrRemaining !== 0 || awakeningPrimaryRemaining !== 0 || awakeningSecondaryRemaining !== 0 || awakeningTertiaryRemaining !== 0}
-            onClick={confirmAwakening}
-          >
-            Confirmar Despertar
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+    ) };
 }

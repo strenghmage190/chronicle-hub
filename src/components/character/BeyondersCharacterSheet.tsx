@@ -2,14 +2,22 @@
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { doc, FieldPath, onSnapshot, runTransaction, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
+import { collection, doc, FieldPath, onSnapshot, runTransaction, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
 import Sheet from "../../../packages/beyonders-sheet";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { requireFirebaseDb } from "@/lib/firebase/config";
-import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
+import { publicRollData, logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
 import { uploadImageToCloudinary } from "@/lib/upload/cloudinary";
 import { beyonderProfile, decodeAgent, cleanSheetValue } from "@/lib/systems/beyonders";
+
+// Local snapshots and transaction reads can enumerate the same Firestore map in different orders.
+function sheetSignature(value: unknown) {
+  return JSON.stringify(cleanSheetValue(value), (_, item) =>
+    item && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+      : item);
+}
 
 export function BeyondersCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, member } = useCampaign();
@@ -106,12 +114,40 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
     });
   };
 
+  const commitPotion: SheetProps["commitPotion"] = async ({ source, patch, label, scene, digestion, stability }) => {
+    const db = requireFirebaseDb();
+    const logs = collection(db, "campaigns", campaign.id, "diceLogs");
+    const event = doc(logs);
+    const test = doc(logs);
+    const summary = label + (digestion === null ? "" : " (Digestão " + digestion + "%)");
+    const author = { rollerUid: member.uid, rollerName: member.displayName, system: "beyonders" as const };
+    const date = new Date().toISOString();
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(sheetRef);
+      if (!snap.exists()) throw new Error("Ficha indisponível.");
+      const latest = { ...decodeAgent(snap.get("agent")), id: characterId };
+      // A prepared potion belongs to the exact sheet the player reviewed.
+      if (sheetSignature(latest) !== sheetSignature(source))
+        throw new Error("A ficha mudou durante o preparo. Reabra o ritual para conferir os ganhos.");
+      const next = { ...snap.get("agent"), ...patch,
+        potionHistory: [...(source.potionHistory ?? []), { id: event.id, date, summary, scene }] };
+      tx.update(sheetRef, { agent: cleanSheetValue(next) });
+      const directory = sheetRef.parent.parent!;
+      tx.update(directory, { "systemData.pathway": next.character.pathway, updatedAt: serverTimestamp() });
+      tx.set(event, publicRollData(campaign.id, { ...author, label, summary: source.character.name + " · " + summary,
+        rollType: "ritual", outcome: "concluído", details: { characterId, sequence: next.character.sequence } }));
+      if (stability) tx.set(test, publicRollData(campaign.id, { ...author, label: "Teste de Estabilidade",
+        summary: stability.successes + " sucesso(s) · " + stability.corruption + " corrupção",
+        rollType: "narrative", outcome: "rolado", details: { characterId, ritualId: event.id, ...stability } }));
+    });
+  };
+
   if (loadError) return <p role="alert">{loadError}</p>;
   if (!agent) return <p role="status">Carregando ficha Beyonders…</p>;
   return (
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
-      <Sheet agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
+      <Sheet commitPotion={commitPotion} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}
         saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
         handleFinalizeRoll={handleFinalizeRoll} uploadAvatar={uploadImageToCloudinary}
