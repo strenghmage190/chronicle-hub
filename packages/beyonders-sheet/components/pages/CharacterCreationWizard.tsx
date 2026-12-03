@@ -174,7 +174,7 @@ const PATHWAY_DISPLAY_NAMES: Record<string, string> = {
 };
 
 const ACTS = [
-    'O Despertar', 'A Poção & o Sangue', 'Corpo & Mente', 'Fé & Influência', 'Arsenal, Âncoras & Juramento'
+    'O Despertar', 'A Poção & o Sangue', 'Os Pilares do Ser', 'As Artes do Mundo', 'Fé & Influência', 'Arsenal, Âncoras & Juramento'
 ];
 const LANDSCAPES = BEYONDERS_ART_GALLERY.filter(art => art.width > art.height * 1.7).slice(0, ACTS.length);
 const EQUIPMENT_TAB_LABELS: Record<EquipmentShopTab, string> = {
@@ -535,38 +535,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
         });
     };
 
-    // Priority setting for attributes
-    const setPriority = (category: AttributeCategory, level: 'primary' | 'secondary' | 'tertiary') => {
-        const pointsMap = {
-            primary: attributeConfig.primary,
-            secondary: attributeConfig.secondary,
-            tertiary: attributeConfig.tertiary
-        };
-        const targetPoints = pointsMap[level];
-
-        setAttributePriorities(prev => {
-            // Check if another category already has this priority
-            const existingWithSamePriority = prev.find(p => p.points === targetPoints && p.category !== category);
-
-            let newPriorities = prev.map(p => {
-                if (p.category === category) {
-                    return { ...p, points: targetPoints };
-                }
-                return p;
-            });
-
-            // Swap the budgets when another category already has this priority.
-            if (existingWithSamePriority) {
-                newPriorities = newPriorities.map(p => {
-                    if (p.category === existingWithSamePriority.category) {
-                        return { ...p, points: prev.find(item => item.category === category)?.points ?? 0 };
-                    }
-                    return p;
-                });
-            }
-
-            return newPriorities;
-        });
+    const orderAttributes = (order: number[]) => {
+        const budgets = [attributeConfig.primary, attributeConfig.secondary, attributeConfig.tertiary];
+        setAttributePriorities(prev => prev.map((p,i) => ({ ...p, points: budgets[order.indexOf(i)] ?? 0 })));
     };
 
     // Attribute adjustment
@@ -595,38 +566,13 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             return { ...prev, [attr]: newValue };
         });
     };
-    const setSkillPriority = (category: 'geral' | 'social' | 'investigative', priority: 'primary' | 'secondary' | 'tertiary') => {
-        const pointsMap = {
-            primary: 13,
-            secondary: 9,
-            tertiary: 5
-        };
-        const targetPoints = pointsMap[priority];
-
-        setSkillPriorities(prev => {
-            const existingWithSamePriority = prev.find(p => p.priority === priority && p.category !== category);
-
-            let nextPriorities = prev.map(p => {
-                if (p.category === category) {
-                    return { ...p, priority, points: targetPoints };
-                }
-                return p;
-            });
-
-            if (existingWithSamePriority) {
-                const currentCatPriority = prev.find(x => x.category === category)?.priority || null;
-                const currentCatPoints = prev.find(x => x.category === category)?.points || 0;
-
-                nextPriorities = nextPriorities.map(p => {
-                    if (p.category === existingWithSamePriority.category) {
-                        return { ...p, priority: currentCatPriority, points: currentCatPoints };
-                    }
-                    return p;
-                });
-            }
-
-            return nextPriorities;
-        });
+    const orderSkills = (order: number[]) => {
+        const levels = ['primary', 'secondary', 'tertiary'] as const;
+        const budgets = [13, 9, 5];
+        setSkillPriorities(prev => prev.map((p,i) => {
+            const rank = order.indexOf(i);
+            return { ...p, priority: levels[rank] ?? null, points: budgets[rank] ?? 0 };
+        }));
     };
 
     // Skill adjustment
@@ -1522,14 +1468,14 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     const animal = companionType === 'animal';
     const actValid = [canProceedStep1 && (!portrait || isPortraitSrc(portrait)), canProceedStep4,
-        canProceedStep2 && canProceedStep3, canProceedStep6 && canProceedStep7, canProceedStep9][act - 1];
-    const sequence = animal ? [1, 2, 3, 5] : [1, 2, 3, 4, 5];
+        canProceedStep2, canProceedStep3, canProceedStep6 && canProceedStep7, canProceedStep9][act - 1];
+    const sequence = animal ? [1, 2, 3, 4, 6] : [1, 2, 3, 4, 5, 6];
     const position = sequence.indexOf(act);
     const pathway = animal ? companionPathway : isHumanMundaneStart ? '' : selectedPathway;
     const medal = getPathwaySymbolSrc(pathway);
     const tarot = BEYONDERS_TAROT_DECK.find(card => card.id === clubCard);
     const faction = animal ? undefined : AFFILIATIONS.find(f => f.id === selectedAffiliation && f.id !== 'none');
-    const roman = ['I', 'II', 'III', 'IV', 'V'];
+    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
     return (
         <div className="beyonders-ritual relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] text-slate-100 [color-scheme:dark] [&_.font-display]:tracking-wide [&_.font-display]:text-[#f3e6c8] [&_label]:font-medium">
@@ -1593,7 +1539,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             attributeConfig={attributeConfig}
                             attributePriorities={attributePriorities as any}
                             attributes={attributes as any}
-                            setPriority={setPriority as any}
+                            onOrder={orderAttributes}
                             adjustAttribute={adjustAttribute as any}
                             getCategoryPoints={getCategoryPoints as any}
                             getAttributeFullName={getAttributeFullName as any}
@@ -1601,12 +1547,12 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         />
                     )}
 
-                    {act === 3 && (
+                    {act === 4 && (
                         <Step3Skills
                             companionType={companionType as any}
 
                             skillPriorities={skillPriorities as any}
-                            setSkillPriority={setSkillPriority as any}
+                            onOrder={orderSkills}
                             skills={skills as any}
                             setInvestigativeSpecializations={setInvestigativeSpecializations as any}
                             adjustSkill={adjustSkill}
@@ -1643,7 +1589,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 6: Affiliation - Skip for Animal Companions */}
-                    {act === 4 && companionType !== 'animal' && (
+                    {act === 5 && companionType !== 'animal' && (
                         <Step6Affiliation
                             affiliations={AFFILIATIONS}
                             selectedAffiliation={selectedAffiliation}
@@ -1657,7 +1603,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 7: Backgrounds - Skip for Animal Companions */}
-                    {act === 4 && companionType !== 'animal' && (
+                    {act === 5 && companionType !== 'animal' && (
                         <Step7Backgrounds
                             getAvailableBackgroundPoints={getAvailableBackgroundPoints}
                             selectedBloodline={selectedBloodline}
@@ -1684,7 +1630,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 8: Equipamentos - Skip para Companheiro Animal */}
-                    {act === 5 && !animal && (
+                    {act === 6 && !animal && (
                         <Step8Equipment
                             nivelAcesso={nivelAcesso}
                             espacosUsados={espacosUsados}
@@ -1702,7 +1648,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 9: Âncoras */}
-                    {act === 5 && (
+                    {act === 6 && (
                         <Step9Anchors
                             anchors={anchors as any[]}
                             setAnchors={setAnchors as any}
@@ -1736,8 +1682,8 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     <button className="min-h-11 px-2 text-sm text-slate-300" disabled={isCreating} onClick={onCancel}>Sair</button>
                     <button className="ml-auto min-h-11 rounded-lg border border-slate-600 px-3 text-sm disabled:opacity-40" disabled={position === 0 || isCreating} onClick={() => setAct(sequence[position - 1])}>Voltar</button>
                     <button className="min-h-11 rounded-lg bg-[#d6aa5e] px-3 text-sm font-semibold text-[#15121a] disabled:opacity-45 sm:px-6" disabled={!actValid || isCreating}
-                        onClick={() => act === 5 ? void createCharacter() : setAct(sequence[position + 1])}>
-                        {act === 5 ? (isCreating ? 'Selando…' : '✦ Selar Destino & Abrir Ficha') : 'Próximo'}
+                        onClick={() => act === 6 ? void createCharacter() : setAct(sequence[position + 1])}>
+                        {act === 6 ? (isCreating ? 'Selando…' : '✦ Selar Destino & Abrir Ficha') : 'Próximo'}
                     </button>
                 </div>
             </footer>
