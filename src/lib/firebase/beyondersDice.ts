@@ -1,0 +1,89 @@
+import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
+import { requireFirebaseDb } from "./config";
+import { beyondersSheetOptions, type BeyondersAgent } from "../dice/sheetOptions";
+import type { DiceLogEntry } from "../v5/types";
+
+export async function payBeyondersRoll(
+  campaignId: string,
+  id: string,
+  power: boolean,
+  pe: number,
+  spendWillpower: boolean,
+) {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "characters", id, "beyonders", "sheet");
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw Error("Ficha indisponível.");
+    const context = beyondersSheetOptions(snap.get("agent"));
+    const patch: Record<string, number> = {};
+    if (!Number.isInteger(pe) || pe < 0 || pe > context.spirituality) throw Error("Espiritualidade insuficiente.");
+    if (pe) patch["agent.character.spirituality"] = context.spirituality - pe;
+    let willCost = spendWillpower ? 1 : 0;
+    if (power) {
+      if (context.whispers >= 1) patch["agent.character.whisperPoints"] = context.whispers - 1;
+      else willCost += 2;
+    }
+    if (willCost > context.willpower) throw Error("Vontade insuficiente para esta ação.");
+    if (willCost) patch["agent.character.willpower"] = context.willpower - willCost;
+    if (Object.keys(patch).length) tx.update(ref, patch);
+    return { pe, whispers: Number("agent.character.whisperPoints" in patch), willpower: willCost };
+  });
+}
+
+export async function recordBeyondersClue(
+  campaignId: string,
+  id: string,
+  skill: string,
+  spend: boolean,
+  secret: boolean,
+  roller: Pick<DiceLogEntry, "rollerUid" | "rollerName">,
+) {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "characters", id, "beyonders", "sheet");
+  const log = doc(collection(db, "campaigns", campaignId, secret ? "secretDiceLogs" : "diceLogs"));
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const agent = snap.get("agent") as BeyondersAgent | undefined;
+    if (!agent) throw Error("Ficha indisponível.");
+    const groups = agent.habilidades ?? agent.character?.habilidades;
+    const list = groups?.investigativas ?? agent.character?.skillsInvestigativas ?? [];
+    const occult = skill === "Ocultismo" ? (groups?.ocultismo ?? agent.character?.ocultismo) : undefined;
+    const entry = occult ?? list.find((s) => s.name === skill);
+    const points = entry?.pts ?? entry?.points ?? 0;
+    if (!entry || (entry.maxPts ?? points) < 1 || (spend && points < 1))
+      throw Error("Reserva investigativa insuficiente.");
+    if (spend && occult) {
+      const path = groups?.ocultismo
+        ? agent.habilidades
+          ? "agent.habilidades.ocultismo"
+          : "agent.character.habilidades.ocultismo"
+        : "agent.character.ocultismo";
+      tx.update(ref, {
+        [path + ".maxPts"]: occult.maxPts ?? points,
+        [path + ".pts"]: points - 1,
+        [path + ".points"]: points - 1,
+      });
+    } else if (spend) {
+      const path = groups?.investigativas
+        ? (agent.habilidades ? "agent.habilidades" : "agent.character.habilidades") + ".investigativas"
+        : "agent.character.skillsInvestigativas";
+      tx.update(ref, {
+        [path]: list.map((s) =>
+          s === entry ? { ...s, maxPts: s.maxPts ?? points, pts: points - 1, points: points - 1 } : s,
+        ),
+      });
+    }
+    tx.set(log, {
+      ...roller,
+      campaignId,
+      system: "beyonders",
+      rollType: "investigation",
+      label: skill,
+      outcome: "pista",
+      summary: spend ? "Pista aprofundada · 1 ponto de reserva gasto" : "Pista fundamental encontrada",
+      details: { characterId: id, spent: Number(spend) },
+      createdAt: serverTimestamp(),
+    });
+  });
+}

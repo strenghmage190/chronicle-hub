@@ -1,3 +1,4 @@
+import { rollBeyondersPool } from "@/lib/dice/engine";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   DadoRolado,
@@ -40,6 +41,7 @@ interface UseNarrativeDiceRollerParams {
     attributeBonus?: number;
     selected?: boolean;
   }>;
+  payForSync?: () => Promise<{ whispers:number; willpower:number }>;
   onConsumeWhisperPoint?: () => boolean;
   atributoInicial?: SelecaoPool;
   periciaInicial?: SelecaoPool;
@@ -69,6 +71,7 @@ export const useNarrativeDiceRoller = ({
   freeKeepsBonus,
   rollBuffOptions = [],
   onConsumeWhisperPoint,
+  payForSync,
   atributoInicial,
   periciaInicial,
   actionName,
@@ -304,22 +307,9 @@ export const useNarrativeDiceRoller = ({
     }
     try {
       const char = agentData?.character;
-      const whisperAvailable = Math.max(0, Number(char?.whisperPoints ?? 0));
-
-      let canUse = whisperAvailable > 0;
-
-      if (!canUse && char) {
-        const humanity = Number(char.humanity ?? 0);
-        const anchors = char.anchors || [];
-        const activeAnchorsCount = anchors.filter((a: any) => a.conviction || a.symbol).length;
-        const maxWill = humanity + activeAnchorsCount;
-        const willPointsSpent = Number(char.willPoints ?? 0);
-        const currentWill = Math.max(0, maxWill - willPointsSpent);
-
-        if (currentWill >= 2) {
-          canUse = true;
-        }
-      }
+      const whisperAvailable = Number(char?.whisperPoints ?? char?.divinity ?? 0);
+      const currentWill = Number(char?.willpower ?? char?.willPoints ?? 0);
+      const canUse = !char || whisperAvailable > 0 || currentWill >= 2;
 
       if (!canUse) {
         (addLiveToast ?? (() => {}))({
@@ -359,7 +349,9 @@ export const useNarrativeDiceRoller = ({
     setLivreDados(prev => prev.filter(d => !(d.tipo === tipo && d.categoria === categoria)));
   }, []);
 
-  const handleRolarDados = useCallback(() => {
+  const paying = useRef(false);
+  const handleRolarDados = useCallback(async () => {
+    if (paying.current) return;
     if (modo === 'livre') {
       dispatchWeaver({ type: 'RESET' });
 
@@ -473,10 +465,32 @@ export const useNarrativeDiceRoller = ({
       return;
     }
 
+    const forceArcane = forceArcaneOnly || lutarSangrando || rollContext?.type === 'lutar_sangrando';
+    const todosDados = rollBeyondersPool(quantidadeAtributo, quantidadePericia, modificadorDados,
+      invocarPoder && modo !== 'controle', forceArcane, arcaneDiceCount);
+
+    if (todosDados.length === 0) {
+      setErrorMessage('Nenhum dado para rolar!');
+      return;
+    }
+
+
     let costOfWhisper = 0;
     let costOfWill = 0;
 
-    if (invocarPoder && modo !== 'controle') {
+    if (invocarPoder && modo !== 'controle' && payForSync) {
+      paying.current = true;
+      try {
+        const paid = await payForSync();
+        costOfWhisper = paid.whispers;
+        costOfWill = paid.willpower;
+      } catch (error) {
+        setErrorMessage(error instanceof Error ? error.message : 'Falha ao usar Sincronia Mítica.');
+        return;
+      } finally {
+        paying.current = false;
+      }
+    } else if (invocarPoder && modo !== 'controle') {
       let consumed = false;
       const char = agentData?.character;
       const whisperAvailable = Math.max(0, Number(char?.whisperPoints ?? 0));
@@ -531,46 +545,13 @@ export const useNarrativeDiceRoller = ({
     setWhisperCost(costOfWhisper);
     setWillCost(costOfWill);
 
-    const forceArcane = forceArcaneOnly || lutarSangrando || rollContext?.type === 'lutar_sangrando';
-    const tipoAtributo: TipoDado = forceArcane ? 'd12' : (invocarPoder && modo !== 'controle' ? 'd12' : 'd6');
-    const tipoPericia: TipoDado = forceArcane ? 'd12' : 'd10';
-
-    // Aplica debuff ou bônus de dados no pool a rolar
-    let quantidadeAtributoFinal = quantidadeAtributo;
-    let quantidadePericiaFinal = quantidadePericia;
-
-    if (modificadorDados < 0) {
-      let dadosParaSubtrair = Math.abs(modificadorDados);
-      const subtrairPericia = Math.min(quantidadePericiaFinal, dadosParaSubtrair);
-      quantidadePericiaFinal -= subtrairPericia;
-      dadosParaSubtrair -= subtrairPericia;
-
-      if (dadosParaSubtrair > 0) {
-        const subtrairAtributo = Math.min(quantidadeAtributoFinal, dadosParaSubtrair);
-        quantidadeAtributoFinal -= subtrairAtributo;
-      }
-    } else if (modificadorDados > 0) {
-      quantidadePericiaFinal += modificadorDados;
-    }
-
-    const dadosAtributo = quantidadeAtributoFinal > 0 ? rolarDados(tipoAtributo, quantidadeAtributoFinal) : [];
-    const dadosPericia = quantidadePericiaFinal > 0 ? rolarDados(tipoPericia, quantidadePericiaFinal) : [];
-    const dadosArcanos = arcaneDiceCount > 0 ? rolarDados('d12', arcaneDiceCount) : [];
-
-    const todosDados = [...dadosAtributo, ...dadosPericia, ...dadosArcanos];
-
-    if (todosDados.length === 0) {
-      setErrorMessage('Nenhum dado para rolar!');
-      return;
-    }
-
     setDados(todosDados);
     setFase('escolha');
   }, [
     modo, livreDados, livreResolucaoNumerica, livreBonusNumerico, livreBonusNarrativo, modificadorDados,
     atributoSelecionado, atributoSelecionado2, bonusAtrib, periciaSelecionada, bonusPericia,
     invocarPoder, dadosGratuitos, onRollComplete, onResult, calcularResumoNarrativoLivre,
-    onConsumeWhisperPoint, addLiveToast, sefirahAutoModifiers, selectedRollAttributeBonus, selectedRollSkillBonus,
+    payForSync, onConsumeWhisperPoint, addLiveToast, sefirahAutoModifiers, selectedRollAttributeBonus, selectedRollSkillBonus,
     arcaneDiceCount, forceArcaneOnly, rollContext, lutarSangrando,
   ]);
 

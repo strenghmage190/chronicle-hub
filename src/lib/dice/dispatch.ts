@@ -10,6 +10,10 @@ export interface DiceRollRequest {
   characterName?: string;
   attributeKey?: string;
   skillKey?: string;
+  beyondersBuffs?: Array<{id:string;name:string;attributeBonus?:number;skillBonus?:number}>;
+  beyondersAttribute?: number;
+  beyondersSkill?: number;
+  beyondersModifier?: number;
   v5Pool?: number;
   v5Hunger?: number;
   v5BloodPotency?: number;

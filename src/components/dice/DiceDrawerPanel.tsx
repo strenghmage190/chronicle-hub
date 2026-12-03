@@ -1,5 +1,6 @@
 "use client";
 
+import { BeyondersDiceTray } from "./BeyondersDiceTray";
 import { TarotOracle } from "@/components/dice/TarotOracle";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
@@ -70,7 +71,7 @@ export interface QueuedDiceRollRequest {
   detail: DiceRollRequest;
 }
 
-interface DiceDrawerPanelProps {
+export interface DiceDrawerPanelProps {
   campaign: Campaign;
   member: CampaignMember;
   logs: DiceLogEntry[];
@@ -120,7 +121,11 @@ type TrayResult =
     }
   | { kind: "generic"; label: string; res: GenericRollResult };
 
-export function DiceDrawerPanel({
+export function DiceDrawerPanel(props: DiceDrawerPanelProps) {
+  if (props.campaign.system === "beyonders") return <BeyondersDiceTray key={props.campaign.id + ":" + (props.rollRequest?.seq ?? 0)} {...props} />;
+  return <StandardDiceDrawer {...props} />;
+}
+function StandardDiceDrawer({
   campaign,
   member,
   logs,

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { BEYONDERS_TAROT_DECK, drawTarot, type TarotDraw } from "@/lib/systems/beyondersAssets";
-import { logDiceRoll } from "@/lib/firebase/dice";
+import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 
@@ -25,7 +25,7 @@ export function TarotSpread({ cards }: { cards: TarotDraw[] }) {
   </div>;
 }
 
-export function TarotOracle() {
+export function TarotOracle({ secret = false }: { secret?: boolean } = {}) {
   const { campaign, member, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
   const [majors, setMajors] = useState(false);
@@ -39,7 +39,7 @@ export function TarotOracle() {
     const summary = next.map(({ id, reversed }) =>
       BEYONDERS_TAROT_DECK.find(card => card.id === id)!.name + (reversed ? " (Invertida)" : " (Normal)")).join(" · ");
     try {
-      await logDiceRoll(campaign.id, { rollerUid: member.uid, rollerName: member.displayName, system: "beyonders",
+      await (secret && isStoryteller ? logSecretDiceRoll : logDiceRoll)(campaign.id, { rollerUid: member.uid, rollerName: member.displayName, system: "beyonders",
         rollType: "tarot", label: "Adivinhação (Tarô)", summary, outcome: "concluída", details: { cards: next, majors } });
       setCards(next);
       setDrawNumber(n => n + 1);
@@ -59,6 +59,7 @@ export function TarotOracle() {
   }
 
   return <div className="space-y-3 py-2">
+    {secret && isStoryteller && <p>Tiragem secreta</p>}
     <label>Baralho <select value={majors ? "major" : "all"} onChange={e => setMajors(e.target.value === "major")}>
       <option value="all">Baralho completo (78)</option><option value="major">Só Arcanos Maiores (22)</option>
     </select></label>

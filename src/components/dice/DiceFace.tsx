@@ -5,7 +5,7 @@ import { useState } from "react";
 import { WOD_DICE_SYMBOLS } from "@/lib/v5/wodAssets";
 import { cn } from "@/lib/utils";
 
-export type DiceFaceKind = "v5-normal" | "v5-hunger" | "v20" | "ordem" | "generic";
+export type DiceFaceKind = "beyonders" | "beyonders-arcane" | "v5-normal" | "v5-hunger" | "v20" | "ordem" | "generic";
 
 interface DiceFaceProps {
   value: number;
@@ -74,6 +74,10 @@ export function DiceFace({
 }: DiceFaceProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
+  if (kind === "beyonders" || kind === "beyonders-arcane") {
+    return <span title={title} className={cn("destiny-die", kind === "beyonders-arcane" && "arcane", size === "sm" && "mini", animate && "animate-dice-tumble")}
+      style={{ animationDelay: delayMs + "ms" }}>{value}</span>;
+  }
   const isHunger = kind === "v5-hunger";
   const isV5 = kind === "v5-normal" || kind === "v5-hunger";
   const isOrdem = kind === "ordem";

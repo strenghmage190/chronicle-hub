@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   rerollV5WithWillpower,
+  rerollBeyondersDice, rollBeyondersPool, evaluateBeyonders, selectBeyondersDie, beyondersMastery,
   rollAssimilacaoPool,
   summarizeKeptDice,
   rollGenericDice,
@@ -114,5 +115,25 @@ describe("Assimilação · Roll & Keep", () => {
   it("limita Manter ao tamanho da parada e preserva o teste especial que mantém tudo", () => {
     expect(rollAssimilacaoPool({ d6Count: 2, keepCount: 4 }).keepCount).toBe(2);
     expect(rollAssimilacaoPool({ d10Count: 1, d12Count: 10, keepAll: true }).keepCount).toBe(11);
+  });
+});
+
+describe("Beyonders narrativo", () => {
+  it("aplica a penalidade na perícia antes do atributo e preserva as faces da ficha", () => {
+    const dice = rollBeyondersPool(3, 2, -3, false, false, 1, () => .99);
+    expect(dice.map(d=>d.tipo)).toEqual(["d6","d6","d12"]);
+    expect(dice.map(d=>d.simbolos)).toEqual([["S"],["S"],["C","C"]]);
+    expect(new Set(dice.map(d=>d.id)).size).toBe(3);
+  });
+  it("relança apenas as faces escolhidas e respeita o máximo de três", () => {
+    const dice = rollBeyondersPool(2, 2, 0, false, false, 0, () => 0);
+    expect(rerollBeyondersDice(dice, [dice[1].id], () => .99).map(d => d.valorNumerico)).toEqual([1,6,1,1]);
+    expect(() => rerollBeyondersDice(dice,dice.map(d=>d.id))).toThrow();
+  });
+  it("converte o atributo com Sincronia e conta apenas dados mantidos", () => {
+    const dice = rollBeyondersPool(1, 1, 1, true, false, 0, () => .99);
+    expect(dice.map(d=>d.tipo)).toEqual(["d12","d10","d10"]);
+    const kept=selectBeyondersDie(dice,dice[1].id,beyondersMastery(9)).novoDados!;
+    expect(evaluateBeyonders(kept)).toMatchObject({sucessos:2,corrupcao:1,atuacao:0});
   });
 });

@@ -1458,3 +1458,39 @@
     to { transform: perspective(700px) rotateY(0); opacity: 1; }
   }
 }
+
+/* Mesa de Destino */
+.destiny-tray {
+  position: fixed; inset: 0; margin: auto; width: min(48rem, calc(100% - 1rem)); max-height: min(88dvh, 54rem);
+  overflow: auto; overscroll-behavior: contain; padding: clamp(1rem, 3vw, 2rem); color: #ede5d7;
+  border: 3px double #d6aa5e69; border-radius: 1rem;
+  background: linear-gradient(155deg,#090b14db,#100e1aef 68%,#090b14),url('/images/beyonders/art/arte-001.webp') center/cover,#090b14;
+  font-family: var(--font-newsreader),Georgia,serif; color-scheme: dark;
+}
+.destiny-tray::backdrop { background:#050510bf; backdrop-filter:blur(4px); }
+.destiny-tray h2,.destiny-tray h3 { font-family:var(--font-cinzel),Georgia,serif; color:#f1d8a5; }
+.destiny-tray h2 { font-size:clamp(1.2rem,3vw,1.8rem); }
+.destiny-tray h3 { font-size:1.2rem; }
+.destiny-tray button,.destiny-tray input:not([type=checkbox]),.destiny-tray select {
+  min-height:44px; padding:.4rem .65rem; border:1px solid #ad906253; border-radius:.4rem; background:#151421; color:inherit;
+}
+.destiny-tray button[aria-pressed=true],.destiny-tray button:hover:enabled { border-color:#cba664; background:#352a2b; }
+.destiny-tray button:disabled { opacity:.65; }
+.destiny-tray label:not(.destiny-check) { display:grid; gap:.25rem; min-width:0; }
+.destiny-tray select,.destiny-tray input { min-width:0; width:100%; }
+.destiny-check { display:flex; gap:.55rem; align-items:center; }
+.destiny-check input { width:auto; }
+.destiny-divider { display:flex; align-items:center; gap:.5rem; color:#ccab6a; font-size:.65rem; margin:.7rem 0; }
+.destiny-divider::before,.destiny-divider::after { content:'';height:1px;background:#d6aa5e48;flex:1; }
+.destiny-die { display:inline-grid; place-items:center; width:3rem;height:3rem; color:#f6d8a0; font:bold 1.4rem Georgia,serif;clip-path:polygon(50% 0,96% 24%,91% 75%,50% 100%,9% 75%,4% 24%);
+ background:conic-gradient(from 31deg,#625241,#20202c,#514633,#1b1824,#74604a,#332f35,#625241); text-shadow:0 1px 3px #000; }
+.destiny-die.arcane { color:#f7d9ee; background:conic-gradient(from 31deg,#8c608a,#33203c,#703959,#2d1b3c,#825777,#452a4d,#8c608a); }
+.destiny-die.mini { width:1.9rem;height:1.9rem;font-size:.85rem; }
+.destiny-badge { display:inline-block;margin:.3rem .4rem .3rem 0;padding:.18rem .65rem;border-radius:1rem;border:1px solid #b3925e7a;color:#eacfa1; }
+.destiny-badge[data-shadow=false] { box-shadow:0 0 14px #bf984540; }
+.destiny-badge[data-shadow=true] { background:#3d203e;color:#efcbea; }
+@media (prefers-reduced-motion:no-preference) {
+  .destiny-badge[data-shadow=true] { animation:destiny-shadow .65s ease-out; }
+  @keyframes destiny-shadow { 50% {box-shadow:0 0 20px #aa598a77;} }
+}
+@media (prefers-reduced-motion:reduce) { .destiny-die.animate-dice-tumble { animation:none; } }

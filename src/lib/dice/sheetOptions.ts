@@ -1,3 +1,4 @@
+import { computeSefirahAutoRollModifiers } from "../../../packages/beyonders-sheet/utils/sefirahEffects";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData, ORDEM_ATTRIBUTES, ORDEM_SKILLS } from "@/lib/systems/ordem";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -48,3 +49,34 @@ export function sheetRollOptions(system: CampaignSystem, sheet: CharacterData) {
   }
   return null;
 }
+
+interface BeyondersSkill { name: string; pts?: number; points?: number; maxPts?: number }
+interface SkillGroups { gerais?: BeyondersSkill[]; sociais?: BeyondersSkill[]; investigativas?: BeyondersSkill[]; ocultismo?: BeyondersSkill }
+export interface BeyondersAgent {
+  attributes?: Record<string, number>;
+  habilidades?: SkillGroups;
+  character?: {
+    name?: string; pathway?: string | string[]; pathways?: { primary?: string | string[] }; sefirahId?: string; sefirahMasteryLevel?: number; sequence?: number; humanity?: number; divinity?: number; willpower?: number;
+    willPoints?: number; whisperPoints?: number; spirituality?: number; habilidades?: SkillGroups;
+    ocultismo?: BeyondersSkill; skillsGerais?: BeyondersSkill[]; skillsSociais?: BeyondersSkill[]; skillsInvestigativas?: BeyondersSkill[];
+  };
+}
+export function beyondersSheetOptions(agent: BeyondersAgent) {
+  const ch = agent.character ?? {};
+  const h = agent.habilidades ?? ch.habilidades ?? {};
+  const occult = h.ocultismo ?? ch.ocultismo;
+  const primary = ch.pathways?.primary || ch.pathway;
+  const sefirah = computeSefirahAutoRollModifiers(ch as Parameters<typeof computeSefirahAutoRollModifiers>[0], { rollMode:"narrative", usesBeyonderPower:true });
+  const labels: Record<string,string> = { forca:"Força", manipulacao:"Manipulação", percepcao:"Percepção", raciocinio:"Raciocínio" };
+  const traits = (list: BeyondersSkill[]) => list.map(s => option(s.name, s.name, s.pts ?? s.points ?? 0));
+  return {
+    attrs: Object.entries(agent.attributes ?? {}).map(([k,v]) => option(k, labels[k] ?? k[0].toUpperCase()+k.slice(1), v)),
+    skills: traits([...(h.gerais ?? ch.skillsGerais ?? []), ...(h.sociais ?? ch.skillsSociais ?? []),
+      ...(occult ? [{...occult, name:"Ocultismo"}] : [])]),
+    reserves: traits([...(h.investigativas ?? ch.skillsInvestigativas ?? []), ...(occult ? [{...occult, name:"Ocultismo"}] : [])]),
+    sequence: ch.sequence ?? 9, pathway: Array.isArray(primary) ? String(primary[0] ?? "") : primary ?? "", sefirah,
+    humanity: ch.humanity ?? 9, divinity: ch.divinity ?? 1, spirituality: ch.spirituality ?? 0,
+    willpower: Math.min(ch.humanity ?? 9, ch.willpower ?? ch.willPoints ?? 0), whispers: ch.whisperPoints ?? ch.divinity ?? 0,
+  };
+}
+export type BeyondersContext = ReturnType<typeof beyondersSheetOptions>;

@@ -1,6 +1,10 @@
 "use client";
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { setActiveCharacter, clearActiveCharacter } from "@/lib/dice/activeCharacter";
+import { payBeyondersRoll } from "@/lib/firebase/beyondersDice";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { beyondersSheetOptions } from "@/lib/dice/sheetOptions";
 import { useRouter } from "next/navigation";
 import { doc, FieldPath, onSnapshot, runTransaction, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
 import Sheet from "../../../packages/beyonders-sheet";
@@ -17,10 +21,16 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   const sheetRef = useMemo(() => doc(requireFirebaseDb(), "campaigns", campaign.id,
     "characters", characterId, "beyonders", "sheet"), [campaign.id, characterId]);
   const [agent, setAgent] = useState<SheetProps["agent"] | null>(null);
+  const [secretRoll, setSecretRoll] = useState(false);
+  useEffect(() => {
+    if (!agent) return;
+    setActiveCharacter({ id: characterId, campaignId: campaign.id, system: "beyonders",
+      name: agent.character?.name ?? "Beyonder", beyonders: {...beyondersSheetOptions(agent), secret:secretRoll} });
+    return () => clearActiveCharacter(characterId);
+  }, [agent, campaign.id, characterId, secretRoll]);
   const [loadError, setLoadError] = useState("");
   const [saveStatus, setSaveStatus] = useState<SheetProps["saveStatus"]>("idle");
   const [permissions, setPermissions] = useState<Record<string, unknown>>({});
-  const [secretRoll, setSecretRoll] = useState(false);
   const isMainStoryteller = campaign.storytellerId === member.uid;
   const lastWrite = useRef(0);
 
@@ -111,7 +121,7 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   return (
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
-      <Sheet agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
+      <Sheet payForSync={() => payBeyondersRoll(campaign.id, characterId, true, 0, false)} openDice={(request = {}) => requestDiceRoll({ label: "Teste narrativo", characterId, secret: secretRoll, ...request })} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}
         saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
         handleFinalizeRoll={handleFinalizeRoll} uploadAvatar={uploadImageToCloudinary}
