@@ -1955,6 +1955,45 @@ service cloud.firestore {
         allow delete: if isStoryteller(campaignId);
       }
 
+      match /beyondersCreatures/{creatureId} {
+        function isValidBeyondersCreature(d, campaignId) {
+          return d.keys().hasOnly(['id','campaignId','name','description','threatLevel','recommendedSequence','imageUrl','isNpc','attributes','espiritualidade','skills','creatureSkills','healthPoints','initiative','initiativeBreakdown','defense','defenseBreakdown','absorption','absorptionBreakdown','movement','attacks','abilities','vulnerabilities','weaknesses','notes','createdAt','updatedAt']) &&
+            d.id == creatureId && d.campaignId == campaignId &&
+            isValidString(d.name,1,120) && d.threatLevel in ['Baixa','Média','Alta','Crítica'] &&
+            isValidString(d.recommendedSequence,0,80) && isValidIntRange(d.healthPoints,0,99999) &&
+            isValidIntRange(d.initiative,0,999) && isValidIntRange(d.defense,0,999) &&
+            isValidIntRange(d.absorption,0,999) && isValidIntRange(d.movement,0,999) &&
+            d.attributes is map && d.attributes.keys().hasAll(['forca','destreza','vigor','carisma','manipulacao','autocontrole','percepcao','inteligencia','raciocinio','espiritualidade']) &&
+            d.attributes.size() == 10 &&
+            isValidIntRange(d.attributes.forca,0,99) &&
+            isValidIntRange(d.attributes.destreza,0,99) &&
+            isValidIntRange(d.attributes.vigor,0,99) &&
+            isValidIntRange(d.attributes.carisma,0,99) &&
+            isValidIntRange(d.attributes.manipulacao,0,99) &&
+            isValidIntRange(d.attributes.autocontrole,0,99) &&
+            isValidIntRange(d.attributes.percepcao,0,99) &&
+            isValidIntRange(d.attributes.inteligencia,0,99) &&
+            isValidIntRange(d.attributes.raciocinio,0,99) &&
+            isValidIntRange(d.attributes.espiritualidade,0,99) &&
+            d.attacks is list && d.attacks.size() <= 40 &&
+            d.abilities is list && d.abilities.size() <= 40 &&
+            isValidString(d.get('imageUrl',''),0,1500) && isValidString(d.get('notes',''),0,4000) &&
+            isValidString(d.get('description',''),0,4000) &&
+            isValidString(d.get('initiativeBreakdown',''),0,500) && isValidString(d.get('defenseBreakdown',''),0,500) &&
+            isValidString(d.get('absorptionBreakdown',''),0,500) && d.get('skills',{}) is map && d.get('skills',{}).size() <= 40 &&
+            d.get('isNpc',false) is bool && isValidIntRange(d.get('espiritualidade',1),0,99) &&
+            d.get('creatureSkills',[]) is list && d.get('creatureSkills',[]).size() <= 40 &&
+            d.get('weaknesses',[]) is list && d.get('weaknesses',[]).size() <= 40 &&
+            d.get('vulnerabilities',[]) is list && d.get('vulnerabilities',[]).size() <= 40 &&
+            d.createdAt is timestamp && d.updatedAt == request.time;
+        }
+        allow read, delete: if isStoryteller(campaignId);
+        allow create: if isStoryteller(campaignId) && request.resource.data.createdAt == request.time &&
+          isValidBeyondersCreature(request.resource.data,campaignId);
+        allow update: if isStoryteller(campaignId) && request.resource.data.createdAt == resource.data.createdAt &&
+          isValidBeyondersCreature(request.resource.data,campaignId);
+      }
+
       match /npcStatblocks/{npcId} {
         function validEnemy(data) {
           return isValidIntRange(data.get("sequence", 9),0,9) && data.enabled is bool && data.tier in ['minion','standard','elite','boss'] &&
