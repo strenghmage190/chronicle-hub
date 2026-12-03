@@ -24,8 +24,8 @@ export default function NewCharacterPage() {
     return () => { active = false; };
   }, [campaign.id, campaign.system, member.uid, router, list]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!permissions) return <p role="status">Carregando criação de personagem…</p>;
+  if (error) return <p className="beyonders-ritual" role="alert">{error}</p>;
+  if (!permissions) return <p className="beyonders-ritual" role="status">Carregando criação de personagem…</p>;
   return <CharacterCreationWizard permissions={permissions} playerName={member.displayName} defaultAvatar=""
     onCancel={() => router.push(list)}
     onCreate={async agent => {
