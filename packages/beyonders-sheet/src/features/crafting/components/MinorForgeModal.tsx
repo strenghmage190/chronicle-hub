@@ -65,6 +65,7 @@ interface NarrativeDiceConfig {
   attrPool: number;
   skillPool: number;
   bonusPool?: number;
+  onCancel?: () => void;
   onRollComplete?: (sucessos: number, corrupcoes: number, atuacoes: number) => void;
 }
 
@@ -82,7 +83,7 @@ export interface ForgeLearnedParticles {
 interface MinorForgeModalProps {
   sequence: number;
   criadorId: string;
-  onForge: (resultado: ResultadoForja) => void;
+  onForge: (resultado: ResultadoForja) => void | Promise<void>;
   onCancel: () => void;
   inteligencia?: number;
   ocultismo?: number;
@@ -187,6 +188,7 @@ export const MinorForgeModal: React.FC<MinorForgeModalProps> = ({
       skillName: 'Ocultismo',
       attrPool: inteligencia,
       skillPool: ocultismo,
+      onCancel: () => setAguardandoResultado(false),
       onRollComplete: (sucessos, corrupcoes) => {
         setAguardandoResultado(false);
         const atingiu = sucessos >= dt;
@@ -199,7 +201,10 @@ export const MinorForgeModal: React.FC<MinorForgeModalProps> = ({
     });
   }
 
-  function handleConfirmar() {
+  const [amuletId] = useState(() => crypto.randomUUID());
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  async function handleConfirmar() {
     if (!resultadoRolagem || !metal) return;
     const { tipo, corrupcoes } = resultadoRolagem;
     if (tipo === 'falha-critica') {
@@ -207,7 +212,7 @@ export const MinorForgeModal: React.FC<MinorForgeModalProps> = ({
       return;
     }
     const amuleto: Amuleto = {
-      id: Math.random().toString(36).slice(2),
+      id: amuletId,
       frase, particulas, metal: metalSelected, nivel,
       criador: criadorId, sequenciaCriador: sequence,
       bonusMaestria, danoBas,
@@ -217,7 +222,11 @@ export const MinorForgeModal: React.FC<MinorForgeModalProps> = ({
         : undefined,
       corrupcaoForja: corrupcoes > 0 ? corrupcoes : undefined,
     };
-    onForge({ tipo, amuleto, corrupcao: corrupcoes });
+    if (saving) return;
+    setSaving(true);
+    try { await onForge({ tipo, amuleto, corrupcao: corrupcoes }); }
+    catch { setSaveError("Não foi possível guardar o amuleto. Tente novamente."); }
+    finally { setSaving(false); }
   }
 
   // ─── Portal: quando aguardandoResultado=true, oculta o overlay sem desmontá-lo ──
@@ -394,6 +403,7 @@ export const MinorForgeModal: React.FC<MinorForgeModalProps> = ({
         )}
 
         {/* ── Sem roller ── */}
+        {saveError && <p role="alert">{saveError}</p>}
         {!onOpenNarrativeDiceRoller && !resultadoRolagem && (
           <div style={{ padding: '10px 14px', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: '10px', marginBottom: '12px', display: 'flex', gap: '8px' }}>
             <AlertTriangle style={{ width: '14px', height: '14px', color: '#fbbf24', flexShrink: 0, marginTop: '2px' }} />
@@ -416,7 +426,7 @@ export const MinorForgeModal: React.FC<MinorForgeModalProps> = ({
             <>
               <button onClick={() => setResultadoRolagem(null)} style={btnGhostStyle}>← Rolar Novamente</button>
               {resultadoRolagem.tipo !== 'falha-critica' && (
-                <button onClick={handleConfirmar} style={btnPrimaryStyle}>
+                <button disabled={saving} onClick={handleConfirmar} style={btnPrimaryStyle}>
                   <CheckCircle style={{ width: '14px', height: '14px' }} />
                   Selar Amuleto
                 </button>

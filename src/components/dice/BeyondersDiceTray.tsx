@@ -16,13 +16,14 @@ type Props = {
   request?: DiceRollRequest;
   rollerUid: string;
   rollerName: string;
+  onCommitted?: () => void;
   saveRoll: (input: Parameters<typeof logDiceRoll>[1]) => Promise<string>;
 };
 
 const button = "rounded-lg border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--accent)] disabled:opacity-40";
 const symbolNames = { S: "Sucesso", C: "Corrupção", A: "Atuação", null: "Vazio" };
 
-export default function BeyondersDiceTray({ campaignId, sheetId, request, rollerUid, rollerName, saveRoll }: Props) {
+export default function BeyondersDiceTray({ campaignId, sheetId, request, rollerUid, rollerName, saveRoll, onCommitted }: Props) {
   const pool = request?.beyondersPool;
   const [label, setLabel] = useState(request?.label || "Teste narrativo");
   const [d12, setD12] = useState(pool?.d12 ?? 0);
@@ -55,6 +56,9 @@ export default function BeyondersDiceTray({ campaignId, sheetId, request, roller
         },
       });
       setSaved(true);
+      if (request?.onBeyondersSaved) {
+        if (request.onBeyondersSaved(result.sucessos, result.corrupcao, result.atuacao)) onCommitted?.();
+      }
     } catch (err) {
       setError(formatFirebaseError(err));
     } finally {

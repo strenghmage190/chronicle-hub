@@ -34,7 +34,7 @@ export function applySheetFields(data: object, patch: Record<string, unknown>) {
 
 // Firestore cannot update an array element by ID. Replay just the edited
 // properties on the latest transactional read, preserving remote additions.
-export function mergeSheetRows<T extends { id: string }>(before: T[], after: T[], latest: T[]): T[] {
+export function mergeSheetRows<T extends { id: string | number }>(before: T[], after: T[], latest: T[]): T[] {
   const original = new Map(before.map(row => [row.id, row]));
   const edited = new Map(after.map(row => [row.id, row]));
   const result: T[] = [];

@@ -351,6 +351,7 @@ export function DiceDrawerPanel({
       setAptitude(detail.assimAptitude ?? "sobrevivencia");
       setManualPool(!detail.assimInstinct && detail.assimD6 !== undefined);
     }
+    if (detail.onBeyondersSaved) setSecretRoll(isStoryteller && detail.secret === true);
     if (detail.npcRoll) {
       setSecretRoll(isStoryteller && detail.secret === true);
       setV5BloodSurge(false);
@@ -1294,7 +1295,7 @@ export function DiceDrawerPanel({
                 key={[campaign.id, sheetId, rollRequest?.seq].join("/")}
                 campaignId={campaign.id} sheetId={sheetId} request={rollRequest?.detail}
                 rollerName={rollRequest?.detail.characterName || currentSheet?.name || rollerName}
-                rollerUid={member.uid} saveRoll={saveRoll}
+                rollerUid={member.uid} saveRoll={saveRoll} onCommitted={onClose}
               />
             ) : (
               <div className="space-y-3">

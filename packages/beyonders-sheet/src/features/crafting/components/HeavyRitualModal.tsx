@@ -28,6 +28,7 @@ export interface HeavyRitualNarrativeConfig {
   attrPool: number;
   skillPool: number;
   bonusPool?: number;
+  onCancel?: () => void;
   onRollComplete?: (sucessos: number, corrupcoes: number, atuacoes: number) => void;
 }
 
@@ -221,6 +222,7 @@ export const HeavyRitualModal: React.FC<HeavyRitualModalProps> = ({
       skillName: 'Ocultismo',
       attrPool: attrPoolMap[attrKey],
       skillPool: ocultismo,
+      onCancel: () => setAguardandoPrepRoll(false),
       onRollComplete: (suc) => {
         setResonancePoints(prev => prev + suc);
         setPrepActionsUsed(prev => prev + 1);
@@ -238,6 +240,7 @@ export const HeavyRitualModal: React.FC<HeavyRitualModalProps> = ({
       skillName: 'Ocultismo',
       attrPool: raciocinio,
       skillPool: ocultismo,
+      onCancel: () => setAguardandoClimaxRoll(false),
       onRollComplete: (suc, cor) => {
         const tipo = classifyRitualOutcome(suc, cor, adjustedDT);
         setResultadoFinal({ tipo, sucessos: suc, corrupcoes: cor });

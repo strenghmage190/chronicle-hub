@@ -2,7 +2,10 @@
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { doc, FieldPath, onSnapshot, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
+import { doc, FieldPath, onSnapshot, serverTimestamp, runTransaction, writeBatch, waitForPendingWrites } from "firebase/firestore";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { mergeSheetRows } from "@/lib/systems/sheetPatch";
+import { saveBeyondersWorkshop } from "@/lib/firebase/beyondersWorkshop";
 import Sheet from "../../../packages/beyonders-sheet";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -65,12 +68,60 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   }, [sheetRef]);
 
   const updateAgent = useCallback((patch: Record<string, unknown>) => writeFields(["agent"], patch), [writeFields]);
-  const updateCharacter = useCallback((patch: Record<string, unknown>) => writeFields(["agent", "character"], patch), [writeFields]);
+  const updateCharacter = useCallback((patch: Record<string, unknown>) => {
+    if (!patch.inventory || !agent) return writeFields(["agent", "character"], patch);
+    const inventory = patch.inventory as Record<string, unknown>;
+    const previousInventory = agent.character?.inventory ?? {};
+    const revision = ++lastWrite.current;
+    setSaveStatus("saving");
+    void runTransaction(requireFirebaseDb(), async tx => {
+      const snap = await tx.get(sheetRef);
+      if (!snap.exists()) throw new Error("Ficha indisponível.");
+      const latest = snap.get("agent");
+      for (const [key, value] of Object.entries(inventory)) {
+        const fallbackKey = key === "items" ? "inventory" : key;
+        const before = previousInventory[key] ?? agent[fallbackKey];
+        if (JSON.stringify(before) === JSON.stringify(value)) continue;
+        const current = latest.character?.inventory?.[key] ?? latest[fallbackKey];
+        const rows = key === "diagrams" || key === "artifacts";
+        const merged = rows && Array.isArray(value) ? mergeSheetRows(before ?? [], value, current ?? []) : value;
+        tx.update(sheetRef, new FieldPath("agent", "character", "inventory", key), cleanSheetValue(merged));
+      }
+      for (const [key, value] of Object.entries(patch)) {
+        if (key !== "inventory" && value !== undefined) tx.update(sheetRef, new FieldPath("agent", "character", key), cleanSheetValue(value));
+      }
+      if (sheetRef.parent.parent && typeof patch.name === "string") {
+        tx.update(sheetRef.parent.parent, { name: patch.name, updatedAt: serverTimestamp() });
+      }
+    }).then(() => { if (revision === lastWrite.current) setSaveStatus("saved"); })
+      .catch(() => { if (revision === lastWrite.current) setSaveStatus("error"); });
+  }, [agent, sheetRef, writeFields]);
   const saveNow = async () => {
     try {
       await waitForPendingWrites(requireFirebaseDb());
       setSaveStatus(status => status === "error" ? status : "saved");
     } catch { setSaveStatus("error"); }
+  };
+
+  const saveWorkshop: SheetProps["saveWorkshop"] = change => saveBeyondersWorkshop(sheetRef, change);
+
+  const openWorkshopRoll: SheetProps["openWorkshopRoll"] = config => {
+    let active = true;
+    requestDiceRoll({
+      characterId, characterName: agent?.character?.name, label: config.actionName,
+      secret: isMainStoryteller && secretRoll,
+      beyondersPool: { d6: config.attrPool, d10: config.skillPool + (config.bonusPool ?? 0), d12: 0 },
+      onRollCancel: () => {
+        if (active) config.onCancel?.();
+        active = false;
+      },
+      onBeyondersSaved: (...totals) => {
+        if (!active) return false;
+        active = false;
+        config.onRollComplete?.(...totals);
+        return true;
+      },
+    });
   };
 
   const handleFinalizeRoll: SheetProps["handleFinalizeRoll"] = async (roll) => {
@@ -93,7 +144,7 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
       <Sheet openDiceRequested={openDiceRequested} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}
-        saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
+        saveWorkshop={saveWorkshop} openWorkshopRoll={openWorkshopRoll} saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
         handleFinalizeRoll={handleFinalizeRoll} uploadAvatar={uploadImageToCloudinary}
         goBackToAgents={() => router.push("/c/" + campaign.id + "/characters")} />
     </section>
