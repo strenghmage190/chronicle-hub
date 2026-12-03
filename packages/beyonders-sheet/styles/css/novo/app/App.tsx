@@ -1,3 +1,4 @@
+import { getPathwaySymbolSrc, BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 import "../styles/index.css";
 import "../../../components/_weapons.css";
 import SkillTree from "../../skiltreepa/SkillTree";
@@ -10,7 +11,6 @@ import {
   Wrench,
   ArrowLeft,
   Flame,
-  Star,
   Swords,
   Sparkles,
   Waves,
@@ -205,7 +205,6 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
   const [customizationOpen, setCustomizationOpen] = useState(false);
   const [awakeningModalOpen, setAwakeningModalOpen] = useState(false);
   const [redoSkillsOpen, setRedoSkillsOpen] = useState(false);
-  const [resolvedAvatarUrl, setResolvedAvatarUrl] = useState('');
   const [narrativeDiceConfig, setNarrativeDiceConfig] = useState<{
     clickedSkillName?: string;
     clickedSkillPool?: number;
@@ -395,51 +394,9 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
   }, [activePrimaryPathway]);
   const isMundaneCharacter = Boolean(agent?.character?.isMundane) && !activePrimaryPathway;
 
-  // ── Resolve avatar storage paths → choose correct state-based avatar ────────
-  useEffect(() => {
-    const customization = agent?.customization;
-    const ch = agent?.character ?? {};
+  const profileSymbol = getPathwaySymbolSrc(activePrimaryPathway);
 
-    const resolveOne = (raw: string): string => {
-      if (!raw) return '';
-      if (raw.startsWith('http')) return raw;
-      return raw.startsWith("/") ? raw : "";
-    };
-
-    const healthy   = resolveOne(customization?.avatarHealthy || customization?.avatarUrl || ch.avatarUrl || '');
-    const hurt      = resolveOne(customization?.avatarHurt || '');
-    const disturbed = resolveOne(customization?.avatarDisturbed || '');
-    const insane    = resolveOne(customization?.avatarInsane || '');
-
-    const vitality: number    = ch.vitality    ?? 0;
-    const maxVitality: number = ch.maxVitality ?? 1;
-    const humanity: number    = ch.humanity    ?? 10;
-    const divinity: number    = ch.divinity    ?? 0;
-
-    const vitalityPct = maxVitality > 0 ? (vitality / maxVitality) * 100 : 100;
-
-    let chosen = healthy;
-    if (vitality <= 0 || vitalityPct < 30) {
-      chosen = hurt || healthy;
-    } else if (humanity <= 2) {
-      chosen = insane || disturbed || healthy;
-    } else if (divinity >= 8) {
-      chosen = disturbed || insane || healthy;
-    }
-
-    setResolvedAvatarUrl(chosen || '');
-  }, [
-    agent?.customization?.avatarHealthy,
-    agent?.customization?.avatarHurt,
-    agent?.customization?.avatarDisturbed,
-    agent?.customization?.avatarInsane,
-    agent?.customization?.avatarUrl,
-    agent?.character?.avatarUrl,
-    agent?.character?.vitality,
-    agent?.character?.maxVitality,
-    agent?.character?.humanity,
-    agent?.character?.divinity,
-  ]);
+  const clubCard = BEYONDERS_TAROT_DECK.find(card => card.id === agent?.character?.tarotClubCard);
 
   // =======================================================
   // DETECÇÃO AUTOMÁTICA DE AGONIA E RELÓGIO DA MORTE
@@ -571,7 +528,14 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
 
     const primaryPathway = getPrimaryPathway(agent);
     const sequence: number = ch.sequence ?? fallbackData.sequence;
-    const avatarUrl = agent.customization?.avatarUrl ?? ch.avatarUrl ?? fallbackData.avatarUrl;
+    const portraits = agent.customization;
+    const healthy = portraits?.avatarHealthy || ch.avatarUrl || portraits?.avatarUrl || '';
+    const currentVitality = ch.vitality ?? 0;
+    const hurt = currentVitality <= 0 || currentVitality / Math.max(1, ch.maxVitality ?? 1) < 0.3;
+    let avatarUrl = healthy;
+    if (hurt) avatarUrl = portraits?.avatarHurt || healthy;
+    else if ((ch.humanity ?? 10) <= 2) avatarUrl = portraits?.avatarInsane || portraits?.avatarDisturbed || healthy;
+    else if ((ch.divinity ?? 0) >= 8) avatarUrl = portraits?.avatarDisturbed || portraits?.avatarInsane || healthy;
 
     // Compute max values from pathway formula (same as CharacterSheetPage derivedStats).
     // Use localPrimary (optimistic user action) only when it was set by explicit user
@@ -1861,18 +1825,20 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
               {/* Subtle card shimmer */}
               <div className="absolute inset-0 bg-gradient-to-br from-amber-900/5 via-transparent to-purple-900/5 pointer-events-none" />
 
-              <div className="relative flex items-start gap-4 mb-3">
-                <div className="relative shrink-0 group">
-                  <SefirotAvatar src={resolvedAvatarUrl || d.avatarUrl} name={d.name} sequence={d.sequence} />
-                  <button
-                    onClick={() => setCustomizationOpen(true)}
-                    className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-zinc-800 border border-zinc-600 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100 z-10"
-                    title="Personalizar ficha"
-                  >
-                    <Palette className="w-3 h-3" />
-                  </button>
+              <div className="relative mb-4 space-y-3">
+                <div className="flex items-center justify-center gap-5 rounded-t-xl border-y border-amber-200/15 bg-gradient-to-br from-amber-200/5 via-zinc-950/50 to-purple-950/20 px-3 py-4">
+                  <div className="relative min-w-0 flex-1">
+                    <SefirotAvatar src={d.avatarUrl} name={d.name} sequence={d.sequence} />
+                    <button type="button" onClick={() => setCustomizationOpen(true)}
+                      className="absolute right-2 top-2 grid size-7 place-items-center rounded-full border border-amber-200/40 bg-zinc-950/85 text-amber-100 hover:bg-zinc-800"
+                      aria-label="Personalizar ficha" title="Personalizar ficha"><Palette className="size-3.5" /></button>
+                  </div>
+                  {clubCard && <figure className="w-[36%] max-w-24 shrink-0 text-center">
+                    <img src={clubCard.src} alt={clubCard.name} className="mx-auto max-h-32 w-full rounded-sm border border-amber-200/40 bg-zinc-950 object-contain p-0.5 shadow-lg" />
+                    <figcaption className="mt-1.5 font-display text-xs leading-tight text-amber-100">{clubCard.name}</figcaption>
+                  </figure>}
                 </div>
-                <div className="min-w-0 pt-1.5 flex-1">
+                <div className="min-w-0">
                   <input
                     type="text"
                     key={d.name}
@@ -1890,8 +1856,8 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
                     aria-label="Nome do personagem"
                   />
                   <div className="flex items-center gap-1.5 mt-1">
-                    <Star className="w-3 h-3 text-red-400" />
-                    <span className="text-xs text-red-300/80 truncate">
+                    {profileSymbol && <img src={profileSymbol} alt="" className="size-8 shrink-0 rounded-full border border-amber-200/30 bg-zinc-950 object-contain p-0.5" />}
+                    <span className="font-display text-xs leading-snug text-amber-100">
                       {activePrimaryPathway || (isMundaneCharacter ? 'MUNDANO' : 'SEM CAMINHO')}
                     </span>
                     <button

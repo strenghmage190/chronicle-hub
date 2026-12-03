@@ -308,7 +308,8 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     // Step 1: Concept and Identity
     const [characterName, setCharacterName] = useState('');
-    const [portrait, setPortrait] = useState(defaultAvatar);
+    const [portrait, setPortrait] = useState(defaultAvatar || LANDSCAPES[0].src);
+    const [uploadingPortrait, setUploadingPortrait] = useState(false);
     const [clubCard, setClubCard] = useState('');
     const [characterConcept, setCharacterConcept] = useState('');
     // Companion option: Humano ou Animal
@@ -1428,7 +1429,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 learnedParticles,
                 customization: {
                     useOpenDyslexicFont: false,
-                    avatarHealthy: '',
+                    avatarHealthy: isPortraitSrc(portrait) ? portrait : '',
                     avatarHurt: '',
                     avatarDisturbed: '',
                     avatarInsane: ''
@@ -1467,7 +1468,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     }
 
     const animal = companionType === 'animal';
-    const actValid = [canProceedStep1 && (!portrait || isPortraitSrc(portrait)), canProceedStep4,
+    const actValid = [canProceedStep1 && !uploadingPortrait && (!portrait || isPortraitSrc(portrait)), canProceedStep4,
         canProceedStep2, canProceedStep3, canProceedStep6 && canProceedStep7, canProceedStep9][act - 1];
     const sequence = animal ? [1, 2, 3, 4, 6] : [1, 2, 3, 4, 5, 6];
     const position = sequence.indexOf(act);
@@ -1517,7 +1518,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             companionMold={companionMold}
                             setCompanionMold={setCompanionMold}
                         />
-                        <ImageUpload value={portrait || null} onChange={url => setPortrait(url ?? '')} label="Retrato" showPreview squarePreview />
+                        <ImageUpload value={portrait || null} onChange={url => setPortrait(url ?? '')} label="Retrato" onUploadingChange={setUploadingPortrait} showPreview squarePreview />
                         {portrait && !isPortraitSrc(portrait) && <p role="alert" className="text-rose-300">Use uma URL http(s) ou uma imagem da biblioteca.</p>}
                         <fieldset className="space-y-3"><legend className="font-display text-xl">Carta do Clube do Tarô</legend>
                             <div className="grid max-h-[340px] grid-cols-4 gap-2 overflow-y-auto p-1 sm:grid-cols-6">
@@ -1660,7 +1661,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 <aside aria-label="Carta viva do personagem" className="my-5 mr-5 hidden min-h-0 overflow-auto rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 p-5 text-center lg:block">
                     <p className="ritual-inscription mb-3 mt-5 text-xs uppercase tracking-[0.22em] text-amber-200">Carta viva</p>
                     <div className="relative mx-auto h-40 w-36">
-                        <img src={isPortraitSrc(portrait) ? portrait : LANDSCAPES[0].src} alt="Retrato" className="size-full rounded-t-full border border-amber-200/40 object-cover" />
+                        {isPortraitSrc(portrait)
+                            ? <img src={portrait} alt="Retrato" className="size-full rounded-t-full border border-amber-200/40 object-cover" />
+                            : <span className="grid size-full place-items-center rounded-t-full border border-amber-200/40 font-display text-4xl">{characterName.trim().slice(0, 1) || '◇'}</span>}
                         {tarot && <img src={tarot.src} alt={tarot.name} className="absolute -right-6 bottom-0 h-24 rotate-6 rounded border border-amber-300/50" />}
                     </div>
                     <h2 className="mt-4 break-words font-display text-2xl">{characterName || 'Personagem sem nome'}</h2>
