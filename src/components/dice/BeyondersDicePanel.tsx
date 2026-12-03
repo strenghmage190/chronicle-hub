@@ -3,7 +3,7 @@
 import { doc, onSnapshot } from "firebase/firestore";
 import { Dices, History, Sparkles } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useEffect, useState, type CSSProperties } from "react";
+import { cloneElement, useEffect, useState, type ReactElement, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
 import { NarrativeDiceRoller } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeDiceRoller";
@@ -13,18 +13,18 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { useActiveCharacter } from "@/lib/dice/activeCharacter";
 import { beyondersSheetOptions } from "@/lib/dice/sheetOptions";
 import { payBeyondersRoll } from "@/lib/firebase/beyondersDice";
-import { subscribeCharacter } from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters, subscribeCharacter } from "@/lib/firebase/characters";
 import { requireFirebaseDb } from "@/lib/firebase/config";
-import { logDiceRoll, logSecretDiceRoll, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
+import { subscribeDiceLogs, logDiceRoll, logSecretDiceRoll, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
 import { decodeAgent } from "@/lib/systems/beyonders";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
-import type { DiceLogEntry } from "@/lib/v5/types";
+import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
 import type { DiceDrawerPanelProps } from "./DiceDrawerPanel";
 import { TarotOracle } from "./TarotOracle";
 
 const tabs = [
-  { id: "dice", label: "Tecelão (Original)", Icon: Dices },
+  { id: "dice", label: "Tecelão", Icon: Dices },
   { id: "tarot", label: "Oráculo de Tarô (78)", Icon: Sparkles },
   { id: "history", label: "Histórico da Mesa", Icon: History },
 ] as const;
@@ -34,31 +34,50 @@ export function BeyondersDicePanel(props: DiceDrawerPanelProps) {
   const params = useParams<{ characterId?: string }>();
   const context = active?.campaignId === props.campaign.id && active.system === "beyonders" ? active : null;
   const request = props.rollRequest?.detail;
-  const characterId = request?.npcRoll ? undefined : request?.characterId ?? params?.characterId ?? context?.id;
+  const sheetId = params?.characterId;
+  const initialId = request?.npcRoll ? undefined : request?.characterId ?? sheetId;
+  const [selection, setSelection] = useState<string>();
+  const characterId = sheetId ?? selection ?? initialId;
+  const [secret, setSecret] = useState(Boolean(request?.secret ?? (initialId && initialId === context?.id && context.beyonders?.secret)));
+  const [characters, setCharacters] = useState<CharacterData[]>([]);
+  const { pushToast } = useToast();
+  useEffect(() => {
+    if (sheetId) return;
+    return subscribeCampaignCharacters(props.campaign.id, setCharacters, () => {
+      pushToast({ title: "Lista de personagens indisponível", variant: "error" });
+    });
+  }, [props.campaign.id, sheetId, pushToast]);
+
   return (
     <BeyondersRoller
-      key={characterId ?? "standalone"}
+      key={characterId || "standalone"}
       {...props}
+      rollRequest={selection === undefined ? props.rollRequest : null}
       characterId={characterId}
-      initialSecret={request?.secret ?? (characterId === context?.id && context?.beyonders?.secret)}
+      secret={secret}
+      setSecret={setSecret}
+      selector={!sheetId && (
+        <select className="loom-sheet-select" aria-label="Ficha para rolagem" value={characterId ?? ""} onChange={event => setSelection(event.target.value)}>
+          <option value="">{props.campaign.storytellerId === props.member.uid ? "Mesa livre (Mestre)" : "Mesa livre"}</option>
+          {characters.filter(character => character.system === "beyonders" &&
+            (props.campaign.storytellerId === props.member.uid || character.userId === props.member.uid)).map(character => (
+            <option key={character.id} value={character.id}>{character.name}</option>
+          ))}
+        </select>
+      )}
     />
   );
 }
 
 function BeyondersRoller({
-  campaign,
-  member,
-  logs,
-  rollRequest,
-  onClose,
-  characterId,
-  initialSecret,
-}: DiceDrawerPanelProps & { characterId?: string; initialSecret?: boolean }) {
-  const { pushToast } = useToast();
+  campaign, member, logs, rollRequest, onClose, characterId, secret, setSecret, selector,
+}: DiceDrawerPanelProps & {
+  characterId?: string;
+  secret: boolean;
+  setSecret: (value: boolean) => void;
+  selector: React.ReactNode;
+}) {
   const storyteller = isCampaignStoryteller(campaign, member, member.uid);
-  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("dice");
-  const [secret, setSecret] = useState(Boolean(initialSecret && storyteller));
-  const [secretLogs, setSecretLogs] = useState<DiceLogEntry[]>([]);
   const [agent, setAgent] = useState<SheetProps["agent"] | null>(null);
   const [loading, setLoading] = useState(Boolean(characterId));
   const request = rollRequest?.detail;
@@ -92,13 +111,6 @@ function BeyondersRoller({
       unsubscribeSheet?.();
     };
   }, [campaign.id, campaign.storytellerId, characterId, member.uid]);
-
-  useEffect(() => {
-    if (!storyteller || tab !== "history") return;
-    return subscribeSecretDiceLogs(campaign.id, setSecretLogs, () => {
-      pushToast({ title: "Histórico secreto indisponível", variant: "error" });
-    });
-  }, [campaign.id, storyteller, tab, pushToast]);
 
   const context = agent ? beyondersSheetOptions(agent) : undefined;
   const characterName = request?.characterName ?? agent?.character?.name;
@@ -148,8 +160,71 @@ function BeyondersRoller({
     });
   }
 
+  return createPortal(
+    <div
+      className="beyonders-sheet"
+      data-corruption={corruptionStage}
+      style={{ "--cor-tema-jogador": agent?.customization?.highlightColor ?? agent?.character?.pathwayColor } as CSSProperties}
+    >
+      <BeyondersDiceFrame campaignId={campaign.id} logs={logs} secretRoll={secretRoll} onSecretChange={storyteller ? setSecret : undefined}
+        identity={selector || (agent && <span className="loom-sheet-badge">{agent.character.name}</span>)}>
+        <NarrativeDiceRoller
+          key={loading ? "loading" : "ready"}
+          inline
+          corruptionStage={corruptionStage}
+          alternateContent={
+            loading ? <p className="p-4" role="status">Carregando ficha Beyonders…</p> :
+            characterId && !agent ? <p className="p-4 text-zinc-300" role="status">Ficha Beyonders indisponível.</p> : undefined
+          }
+          sequence={context?.sequence ?? 9}
+          agentData={agent ?? undefined}
+          allowStandalone
+          initialMode={request?.beyondersMode}
+          initialModifier={request?.beyondersModifier}
+          actionName={request?.label}
+          attributeValue={attributePool ?? undefined}
+          skillValue={skillPool ?? undefined}
+          autoRoll={!loading && request?.autoRoll}
+          rollBuffOptions={request?.beyondersBuffs}
+          payForSync={agent && characterId ? () => payBeyondersRoll(campaign.id, characterId, true, 0, false) : undefined}
+          onResult={recordResult}
+          onClose={onClose}
+        />
+      </BeyondersDiceFrame>
+    </div>,
+    document.body,
+  );
+}
+
+export function BeyondersDiceFrame({ campaignId, logs, secretRoll, onSecretChange, identity, children }: {
+  campaignId: string;
+  logs?: DiceLogEntry[];
+  secretRoll: boolean;
+  onSecretChange?: (value: boolean) => void;
+  identity: ReactNode;
+  children: ReactElement<{ toolbar?: ReactNode; alternateContent?: ReactNode }>;
+}) {
+  const { pushToast } = useToast();
+  const storyteller = Boolean(onSecretChange);
+  const [sheetLogs, setSheetLogs] = useState<DiceLogEntry[]>([]);
+  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("dice");
+  const [secretLogs, setSecretLogs] = useState<DiceLogEntry[]>([]);
+  useEffect(() => {
+    if (!storyteller || tab !== "history") return;
+    return subscribeSecretDiceLogs(campaignId, setSecretLogs, () => {
+      pushToast({ title: "Histórico secreto indisponível", variant: "error" });
+    });
+  }, [campaignId, storyteller, tab, pushToast]);
+
+  useEffect(() => {
+    if (logs || tab !== "history") return;
+    return subscribeDiceLogs(campaignId, setSheetLogs, () => {
+      pushToast({ title: "Histórico da mesa indisponível", variant: "error" });
+    });
+  }, [campaignId, logs, tab, pushToast]);
+
   const toolbar = (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 py-2 pl-3 pr-16 text-sm text-zinc-200">
+    <div className="loom-drawer-toolbar">
       <nav aria-label="Opções de dados Beyonders" className="flex flex-wrap gap-1">
         {tabs.map(({ id, label, Icon }) => (
           <button
@@ -164,47 +239,21 @@ function BeyondersRoller({
           </button>
         ))}
       </nav>
-      {storyteller && (
-        <label className="inline-flex min-h-8 items-center gap-2">
-          <input type="checkbox" checked={secretRoll} onChange={(event) => setSecret(event.target.checked)} />
-          Rolagem secreta
+      {onSecretChange && (
+        <label className="loom-secret-toggle">
+          <input type="checkbox" checked={secretRoll} onChange={(event) => onSecretChange(event.target.checked)} />
+          Rolagem Secreta
         </label>
       )}
-      {tab === "dice" && !loading && <span>{agent?.character?.name || "Mesa livre"}</span>}
+      {tab === "dice" && identity}
     </div>
   );
 
-  return createPortal(
-    <div
-      className="beyonders-sheet"
-      data-corruption={corruptionStage}
-      style={{ "--cor-tema-jogador": agent?.customization?.highlightColor ?? agent?.character?.pathwayColor } as CSSProperties}
-    >
-      <NarrativeDiceRoller
-        key={loading ? "loading" : "ready"}
-        inline
-        corruptionStage={corruptionStage}
-        toolbar={toolbar}
-        alternateContent={
-          tab === "tarot" ? <div className="p-4"><TarotOracle secret={secretRoll} /></div> :
-          tab === "history" ? <div className="p-4"><RollFeed title="Histórico da Mesa" entries={storyteller ? [...logs, ...secretLogs] : logs} /></div> :
-          loading ? <p className="p-4" role="status">Carregando ficha Beyonders…</p> : undefined
-        }
-        sequence={context?.sequence ?? 9}
-        agentData={agent ?? undefined}
-        allowStandalone
-        initialMode={request?.beyondersMode}
-        initialModifier={request?.beyondersModifier}
-        actionName={request?.label}
-        attributeValue={attributePool ?? undefined}
-        skillValue={skillPool ?? undefined}
-        autoRoll={!loading && request?.autoRoll}
-        rollBuffOptions={request?.beyondersBuffs}
-        payForSync={agent && characterId ? () => payBeyondersRoll(campaign.id, characterId, true, 0, false) : undefined}
-        onResult={recordResult}
-        onClose={onClose}
-      />
-    </div>,
-    document.body,
-  );
+  const publicLogs = logs ?? sheetLogs;
+  return cloneElement(children, {
+    toolbar,
+    alternateContent: tab === "tarot" ? <div className="p-4"><TarotOracle secret={secretRoll} /></div> :
+      tab === "history" ? <div className="p-4"><RollFeed title="Histórico da Mesa" entries={storyteller ? [...publicLogs, ...secretLogs] : publicLogs} /></div> :
+      children.props.alternateContent,
+  });
 }

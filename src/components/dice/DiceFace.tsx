@@ -1,6 +1,7 @@
 "use client";
 
-import { Lock, Eye, Flame, Sparkle, CircleSlash } from "lucide-react";
+import { NarrativeSymbol } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeSymbol";
+import { Lock } from "lucide-react";
 import { useState } from "react";
 import { WOD_DICE_SYMBOLS } from "@/lib/v5/wodAssets";
 import { cn } from "@/lib/utils";
@@ -81,10 +82,7 @@ export function DiceFace({
       const faces = symbols.filter(s => s === "S" || s === "C" || s === "A");
       return <span title={title} className={cn("woven-face", size === "sm" && "mini", animate && "animate-dice-tumble")} data-tone={faces.includes("C") ? "C" : faces[0] ?? "empty"}>
         <span className="woven-symbols" data-count={faces.length}>
-          {faces.length ? faces.map((s,i) => {
-            const Icon = s === "S" ? Sparkle : s === "C" ? Eye : Flame;
-            return <Icon aria-hidden key={i} data-symbol={s}/>;
-          }) : <CircleSlash aria-hidden/>}
+          {faces.length ? faces.map((s,i) => <NarrativeSymbol key={i} simbolo={s}/>) : <NarrativeSymbol simbolo="null"/>}
         </span><small>{value} · D{sides}</small></span>;
     }
     return <span title={title} className={cn("destiny-die", kind === "beyonders-arcane" && "arcane", size === "sm" && "mini", animate && "animate-dice-tumble")}

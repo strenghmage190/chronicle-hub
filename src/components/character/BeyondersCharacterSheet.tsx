@@ -6,6 +6,7 @@ import { payBeyondersRoll } from "@/lib/firebase/beyondersDice";
 import { beyondersSheetOptions } from "@/lib/dice/sheetOptions";
 import { useRouter } from "next/navigation";
 import { collection, doc, FieldPath, onSnapshot, runTransaction, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
+import { BeyondersDiceFrame } from "@/components/dice/BeyondersDicePanel";
 import Sheet from "../../../packages/beyonders-sheet";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -156,7 +157,7 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
       const directory = sheetRef.parent.parent!;
       tx.update(directory, { "systemData.pathway": next.character.pathway, updatedAt: serverTimestamp() });
       tx.set(event, publicRollData(campaign.id, { ...author, label, summary: source.character.name + " · " + summary,
-        rollType: "ritual", outcome: "concluído", details: { characterId, sequence: next.character.sequence } }));
+        rollType: "ritual", outcome: "concluído", details: { characterId, sequence: next.character.sequence, pathway: beyonderProfile(next).pathway } }));
       if (stability) tx.set(test, publicRollData(campaign.id, { ...author, label: "Teste de Estabilidade",
         summary: stability.successes + " sucesso(s) · " + stability.corruption + " corrupção",
         rollType: "narrative", outcome: "rolado", details: { characterId, ritualId: event.id, ...stability } }));
@@ -168,7 +169,10 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   return (
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
-      <Sheet commitPotion={commitPotion} payForSync={() => payBeyondersRoll(campaign.id, characterId, true, 0, false)} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
+      <Sheet frameDiceRoller={roller => (
+        <BeyondersDiceFrame campaignId={campaign.id} secretRoll={secretRoll} onSecretChange={isMainStoryteller ? setSecretRoll : undefined}
+          identity={<span className="loom-sheet-badge">{agent.character.name}</span>}>{roller}</BeyondersDiceFrame>
+      )} commitPotion={commitPotion} payForSync={() => payBeyondersRoll(campaign.id, characterId, true, 0, false)} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}
         saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
         handleFinalizeRoll={handleFinalizeRoll} uploadAvatar={uploadImageToCloudinary}

@@ -179,7 +179,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
   );
 }
 
-export default function App({ commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
+export default function App({ commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -2780,7 +2780,7 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
       )}
 
       {/* Narrative Dice Roller */}
-      {diceRollerOpen && (
+      {diceRollerOpen && frameDiceRoller(
         <NarrativeDiceRoller
           sequence={narrativeDiceConfig?.sequence ?? d.sequence}
           agentData={agent ?? undefined}
@@ -2885,7 +2885,7 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
               agent_id: agent?.agent_id || agent?.id?.toString(),
               character_name: agent?.character?.name || 'Desconhecido',
               roll_name: narrativeDiceConfig?.actionName || 'Ação',
-              result: `✦ ${countedSuccesses} | 👁️ ${countedCorruption} | 🎭 ${countedAtuacoes}`,
+              result: `${countedSuccesses} sucessos · ${countedCorruption} de corrupção · ${countedAtuacoes} de atuação`,
               details: `PaGasto: ${result?.atuacaoGasta || 0} | Corrupcao Mitigada: ${result?.corrupcaoMitigada || 0} | Sucessos Extras: ${result?.sucessosExtra || 0}`,
               raw_results,
               final_totals: {

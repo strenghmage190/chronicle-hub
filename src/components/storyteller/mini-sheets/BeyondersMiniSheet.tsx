@@ -17,37 +17,20 @@ import {
 } from "lucide-react";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { adjustBeyondersResources } from "@/lib/firebase/characters";
-import {
-  shieldStats,
-  type ShieldAgent,
-  type ShieldResource,
-} from "@/lib/systems/beyondersShield";
-import {
-  BEYONDERS_TAROT_DECK,
-  getPathwaySymbolSrc,
-} from "@/lib/systems/beyondersAssets";
+import { shieldStats, type ShieldAgent, type ShieldResource } from "@/lib/systems/beyondersShield";
+import { BEYONDERS_TAROT_DECK, getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useToast } from "@/components/ui/ToastProvider";
 import { StatusBadge } from "./MiniSheetPrimitives";
 import type { CharacterData } from "@/lib/v5/types";
 
 function useShieldStats(campaignId: string, id: string) {
-  const [stats, setStats] = useState<ReturnType<typeof shieldStats> | null>(
-    null,
-  );
+  const [stats, setStats] = useState<ReturnType<typeof shieldStats> | null>(null);
   const [error, setError] = useState(false);
   useEffect(
     () =>
       onSnapshot(
-        doc(
-          requireFirebaseDb(),
-          "campaigns",
-          campaignId,
-          "characters",
-          id,
-          "beyonders",
-          "sheet",
-        ),
+        doc(requireFirebaseDb(), "campaigns", campaignId, "characters", id, "beyonders", "sheet"),
         (snap) => {
           const agent = snap.get("agent") as ShieldAgent | undefined;
           setStats(agent?.character ? shieldStats(agent) : null);
@@ -63,40 +46,49 @@ function useShieldStats(campaignId: string, id: string) {
   return { stats, error };
 }
 
-export function AwardPreview({
-  campaignId,
-  id,
-}: {
-  campaignId: string;
-  id: string;
-}) {
+export function AwardPreview({ campaignId, id }: { campaignId: string; id: string }) {
   const { stats, error } = useShieldStats(campaignId, id);
-  if (!stats)
-    return <span>{error ? "Ficha indisponível" : "Carregando…"}</span>;
+  if (!stats) return <span>{error ? "Ficha indisponível" : "Carregando…"}</span>;
   return (
     <span>
-      {stats.values.points} {stats.unit} livres · Digestão {stats.digestion}/
-      {stats.target ?? "—"}{" "}
+      {stats.values.points} {stats.unit} livres · Digestão {stats.digestion}/{stats.target ?? "—"}{" "}
       {stats.digestion >= stats.target && "· Pronto para ascender"}
     </span>
   );
 }
 
-const tones = {
-  rose: "text-rose-400",
-  blue: "text-blue-400",
-  amber: "text-amber-300",
-  violet: "text-violet-300",
-  cyan: "text-cyan-300",
-};
-const rows = [
-  ["vitality", "Vitalidade", Heart, "rose"],
-  ["spirituality", "Espiritualidade", Droplet, "blue"],
-  ["willpower", "Vontade", Brain, "amber"],
-  ["whisperPoints", "Sussurros", Ear, "violet"],
-  ["humanity", "Humanidade", UserRound, "cyan"],
-  ["divinity", "Divindade", Eye, "amber"],
+const pools = [
+  ["vitality", "Vitalidade", Heart, "text-rose-400"],
+  ["spirituality", "Espiritualidade", Droplet, "text-sky-400"],
+  ["willpower", "Vontade", Brain, "text-amber-200"],
+  ["whisperPoints", "Sussurros", Ear, "text-violet-300"],
 ] as const;
+
+function Step({
+  label,
+  up,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  up?: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const Icon = up ? Plus : Minus;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="grid size-6 shrink-0 place-items-center rounded text-zinc-200 hover:bg-white/10 focus-visible:ring-1 disabled:opacity-25"
+    >
+      <Icon size={13} />
+    </button>
+  );
+}
 export function BeyondersMiniSheet({
   character,
   campaignId,
@@ -124,104 +116,72 @@ export function BeyondersMiniSheet({
     }
   }
   return (
-    <article className="min-w-0 space-y-3 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-4">
-      <header className="flex items-center gap-3">
+    <article className="min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
+      <header className="flex items-center gap-2">
         {portrait ? (
-          <img
-            className="size-12 rounded-full object-cover"
-            src={portrait}
-            alt=""
-          />
+          <img src={portrait} alt="" className="size-8 shrink-0 rounded-full object-cover" />
         ) : (
-          <UserRound className="size-10 text-amber-100/60" />
+          <UserRound size={26} className="shrink-0 text-amber-100/60" />
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-xl">{character.name}</h3>
-          <p className="text-xs text-zinc-300">{character.playerName}</p>
-          {stats && (
-            <p className="text-xs text-amber-200">
-              {stats.mundane
-                ? "Mundano"
-                : `Seq. ${stats.sequence} · ${stats.pathway || "Sem caminho"}`}
-            </p>
-          )}
+          <h3 title={character.name} className="truncate font-display text-lg leading-5">
+            {character.name}
+          </h3>
+          <p title={character.playerName} className="truncate text-[11px] leading-3 text-zinc-300">
+            {character.playerName}
+          </p>
         </div>
-        {symbol && (
-          <img
-            src={symbol}
-            alt={stats?.pathway}
-            className="size-9 object-contain"
-          />
-        )}
-        {card && (
-          <img
-            src={card.src}
-            alt={card.name}
-            title={card.name}
-            className="h-12 w-7 object-contain"
-          />
-        )}
+        {symbol && <img src={symbol} alt={stats?.pathway} title={stats?.pathway} className="size-7 object-contain" />}
+        {card && <img src={card.src} alt={card.name} title={card.name} className="h-8 w-5 object-contain" />}
       </header>
       {stats ? (
         <>
-          <StatusBadge
-            className={stats.values.vitality === 0 ? "motion-safe:animate-pulse" : undefined}
-            tone={
-              stats.values.vitality === 0 || stats.values.divinity >= 7
-                ? "danger"
-                : stats.values.divinity >= 3
-                  ? "warn"
-                  : "neutral"
-            }
-            icon={<Activity size={12} />}
-          >
-            {stats.values.vitality === 0
-              ? `Agonia · Relógio ${stats.clock}/${stats.clockMax}`
-              : stats.stage}
-          </StatusBadge>
-          <div className="divide-y divide-white/10">
-            {rows.map(([field, label, Icon, color]) => {
+          <div className="flex items-center justify-between gap-1 text-[10px]">
+            <span className="min-w-0 truncate text-amber-200" title={stats.pathway}>
+              {stats.mundane ? "Mundano" : `Seq. ${stats.sequence} · ${stats.pathway || "Sem caminho"}`}
+            </span>
+            <StatusBadge
+              className="shrink-0"
+              tone={
+                stats.values.vitality === 0 || stats.values.divinity >= 7
+                  ? "danger"
+                  : stats.values.divinity >= 3
+                    ? "warn"
+                    : "neutral"
+              }
+              icon={<Activity size={10} />}
+            >
+              {stats.values.vitality === 0 ? `Agonia · ${stats.clock}/${stats.clockMax}` : stats.stage}
+            </StatusBadge>
+          </div>
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
+            {pools.map(([field, label, Icon, tone], index) => {
               const current = stats.values[field],
                 max = stats.max[field];
               return (
-                <div
-                  key={field}
-                  className="relative flex flex-wrap items-center gap-2 py-2 text-xs"
-                >
-                  <Icon size={14} className={tones[color]} />
-                  <span className="flex-1">
-                    {label}
-                    {field === "vitality" && stats.temp > 0 && (
-                      <small className="block">Temporária +{stats.temp}</small>
-                    )}
-                  </span>
-                  <span className="tabular-nums">
-                    {current}/{max}
-                  </span>
-                  <button
-                    className="btn-ghost-glass grid size-8 place-items-center rounded disabled:opacity-30"
-                    aria-label={`Reduzir ${label}`}
-                    disabled={current <= 0}
-                    onClick={() => adjust(field, -1)}
-                  >
-                    <Minus size={14} />
-                  </button>
-                  <button
-                    className="btn-ghost-glass grid size-8 place-items-center rounded disabled:opacity-30"
-                    aria-label={`Aumentar ${label}`}
-                    disabled={current >= max}
-                    onClick={() => adjust(field, 1)}
-                  >
-                    <Plus size={14} />
-                  </button>
-                  {(field === "vitality" || field === "spirituality") && (
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10"
-                    >
+                <div key={field} className={index < 2 ? "min-w-0" : "min-w-0 rounded-full bg-white/5"}>
+                  <div className="flex items-center justify-between gap-px">
+                    <Step label={`Reduzir ${label}`} disabled={current <= 0} onClick={() => adjust(field, -1)} />
+                    <div className="min-w-0 text-center">
+                      <div className="flex items-center justify-center gap-0.5 text-[10px] leading-3">
+                        <Icon size={10} className={tone} />
+                        {label}
+                      </div>
+                      <span className="block text-xs leading-3 tabular-nums">
+                        {current}
+                        <span className="text-zinc-400">/{max}</span>
+                        {field === "vitality" && stats.temp > 0 && (
+                          <small title="Vitalidade temporária"> +{stats.temp}</small>
+                        )}
+                      </span>
+                    </div>
+                    <Step label={`Aumentar ${label}`} up disabled={current >= max} onClick={() => adjust(field, 1)} />
+                  </div>
+                  {index < 2 && (
+                    <div className="h-0.5 bg-white/10">
                       <div
-                        className={`h-full bg-current ${tones[color]}`}
-                        style={{ width: `${max ? (100 * current) / max : 0}%` }}
+                        className={`h-full bg-current ${tone}`}
+                        style={{ width: `${max ? (current / max) * 100 : 0}%` }}
                       />
                     </div>
                   )}
@@ -229,21 +189,41 @@ export function BeyondersMiniSheet({
               );
             })}
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div className="flex items-center justify-between text-[10px]">
+              <Step
+                label="Aumentar Humanidade / Reduzir Divindade"
+                disabled={stats.values.humanity >= 10}
+                up
+                onClick={() => adjust("humanity", 1)}
+              />
+              <span className="text-cyan-200">Humanidade {stats.values.humanity}</span>
+              <span className="text-amber-200">Divindade {stats.values.divinity}</span>
+              <Step
+                label="Aumentar Divindade / Reduzir Humanidade"
+                disabled={stats.values.divinity >= 10}
+                up
+                onClick={() => adjust("divinity", 1)}
+              />
+            </div>
+            <div aria-hidden="true" className="h-1 overflow-hidden rounded bg-amber-400">
+              <div className="h-full bg-cyan-400" style={{ width: `${stats.values.humanity * 10}%` }} />
+            </div>
+          </div>
+          <div className="flex items-center justify-between text-[11px]">
             <span>
-              {stats.values.points} {stats.unit} livres · Digestão{" "}
-              {stats.digestion}/{stats.target ?? "—"}
+              {stats.values.points} {stats.unit} livres · Digestão {stats.digestion}/{stats.target ?? "—"}
             </span>
             <button
-              className="btn-ghost-glass inline-flex items-center rounded px-2 py-1"
+              className="inline-flex h-6 items-center rounded px-1 text-amber-200 hover:bg-white/10"
               onClick={() => adjust("points", 1)}
             >
-              <Plus size={13} />1 {stats.unit}
+              <Plus size={11} />1 {stats.unit}
             </button>
           </div>
           {stats.target && (
             <progress
-              className="h-1 w-full accent-amber-400"
+              className="block h-0.5 w-full accent-amber-300"
               max={stats.target}
               value={stats.digestion}
               aria-label="Digestão"
@@ -251,11 +231,9 @@ export function BeyondersMiniSheet({
           )}
         </>
       ) : (
-        <p role="status">
-          {error ? "Ficha indisponível." : "Carregando recursos…"}
-        </p>
+        <p role="status">{error ? "Ficha indisponível." : "Carregando recursos…"}</p>
       )}
-      <footer className="flex flex-wrap gap-3 border-t border-white/10 pt-3 text-xs [&>*]:inline-flex [&>*]:items-center [&>*]:gap-1">
+      <footer className="flex flex-wrap justify-between gap-1 border-t border-white/10 pt-1 text-[10px] [&>*]:inline-flex [&>*]:items-center [&>*]:gap-1">
         <button onClick={onWhisper}>
           <Eye size={14} />
           Sussurrar
