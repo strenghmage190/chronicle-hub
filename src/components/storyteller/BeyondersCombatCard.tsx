@@ -50,6 +50,7 @@ export default function BeyondersCombatCard({ campaignId, characterId, name, can
       </div>)}</>}
     {error && <p role="alert">{error}</p>}
     <footer className="flex flex-wrap gap-3 text-sm">
+      {canRead && <Link href={`/c/${campaignId}/characters/${characterId}?aba=combate`}>Abrir combate</Link>}
       {canRead && <Link href={`/c/${campaignId}/characters/${characterId}`}>Abrir ficha</Link>}
       <button onClick={onWhisper}>Sussurrar</button><button onClick={onSecret}>Notas do mestre</button>
     </footer>

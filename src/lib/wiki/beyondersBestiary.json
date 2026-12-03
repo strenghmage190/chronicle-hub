@@ -1,0 +1,2643 @@
+[
+  {
+    "id": "black-hunting-spider",
+    "name": "Aranha de Caça Negra",
+    "group": "Terrestres",
+    "threat": "Médio",
+    "description": "Do tamanho de um pônei pequeno, coberta por pelos que absorvem luz; olhos compostos que giram independentemente e tecem armadilhas estratégicas em ruínas e cavernas.",
+    "tactics": "Isola alvos com teias, ataca o mais fraco ou isolado; usa paredes para fuga.",
+    "vitality": 25,
+    "defense": 6,
+    "absorption": 2,
+    "abilities": [
+      {
+        "name": "Olhos Compostos",
+        "attack": "",
+        "damage": "",
+        "notes": "Vê em 360 graus; não pode ser flanqueada ou surpreendida."
+      },
+      {
+        "name": "Teia Estratégica",
+        "attack": "",
+        "damage": "",
+        "notes": "Ao tentar escapar/investir, dispara teia; Força DT4 ou imobilizado 1 turno."
+      },
+      {
+        "name": "Mordida Paralisante",
+        "attack": "8 dados (Destreza + Briga)",
+        "damage": "1d8 + Veneno",
+        "notes": "Se causar dano, Vigor DT3 ou ficar Lento."
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 5,
+      "Vigor": 3,
+      "Inteligência": 2,
+      "Percepção": 5,
+      "Raciocínio": 3
+    }
+  },
+  {
+    "id": "rainbow-salamander",
+    "name": "Salamandra Arco-Íris",
+    "group": "Terrestres",
+    "threat": "Baixo/Médio",
+    "description": "Lagarto de três metros cuja pele refrata a luz, tornando-a invisível; emite uma aura que engana e atrai presas.",
+    "tactics": "Ataca com língua de alcance e usa invisibilidade para recuar; usa aura para evitar confrontos.",
+    "vitality": 30,
+    "defense": 7,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Camuflagem Óptica",
+        "attack": "",
+        "damage": "",
+        "notes": "É invisível a olho nu. Atacar impõe -3 dados salvo Visão Espiritual."
+      },
+      {
+        "name": "Língua Chicote",
+        "attack": "7 dados (Destreza + Briga)",
+        "damage": "1d6 + Agarrar",
+        "notes": "Puxa o alvo para perto. · 5m"
+      },
+      {
+        "name": "Aura de Placidez",
+        "attack": "",
+        "damage": "",
+        "notes": "Uma vez por combate; 10m: Vontade DT3 ou perde Ação Principal."
+      }
+    ],
+    "attributes": {
+      "Força": 3,
+      "Destreza": 4,
+      "Vigor": 4,
+      "Inteligência": 1,
+      "Percepção": 3,
+      "Vontade": 4
+    }
+  },
+  {
+    "id": "blue-shadow-falcon",
+    "name": "Falcão da Sombra Azul",
+    "group": "Terrestres",
+    "threat": "Alto",
+    "description": "Criação elemental do vento; gritos anunciam tempestades; corpo parcialmente etéreo e muito ágil.",
+    "tactics": "Ataca em mergulhos sônicos; fica fora do alcance corpo-a-corpo usando voo.",
+    "vitality": 15,
+    "defense": 9,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Mergulho Sônico",
+        "attack": "9 dados",
+        "damage": "2d10 (Corte de Vento)",
+        "notes": "Crítico causa Surdez temporária."
+      },
+      {
+        "name": "Corpo de Vento",
+        "attack": "",
+        "damage": "",
+        "notes": "Negar dano de ataque à distância dissolvendo-se em vento."
+      },
+      {
+        "name": "Vendaval",
+        "attack": "",
+        "damage": "",
+        "notes": "Cone de vento: Força DT4 ou arremessado 5m e Derrubado."
+      }
+    ],
+    "attributes": {
+      "Força": 2,
+      "Destreza": 6,
+      "Vigor": 2,
+      "Percepção": 5
+    }
+  },
+  {
+    "id": "werewolf",
+    "name": "Lobisomem",
+    "group": "Terrestres",
+    "threat": "Médio",
+    "description": "Meio humano, meio besta; regeneração rápida, uivo aterrador que ataca a sanidade e garras ferozes.",
+    "tactics": "Foco direto no alvo mais próximo; brutal e implacável; explora regeneração para sustain.",
+    "vitality": 40,
+    "defense": 6,
+    "absorption": 6,
+    "abilities": [
+      {
+        "name": "Regeneração Lupina",
+        "attack": "",
+        "damage": "",
+        "notes": "Recupera 3 PV no início do turno; não funciona após dano por prata ou fogo."
+      },
+      {
+        "name": "Uivo Aterrador",
+        "attack": "",
+        "damage": "",
+        "notes": "Até 20m: Vontade+Autocontrole DT4 ou Amedrontado."
+      },
+      {
+        "name": "Garras Ferozes",
+        "attack": "8 dados (Força + Briga)",
+        "damage": "1d8 + Sucessos Líquidos",
+        "notes": "Aumenta dificuldade de curas médicas."
+      }
+    ],
+    "attributes": {
+      "Força": 5,
+      "Destreza": 4,
+      "Vigor": 5,
+      "Percepção": 4
+    }
+  },
+  {
+    "id": "demonic-wolf-fog",
+    "name": "Lobo Demoníaco de Névoa",
+    "group": "Terrestres",
+    "threat": "Muito Alto",
+    "description": "Criatura lendária que cria névoa densa, se teleporta dentro dela e confunde perseguidores.",
+    "tactics": "Controlador: cria névoa, duplica-se e ataca alvos isolados; evita confronto direto.",
+    "vitality": 100,
+    "defense": 10,
+    "absorption": 4,
+    "abilities": [
+      {
+        "name": "Anti-Adivinhação e Ocultação",
+        "attack": "",
+        "damage": "",
+        "notes": "Aumenta DT de adivinhação em +4; não deixa rastros."
+      },
+      {
+        "name": "Névoa do Engano",
+        "attack": "",
+        "damage": "",
+        "notes": "Raio 50m: visão reduzida, duplicatas e navegação falha."
+      },
+      {
+        "name": "Salto Entre a Névoa",
+        "attack": "",
+        "damage": "",
+        "notes": "Teleportação dentro da névoa."
+      },
+      {
+        "name": "Mordida Ilusória",
+        "attack": "11 dados (Destreza + Briga)",
+        "damage": "1d12 + Sucessos Líquidos",
+        "notes": "Vontade DT2 ou sentidos enganados 1 turno."
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 7,
+      "Vigor": 5,
+      "Inteligência": 4,
+      "Percepção": 6,
+      "Vontade": 7,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "dark-demonic-wolf",
+    "name": "Lobo Demoníaco Sombrio",
+    "group": "Terrestres",
+    "threat": "Fim de Jogo",
+    "description": "Força existencial que manipula causalidade; ataques conceituais e desejos corrompidos.",
+    "tactics": "Manipula regras, usa ações lendárias e desejos corrompidos; evita confronto direto onde possível.",
+    "vitality": 200,
+    "defense": 15,
+    "absorption": 10,
+    "abilities": [
+      {
+        "name": "A Piada do Universo",
+        "attack": "",
+        "damage": "",
+        "notes": "Força a rolagem dupla/repita de testes bem sucedidos."
+      },
+      {
+        "name": "Existência Ilusória",
+        "attack": "",
+        "damage": "",
+        "notes": "Uma vez por cena, revela projeção e reaparece em outro lugar com vida cheia."
+      },
+      {
+        "name": "Conceder Desejo Corrompido",
+        "attack": "",
+        "damage": "",
+        "notes": "Oferece desejos que se realizam de forma perversa."
+      }
+    ],
+    "attributes": {
+      "Força": 7,
+      "Destreza": 9,
+      "Vigor": 8,
+      "Inteligência": 8,
+      "Percepção": 9,
+      "Raciocínio": 10,
+      "Espiritualidade": 9
+    }
+  },
+  {
+    "id": "gray-demonic-wolf",
+    "name": "Lobo Demoníaco Cinzento",
+    "group": "Terrestres",
+    "threat": "Médio-Alto",
+    "description": "Predador tático com garras que ignoram armadura; comportamento de matilha avançado.",
+    "tactics": "Táticas de matilha, avanço coordenado e foco em alvos com armadura pesada.",
+    "vitality": 70,
+    "defense": 7,
+    "absorption": 6,
+    "abilities": [
+      {
+        "name": "Garras de Aço",
+        "attack": "",
+        "damage": "",
+        "notes": "Ignoram 2 pontos de armadura."
+      },
+      {
+        "name": "Avanço da Matilha",
+        "attack": "",
+        "damage": "",
+        "notes": "Move o dobro de velocidade; não pode atacar no mesmo turno."
+      },
+      {
+        "name": "Tática do Ceifador",
+        "attack": "",
+        "damage": "",
+        "notes": "Pode fazer dois ataques de garra na mesma ação."
+      }
+    ],
+    "attributes": {
+      "Força": 6,
+      "Destreza": 5,
+      "Vigor": 6,
+      "Inteligência": 2,
+      "Percepção": 4,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "lesser-devil",
+    "name": "Diabo Menor",
+    "group": "Terrestres",
+    "threat": "Médio",
+    "description": "Entidade parasitária que oferece favores em troca de pactos, especializada em controle social.",
+    "tactics": "Evita combate direto, manipula socialmente e usa contratos/pactos para controlar alvos.",
+    "vitality": 40,
+    "defense": 6,
+    "absorption": 3,
+    "abilities": [
+      {
+        "name": "Aura de Desconfiança",
+        "attack": "",
+        "damage": "",
+        "notes": "Penalidade -1 dado em testes sociais de enganação."
+      },
+      {
+        "name": "Contrato Infernal",
+        "attack": "",
+        "damage": "",
+        "notes": "Oferece favores via pacto; Manipulação do Diabo vs Vontade+Autocontrole."
+      },
+      {
+        "name": "Sussurro do Abismo",
+        "attack": "Manipulação (13 dados)",
+        "damage": "1d8 + Sucessos Líquidos à Sanidade",
+        "notes": ""
+      }
+    ],
+    "attributes": {
+      "Força": 3,
+      "Destreza": 4,
+      "Vigor": 4,
+      "Inteligência": 5,
+      "Percepção": 5,
+      "Vontade": 4,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "shadow-shifter",
+    "name": "Diabo Metamorfo",
+    "group": "Terrestres",
+    "threat": "Baixo/Médio",
+    "description": "Parasitário; controla hospedeiros para infiltração; revela forma sombria ao ser encurralado.",
+    "tactics": "Se infiltra como aliado, ataca surpresa e tenta escapar; usa abandono do receptáculo como último recurso.",
+    "vitality": 30,
+    "defense": 6,
+    "absorption": 2,
+    "abilities": [
+      {
+        "name": "Máscara Perfeita",
+        "attack": "",
+        "damage": "",
+        "notes": "Imita hospedeiro; detectar exige Percepção+Empatia DT3 (3 sucessos)."
+      },
+      {
+        "name": "Ataque Sombrio",
+        "attack": "",
+        "damage": "",
+        "notes": "Ataque com arma leve que causa dano extra e ignora armadura se o alvo não estiver ciente."
+      },
+      {
+        "name": "Abandonar o Receptáculo",
+        "attack": "",
+        "damage": "",
+        "notes": "Ao cair a 0 PV ou sofrer >15 dano, liberta-se e vira forma de sombra imune a dano físico."
+      }
+    ],
+    "attributes": {
+      "Força": 3,
+      "Destreza": 4,
+      "Vigor": 3,
+      "Inteligência": 3,
+      "Raciocínio": 4,
+      "Vontade": 3,
+      "Carisma": 4,
+      "Manipulação": 5,
+      "Autocontrole": 4,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "wraith-devil",
+    "name": "Diabo Espectral",
+    "group": "Terrestres",
+    "threat": "Médio-Alto",
+    "description": "Incórporeo; domina corpos e consome identidades; perigoso para investigações.",
+    "tactics": "Usa consumo de identidade e alternância de fase para sobreviver; prefere substituir corpos e fugir.",
+    "vitality": 40,
+    "defense": 6,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Consumir Identidade",
+        "attack": "",
+        "damage": "",
+        "notes": "Ao derrotar um humano num teste prolongado de vontade, substitui a vítima."
+      },
+      {
+        "name": "Drenar Espírito",
+        "attack": "Espiritualidade+Manipulação",
+        "damage": "2d6 Corrupção (ignora armadura)",
+        "notes": ""
+      },
+      {
+        "name": "Alternância de Fase",
+        "attack": "",
+        "damage": "",
+        "notes": "Ao ser alvo de ataque físico, reduz dano pela metade tornando-se parcialmente espectral."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 7,
+      "Vigor": 3,
+      "Inteligência": 4,
+      "Raciocínio": 4,
+      "Vontade": 6,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "giant-guardian",
+    "name": "Gigante Guardião",
+    "group": "Terrestres",
+    "threat": "Alto",
+    "description": "Gigante de 4m que julga honra; poderoso em ataque concussivo e terremotos.",
+    "tactics": "Foco em combate honrado; usa postura e ataques de área para controlar inimigos.",
+    "vitality": 160,
+    "defense": 5,
+    "absorption": 14,
+    "abilities": [
+      {
+        "name": "Honra Acima de Tudo",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a ataques pelas costas; detecta enganos mais facilmente."
+      },
+      {
+        "name": "Golpe do Crepúsculo",
+        "attack": "",
+        "damage": "4d12 + Sucessos",
+        "notes": "Terremoto em cone que pode derrubar alvos."
+      },
+      {
+        "name": "Postura Inabalável",
+        "attack": "",
+        "damage": "",
+        "notes": "Aumenta Absorção e impede empurrões enquanto enraizado."
+      }
+    ],
+    "attributes": {
+      "Força": 10,
+      "Destreza": 2,
+      "Vigor": 8,
+      "Inteligência": 4,
+      "Raciocínio": 4,
+      "Vontade": 7,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "gray-beast",
+    "name": "Besta Cinzenta",
+    "group": "Terrestres",
+    "threat": "Desconhecido",
+    "description": "Vem de Darbilla; carne quando assada ancorará a mente contra pesadelos; evita combate direto.",
+    "tactics": "Evita combate; usa Passo Onírico para escapar e confundir perseguidores.",
+    "vitality": 40,
+    "defense": 10,
+    "absorption": 4,
+    "abilities": [
+      {
+        "name": "Passo Onírico",
+        "attack": "",
+        "damage": "",
+        "notes": "Teleportação por sonhos até 30m."
+      },
+      {
+        "name": "Olhar Indiferente",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a Medo/Sedução e manipulações emocionais."
+      },
+      {
+        "name": "Defesa do Sono",
+        "attack": "",
+        "damage": "",
+        "notes": "Reflete ataques de sonhadores/visionários."
+      }
+    ],
+    "attributes": {
+      "Força": 2,
+      "Destreza": 5,
+      "Vigor": 5,
+      "Inteligência": 1,
+      "Raciocínio": 8,
+      "Vontade": 7,
+      "Espiritualidade": 6
+    }
+  },
+  {
+    "id": "human-skinned-shadow",
+    "name": "Sombra de Pele Humana",
+    "group": "Terrestres",
+    "threat": "Médio",
+    "description": "Bidimensional e predadora; rouba sombras e causa degradação sanidade.",
+    "tactics": "Guerrilha: ataca e recua através de sombras; foca em indivíduos isolados.",
+    "vitality": 45,
+    "defense": 9,
+    "absorption": 2,
+    "abilities": [
+      {
+        "name": "Mestre das Sombras",
+        "attack": "",
+        "damage": "",
+        "notes": "Invisível em escuridão/penumbra; exige iluminação ou Visão Espiritual para atacar."
+      },
+      {
+        "name": "Roubo de Sombra",
+        "attack": "",
+        "damage": "",
+        "notes": "Arranca a sombra do alvo, causando Degradação de Sanidade."
+      },
+      {
+        "name": "Salto Entre Sombras",
+        "attack": "",
+        "damage": "",
+        "notes": "Teleportação entre sombras até 20m."
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 7,
+      "Vigor": 4,
+      "Inteligência": 1,
+      "Percepção": 6,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "sanguine-viscount",
+    "name": "Visconde Sanguine (Sanguine)",
+    "group": "Terrestres",
+    "threat": "Alto",
+    "description": "Aristocracia da Noite: vampiros verdadeiros, filhos da Ancestral Lilith. Mestres da manipulação social e predadores imortais que operam em salões e cortes. Vulnerável à luz solar e poderes sagrados; sofre penalidades físicas se ficar mais de 3 dias sem sangue.",
+    "tactics": "Usa charme e Olhar Hipnótico para neutralizar a maior ameaça, elimina alvos fracos com Garras Escarlates e recua para Forma de Névoa se em desvantagem.",
+    "vitality": 60,
+    "defense": 9,
+    "absorption": 5,
+    "abilities": [
+      {
+        "name": "Filho da Noite",
+        "attack": "",
+        "damage": "",
+        "notes": "Durante a noite, adiciona +1 a todos os Atributos Físicos."
+      },
+      {
+        "name": "Olhar Hipnótico",
+        "attack": "",
+        "damage": "",
+        "notes": "Trava o olhar com um alvo. Teste: Manipulação (13 dados) vs. Vontade do alvo; requer 3 Sucessos para resistir. Se falhar, alvo fica Encantado por 1 minuto (segue comandos simples)."
+      },
+      {
+        "name": "Forma de Névoa",
+        "attack": "",
+        "damage": "",
+        "notes": "Dissolve-se em névoa por até 1 minuto; imune a ataques físicos não mágicos; não pode atacar nessa forma."
+      },
+      {
+        "name": "Garras Escarlates",
+        "attack": "11 dados (Destreza + Briga)",
+        "damage": "1d8 + Sucessos Líquidos (Corte/Letal)",
+        "notes": "Causa Sangramento: alvo sofre 1d4 no início de seus turnos até curado."
+      }
+    ],
+    "attributes": {
+      "Força": 5,
+      "Destreza": 6,
+      "Vigor": 5,
+      "Inteligência": 4,
+      "Percepção": 4,
+      "Raciocínio": 4,
+      "Vontade": 5,
+      "Carisma": 8,
+      "Manipulação": 7,
+      "Autocontrole": 6,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "six-winged-gargoyle",
+    "name": "Gárgula de Seis Asas",
+    "group": "Terrestres",
+    "threat": "Alto",
+    "description": "Estátua viva, guarda amaldiçoados; corpo de pedra com padrões entalhados e seis asas membranosas brancas que permitem voo rápido e silencioso. Olhar lento que reduz a agilidade mental dos que o encaram.",
+    "tactics": "Usa Olhar Lento para neutralizar inimigos ágeis, depois Investida Alada para arremessar e derrubar alvos.",
+    "vitality": 100,
+    "defense": 6,
+    "absorption": 12,
+    "abilities": [
+      {
+        "name": "Corpo de Pedra",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a Dano Perfurante de fontes não-mágicas; RD 10 contra dano físico não-mágico. Vulnerável a armas/efeitos de contusão poderosos."
+      },
+      {
+        "name": "Olhar Lento",
+        "attack": "",
+        "damage": "",
+        "notes": "Qualquer criatura que termine seu turno na linha de visão direta deve fazer teste de Vontade (3 Sucessos para resistir). Falha: sofrer -2 em Destreza e Raciocínio (impactando Defesa e Iniciativa) até quebrar contato visual por um turno completo. Efeito cumulativo."
+      },
+      {
+        "name": "Investida Alada",
+        "attack": "14 dados (Força + Armas de Haste)",
+        "damage": "3d12 + Sucessos Líquidos (Concussivo)",
+        "notes": "Acerta e arremessa 10m atrás e causa Derrubado."
+      }
+    ],
+    "attributes": {
+      "Força": 9,
+      "Destreza": 5,
+      "Vigor": 8,
+      "Inteligência": 2,
+      "Percepção": 6,
+      "Vontade": 6,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "stone-golem",
+    "name": "Golem de Pedra",
+    "group": "Terrestres",
+    "threat": "Médio",
+    "description": "Construto animado por uma alma elemental ou propósito singular; muito denso e resistente, semelhante a uma parede em forma humanoide. Só pode ser destruído via dano massivo ou atingindo seu núcleo.",
+    "tactics": "Simples e brutal: aproxima-se e usa golpes concussivos para destruir ou derrubar oponentes; usa Terremoto Localizado quando cercado.",
+    "vitality": 100,
+    "defense": 2,
+    "absorption": 18,
+    "abilities": [
+      {
+        "name": "Muralha Viva",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a Dano Agravado, veneno, doenças, paralisia e efeitos mentais; PV só podem ser reduzidos a 0 por dano massivo ou destruindo o núcleo."
+      },
+      {
+        "name": "Núcleo Exposto",
+        "attack": "",
+        "damage": "",
+        "notes": "Ponto fraco no abdômen. Um ataque corpo-a-corpo que consiga 3 Sucessos ou mais contra o núcleo ignora totalmente Absorção."
+      },
+      {
+        "name": "Soco Esmagador",
+        "attack": "10 dados (Força + Briga)",
+        "damage": "3d10 + Sucessos Líquidos (Concussivo)",
+        "notes": "Impacto pode danificar armadura do alvo; Vigor DT3 ou perde 1 ponto de Absorção permanente até reparo."
+      },
+      {
+        "name": "Terremoto Localizado",
+        "attack": "",
+        "damage": "",
+        "notes": "Bate no chão criando área de 5m: todos devem fazer teste de Destreza (2 Sucessos) ou ficarão Derrubados por 1 turno; terreno se torna difícil."
+      }
+    ],
+    "attributes": {
+      "Força": 9,
+      "Destreza": 1,
+      "Vigor": 9,
+      "Inteligência": 1,
+      "Percepção": 1,
+      "Raciocínio": 1,
+      "Vontade": 8,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "ancestral-dragon",
+    "name": "Dragão Ancestral",
+    "group": "Terrestres",
+    "threat": "Lendário",
+    "description": "Dragão cuja presença altera tempo, gravidade e cor; ataques conceituais massivos e aura de distorção.",
+    "tactics": "Usa aura de realidade para controlar campo; prefere ataques massivos e rituais; combate é episódico.",
+    "vitality": 250,
+    "defense": 9,
+    "absorption": 15,
+    "abilities": [
+      {
+        "name": "Autoridade Conceitual",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a certos poderes; aumenta DT para quebrar regras em +4."
+      },
+      {
+        "name": "Sopro da Aniquilação",
+        "attack": "",
+        "damage": "6d10 (Agravado, Conceitual)",
+        "notes": "Desintegra armas não-beyonder; Vontade DT5 para evitar perda de habilidade."
+      },
+      {
+        "name": "Campo de Realidade Distorcida",
+        "attack": "",
+        "damage": "",
+        "notes": "Aura 100m: escolhe efeitos ambientais por turno (gravidade, tempo, refração)."
+      }
+    ],
+    "attributes": {
+      "Força": 9,
+      "Destreza": 3,
+      "Vigor": 9,
+      "Inteligência": 7,
+      "Raciocínio": 6,
+      "Vontade": 10,
+      "Espiritualidade": 8
+    }
+  },
+  {
+    "id": "ice-dragon",
+    "name": "Dragão de Gelo",
+    "group": "Terrestres",
+    "threat": "Épico",
+    "description": "Cria zonas de frio extremo, sopro desintegrador e efeitos de petrificação; resiste a cura comum.",
+    "tactics": "Usa sopro à distância e petrificação; pode se desfazer em nevasca para segurança.",
+    "vitality": 200,
+    "defense": 11,
+    "absorption": 10,
+    "abilities": [
+      {
+        "name": "Aura do Zero Absoluto",
+        "attack": "",
+        "damage": "",
+        "notes": "100m: frio passivo que causa dano por turno."
+      },
+      {
+        "name": "Sopro de Entropia Glacial",
+        "attack": "",
+        "damage": "5d8 Frio (Agravado)",
+        "notes": "Petrificação parcial se falhar Vigor DT4."
+      },
+      {
+        "name": "Forma de Nevasca",
+        "attack": "",
+        "damage": "",
+        "notes": "Desfaz-se em nevasca quando crítico; reintegra no próximo turno com vida parcial."
+      }
+    ],
+    "attributes": {
+      "Força": 7,
+      "Destreza": 6,
+      "Vigor": 8,
+      "Inteligência": 6,
+      "Raciocínio": 7,
+      "Vontade": 8,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "mind-dragon",
+    "name": "Dragão Mental",
+    "group": "Terrestres",
+    "threat": "Épico",
+    "description": "Manipula a mente coletiva; ataques que afetam sanidade; pode criar sonhos onde dita as regras.",
+    "tactics": "Ataca mentalmente antes de usar físicos; prefere moldar campo mental dos inimigos e usar invasão onírica.",
+    "vitality": 150,
+    "defense": 9,
+    "absorption": 10,
+    "abilities": [
+      {
+        "name": "Mente Soberana",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a poderes mentais de Semideuses/inferiores."
+      },
+      {
+        "name": "Sopro do Pesadelo",
+        "attack": "",
+        "damage": "",
+        "notes": "Cone 30m: disputa de Vontade vs Manipulação; falha causa alucinações e degradação de sanidade."
+      },
+      {
+        "name": "Invasão do Mundo Mental",
+        "attack": "",
+        "damage": "",
+        "notes": "Arrasta consciências para um sonho controlado; exige grande esforço coletivo para escapar."
+      }
+    ],
+    "attributes": {
+      "Força": 8,
+      "Destreza": 4,
+      "Vigor": 7,
+      "Inteligência": 7,
+      "Raciocínio": 6,
+      "Vontade": 9,
+      "Carisma": 7,
+      "Manipulação": 8,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "armored-monster-fish",
+    "name": "Peixe Monstruoso Blindado (Sentinela Ritualística)",
+    "group": "Profundezas",
+    "threat": "Médio",
+    "description": "Oscilam entre dimensões; liberam bolhas que criam armadilhas espaciais.",
+    "tactics": "Flutuam e criam armadilhas temporais; não perseguem agressivamente, complicam o ambiente.",
+    "vitality": 40,
+    "defense": 7,
+    "absorption": 6,
+    "abilities": [
+      {
+        "name": "Existência Intermitente",
+        "attack": "",
+        "damage": "",
+        "notes": "50% de chance de se tornar intangível no início do turno."
+      },
+      {
+        "name": "Bolha-Armadilha",
+        "attack": "",
+        "damage": "",
+        "notes": "Libera bolha que explode e aplica penalidades ou dano."
+      },
+      {
+        "name": "Espinhos de Teleporte",
+        "attack": "",
+        "damage": "",
+        "notes": "Qualquer teleporte na área corre risco de dano ao chegar."
+      }
+    ],
+    "attributes": {
+      "Força": 2,
+      "Destreza": 1,
+      "Vigor": 5,
+      "Inteligência": 1,
+      "Vontade": 5,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "asmann",
+    "name": "Asmann (Cérebro-Mundo)",
+    "group": "Profundezas",
+    "threat": "Muito Alto",
+    "description": "Cérebro vivo que retalia ações hostis telepaticamente; combate é quebra-cabeça mental.",
+    "tactics": "Evitar ataques diretos; criar ilusões e retaliação que tornam ataques hostis perigosos.",
+    "vitality": 100,
+    "defense": 0,
+    "absorption": 2,
+    "abilities": [
+      {
+        "name": "Aura Alucinatória",
+        "attack": "",
+        "damage": "",
+        "notes": "Ataca sanidade de quem se aproxima."
+      },
+      {
+        "name": "Retaliação Psíquica",
+        "attack": "",
+        "damage": "",
+        "notes": "Reflete ou retorce ações hostis contra o agente."
+      },
+      {
+        "name": "Pulso de Loucura",
+        "attack": "",
+        "damage": "",
+        "notes": "Libera onda que causa dano de sanidade massivo."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 0,
+      "Vigor": 6,
+      "Inteligência": 9,
+      "Raciocínio": 7,
+      "Vontade": 10,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "furth-firefish",
+    "name": "Peixe-Fogo de Fürth",
+    "group": "Profundezas",
+    "threat": "Médio",
+    "description": "Peixe que metaboliza calor; cardumes são extremamente perigosos.",
+    "tactics": "Cardumes atacam freneticamente; indivíduos preferem emboscadas e embates rápidos.",
+    "vitality": 35,
+    "defense": 6,
+    "absorption": 4,
+    "abilities": [
+      {
+        "name": "Aura de Calor",
+        "attack": "",
+        "damage": "",
+        "notes": "Água ao redor quente; dano se permanecer adjacente."
+      },
+      {
+        "name": "Sangue Ígneo",
+        "attack": "",
+        "damage": "",
+        "notes": "Ao sofrer corte/perfuração, sangue espirra causando dano de fogo."
+      },
+      {
+        "name": "Frenesi de Sangue",
+        "attack": "",
+        "damage": "",
+        "notes": "+2 dados contra alvos sangrando ou abaixo de 50% PV."
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 5,
+      "Vigor": 5,
+      "Inteligência": 1,
+      "Percepção": 4,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "lavos-squid",
+    "name": "Lula Lavos",
+    "group": "Profundezas",
+    "threat": "Nulo/Desafiador",
+    "description": "Tinta de bolhas contém imagens do futuro; perigoso para sanidade se exposto sem preparação.",
+    "tactics": "Evita combate; usa tinta para confundir e fugir; captura é um quebra-cabeça.",
+    "vitality": 10,
+    "defense": 7,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Tinta da Vidência",
+        "attack": "",
+        "damage": "",
+        "notes": "Libera bolhas que expõem imagens que podem fascinar e causar dano à sanidade."
+      },
+      {
+        "name": "Salto Ilusório",
+        "attack": "",
+        "damage": "",
+        "notes": "Teleportação até 20m com rastro ilusório."
+      }
+    ],
+    "attributes": {
+      "Força": 1,
+      "Destreza": 4,
+      "Vigor": 2,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "siren",
+    "name": "Sereia Caçadora",
+    "group": "Profundezas",
+    "threat": "Médio",
+    "description": "Vocalização que ataca Vontade; usa canção para atrair e afogar presas.",
+    "tactics": "Atrai alvos com canto, posiciona-os em perigos ambientais (recifes, correntes) e afoga.",
+    "vitality": 45,
+    "defense": 7,
+    "absorption": 3,
+    "abilities": [
+      {
+        "name": "Canção da Sereia",
+        "attack": "",
+        "damage": "",
+        "notes": "Audível a longo alcance: Vontade+Autocontrole DT3 para resistir; falha = Fascinado."
+      },
+      {
+        "name": "Grito Sônico",
+        "attack": "Manipulação (10 dados)",
+        "damage": "1d6 Sanidade; causa Atordoado 1 turno.",
+        "notes": ""
+      },
+      {
+        "name": "Golpe de Cauda",
+        "attack": "7 dados",
+        "damage": "2d6 + Sucessos",
+        "notes": ""
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 5,
+      "Vigor": 4,
+      "Inteligência": 3,
+      "Raciocínio": 4,
+      "Vontade": 5,
+      "Carisma": 8,
+      "Manipulação": 6,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "mist-jellyfish",
+    "name": "Água-Viva de Névoa",
+    "group": "Profundezas",
+    "threat": "Alto",
+    "description": "Elemento fantasmagórico que cria névoa densa e controla tempestades; encontrar uma viva é quase impossível.",
+    "tactics": "Flutua e controla clima; absorve tempestades e usa tentáculos de vento para afastar invasores.",
+    "vitality": 120,
+    "defense": 5,
+    "absorption": 10,
+    "abilities": [
+      {
+        "name": "Incorpóreo e Elemental",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a dano físico e veneno; vulnerável a relâmpago e fogo."
+      },
+      {
+        "name": "Aura de Névoa Densa",
+        "attack": "",
+        "damage": "",
+        "notes": "200m: visibilidade reduzida e penalidades em percepção."
+      },
+      {
+        "name": "Tentáculos de Vento",
+        "attack": "",
+        "damage": "",
+        "notes": "Dano em área e empurrão/derrubada."
+      }
+    ],
+    "attributes": {
+      "Força": 1,
+      "Destreza": 1,
+      "Vigor": 9,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "murloc",
+    "name": "Murloc",
+    "group": "Profundezas",
+    "threat": "Baixo (grupo perigoso)",
+    "description": "Tribal e violento, resistente a armas de fogo pequenas; ataca em grupos com fúria do cardume.",
+    "tactics": "Ataca em massa; ganha bônus por número; tenta arrastar alvos para a água.",
+    "vitality": 30,
+    "defense": 5,
+    "absorption": 5,
+    "abilities": [
+      {
+        "name": "Couraça Natural",
+        "attack": "",
+        "damage": "",
+        "notes": "Resiste a armas de fogo pequenas; só críticos a perfuram."
+      },
+      {
+        "name": "Fúria do Cardume",
+        "attack": "",
+        "damage": "",
+        "notes": "+1 dado por Murloc adjacente."
+      },
+      {
+        "name": "Anfíbio",
+        "attack": "",
+        "damage": "",
+        "notes": "Sem penalidade na água; em terra fica mais lento."
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 3,
+      "Vigor": 4,
+      "Inteligência": 1,
+      "Percepção": 3
+    }
+  },
+  {
+    "id": "flag-fish-mutant",
+    "name": "Peixe-Bandeira Mutante",
+    "group": "Profundezas",
+    "threat": "Médio",
+    "description": "Profeta-apontador: pode sinalizar rituais e interferir em adivinhações; passivo mas narrativamente perigoso.",
+    "tactics": "Passivo; ao ser perturbado pode emitir gritos psíquicos ou entrar em ataque desesperado.",
+    "vitality": 60,
+    "defense": 6,
+    "absorption": 4,
+    "abilities": [
+      {
+        "name": "Observador Silencioso",
+        "attack": "",
+        "damage": "",
+        "notes": "Quase passivo; só reage a agressões contínuas."
+      },
+      {
+        "name": "Aura de Interferência Divina",
+        "attack": "",
+        "damage": "",
+        "notes": "50m: adivinhações exigem 4 sucessos extras."
+      },
+      {
+        "name": "Grito da Estrela Caída",
+        "attack": "",
+        "damage": "",
+        "notes": "Ao ferido gravemente, transmite visão cósmica que causa dano de sanidade."
+      }
+    ],
+    "attributes": {
+      "Força": 5,
+      "Destreza": 4,
+      "Vigor": 6,
+      "Inteligência": 2,
+      "Percepção": 7,
+      "Vontade": 5,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "naga-warrior",
+    "name": "Naga Guerreiro de Elite",
+    "group": "Profundezas",
+    "threat": "Alto",
+    "description": "Sociedade marcial submersa; ataques coordenados e seis braços para múltiplas ações.",
+    "tactics": "Danças de armas com múltiplas ações; prefere combates aquáticos para aproveitar mobilidade e agarramentos.",
+    "vitality": 80,
+    "defense": 10,
+    "absorption": 5,
+    "abilities": [
+      {
+        "name": "Tempestade de Lâminas",
+        "attack": "",
+        "damage": "",
+        "notes": "Ataca até três vezes; penalidade cumulativa nas subsequentes."
+      },
+      {
+        "name": "Aparar e Contra-Atacar",
+        "attack": "",
+        "damage": "",
+        "notes": "Pode aparar um ataque corpo a corpo e fazer ataque de oportunidade."
+      },
+      {
+        "name": "Constrição da Serpente",
+        "attack": "",
+        "damage": "",
+        "notes": "Agarrar com a cauda; dano por turno até escapar."
+      }
+    ],
+    "attributes": {
+      "Força": 5,
+      "Destreza": 7,
+      "Vigor": 6,
+      "Inteligência": 4,
+      "Raciocínio": 5,
+      "Vontade": 5,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "obninsk",
+    "name": "Obninsk (Kraken Domesticado)",
+    "group": "Profundezas",
+    "threat": "Extremo",
+    "description": "Criatura colossal que ataca navios; recursos massivos e perigosos de processar.",
+    "tactics": "Ataca navios e estruturas; prioriza destruir embarcações inteiras; usa varredura de tentáculos e esmagamento.",
+    "vitality": 400,
+    "defense": 3,
+    "absorption": 15,
+    "abilities": [
+      {
+        "name": "Criatura Colossal",
+        "attack": "",
+        "damage": "",
+        "notes": "Dano humano com frequência reduzido; ataques massivos necessários."
+      },
+      {
+        "name": "Varredura de Tentáculos",
+        "attack": "",
+        "damage": "",
+        "notes": "Área ampla que causa dano e lança alvos ao mar."
+      },
+      {
+        "name": "Engolir",
+        "attack": "",
+        "damage": "",
+        "notes": "Tenta engolir alvos do tamanho de pequenos barcos; dentro do estômago aplica dano de ácido."
+      }
+    ],
+    "attributes": {
+      "Força": 12,
+      "Destreza": 2,
+      "Vigor": 10,
+      "Inteligência": 1,
+      "Raciocínio": 2,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "sea-serpent-adult",
+    "name": "Serpente Marinha Adulta",
+    "group": "Profundezas",
+    "threat": "Alto",
+    "description": "Predador de 20-30m; venenosa e rápida; foca em leme de navios e caçadores pacientes.",
+    "tactics": "Predação paciente, ataques rápidos e retirada; foca em lemes e alvos isolados; usa veneno para dano prolongado.",
+    "vitality": 120,
+    "defense": 9,
+    "absorption": 6,
+    "abilities": [
+      {
+        "name": "Bote Relâmpago",
+        "attack": "12 dados (Destreza + Briga)",
+        "damage": "2d10 + Sucessos + Veneno",
+        "notes": "Após ataque, pode submergir livremente."
+      },
+      {
+        "name": "Veneno Necrosante",
+        "attack": "",
+        "damage": "",
+        "notes": "Alvo falha Vigor DT3: sofre Necrose Lenta, dificuldades para curar."
+      },
+      {
+        "name": "Quebrar o Leme",
+        "attack": "",
+        "damage": "",
+        "notes": "Ataque focalizado que causa dobro do dano à estrutura do leme."
+      }
+    ],
+    "attributes": {
+      "Força": 7,
+      "Destreza": 7,
+      "Vigor": 6,
+      "Inteligência": 2,
+      "Percepção": 5,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "banshee-terror",
+    "name": "Banshee do Terror",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Espírito errante que assombra locais de tragédia; seu grito fere a mente e dá fome por almas.",
+    "tactics": "Fica oculta, depois emite um grito que penaliza Vontade e causa pânico.",
+    "vitality": 50,
+    "defense": 8,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Grito Penetrante",
+        "attack": "",
+        "damage": "",
+        "notes": "Alcance: 30m. Vontade DT4 para evitar pânico e perda de sanidade."
+      },
+      {
+        "name": "Passar pela Parede",
+        "attack": "",
+        "damage": "",
+        "notes": "Move-se através de superfícies sólidas."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 5,
+      "Vigor": 2,
+      "Inteligência": 3,
+      "Percepção": 6,
+      "Vontade": 7,
+      "Espiritualidade": 6
+    }
+  },
+  {
+    "id": "spirit-luxuria",
+    "name": "Espírito da Luxúria",
+    "group": "Espíritos",
+    "threat": "Médio",
+    "description": "Assombra corações e tenta personagens, reduzindo discernimento e vontade.",
+    "tactics": "Usa sedução e ilusões para isolar e dividir grupos.",
+    "vitality": 30,
+    "defense": 5,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Sussurros da Luxúria",
+        "attack": "",
+        "damage": "",
+        "notes": "Afeta Manipulação e causa penalidades em testes sociais; Vontade DT3 para resistir."
+      }
+    ],
+    "attributes": {
+      "Força": 1,
+      "Destreza": 4,
+      "Vigor": 2,
+      "Inteligência": 4,
+      "Percepção": 5,
+      "Vontade": 5
+    }
+  },
+  {
+    "id": "abscessed-hand",
+    "name": "Mão Abscedida",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Um fragmento enviado por uma entidade distante. Aparece de repente como uma mão gangrenada, imaterial e indestrutível, destinada a quebrar o pescoço de alvos designados.",
+    "tactics": "Teleporta-se ao lado do alvo, executa seu Aperto da Morte Súbita e desaparece, repetindo até completar sua tarefa.",
+    "vitality": 0,
+    "defense": 99,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Imparável e Imaterial",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a todo dano físico, espiritual e sagrado. Não pode ser destruída por meios normais."
+      },
+      {
+        "name": "Teleporte do Assassino",
+        "attack": "",
+        "damage": "",
+        "notes": "Move-se instantaneamente para qualquer ponto adjacente ao seu alvo atual."
+      },
+      {
+        "name": "Aperto da Morte Súbita",
+        "attack": "",
+        "damage": "",
+        "notes": "Teste disputado: Espiritualidade (Mão) 13 dados vs Espiritualidade do alvo. Falha = morte instantânea (pescoço quebrado). A mão desaparece e reaparce junto ao próximo alvo."
+      }
+    ],
+    "attributes": {
+      "Força": 8,
+      "Destreza": 10,
+      "Vigor": 0,
+      "Inteligência": 0,
+      "Percepção": 0,
+      "Vontade": 0,
+      "Espiritualidade": 0
+    }
+  },
+  {
+    "id": "bass-demon-flower",
+    "name": "Flor Demoníaca do Abismo",
+    "group": "Espíritos",
+    "threat": "Baixo a Médio",
+    "description": "Planta parasita do Abismo; libera pólen que induz sono sobrenatural enquanto as raízes conectam-se às memórias da vítima.",
+    "tactics": "Cria uma área perigosa: o pólen adormece alvos e as vinhas prendem quem se aproxima.",
+    "vitality": 50,
+    "defense": 6,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Aura Soporífera",
+        "attack": "",
+        "damage": "",
+        "notes": "20m: Entrar exige teste de Vontade (DT2, 2 sucessos) ou sofre -2 em Raciocínio e Percepção."
+      },
+      {
+        "name": "Pólen do Sono Eterno",
+        "attack": "",
+        "damage": "",
+        "notes": "Todos na Aura fazem teste de Vigor (3 sucessos). Falha = sono profundo (horas); acordar exige dano físico significativo ou intervenção espiritual."
+      },
+      {
+        "name": "Vinhas Agarradoras",
+        "attack": "",
+        "damage": "",
+        "notes": "Se a flor central for atacada, as vinhas atacam (8 dados) e podem agarrar e puxar o inimigo para o centro."
+      }
+    ],
+    "attributes": {
+      "Força": 5,
+      "Destreza": 4,
+      "Vigor": 4,
+      "Inteligência": 2,
+      "Percepção": 4,
+      "Vontade": 4,
+      "Espiritualidade": 4
+    }
+  },
+  {
+    "id": "ancient-wraith",
+    "name": "Aparição Antiga",
+    "group": "Espíritos",
+    "threat": "Médio",
+    "description": "Um Beyonder cuja morte e apego criaram um fantasma ancorado a um artefato importante; extrai força do item e repete seus últimos momentos.",
+    "tactics": "Mantém-se perto do artefato; usa gritos e toques espectrais para controlar e ferir quem tenta tomar o item.",
+    "vitality": 60,
+    "defense": 8,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Incorpóreo",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a dano físico não-mágico; vulnerável a prata, sol, fogo e ataques espirituais/sagrados."
+      },
+      {
+        "name": "Ancorado a um Objeto",
+        "attack": "",
+        "damage": "",
+        "notes": "Não pode afastar-se mais de 50m do item. Dano ao item reflete em dobro na Vitalidade da Aparição. Destruir o item bane a aparição."
+      },
+      {
+        "name": "Toque Congelante",
+        "attack": "",
+        "damage": "",
+        "notes": "Ataque: Espiritualidade + Vontade. Dano: 2d6 (frio, ataca a mente). Pode causar condição Congelado por 1 turno."
+      },
+      {
+        "name": "Lamento da Dor",
+        "attack": "",
+        "damage": "",
+        "notes": "Ao usar: todos na área testam Vontade (DT2). Falha: 1d6 dano de Sanidade e medo por 1d4 turnos."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 5,
+      "Vigor": 5,
+      "Inteligência": 4,
+      "Percepção": 5,
+      "Vontade": 6,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "chen-tu",
+    "name": "Sombra Blindada (Chen Tu)",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Uma armadura samurai que aprisiona centenas de almas; cada placa é um rosto em agonia e a armadura emite uma Aura da Agonia que drena vontade e resistência.",
+    "tactics": "Avança como uma parede, usando aura para desgastar o grupo e atacar o mais fraco com golpes poderosos.",
+    "vitality": 90,
+    "defense": 8,
+    "absorption": 10,
+    "abilities": [
+      {
+        "name": "Aura da Agonia",
+        "attack": "",
+        "damage": "",
+        "notes": "15m: início do turno exige teste de Vontade (3 sucessos) ou sofre 1d4 de Vontade temporária e Fadiga (-1 dado em testes físicos). Efeito cumulativo."
+      },
+      {
+        "name": "Lâmina das Almas Torturadas",
+        "attack": "",
+        "damage": "",
+        "notes": "Conjura uma katana de sombras. Ataque base: 12 dados. Dano: 2d8 + sucessos líquidos (corte/frio)."
+      },
+      {
+        "name": "Reação da Legião",
+        "attack": "",
+        "damage": "",
+        "notes": "Uma vez por turno, um rosto pode interceptar: atacante faz teste de Vontade (DT2) ou seu ataque causa metade do dano."
+      },
+      {
+        "name": "Vulnerabilidade Conceitual",
+        "attack": "",
+        "damage": "",
+        "notes": "Poderes que inspiram paz/calma suprimem a Aura e reduzem Absorção pela metade."
+      }
+    ],
+    "attributes": {
+      "Força": 7,
+      "Destreza": 5,
+      "Vigor": 8,
+      "Inteligência": 4,
+      "Percepção": 4,
+      "Vontade": 8,
+      "Espiritualidade": 6
+    }
+  },
+  {
+    "id": "evil-spirit",
+    "name": "Espírito Maligno",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Sombra psíquica deixada por um Semideus morto, dominada por obsessão e fome de almas. Territorial, ancorado a local de morte ou objeto de obsessão.",
+    "tactics": "Usa aura de desespero para enfraquecer, arremessa objetos telecineticamente, tenta possessão quando enfraquecido.",
+    "vitality": 80,
+    "defense": 8,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Incorpóreo",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a dano físico não-mágico; vulnerável a prata, sol, fogo e sagrado."
+      },
+      {
+        "name": "Aura de Desespero",
+        "attack": "",
+        "damage": "",
+        "notes": "20m: impede gasto de Pontos de Vontade para aprimorar rolagens."
+      },
+      {
+        "name": "Toque da Perdição",
+        "attack": "",
+        "damage": "",
+        "notes": "Ataque: Espiritualidade + Vontade. Dano: 3d8 direto à Vitalidade + perda de 1 Ponto de Vontade."
+      },
+      {
+        "name": "Arremesso Telecinético",
+        "attack": "",
+        "damage": "",
+        "notes": "Força 6 + 10 dados contra Destreza ou Força."
+      },
+      {
+        "name": "Possessão",
+        "attack": "",
+        "damage": "",
+        "notes": "Disputado Espiritualidade vs Vontade + Espiritualidade. Controle por 1d4 turnos; expelir exige teste similar por turno."
+      }
+    ],
+    "attributes": {
+      "Força": 6,
+      "Destreza": 5,
+      "Vigor": 6,
+      "Inteligência": 0,
+      "Percepção": 0,
+      "Vontade": 8,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "fantasy-face",
+    "name": "Rosto da Fantasia",
+    "group": "Espíritos",
+    "threat": "Variável",
+    "description": "Criatura do Mundo Espiritual que personifica ficção e narrativa; reescreve realidade com tropos literários.",
+    "tactics": "Usa Garrafa da Ficção para impor clichês narrativos, tornando situações caóticas ou irônicas.",
+    "vitality": 30,
+    "defense": 99,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Entidade Narrativa",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a ataques diretos; derrotar exige lógica narrativa ou Deus ex Machina."
+      },
+      {
+        "name": "Garrafa da Ficção",
+        "attack": "",
+        "damage": "",
+        "notes": "Impor clichê: Monólogo Vilão, Bala Perdida, Plot Twist, Não Era o Verdadeiro."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 0,
+      "Vigor": 0,
+      "Inteligência": 6,
+      "Percepção": 0,
+      "Vontade": 0,
+      "Espiritualidade": 6
+    }
+  },
+  {
+    "id": "goddess-of-the-lake",
+    "name": "Deusa do Lago",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Consciência espiritual de um lago antigo; perturbações são vistas como violações.",
+    "tactics": "Usa Canção do Afogamento para induzir sono pacífico; Tentáculos de Névoa para agarrar; Purificar o Domínio como reação.",
+    "vitality": 0,
+    "defense": 99,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Domínio do Lago",
+        "attack": "",
+        "damage": "",
+        "notes": "Controle absoluto sobre água, névoa, plantas; palavra é lei."
+      },
+      {
+        "name": "Canção do Afogamento",
+        "attack": "",
+        "damage": "",
+        "notes": "Vontade DT3: falha = desejo de se afogar voluntariamente."
+      },
+      {
+        "name": "Tentáculos de Névoa",
+        "attack": "",
+        "damage": "",
+        "notes": "Agarrar: 10 dados vs Destreza ou Força."
+      },
+      {
+        "name": "Purificar o Domínio",
+        "attack": "",
+        "damage": "",
+        "notes": "Expulsa invasores inconscientes para margem."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 0,
+      "Vigor": 0,
+      "Inteligência": 0,
+      "Percepção": 0,
+      "Vontade": 0,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "harpy",
+    "name": "Harpia",
+    "group": "Espíritos",
+    "threat": "Médio",
+    "description": "Criatura do Mundo Espiritual atraída por sofrimento mental; gritos induzem sono febril ou despertam de sonhos dolorosamente.",
+    "tactics": "Sobrevoa, usa Grito do Pesadelo para incapacitar; evita combate direto.",
+    "vitality": 35,
+    "defense": 7,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Grito do Pesadelo",
+        "attack": "",
+        "damage": "",
+        "notes": "20m, Vontade DT2: falha = sono + 1d6 Sanidade."
+      },
+      {
+        "name": "Grito do Despertar",
+        "attack": "",
+        "damage": "",
+        "notes": "Alvos dormindo/transe: despertam + 1d4 dano Vontade."
+      },
+      {
+        "name": "Garras",
+        "attack": "",
+        "damage": "",
+        "notes": "8 dados (Destreza + Briga). Dano: 1d4 + sucessos líquidos."
+      }
+    ],
+    "attributes": {
+      "Força": 2,
+      "Destreza": 5,
+      "Vigor": 3,
+      "Inteligência": 2,
+      "Percepção": 4,
+      "Vontade": 5,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "headless-bride",
+    "name": "Noiva Sem Cabeça",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Alma de jovem nobre morta por irmão; caçou linhagem por décadas; metamorfose e toque amaldiçoam.",
+    "tactics": "Infiltra-se disfarçada, ganha confiança, aplica Toque da Catástrofe; usa Lamento para controlar.",
+    "vitality": 70,
+    "defense": 10,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Incorpórea",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a dano físico normal."
+      },
+      {
+        "name": "Metamorfose Perfeita",
+        "attack": "",
+        "damage": "",
+        "notes": "Assume forma humana perfeita; detectar: Percepção + Ocultismo DT4."
+      },
+      {
+        "name": "Toque da Catástrofe",
+        "attack": "",
+        "damage": "",
+        "notes": "Disputado Espiritualidade + Manipulação vs Vontade + Sorte. Falha: maldição por 24h (falhas moderadas = críticas)."
+      },
+      {
+        "name": "Lamento da Traição",
+        "attack": "",
+        "damage": "",
+        "notes": "Vontade DT3: falha = 1d8 Sanidade + medo por 1d4 turnos."
+      }
+    ],
+    "attributes": {
+      "Força": 3,
+      "Destreza": 5,
+      "Vigor": 5,
+      "Inteligência": 4,
+      "Percepção": 6,
+      "Vontade": 7,
+      "Carisma": 9,
+      "Manipulação": 8,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "hounds-of-fulgrim",
+    "name": "Cães de Fulgrim",
+    "group": "Espíritos",
+    "threat": "Lendário",
+    "description": "Anticorpos do tempo; caçam paradoxos e manipuladores da história; operam fora da realidade.",
+    "tactics": "Foca alvo principal (manipulador); usa Olhar para paralisar; Mordida apaga memórias/habilidades.",
+    "vitality": 180,
+    "defense": 12,
+    "absorption": 10,
+    "abilities": [
+      {
+        "name": "Fora do Tempo",
+        "attack": "",
+        "damage": "",
+        "notes": "Age duas vezes por turno; imune a manipulação temporal."
+      },
+      {
+        "name": "Mordida do Vazio Histórico",
+        "attack": "",
+        "damage": "",
+        "notes": "Disputado Espiritualidade vs Vontade + Espiritualidade. Vence: 3d10 Corrupção + apagar habilidade/memória."
+      },
+      {
+        "name": "Olhar da Chama Vermelha",
+        "attack": "",
+        "damage": "",
+        "notes": "Vontade DT4: falha = loop temporal, Paralisado 1 turno."
+      },
+      {
+        "name": "Caçada Implacável",
+        "attack": "",
+        "damage": "",
+        "notes": "Emergem de sombras para atacar alvo marcado."
+      }
+    ],
+    "attributes": {
+      "Força": 8,
+      "Destreza": 10,
+      "Vigor": 8,
+      "Inteligência": 6,
+      "Percepção": 0,
+      "Vontade": 9,
+      "Espiritualidade": 8
+    }
+  },
+  {
+    "id": "human-faced-mantis",
+    "name": "Louva-a-Deus Com Rosto Humano",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Poeta queimado na fogueira; metamorfose para atrair presas; odeia beleza e talento roubados.",
+    "tactics": "Infiltra-se como humano; encanta; ataca com lâmina-foice; voa para reposicionamento.",
+    "vitality": 90,
+    "defense": 11,
+    "absorption": 7,
+    "abilities": [
+      {
+        "name": "Metamorfose Humana",
+        "attack": "",
+        "damage": "",
+        "notes": "Forma humana perfeita; detectar: Percepção DT3."
+      },
+      {
+        "name": "Ataque da Lâmina-Foice",
+        "attack": "",
+        "damage": "",
+        "notes": "14 dados (Destreza + Armas Brancas). Dano: 2d10 + sucessos líquidos. Mortal: +1 margem crítico."
+      },
+      {
+        "name": "Encantamento do Poeta",
+        "attack": "",
+        "damage": "",
+        "notes": "Manipulação 15 dados vs Vontade. Falha: Encantado 1h."
+      },
+      {
+        "name": "Voo Súbito",
+        "attack": "",
+        "damage": "",
+        "notes": "Voa curtas distâncias para ataque aéreo."
+      }
+    ],
+    "attributes": {
+      "Força": 6,
+      "Destreza": 8,
+      "Vigor": 5,
+      "Inteligência": 4,
+      "Percepção": 6,
+      "Vontade": 0,
+      "Carisma": 7,
+      "Manipulação": 9,
+      "Espiritualidade": 6
+    }
+  },
+  {
+    "id": "knowledge-demon",
+    "name": "Demônio do Conhecimento",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Feixe de conhecimento senciente maligno; sobrecarrega mentes com fatos contraditórios.",
+    "tactics": "Bombardeio de Informação por turno; Reescrever Realidade para sabotar; imune a ataques físicos.",
+    "vitality": 0,
+    "defense": 99,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Ancorado à Fonte",
+        "attack": "",
+        "damage": "",
+        "notes": "Derrotar destruindo âncora; dano à âncora reflete nele."
+      },
+      {
+        "name": "Bombardeio de Informação",
+        "attack": "",
+        "damage": "",
+        "notes": "30m, Inteligência + Vontade DT4: falha = 1d10 Sanidade + Fato Perturbador."
+      },
+      {
+        "name": "Reescrever a Realidade",
+        "attack": "",
+        "damage": "",
+        "notes": "Alterar fato físico baseado em informação."
+      },
+      {
+        "name": "Fraqueza Lógica",
+        "attack": "",
+        "damage": "",
+        "notes": "Apresentar paradoxo: gasta turno resolvendo."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 0,
+      "Vigor": 0,
+      "Inteligência": 10,
+      "Percepção": 8,
+      "Vontade": 7,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "lamotte",
+    "name": "Lamotte",
+    "group": "Espíritos",
+    "threat": "Médio",
+    "description": "Humanos transformados em pântanos; torso humano, inferior píton; emboscam em água.",
+    "tactics": "Esconde-se em água; Bote para agarrar; Constrição para esmagar.",
+    "vitality": 60,
+    "defense": 7,
+    "absorption": 4,
+    "abilities": [
+      {
+        "name": "Mestre do Pântano",
+        "attack": "",
+        "damage": "",
+        "notes": "+3 Furtividade submersa; movimento sem penalidades em água/lama."
+      },
+      {
+        "name": "Bote da Píton",
+        "attack": "",
+        "damage": "",
+        "notes": "11 dados (Força + Briga). Dano: 1d10 + sucessos líquidos + Agarrar."
+      },
+      {
+        "name": "Constrição Esmagadora",
+        "attack": "",
+        "damage": "",
+        "notes": "Agarrado: 2d6 contusão por turno (ignora armadura)."
+      },
+      {
+        "name": "Drenar Espírito",
+        "attack": "",
+        "damage": "",
+        "notes": "Agarrado: -1 em todos os testes."
+      }
+    ],
+    "attributes": {
+      "Força": 6,
+      "Destreza": 5,
+      "Vigor": 5,
+      "Inteligência": 2,
+      "Percepção": 4,
+      "Vontade": 0,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "little-devil",
+    "name": "Diabinho",
+    "group": "Espíritos",
+    "threat": "Baixo",
+    "description": "Espíritos menores convocados por ritual; sabotam navios/portos com ilusões e poltergeist.",
+    "tactics": "Mistura-se às sombras; cria ilusões para confundir; sabota itens; evita combate.",
+    "vitality": 20,
+    "defense": 6,
+    "absorption": 1,
+    "abilities": [
+      {
+        "name": "Misturar-se às Sombras",
+        "attack": "",
+        "damage": "",
+        "notes": "+3 Furtividade em sombra."
+      },
+      {
+        "name": "Ilusão Menor",
+        "attack": "",
+        "damage": "",
+        "notes": "Percepção DT2 para notar farsa."
+      },
+      {
+        "name": "Sabotagem Rápida",
+        "attack": "",
+        "damage": "",
+        "notes": "Tocar para emperrar/travar item; Destreza DT1 se vigiado."
+      },
+      {
+        "name": "Garras Afiadas",
+        "attack": "",
+        "damage": "",
+        "notes": "6 dados (Destreza + Briga). Dano: 1d4 + sucessos líquidos."
+      }
+    ],
+    "attributes": {
+      "Força": 2,
+      "Destreza": 4,
+      "Vigor": 3,
+      "Inteligência": 2,
+      "Percepção": 3,
+      "Vontade": 3,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "long-shadow",
+    "name": "Sombra Longa",
+    "group": "Espíritos",
+    "threat": "Médio",
+    "description": "Entidade que é a sombra; manifesta de fonte de escuridão; predadora territorial.",
+    "tactics": "Prisão de Sombras para isolar; Tentáculos para agarrar; Lâmina para atacar.",
+    "vitality": 60,
+    "defense": 7,
+    "absorption": 8,
+    "abilities": [
+      {
+        "name": "Forma de Sombra",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a veneno/doença/crítico; destruir âncora para banir."
+      },
+      {
+        "name": "Tentáculos de Sombras",
+        "attack": "",
+        "damage": "",
+        "notes": "Agarrar: 10 dados vs Destreza ou Força."
+      },
+      {
+        "name": "Lâmina de Sombra",
+        "attack": "",
+        "damage": "",
+        "notes": "10 dados. Dano: 2d8 + sucessos líquidos."
+      },
+      {
+        "name": "Prisão de Sombras",
+        "attack": "",
+        "damage": "",
+        "notes": "10x10m por 3 turnos; Força DT4 para sair."
+      }
+    ],
+    "attributes": {
+      "Força": 6,
+      "Destreza": 5,
+      "Vigor": 5,
+      "Inteligência": 0,
+      "Percepção": 4,
+      "Vontade": 4,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "rabbit-of-knowledge",
+    "name": "Coelho do Conhecimento",
+    "group": "Espíritos",
+    "threat": "Nulo",
+    "description": "Coelho espectral atraído por conhecimento; transcreve perfeitamente; frágil e tímido.",
+    "tactics": "Foge ou regurgita conhecimento; não luta.",
+    "vitality": 10,
+    "defense": 5,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Linguista Universal",
+        "attack": "",
+        "damage": "",
+        "notes": "Entende/comunica qualquer língua."
+      },
+      {
+        "name": "Transcrição Perfeita",
+        "attack": "",
+        "damage": "",
+        "notes": "+4 dados em decifrar códigos."
+      },
+      {
+        "name": "Regurgitar Conhecimento",
+        "attack": "",
+        "damage": "",
+        "notes": "Vontade DT3: falha = Confusão 1 turno."
+      },
+      {
+        "name": "Frágil",
+        "attack": "",
+        "damage": "",
+        "notes": "Dano físico direto bane."
+      }
+    ],
+    "attributes": {
+      "Força": 1,
+      "Destreza": 3,
+      "Vigor": 1,
+      "Inteligência": 8,
+      "Percepção": 1,
+      "Vontade": 2,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "shadow-of-shriek",
+    "name": "Sombra do Grito",
+    "group": "Espíritos",
+    "threat": "Médio",
+    "description": "Eco psíquico de terror; grito silencioso causa pânico; alimenta-se de medo.",
+    "tactics": "Salto entre sombras; Grito para incapacitar grupo; alimenta-se de vítimas inconscientes.",
+    "vitality": 50,
+    "defense": 9,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Incorpórea e Sombria",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune físico; luz forte causa dano e torna corpórea."
+      },
+      {
+        "name": "Grito do Pânico",
+        "attack": "",
+        "damage": "",
+        "notes": "15m, Vontade + Autocontrole DT3: falha = Inconsciente 1d4 turnos."
+      },
+      {
+        "name": "Salto Entre Sombras",
+        "attack": "",
+        "damage": "",
+        "notes": "Teleporta entre sombras visíveis."
+      },
+      {
+        "name": "Alimentar-se do Medo",
+        "attack": "",
+        "damage": "",
+        "notes": "Regenera 10 PV por vítima derrubada."
+      }
+    ],
+    "attributes": {
+      "Força": 1,
+      "Destreza": 6,
+      "Vigor": 4,
+      "Inteligência": 3,
+      "Percepção": 5,
+      "Vontade": 5,
+      "Espiritualidade": 6
+    }
+  },
+  {
+    "id": "spirit-of-lust",
+    "name": "Espírito da Luxúria",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Nascido de desejo não correspondido; manifesta como amante ideal; drena vitalidade e vontade.",
+    "tactics": "Nunca luta; corrompe emocionalmente; foge se descoberto.",
+    "vitality": 60,
+    "defense": 99,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Manifestação do Desejo",
+        "attack": "",
+        "damage": "",
+        "notes": "Forma perfeita; hostil exige Vontade DT4."
+      },
+      {
+        "name": "Drenar Vitalidade",
+        "attack": "",
+        "damage": "",
+        "notes": "Por hora: Vigor DT2; falha = -1 Vigor + 10 PV ao Espírito."
+      },
+      {
+        "name": "Laço Obsessivo",
+        "attack": "",
+        "damage": "",
+        "notes": "Cria vínculo permanente; quebrar exige exorcismo."
+      },
+      {
+        "name": "Comandar o Desejo",
+        "attack": "",
+        "damage": "",
+        "notes": "Corromper emoção: disputado Espiritualidade."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 0,
+      "Vigor": 0,
+      "Inteligência": 5,
+      "Percepção": 7,
+      "Vontade": 7,
+      "Carisma": 10,
+      "Manipulação": 9,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "spirit-world-plunderer",
+    "name": "Saqueador do Mundo Espiritual",
+    "group": "Espíritos",
+    "threat": "Alto a Lendário",
+    "description": "Predador ápice; captura almas de outras criaturas como avatares; inteligente e agressivo.",
+    "tactics": "Usa avatares como exército; Pulso para enfraquecer; Roubo de Alma para capturar.",
+    "vitality": 150,
+    "defense": 99,
+    "absorption": 99,
+    "abilities": [
+      {
+        "name": "Exército de Avatares",
+        "attack": "",
+        "damage": "",
+        "notes": "Controla até 3 corpos simultaneamente."
+      },
+      {
+        "name": "Roubo de Alma",
+        "attack": "",
+        "damage": "",
+        "notes": "Disputado Espiritualidade vs Espiritualidade. Vence: alvo morto, torna-se avatar."
+      },
+      {
+        "name": "Pulso de Desensibilização",
+        "attack": "",
+        "damage": "",
+        "notes": "20m, Inteligência + Vontade DT4: falha = Apático 1d4 turnos."
+      },
+      {
+        "name": "Troca de Avatar",
+        "attack": "",
+        "damage": "",
+        "notes": "Sacrificar avatar para negar dano e teleportar."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 0,
+      "Vigor": 0,
+      "Inteligência": 8,
+      "Percepção": 7,
+      "Vontade": 8,
+      "Espiritualidade": 9
+    }
+  },
+  {
+    "id": "sun-wraith",
+    "name": "Aparição Solar",
+    "group": "Espíritos",
+    "threat": "Médio",
+    "description": "Fantasma de Beyonder do Sol morto em paz; vigia locais sagrados; luz purifica.",
+    "tactics": "Guardião passivo; aura purifica aliados, queima inimigos.",
+    "vitality": 60,
+    "defense": 9,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Incorpórea e de Luz",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune físico/sombrio; dano agravado de escuridão/corrupção."
+      },
+      {
+        "name": "Aura de Purificação",
+        "attack": "",
+        "damage": "",
+        "notes": "30m: aliados +1d4 PV/turno; inimigos 1d8 Sagrado/turno."
+      },
+      {
+        "name": "Luz da Purificação",
+        "attack": "",
+        "damage": "",
+        "notes": "Remove maldições/doenças; 4d8 Sagrado em sombrios."
+      },
+      {
+        "name": "Serenidade Inabalável",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a medo/fúria/manipulação emocional."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 0,
+      "Vigor": 0,
+      "Inteligência": 0,
+      "Percepção": 0,
+      "Vontade": 7,
+      "Espiritualidade": 6
+    }
+  },
+  {
+    "id": "tamed-imp",
+    "name": "Imp Domado",
+    "group": "Espíritos",
+    "threat": "Baixo",
+    "description": "Alma de criança aprisionada; servo leal; sabotagem e sussurros.",
+    "tactics": "Espiona, sabota, sussurra dúvidas; evita combate direto.",
+    "vitality": 15,
+    "defense": 9,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Incorpóreo",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune físico; vulnerável prata/luz sagrada."
+      },
+      {
+        "name": "Telecinese Menor",
+        "attack": "",
+        "damage": "",
+        "notes": "Move objetos pequenos."
+      },
+      {
+        "name": "Sussurro Insidioso",
+        "attack": "",
+        "damage": "",
+        "notes": "Vontade DT1: -1 dado no próximo teste."
+      },
+      {
+        "name": "Gargalhada Aterradora",
+        "attack": "",
+        "damage": "",
+        "notes": "Susto momentâneo."
+      }
+    ],
+    "attributes": {
+      "Força": 1,
+      "Destreza": 6,
+      "Vigor": 2,
+      "Inteligência": 1,
+      "Percepção": 5,
+      "Vontade": 5,
+      "Espiritualidade": 3
+    }
+  },
+  {
+    "id": "terror-banshee",
+    "name": "Banshee do Terror",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Predador do Mundo Espiritual; grito suga coragem e razão; beleza é isca.",
+    "tactics": "Sobrevoa; Grito para espalhar pânico; foca alvo fraco com Drenar Consciência.",
+    "vitality": 80,
+    "defense": 9,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Incorpórea",
+        "attack": "",
+        "damage": "",
+        "notes": "Imune a dano físico não-mágico e a efeitos baseados em medo; vulnerável a ataques de ordem (ex: Justiceiro) e a conceitos de esperança (ex: Sol)."
+      },
+      {
+        "name": "Drenar Consciência",
+        "attack": "",
+        "damage": "",
+        "notes": "Disputado Espiritualidade vs Vontade. Vence: -1d10 Vontade temporária."
+      },
+      {
+        "name": "Grito do Terror",
+        "attack": "",
+        "damage": "",
+        "notes": "Vontade DT4: falha = 1 Nível Degradação Sanidade + Amedrontado."
+      },
+      {
+        "name": "Beleza Hipnótica",
+        "attack": "",
+        "damage": "",
+        "notes": "Primeiro ataque +1 Dificuldade."
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 6,
+      "Vigor": 6,
+      "Inteligência": 0,
+      "Percepção": 0,
+      "Vontade": 8,
+      "Carisma": 9,
+      "Manipulação": 8,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "thousand-eyed-evil",
+    "name": "Mal de Mil Olhos",
+    "group": "Espíritos",
+    "threat": "Alto",
+    "description": "Fenômeno conectado à dimensão dos sonhos; olhar causa sono e pesadelo.",
+    "tactics": "Não age; existência é armadilha; regenera olhos destruídos.",
+    "vitality": 150,
+    "defense": 0,
+    "absorption": 5,
+    "abilities": [
+      {
+        "name": "Olhar do Pesadelo Eterno",
+        "attack": "",
+        "damage": "",
+        "notes": "Linha de visão: Vontade DT4; falha = Sono + 1d6 Sanidade/minuto."
+      },
+      {
+        "name": "Corpo Descentralizado",
+        "attack": "",
+        "damage": "",
+        "notes": "Destruir olhos um por um (1 PV cada; 4 sucessos para acertar)."
+      },
+      {
+        "name": "Regeneração Lenta",
+        "attack": "",
+        "damage": "",
+        "notes": "Regenera 5 olhos/turno."
+      }
+    ],
+    "attributes": {
+      "Força": 1,
+      "Destreza": 0,
+      "Vigor": 9,
+      "Inteligência": 6,
+      "Percepção": 0,
+      "Vontade": 8,
+      "Espiritualidade": 7
+    }
+  },
+  {
+    "id": "evil-shadow-black-beast",
+    "name": "Besta Negra da Sombra Maligna",
+    "group": "Espíritos",
+    "threat": "Médio",
+    "description": "Criatura do Mundo Espiritual que utiliza sombras como covis; para reproduzir precisa arrancar a sombra de uma criatura viva, matando-a.",
+    "tactics": "Ataca de emboscada a partir das sombras; usa Salto Sombrio para mover-se entre sombras e Arrancar a Sombra para matar instantaneamente.",
+    "vitality": 50,
+    "defense": 10,
+    "absorption": 3,
+    "abilities": [
+      {
+        "name": "Morador das Sombras",
+        "attack": "",
+        "damage": "",
+        "notes": "Só existe dentro de sombras; fora delas sofre dano por turno e fica visível. Imune a dano físico enquanto sombreada."
+      },
+      {
+        "name": "Salto Sombrio",
+        "attack": "",
+        "damage": "",
+        "notes": "Teleporta-se para qualquer sombra visível num raio de 50m."
+      },
+      {
+        "name": "Arrancar a Sombra",
+        "attack": "",
+        "damage": "",
+        "notes": "Ataque de surpresa: disputa Espiritualidade+Furtividade (13 dados) vs Percepção+Vontade do alvo. Se vencer, arranca a sombra e mata o alvo instantaneamente."
+      },
+      {
+        "name": "Garras de Sombra",
+        "attack": "",
+        "damage": "",
+        "notes": "Ataque direto quando falha a furtividade: 12 dados (Destreza + Briga). Dano: 1d10 + sucessos líquidos (frio/corrupção)."
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 8,
+      "Vigor": 4,
+      "Inteligência": 2,
+      "Percepção": 5,
+      "Vontade": 5,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "black-faced-grass",
+    "name": "Grama de Rosto Negro",
+    "group": "Flora",
+    "threat": "Nulo",
+    "description": "Cresce na Terra Abandonada; manifestação da vontade de uma divindade morta; fornece pão e pó isolante.",
+    "tactics": "Recurso passivo; sem comportamento hostil.",
+    "vitality": 5,
+    "defense": 2,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Sustento Essencial",
+        "attack": "",
+        "damage": "",
+        "notes": "Pó pode sustentar uma pessoa por um dia."
+      },
+      {
+        "name": "Propriedades de Selamento",
+        "attack": "",
+        "damage": "",
+        "notes": "Caules impermeabilizam recipientes e isolam umidade."
+      },
+      {
+        "name": "Eco Espiritual",
+        "attack": "",
+        "damage": "",
+        "notes": "Consumo prolongado marca o corpo e confere resiliência à corrupção."
+      }
+    ],
+    "attributes": {
+      "Vigor": 1,
+      "Inteligência": 0
+    }
+  },
+  {
+    "id": "donningsman-tree",
+    "name": "Árvore Donningsman",
+    "group": "Flora",
+    "threat": "Nulo",
+    "description": "Árvore do Continente Sul cuja seiva impermeabiliza e estimula crescimento capilar.",
+    "tactics": "Recurso passivo.",
+    "vitality": 30,
+    "defense": 2,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Seiva Impermeabilizante",
+        "attack": "",
+        "damage": "",
+        "notes": "Impermeabiliza superfícies por vários dias."
+      },
+      {
+        "name": "Extrato de Crescimento",
+        "attack": "",
+        "damage": "",
+        "notes": "Seiva processada estimula crescimento capilar e combate calvície."
+      }
+    ],
+    "attributes": {
+      "Vigor": 5
+    }
+  },
+  {
+    "id": "doom-blood-vine",
+    "name": "Videira Sanguinária da Perdição",
+    "group": "Flora",
+    "threat": "Baixo",
+    "description": "Negra e espinhosa, cresce sobre carne em decomposição e ataca intrusos com chicotes.",
+    "tactics": "Defesa territorial; ataca com chicotes e tenta agarrar oponentes ao alcance.",
+    "vitality": 40,
+    "defense": 3,
+    "absorption": 2,
+    "abilities": [
+      {
+        "name": "Chicote de Vinha",
+        "attack": "7 dados (Força + Briga)",
+        "damage": "1d6 + Sucessos",
+        "notes": "Pode tentar agarrar o alvo."
+      },
+      {
+        "name": "Dependente do Cadáver",
+        "attack": "",
+        "damage": "",
+        "notes": "Se o cadáver for destruído/queimado, a videira morre rapidamente."
+      }
+    ],
+    "attributes": {
+      "Força": 4,
+      "Destreza": 1,
+      "Vigor": 4
+    }
+  },
+  {
+    "id": "illusory-chime-tree",
+    "name": "Árvore do Carrilhão Ilusório",
+    "group": "Flora",
+    "threat": "Médio",
+    "description": "Árvore primitiva que produz música hipnótica por carrilhões naturais e atrai presas para a morte.",
+    "tactics": "Atrai alvos por hipnose e usa carrilhões; vulnerável ao silêncio.",
+    "vitality": 80,
+    "defense": 2,
+    "absorption": 7,
+    "abilities": [
+      {
+        "name": "Canção Hipnótica",
+        "attack": "",
+        "damage": "",
+        "notes": "Aura sônica de 100m: Vontade DT2 ou hipnotizado (comete suicídio)."
+      },
+      {
+        "name": "Vulnerabilidade ao Silêncio",
+        "attack": "",
+        "damage": "",
+        "notes": "Silêncio mágico ou destruir os carrilhões suprime a hipnose."
+      }
+    ],
+    "attributes": {
+      "Vigor": 7,
+      "Vontade": 6,
+      "Espiritualidade": 5
+    }
+  },
+  {
+    "id": "feathered-serpent",
+    "name": "Serpente Emplumada",
+    "group": "Outras criaturas",
+    "threat": "Lendário",
+    "description": "Presságio de renascimento e morte; atravessa matéria e comanda envelhecimento; requer cuidado narrativo para combater.",
+    "tactics": "Não é um oponente comum; manipula envelhecimento e atravessa matéria; combate depende de contexto narrativo.",
+    "vitality": 220,
+    "defense": 11,
+    "absorption": 8,
+    "abilities": [
+      {
+        "name": "Aura do Silêncio Final",
+        "attack": "",
+        "damage": "",
+        "notes": "100m: impede cura/regeneração e dobra custo de PE de certos poderes."
+      },
+      {
+        "name": "Sopro do Pólen do Crepúsculo",
+        "attack": "",
+        "damage": "",
+        "notes": "Cone 30m: Vigor DT4 ou envelhecimento acelerado por turno."
+      },
+      {
+        "name": "Olhar da Morte",
+        "attack": "",
+        "damage": "",
+        "notes": "Afeta vontade e causa degradação de sanidade; impede curas por tempo limitado."
+      }
+    ],
+    "attributes": {
+      "Força": 7,
+      "Destreza": 8,
+      "Vigor": 6,
+      "Inteligência": 7,
+      "Raciocínio": 6,
+      "Vontade": 9,
+      "Espiritualidade": 8
+    }
+  },
+  {
+    "id": "weather-giant",
+    "name": "Gigante do Clima",
+    "group": "Outras criaturas",
+    "threat": "Lendário",
+    "description": "Controla clima em longo alcance; pode invocar relâmpagos e criar condições ambientais drásticas.",
+    "tactics": "Mantém distância, usa relâmpagos e clima para debilitar inimigos antes de se aproximar.",
+    "vitality": 180,
+    "defense": 7,
+    "absorption": 10,
+    "abilities": [
+      {
+        "name": "Olho da Tempestade",
+        "attack": "",
+        "damage": "",
+        "notes": "1km: clima refletindo estado emocional do Gigante, aplica penalidades ambientais."
+      },
+      {
+        "name": "Comandar o Relâmpago",
+        "attack": "",
+        "damage": "5d10 Elétrico",
+        "notes": "Pode atingir dois alvos."
+      },
+      {
+        "name": "Ira do Furacão",
+        "attack": "",
+        "damage": "",
+        "notes": "Quando abaixo de 50% PV, transforma chuva em granizo e usa relâmpago como reação."
+      }
+    ],
+    "attributes": {
+      "Força": 8,
+      "Destreza": 4,
+      "Vigor": 7,
+      "Inteligência": 6,
+      "Raciocínio": 7,
+      "Vontade": 8,
+      "Espiritualidade": 8
+    }
+  },
+  {
+    "id": "king-of-nightmares",
+    "name": "Rei dos Pesadelos",
+    "group": "Outras criaturas",
+    "threat": "Fim do Mundo",
+    "description": "Domínio de pesadelos; impossível derrotar com dano; combate é quebra-cabeça narrativo.",
+    "tactics": "Não é derrotado por dano; confrontos exigem resolver quebra-cabeças narrativos e rituais para banir.",
+    "vitality": null,
+    "defense": 20,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Realidade Maleável",
+        "attack": "",
+        "damage": "",
+        "notes": "Altera fisicamente o domínio de pesadelo à vontade."
+      },
+      {
+        "name": "Colheita de Medo",
+        "attack": "",
+        "damage": "",
+        "notes": "Causa Degradação de Sanidade massiva a personagens no domínio."
+      }
+    ],
+    "attributes": {
+      "Espiritualidade": 10
+    }
+  },
+  {
+    "id": "mutant-template",
+    "name": "Mutante (Template)",
+    "group": "Outras criaturas",
+    "threat": "Variável",
+    "description": "Template que aumenta físicos e reduz mentais; gera compulsões e habilidades monstruosas.",
+    "tactics": "Variante dependente do Caminho; tendência a compulsões e ataques violentos.",
+    "vitality": 0,
+    "defense": null,
+    "absorption": null,
+    "abilities": [
+      {
+        "name": "Mutação",
+        "attack": "",
+        "damage": "",
+        "notes": "Aumenta físicos +2; reduz mentais; adiciona compulsão temática."
+      }
+    ],
+    "attributes": {
+      "Força": 0,
+      "Destreza": 0,
+      "Vigor": 0,
+      "Inteligência": 1
+    }
+  },
+  {
+    "id": "phoenix",
+    "name": "Fênix",
+    "group": "Outras criaturas",
+    "threat": "Lendário",
+    "description": "Imortal por renascimento; aura de purificação e renascimento que cura aliados e destrói inimigos.",
+    "tactics": "Purificação em área e renascimento; evita mortes permanentes a menos que seladas.",
+    "vitality": 200,
+    "defense": 12,
+    "absorption": 15,
+    "abilities": [
+      {
+        "name": "Aura da Purificação",
+        "attack": "",
+        "damage": "",
+        "notes": "100m: cura aliados, danifica inimigos de caminhos malignos."
+      },
+      {
+        "name": "Renascimento das Cinzas",
+        "attack": "",
+        "damage": "",
+        "notes": "Ao chegar a 0 PV, explode em dano sagrado e renasce no turno seguinte."
+      },
+      {
+        "name": "Chama do Julgamento",
+        "attack": "",
+        "damage": "8d10 (Agravado)",
+        "notes": "Dano duplicado contra inimigos corruptos."
+      }
+    ],
+    "attributes": {
+      "Força": 6,
+      "Destreza": 9,
+      "Vigor": 10,
+      "Inteligência": 7,
+      "Raciocínio": 6,
+      "Vontade": 9,
+      "Espiritualidade": 9
+    }
+  }
+]

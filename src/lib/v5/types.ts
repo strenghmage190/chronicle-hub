@@ -721,6 +721,7 @@ export interface EnemyAttack {
   notes: string;
 }
 export interface NpcEnemyStatblock {
+  sequence?: number;
   enabled: boolean;
   tier: EnemyTier;
   system: CampaignSystem;
