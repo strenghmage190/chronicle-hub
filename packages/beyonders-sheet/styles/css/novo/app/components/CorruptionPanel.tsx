@@ -45,7 +45,7 @@ export function CorruptionPanel({ stages, onChangeDivinity }: CorruptionPanelPro
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-xs tracking-widest uppercase text-red-500" style={{ fontFamily: "'Cinzel', serif" }}>
-          Estagio de Corrupcao
+          Estágio de Corrupção
         </h3>
         {onChangeDivinity && (
           <div className="flex items-center gap-1">

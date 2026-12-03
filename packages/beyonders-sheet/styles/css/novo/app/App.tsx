@@ -6,6 +6,7 @@ import Portal from "./components/Portal";
 import { SkillTreeOverlay } from "./components/SkillTreeOverlay";
 import { useState, useMemo, useEffect, useRef } from "react";
 import {
+  FlaskConical,
   Save,
   Dice6,
   Wrench,
@@ -76,7 +77,8 @@ import { calcMaxDeathClockTicks } from "../../../../utils/agoniaLogic";
 import { PathwayManager } from "./components/PathwayManager";
 import type { Permissions } from "./components/PathwayManager";
 import { RedoSkillsModal } from "./components/RedoSkillsModal";
-import { AwakeningModal } from "./components/AwakeningModal";
+import { BeyonderAscensionModal, Digestao } from "./components/BeyonderAscensionModal";
+import { potionDigestion, potionTransition } from "../../../../lib/potionRitual";
 import {
   ATTR_TOKENS,
   ATTR_KEYS_FOR_AWAKENING,
@@ -177,7 +179,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
   );
 }
 
-export default function App({ agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
+export default function App({ commitPotion, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -646,8 +648,8 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
         }
       : fallbackData.ocultismo;
 
-    const paAvailable = ch.paDisponivel ?? ch.pa ?? fallbackData.pa.available;
-    const paSpent = ch.paTotalGasto ?? fallbackData.pa.spent;
+    const paAvailable = ch.paDisponivel ?? ch.pa ?? 0;
+    const paSpent = ch.paTotalGasto ?? 0;
     const pa = { available: paAvailable, spent: paSpent };
     const digestion = {
       current: paAvailable + paSpent,
@@ -833,6 +835,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
   }, [agent, localPrimary, localSecondary]);
 
   const canAccessSefirahTab = Boolean(permissions.can_use_sefirah);
+  const canAscend = useMemo(() => !isMundaneCharacter && Boolean(potionTransition(agent, activePrimaryPathway)), [agent, activePrimaryPathway, isMundaneCharacter]);
   const activeTabs = useMemo(() => {
     const list = [...tabs];
     if (canAccessSefirahTab) {
@@ -899,25 +902,6 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
 
   const openAwakeningModal = () => {
     setAwakeningModalOpen(true);
-  };
-
-  const handleConfirmAwakening = (updatedFields: {
-    attributes: any;
-    habilidades: any;
-    character: any;
-    awakeningPathway: string;
-  }) => {
-    if (!agent) return;
-    updateAgent({
-      attributes: updatedFields.attributes,
-      habilidades: updatedFields.habilidades,
-      character: {
-        ...(agent.character || {}),
-        ...updatedFields.character,
-      },
-    });
-    setLocalPrimary(updatedFields.awakeningPathway);
-    setAwakeningModalOpen(false);
   };
 
   // Overlay controls for SkillTree
@@ -1449,26 +1433,21 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
 
       case "beyonder":
         if (isMundaneCharacter) {
-          return (
-            <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 p-4 space-y-3">
-              <h3 className="text-sm text-amber-300" style={{ fontFamily: "'Cinzel', serif" }}>
-                Estado Atual: Mundano
-              </h3>
-              <p className="text-xs text-amber-200/90 leading-relaxed">
-                Este personagem ainda não despertou como Beyonder. Use o botão abaixo para escolher o Caminho e concluir o despertar.
-              </p>
-              <button
-                type="button"
-                onClick={openAwakeningModal}
-                className="px-3 py-1.5 rounded-lg text-xs bg-amber-800/35 border border-amber-700/50 text-amber-200 hover:bg-amber-700/40 transition-colors"
-                style={{ fontFamily: "'Cinzel', serif" }}
-              >
-                Iniciar Despertar Beyonder
-              </button>
-            </div>
-          );
+          return <div className="rounded-xl border border-amber-200/25 bg-[radial-gradient(ellipse_at_top_left,#383044,#15141e_70%)] p-6 text-amber-50">
+            <FlaskConical className="mb-4 size-9 text-amber-200" />
+            <h3 className="font-display text-xl">Altar da Primeira Poção</h3>
+            <p className="my-3 text-sm text-zinc-300">Sob a névoa cinza, o cálice aguarda. Ao beber, você ouvirá a voz do seu Caminho pela primeira vez.</p>
+            <button onClick={openAwakeningModal} className="min-h-11 rounded-md bg-amber-200 px-4 font-semibold text-zinc-950">🧪 Iniciar Ritual de Despertar</button>
+          </div>;
         }
-        return (
+        return (<>
+          <div className="mb-5 space-y-3 border-b border-zinc-700 pb-4">
+            <Digestao percentage={potionDigestion(agent.character).percentage} />
+            <button disabled={!canAscend} onClick={openAwakeningModal}
+              className="min-h-11 rounded-md border border-amber-200/40 px-3 text-amber-100 disabled:opacity-50">
+              {canAscend ? `🧪 Ritual de Ascensão (Seq. ${d.sequence} → ${d.sequence - 1})` : 'Última sequência do Caminho'}
+            </button>
+          </div>
           <BeyonderTab
             abilities={agent?.habilidadesBeyonder ?? []}
             onAbilitiesChange={(newAbilities) => updateAgent({ habilidadesBeyonder: newAbilities })}
@@ -1486,7 +1465,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
             agent={agent as any}
             onUpdateAgent={updateAgent as any}
           />
-        );
+        </>);
       case "sefirah":
         if (!canAccessSefirahTab) return null;
         return (
@@ -1637,6 +1616,8 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
               onSequenceChange={(seq) => {
                 if (isSkillTreeBoonPath) {
                   updateCharacter({ boonSequence: seq });
+                } else if (seq < d.sequence) {
+                  openAwakeningModal();
                 } else {
                   updateCharacter({ sequence: seq });
                 }
@@ -1649,11 +1630,11 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
         );
       case "historico":
         return (
-          <NotesTabContent
+          <>{agent.potionHistory?.map((entry: any) => <article key={entry.id} className="mb-4 border-b border-zinc-700 pb-3"><h3 className="font-display text-amber-100">{entry.summary}</h3><time className="text-xs text-zinc-400">{new Date(entry.date).toLocaleDateString("pt-BR")}</time>{entry.scene && <p className="whitespace-pre-wrap break-words">{entry.scene}</p>}</article>)}<NotesTabContent
             notes={d.notes}
             concept={agent?.character?.concept ?? ""}
             onUpdate={(nextNotes) => updateCharacter({ notes: nextNotes })}
-          />
+          /></>
         );
       case "antecedentes":
         return <AntecedentesTabContent
@@ -1734,6 +1715,8 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
               onSequenceChange={(seq) => {
                 if (isSkillTreeBoonPath) {
                   updateCharacter({ boonSequence: seq });
+                } else if (seq < d.sequence) {
+                  openAwakeningModal();
                 } else {
                   updateCharacter({ sequence: seq });
                 }
@@ -1861,9 +1844,9 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
                       {activePrimaryPathway || (isMundaneCharacter ? 'MUNDANO' : 'SEM CAMINHO')}
                     </span>
                     <button
-                      onClick={() => setPathwaySelectorOpen(true)}
+                      onClick={isMundaneCharacter ? openAwakeningModal : () => setPathwaySelectorOpen(true)}
                       className="text-zinc-600 hover:text-zinc-400 transition-colors flex-shrink-0"
-                      title="Gerenciar caminhos"
+                      title={isMundaneCharacter ? 'Iniciar Ritual de Despertar' : 'Gerenciar caminhos'}
                     >
                       <Edit2 className="w-2.5 h-2.5" />
                     </button>
@@ -1962,16 +1945,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
                           {d.sequence}
                         </span>
                         <button
-                          onClick={() => {
-                            if (d.sequence <= 1) return;
-                            const newSeq = d.sequence - 1;
-                            const ESP_SEQS = [5, 3, 2, 1];
-                            const currentEsp = agent?.attributes?.espiritualidade ?? 1;
-                            if (ESP_SEQS.includes(newSeq)) {
-                              updateAgent({ attributes: { ...(agent?.attributes ?? {}), espiritualidade: currentEsp + 1 } });
-                            }
-                            updateCharacter({ sequence: newSeq });
-                          }}
+                          onClick={openAwakeningModal} disabled={!canAscend}
                           className="text-amber-600 hover:text-amber-300 transition-colors p-0.5"
                           title="Aumentar sequência"
                         >
@@ -2042,16 +2016,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
                           Seq {d.sequence}
                         </span>
                         <button
-                          onClick={() => {
-                            if (d.sequence <= 1) return;
-                            const newSeq = d.sequence - 1;
-                            const ESP_SEQS = [5, 3, 2, 1];
-                            const currentEsp = agent?.attributes?.espiritualidade ?? 1;
-                            if (ESP_SEQS.includes(newSeq)) {
-                              updateAgent({ attributes: { ...(agent?.attributes ?? {}), espiritualidade: currentEsp + 1 } });
-                            }
-                            updateCharacter({ sequence: newSeq });
-                          }}
+                          onClick={openAwakeningModal} disabled={!canAscend}
                           className="text-zinc-500 hover:text-zinc-300 transition-colors"
                           title="Aumentar sequência"
                         >
@@ -2619,15 +2584,8 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
         </div>
       </div>
 
-        <AwakeningModal
-          isOpen={awakeningModalOpen}
-          onClose={() => setAwakeningModalOpen(false)}
-          agent={agent}
-          d={d}
-          permissions={permissions}
-          localSecondary={localSecondary}
-          onConfirm={handleConfirmAwakening}
-        />
+      {awakeningModalOpen && <BeyonderAscensionModal agent={agent} d={d} primary={activePrimaryPathway} permissions={permissions}
+        commitPotion={commitPotion} onClose={() => setAwakeningModalOpen(false)} />}
 
       {/* Pathway Manager */}
       <PathwayManager
@@ -2760,6 +2718,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
       {/* Improvement Modal */}
       {agent && (
         <ImprovementModal
+          onPotionRitual={() => { setImprovementModalOpen(false); openAwakeningModal(); }}
           isOpen={improvementModalOpen}
           onClose={() => setImprovementModalOpen(false)}
           characterData={d}
@@ -2771,7 +2730,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
               ['fisicos', 'sociais', 'mentais', 'espiritual'].forEach(cat => {
                 if (updates.attributes[cat]) {
                   updates.attributes[cat].forEach((a: any) => {
-                    const k = a.name.toLowerCase()
+                    const k = a.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
                       .replace(/ç/g, 'c').replace(/ã/g, 'a')
                       .replace(/á/g, 'a').replace(/é/g, 'e')
                       .replace(/í/g, 'i').replace(/ó/g, 'o')

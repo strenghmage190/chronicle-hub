@@ -1,5 +1,13 @@
 import type { ReactElement } from 'react';
 
+export interface PotionCommit {
+  source: Record<string, any>;
+  patch: Record<string, unknown>;
+  label: string;
+  scene: string;
+  digestion: number | null;
+  stability?: { successes: number; corruption: number; dice: unknown[] };
+}
 export interface SheetProps {
   agent: Record<string, any>;
   campaignId: string;
@@ -7,6 +15,7 @@ export interface SheetProps {
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
   secretRoll?: boolean;
   onSecretRollChange?(secret: boolean): void;
+  commitPotion(input: PotionCommit): Promise<void>;
   saveNow(): Promise<void>;
   updateAgent(patch: Record<string, unknown>): void;
   updateCharacter(patch: Record<string, unknown>): void;

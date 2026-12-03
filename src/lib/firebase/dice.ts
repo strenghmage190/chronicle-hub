@@ -14,21 +14,19 @@ import type { CampaignSystem } from "@/lib/systems/types";
 import type { DiceLogEntry } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 
-export async function logDiceRoll(
-  campaignId: string,
-  input: {
-    rollerUid: string;
-    rollerName: string;
-    system: CampaignSystem;
-    rollType: string;
-    label: string;
-    summary: string;
-    details: Record<string, unknown>;
-    outcome: string;
-  }
-): Promise<string> {
-  const db = requireFirebaseDb();
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "diceLogs"), {
+type PublicRoll = {
+  rollerUid: string;
+  rollerName: string;
+  system: CampaignSystem;
+  rollType: string;
+  label: string;
+  summary: string;
+  details: Record<string, unknown>;
+  outcome: string;
+};
+
+export function publicRollData(campaignId: string, input: PublicRoll) {
+  return {
     campaignId,
     rollerUid: input.rollerUid,
     rollerName: input.rollerName.trim().slice(0, 80) || "Mesa",
@@ -39,7 +37,11 @@ export async function logDiceRoll(
     details: input.details,
     outcome: input.outcome.slice(0, 40),
     createdAt: serverTimestamp(),
-  });
+  };
+}
+
+export async function logDiceRoll(campaignId: string, input: PublicRoll): Promise<string> {
+  const ref = await addDoc(collection(requireFirebaseDb(), "campaigns", campaignId, "diceLogs"), publicRollData(campaignId, input));
   return ref.id;
 }
 
