@@ -23,6 +23,7 @@ interface NarrativeDiceRollerProps {
     attributeBonus?: number;
     selected?: boolean;
   }>;
+  payForSync?: () => Promise<{ whispers:number; willpower:number }>;
   onConsumeWhisperPoint?: () => boolean;
   atributoInicial?: SelecaoPool;
   periciaInicial?: SelecaoPool;

@@ -137,9 +137,9 @@ export function rollFormula(formula: string): { total: number, rolls: number[] }
 /**
  * Rola um único dado e retorna seu resultado com símbolos
  */
-export function rolarUmDado(tipo: TipoDado, id: string): DadoRolado {
+export function rolarUmDado(tipo: TipoDado, id: string, rng = Math.random): DadoRolado {
     const maxValue = tipo === 'd12' ? 12 : tipo === 'd10' ? 10 : 6;
-    const valor = Math.floor(Math.random() * maxValue) + 1;
+    const valor = Math.floor(rng() * maxValue) + 1;
     let faces: Resultado[] = [];
 
     // Lógica para D6 (Instinto)

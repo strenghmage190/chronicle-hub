@@ -50,6 +50,7 @@ export const DiceDrawer = memo(function DiceDrawer({
 
   const [logs, setLogs] = useState<DiceLogEntry[]>([]);
   const [rollRequest, setRollRequest] = useState<QueuedDiceRollRequest | null>(null);
+  useEffect(() => { if (!open) setRollRequest(null); }, [open]);
   const firstLoadRef = useRef(true);
   const lastTopIdRef = useRef<string | null>(null);
   const reqSeqRef = useRef(0);
@@ -105,7 +106,7 @@ export const DiceDrawer = memo(function DiceDrawer({
           className="no-print btn-accent fixed right-4 bottom-20 z-40 inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-semibold shadow-2xl md:bottom-6"
           aria-label="Abrir Rolador de Dados"
         >
-          <Dices className="h-4 w-4" strokeWidth={1.75} />
+          {campaign.system === "beyonders" ? <span aria-hidden>◆</span> : <Dices className="h-4 w-4" strokeWidth={1.75} />}
           <span className="hidden sm:inline">Dados</span>
         </button>
       ) : null}

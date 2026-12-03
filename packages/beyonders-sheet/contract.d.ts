@@ -5,6 +5,8 @@ export interface SheetProps {
   campaignId: string;
   permissions: Record<string, any>;
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
+  payForSync?(): Promise<{ whispers:number; willpower:number }>;
+  openDice?(request?: Partial<import("../../src/lib/dice/dispatch").DiceRollRequest>): void;
   secretRoll?: boolean;
   onSecretRollChange?(secret: boolean): void;
   saveNow(): Promise<void>;

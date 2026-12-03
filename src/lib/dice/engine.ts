@@ -1,3 +1,31 @@
+import { rolarUmDado, type DadoRolado, type TipoDado } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
+export { calcularResultado as evaluateBeyonders, selecionarDado as selectBeyondersDie, calcularDadosGratuitos as beyondersMastery } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
+export type { DadoRolado as BeyondersDie } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
+
+export function rollBeyondersPool(attribute: number, skill: number, modifier = 0, power = false,
+  forceArcane = false, extraArcane = 0, rng = Math.random): DadoRolado[] {
+  const dice: DadoRolado[] = [];
+  function add(type: TipoDado, count: number) {
+    if (!Number.isFinite(count)) throw new Error("Parada de dados inválida.");
+    for (let i = 0; i < Math.trunc(count); i++) {
+      dice.push(rolarUmDado(type, type + "-" + dice.length, rng));
+    }
+  }
+  add(forceArcane || power ? "d12" : "d6", attribute + Math.min(0, skill + modifier));
+  add(forceArcane ? "d12" : "d10", skill + modifier);
+  add("d12", extraArcane);
+  return dice;
+}
+
+export function rerollBeyondersDice(dice: DadoRolado[], ids: string[], rng = Math.random): DadoRolado[] {
+  const selected = new Set(ids);
+  if (!selected.size || selected.size > 3 || [...selected].some(id => !dice.some(d => d.id === id))) {
+    throw Error("Escolha de um a três dados para relançar.");
+  }
+  return dice.map(d => selected.has(d.id) ? rolarUmDado(d.tipo, d.id, rng) :
+    { ...d, selecionado:false, custoCorrupcao:false, selecaoTipo:undefined });
+}
+
 export type RngFn = () => number;
 
 function rollDie(sides: number, rng: RngFn = Math.random): number {

@@ -177,7 +177,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
   );
 }
 
-export default function App({ agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
+export default function App({ payForSync, openDice, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -1803,12 +1803,13 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
               <Save className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Salvar</span>
             </button>
+            {openDice && <button type="button" className="min-h-9 px-2 text-xs text-zinc-300" onClick={() => setDiceRollerOpen(true)}>Rolagens especiais</button>}
             <button
               aria-label="Dados"
-              onClick={() => setDiceRollerOpen(true)}
+              onClick={() => openDice ? openDice({beyondersBuffs:narrativeRollBuffFallback}) : setDiceRollerOpen(true)}
               className="px-2.5 py-1.5 rounded-lg bg-zinc-800/80 border border-zinc-700/80 text-zinc-300 text-xs hover:bg-zinc-700 transition-colors flex items-center gap-1.5"
             >
-              <Dice6 className="w-3.5 h-3.5" />
+              <span aria-hidden="true">◆</span>
               <span className="hidden sm:inline">Dados</span>
             </button>
           </div>
@@ -2449,6 +2450,10 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
                   onOpenRedoSkills={() => setRedoSkillsOpen(true)}
                   onSkillRoll={(name, attrPool, skillPool) => {
                     const languageBonus = getLanguageSkillBonus(agent, name);
+                    if (openDice) {
+                      openDice({ beyondersBuffs:narrativeRollBuffFallback, label: name, skillKey: name, beyondersAttribute: attrPool, beyondersSkill: skillPool, beyondersModifier: languageBonus });
+                      return;
+                    }
                     setNarrativeDiceConfig({
                       clickedSkillName: name,
                       clickedSkillPool: skillPool,
@@ -2857,6 +2862,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
           rollBuffOptions={narrativeDiceConfig?.rollBuffOptions ?? narrativeRollBuffFallback}
           forceArcaneOnly={narrativeDiceConfig?.forceArcaneOnly}
           rollContext={narrativeDiceConfig?.rollContext}
+          payForSync={payForSync}
           onConsumeWhisperPoint={() => {
             const current = Math.max(0, Number(agent?.character?.whisperPoints ?? 0));
             if (current <= 0) return false;
