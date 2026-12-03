@@ -11,6 +11,7 @@ export interface DiceRollRequest {
   attributeKey?: string;
   skillKey?: string;
   beyondersBuffs?: Array<{id:string;name:string;attributeBonus?:number;skillBonus?:number}>;
+  beyondersMode?: "padrao" | "controle";
   beyondersAttribute?: number;
   beyondersSkill?: number;
   beyondersModifier?: number;

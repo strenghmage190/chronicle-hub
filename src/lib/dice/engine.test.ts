@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   rerollV5WithWillpower,
-  rerollBeyondersDice, rollBeyondersPool, evaluateBeyonders, selectBeyondersDie, beyondersMastery,
+  weaveBeyonders, rerollBeyondersDice, rollBeyondersPool, evaluateBeyonders, selectBeyondersDie, beyondersMastery,
   rollAssimilacaoPool,
   summarizeKeptDice,
   rollGenericDice,
@@ -119,6 +119,22 @@ describe("Assimilação · Roll & Keep", () => {
 });
 
 describe("Beyonders narrativo", () => {
+  it("mantém um dado grátis e exige corrupção nas escolhas extras", () => {
+    const pool = rollBeyondersPool(0, 3, 0, false, false, 0, seqRng([.59,.59,.89]));
+    const free = selectBeyondersDie(pool, pool[0].id, 1).novoDados!;
+    expect(free[0].selecaoTipo).toBe("gratis");
+    expect(selectBeyondersDie(free, pool[1].id, 1).erro).toBeTruthy();
+    const extra = selectBeyondersDie(free, pool[2].id, 1).novoDados!;
+    expect(extra[2].custoCorrupcao).toBe(true);
+    expect(selectBeyondersDie(extra, pool[0].id, 1).novoDados![2].selecaoTipo).toBe("gratis");
+  });
+  it("gasta Atuação em mitigação, sucesso e vantagem", () => {
+    const base = {sucessos:1, corrupcao:1, atuacao:4};
+    expect(weaveBeyonders(base,1,1,1)).toEqual({sucessos:2,corrupcao:0,atuacao:0,spent:4});
+    expect(()=>weaveBeyonders(base,1,2,0)).toThrow();
+    expect(()=>weaveBeyonders(base,2,0,0)).toThrow();
+  });
+
   it("aplica a penalidade na perícia antes do atributo e preserva as faces da ficha", () => {
     const dice = rollBeyondersPool(3, 2, -3, false, false, 1, () => .99);
     expect(dice.map(d=>d.tipo)).toEqual(["d6","d6","d12"]);

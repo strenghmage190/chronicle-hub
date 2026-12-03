@@ -1,6 +1,6 @@
 "use client";
 
-import { BeyondersDiceTray } from "./BeyondersDiceTray";
+import { TecelaoDoDestinoModal } from "./TecelaoDoDestinoModal";
 import { TarotOracle } from "@/components/dice/TarotOracle";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
@@ -122,7 +122,7 @@ type TrayResult =
   | { kind: "generic"; label: string; res: GenericRollResult };
 
 export function DiceDrawerPanel(props: DiceDrawerPanelProps) {
-  if (props.campaign.system === "beyonders") return <BeyondersDiceTray key={props.campaign.id + ":" + (props.rollRequest?.seq ?? 0)} {...props} />;
+  if (props.campaign.system === "beyonders") return <TecelaoDoDestinoModal key={props.campaign.id + ":" + (props.rollRequest?.seq ?? 0)} {...props} />;
   return <StandardDiceDrawer {...props} />;
 }
 function StandardDiceDrawer({

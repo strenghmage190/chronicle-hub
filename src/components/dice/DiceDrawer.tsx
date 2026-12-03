@@ -1,7 +1,7 @@
 "use client";
 
 import { Dices } from "lucide-react";
-import dynamic from "next/dynamic";
+import { DiceDrawerPanel } from "./DiceDrawerPanel";
 import { usePathname } from "next/navigation";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { QueuedDiceRollRequest } from "@/components/dice/DiceDrawerPanel";
@@ -10,11 +10,6 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { DICE_REQUEST_EVENT, type DiceRollRequest } from "@/lib/dice/dispatch";
 import { subscribeDiceLogs } from "@/lib/firebase/dice";
 import type { Campaign, CampaignMember, DiceLogEntry } from "@/lib/v5/types";
-
-const DiceDrawerPanel = dynamic(
-  () => import("@/components/dice/DiceDrawerPanel").then((m) => m.DiceDrawerPanel),
-  { ssr: false }
-);
 
 export const DiceDrawer = memo(function DiceDrawer({
   campaign,
