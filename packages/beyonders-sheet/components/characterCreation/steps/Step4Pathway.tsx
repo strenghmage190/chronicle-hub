@@ -9,8 +9,6 @@ interface Step4PathwayProps {
     pathwaysData: any;
     selectedPathway: string;
     setSelectedPathway: (value: string) => void;
-    selectedInnateAbility: string;
-    setSelectedInnateAbility: (value: string) => void;
     pathways: string[];
     pathwayDescriptions: Record<string, any>;
     permissions: {
@@ -27,8 +25,6 @@ export const Step4Pathway: React.FC<Step4PathwayProps> = ({
     pathwaysData,
     selectedPathway,
     setSelectedPathway,
-    selectedInnateAbility,
-    setSelectedInnateAbility,
     pathways,
     pathwayDescriptions,
     permissions,
@@ -44,8 +40,15 @@ export const Step4Pathway: React.FC<Step4PathwayProps> = ({
                     <img className="h-20 w-20 object-contain" src={getPathwaySymbol(selectedPathway)!} alt="" />
                     <h3>{card.name} · Sequência 9</h3>
                     <p>{pathwayDescriptions[selectedPathway]?.shortDescription}</p>
-                    {powers.filter((power: { seq: string }) => String(power.seq) === "9").map((power: { nome: string; bonus?: string; desc?: string; burden?: string }) =>
-                        <p key={power.nome}><strong>{power.nome}</strong> · {power.desc} {power.bonus} {power.burden}</p>)}
+                    {powers.filter((power: { seq: string }) => String(power.seq).trim() === '9').map((power: { nome: string; bonus?: string; desc?: string; burden?: string }) =>
+                        <div key={power.nome} className="space-y-2 border-l-2 border-amber-300/45 pl-3">
+                            <p className="text-xs uppercase tracking-widest text-amber-200">Poder inato · Automático</p>
+                            <h4 className="font-display text-xl text-amber-100">{power.nome}</h4>
+                            {power.desc && <p>{power.desc}</p>}
+                            {power.bonus && <p><strong className="text-emerald-200">Benefício</strong> · {power.bonus}</p>}
+                            {power.burden && <p><strong className="text-rose-200">Fardo</strong> · {power.burden}</p>}
+                        </div>)}
+                    {companionType === 'animal' && <p><strong className="text-amber-100">Partícula de domínio</strong> · Vinculada ao caminho do companheiro.</p>}
                     <p>Risco de Perda de Controle · Avançar antes de digerir a poção aumenta o risco. Acompanhe a digestão na ficha antes da próxima Sequência.</p>
                 </div>
             </section>;
@@ -120,87 +123,25 @@ export const Step4Pathway: React.FC<Step4PathwayProps> = ({
                 </div>
 
             </div>
-            {companionType === 'animal' && selectedPathway && <>
-                    <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
-                        <h3>✨ Benefícios do Caminho</h3>
-                        <div>
-                            <p>
-                                🔮 Partícula de Domínio (Automática)
-                            </p>
-                            <p>
-                                Você recebe automaticamente a partícula de domínio do seu caminho.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <div>
-                        <h3>🎯 Habilidade Inata (Sequência 9)</h3>
-                        <p>
-                            Escolha 1 habilidade inata da Sequência 9 do seu caminho:
-                        </p>
-
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            {pathwaysData[selectedPathway]?.poderesInatos
-                                ?.filter((ab: any) => String(ab.seq) === '9')
-                                .map((ability: any) => {
-                                    const isSelected = selectedInnateAbility === ability.nome;
-                                    return (
-                                        <button type="button" aria-pressed={isSelected}
-                                            key={ability.nome}
-                                            onClick={() => setSelectedInnateAbility(ability.nome)}
-                                            className={`min-w-0 rounded-xl border border-amber-200/20 bg-[#111422] p-2 text-sm ${isSelected ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
-                                        >
-                                            <div className="font-semibold text-amber-100">
-                                                {ability.nome}
-                                            </div>
-                                            <div>
-                                                {ability.desc}
-                                            </div>
-                                            {isSelected && <div>✓</div>}
-                                        </button>
-                                    );
-                                }) || []}
-                        </div>
-                    </div>
-
-                    <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
-                        <h3>
-                            🌟 O Caminho Primal (Evolução Futura)
-                        </h3>
-                        <p>
-                            Conforme você avança em Sequências, sua biologia bestial se transforma de formas únicas:
-                        </p>
-                        <div>
-                            <div>
-                                <strong>Sequência 7:</strong>
-                                <span>
-                                    Rastrear ressonância emocional + dano natural aumenta 1 passo
-                                </span>
+            {companionType === 'animal' && selectedPathway && (
+                <section className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 sm:p-5">
+                    <h3 className="font-display text-2xl text-amber-100">Evolução do Caminho Primal</h3>
+                    <dl className="mt-3 divide-y divide-amber-200/15">
+                        {[
+                            ['7', 'Rastreio de ressonância emocional', 'O dano natural aumenta um passo.'],
+                            ['5', 'Metamorfose Parcial', 'Gaste 2 PE para manifestar uma adaptação bestial por uma cena.'],
+                            ['4', 'Forma Híbrida', 'Uma vez por dia, gaste 10 PE para assumir forma humanoide por uma hora.'],
+                            ['2', 'Passagem Instintiva', 'Uma vez por história, teleporte-se para um ambiente selvagem familiar.'],
+                        ].map(([sequence, title, detail]) => (
+                            <div key={sequence} className="grid gap-1 py-3 sm:grid-cols-[7rem_1fr] sm:gap-4">
+                                <dt className="text-sm text-amber-200">Sequência {sequence}</dt>
+                                <dd><strong className="text-slate-100">{title}</strong>
+                                    <p className="mt-1 text-sm leading-relaxed text-slate-300">{detail}</p></dd>
                             </div>
-                            <div>
-                                <strong>Sequência 5:</strong>
-                                <span>
-                                    Metamorfose Parcial (2 PE, manifestar adaptação bestial por cena)
-                                </span>
-                            </div>
-                            <div>
-                                <strong>Sequência 4:</strong>
-                                <span>
-                                    Forma Híbrida (10 PE, forma humanoide por 1 hora, 1x/dia)
-                                </span>
-                            </div>
-                            <div>
-                                <strong>Sequência 2:</strong>
-                                <span>
-                                    Passagem Instintiva (teleporte para ambientes selvagens familiares, 1x/história)
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-            </>}
-
+                        ))}
+                    </dl>
+                </section>
+            )}
         </div>
     );
 };

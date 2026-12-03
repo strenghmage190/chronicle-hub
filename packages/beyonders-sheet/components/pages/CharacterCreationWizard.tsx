@@ -317,7 +317,6 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const [companionOrigin, setCompanionOrigin] = useState<'Despertado' | 'Herdeiro' | 'Antigo'>('Despertado');
     const [companionMold, setCompanionMold] = useState<'Predador Ápice' | 'Predador Astuto' | 'Sobrevivente Adaptável'>('Predador Ápice');
     const [companionPathway, setCompanionPathway] = useState<string>('');
-    const [selectedInnateAbility, setSelectedInnateAbility] = useState<string>('');
 
     // Step 2: Attribute Prioritization and Distribution
     const [attributePriorities, setAttributePriorities] = useState<CategoryPriority[]>([
@@ -709,7 +708,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             hasRequiredOficiosSpecialization
         ));
     const canProceedStep4 = companionType === 'animal'
-        ? (companionPathway !== '' && selectedInnateAbility !== '')
+        ? companionPathway !== ''
         : (isHumanMundaneStart
             ? true
             : (selectedPathway !== '' && (humanInnateAbilities.length === 0 || selectedHumanInnateAbility !== '')));
@@ -910,16 +909,16 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     // Use selected skills for animal companions (5 general + 3 investigative)
                     const autoSkills: Record<string, number> = { ...skills };
 
-                    // Grant selected innate ability from step 4
-                    const pathData = PATHWAYS_DATA[companionPathway];
-                    const innateAbilities = pathData?.poderesInatos || [];
-                    const companionAbilities = selectedInnateAbility ? [{
-                        id: Date.now(),
-                        name: selectedInnateAbility,
-                        description: innateAbilities.find(ab => ab.nome === selectedInnateAbility)?.desc || '',
-                        acquisitionMethod: 'free',
-                        seqName: '9'
-                    }] : [];
+                    const firstAbilityId = Date.now();
+                    const companionAbilities = (PATHWAYS_DATA[companionPathway]?.poderesInatos ?? [])
+                        .filter(power => String(power.seq).trim() === '9')
+                        .map((power, index) => ({
+                            id: firstAbilityId + index,
+                            name: power.nome,
+                            description: [power.desc, power.bonus, power.burden].filter(Boolean).join('\n\n'),
+                            acquisitionMethod: 'free',
+                            seqName: '9'
+                        }));
 
                     // No particles are assigned at creation time in the new flow
                     const learned: any[] = [];
@@ -1626,12 +1625,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             pathwayDisplayNames={PATHWAY_DISPLAY_NAMES}
                             pathwaysData={PATHWAYS_DATA as any}
                             selectedPathway={animal ? companionPathway : selectedPathway}
-                            setSelectedPathway={animal ? path => {
-                                if (path !== companionPathway) setSelectedInnateAbility('');
-                                setCompanionPathway(path);
-                            } : setSelectedPathway}
-                            selectedInnateAbility={selectedInnateAbility}
-                            setSelectedInnateAbility={setSelectedInnateAbility}
+                            setSelectedPathway={animal ? setCompanionPathway : setSelectedPathway}
                             pathways={PATHWAYS}
                             pathwayDescriptions={PATHWAY_DESCRIPTIONS as any}
                             permissions={permissions}
