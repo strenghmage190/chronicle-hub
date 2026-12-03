@@ -76,7 +76,7 @@ export function useAwakeningAllocation(agent: any, d: any) {
     const currentAlloc = awakeningAttrAlloc[attrKey] || 0;
     const nextAlloc = currentAlloc + delta;
     if (nextAlloc < 0) return;
-    if (delta > 0 && awakeningAttrRemaining <= 0) return;
+    if (delta > awakeningAttrRemaining) return;
     const currentVal = Number(agent.attributes?.[attrKey] || 0);
     if (currentVal + nextAlloc > 5) return;
     setAwakeningAttrAlloc((prev) => ({ ...prev, [attrKey]: nextAlloc }));
@@ -227,7 +227,23 @@ export function useAwakeningAllocation(agent: any, d: any) {
     applyMissingAlloc(nextInvestigativas, normalizedInvestigativeAlloc, true);
 
   const complete = [awakeningAttrRemaining, awakeningPrimaryRemaining, awakeningSecondaryRemaining, awakeningTertiaryRemaining].every(n => n === 0);
-  return { complete, attributes: nextAttrs,
+  const groups = {
+    general: { label: 'Físicas', skills: d.skillsGerais, alloc: awakeningGeneralAlloc },
+    social: { label: 'Sociais', skills: d.skillsSociais, alloc: awakeningSocialAlloc },
+    investigative: { label: 'Investigativas', skills: [...d.skillsInvestigativas.filter((s: any) => s.name !== 'Ocultismo'),
+      { name: 'Ocultismo', pts: d.ocultismo?.pts ?? 0 }], alloc: awakeningInvestigativeAlloc },
+  };
+  type Group = keyof typeof groups;
+  const [selected, setSelected] = useState<Group>(primaryGroup as Group);
+  const groupKeys = sortedSkillGroups as Group[];
+  const remaining = (key: Group) => key === primaryGroup ? awakeningPrimaryRemaining
+    : key === secondaryGroup ? awakeningSecondaryRemaining : awakeningTertiaryRemaining;
+  const group = groups[selected];
+  const pending = [
+    ...(awakeningAttrRemaining ? [awakeningAttrRemaining + ' em Atributos'] : []),
+    ...groupKeys.filter(key => remaining(key)).map(key => remaining(key) + ' em ' + groups[key].label),
+  ].join(' · ');
+  return { complete, pending, attributes: nextAttrs,
       habilidades: {
         ...baseHabilidades,
         gerais: nextGerais,
@@ -239,150 +255,34 @@ export function useAwakeningAllocation(agent: any, d: any) {
           maxPts: Math.min(3, Number(baseHabilidades.ocultismo?.pts ?? baseHabilidades.ocultismo?.points ?? d.ocultismo?.pts ?? 0) + (awakeningInvestigativeAlloc['Ocultismo'] || 0)),
         },
       },
-    controls: (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="rounded-lg border border-zinc-700/50 bg-zinc-950/40 p-3">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-sm text-zinc-100" style={{ fontFamily: "'Cinzel', serif" }}>Atributos (+4)</h4>
-              <span className="text-xs text-amber-300">Restante: {awakeningAttrRemaining}</span>
-            </div>
-            <div className="space-y-2">
-              {ATTR_KEYS_FOR_AWAKENING.map((attrKey) => {
-                const current = Number((agent?.attributes as any)?.[attrKey] ?? 0);
-                const add = awakeningAttrAlloc[attrKey] || 0;
-                const next = current + add;
-                return (
-                  <div key={attrKey} className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-300">{attributeLabels[attrKey]}</span>
-                    <div className="flex items-center gap-2">
-                      <button className="w-5 h-5 rounded bg-zinc-800 text-zinc-200" onClick={() => adjustAwakeningAttr(attrKey, -1)}>−</button>
-                      <span className="text-zinc-200 min-w-[78px] text-center">{current} + {add} = {next}</span>
-                      <button className="w-5 h-5 rounded bg-zinc-800 text-zinc-200" onClick={() => adjustAwakeningAttr(attrKey, 1)}>+</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-zinc-700/50 bg-zinc-950/40 p-3">
-            <div className="flex items-center justify-between mb-2">
-              <h4 className="text-sm text-zinc-100" style={{ fontFamily: "'Cinzel', serif" }}>Perícias do Despertar</h4>
-              <span className="text-xs text-amber-300">Primária: {awakeningPrimaryRemaining} | Secundária: {awakeningSecondaryRemaining} | Terciária: {awakeningTertiaryRemaining}</span>
-            </div>
-            <p className="text-[11px] text-zinc-400 mb-2">
-              Prioridade: Primária (+3 pts), Secundária (+2 pts), Terciária (+2 pts).
-            </p>
-            <div className="max-h-[360px] overflow-y-auto space-y-3 pr-1">
-              {/* Físicas (Gerais) */}
-              <div>
-                <p className="text-xs text-zinc-300 font-semibold mb-1">
-                  Habilidades Físicas ({primaryGroup === 'general' ? 'Primária (+3 pts)' : secondaryGroup === 'general' ? 'Secundária (+2 pts)' : 'Terciária (+2 pts)'})
-                </p>
-                <div className="space-y-1">
-                  {d.skillsGerais.map((skill: any) => {
-                    const add = awakeningGeneralAlloc[skill.name] || 0;
-                    const basePts = skill.pts ?? skill.points ?? 0;
-                    const remaining = primaryGroup === 'general' ? awakeningPrimaryRemaining : secondaryGroup === 'general' ? awakeningSecondaryRemaining : awakeningTertiaryRemaining;
-                    return (
-                      <div key={skill.name} className="flex items-center justify-between text-[11px] p-1 rounded hover:bg-zinc-800/20">
-                        <span className="text-zinc-400 truncate mr-2">{skill.name} ({basePts}{add > 0 ? ` + ${add}` : ''})</span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            className="w-4 h-4 rounded bg-zinc-800 text-zinc-200 disabled:opacity-30"
-                            onClick={() => adjustAwakeningSkill(skill.name, 'general', -1)}
-                            disabled={add <= 0}
-                          >
-                            −
-                          </button>
-                          <button
-                            className="w-4 h-4 rounded bg-zinc-800 text-zinc-200 disabled:opacity-30"
-                            onClick={() => adjustAwakeningSkill(skill.name, 'general', 1)}
-                            disabled={(basePts + add >= 3) || remaining <= 0}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Sociais */}
-              <div>
-                <p className="text-xs text-zinc-300 font-semibold mb-1">
-                  Habilidades Sociais ({primaryGroup === 'social' ? 'Primária (+3 pts)' : secondaryGroup === 'social' ? 'Secundária (+2 pts)' : 'Terciária (+2 pts)'})
-                </p>
-                <div className="space-y-1">
-                  {d.skillsSociais.map((skill: any) => {
-                    const add = awakeningSocialAlloc[skill.name] || 0;
-                    const basePts = skill.pts ?? skill.points ?? 0;
-                    const remaining = primaryGroup === 'social' ? awakeningPrimaryRemaining : secondaryGroup === 'social' ? awakeningSecondaryRemaining : awakeningTertiaryRemaining;
-                    return (
-                      <div key={skill.name} className="flex items-center justify-between text-[11px] p-1 rounded hover:bg-zinc-800/20">
-                        <span className="text-zinc-400 truncate mr-2">{skill.name} ({basePts}{add > 0 ? ` + ${add}` : ''})</span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            className="w-4 h-4 rounded bg-zinc-800 text-zinc-200 disabled:opacity-30"
-                            onClick={() => adjustAwakeningSkill(skill.name, 'social', -1)}
-                            disabled={add <= 0}
-                          >
-                            −
-                          </button>
-                          <button
-                            className="w-4 h-4 rounded bg-zinc-800 text-zinc-200 disabled:opacity-30"
-                            onClick={() => adjustAwakeningSkill(skill.name, 'social', 1)}
-                            disabled={(basePts + add >= 3) || remaining <= 0}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Investigativas */}
-              <div>
-                <p className="text-xs text-zinc-300 font-semibold mb-1">
-                  Habilidades Investigativas ({primaryGroup === 'investigative' ? 'Primária (+3 pts)' : secondaryGroup === 'investigative' ? 'Secundária (+2 pts)' : 'Terciária (+2 pts)'})
-                </p>
-                <div className="space-y-1">
-                  {[
-                    ...d.skillsInvestigativas.filter((s: any) => s.name !== 'Ocultismo'),
-                    { name: 'Ocultismo', pts: d.ocultismo?.pts ?? 0 }
-                  ].map((skill: any) => {
-                    const add = awakeningInvestigativeAlloc[skill.name] || 0;
-                    const basePts = skill.pts ?? skill.points ?? 0;
-                    const remaining = primaryGroup === 'investigative' ? awakeningPrimaryRemaining : secondaryGroup === 'investigative' ? awakeningSecondaryRemaining : awakeningTertiaryRemaining;
-                    return (
-                      <div key={skill.name} className="flex items-center justify-between text-[11px] p-1 rounded hover:bg-zinc-800/20">
-                        <span className="text-zinc-400 truncate mr-2">{skill.name} ({basePts}{add > 0 ? ` + ${add}` : ''})</span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            className="w-4 h-4 rounded bg-zinc-800 text-zinc-200 disabled:opacity-30"
-                            onClick={() => adjustAwakeningSkill(skill.name, 'investigative', -1)}
-                            disabled={add <= 0}
-                          >
-                            −
-                          </button>
-                          <button
-                            className="w-4 h-4 rounded bg-zinc-800 text-zinc-200 disabled:opacity-30"
-                            onClick={() => adjustAwakeningSkill(skill.name, 'investigative', 1)}
-                            disabled={(basePts + add >= 3) || remaining <= 0}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-    ) };
+    controls: <>
+      <section className="ritual-allocation"><h3>Atributos <small>Restam {awakeningAttrRemaining} de 4 pts</small></h3>
+        <div className="ritual-attributes">{ATTR_KEYS_FOR_AWAKENING.map(key => {
+          const base = Number(agent.attributes?.[key] ?? 0);
+          const total = base + (awakeningAttrAlloc[key] ?? 0);
+          return <div className="ritual-attribute" key={key}><span>{attributeLabels[key]}</span><div>
+            {[1, 2, 3, 4, 5].map(rank => {
+              const target = rank === total ? rank - 1 : rank;
+              return <button type="button" key={rank} aria-label={attributeLabels[key] + ' · ' + target + ' pontos'}
+                aria-pressed={rank <= total} disabled={rank <= base || target - total > awakeningAttrRemaining}
+                onClick={() => adjustAwakeningAttr(key, target - total)}>{rank <= total ? '◆' : '◇'}</button>;
+            })}</div></div>;
+        })}</div>
+      </section>
+      <section className="ritual-allocation"><h3>Perícias do Despertar</h3>
+        <div className="ritual-groups" role="group" aria-label="Categorias de perícias">{groupKeys.map(key => {
+          const budget = key === primaryGroup ? 3 : 2;
+          return <button key={key} type="button" aria-pressed={key === selected} data-pending={remaining(key) > 0}
+            onClick={() => setSelected(key)}>{groups[key].label} ({budget - remaining(key)}/{budget})</button>;
+        })}</div>
+        <div className="ritual-skills">{group.skills.map((skill: any) => {
+          const add = group.alloc[skill.name] ?? 0;
+          const total = (skill.pts ?? skill.points ?? 0) + add;
+          return <div key={skill.name}><span>{skill.name}</span>
+            <button aria-label={'Reduzir ' + skill.name} disabled={!add} onClick={() => adjustAwakeningSkill(skill.name, selected, -1)}>−</button>
+            <output>{total}</output>
+            <button aria-label={'Aumentar ' + skill.name} disabled={total >= 3 || !remaining(selected)} onClick={() => adjustAwakeningSkill(skill.name, selected, 1)}>+</button></div>;
+        })}</div>
+      </section>
+    </> };
 }
