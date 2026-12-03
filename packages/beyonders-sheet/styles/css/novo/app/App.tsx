@@ -60,7 +60,8 @@ import {
   ARMADURAS, ESCUDOS,
   type Weapon, type Armor,
 } from "../../../../data/equipment";
-import { computeDerivedFromPrimary, getActiveLanguageDefinitions, getLanguageSkillBonus } from "../../../../utils/calculations";
+import { combatResources } from "../../../../combat";
+import { getActiveLanguageDefinitions, getLanguageSkillBonus } from "../../../../utils/calculations";
 import { getPathwayDomainVocabulary } from "../../../../data/pathway-domain-vocabulary";
 import { GrayFogParticles } from "./components/GrayFogParticles";
 import { mudarTemaJogador } from "../../../../utils/themeUtils";
@@ -177,7 +178,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
   );
 }
 
-export default function App({ agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
+export default function App({ openDiceRequested, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -202,6 +203,14 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
   const [originalState, setOriginalState] = useState<{ attributes?: Record<string, number>; maxVitality?: number } | null>(null);
   const [activeMythicalForm, setActiveMythicalForm] = useState<any | null>(null);
   const [diceRollerOpen, setDiceRollerOpen] = useState(false);
+  useEffect(() => {
+    if (!openDiceRequested) return;
+    setNarrativeDiceConfig(null);
+    setDiceRollerOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("dados");
+    window.history.replaceState(null, "", url);
+  }, [openDiceRequested]);
   const [customizationOpen, setCustomizationOpen] = useState(false);
   const [awakeningModalOpen, setAwakeningModalOpen] = useState(false);
   const [redoSkillsOpen, setRedoSkillsOpen] = useState(false);
@@ -578,50 +587,8 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
     // interaction. Use primaryPathway (parsed from agent record) as the authoritative
     // source so a stale '' or wrong fallback default can never shadow the real value.
     const activePrimary = localPrimary || primaryPathway;
-    const normActivePrimary = (activePrimary || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    const isBoon = normActivePrimary === 'CAMINHO DO DEVORADOR' || normActivePrimary === 'CAMINHO DO PATRIARCA';
-    const pathwayData = caminhosData.find((p) => p.pathway === activePrimary);
-    let maxVitality = ch.maxVitality ?? fallbackData.vitality.max;
-    let maxSpirituality = ch.maxSpirituality ?? fallbackData.spirituality.max;
-    const manualMaxVitality = typeof (ch as any).customMaxVitality === 'number' ? (ch as any).customMaxVitality : null;
-    const manualMaxSpirituality = typeof (ch as any).customMaxSpirituality === 'number' ? (ch as any).customMaxSpirituality : null;
-    if (pathwayData) {
-      try {
-        // Ensure sequence is always a number (undefined → seq 9 = starting level)
-        const derived = computeDerivedFromPrimary(
-          {
-            attributes: attrs,
-            character: { ...ch, sequence: isBoon ? (ch.boonSequence ?? 9) : (ch.sequence ?? 9) },
-            protections: agent.protections ?? [],
-          } as any,
-          pathwayData,
-        );
-        // Guard against NaN (e.g. from missing attributes)
-        if (manualMaxVitality == null && typeof derived.maxVitality === 'number' && !isNaN(derived.maxVitality) && derived.maxVitality > 0)
-          maxVitality = derived.maxVitality;
-        if (manualMaxSpirituality == null && typeof derived.maxSpirituality === 'number' && !isNaN(derived.maxSpirituality) && derived.maxSpirituality > 0)
-          maxSpirituality = derived.maxSpirituality;
-      } catch { /* keep stored values as fallback */ }
-    }
-
-    if (manualMaxVitality != null && manualMaxVitality > 0) {
-      maxVitality = manualMaxVitality;
-    }
-    if (manualMaxSpirituality != null && manualMaxSpirituality > 0) {
-      maxSpirituality = manualMaxSpirituality;
-    }
-
-    // Vitality: default current to max if never stored (new character)
-    const vitCurrent = typeof ch.vitality === 'number' && !isNaN(ch.vitality)
-      ? Math.min(ch.vitality, maxVitality)
-      : maxVitality;
-    const vitality = { current: vitCurrent, max: maxVitality };
-
-    // Spirituality: same pattern
-    const spiCurrent = typeof ch.spirituality === 'number' && !isNaN(ch.spirituality)
-      ? Math.min(ch.spirituality, maxSpirituality)
-      : maxSpirituality;
-    const spirituality = { current: spiCurrent, max: maxSpirituality };
+    const pathwayData = caminhosData.find(p => p.pathway === activePrimary);
+    const { vitality, spirituality } = combatResources(agent, activePrimary);
     const humanity: number = ch.humanity ?? fallbackData.humanity;
     const divinity: number = ch.divinity ?? fallbackData.divinity;
 
@@ -1745,7 +1712,9 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
           />
         );
       case "recursos":
-        return <ResourcesTabContent resources={d.resources} />;
+        return <ResourcesTabContent resources={d.resources}
+          onOpenRoller={() => { setNarrativeDiceConfig(null); setDiceRollerOpen(true); }}
+          onChangeAssimilationDice={(assimilationDice) => updateCharacter({ resources: { ...d.resources, assimilationDice } })} />;
       case "sombras":
         return <ShadowsTabContent />;
       default:
@@ -2900,7 +2869,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
           actionName={narrativeDiceConfig?.actionName}
           damageFormula={narrativeDiceConfig?.damageFormula}
           damageFlatBonus={narrativeDiceConfig?.damageFlatBonus}
-          onResult={async (result: any) => {
+          onResult={(result: any) => {
             const selectedDice = Array.isArray(result?.dadosSelecionados) ? result.dadosSelecionados : [];
             const dice = selectedDice.map((die: any) => ({
               value: Number(die?.valorNumerico ?? 0),
@@ -2910,6 +2879,39 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
             const countedSuccesses = result.sucessos ?? 0;
             const countedCorruption = result.corrupcao ?? 0;
             const countedAtuacoes = result.atuacao ?? 0;
+
+            // ── Roll Logging ──────────────────────────────
+            const raw_results = (result.dadosRolados ?? selectedDice).map((d: any, i: number) => ({
+              id: d?.id ?? `nd-${i}`,
+              sides: Number(String(d?.tipo ?? 'd10').replace(/^d/, '')),
+              value: d?.valorNumerico ?? d?.value ?? null,
+              kept: d?.selecionado ?? true,
+              paid: d?.custoCorrupcao ?? false,
+              discarded: d?.discarded ?? false,
+            }));
+
+            const campaignId = propCampaignId;
+
+            const payload = {
+              campaign_id: campaignId,
+              agent_id: agent?.agent_id || agent?.id?.toString(),
+              character_name: agent?.character?.name || 'Desconhecido',
+              roll_name: result.iniciativaOrdem ? 'Iniciativa' : narrativeDiceConfig?.actionName || 'Dados narrativos',
+              result: result.iniciativaOrdem ? result.iniciativaOrdem.map((c: any) => `${c.nome}: ${c.iniciativaTotal}`).join(' · ') : `✦ ${countedSuccesses} | 👁️ ${countedCorruption} | 🎭 ${countedAtuacoes}`,
+              details: `PaGasto: ${result?.atuacaoGasta || 0} | Corrupcao Mitigada: ${result?.corrupcaoMitigada || 0} | Sucessos Extras: ${result?.sucessosExtra || 0}`,
+              raw_results,
+              final_totals: {
+                successes: countedSuccesses,
+                corruption: countedCorruption,
+                performance: countedAtuacoes,
+              },
+              roll_data: result,
+              created_at: new Date().toISOString(),
+            };
+
+            void handleFinalizeRoll(payload).catch(() => {
+              toast.error("Não foi possível registrar a rolagem na campanha.");
+            });
 
             const context = narrativeDiceConfig?.rollContext;
 
@@ -2963,41 +2965,6 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
                 setNarrativeDiceConfig((prev) => (prev ? { ...prev, rollContext: undefined } : prev));
                 return;
               }
-            }
-
-            // ── Roll Logging (Standard Rolls) ──────────────────────────────
-            const raw_results = (result.dadosRolados ?? selectedDice).map((d: any, i: number) => ({
-              id: d?.id ?? `nd-${i}`,
-              sides: Number(String(d?.tipo ?? 'd10').replace(/^d/, '')),
-              value: d?.valorNumerico ?? d?.value ?? null,
-              kept: d?.selecionado ?? true,
-              paid: d?.custoCorrupcao ?? false,
-              discarded: d?.discarded ?? false,
-            }));
-
-            const campaignId = propCampaignId;
-
-            const payload = {
-              campaign_id: campaignId,
-              agent_id: agent?.agent_id || agent?.id?.toString(),
-              character_name: agent?.character?.name || 'Desconhecido',
-              roll_name: narrativeDiceConfig?.actionName || 'Ação',
-              result: `✦ ${countedSuccesses} | 👁️ ${countedCorruption} | 🎭 ${countedAtuacoes}`,
-              details: `PaGasto: ${result?.atuacaoGasta || 0} | Corrupcao Mitigada: ${result?.corrupcaoMitigada || 0} | Sucessos Extras: ${result?.sucessosExtra || 0}`,
-              raw_results,
-              final_totals: {
-                successes: countedSuccesses,
-                corruption: countedCorruption,
-                performance: countedAtuacoes,
-              },
-              roll_data: result,
-              created_at: new Date().toISOString(),
-            };
-
-            try {
-              await handleFinalizeRoll(payload as any);
-            } catch (e) {
-              toast.error("Não foi possível registrar a rolagem na campanha.");
             }
 
             setDiceRollerOpen(false);

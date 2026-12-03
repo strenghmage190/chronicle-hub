@@ -3,6 +3,7 @@
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
@@ -886,7 +887,7 @@ export function DiceDrawerPanel({
               mobileTab !== "tray" && "hidden md:flex"
             )}
           >
-            {options && (
+            {options && system !== "beyonders" && (
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <TraitSelect label="Atributo" options={options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />
                 <TraitSelect label={system === "vtm_v20" ? "Habilidade" : "Perícia"} options={options.skills} value={skillKey} onChange={key => {
@@ -1286,6 +1287,12 @@ export function DiceDrawerPanel({
                   </button>
                 </div>
               </div>
+            ) : system === "beyonders" ? (
+              <Link className="rounded-xl border border-[var(--accent)] p-3 text-center"
+                onClick={onClose}
+                href={sheetId ? `/c/${campaign.id}/characters/${sheetId}?dados=1` : `/c/${campaign.id}/characters`}>
+                {sheetId ? "Rolar dados narrativos da ficha" : "Escolher ficha para rolar dados narrativos"}
+              </Link>
             ) : (
               <div className="space-y-3">
                 <input
@@ -1344,7 +1351,7 @@ export function DiceDrawerPanel({
             )}
 
             {/* Visual Dice Tray Stage */}
-            <div
+            {system !== "beyonders" && <div
               className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
               style={{
                 backgroundImage: "url('/images/dice/tray-texture.png')",
@@ -1695,7 +1702,7 @@ export function DiceDrawerPanel({
                   </div>
                 )}
               </div>
-            </div>
+            </div>}
           </div>
 
           {/* Right Column: Live Table Feed */}
