@@ -1,4 +1,3 @@
-import { getBeyondersBloodlineCrestSrc } from "@/lib/systems/beyondersAssets";
 import { BeyondersCrest } from "@/components/ui/BeyondersCrest";
 import React from 'react';
 
@@ -31,7 +30,7 @@ export const Step5Bloodline: React.FC<Step5BloodlineProps> = ({
 
                     >
                         <div>
-                            <button type="button" aria-pressed={selectedBloodline === bloodline.id} onClick={() => setSelectedBloodline(bloodline.id)} className="flex w-full items-center gap-3 text-left font-display text-lg text-amber-100"><BeyondersCrest src={getBeyondersBloodlineCrestSrc(bloodline.id)} kind="bloodline" name={bloodline.name} />{bloodline.name}</button>
+                            <button type="button" aria-pressed={selectedBloodline === bloodline.id} onClick={() => setSelectedBloodline(bloodline.id)} className="flex w-full items-center gap-3 text-left font-display text-lg text-amber-100"><BeyondersCrest id={bloodline.id} kind="bloodline" name={bloodline.name} />{bloodline.name}</button>
                             {bloodline.cost > 0 && (
                                 <span>{bloodline.cost} PB</span>
                             )}

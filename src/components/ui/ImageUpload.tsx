@@ -27,6 +27,7 @@ interface ImageUploadProps {
   label?: string;
   placeholder?: string;
   showPreview?: boolean;
+  squarePreview?: boolean;
   aspect?: CropAspect;
   enableAssimilacaoLibrary?: boolean;
   initialLibraryOpen?: boolean;
@@ -40,6 +41,7 @@ export function ImageUpload({
   label = "Imagem / Retrato",
   placeholder = "Cole uma URL (https://...) ou envie um arquivo",
   showPreview = false,
+  squarePreview = false,
   aspect = "free",
   enableAssimilacaoLibrary,
   initialLibraryOpen = false,
@@ -99,83 +101,85 @@ export function ImageUpload({
         </label>
       ) : null}
 
-      {showPreview && value && (!bey || isPortraitSrc(value)) ? (
-        <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={value}
-            alt="Pré-visualização da imagem"
-            className="h-full w-full object-cover"
-          />
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          inputMode="url"
-          disabled={disabled || uploading}
-          value={value ?? ""}
-          onChange={(e) => onChange(e.target.value.trim() || null)}
-          placeholder={placeholder}
-          className="min-w-[180px] flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
-        />
-
-        {!disabled ? (
-          <>
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-              className="hidden"
-              onChange={handleFileChange}
+      <div className={squarePreview ? "flex items-center gap-3" : "space-y-2"}>
+        {showPreview && value && (!bey || isPortraitSrc(value)) ? (
+          <div className={cn("relative overflow-hidden rounded-xl bg-[var(--bg-base)]", squarePreview ? "size-20 shrink-0 outline outline-amber-300/45" : "h-28 w-full border border-[var(--border)]")}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={value}
+              alt="Pré-visualização da imagem"
+              className="h-full w-full object-cover"
             />
-            <button
-              type="button"
-              disabled={uploading || !isCloudinaryConfigured}
-              onClick={() => inputRef.current?.click()}
-              title={
-                isCloudinaryConfigured
-                  ? "Enviar arquivo via Cloudinary (upload assinado)"
-                  : "Configure o Cloudinary no .env.local para upload direto"
-              }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {uploading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <ImagePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
-              )}
-              {uploading ? "Enviando..." : "Upload"}
-            </button>
-            {hasAssimilacaoLibrary || bey ? (
-              <button
-                type="button"
-                onClick={() => setLibraryOpen((v) => !v)}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition",
-                  libraryOpen
-                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                    : "border-[var(--border)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
-                )}
-              >
-                <Images className="h-3.5 w-3.5" />
-                {bey ? "Biblioteca de Osot" : "Biblioteca (67 artes)"}
-              </button>
-            ) : null}
-            {value ? (
-              <button
-                type="button"
-                onClick={() => onChange(null)}
-                className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-2 text-[var(--text-muted)] transition hover:border-rose-600/60 hover:text-rose-300"
-                title="Remover imagem"
-                aria-label="Remover imagem"
-              >
-                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
-            ) : null}
-          </>
+          </div>
         ) : null}
+
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <input
+            type="text"
+            inputMode="url"
+            disabled={disabled || uploading}
+            value={value ?? ""}
+            onChange={(e) => onChange(e.target.value.trim() || null)}
+            placeholder={placeholder}
+            className="min-w-[min(180px,100%)] flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
+          />
+
+          {!disabled ? (
+            <>
+              <input
+                ref={inputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+              <button
+                type="button"
+                disabled={uploading || !isCloudinaryConfigured}
+                onClick={() => inputRef.current?.click()}
+                title={
+                  isCloudinaryConfigured
+                    ? "Enviar arquivo via Cloudinary (upload assinado)"
+                    : "Configure o Cloudinary no .env.local para upload direto"
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {uploading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ImagePlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                )}
+                {uploading ? "Enviando..." : "Upload"}
+              </button>
+              {hasAssimilacaoLibrary || bey ? (
+                <button
+                  type="button"
+                  onClick={() => setLibraryOpen((v) => !v)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition",
+                    libraryOpen
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                      : "border-[var(--border)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                  )}
+                >
+                  <Images className="h-3.5 w-3.5" />
+                  {bey ? "Biblioteca de Osot" : "Biblioteca (67 artes)"}
+                </button>
+              ) : null}
+              {value ? (
+                <button
+                  type="button"
+                  onClick={() => onChange(null)}
+                  className="inline-flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-2 text-[var(--text-muted)] transition hover:border-rose-600/60 hover:text-rose-300"
+                  title="Remover imagem"
+                  aria-label="Remover imagem"
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
 
       {bey && libraryOpen && !disabled && <BeyondersGallery onSelect={src => { onChange(src); setLibraryOpen(false); }} />}
