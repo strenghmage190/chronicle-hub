@@ -449,10 +449,10 @@ export function SessionDashboard() {
   if (!isStoryteller) return null;
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7">
+    <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       <header className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
         <div
-          className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6"
+          className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6 xl:min-h-[112px] xl:py-3"
           style={{
             backgroundImage: `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
           }}
@@ -517,7 +517,7 @@ export function SessionDashboard() {
           onSaved={() => setForgeOpen(false)}
         />
       )}
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]">
         <section className="min-w-0 space-y-3">
           <ShieldTabs
             label="Mesa"
@@ -545,7 +545,7 @@ export function SessionDashboard() {
           <div className="@container" hidden={tableTab !== "Mesa & jogadores"}>
             {/* Cards Grid or Polished Welcome Empty State */}
             {loading ? (
-              <div className="grid gap-4 @min-[640px]:grid-cols-2">
+              <div className={occult ? "grid gap-2.5 @min-[510px]:grid-cols-2" : "grid gap-4 @min-[640px]:grid-cols-2"}>
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="surface-glass h-72 animate-pulse rounded-2xl" />
                 ))}
@@ -622,7 +622,7 @@ export function SessionDashboard() {
                 </div>
               </div>
             ) : (
-              <div className="grid gap-4 @min-[640px]:grid-cols-2">
+              <div className={occult ? "grid gap-2.5 @min-[510px]:grid-cols-2" : "grid gap-4 @min-[640px]:grid-cols-2"}>
                 {characters.map((char) => {
                   const charSystem = char.system ?? campaignSystem;
                   const onWhisper = () => {
@@ -739,7 +739,7 @@ export function SessionDashboard() {
             select={setSideTab}
           />
           <div hidden={sideTab !== "Rolagens"}>
-            <SessionRollFeed key={campaign.id} campaignId={campaign.id} />
+            <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
           </div>
           {occult && (
             <div hidden={sideTab !== "Tarô rápido"} className="surface-glass rounded-xl p-4">

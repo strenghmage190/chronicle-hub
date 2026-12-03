@@ -152,7 +152,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = ({
         <p>
           Maestria:{' '}
           <span className="gold">
-            {nomeMaestria} ({dadosGratuitos} {dadosGratuitos === 1 ? 'Dado' : 'Dados'} Gratuitos)
+            {nomeMaestria} ({dadosGratuitos} {dadosGratuitos === 1 ? 'Dado Gratuito' : 'Dados Gratuitos'})
           </span>
         </p>
         {sefirahAutoModifiers && (sefirahAutoModifiers.autoBonusAtrib > 0 || sefirahAutoModifiers.autoBonusPericia > 0 || sefirahAutoModifiers.extraCorrupcao > 0) && (
@@ -166,7 +166,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = ({
         <div className="loom-buff-panel" data-testid="roll-buff-panel">
           <p className="loom-buff-title">Buffs Selecionados</p>
 
-          {!safeRollBuffOptions || safeRollBuffOptions.length === 0 ? (
+          {safeRollBuffOptions.length === 0 ? (
             <div className="loom-buff-empty">
               <AlertCircle size={16} />
               <span>Nenhum buff aplicável para esta rolagem.</span>
@@ -406,8 +406,8 @@ export const SetupPhase: React.FC<SetupPhaseProps> = ({
             </div>
 
             {modo !== 'controle' && (
-              <div style={{ marginTop: '0.75rem' }}>
-                <div className="loom-column-title">Segundo atributo • {invocarPoder || lutarSangrando ? 'd12' : 'd6'}</div>
+              <details className="loom-second-attribute" open={invocarPoder || undefined}>
+                <summary className="loom-column-title">Segundo atributo • {invocarPoder || lutarSangrando ? 'd12' : 'd6'}{atributoSelecionado2 && ` · ${atributoSelecionado2.nome}`}</summary>
                 <div className="loom-option-list grid-list grid-2 custom-scroll">
                   {atributosDisponiveis
                     .filter(a => a.value > 0)
@@ -440,7 +440,7 @@ export const SetupPhase: React.FC<SetupPhaseProps> = ({
                       </div>
                     ))}
                 </div>
-              </div>
+              </details>
             )}
 
             <div className="loom-bonus-row">
@@ -581,8 +581,8 @@ export const SetupPhase: React.FC<SetupPhaseProps> = ({
                     })
                   ) : null
                 ) : (
-                  <div style={{ color: 'var(--texto-secundario)', fontSize: '0.9rem' }}>
-                    Sem lista de perícias. Selecione manualmente na próxima etapa.
+                  <div className="loom-skill-hint">
+                    {agentData ? "Ajuste os dados de perícia abaixo." : "Mesa livre: ajuste os dados de perícia abaixo ou escolha uma ficha no topo."}
                   </div>
                 )}
               </div>

@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 export interface PotionCommit {
   source: Record<string, any>;
@@ -14,6 +14,7 @@ export interface SheetProps {
   permissions: Record<string, any>;
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
   payForSync?(): Promise<{ whispers:number; willpower:number }>;
+  frameDiceRoller?(roller: ReactElement<{ toolbar?: ReactNode; alternateContent?: ReactNode }>): ReactElement;
   secretRoll?: boolean;
   onSecretRollChange?(secret: boolean): void;
   commitPotion(input: PotionCommit): Promise<void>;
