@@ -13,8 +13,7 @@ import type {
   InitiativeEntry,
   NpcEnemyStatblock,
 } from "@/lib/v5/types";
-import { parseNpcRoll } from "@/lib/wiki/npcRoll";
-import { adjustEnemyTrack, type EnemyTrack } from "@/lib/wiki/enemies";
+import { adjustEnemyTrack, enemyRoll, type EnemyTrack } from "@/lib/wiki/enemies";
 import { DEFAULT_INITIATIVE_STATE } from "./live";
 import { requireFirebaseDb } from "./config";
 
@@ -65,7 +64,7 @@ export function saveNpcStatblock(
           if (
             parts &&
             attacks.length < 40 &&
-            parseNpcRoll(line, "NPC", block.system)
+            enemyRoll(block.system, "NPC", parts[1], parts[2])
           ) {
             attacks.push({
               id: "legacy-" + i,

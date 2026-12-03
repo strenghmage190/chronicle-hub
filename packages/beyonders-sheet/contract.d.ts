@@ -18,6 +18,7 @@ export type WorkshopChange =
 export interface SheetProps {
   agent: Record<string, any>;
   campaignId: string;
+  openCombat?: boolean;
   openDiceRequested?: boolean;
   permissions: Record<string, any>;
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';

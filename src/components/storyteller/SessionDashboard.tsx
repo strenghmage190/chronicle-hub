@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
-import { EnemyForgeWizard } from "@/components/wiki/studio/EnemyForgeWizard";
+import { EnemyForgeWizard, type ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 import { BeyondersMissions } from "./BeyondersMissions";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
 import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
@@ -101,6 +101,7 @@ import type {
   TrackerField,
 } from "@/lib/v5/types";
 
+const BeyondersEncounter = dynamic(() => import("./BeyondersEncounter"));
 const BeyondersCombatCard = dynamic(() => import("./BeyondersCombatCard"));
 
 export function SessionDashboard() {
@@ -138,7 +139,9 @@ export function SessionDashboard() {
   const [grantingXp, setGrantingXp] = useState(false);
 
   // Quick Create Character Modal
-  const [forgeOpen,setForgeOpen]=useState(false);
+  const [forgeOpen, setForgeOpen] = useState<boolean | ForgeSeed>(false);
+  const [combatOpen, setCombatOpen] = useState(false);
+  const [selectedEnemy, setSelectedEnemy] = useState("");
   const [createCharOpen, setCreateCharOpen] = useState(false);
   const [newCharName, setNewCharName] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
@@ -622,9 +625,15 @@ export function SessionDashboard() {
         ) : null}
       </CampaignHero>
 
-      {forgeOpen && <EnemyForgeWizard campaign={campaign.id} system={campaignSystem} onClose={()=>setForgeOpen(false)} onSaved={()=>setForgeOpen(false)}/>}
-      {campaignSystem === "beyonders" && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
-      <SystemRulesShield campaignId={campaign.id} system={campaignSystem} />
+      {campaignSystem === "beyonders" && <nav aria-label="Painéis do mestre" className="flex gap-2">
+        <button className="btn-ghost-glass rounded-xl px-4 py-2 aria-pressed:bg-[var(--accent-soft)]" aria-pressed={!combatOpen} onClick={() => setCombatOpen(false)}>Sessão</button>
+        <button className="btn-ghost-glass rounded-xl px-4 py-2 aria-pressed:bg-[var(--accent-soft)]" aria-pressed={combatOpen} onClick={() => setCombatOpen(true)}>Combate</button>
+      </nav>}
+      {combatOpen && campaignSystem === "beyonders" && <BeyondersEncounter campaignId={campaign.id} npcs={npcs}
+        selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />}
+      {forgeOpen && <EnemyForgeWizard seed={typeof forgeOpen === "object" ? forgeOpen : undefined} campaign={campaign.id} system={campaignSystem} onClose={()=>setForgeOpen(false)} onSaved={id => { setForgeOpen(false); if (campaignSystem === "beyonders") { setSelectedEnemy(id); setCombatOpen(true); } }}/>}
+      {!combatOpen && campaignSystem === "beyonders" && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
+      {(!combatOpen || campaignSystem !== "beyonders") && <SystemRulesShield campaignId={campaign.id} system={campaignSystem} />}
 
       <InitiativeTracker
         campaignId={campaign.id}

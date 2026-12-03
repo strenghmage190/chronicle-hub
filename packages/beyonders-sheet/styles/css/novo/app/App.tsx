@@ -127,11 +127,12 @@ const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
 import { BeyondersWorkshop } from "../../../../src/features/crafting/components/BeyondersWorkshop";
 import type { SheetProps } from "../../../../contract";
 
-function SheetTabs({ activeTabs, renderTabContent }: {
+function SheetTabs({ activeTabs, renderTabContent, openCombat }: {
+  openCombat?: boolean;
   activeTabs: typeof tabs;
   renderTabContent: (tab: TabKey, select: (tab: TabKey) => void) => React.ReactNode;
 }) {
-  const [activeTab, setActiveTab] = useState<TabKey>("beyonder");
+  const [activeTab, setActiveTab] = useState<TabKey>(openCombat ? "combate" : "beyonder");
   useEffect(() => {
     if (activeTabs.some((tab) => tab.key === activeTab)) return;
     setActiveTab(activeTabs[0]?.key ?? "beyonder");
@@ -179,7 +180,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
   );
 }
 
-export default function App({ openWorkshopRoll, saveWorkshop, openDiceRequested, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
+export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDiceRequested, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -2408,7 +2409,7 @@ export default function App({ openWorkshopRoll, saveWorkshop, openDiceRequested,
               </div>
             )}
 
-            <SheetTabs activeTabs={activeTabs} renderTabContent={renderTabContent} />
+            <SheetTabs openCombat={openCombat} activeTabs={activeTabs} renderTabContent={renderTabContent} />
           </main>
 
           {/* ========== RIGHT COLUMN ========== */}

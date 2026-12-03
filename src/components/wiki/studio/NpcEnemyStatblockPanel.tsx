@@ -221,10 +221,10 @@ export function EnemyInitiativeBadge({
     block && (
       <details className="mt-1 text-xs text-[var(--text-secondary)]">
         <summary className="cursor-pointer">
-          {block.system.startsWith("vtm") ? "Vitalidade" : "PV"}{" "}
+          {block.system.startsWith("vtm") || block.system === "beyonders" ? "Vitalidade" : "PV"}{" "}
           {block.hpCurrent}/{block.hpMax}
           {(block.system === "generic" ||
-            block.system === "ordem_paranormal") &&
+            block.system === "beyonders" || block.system === "ordem_paranormal") &&
             " · Defesa " + block.defense}
         </summary>
         <fieldset disabled={pending}>

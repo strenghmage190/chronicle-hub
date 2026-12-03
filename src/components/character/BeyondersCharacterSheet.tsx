@@ -17,7 +17,8 @@ import { decodeAgent, cleanSheetValue } from "@/lib/systems/beyonders";
 export function BeyondersCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, member } = useCampaign();
   const router = useRouter();
-  const openDiceRequested = useSearchParams().get("dados") === "1";
+  const params = useSearchParams();
+  const openDiceRequested = params.get("dados") === "1";
   const sheetRef = useMemo(() => doc(requireFirebaseDb(), "campaigns", campaign.id,
     "characters", characterId, "beyonders", "sheet"), [campaign.id, characterId]);
   const [agent, setAgent] = useState<SheetProps["agent"] | null>(null);
@@ -142,7 +143,7 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   return (
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
-      <Sheet openDiceRequested={openDiceRequested} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
+      <Sheet openCombat={params.get("aba") === "combate"} openDiceRequested={openDiceRequested} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}
         saveWorkshop={saveWorkshop} openWorkshopRoll={openWorkshopRoll} saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
         handleFinalizeRoll={handleFinalizeRoll} uploadAvatar={uploadImageToCloudinary}
