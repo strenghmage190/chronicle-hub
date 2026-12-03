@@ -16,6 +16,7 @@ interface Step7BackgroundsProps {
         mentor: number;
         status: number;
     };
+    floors: Step7BackgroundsProps['backgrounds'];
     adjustBackground: (bg: 'aliados' | 'recursos' | 'contatos' | 'mentor' | 'status', delta: number) => void;
     bloodlines: any[];
     affiliations: any[];
@@ -40,6 +41,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
     selectedBloodline,
     selectedAffiliation,
     backgrounds,
+    floors,
     adjustBackground,
     bloodlines,
     affiliations,
@@ -89,7 +91,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('aliados', -1)}
-                            disabled={backgrounds.aliados <= 0}
+                            disabled={backgrounds.aliados <= floors.aliados}
                         >
                             −
                         </button>
@@ -113,7 +115,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('recursos', -1)}
-                            disabled={backgrounds.recursos <= 0}
+                            disabled={backgrounds.recursos <= floors.recursos}
                         >
                             −
                         </button>
@@ -142,7 +144,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                     </div>
                     {getAvailableBackgroundPoints.freeResources > 0 && (
                         <span className="text-xs text-amber-200">
-                            ✓ Primeiros {getAvailableBackgroundPoints.freeResources} pontos gratuitos (Augustus)
+                            ✓ Primeiros {getAvailableBackgroundPoints.freeResources} pontos gratuitos
                         </span>
                     )}
                 </div>
@@ -154,7 +156,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('contatos', -1)}
-                            disabled={backgrounds.contatos <= 0}
+                            disabled={backgrounds.contatos <= floors.contatos}
                         >
                             −
                         </button>
@@ -178,7 +180,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('mentor', -1)}
-                            disabled={backgrounds.mentor <= 0}
+                            disabled={backgrounds.mentor <= floors.mentor}
                         >
                             −
                         </button>
@@ -202,7 +204,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('status', -1)}
-                            disabled={backgrounds.status <= 0}
+                            disabled={backgrounds.status <= floors.status}
                         >
                             −
                         </button>
@@ -232,7 +234,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                     {getAvailableBackgroundPoints.freeStatus > 0 && (
                         <span className="text-xs text-amber-200">
                             {getAvailableBackgroundPoints.freeStatus === 1
-                                ? '✓ Primeiro ponto gratuito (Afiliação)'
+                                ? '✓ Primeiro ponto gratuito'
                                 : `✓ Primeiros ${getAvailableBackgroundPoints.freeStatus} pontos gratuitos (${selectedBloodline === 'augustus' ? 'Augustus' : 'Bônus'})`
                             }
                         </span>
