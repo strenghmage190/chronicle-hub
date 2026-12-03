@@ -7,6 +7,7 @@ import type { PathwayData } from '../../../types';
 type CompanionType = 'humano' | 'animal';
 
 interface Step4PathwayProps {
+    compact?: boolean;
     companionType: CompanionType;
     pathwayDisplayNames: Record<string, string>;
     pathwaysData: Record<string, PathwayData>;
@@ -27,7 +28,7 @@ const control = 'min-h-11 rounded-md border border-amber-200/30 px-3 text-sm tex
 const wrap = (index: number, count: number) => (index + count) % count;
 
 export function Step4Pathway({
-    companionType, pathwayDisplayNames, pathwaysData, selectedPathway, setSelectedPathway, pathways,
+    compact = false, companionType, pathwayDisplayNames, pathwaysData, selectedPathway, setSelectedPathway, pathways,
     pathwayDescriptions, permissions, selectedSecondaryPathways, setSelectedSecondaryPathways,
 }: Step4PathwayProps) {
     const [index, setIndex] = useState(() => Math.max(0, pathways.indexOf(selectedPathway)));
@@ -134,6 +135,7 @@ export function Step4Pathway({
                                     <div className="flex items-center gap-3">{symbol && <img className="size-12 shrink-0" src={symbol.src} alt="" />}
                                         <div><h3 className="font-display text-3xl">{pathwayDisplayNames[active]}</h3>
                                             <p className="text-amber-200">Sequência 9 · {rank(active)}</p></div></div>
+                                    {!compact && <>
                                     {selected && <p className="text-amber-200">✓ Caminho Selecionado</p>}
                                     <p className="text-base italic">{pathwayDescriptions[active]?.shortDescription}</p>
                                     {powersFor(active).map(power => <div key={power.nome} className="space-y-2 border-t border-amber-200/20 pt-3">
@@ -146,6 +148,7 @@ export function Step4Pathway({
                                     <ul className="flex flex-wrap gap-2">{getPathwayDomainParticlesForSeq(active, 9).map(p => <li key={p.name} className="rounded border border-amber-200/20 px-2 py-1">{p.name} · {p.translation}</li>)}</ul>
                                     {nextRank && <p className="text-slate-300">Próxima sequência · <strong>8 — {nextRank.nome}</strong></p>}
                                     <p className="border-l-2 border-rose-400/60 pl-3"><strong className="text-rose-200">Perda de Controle</strong> · Avançar antes de digerir a poção aumenta o risco.</p>
+                                    </>}
                                     <button type="button" disabled={selected} onClick={() => consecrate(active)} className="min-h-11 rounded-md bg-[#d6b67a] px-4 py-2 font-semibold text-[#211927]">{selected ? '✓ Caminho Consagrado' : '✦ Consagrar este Caminho'}</button>
                                     {companionType === 'humano' && permissions.can_create_pathways && maxSecondary > 0 && selectedPathway && !selected &&
                                         <button type="button" className={control + ' block disabled:opacity-50'} disabled={!secondary && selectedSecondaryPathways.length >= maxSecondary}

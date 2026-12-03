@@ -1,0 +1,84 @@
+.beyonders-sheet .potion-altar,
+.beyonders-sheet dialog.potion-ritual {
+  color: #ece7dc;
+  background: radial-gradient(ellipse at 12% 0, #292532, transparent 55%), #0b0d17f5;
+  border: 1px solid #d6aa5e48;
+  border-radius: 1rem;
+}
+.beyonders-sheet .potion-altar { padding: clamp(1rem, 3vw, 2rem); }
+.potion-altar svg { color: #dbb572; filter: drop-shadow(0 2px 9px #c49b5366); }
+.potion-altar p { max-width: 52ch; margin: .6rem 0 1.1rem; color: #c6bdaf; }
+.potion-altar h3, .potion-ritual h2, .potion-ritual h3 { font-family: var(--font-cinzel), Georgia, serif; }
+.potion-altar h3, .potion-ritual h2 { font-size: clamp(1.2rem, 3vw, 1.8rem); }
+.beyonders-sheet .ritual-gold, .beyonders-sheet .ritual-ascend {
+  color: #ffe9bc; border: 1px solid #d6aa5e80; border-radius: .55rem;
+  background: linear-gradient(155deg, #594429, #32271f 70%); padding: .55rem 1rem;
+  font-weight: 600; min-height: 42px;
+}
+.beyonders-sheet .ritual-ascend { margin-inline-start: auto; font-size: .78rem; min-height: 34px; }
+.potion-ritual button:disabled, .ritual-ascend:disabled { opacity: .5; }
+.beyonders-sheet dialog.potion-ritual {
+  position: fixed; inset: 0; margin: auto; padding: 0;
+  width: min(95vw, 64rem); max-width: 95vw; height: fit-content;
+  max-height: 90vh; max-height: 90dvh; overflow: hidden;
+  box-shadow: 0 24px 80px #000a; backdrop-filter: blur(20px);
+}
+.potion-ritual[open] { display: flex; flex-direction: column; }
+.potion-ritual::backdrop { background: #050710c9; }
+.potion-ritual .ritual-watermark { position: absolute; right: -6%; top: 8%; width: 42%; opacity: .045; pointer-events: none; }
+.potion-ritual > header, .potion-ritual > footer, .potion-ritual .ritual-body { position: relative; padding: 1rem clamp(.85rem, 2.8vw, 2rem); }
+.potion-ritual > header, .potion-ritual > footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.potion-ritual > header { border-bottom: 1px solid #d6aa5e26; }
+.potion-ritual > header button { width: 40px; height: 40px; font-size: 1.4rem; }
+.potion-ritual small, .ritual-gains dt { color: #d3bea0; font-size: .78rem; }
+.potion-ritual > footer { border-top: 1px solid #d6aa5e38; background: #11121c; }
+.potion-ritual > footer > div { display: flex; gap: 1rem; align-items: center; margin-left: auto; }
+.potion-ritual > footer p { font-size: .8rem; color: #e5c68c; }
+.potion-ritual .ritual-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #766141 transparent; }
+.potion-ritual [aria-label="Carrossel de caminhos"] { height: clamp(8rem, 27vh, 15rem); }
+.potion-ritual [aria-label="Carrossel de caminhos"] img { max-height: 100%; }
+.ritual-stage { display: flex; align-items: center; gap: 1rem; margin-bottom: .85rem; }
+.ritual-stage.centered { flex-direction: column; text-align: center; padding: 1rem 0; }
+.ritual-stage h3, .ritual-result h3 { font-size: 1.5rem; }
+.ritual-medal { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--potion-color) 35%, transparent), transparent 72%); }
+.ritual-medal img { width: 90%; height: 90%; object-fit: contain; }
+.centered .ritual-medal { width: 6rem; height: 6rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .centered .ritual-medal img { animation: ritual-glow 3s ease-in-out infinite alternate; }
+  @keyframes ritual-glow { to { filter: drop-shadow(0 0 9px var(--potion-color)); } }
+}
+.ritual-gains, .ritual-attributes, .ritual-skills { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.ritual-gains > div, .ritual-attribute, .ritual-toggle { border: 1px solid #bda47936; background: #191925; border-radius: .5rem; padding: .6rem .8rem; }
+.ritual-gains dd { color: #e9cf98; margin: .25rem 0 0; }
+.ritual-powers p { margin: .7rem 0; font-size: .9rem; }
+.ritual-chips, .ritual-groups { display: flex; gap: .4rem; flex-wrap: wrap; padding: 0; list-style: none; }
+.ritual-chips li, .ritual-risk { display: inline-block; border: 1px solid #a495c44a; background: #251f33; border-radius: 1rem; padding: .2rem .65rem; font-size: .78rem; }
+.ritual-risk { color: #edc0b6; background: #392329; margin-top: .3rem; }
+.ritual-allocation { margin-top: 1.15rem; }
+.ritual-allocation h3 { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .5rem; }
+.ritual-attribute span { font-size: .85rem; }
+.ritual-attribute button { width: 20%; min-height: 32px; font-size: 1.15rem; color: #b0a5bd; }
+.ritual-attribute button[aria-pressed="true"] { color: #edc780; }
+.ritual-groups button { padding: .45rem .65rem; border-radius: .4rem; font-size: .8rem; border: 1px solid #55505d; }
+.ritual-groups button[data-pending="true"] { color: #f3d79d; border-color: #937346; }
+.ritual-groups button[aria-pressed="true"] { background: #433426; }
+.ritual-skills { margin: .5rem 0; }
+.ritual-skills > div { display: flex; align-items: center; gap: .4rem; border-bottom: 1px solid #ffffff18; }
+.ritual-skills span { margin-right: auto; font-size: .85rem; }
+.ritual-skills button { width: 32px; height: 36px; }
+.ritual-final, .ritual-result { max-width: 40rem; margin-inline: auto; }
+.potion-ritual .ritual-final label { display: block; width: 100%; }
+.potion-ritual .ritual-final textarea { display: block; width: 100% !important; min-width: 0 !important; margin: .4rem 0 .8rem; padding: .6rem; background: #111320; color: #eee; border: 1px solid #655943; border-radius: .5rem; resize: vertical; }
+.potion-ritual label.ritual-toggle { display: flex; align-items: center; gap: .75rem; }
+.ritual-toggle small { display: block; }
+.ritual-result { text-align: center; }
+.ritual-result ul { margin: .75rem auto; justify-content: center; }
+.ritual-result [data-kept="true"] { border-color: #d4a763; color: #f8dea7; }
+@media (max-width: 600px) {
+  .potion-ritual > header, .potion-ritual > footer { padding-block: .55rem; }
+  .potion-ritual > footer { flex-wrap: wrap; }
+  .ritual-gains { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .ritual-gains > div { padding: .4rem; }
+  .ritual-attributes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ritual-attribute { padding: .45rem; }
+}

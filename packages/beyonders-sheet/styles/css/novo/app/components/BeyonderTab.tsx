@@ -16,6 +16,7 @@ import { GlossaryInfoButton } from "../../../../../components/ui/GlossaryInfoBut
 
 
 interface BeyonderTabProps {
+  ascensionAction?: React.ReactNode;
   abilities: BeyonderAbility[];
   onAbilitiesChange: (newAbilities: BeyonderAbility[]) => void;
   allPathways: { [key: string]: PathwayData };
@@ -626,6 +627,7 @@ const NoPathwayState = memo(function NoPathwayState({ character }: { character: 
 });
 
 export const BeyonderTab = memo(function BeyonderTab({
+  ascensionAction,
   abilities = [],
   onAbilitiesChange,
   allPathways,
@@ -1122,7 +1124,7 @@ export const BeyonderTab = memo(function BeyonderTab({
   return (
     <div className="space-y-4 p-4 text-sm">
 
-      <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto max-w-full">
+      <div className="flex items-center gap-1.5 flex-wrap max-w-full">
           <button
             onClick={() => setSelectedPathway(ALL_PATHWAYS_KEY)}
             className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-sm transition-colors ${
@@ -1153,6 +1155,7 @@ export const BeyonderTab = memo(function BeyonderTab({
               </button>
             );
             })}
+            {ascensionAction}
           </div>
 
       {/* Pathway not found warning */}

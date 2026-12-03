@@ -77,8 +77,8 @@ import { calcMaxDeathClockTicks } from "../../../../utils/agoniaLogic";
 import { PathwayManager } from "./components/PathwayManager";
 import type { Permissions } from "./components/PathwayManager";
 import { RedoSkillsModal } from "./components/RedoSkillsModal";
-import { BeyonderAscensionModal, Digestao } from "./components/BeyonderAscensionModal";
-import { potionDigestion, potionTransition } from "../../../../lib/potionRitual";
+import { BeyonderAscensionModal } from "./components/BeyonderAscensionModal";
+import { potionTransition } from "../../../../lib/potionRitual";
 import {
   ATTR_TOKENS,
   ATTR_KEYS_FOR_AWAKENING,
@@ -1433,22 +1433,18 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
 
       case "beyonder":
         if (isMundaneCharacter) {
-          return <div className="rounded-xl border border-amber-200/25 bg-[radial-gradient(ellipse_at_top_left,#383044,#15141e_70%)] p-6 text-amber-50">
-            <FlaskConical className="mb-4 size-9 text-amber-200" />
-            <h3 className="font-display text-xl">Altar da Primeira Poção</h3>
-            <p className="my-3 text-sm text-zinc-300">Sob a névoa cinza, o cálice aguarda. Ao beber, você ouvirá a voz do seu Caminho pela primeira vez.</p>
-            <button onClick={openAwakeningModal} className="min-h-11 rounded-md bg-amber-200 px-4 font-semibold text-zinc-950">🧪 Iniciar Ritual de Despertar</button>
-          </div>;
+          return <section className="rpg-panel potion-altar">
+            <FlaskConical aria-hidden="true" size={36} />
+            <h3>Altar da Primeira Poção</h3>
+            <p>Sob a névoa cinza, o cálice aguarda. Ao beber, você ouvirá a voz do seu Caminho pela primeira vez.</p>
+            <button onClick={openAwakeningModal} className="ritual-gold">✦ Iniciar Ritual de Despertar</button>
+          </section>;
         }
         return (<>
-          <div className="mb-5 space-y-3 border-b border-zinc-700 pb-4">
-            <Digestao percentage={potionDigestion(agent.character).percentage} />
-            <button disabled={!canAscend} onClick={openAwakeningModal}
-              className="min-h-11 rounded-md border border-amber-200/40 px-3 text-amber-100 disabled:opacity-50">
-              {canAscend ? `🧪 Ritual de Ascensão (Seq. ${d.sequence} → ${d.sequence - 1})` : 'Última sequência do Caminho'}
-            </button>
-          </div>
           <BeyonderTab
+            ascensionAction={<button disabled={!canAscend} onClick={openAwakeningModal} className="ritual-ascend">
+              {canAscend ? `✦ Ascender (Seq. ${d.sequence - 1})` : 'Última sequência'}
+            </button>}
             abilities={agent?.habilidadesBeyonder ?? []}
             onAbilitiesChange={(newAbilities) => updateAgent({ habilidadesBeyonder: newAbilities })}
             allPathways={allPathwaysMap}
