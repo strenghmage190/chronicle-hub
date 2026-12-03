@@ -601,8 +601,21 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function validBeyondersPermissions(p) {
+      return p is map &&
+        p.keys().hasOnly(['max_pathways', 'can_create_pathways', 'can_use_sefirah', 'allowed_sefirah_ids',
+          'max_sefirahs', 'can_see_pathway_aeon', 'can_see_pathway_veu', 'can_see_pathway_patriarca', 'can_see_pathway_devorador']) &&
+        p.get('max_pathways', 1) is int && p.get('max_pathways', 1) >= 1 &&
+        p.get('max_sefirahs', 1) is int &&
+        p.get('can_create_pathways', false) is bool && p.get('can_use_sefirah', false) is bool &&
+        p.get('can_see_pathway_aeon', false) is bool && p.get('can_see_pathway_veu', false) is bool &&
+        p.get('can_see_pathway_patriarca', false) is bool && p.get('can_see_pathway_devorador', false) is bool &&
+        p.get('allowed_sefirah_ids', []) is list &&
+        p.get('allowed_sefirah_ids', []).hasOnly(['chaos_sea', 'river_of_eternal_darkness', 'city_of_calamity']);
+    }
+
     function isValidMember(data, uid) {
-      let allowed = ['uid', 'displayName', 'email', 'role', 'inviteCodeUsed', 'joinedAt'];
+      let allowed = ['uid', 'displayName', 'email', 'role', 'inviteCodeUsed', 'joinedAt', 'beyondersPermissions'];
       let required = ['uid', 'displayName', 'email', 'role', 'joinedAt'];
       return hasOnlyAllowedFields(data, allowed) &&
         hasRequiredFields(data, required) &&
@@ -1780,6 +1793,7 @@ service cloud.firestore {
 
         allow create: if isAuthenticated() &&
           isValidMember(request.resource.data, uid) &&
+          !('beyondersPermissions' in request.resource.data) &&
           (
             // Storyteller can create/repair any valid member document in their campaign
             isStoryteller(campaignId) ||
@@ -1808,6 +1822,14 @@ service cloud.firestore {
           isValidMember(request.resource.data, uid) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']) &&
           areImmutableFieldsUnchanged(['uid', 'email', 'role', 'inviteCodeUsed', 'joinedAt']);
+
+        allow update: if isAuthenticated() &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'beyonders' &&
+          resource.data.role == 'player' &&
+          isValidMember(request.resource.data, uid) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['beyondersPermissions']) &&
+          validBeyondersPermissions(request.resource.data.beyondersPermissions);
 
         // Primary campaign owner updating another member's role
         allow update: if isPrimaryStoryteller(campaignId) &&
