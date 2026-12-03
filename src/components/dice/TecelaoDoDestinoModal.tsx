@@ -1,5 +1,7 @@
 "use client";
 
+import { History } from "lucide-react";
+import { BeyondersTraitIcon } from "./BeyondersTraitIcon";
 import { createDiceId } from "@/lib/dice/createDiceId";
 import { Timestamp } from "firebase/firestore";
 import { useEffect, useRef, useState } from "react";
@@ -53,11 +55,18 @@ function Tiles({
       <legend>{title}</legend>
       <div className={sides === 10 ? "loom-tiles skills" : "loom-tiles"}>
         {items.map((v) => (
-          <button key={v.key} aria-pressed={selected === v.key} onClick={() => choose(v.key)}>
-            {v.label}
+          <button
+            key={v.key}
+            title={v.label}
+            data-sides={sides}
+            aria-pressed={selected === v.key}
+            onClick={() => choose(v.key)}
+          >
+            <BeyondersTraitIcon name={v.label} />
+            <span className="loom-trait-name">{v.label}</span>
             <small>
               {v.value ?? 0}
-              {sides ? "d" + sides : " pts"}
+              {sides ? "D" + sides : " pts"}
             </small>
           </button>
         ))}
@@ -113,6 +122,8 @@ function HistoryEntry({ entry }: { entry: DiceLogEntry }) {
                   key={i}
                   value={d.value}
                   size="sm"
+                  sides={d.sides}
+                  symbols={Array.isArray(d.symbols) ? d.symbols : undefined}
                   kind={d.sides === 12 ? "beyonders-arcane" : "beyonders"}
                 />
               ),
@@ -302,7 +313,9 @@ function Tray({
     const summary = [
       ...(free?.raw.some((d) => d.categoria === "normal") ? ["Total numérico " + free.numeric] : []),
       ...(!numericOnly
-        ? [`${result.sucessos} sucessos · ${result.corrupcao} corrupção · ${remaining} atuação`]
+        ? [
+            `${result.sucessos} ${result.sucessos === 1 ? "sucesso" : "sucessos"} · ${result.corrupcao} corrupção · ${remaining} atuação`,
+          ]
         : []),
     ].join(" · ");
     await confirmWovenRoll(
@@ -323,6 +336,7 @@ function Tray({
               value: d.valorNumerico,
               sides: Number(d.tipo.slice(1)),
               kept: d.selecionado,
+              symbols: d.simbolos,
               cost: d.custoCorrupcao,
             })),
             ...(free?.raw
@@ -366,7 +380,7 @@ function Tray({
     setError(next.erro ?? "");
   }
   const names = { S: "Sucesso", C: "Corrupção", A: "Atuação", null: "Vazio" };
-  const glyph = { S: "✦", C: "👁︎", A: "🎭︎", null: "—" };
+
   return (
     <dialog
       ref={dialog}
@@ -402,8 +416,13 @@ function Tray({
               Rolagem secreta
             </label>
           )}
-          <button aria-expanded={history} onClick={() => setHistory(!history)}>
-            Histórico
+          <button
+            aria-label="Histórico"
+            title="Histórico da Mesa"
+            aria-expanded={history}
+            onClick={() => setHistory(!history)}
+          >
+            <History size={19} aria-hidden />
           </button>
           <button disabled={busy} aria-label="Fechar rolador" onClick={onClose}>
             ×
@@ -631,17 +650,19 @@ function Tray({
                 </div>
               </details>
             )}
-            <p className="loom-formula">
-              {Math.max(0, instinct + Math.min(0, reason + mod))}D{mythic ? 12 : 6}{" "}
-              {mythic ? "Arcano" : "Instinto"}　+　{Math.max(0, reason + mod)}D10 Razão
-            </p>
-            <button
-              className="loom-primary"
-              disabled={busy || !label.trim()}
-              onClick={() => void perform(roll)}
-            >
-              Rolar dados
-            </button>
+            <footer className="loom-launch">
+              <p className="loom-formula">
+                {Math.max(0, instinct + Math.min(0, reason + mod))}D{mythic ? 12 : 6}{" "}
+                {mythic ? "Arcano" : "Instinto"}　+　{Math.max(0, reason + mod)}D10 Razão
+              </p>
+              <button
+                className="loom-primary"
+                disabled={busy || !label.trim()}
+                onClick={() => void perform(roll)}
+              >
+                Rolar dados
+              </button>
+            </footer>
           </>
         )}
         {active && (
@@ -689,16 +710,10 @@ function Tray({
                             <DiceFace
                               value={d.valorNumerico}
                               kind={d.tipo === "d12" ? "beyonders-arcane" : "beyonders"}
+                              symbols={d.simbolos}
+                              sides={Number(d.tipo.slice(1))}
                               animate
                             />
-                            <small>
-                              {d.tipo}　
-                              {d.simbolos.map((s, i) => (
-                                <b data-symbol={s} key={i}>
-                                  {glyph[s]}
-                                </b>
-                              ))}
-                            </small>
                           </button>
                         ))}
                     </div>
