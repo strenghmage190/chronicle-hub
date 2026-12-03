@@ -355,10 +355,10 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     // Step 7: Affiliation
     const [selectedAffiliation, setSelectedAffiliation] = useState<string>('none');
-    const [affiliationStatus, setAffiliationStatus] = useState<number>(0);
+    const [swornRank, setSwornRank] = useState<number>(0);
 
     // Step 8: Backgrounds (Antecedentes)
-    const [backgrounds, setBackgrounds] = useState<Backgrounds>({
+    const [allocatedBackgrounds, setAllocatedBackgrounds] = useState<Backgrounds>({
         aliados: 0,
         recursos: 0,
         contatos: 0,
@@ -396,6 +396,21 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const isHuman = companionType === 'humano';
     const isHumanMundaneStart = isHuman && humanStartMode === 'mundano';
     const isHumanBeyonderStart = isHuman && humanStartMode === 'beyonder';
+
+    const bloodline = companionType === 'animal' ? null : BLOODLINES.find(b => b.id === selectedBloodline);
+    const faction = isHuman ? AFFILIATIONS.find(a => a.id === selectedAffiliation && a.id !== 'none') : undefined;
+    const affiliationStatus = faction ? Math.min(swornRank, isHumanMundaneStart ? 1 : 5) : 0;
+    const inherited = bloodline?.mechanics.freeBackgrounds;
+    const freeStatus = Math.max(inherited?.status ?? 0, faction?.mechanics.freeStatus ?? 0);
+    const freeResources = Math.max(inherited?.recursos ?? 0, faction?.mechanics.initialBackgrounds?.find(b => b.type === 'recursos')?.value ?? 0);
+    const floors: Backgrounds = {
+        status: Math.max(freeStatus, affiliationStatus), recursos: freeResources,
+        aliados: inherited?.aliados ?? 0, contatos: inherited?.contatos ?? 0, mentor: inherited?.mentor ?? 0,
+    };
+    const backgrounds: Backgrounds = { ...allocatedBackgrounds };
+    for (const key of Object.keys(floors) as (keyof Backgrounds)[]) {
+        backgrounds[key] = Math.max(allocatedBackgrounds[key], floors[key]);
+    }
 
     const attributeConfig = companionType === 'animal'
         ? ANIMAL_ATTRIBUTE_POINTS
@@ -662,81 +677,19 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const canProceedStep6 = isHumanMundaneStart ? affiliationStatus <= 1 : true; // Mundano limita afiliação a 1
 
     // Calculate available background points
-    const getAvailableBackgroundPoints = useMemo(() => {
-        let basePoints = 5;
-        const bloodline = BLOODLINES.find(b => b.id === selectedBloodline);
-
-        // Calculate custom backgrounds points
-        const customBgPoints = customBackgrounds.reduce((sum, bg) => sum + bg.points, 0);
-
-        let freeStatus = 0;
-        let freeResources = 0;
-
-        // Augustus gives 3 free Status and 3 free Resources
-        if (selectedBloodline === 'augustus') {
-            freeStatus = 3;
-            freeResources = 3;
-        }
-
-        // Affiliation gives 1 free status point (stacks with Augustus if applicable)
-        if (selectedAffiliation !== 'none') {
-            freeStatus = Math.max(freeStatus, 1); // At least 1 free, or keep Augustus' 3
-        }
-
-        // Only count points ABOVE the free ones
-        const usedStatus = Math.max(0, backgrounds.status - freeStatus);
-        const usedResources = Math.max(0, backgrounds.recursos - freeResources);
-
-        const used = backgrounds.aliados + usedResources + backgrounds.contatos + backgrounds.mentor + usedStatus + customBgPoints;
-
-        return {
-            total: basePoints,
-            used,
-            freeStatus,
-            freeResources
-        };
-    }, [selectedBloodline, selectedAffiliation, backgrounds, customBackgrounds]);
+    const usedBackgroundPoints = backgrounds.aliados - floors.aliados + backgrounds.contatos - floors.contatos
+        + backgrounds.mentor - floors.mentor + backgrounds.status - freeStatus + backgrounds.recursos - freeResources
+        + customBackgrounds.reduce((sum, bg) => sum + bg.points, 0);
+    const getAvailableBackgroundPoints = { total: 5, used: usedBackgroundPoints, freeStatus, freeResources };
 
     const canProceedStep7 = getAvailableBackgroundPoints.used === getAvailableBackgroundPoints.total;
     const canProceedStep9 = anchors[0]?.conviction?.trim() !== '' && anchors[0]?.symbol?.trim() !== '';
 
     // Adjust background values
     const adjustBackground = (bg: keyof Backgrounds, delta: number) => {
-        setBackgrounds(prev => {
-            const currentValue = prev[bg];
-            const newValue = currentValue + delta;
-
-            if (newValue < 0 || newValue > 5) return prev;
-
-            const { used, total, freeStatus, freeResources } = getAvailableBackgroundPoints;
-
-            // Check if this background has free points
-            let minValue = 0;
-            let isFree = false;
-
-            if (bg === 'status' && freeStatus > 0) {
-                minValue = 0; // Can go to 0, but first points are free
-                isFree = currentValue < freeStatus; // Currently using free points
-            } else if (bg === 'recursos' && freeResources > 0) {
-                minValue = 0; // Can go to 0, but first points are free
-                isFree = currentValue < freeResources; // Currently using free points
-            }
-
-            // Calculate if this change would consume paid points
-            if (delta > 0) {
-                // Increasing: check if we need to spend points
-                const currentPaidPoints = Math.max(0, currentValue - (bg === 'status' ? freeStatus : bg === 'recursos' ? freeResources : 0));
-                const newPaidPoints = Math.max(0, newValue - (bg === 'status' ? freeStatus : bg === 'recursos' ? freeResources : 0));
-                const paidPointsNeeded = newPaidPoints - currentPaidPoints;
-
-                if (paidPointsNeeded > 0 && used + paidPointsNeeded > total) {
-                    return prev; // Not enough points
-                }
-            }
-            // Decreasing is always allowed (frees up points or reduces free allocation)
-
-            return { ...prev, [bg]: newValue };
-        });
+        const next = backgrounds[bg] + delta;
+        if (next < floors[bg] || next > 5 || (delta > 0 && usedBackgroundPoints >= 5)) return;
+        setAllocatedBackgrounds(prev => ({ ...prev, [bg]: next === floors[bg] ? 0 : next }));
     };
 
     const handleCreateCustomBackground = () => {
@@ -783,7 +736,6 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const [isCreating, setIsCreating] = useState(false);
     const [saveError, setSaveError] = useState("");
 
-    const bloodline = companionType === 'animal' ? null : BLOODLINES.find(b => b.id === selectedBloodline);
     let finalAttributes = { ...attributes };
     if (bloodline?.mechanics) {
         // Apply attribute bonuses from mechanics
@@ -1475,7 +1427,6 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const pathway = animal ? companionPathway : isHumanMundaneStart ? '' : selectedPathway;
     const medal = getPathwaySymbolSrc(pathway);
     const tarot = BEYONDERS_TAROT_DECK.find(card => card.id === clubCard);
-    const faction = animal ? undefined : AFFILIATIONS.find(f => f.id === selectedAffiliation && f.id !== 'none');
     const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
     return (
@@ -1594,12 +1545,12 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         <Step6Affiliation
                             affiliations={AFFILIATIONS}
                             selectedAffiliation={selectedAffiliation}
-                            setSelectedAffiliation={setSelectedAffiliation}
-                            selectedBloodline={selectedBloodline}
+                            onConfirm={(id, rank) => {
+                                setSelectedAffiliation(id);
+                                setSwornRank(rank);
+                            }}
                             isHumanMundaneStart={isHumanMundaneStart}
                             affiliationStatus={affiliationStatus}
-                            setAffiliationStatus={setAffiliationStatus}
-                            setBackgrounds={setBackgrounds}
                         />
                     )}
 
@@ -1610,6 +1561,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             selectedBloodline={selectedBloodline}
                             selectedAffiliation={selectedAffiliation}
                             backgrounds={backgrounds}
+                            floors={floors}
                             adjustBackground={adjustBackground}
                             bloodlines={BLOODLINES as any[]}
                             affiliations={AFFILIATIONS as any[]}
@@ -1670,8 +1622,11 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     <p className="mt-1 break-words text-sm text-slate-300">{characterConcept}</p>
                     <div className="my-4 flex flex-wrap items-center justify-center gap-3">
                         {medal && <img className="size-12 object-contain" src={medal} alt={PATHWAY_DISPLAY_NAMES[pathway]} />}
-                        {bloodline && bloodline.id !== 'none' && <BeyondersCrest id={bloodline.id} kind="bloodline" name={bloodline.name} />}
-                        {faction && <BeyondersCrest id={faction.id} kind="faction" name={faction.name} />}
+                        {bloodline && <div className="flex flex-col items-center gap-1 text-xs text-amber-200">
+                            {bloodline.id !== 'none' && <BeyondersCrest id={bloodline.id} kind="bloodline" name={bloodline.name} />}
+                            {bloodline.id !== 'none' || act === 3 ? `Linhagem · ${bloodline.cost} PB` : null}
+                        </div>}
+                        {faction && <div className="flex flex-col items-center gap-1 text-xs text-amber-200"><BeyondersCrest id={faction.id} kind="faction" name={faction.name} />Status {affiliationStatus}</div>}
                     </div>
                     <dl className="border-y border-amber-200/20 py-3">{[['Vitalidade', HP], ['Espiritualidade', PE], ['Humanidade', isHumanMundaneStart ? '10 ◆ 0' : '9 ◆ 1']].map(([label, val]) =>
                         <div key={label} className="flex justify-between py-1 text-sm"><dt>{label}</dt><dd className="tabular-nums text-amber-200">{val}</dd></div>)}</dl>
