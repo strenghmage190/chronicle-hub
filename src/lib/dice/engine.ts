@@ -26,6 +26,25 @@ export function rerollBeyondersDice(dice: DadoRolado[], ids: string[], rng = Mat
     { ...d, selecionado:false, custoCorrupcao:false, selecaoTipo:undefined });
 }
 
+export function weaveBeyonders(
+  base: { sucessos: number; corrupcao: number; atuacao: number },
+  mitigation: number,
+  extraSuccess: number,
+  advantages: number,
+) {
+  const spent = mitigation + 2 * extraSuccess + advantages;
+  if ([mitigation, extraSuccess, advantages].some(n => !Number.isInteger(n) || n < 0)
+      || spent > base.atuacao || mitigation > base.corrupcao) {
+    throw Error("Gasto de Atuação inválido.");
+  }
+  return {
+    sucessos: base.sucessos + extraSuccess,
+    corrupcao: base.corrupcao - mitigation,
+    atuacao: base.atuacao - spent,
+    spent,
+  };
+}
+
 export type RngFn = () => number;
 
 function rollDie(sides: number, rng: RngFn = Math.random): number {

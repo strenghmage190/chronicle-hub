@@ -80,6 +80,7 @@ import { RedoSkillsModal } from "./components/RedoSkillsModal";
 import { BeyonderAscensionModal } from "./components/BeyonderAscensionModal";
 import { potionTransition } from "../../../../lib/potionRitual";
 import {
+  ATTR_KEY,
   ATTR_TOKENS,
   ATTR_KEYS_FOR_AWAKENING,
   normalizeSkillName,
@@ -1775,7 +1776,7 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
               <Save className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Salvar</span>
             </button>
-            {openDice && <button type="button" className="min-h-9 px-2 text-xs text-zinc-300" onClick={() => setDiceRollerOpen(true)}>Rolagens especiais</button>}
+            {openDice && <button type="button" className="min-h-9 px-2 text-xs text-zinc-300" onClick={() => openDice({beyondersMode:"controle",beyondersBuffs:narrativeRollBuffFallback})}>Rolagens especiais</button>}
             <button
               aria-label="Dados"
               onClick={() => openDice ? openDice({beyondersBuffs:narrativeRollBuffFallback}) : setDiceRollerOpen(true)}
@@ -2391,7 +2392,8 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
                   onSkillRoll={(name, attrPool, skillPool) => {
                     const languageBonus = getLanguageSkillBonus(agent, name);
                     if (openDice) {
-                      openDice({ beyondersBuffs:narrativeRollBuffFallback, label: name, skillKey: name, beyondersAttribute: attrPool, beyondersSkill: skillPool, beyondersModifier: languageBonus });
+                      const source = name === "Ocultismo" ? d.ocultismo : [...d.skillsGerais, ...d.skillsSociais, ...d.skillsInvestigativas].find(s => s.name === name);
+                      openDice({ attributeKey: source?.attr ? ATTR_KEY[source.attr] : undefined, beyondersBuffs:narrativeRollBuffFallback, label: name, skillKey: name, beyondersAttribute: attrPool, beyondersSkill: skillPool, beyondersModifier: languageBonus });
                       return;
                     }
                     setNarrativeDiceConfig({

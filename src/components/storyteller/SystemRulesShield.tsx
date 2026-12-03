@@ -155,6 +155,12 @@ export function SystemRulesShield({
                 </ul>
               </div>
             </div>
+          ) : system === "beyonders" ? (
+            <dl className="grid gap-3 text-sm md:grid-cols-3">{[
+              ["Parada", "Role Instinto (d6) e Razão (d10). Sincronia Mítica transforma os dados de Instinto em Arcanos (d12)."],
+              ["Maestria", "A Sequência determina quantos dados você mantém gratuitamente. Um dado extra precisa apresentar Corrupção."],
+              ["Atuação", "Gaste 1 para mitigar uma Corrupção ou obter vantagem narrativa. Gaste 2 para acrescentar um sucesso."]
+            ].map(([title,rule])=><div key={title} className="rounded-lg bg-[#11131d] p-3"><dt className="font-display text-amber-200">{title}</dt><dd>{rule}</dd></div>)}</dl>
           ) : system === "assimilacao" ? (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
