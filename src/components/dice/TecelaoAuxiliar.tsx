@@ -1,3 +1,4 @@
+import { createDiceId } from "@/lib/dice/createDiceId";
 import { useEffect, useState } from "react";
 import { FreeRoller } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/FreeRoller";
 import {
@@ -95,7 +96,7 @@ export function OrdemDeIniciativa({
   per: number;
 }) {
   const [fighters, setFighters] = useState<Fighter[]>(() => [
-    { id: crypto.randomUUID(), name, rac, per, characterId },
+    { id: createDiceId(), name, rac, per, characterId },
   ]);
   const [order, setOrder] = useState<InitiativeEntry[]>([]);
   const [tracker, setTracker] = useState<CampaignInitiativeState>();
@@ -210,7 +211,7 @@ export function OrdemDeIniciativa({
       ))}
       <button
         disabled={fighters.length >= 60}
-        onClick={() => edit([...fighters, { id: crypto.randomUUID(), name: "", rac: 2, per: 1 }])}
+        onClick={() => edit([...fighters, { id: createDiceId(), name: "", rac: 2, per: 1 }])}
       >
         + Adicionar combatente
       </button>
