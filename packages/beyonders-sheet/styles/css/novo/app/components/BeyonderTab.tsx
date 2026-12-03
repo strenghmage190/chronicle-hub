@@ -8,7 +8,7 @@ import { ALL_PATHS } from "../../../skiltreepa/skillTreeRegistry";
 import { getPathwayClassName } from '../../../../../utils/pathway-styles';
 import { getEffectivePeCost, hasArcaneMastery } from "../../../../../utils/calculations";
 import { computeFormulaMaxForCharacter } from "../../../../../utils/computeFormulaMax";
-import { SEFIRAHS, getSefirahById } from '../../../../../data/sefirahs-data';
+import { availableSefirahs as resolveAvailableSefirahs } from '../../../../../data/sefirahs-data';
 import { AgentData } from "../../../../../types";
 import { createPortal } from "react-dom";
 import { AbyssModularBuilder } from "../../../../../components/sheet/modals/AbyssModularBuilder.tsx";
@@ -741,15 +741,10 @@ export const BeyonderTab = memo(function BeyonderTab({
     }
   }, [character, allPathways]);
 
-  const currentSefirah = useMemo(() => getSefirahById(character?.sefirahId), [character?.sefirahId]);
   const currentSefirahLevel = Number(character?.sefirahMasteryLevel || character?.sefirahState?.masteryLevel || 0);
-  const availableSefirahs = useMemo(() => {
-    if (!canUseSefirah) return [];
-    const allowed = new Set((allowedSefirahIds || []).map(id => String(id).trim().toLowerCase()));
-    // Fallback: if whitelist is empty/unavailable, use global permission as gate.
-    if (allowed.size === 0) return [...SEFIRAHS];
-    return SEFIRAHS.filter(s => !s.restrictedByWhitelist || allowed.has(String(s.id).trim().toLowerCase()));
-  }, [canUseSefirah, allowedSefirahIds]);
+  const availableSefirahs = useMemo(() => resolveAvailableSefirahs(canUseSefirah, allowedSefirahIds),
+    [canUseSefirah, allowedSefirahIds]);
+  const currentSefirah = availableSefirahs.find(s => s.id === character?.sefirahId);
   const showSefirahPanel = canUseSefirah && (availableSefirahs.length > 0 || Boolean(currentSefirah));
 
   const handleSefirahChange = (sefirahId: string) => {
@@ -761,7 +756,7 @@ export const BeyonderTab = memo(function BeyonderTab({
       return;
     }
 
-    const selected = getSefirahById(sefirahId);
+    const selected = availableSefirahs.find(s => s.id === sefirahId);
     if (!selected) return;
 
     const existingLevel = Number(character?.sefirahMasteryLevel || character?.sefirahState?.masteryLevel || 1);
@@ -1466,7 +1461,7 @@ export const BeyonderTab = memo(function BeyonderTab({
               <div className="mb-2">
                 <label className="text-[11px] text-sky-300/75 block mb-1">Escolher Sefirah</label>
                 <select
-                  value={character?.sefirahId || ''}
+                  value={currentSefirah?.id || ''}
                   onChange={(e) => handleSefirahChange(e.target.value)}
                   className="w-full text-xs bg-zinc-900/80 border border-sky-800/50 rounded-md px-2 py-1.5 text-sky-100"
                 >

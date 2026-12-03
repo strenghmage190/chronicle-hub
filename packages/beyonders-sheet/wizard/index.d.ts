@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
+import type { BeyondersPermissions } from "../data/pathwayPermissions";
 export interface WizardProps {
-  permissions: { can_use_sefirah?: boolean; allowed_sefirah_ids?: string[]; can_create_pathways?: boolean; max_pathways?: number };
+  permissions: BeyondersPermissions;
   playerName: string;
   defaultAvatar: string;
   onCreate(agent: Record<string, unknown> & {character: {name: string; concept: string}}): Promise<void>;

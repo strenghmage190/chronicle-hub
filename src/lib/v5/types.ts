@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BeyondersPermissions } from "../../../packages/beyonders-sheet/data/pathwayPermissions";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 
 export const AttributeKeySchema = z.enum([
@@ -199,6 +200,7 @@ export interface DiscoveredDocument {
 }
 
 export interface CampaignMember {
+  beyondersPermissions?: BeyondersPermissions;
   uid: string;
   displayName: string;
   email: string;

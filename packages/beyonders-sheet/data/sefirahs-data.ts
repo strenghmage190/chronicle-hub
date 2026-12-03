@@ -105,3 +105,11 @@ export const getSefirahById = (id?: string | null): SefirahData | null => {
   if (!id) return null;
   return SEFIRAHS.find((sefirah) => sefirah.id === id) || null;
 };
+
+
+export function availableSefirahs(enabled: boolean, ids: readonly string[] = []): SefirahData[] {
+  if (!enabled) return [];
+  if (!ids.length) return SEFIRAHS;
+  const allowed = new Set(ids.map(id => id.trim().toLowerCase()));
+  return SEFIRAHS.filter(sefirah => allowed.has(sefirah.id));
+}
