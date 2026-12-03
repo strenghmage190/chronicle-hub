@@ -33,8 +33,10 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
 }) {
   const { user } = useAuth();
   const themeId = useThemeId();
-  const [spotlight, setSpotlight] = useState<CampaignSpotlight | null>(null);
-  const [dismissedStamp, setDismissedStamp] = useState<string | null>(null);
+  const [shared, setSpotlight] = useState<CampaignSpotlight | null>(null);
+  const [privateScene, setPrivateScene] = useState<CampaignSpotlight | null>(null);
+  const [dismissed, setDismissed] = useState<Record<string, string>>({});
+  const stampOf = (scene: CampaignSpotlight) => `${scene.title}:${spotlightStamp(scene.updatedAt)}`;
 
   useEffect(() => {
     return subscribeSpotlight(campaignId, (next) => {
@@ -42,13 +44,16 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
     });
   }, [campaignId]);
 
-  if (!spotlight || !spotlight.active) return null;
-  if (spotlight.targetUid && !isStoryteller && user?.uid !== spotlight.targetUid) {
-    return null;
-  }
+  useEffect(() => {
+    setPrivateScene(null);
+    if (user?.uid) return subscribeSpotlight(campaignId, setPrivateScene, undefined, user.uid);
+  }, [campaignId, user?.uid]);
 
-  const stamp = `${spotlight.title}:${spotlight.targetUid ?? "all"}:${spotlightStamp(spotlight.updatedAt)}`;
-  if (dismissedStamp === stamp) return null;
+  const spotlight = [privateScene,shared].filter((s): s is CampaignSpotlight =>
+    !!s?.active && (!s.targetUid || s.targetUid === user?.uid) && dismissed[s.targetUid || "all"] !== stampOf(s)
+  ).sort((a,b) => Number(spotlightStamp(b.updatedAt)) - Number(spotlightStamp(a.updatedAt)))[0];
+  if (!spotlight) return null;
+  const dismiss = () => setDismissed(previous => ({...previous,[spotlight.targetUid || "all"]: stampOf(spotlight)}));
 
   const scene = spotlight.imageUrl?.startsWith("/images/beyonders/art/");
   const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
@@ -83,7 +88,7 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
 
           <button
             type="button"
-            onClick={() => setDismissedStamp(stamp)}
+            onClick={dismiss}
             aria-label="Fechar destaque"
             className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-black/70 text-zinc-200 transition hover:bg-black hover:text-white"
           >
@@ -127,12 +132,12 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
             <button
               type="button"
-              onClick={() => setDismissedStamp(stamp)}
+              onClick={dismiss}
               className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
             >
               Fechar na minha tela
             </button>
-            {isStoryteller ? (
+            {isStoryteller && !spotlight.targetUid ? (
               <button
                 type="button"
                 onClick={() => void clearSpotlight(campaignId, user?.uid || "storyteller")}

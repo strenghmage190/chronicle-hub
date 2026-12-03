@@ -2,26 +2,10 @@
 
 import { SessionRollFeed } from "./SessionRollFeed";
 import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
-import { BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
+import { AwardPreview, BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
 import { TarotOracle } from "@/components/dice/TarotOracle";
-import {
-  BookOpen,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Crown,
-  Eye,
-  Images,
-  KeyRound,
-  Lock,
-  Shield,
-  Sparkles,
-  UserPlus,
-  Users,
-} from "lucide-react";
+import { Check, Copy, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -39,15 +23,13 @@ import {
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { Modal } from "@/components/ui/Modal";
-import { CampaignHero } from "@/components/rpg";
+import { ShieldSealIcon } from "@/components/rpg/ShieldSealIcon";
+import { BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 import { useToast } from "@/components/ui/ToastProvider";
 
 const CharacterCreationWizard = dynamic(
-  () =>
-    import("@/components/character/CharacterCreationWizard").then(
-      (m) => m.CharacterCreationWizard
-    ),
-  { ssr: false }
+  () => import("@/components/character/CharacterCreationWizard").then((m) => m.CharacterCreationWizard),
+  { ssr: false },
 );
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
@@ -64,6 +46,7 @@ import {
   createCharacter,
   cycleV20Health,
   grantBulkXp,
+  adjustBeyondersResources,
   subscribeCampaignCharacters,
 } from "@/lib/firebase/characters";
 import {
@@ -80,29 +63,13 @@ import {
   type V20HealthDamage,
   type V20ResourceField,
 } from "@/lib/systems/v20";
-import {
-  subscribeCampaignLocations,
-  subscribeCampaignNpcs,
-} from "@/lib/firebase/wiki";
+import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
-import {
-  applyGenericResourceDelta,
-  normalizeGenericData,
-} from "@/lib/systems/generic";
-import {
-  applyOrdemResourceDelta,
-  normalizeOrdemData,
-  type OrdemResourceField,
-} from "@/lib/systems/ordem";
+import { applyGenericResourceDelta, normalizeGenericData } from "@/lib/systems/generic";
+import { applyOrdemResourceDelta, normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
 import { applyCharacterTrackerField } from "@/lib/v5/rules";
-import type {
-  CampaignLocation,
-  CampaignMember,
-  CharacterData,
-  NpcComposite,
-  TrackerField,
-} from "@/lib/v5/types";
+import type { CampaignMember, CharacterData, NpcComposite, TrackerField } from "@/lib/v5/types";
 
 export function SessionDashboard() {
   const { campaign, member, isStoryteller } = useCampaign();
@@ -116,31 +83,42 @@ export function SessionDashboard() {
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
-  const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [shieldNotesOpen, setShieldNotesOpen] = useState(false);
+  const [tableTab, setTableTab] = useState("Mesa & jogadores");
+  const [sideTab, setSideTab] = useState("Rolagens");
+  const [library, setLibrary] = useState("Biblioteca do Osot");
+  const occult = campaignSystem === "beyonders";
+  const boonCount = characters.filter((c) =>
+    /(?:DEVORADOR|PATRIARCA)$/i.test(String(c.systemData?.pathway ?? "")),
+  ).length;
+  const unit = !occult ? "XP" : boonCount === 0 ? "PA" : boonCount === characters.length ? "PH" : "PA/PH";
+  const backdrop =
+    campaign.wallpaperUrl ||
+    {
+      beyonders: "/images/themes/victorian-occult.jpg",
+      vtm_v5: "/images/themes/crimson-gothic.jpg",
+      vtm_v20: "/images/themes/crimson-gothic.jpg",
+      ordem_paranormal: "/images/themes/terminal-ecdise.jpg",
+      assimilacao: "/images/themes/assimilacao.jpg",
+      generic: "/images/themes/chronicle-obsidian.jpg",
+    }[campaignSystem];
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const [damageMode, setDamageMode] = useState<
-    Record<
-      string,
-      { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }
-    >
+    Record<string, { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }>
   >({});
-  const [v20HealthKind, setV20HealthKind] = useState<
-    Record<string, Exclude<V20HealthDamage, "none">>
-  >({});
+  const [v20HealthKind, setV20HealthKind] = useState<Record<string, Exclude<V20HealthDamage, "none">>>({});
 
   // Bulk XP Modal
   const [xpModalOpen, setXpModalOpen] = useState(false);
-  const [oracleOpen, setOracleOpen] = useState(false);
+  const sideRef = useRef<HTMLElement>(null);
   const [sceneSpotlightOpen, setSceneSpotlightOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [xpAmount, setXpAmount] = useState(3);
   const [grantingXp, setGrantingXp] = useState(false);
 
   // Quick Create Character Modal
-  const [forgeOpen,setForgeOpen]=useState(false);
+  const [forgeOpen, setForgeOpen] = useState(false);
   const [createCharOpen, setCreateCharOpen] = useState(false);
   const [newCharName, setNewCharName] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
@@ -194,16 +172,14 @@ export function SessionDashboard() {
           description: formatFirebaseError(err),
           variant: "error",
         });
-      }
+      },
     );
     const unsubMembers = subscribeCampaignMembers(campaign.id, setMembers);
     const unsubNpcs = subscribeCampaignNpcs(campaign.id, true, setNpcs, () => {});
-    const unsubLocs = subscribeCampaignLocations(campaign.id, true, setLocations, () => {});
     return () => {
       unsubChars();
       unsubMembers();
       unsubNpcs();
-      unsubLocs();
     };
   }, [campaign.id, pushToast]);
 
@@ -222,14 +198,9 @@ export function SessionDashboard() {
     }
   };
 
-  const getMode = (charId: string) =>
-    damageMode[charId] ?? { health: "superficial", willpower: "superficial" };
+  const getMode = (charId: string) => damageMode[charId] ?? { health: "superficial", willpower: "superficial" };
 
-  const setCharMode = (
-    charId: string,
-    tracker: "health" | "willpower",
-    kind: "superficial" | "aggravated"
-  ) => {
+  const setCharMode = (charId: string, tracker: "health" | "willpower", kind: "superficial" | "aggravated") => {
     setDamageMode((prev) => ({
       ...prev,
       [charId]: { ...getMode(charId), [tracker]: kind },
@@ -239,11 +210,11 @@ export function SessionDashboard() {
   const applyOptimisticAndCommit = (
     charId: string,
     optimisticPatch: Partial<CharacterData>,
-    commitFn: () => Promise<void>
+    commitFn: () => Promise<void>,
   ) => {
     inFlightCountRef.current.set(charId, (inFlightCountRef.current.get(charId) ?? 0) + 1);
     charactersRef.current = charactersRef.current.map((char) =>
-      char.id === charId ? { ...char, ...optimisticPatch } : char
+      char.id === charId ? { ...char, ...optimisticPatch } : char,
     );
     setCharacters(charactersRef.current);
 
@@ -251,9 +222,7 @@ export function SessionDashboard() {
       .catch((err) => {
         const base = serverSnapshotRef.current.get(charId);
         if (base) {
-          charactersRef.current = charactersRef.current.map((char) =>
-            char.id === charId ? base : char
-          );
+          charactersRef.current = charactersRef.current.map((char) => (char.id === charId ? base : char));
           setCharacters(charactersRef.current);
         }
         pushToast({
@@ -272,29 +241,22 @@ export function SessionDashboard() {
       });
   };
 
-  const getOptimisticCharacter = (charId: string) =>
-    charactersRef.current.find((char) => char.id === charId);
+  const getOptimisticCharacter = (charId: string) => charactersRef.current.find((char) => char.id === charId);
 
   const handleAdjustV5 = (charId: string, field: TrackerField, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
     applyOptimisticAndCommit(charId, applyCharacterTrackerField(char, field, delta), () =>
-      adjustCharacterTracker(campaign.id, charId, field, delta)
+      adjustCharacterTracker(campaign.id, charId, field, delta),
     );
   };
 
-  const handleAdjustOrdem = (
-    charId: string,
-    field: OrdemResourceField,
-    delta: number
-  ) => {
+  const handleAdjustOrdem = (charId: string, field: OrdemResourceField, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
     const next = applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta);
-    applyOptimisticAndCommit(
-      charId,
-      { systemData: next as unknown as Record<string, unknown> },
-      () => adjustOrdemResource(campaign.id, charId, field, delta)
+    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
+      adjustOrdemResource(campaign.id, charId, field, delta),
     );
   };
 
@@ -302,44 +264,26 @@ export function SessionDashboard() {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
     const next = applyGenericResourceDelta(normalizeGenericData(char.systemData), resourceId, delta);
-    applyOptimisticAndCommit(
-      charId,
-      { systemData: next as unknown as Record<string, unknown> },
-      () => adjustGenericResource(campaign.id, charId, resourceId, delta)
+    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
+      adjustGenericResource(campaign.id, charId, resourceId, delta),
     );
   };
 
   const handleAdjustV20 = (charId: string, field: V20ResourceField, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
-    const next = applyV20ResourceDelta(
-      normalizeV20Data(char.systemData, char.generation),
-      field,
-      delta
-    );
-    applyOptimisticAndCommit(
-      charId,
-      { systemData: next as unknown as Record<string, unknown> },
-      () => adjustV20Resource(campaign.id, charId, field, delta)
+    const next = applyV20ResourceDelta(normalizeV20Data(char.systemData, char.generation), field, delta);
+    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
+      adjustV20Resource(campaign.id, charId, field, delta),
     );
   };
 
-  const handleAdjustV20Health = (
-    charId: string,
-    kind: Exclude<V20HealthDamage, "none">,
-    delta: 1 | -1
-  ) => {
+  const handleAdjustV20Health = (charId: string, kind: Exclude<V20HealthDamage, "none">, delta: 1 | -1) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
-    const next = applyV20HealthDelta(
-      normalizeV20Data(char.systemData, char.generation),
-      kind,
-      delta
-    );
-    applyOptimisticAndCommit(
-      charId,
-      { systemData: next as unknown as Record<string, unknown> },
-      () => adjustV20HealthDelta(campaign.id, charId, kind, delta)
+    const next = applyV20HealthDelta(normalizeV20Data(char.systemData, char.generation), kind, delta);
+    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
+      adjustV20HealthDelta(campaign.id, charId, kind, delta),
     );
   };
 
@@ -351,45 +295,25 @@ export function SessionDashboard() {
     applyOptimisticAndCommit(
       charId,
       { systemData: { ...v20Data, healthBoxes: nextBoxes } as unknown as Record<string, unknown> },
-      () => cycleV20Health(campaign.id, charId, boxIndex)
+      () => cycleV20Health(campaign.id, charId, boxIndex),
     );
   };
 
-  const handleAdjustAssimilacao = (
-    charId: string,
-    field: AssimilacaoResourceField,
-    delta: number
-  ) => {
+  const handleAdjustAssimilacao = (charId: string, field: AssimilacaoResourceField, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
-    const next = applyAssimilacaoResourceDelta(
-      normalizeAssimilacaoData(char.systemData),
-      field,
-      delta
-    );
-    applyOptimisticAndCommit(
-      charId,
-      { systemData: next as unknown as Record<string, unknown> },
-      () => adjustAssimilacaoInSession(campaign.id, charId, field, delta)
+    const next = applyAssimilacaoResourceDelta(normalizeAssimilacaoData(char.systemData), field, delta);
+    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
+      adjustAssimilacaoInSession(campaign.id, charId, field, delta),
     );
   };
 
-  const handleAdjustAssimilacaoPressure = (
-    charId: string,
-    mutationId: string,
-    delta: number
-  ) => {
+  const handleAdjustAssimilacaoPressure = (charId: string, mutationId: string, delta: number) => {
     const char = getOptimisticCharacter(charId);
     if (!char) return;
-    const next = applyAssimilacaoMutationPressure(
-      normalizeAssimilacaoData(char.systemData),
-      mutationId,
-      delta
-    );
-    applyOptimisticAndCommit(
-      charId,
-      { systemData: next as unknown as Record<string, unknown> },
-      () => adjustAssimilacaoPressureInSession(campaign.id, charId, mutationId, delta)
+    const next = applyAssimilacaoMutationPressure(normalizeAssimilacaoData(char.systemData), mutationId, delta);
+    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
+      adjustAssimilacaoPressureInSession(campaign.id, charId, mutationId, delta),
     );
   };
 
@@ -475,16 +399,18 @@ export function SessionDashboard() {
     if (selectedIds.length === 0 || xpAmount <= 0) return;
     setGrantingXp(true);
     try {
-      const count = await grantBulkXp(campaign.id, selectedIds, xpAmount);
+      const count = occult
+        ? await adjustBeyondersResources(campaign.id, selectedIds, "points", xpAmount)
+        : await grantBulkXp(campaign.id, selectedIds, xpAmount);
       pushToast({
-        title: `+${xpAmount} XP concedido!`,
+        title: `+${xpAmount} ${unit} concedido!`,
         description: `Aplicado em ${count} ficha(s) em tempo real.`,
-        variant: "xp",
+        variant: occult ? "success" : "xp",
       });
       setXpModalOpen(false);
     } catch (err) {
       pushToast({
-        title: "Erro ao conceder XP",
+        title: `Erro ao conceder ${unit}`,
         description: formatFirebaseError(err),
         variant: "error",
       });
@@ -523,329 +449,308 @@ export function SessionDashboard() {
   if (!isStoryteller) return null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
-      <CampaignHero
-        title="Escudo do Mestre"
-        icon={<Crown className="h-7 w-7" strokeWidth={1.5} />}
-        epigraph={`Centro de comando ao vivo para ${sysMeta.shortName}: ajuste recursos, distribua XP e gerencie anotações secretas.`}
-        stats={[
-          {
-            value: members.length,
-            label: members.length === 1 ? "Participante" : "Participantes",
-          },
-          {
-            value: characters.length,
-            label: characters.length === 1 ? "Ficha" : "Fichas",
-          },
-          {
-            value: npcs.length,
-            label: npcs.length === 1 ? "NPC" : "NPCs",
-          },
-          {
-            value: locations.length,
-            label: locations.length === 1 ? "Local" : "Locais",
-          },
-        ]}
-        actions={
-          <>
-            <button type="button" className="btn-ghost-glass rounded-xl px-4 py-2 text-sm" onClick={()=>setForgeOpen(true)}>Nova ameaça / Inimigo</button>
-            <button
-              type="button"
-              onClick={() => campaignSystem === "beyonders" ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true)}
-              className="btn-accent inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
-            >
-              <UserPlus className="h-4 w-4" strokeWidth={1.75} />
-              Nova Ficha
-            </button>
-            <button
-              type="button"
-              disabled={characters.length === 0}
-              onClick={openBulkXpModal}
-              className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium text-amber-200 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" strokeWidth={1.75} />
-              Dar XP
-            </button>
-            <Link
-              href={`/c/${campaign.id}/npcs`}
-              className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
-            >
-              <Users className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.75} />
-              NPCs
-            </Link>
-            <Link
-              href={`/c/${campaign.id}/diary`}
-              className="btn-ghost-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.75} />
-              Diário
-            </Link>
-          </>
-        }
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[var(--text-muted)]">Na mesa:</span>
-            {members.map((m) => (
-              <span
-                key={m.uid}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px]",
-                  m.role === "storyteller"
-                    ? "border-amber-500/35 bg-amber-950/45 text-amber-200"
-                    : "border-white/[0.08] bg-black/35 text-[var(--text-secondary)]"
-                )}
-              >
-                {m.role === "storyteller" ? (
-                  <Crown className="h-3 w-3 text-amber-400" strokeWidth={1.75} />
-                ) : null}
-                {m.displayName}
-              </span>
-            ))}
+    <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7">
+      <header className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
+        <div
+          className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6"
+          style={{
+            backgroundImage: `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
+          }}
+        >
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-[var(--accent-muted)]">{sysMeta.shortName}</p>
+            <h1 className="font-display text-3xl sm:text-4xl">Escudo do Mestre</h1>
+            <p className="mt-1 text-sm text-zinc-200">
+              {occult && "O Trono Acima da Névoa Cinza · "}
+              {members.length} participantes · {characters.length} fichas · {npcs.length} NPCs
+            </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openWhisperModal("")}
-              className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-cyan-200"
-            >
-              <Eye className="h-3.5 w-3.5 text-cyan-400" strokeWidth={1.75} />
-              Sussurro / Projetar
-            </button>
-            {campaignSystem === "beyonders" && <button type="button" className="btn-ghost-glass rounded-xl px-3 py-2" onClick={() => setOracleOpen(true)}>🔮 Adivinhação (Tarô)</button>}
-            {campaignSystem === "assimilacao" || campaignSystem === "beyonders" ? (
-              <button
-                type="button"
-                onClick={() => setSceneSpotlightOpen(true)}
-                className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-emerald-200"
-              >
-                <Images className="h-3.5 w-3.5 text-emerald-400" strokeWidth={1.75} />
-                Projetar Cenário (Spotlight)
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setShieldNotesOpen((v) => !v)}
-              className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-violet-200"
-            >
-              <Lock className="h-3.5 w-3.5 text-violet-400" strokeWidth={1.75} />
-              Notas do Escudo
-              {shieldNotesOpen ? (
-                <ChevronUp className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" />
-              )}
-            </button>
-          </div>
+          <button
+            onClick={handleCopyInvite}
+            className="btn-ghost-glass inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs"
+          >
+            <Copy size={14} />
+            {copiedInvite ? "Copiado" : `Convite · ${campaign.inviteCode}`}
+          </button>
         </div>
-
-        {shieldNotesOpen ? (
-          <div className="mt-4">
+        <div className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
+          <button disabled={!characters.length} onClick={openBulkXpModal}>
+            <ShieldSealIcon kind="points" />
+            {occult ? `Conceder ${unit}` : "Dar XP"}
+          </button>
+          <button onClick={() => openWhisperModal()}>
+            <ShieldSealIcon kind="whisper" />
+            Sussurro / Projetar
+          </button>
+          {occult && (
+            <button
+              onClick={() => {
+                setSideTab("Tarô rápido");
+                sideRef.current?.scrollIntoView({ block: "nearest" });
+              }}
+            >
+              <ShieldSealIcon kind="tarot" />
+              Oráculo de Tarô
+            </button>
+          )}
+          {(occult || campaignSystem === "assimilacao") && (
+            <button onClick={() => setSceneSpotlightOpen(true)}>
+              <ShieldSealIcon kind="scene" />
+              Projetar cenário
+            </button>
+          )}
+          <button onClick={() => setForgeOpen(true)}>
+            <ShieldSealIcon kind="threat" />
+            Ameaça
+          </button>
+          <button onClick={() => (occult ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true))}>
+            <ShieldSealIcon kind="sheet" />
+            Nova ficha
+          </button>
+        </div>
+      </header>
+      {forgeOpen && (
+        <EnemyForgeWizard
+          campaign={campaign.id}
+          system={campaignSystem}
+          onClose={() => setForgeOpen(false)}
+          onSaved={() => setForgeOpen(false)}
+        />
+      )}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <section className="min-w-0 space-y-3">
+          <ShieldTabs
+            label="Mesa"
+            tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
+            active={tableTab}
+            select={setTableTab}
+          />
+          <div hidden={tableTab !== "Combate & iniciativa"}>
+            <InitiativeTracker
+              campaignId={campaign.id}
+              isStoryteller={isStoryteller}
+              system={campaignSystem}
+              characters={characters}
+              npcs={npcs}
+            />
+          </div>
+          <div hidden={tableTab !== "Notas do escudo"}>
             <SecretNotesPanel
               campaignId={campaign.id}
               entityType="campaign"
               entityId="shield"
-              entityTitle="Rascunho da Sessão"
+              entityTitle="Rascunho da sessão"
             />
           </div>
-        ) : null}
-      </CampaignHero>
+          <div className="@container" hidden={tableTab !== "Mesa & jogadores"}>
+            {/* Cards Grid or Polished Welcome Empty State */}
+            {loading ? (
+              <div className="grid gap-4 @min-[640px]:grid-cols-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="surface-glass h-72 animate-pulse rounded-2xl" />
+                ))}
+              </div>
+            ) : characters.length === 0 ? (
+              <div className="surface-glass relative overflow-hidden rounded-2xl p-8 text-center sm:p-10">
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-70"
+                  style={{
+                    backgroundImage: "radial-gradient(ellipse 60% 60% at 50% 0%, var(--accent-soft), transparent 75%)",
+                  }}
+                  aria-hidden="true"
+                />
 
-      {forgeOpen && <EnemyForgeWizard campaign={campaign.id} system={campaignSystem} onClose={()=>setForgeOpen(false)} onSaved={()=>setForgeOpen(false)}/>}
-      <SessionRollFeed key={campaign.id} campaignId={campaign.id}/>
-      <SystemRulesShield campaignId={campaign.id} system={campaignSystem} />
+                <div className="relative mx-auto max-w-lg space-y-5">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.1] bg-[var(--accent-soft)]">
+                    <Shield className="h-7 w-7 text-[var(--accent-muted)]" strokeWidth={1.75} />
+                  </div>
 
-      <InitiativeTracker
-        campaignId={campaign.id}
-        isStoryteller={isStoryteller}
-        system={campaignSystem}
-        characters={characters}
-        npcs={npcs}
-      />
+                  <div className="space-y-1.5">
+                    <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+                      Sua mesa está pronta para começar
+                    </h2>
+                    <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                      Convide os jogadores enviando o código abaixo ou crie uma primeira ficha agora para acompanhar
+                      status e recursos em tempo real.
+                    </p>
+                  </div>
 
-      {/* Cards Grid or Polished Welcome Empty State */}
-      {loading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="surface-glass h-72 animate-pulse rounded-2xl"
-            />
-          ))}
-        </div>
-      ) : characters.length === 0 ? (
-        <div className="surface-glass relative overflow-hidden rounded-2xl p-8 text-center sm:p-10">
-          <div
-            className="pointer-events-none absolute inset-0 opacity-70"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse 60% 60% at 50% 0%, var(--accent-soft), transparent 75%)",
-            }}
-            aria-hidden="true"
-          />
+                  {/* 1-Click Copyable Invite Code Block */}
+                  <div className="mx-auto flex max-w-sm items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-black/50 px-4 py-3 backdrop-blur-md">
+                    <div className="flex items-center gap-2.5 text-left">
+                      <KeyRound className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" strokeWidth={1.75} />
+                      <div>
+                        <p className="text-[11px] text-[var(--text-muted)]">Código de convite</p>
+                        <p className="font-mono-num text-sm font-semibold tracking-wider text-[var(--text-primary)]">
+                          {campaign.inviteCode}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyInvite}
+                      className="btn-ghost-glass inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
+                    >
+                      {copiedInvite ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          Copiado!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copiar
+                        </>
+                      )}
+                    </button>
+                  </div>
 
-          <div className="relative mx-auto max-w-lg space-y-5">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.1] bg-[var(--accent-soft)]">
-              <Shield className="h-7 w-7 text-[var(--accent-muted)]" strokeWidth={1.75} />
-            </div>
-
-            <div className="space-y-1.5">
-              <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-                Sua mesa está pronta para começar
-              </h2>
-              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                Convide os jogadores enviando o código abaixo ou crie uma primeira ficha agora para acompanhar status e recursos em tempo real.
-              </p>
-            </div>
-
-            {/* 1-Click Copyable Invite Code Block */}
-            <div className="mx-auto flex max-w-sm items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-black/50 px-4 py-3 backdrop-blur-md">
-              <div className="flex items-center gap-2.5 text-left">
-                <KeyRound className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" strokeWidth={1.75} />
-                <div>
-                  <p className="text-[11px] text-[var(--text-muted)]">Código de convite</p>
-                  <p className="font-mono-num text-sm font-semibold tracking-wider text-[var(--text-primary)]">
-                    {campaign.inviteCode}
-                  </p>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        campaignSystem === "beyonders"
+                          ? router.push(`/c/${campaign.id}/characters/new`)
+                          : setCreateCharOpen(true)
+                      }
+                      className="btn-accent inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
+                    >
+                      <UserPlus className="h-4 w-4" />
+                      Criar primeira ficha
+                    </button>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleCopyInvite}
-                className="btn-ghost-glass inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
-              >
-                {copiedInvite ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    Copiado!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    Copiar
-                  </>
-                )}
-              </button>
-            </div>
+            ) : (
+              <div className="grid gap-4 @min-[640px]:grid-cols-2">
+                {characters.map((char) => {
+                  const charSystem = char.system ?? campaignSystem;
+                  const onWhisper = () => {
+                    if (!char.userId) {
+                      pushToast({ title: "Ficha sem jogador vinculado", variant: "error" });
+                      return;
+                    }
+                    openWhisperModal(char.userId);
+                  };
+                  const onSecret = () => setSecretTarget(char);
+                  const onAdjustXp = (d: number) => handleAdjustV5(char.id, "xp", d);
 
-            <div>
-              <button
-                type="button"
-                onClick={() => campaignSystem === "beyonders" ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true)}
-                className="btn-accent inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
-              >
-                <UserPlus className="h-4 w-4" />
-                Criar primeira ficha
-              </button>
-            </div>
+                  if (charSystem === "vtm_v5") {
+                    return (
+                      <V5MiniSheet
+                        key={char.id}
+                        char={char}
+                        campaignId={campaign.id}
+                        damageMode={getMode(char.id)}
+                        onSetMode={(tracker, kind) => setCharMode(char.id, tracker, kind)}
+                        onAdjustV5={(field, delta) => handleAdjustV5(char.id, field, delta)}
+                        onWhisper={onWhisper}
+                        onSecret={onSecret}
+                      />
+                    );
+                  }
+
+                  if (charSystem === "vtm_v20") {
+                    return (
+                      <V20MiniSheet
+                        key={char.id}
+                        char={char}
+                        campaignId={campaign.id}
+                        v20={normalizeV20Data(char.systemData, char.generation)}
+                        healthKind={v20HealthKind[char.id] ?? "bashing"}
+                        onSetHealthKind={(kind) => setV20HealthKind((prev) => ({ ...prev, [char.id]: kind }))}
+                        onAdjustV20={(field, delta) => handleAdjustV20(char.id, field, delta)}
+                        onAdjustV20Health={(kind, delta) => handleAdjustV20Health(char.id, kind, delta)}
+                        onCycleV20Health={(boxIndex) => handleCycleV20Health(char.id, boxIndex)}
+                        onAdjustXp={onAdjustXp}
+                        onWhisper={onWhisper}
+                        onSecret={onSecret}
+                      />
+                    );
+                  }
+
+                  if (charSystem === "ordem_paranormal") {
+                    return (
+                      <OrdemMiniSheet
+                        key={char.id}
+                        char={char}
+                        campaignId={campaign.id}
+                        ordem={normalizeOrdemData(char.systemData)}
+                        onAdjustOrdem={(field, delta) => handleAdjustOrdem(char.id, field, delta)}
+                        onAdjustXp={onAdjustXp}
+                        onWhisper={onWhisper}
+                        onSecret={onSecret}
+                      />
+                    );
+                  }
+
+                  if (charSystem === "assimilacao") {
+                    return (
+                      <AssimilacaoMiniSheet
+                        key={char.id}
+                        char={char}
+                        campaignId={campaign.id}
+                        assim={normalizeAssimilacaoData(char.systemData)}
+                        onAdjustAssimilacao={(field, delta) => handleAdjustAssimilacao(char.id, field, delta)}
+                        onAdjustPressure={(mutationId, delta) =>
+                          handleAdjustAssimilacaoPressure(char.id, mutationId, delta)
+                        }
+                        onAdjustXp={onAdjustXp}
+                        onWhisper={onWhisper}
+                        onSecret={onSecret}
+                      />
+                    );
+                  }
+
+                  if (charSystem === "beyonders") {
+                    return (
+                      <BeyondersMiniSheet
+                        key={char.id}
+                        character={char}
+                        campaignId={campaign.id}
+                        onWhisper={onWhisper}
+                        onSecret={onSecret}
+                      />
+                    );
+                  }
+                  return (
+                    <GenericMiniSheet
+                      key={char.id}
+                      char={char}
+                      campaignId={campaign.id}
+                      generic={normalizeGenericData(char.systemData)}
+                      onAdjustGeneric={(resourceId, delta) => handleAdjustGeneric(char.id, resourceId, delta)}
+                      onAdjustXp={onAdjustXp}
+                      onWhisper={onWhisper}
+                      onSecret={onSecret}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {characters.map((char) => {
-            const charSystem = char.system ?? campaignSystem;
-            const onWhisper = () => openWhisperModal(char.userId);
-            const onSecret = () => setSecretTarget(char);
-            const onAdjustXp = (d: number) => handleAdjustV5(char.id, "xp", d);
-
-            if (charSystem === "vtm_v5") {
-              return (
-                <V5MiniSheet
-                  key={char.id}
-                  char={char}
-                  campaignId={campaign.id}
-                  damageMode={getMode(char.id)}
-                  onSetMode={(tracker, kind) => setCharMode(char.id, tracker, kind)}
-                  onAdjustV5={(field, delta) => handleAdjustV5(char.id, field, delta)}
-                  onWhisper={onWhisper}
-                  onSecret={onSecret}
-                />
-              );
-            }
-
-            if (charSystem === "vtm_v20") {
-              return (
-                <V20MiniSheet
-                  key={char.id}
-                  char={char}
-                  campaignId={campaign.id}
-                  v20={normalizeV20Data(char.systemData, char.generation)}
-                  healthKind={v20HealthKind[char.id] ?? "bashing"}
-                  onSetHealthKind={(kind) =>
-                    setV20HealthKind((prev) => ({ ...prev, [char.id]: kind }))
-                  }
-                  onAdjustV20={(field, delta) => handleAdjustV20(char.id, field, delta)}
-                  onAdjustV20Health={(kind, delta) =>
-                    handleAdjustV20Health(char.id, kind, delta)
-                  }
-                  onCycleV20Health={(boxIndex) =>
-                    handleCycleV20Health(char.id, boxIndex)
-                  }
-                  onAdjustXp={onAdjustXp}
-                  onWhisper={onWhisper}
-                  onSecret={onSecret}
-                />
-              );
-            }
-
-            if (charSystem === "ordem_paranormal") {
-              return (
-                <OrdemMiniSheet
-                  key={char.id}
-                  char={char}
-                  campaignId={campaign.id}
-                  ordem={normalizeOrdemData(char.systemData)}
-                  onAdjustOrdem={(field, delta) => handleAdjustOrdem(char.id, field, delta)}
-                  onAdjustXp={onAdjustXp}
-                  onWhisper={onWhisper}
-                  onSecret={onSecret}
-                />
-              );
-            }
-
-            if (charSystem === "assimilacao") {
-              return (
-                <AssimilacaoMiniSheet
-                  key={char.id}
-                  char={char}
-                  campaignId={campaign.id}
-                  assim={normalizeAssimilacaoData(char.systemData)}
-                  onAdjustAssimilacao={(field, delta) =>
-                    handleAdjustAssimilacao(char.id, field, delta)
-                  }
-                  onAdjustPressure={(mutationId, delta) =>
-                    handleAdjustAssimilacaoPressure(char.id, mutationId, delta)
-                  }
-                  onAdjustXp={onAdjustXp}
-                  onWhisper={onWhisper}
-                  onSecret={onSecret}
-                />
-              );
-            }
-
-            if (charSystem === "beyonders") {
-              return <BeyondersMiniSheet key={char.id} character={char} campaignId={campaign.id}
-                onAdjustXp={onAdjustXp} onWhisper={onWhisper} onSecret={onSecret}/>;
-            }
-            return (
-              <GenericMiniSheet
-                key={char.id}
-                char={char}
-                campaignId={campaign.id}
-                generic={normalizeGenericData(char.systemData)}
-                onAdjustGeneric={(resourceId, delta) =>
-                  handleAdjustGeneric(char.id, resourceId, delta)
-                }
-                onAdjustXp={onAdjustXp}
-                onWhisper={onWhisper}
-                onSecret={onSecret}
-              />
-            );
-          })}
-        </div>
-      )}
-
+        </section>
+        <aside ref={sideRef} className="min-w-0 space-y-3 xl:sticky xl:top-4">
+          {occult && <h2 className="font-display text-xl text-amber-100">O Eco da Névoa</h2>}
+          <ShieldTabs
+            label="Painel lateral"
+            tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}
+            active={sideTab}
+            select={setSideTab}
+          />
+          <div hidden={sideTab !== "Rolagens"}>
+            <SessionRollFeed key={campaign.id} campaignId={campaign.id} />
+          </div>
+          {occult && (
+            <div hidden={sideTab !== "Tarô rápido"} className="surface-glass rounded-xl p-4">
+              <TarotOracle secret members={members} />
+            </div>
+          )}
+          <div hidden={sideTab !== "Cola de regras"}>
+            <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+          </div>
+        </aside>
+      </div>
       {/* Character Creation Wizard */}
       {createCharOpen && user ? (
         <CharacterCreationWizard
@@ -888,28 +793,22 @@ export function SessionDashboard() {
         >
           <form id="whisper-form" onSubmit={handleSendWhisper} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Destinatário
-              </label>
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">Destinatário</label>
               <select
                 value={whisperTargetUid}
                 onChange={(e) => setWhisperTargetUid(e.target.value)}
                 className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               >
                 <option value="">Toda a mesa (Projeção pública)</option>
-                {members
-                  .filter((m) => m.uid !== user?.uid)
-                  .map((m) => (
-                    <option key={m.uid} value={m.uid}>
-                      Sussurro privado: {m.displayName}
-                    </option>
-                  ))}
+                {members.map((m) => (
+                  <option key={m.uid} value={m.uid}>
+                    Sussurro privado: {m.displayName}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Título *
-              </label>
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">Título *</label>
               <input
                 type="text"
                 required
@@ -920,9 +819,7 @@ export function SessionDashboard() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Mensagem / Descrição
-              </label>
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">Mensagem / Descrição</label>
               <textarea
                 rows={4}
                 value={whisperBody}
@@ -931,12 +828,59 @@ export function SessionDashboard() {
                 className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
+            {occult && (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    ["Voz da Sequência", "Uma voz familiar interrompe seus pensamentos."],
+                    ["Visão Acima da Névoa", "A névoa cinza se abre diante de você."],
+                    ["Eco do Mundo Espiritual", "Um eco distante responde ao seu chamado."],
+                    ["Presságio do Tarô", "A carta revela um sinal que só você reconhece."],
+                  ].map(([name, body]) => (
+                    <button
+                      className="btn-ghost-glass rounded px-2 py-1 text-xs"
+                      type="button"
+                      key={name}
+                      onClick={() => {
+                        setWhisperTitle(name);
+                        setWhisperBody(body);
+                      }}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                <ShieldTabs
+                  label="Imagem do sussurro"
+                  tabs={["Biblioteca do Osot", "Cartas de Tarô"]}
+                  active={library}
+                  select={setLibrary}
+                />
+                {library === "Biblioteca do Osot" ? (
+                  <BeyondersGallery onSelect={setWhisperImageUrl} />
+                ) : (
+                  <div className="grid max-h-48 grid-cols-5 gap-2 overflow-auto">
+                    {BEYONDERS_TAROT_DECK.map((card) => (
+                      <button
+                        type="button"
+                        key={card.id}
+                        onClick={() => setWhisperImageUrl(card.src)}
+                        title={card.name}
+                      >
+                        <img loading="lazy" src={card.src} alt={card.name} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {whisperImageUrl.startsWith("/images/") && (
+                  <img className="h-16 rounded" src={whisperImageUrl} alt="Imagem selecionada" />
+                )}
+              </>
+            )}
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                URL da Imagem (opcional)
-              </label>
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">URL da Imagem (opcional)</label>
               <input
-                type="url"
+                type="text"
                 value={whisperImageUrl}
                 onChange={(e) => setWhisperImageUrl(e.target.value)}
                 placeholder="https://..."
@@ -952,8 +896,16 @@ export function SessionDashboard() {
         <Modal
           open={xpModalOpen}
           onClose={() => setXpModalOpen(false)}
-          title="Fim de Sessão: Dar XP"
-          subtitle="Distribua experiência em massa para os personagens selecionados."
+          title={
+            occult
+              ? `Conceder ${unit === "PA" ? "Pontos de Atuação (PA)" : unit === "PH" ? "Pontos de Honra (PH)" : "PA / PH"}`
+              : "Fim de Sessão: Dar XP"
+          }
+          subtitle={
+            occult
+              ? "Distribua pontos aos personagens selecionados."
+              : "Distribua experiência aos personagens selecionados."
+          }
           footer={
             <div className="flex justify-end gap-2">
               <button
@@ -969,18 +921,14 @@ export function SessionDashboard() {
                 onClick={handleGrantBulkXp}
                 className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
               >
-                {grantingXp
-                  ? "Aplicando..."
-                  : `Conceder +${xpAmount} XP (${selectedIds.length})`}
+                {grantingXp ? "Aplicando..." : `Conceder +${xpAmount} ${unit} (${selectedIds.length})`}
               </button>
             </div>
           }
         >
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Quantidade de XP
-              </label>
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">Quantidade de {unit}</label>
               <div className="flex flex-wrap items-center gap-2">
                 {[1, 2, 3, 5].map((preset) => (
                   <button
@@ -991,10 +939,10 @@ export function SessionDashboard() {
                       "font-mono-num h-10 rounded-xl border px-4 text-sm font-semibold transition",
                       xpAmount === preset
                         ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                        : "border-white/[0.1] bg-black/45 text-[var(--text-secondary)] hover:text-white"
+                        : "border-white/[0.1] bg-black/45 text-[var(--text-secondary)] hover:text-white",
                     )}
                   >
-                    +{preset} XP
+                    +{preset} {unit}
                   </button>
                 ))}
                 <input
@@ -1002,7 +950,7 @@ export function SessionDashboard() {
                   min={1}
                   max={50}
                   value={xpAmount}
-                  onChange={(e) => setXpAmount(Math.max(1, Number(e.target.value) || 1))}
+                  onChange={(e) => setXpAmount(Math.min(50, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))}
                   className="font-mono-num input-dark h-10 w-20 rounded-xl px-3 text-center text-sm font-bold text-amber-300"
                 />
               </div>
@@ -1016,17 +964,11 @@ export function SessionDashboard() {
                 <button
                   type="button"
                   onClick={() =>
-                    setSelectedIds(
-                      selectedIds.length === characters.length
-                        ? []
-                        : characters.map((c) => c.id)
-                    )
+                    setSelectedIds(selectedIds.length === characters.length ? [] : characters.map((c) => c.id))
                   }
                   className="text-xs text-[var(--accent-muted)] hover:underline"
                 >
-                  {selectedIds.length === characters.length
-                    ? "Desmarcar todos"
-                    : "Selecionar todos"}
+                  {selectedIds.length === characters.length ? "Desmarcar todos" : "Selecionar todos"}
                 </button>
               </div>
               <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-white/[0.08] bg-black/45 p-2">
@@ -1043,9 +985,7 @@ export function SessionDashboard() {
                           checked={checked}
                           onChange={(e) =>
                             setSelectedIds((prev) =>
-                              e.target.checked
-                                ? [...prev, c.id]
-                                : prev.filter((id) => id !== c.id)
+                              e.target.checked ? [...prev, c.id] : prev.filter((id) => id !== c.id),
                             )
                           }
                           className="h-4 w-4 accent-[var(--accent)]"
@@ -1053,7 +993,7 @@ export function SessionDashboard() {
                         {c.name}
                       </span>
                       <span className="font-mono-num text-xs text-[var(--text-muted)]">
-                        {c.xpCurrent} XP atual
+                        {occult ? <AwardPreview campaignId={campaign.id} id={c.id} /> : `${c.xpCurrent} XP atual`}
                       </span>
                     </label>
                   );
@@ -1082,43 +1022,74 @@ export function SessionDashboard() {
         </Modal>
       ) : null}
 
-      {oracleOpen && <Modal open={oracleOpen} title="Adivinhação (Tarô)" onClose={() => setOracleOpen(false)}><TarotOracle /></Modal>}
       {sceneSpotlightOpen ? (
         <Modal
           open={sceneSpotlightOpen}
           onClose={() => setSceneSpotlightOpen(false)}
           title="Projetar Cenário (Spotlight)"
         >
-          {campaignSystem === "beyonders" ? <BeyondersGallery onSelect={projectScene} /> : <>
-          <p className="mb-3 text-xs text-[var(--text-secondary)]">
-            Selecione uma das 45 artes para exibir em tela cheia para toda a mesa.
-          </p>
-          <div className="grid max-h-[60vh] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
-            {ASSIMILACAO_ART_GALLERY.filter((a) => a.category === "artes").map((asset) => (
-              <button
-                key={asset.id}
-                type="button"
-                onClick={() => projectScene(asset.src, asset.id)}
-                title={asset.id}
-                className="group relative aspect-video overflow-hidden rounded-xl border border-[var(--border)] bg-black transition hover:border-[var(--accent)]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={asset.src}
-                  alt={asset.id}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                />
-                <span className="absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-zinc-200">
-                  {asset.id}
-                </span>
-              </button>
-            ))}
-          </div>
-          </>}
+          {campaignSystem === "beyonders" ? (
+            <BeyondersGallery onSelect={projectScene} />
+          ) : (
+            <>
+              <p className="mb-3 text-xs text-[var(--text-secondary)]">
+                Selecione uma das 45 artes para exibir em tela cheia para toda a mesa.
+              </p>
+              <div className="grid max-h-[60vh] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+                {ASSIMILACAO_ART_GALLERY.filter((a) => a.category === "artes").map((asset) => (
+                  <button
+                    key={asset.id}
+                    type="button"
+                    onClick={() => projectScene(asset.src, asset.id)}
+                    title={asset.id}
+                    className="group relative aspect-video overflow-hidden rounded-xl border border-[var(--border)] bg-black transition hover:border-[var(--accent)]"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={asset.src}
+                      alt={asset.id}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                    />
+                    <span className="absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-zinc-200">
+                      {asset.id}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </Modal>
       ) : null}
     </div>
+  );
+}
+
+function ShieldTabs({
+  label,
+  tabs,
+  active,
+  select,
+}: {
+  label: string;
+  tabs: string[];
+  active: string;
+  select: (tab: string) => void;
+}) {
+  return (
+    <nav aria-label={label} className="flex flex-wrap gap-1 border-b border-white/15 text-xs">
+      {tabs.map((tab) => (
+        <button
+          type="button"
+          key={tab}
+          aria-pressed={tab === active}
+          onClick={() => select(tab)}
+          className="border-b-2 border-transparent px-2 py-2.5 text-zinc-400 aria-pressed:border-[var(--accent-muted)] aria-pressed:text-white"
+        >
+          {tab}
+        </button>
+      ))}
+    </nav>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { FPS_SCALE } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
 import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
@@ -9,17 +10,17 @@ import type { CampaignSystem } from "@/lib/systems/types";
 
 export function SystemRulesShield({
   campaignId,
-  system,
+  system, expanded = false,
 }: {
   campaignId: string;
-  system: CampaignSystem;
+  system: CampaignSystem; expanded?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const meta = getSystemMeta(system);
 
   return (
-    <section className="surface-glass rounded-2xl">
-      <button
+    <section className="surface-glass @container rounded-2xl">
+      {!expanded && <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -39,12 +40,12 @@ export function SystemRulesShield({
         <span className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)]">
           {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </span>
-      </button>
+      </button>}
 
-      {open ? (
+      {open || expanded ? (
         <div className="border-t border-white/[0.08] p-4 text-xs">
           {system === "vtm_v5" ? (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
               <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
                 <p className="font-semibold text-rose-300">Dificuldades (Sucessos)</p>
                 <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
@@ -84,7 +85,7 @@ export function SystemRulesShield({
               </div>
             </div>
           ) : system === "vtm_v20" ? (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
               <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
                 <p className="font-semibold text-amber-300">Dificuldades (d10)</p>
                 <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
@@ -120,7 +121,7 @@ export function SystemRulesShield({
               </div>
             </div>
           ) : system === "ordem_paranormal" ? (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
               <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
                 <p className="font-semibold text-cyan-300">DTs de Referência</p>
                 <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
@@ -156,13 +157,16 @@ export function SystemRulesShield({
               </div>
             </div>
           ) : system === "beyonders" ? (
-            <dl className="grid gap-3 text-sm md:grid-cols-3">{[
+            <dl className="grid gap-3 text-sm">{[
               ["Parada", "Role Instinto (d6) e Razão (d10). Sincronia Mítica transforma os dados de Instinto em Arcanos (d12)."],
-              ["Maestria", "A Sequência determina quantos dados você mantém gratuitamente. Um dado extra precisa apresentar Corrupção."],
+              ["Maestria", "Dados gratuitos por Sequência: 9–8 = 1, 7–6 = 2, 5–4 = 3, 3–2 = 4, 1 = 5. Um dado extra precisa apresentar Corrupção."],
+              ["Corrupção", "Divindade 0–2: Estável · 3–4: Sussurros · 5–6: Intrusão · 7–8: Metamorfose · 9: Beira do Abismo · 10: Rampager."],
+              ["Agonia", "Ao chegar a zero de Vitalidade, inicie o Relógio da Morte com 2 + metade do Vigor, arredondada para baixo."],
+              ["Dano · escala FPS", FPS_SCALE.join(" › ")],
               ["Atuação", "Gaste 1 para mitigar uma Corrupção ou obter vantagem narrativa. Gaste 2 para acrescentar um sucesso."]
             ].map(([title,rule])=><div key={title} className="rounded-lg bg-[#11131d] p-3"><dt className="font-display text-amber-200">{title}</dt><dd>{rule}</dd></div>)}</dl>
           ) : system === "assimilacao" ? (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
               <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
                 <p className="font-semibold text-emerald-300">Símbolos dos Dados</p>
                 <ul className="space-y-1 text-[11px] text-[var(--text-secondary)]">

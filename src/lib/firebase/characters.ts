@@ -1,3 +1,4 @@
+import type { ShieldResource, ShieldAgent } from "@/lib/systems/beyondersShield";
 import { beyonderProfile, initialBeyondersSheet } from "@/lib/systems/beyonders";
 import {
   addDoc,
@@ -734,5 +735,22 @@ export async function saveStorytellerSecret(params: {
     content: params.content,
     updatedBy: params.updatedBy,
     updatedAt: serverTimestamp(),
+  });
+}
+
+/** Read all sheets before writing so mixed PA/PH awards succeed together. */
+export async function adjustBeyondersResources(campaignId: string, ids: string[], field: ShieldResource, delta: number) {
+  if (!Number.isSafeInteger(delta)) throw Error("Quantidade inválida.");
+  const db = requireFirebaseDb();
+  const {shieldResourcePatch} = await import("@/lib/systems/beyondersShield");
+  const refs = [...new Set(ids)].map(id => doc(db, "campaigns", campaignId, "characters", id, "beyonders", "sheet"));
+  return runTransaction(db, async tx => {
+    const snaps = await Promise.all(refs.map(ref => tx.get(ref)));
+    for (const snap of snaps) {
+      const agent = snap.get("agent") as ShieldAgent | undefined;
+      if (!agent?.character) throw Error("Ficha de Beyonders indisponível.");
+      tx.update(snap.ref, shieldResourcePatch(agent, field, delta));
+    }
+    return snaps.length;
   });
 }
