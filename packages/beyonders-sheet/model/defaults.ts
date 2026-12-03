@@ -8,6 +8,7 @@ export function createBeyondersAgent(name: string, player: string) {
     character: {
       ...initialAgentData.character, name, player, isMundane: true,
       vitality, maxVitality: vitality, sanity: 10, maxSanity: 10, humanity: 10, divinity: 0,
+      willpower: 10, maxWillpower: 10, whisperPoints: 0,
     },
   };
 }

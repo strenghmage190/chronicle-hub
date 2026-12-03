@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import Link from "next/link";
 import {
@@ -16,8 +16,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { requireFirebaseDb } from "@/lib/firebase/config";
-import { adjustBeyondersResources } from "@/lib/firebase/characters";
-import { shieldStats, type ShieldAgent, type ShieldResource } from "@/lib/systems/beyondersShield";
+import { beyonderResources } from "@/lib/firebase/sessionResources";
+import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
+import { shieldCharacterChanges, shieldStats, type ShieldAgent, type ShieldResource } from "@/lib/systems/beyondersShield";
 import { BEYONDERS_TAROT_DECK, getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -25,7 +26,9 @@ import { StatusBadge } from "./MiniSheetPrimitives";
 import type { CharacterData } from "@/lib/v5/types";
 
 function useShieldStats(campaignId: string, id: string) {
-  const [stats, setStats] = useState<ReturnType<typeof shieldStats> | null>(null);
+  const path = `campaigns/${campaignId}/characters/${id}/beyonders/sheet`;
+  const [snapshot, setSnapshot] = useState<ShieldAgent | null>(null);
+  useSyncExternalStore(beyonderResources.subscribe, beyonderResources.revision, beyonderResources.revision);
   const [error, setError] = useState(false);
   useEffect(
     () =>
@@ -33,17 +36,19 @@ function useShieldStats(campaignId: string, id: string) {
         doc(requireFirebaseDb(), "campaigns", campaignId, "characters", id, "beyonders", "sheet"),
         (snap) => {
           const agent = snap.get("agent") as ShieldAgent | undefined;
-          setStats(agent?.character ? shieldStats(agent) : null);
+          if (agent?.character) beyonderResources.observe(path, agent);
+          setSnapshot(agent?.character ? agent : null);
           setError(!agent?.character);
         },
         () => {
-          setStats(null);
+          setSnapshot(null);
           setError(true);
         },
       ),
-    [campaignId, id],
+    [campaignId, id, path],
   );
-  return { stats, error };
+  const agent = snapshot && beyonderResources.view(path, snapshot);
+  return { stats: agent && shieldStats(agent), snapshot, path, error };
 }
 
 export function AwardPreview({ campaignId, id }: { campaignId: string; id: string }) {
@@ -51,7 +56,7 @@ export function AwardPreview({ campaignId, id }: { campaignId: string; id: strin
   if (!stats) return <span>{error ? "Ficha indisponível" : "Carregando…"}</span>;
   return (
     <span>
-      {stats.values.points} {stats.unit} livres · Digestão {stats.digestion}/{stats.target ?? "—"}{" "}
+      <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.values.points}</span> {stats.unit} livres · Digestão <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.digestion}/{stats.target ?? "—"}</span>{" "}
       {stats.digestion >= stats.target && "· Pronto para ascender"}
     </span>
   );
@@ -67,11 +72,13 @@ const pools = [
 function Step({
   label,
   up,
+  five,
   disabled,
   onClick,
 }: {
   label: string;
   up?: boolean;
+  five?: boolean;
   disabled: boolean;
   onClick: () => void;
 }) {
@@ -83,9 +90,9 @@ function Step({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-6 shrink-0 place-items-center rounded text-zinc-200 hover:bg-white/10 focus-visible:ring-1 disabled:opacity-25"
+      className="font-mono-num whitespace-nowrap tabular-nums text-[10px] grid size-6 shrink-0 place-items-center rounded text-zinc-200 hover:bg-white/10 focus-visible:ring-1 disabled:opacity-25"
     >
-      <Icon size={13} />
+      {five ? (up ? "+5" : "−5") : <Icon size={13} />}
     </button>
   );
 }
@@ -100,23 +107,24 @@ export function BeyondersMiniSheet({
   onWhisper: () => void;
   onSecret: () => void;
 }) {
-  const { stats, error } = useShieldStats(campaignId, character.id);
+  const { stats, snapshot, path, error } = useShieldStats(campaignId, character.id);
+  useEffect(() => {
+    const flush = () => beyonderResources.flush(path);
+    const detach = attachTabHideFlush(flush);
+    return () => { detach(); flush(); };
+  }, [path]);
   const { pushToast } = useToast();
   const symbol = getPathwaySymbolSrc(stats?.pathway);
   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === stats?.clubCard);
   const portrait = stats?.avatarUrl || character.avatarUrl;
-  async function adjust(field: ShieldResource, delta: number) {
-    try {
-      await adjustBeyondersResources(campaignId, [character.id], field, delta);
-    } catch {
-      pushToast({
-        title: "Não foi possível ajustar a ficha",
-        variant: "error",
-      });
-    }
+  function adjust(field: ShieldResource, delta: number) {
+    if (!snapshot) return;
+    beyonderResources.add(path, snapshot, agent => ({
+      character: { ...agent.character, ...shieldCharacterChanges(agent, field, delta) },
+    }), () => pushToast({ title: "Não foi possível ajustar a ficha", variant: "error" }));
   }
   return (
-    <article className="min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
+    <article className="session-type font-sans min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
       <header className="flex items-center gap-2">
         {portrait ? (
           <img src={portrait} alt="" className="size-8 shrink-0 rounded-full object-cover" />
@@ -124,7 +132,7 @@ export function BeyondersMiniSheet({
           <UserRound size={26} className="shrink-0 text-amber-100/60" />
         )}
         <div className="min-w-0 flex-1">
-          <h3 title={character.name} className="truncate font-display text-lg leading-5">
+          <h3 title={character.name} className="truncate font-display tracking-wide text-lg leading-5">
             {character.name}
           </h3>
           <p title={character.playerName} className="truncate text-[11px] leading-3 text-zinc-300">
@@ -159,23 +167,22 @@ export function BeyondersMiniSheet({
               const current = stats.values[field],
                 max = stats.max[field];
               return (
-                <div key={field} className={index < 2 ? "min-w-0" : "min-w-0 rounded-full bg-white/5"}>
-                  <div className="flex items-center justify-between gap-px">
-                    <Step label={`Reduzir ${label}`} disabled={current <= 0} onClick={() => adjust(field, -1)} />
-                    <div className="min-w-0 text-center">
-                      <div className="flex items-center justify-center gap-0.5 text-[10px] leading-3">
-                        <Icon size={10} className={tone} />
-                        {label}
-                      </div>
-                      <span className="block text-xs leading-3 tabular-nums">
-                        {current}
-                        <span className="text-zinc-400">/{max}</span>
-                        {field === "vitality" && stats.temp > 0 && (
-                          <small title="Vitalidade temporária"> +{stats.temp}</small>
-                        )}
-                      </span>
-                    </div>
-                    <Step label={`Aumentar ${label}`} up disabled={current >= max} onClick={() => adjust(field, 1)} />
+                <div key={field} className={index < 2 ? "min-w-0" : "min-w-0 rounded-md bg-white/5"}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-1 px-1">
+                    <span className="inline-flex items-center gap-1 text-[11px]">
+                      <Icon size={11} className={tone} />{label}
+                    </span>
+                    <span className="font-mono-num tabular-nums whitespace-nowrap text-xs">
+                      {current}<span className="text-zinc-400">/{max}</span>
+                      {field === "vitality" && stats.temp > 0 && <small title="Vitalidade temporária"> +{stats.temp}</small>}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    {[-5, -1, 1, 5].map(delta => (
+                      <Step key={delta} five={Math.abs(delta) === 5} up={delta > 0}
+                        label={`${delta > 0 ? "Aumentar" : "Reduzir"} ${label}${Math.abs(delta) === 5 ? " em 5" : ""}`}
+                        disabled={delta > 0 ? current >= max : current <= 0} onClick={() => adjust(field, delta)} />
+                    ))}
                   </div>
                   {index < 2 && (
                     <div className="h-0.5 bg-white/10">
@@ -197,8 +204,8 @@ export function BeyondersMiniSheet({
                 up
                 onClick={() => adjust("humanity", 1)}
               />
-              <span className="text-cyan-200">Humanidade {stats.values.humanity}</span>
-              <span className="text-amber-200">Divindade {stats.values.divinity}</span>
+              <span className="text-cyan-200">Humanidade <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.values.humanity}</span></span>
+              <span className="text-amber-200">Divindade <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.values.divinity}</span></span>
               <Step
                 label="Aumentar Divindade / Reduzir Humanidade"
                 disabled={stats.values.divinity >= 10}
@@ -212,7 +219,7 @@ export function BeyondersMiniSheet({
           </div>
           <div className="flex items-center justify-between text-[11px]">
             <span>
-              {stats.values.points} {stats.unit} livres · Digestão {stats.digestion}/{stats.target ?? "—"}
+              <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.values.points}</span> {stats.unit} livres · Digestão <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.digestion}/{stats.target ?? "—"}</span>
             </span>
             <button
               className="inline-flex h-6 items-center rounded px-1 text-amber-200 hover:bg-white/10"

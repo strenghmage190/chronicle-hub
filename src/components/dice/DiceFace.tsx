@@ -83,7 +83,7 @@ export function DiceFace({
       return <span title={title} className={cn("woven-face", size === "sm" && "mini", animate && "animate-dice-tumble")} data-tone={faces.includes("C") ? "C" : faces[0] ?? "empty"}>
         <span className="woven-symbols" data-count={faces.length}>
           {faces.length ? faces.map((s,i) => <NarrativeSymbol key={i} simbolo={s}/>) : <NarrativeSymbol simbolo="null"/>}
-        </span><small>{value} · D{sides}</small></span>;
+        </span><small>{value}{sides && ` · D${sides}`}</small></span>;
     }
     return <span title={title} className={cn("destiny-die", kind === "beyonders-arcane" && "arcane", size === "sm" && "mini", animate && "animate-dice-tumble")}
       style={{ animationDelay: delayMs + "ms" }}>{value}</span>;

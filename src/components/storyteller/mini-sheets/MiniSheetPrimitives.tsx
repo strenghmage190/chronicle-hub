@@ -94,7 +94,7 @@ export function StatPill({
       <span className="truncate text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
         {label}
       </span>
-      <span className={cn("font-mono-num text-xs font-semibold", valueColor)}>{value}</span>
+      <span className={cn("font-mono-num tabular-nums whitespace-nowrap text-xs font-semibold", valueColor)}>{value}</span>
     </div>
   );
 }
@@ -137,7 +137,7 @@ export function GaugeResourceRow({
             <StatusBadge tone={statusTag.tone}>{statusTag.text}</StatusBadge>
           ) : null}
         </div>
-        <span className="font-mono-num shrink-0 text-xs font-semibold text-[var(--text-primary)]">
+        <span className="font-mono-num tabular-nums whitespace-nowrap shrink-0 text-xs font-semibold text-[var(--text-primary)]">
           {current}
           <span className="font-normal text-[var(--text-muted)]">/{max}</span>
         </span>
@@ -161,7 +161,7 @@ export function GaugeResourceRow({
               onClick={() => onDelta(-5)}
               disabled={current <= min}
               aria-label={`Reduzir ${label} em 5`}
-              className="btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
+              className="btn-ghost-glass font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
             >
               -5
             </button>
@@ -194,7 +194,7 @@ export function GaugeResourceRow({
               disabled={current >= max}
               aria-label={`Aumentar ${label} em 5`}
               className={cn(
-                "btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35",
+                "btn-ghost-glass font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35",
                 GAUGE_TEXT_CLASS[color]
               )}
             >
@@ -250,7 +250,7 @@ export function MiniSheetCardShell({
   return (
     <article
       className={cn(
-        "surface-glass relative flex flex-col justify-between overflow-hidden rounded-2xl",
+        "session-type font-sans surface-glass relative flex flex-col justify-between overflow-hidden rounded-2xl",
         cardClassName,
         alertClassName
       )}
@@ -311,7 +311,7 @@ export function MiniSheetCardShell({
                 </div>
               )}
               <div className="min-w-0">
-                <h2 className="font-display truncate text-base font-semibold leading-tight text-[var(--text-primary)]">
+                <h2 className="font-display tracking-wide truncate text-base font-semibold leading-tight text-[var(--text-primary)]">
                   {character.name}
                 </h2>
                 <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[var(--text-secondary)]">
@@ -396,10 +396,10 @@ export function MiniSheetCardShell({
           <div className="flex items-center gap-1.5 text-xs">
             <Sparkles className="h-3.5 w-3.5 text-amber-400" />
             <span className="font-medium text-amber-300">XP</span>
-            <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+            <span className="font-mono-num tabular-nums whitespace-nowrap font-semibold text-[var(--text-primary)]">
               {character.xpCurrent}
             </span>
-            <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono-num tabular-nums whitespace-nowrap text-[11px] text-[var(--text-muted)]">
               (Total {character.xpTotal})
             </span>
           </div>
