@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { habitats } from "../../../../packages/beyonders-sheet/data/bestiary";
 import {
   bestiaryCreatureToBeyondersEnemy,
@@ -14,11 +14,13 @@ const catalog = Object.entries(habitats).flatMap(([habitat, list]) =>
 export function BeyondersBestiaryModal({
   onClose,
   onClone,
+  renderStressTest,
   onInitiative,
   busy,
 }: {
   onClose: () => void;
   onClone: (e: Enemy) => void;
+  renderStressTest?: (enemy: Enemy) => ReactNode;
   onInitiative: (e: Enemy) => void;
   busy: boolean;
 }) {
@@ -78,7 +80,10 @@ export function BeyondersBestiaryModal({
                 ))}
               </select>
             </label>
-            <BeyondersEnemySheet enemy={enemy} />
+            <BeyondersEnemySheet
+              enemy={enemy}
+              renderStressTest={renderStressTest}
+            />
             <div className="flex gap-3">
               <button
                 disabled={busy}

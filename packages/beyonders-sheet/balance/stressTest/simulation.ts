@@ -19,6 +19,12 @@ export function runSimulation(
     }
   }
   
+  return summarizeCombats(config, results);
+}
+
+/** Usa as mesmas amostras para percentis, diagnósticos e registros nos dois ambientes. */
+export function summarizeCombats(config: SimulationConfig, results: CombatResult[]): SimulationResult {
+  const iterations = results.length;
   // --- TTK Stats ---
   const ttks = results.map(r => r.turnsToKill).sort((a, b) => a - b);
   const mean = ttks.reduce((s, v) => s + v, 0) / ttks.length;
@@ -280,12 +286,6 @@ export function runSimulation(
   };
 
   // --- Resource Drain (Desgaste de Recursos) ---
-  const totalPeMax = groupStatsSum.reduce((s, p) => {
-    // Recalcular PE máximo por jogador a partir dos resultados
-    const firstStat = results[0].playerStats.find(ps => ps.label === p.label);
-    return s + (firstStat ? (firstStat as any).peSpent !== undefined ? 0 : 0 : 0);
-  }, 0);
-
   // Calculado diretamente: soma dos peSpent de todos jogadores em todas iterações
   const totalPeSpentAllIterations = results.reduce((sum, r) => {
     return sum + r.playerStats.reduce((ps, stat) => ps + ((stat as any).peSpent || 0), 0);
@@ -303,8 +303,10 @@ export function runSimulation(
   const avgPeSpentAbsolute = Math.round(avgPeSpentPerPlayer * 10) / 10;
 
   // Para obter o PE máximo do grupo, estimamos via sequence do config
-  const peMaxBySeq: Record<number, number> = { 9: 4, 8: 6, 7: 8, 6: 12, 5: 16, 4: 20, 3: 30 };
-  const playerPeMax = peMaxBySeq[config.playerSequence] || 6;
+  const peMaxBySeq: Record<number, number> = { 9: 4, 8: 6, 7: 8, 6: 12, 5: 16, 4: 20, 3: 30, 2: 40, 1: 50 };
+  const playerPeMax = isReal
+    ? realPlayers.reduce((sum, player) => sum + Number(player.character?.maxSpirituality ?? peMaxBySeq[config.playerSequence] ?? 6), 0) / actualPlayerCount
+    : (peMaxBySeq[config.playerSequence] || 6);
   const avgPeSpentPct = playerPeMax > 0
     ? Math.min(100, Math.round((avgPeSpentPerPlayer / playerPeMax) * 1000) / 10)
     : 0;

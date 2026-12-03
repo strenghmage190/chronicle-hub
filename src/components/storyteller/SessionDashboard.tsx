@@ -448,7 +448,7 @@ export function SessionDashboard() {
           />
           <div hidden={tableTab !== "Combate & iniciativa"}>
             {occult && tableTab === "Combate & iniciativa" && <>
-              <BeyondersEncounter campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
+              <BeyondersEncounter characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
               <div className="grid gap-3 md:grid-cols-2">
                 {characters.filter(char => (char.system ?? campaignSystem) === "beyonders").map(char => (
                   <BeyondersCombatCard key={char.id} campaignId={campaign.id} characterId={char.id} name={char.name}

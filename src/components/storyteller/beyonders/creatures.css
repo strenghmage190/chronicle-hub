@@ -43,3 +43,25 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+.stress-panel progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.stress-panel th,
+.stress-panel td {
+  padding: 0.4rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.stress-panel button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.stress-panel section,
+.stress-panel fieldset {
+  min-width: 0;
+}
+.stress-panel li {
+  padding: 0.15rem 0;
+}
