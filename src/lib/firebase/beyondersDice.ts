@@ -16,18 +16,9 @@ export async function payBeyondersRoll(
     const snap = await tx.get(ref);
     if (!snap.exists()) throw Error("Ficha indisponível.");
     const context = beyondersSheetOptions(snap.get("agent"));
-    const patch: Record<string, number> = {};
-    if (!Number.isInteger(pe) || pe < 0 || pe > context.spirituality) throw Error("Espiritualidade insuficiente.");
-    if (pe) patch["agent.character.spirituality"] = context.spirituality - pe;
-    let willCost = spendWillpower ? 1 : 0;
-    if (power) {
-      if (context.whispers >= 1) patch["agent.character.whisperPoints"] = context.whispers - 1;
-      else willCost += 2;
-    }
-    if (willCost > context.willpower) throw Error("Vontade insuficiente para esta ação.");
-    if (willCost) patch["agent.character.willpower"] = context.willpower - willCost;
+    const { patch, cost } = rollPayment(context, power, pe, Number(spendWillpower));
     if (Object.keys(patch).length) tx.update(ref, patch);
-    return { pe, whispers: Number("agent.character.whisperPoints" in patch), willpower: willCost };
+    return cost;
   });
 }
 
@@ -83,6 +74,69 @@ export async function recordBeyondersClue(
       outcome: "pista",
       summary: spend ? "Pista aprofundada · 1 ponto de reserva gasto" : "Pista fundamental encontrada",
       details: { characterId: id, spent: Number(spend) },
+      createdAt: serverTimestamp(),
+    });
+  });
+}
+
+function rollPayment(
+  context: ReturnType<typeof beyondersSheetOptions>,
+  power: boolean,
+  pe: number,
+  will: number,
+) {
+  const patch: Record<string, number> = {};
+  if (!Number.isInteger(pe) || pe < 0 || pe > context.spirituality)
+    throw Error("Espiritualidade insuficiente.");
+  if (pe) patch["agent.character.spirituality"] = context.spirituality - pe;
+  if (!Number.isInteger(will) || will < 0) throw Error("Gasto de Vontade inválido.");
+  let willCost = will;
+  if (power) {
+    if (context.whispers >= 1) patch["agent.character.whisperPoints"] = context.whispers - 1;
+    else willCost += 2;
+  }
+  if (willCost > context.willpower) throw Error("Vontade insuficiente para esta ação.");
+  if (willCost) patch["agent.character.willpower"] = context.willpower - willCost;
+  return {
+    patch,
+    cost: { pe, whispers: Number("agent.character.whisperPoints" in patch), willpower: willCost },
+  };
+}
+
+export async function confirmWovenRoll(
+  campaignId: string,
+  rollId: string,
+  characterId: string | undefined,
+  secret: boolean,
+  payment: { power: boolean; pe: number; will: number },
+  entry: Pick<
+    DiceLogEntry,
+    "rollerUid" | "rollerName" | "label" | "summary" | "details" | "outcome" | "rollType"
+  >,
+) {
+  const db = requireFirebaseDb();
+  const log = doc(db, "campaigns", campaignId, secret ? "secretDiceLogs" : "diceLogs", rollId);
+  await runTransaction(db, async (tx) => {
+    if ((await tx.get(log)).exists()) return;
+    let cost = { pe: 0, willpower: 0, whispers: 0 };
+    if (characterId && (payment.power || payment.pe || payment.will)) {
+      const sheet = doc(db, "campaigns", campaignId, "characters", characterId, "beyonders", "sheet");
+      const snap = await tx.get(sheet);
+      if (!snap.exists()) throw Error("Ficha indisponível.");
+      const charge = rollPayment(
+        beyondersSheetOptions(snap.get("agent")),
+        payment.power,
+        payment.pe,
+        payment.will,
+      );
+      tx.update(sheet, charge.patch);
+      cost = charge.cost;
+    }
+    tx.set(log, {
+      ...entry,
+      campaignId,
+      system: "beyonders",
+      details: { ...entry.details, cost },
       createdAt: serverTimestamp(),
     });
   });

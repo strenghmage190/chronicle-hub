@@ -60,9 +60,7 @@ export function TarotOracle({ secret = false }: { secret?: boolean } = {}) {
 
   return <div className="space-y-3 py-2">
     {secret && isStoryteller && <p>Tiragem secreta</p>}
-    <label>Baralho <select value={majors ? "major" : "all"} onChange={e => setMajors(e.target.value === "major")}>
-      <option value="all">Baralho completo (78)</option><option value="major">Só Arcanos Maiores (22)</option>
-    </select></label>
+    <fieldset><legend>Baralho</legend>{[false,true].map(major=><button key={String(major)} aria-pressed={major===majors} onClick={()=>setMajors(major)}>{major?"Só Arcanos Maiores (22)":"Baralho completo (78)"}</button>)}</fieldset>
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={busy} className="btn-ghost-glass px-3 py-2" onClick={() => draw(1)}>Sortear 1 carta</button>
       <button type="button" disabled={busy} className="btn-ghost-glass px-3 py-2" onClick={() => draw(3)}>Passado / Presente / Futuro</button>

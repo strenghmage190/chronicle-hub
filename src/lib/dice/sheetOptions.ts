@@ -67,10 +67,16 @@ export function beyondersSheetOptions(agent: BeyondersAgent) {
   const occult = h.ocultismo ?? ch.ocultismo;
   const primary = ch.pathways?.primary || ch.pathway;
   const sefirah = computeSefirahAutoRollModifiers(ch as Parameters<typeof computeSefirahAutoRollModifiers>[0], { rollMode:"narrative", usesBeyonderPower:true });
-  const labels: Record<string,string> = { forca:"Força", manipulacao:"Manipulação", percepcao:"Percepção", raciocinio:"Raciocínio" };
+  const attributeLabels: Record<string, string> = {
+    forca: "Força", destreza: "Destreza", vigor: "Vigor", carisma: "Carisma",
+    manipulacao: "Manipulação", autocontrole: "Autocontrole", percepcao: "Percepção",
+    inteligencia: "Inteligência", raciocinio: "Raciocínio", espiritualidade: "Espiritualidade",
+  };
+  const attrs = Object.entries(attributeLabels).map(([key, label]) =>
+    option(key, label, agent.attributes?.[key] ?? 0));
   const traits = (list: BeyondersSkill[]) => list.map(s => option(s.name, s.name, s.pts ?? s.points ?? 0));
   return {
-    attrs: Object.entries(agent.attributes ?? {}).map(([k,v]) => option(k, labels[k] ?? k[0].toUpperCase()+k.slice(1), v)),
+    attrs,
     skills: traits([...(h.gerais ?? ch.skillsGerais ?? []), ...(h.sociais ?? ch.skillsSociais ?? []),
       ...(occult ? [{...occult, name:"Ocultismo"}] : [])]),
     reserves: traits([...(h.investigativas ?? ch.skillsInvestigativas ?? []), ...(occult ? [{...occult, name:"Ocultismo"}] : [])]),
