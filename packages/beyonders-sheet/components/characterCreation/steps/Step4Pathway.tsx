@@ -135,8 +135,7 @@ export function Step4Pathway({
                                     <div className="flex items-center gap-3">{symbol && <img className="size-12 shrink-0" src={symbol.src} alt="" />}
                                         <div><h3 className="font-display text-3xl">{pathwayDisplayNames[active]}</h3>
                                             <p className="text-amber-200">Sequência 9 · {rank(active)}</p></div></div>
-                                    {!compact && <>
-                                    {selected && <p className="text-amber-200">✓ Caminho Selecionado</p>}
+                                    {!compact && selected && <p className="text-amber-200">✓ Caminho Selecionado</p>}
                                     <p className="text-base italic">{pathwayDescriptions[active]?.shortDescription}</p>
                                     {powersFor(active).map(power => <div key={power.nome} className="space-y-2 border-t border-amber-200/20 pt-3">
                                         <h4 className="font-display text-lg">Poder inato · {power.nome}</h4>
@@ -144,6 +143,7 @@ export function Step4Pathway({
                                         {power.bonus && <p><strong className="text-emerald-200">Benefício</strong> · {power.bonus}</p>}
                                         {power.burden && <p><strong className="text-rose-200">Fardo</strong> · {power.burden}</p>}
                                     </div>)}
+                                    {!compact && <>
                                     <h4 className="font-display text-lg">Partículas de domínio</h4>
                                     <ul className="flex flex-wrap gap-2">{getPathwayDomainParticlesForSeq(active, 9).map(p => <li key={p.name} className="rounded border border-amber-200/20 px-2 py-1">{p.name} · {p.translation}</li>)}</ul>
                                     {nextRank && <p className="text-slate-300">Próxima sequência · <strong>8 — {nextRank.nome}</strong></p>}
