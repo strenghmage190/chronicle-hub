@@ -81,13 +81,21 @@ export function BeyonderAscensionModal({ agent, d, primary, permissions, onClose
         </motion.div><div><small>{PATHWAY_DISPLAY_NAMES[pathway] ?? pathway} · Sequência {plan.sequence}</small>
           <h3>{plan.powers[0].nome}</h3></div>
       </div>
+      {!result && <section aria-label="Sobre a poção" className="ritual-powers">
+        <p>{PATHWAYS_DATA[pathway]?.description || PATHWAY_DESCRIPTIONS[pathway]?.shortDescription}</p>
+        {plan.powers.map(power => <article key={power.nome}>
+          {plan.powers.length > 1 && <h4>{power.nome}</h4>}
+          {power.desc && <p>{power.desc}</p>}
+          {power.bonus && <p><strong>Benefício</strong> · {power.bonus}</p>}
+          {power.burden && <p><strong>Fardo</strong> · {power.burden}</p>}
+        </article>)}
+      </section>}
       {step === 2 ? <>
         <dl className="ritual-gains">{[
           ['Vitalidade', sheet.vitality.max, plan.patch.character.maxVitality],
           ['Espiritualidade', awakening ? 0 : sheet.spirituality.max, plan.patch.character.maxSpirituality],
           ['Humanidade ◆ Divindade', (ch.humanity ?? 10) + ' ◆ ' + (ch.divinity ?? 0), plan.patch.character.humanity + ' ◆ ' + plan.patch.character.divinity]
         ].map(([key, before, after]) => <div key={key}><dt>{key}</dt><dd>{before} → <strong>{after}</strong></dd></div>)}</dl>
-        <div className="ritual-powers">{plan.powers.map(p => <p key={p.nome}><strong>{p.nome}</strong> · {p.bonus ?? p.desc}</p>)}</div>
         <ul className="ritual-chips">{plan.particles.map(p => <li key={p.name}>{p.name} · {p.translation}</li>)}</ul>
         {awakening && allocation.controls}
       </> : result ? <motion.section aria-live="polite" className="ritual-result"
