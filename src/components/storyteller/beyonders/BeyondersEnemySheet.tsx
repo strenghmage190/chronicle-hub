@@ -1,0 +1,147 @@
+"use client";
+import type { ReactNode } from "react";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import {
+  actions,
+  enemySequence,
+  type Enemy,
+} from "@/lib/systems/beyondersEnemy";
+
+interface Props {
+  enemy: Enemy;
+  onEdit?: () => void;
+  onInitiative?: () => void;
+  onPromote?: () => void;
+  renderStressTest?: (e: Enemy) => ReactNode;
+}
+export function BeyondersEnemySheet({
+  enemy: e,
+  onEdit,
+  onInitiative,
+  onPromote,
+  renderStressTest,
+}: Props) {
+  function roll(label: string, pool: number) {
+    requestDiceRoll({
+      label,
+      characterName: e.name,
+      npcRoll: true,
+      beyondersPool: { d6: 0, d10: pool, d12: 0, sequence: enemySequence(e) },
+    });
+  }
+  const skills = e.creatureSkills?.length
+    ? e.creatureSkills
+    : Object.entries(e.skills ?? {}).map(([name, points]) => ({
+        name,
+        points,
+        attr: "",
+      }));
+  return (
+    <article className="space-y-4">
+      <header className="flex gap-4 items-center">
+        {e.imageUrl && (
+          <img
+            src={e.imageUrl}
+            alt=""
+            className="size-20 rounded-lg object-cover"
+          />
+        )}
+        <div>
+          <h3 className="font-display text-2xl">{e.name}</h3>
+          <p>
+            {[e.threatLevel, e.recommendedSequence].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      </header>
+      {e.description && <p>{e.description}</p>}
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className="space-y-3">
+          <h4>Combate</h4>
+          <dl>
+            {Object.entries({
+              PV: e.healthPoints,
+              Defesa: e.defense,
+              Absorção: e.absorption,
+              Iniciativa: e.initiative,
+              Deslocamento: e.movement,
+            }).map(([k, v]) => (
+              <div
+                key={k}
+                className="flex justify-between border-b border-[var(--border)]"
+              >
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <h4>Atributos</h4>
+          <p>
+            {Object.entries(e.attributes)
+              .map(([k, v]) => k + " " + v)
+              .join(" · ")}
+          </p>
+          <h4>Perícias</h4>
+          {skills.map((s, i) => (
+            <button
+              className="btn-ghost"
+              key={i}
+              onClick={() => roll(s.name, s.points)}
+            >
+              {s.name} · {s.points} dados
+            </button>
+          ))}
+        </section>
+        <section className="space-y-3">
+          <h4>Ataques</h4>
+          {e.attacks.map((a, i) => (
+            <div key={i}>
+              <button
+                className="btn-ghost"
+                onClick={() => roll(a.name, a.dicePool)}
+              >
+                {a.name} · {a.dicePool} dados
+              </button>
+              <p>
+                {[a.damage, a.range, a.qualities, a.notes]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+          ))}
+          {actions.map((type) => {
+            const list = e.abilities.filter((a) => a.actionType === type);
+            return (
+              list.length > 0 && (
+                <div key={type}>
+                  <h4>{type}</h4>
+                  {list.map((a, i) => (
+                    <p key={i}>
+                      <strong>{a.name}</strong> {a.description} {a.effects}
+                    </p>
+                  ))}
+                </div>
+              )
+            );
+          })}
+          {e.vulnerabilities?.length ? (
+            <p>Vulnerabilidades · {e.vulnerabilities.join(", ")}</p>
+          ) : null}
+          {e.weaknesses?.length ? (
+            <p>Fraquezas · {e.weaknesses.join(", ")}</p>
+          ) : null}
+          {e.notes && <p className="whitespace-pre-line">{e.notes}</p>}
+        </section>
+      </div>
+      <footer className="flex flex-wrap gap-2">
+        {onEdit && <button onClick={onEdit}>Editar</button>}
+        {onInitiative && (
+          <button onClick={onInitiative}>Enviar para iniciativa</button>
+        )}
+        {onPromote && (
+          <button onClick={onPromote}>Promover para NPC na Wiki</button>
+        )}
+        {renderStressTest?.(e)}
+      </footer>
+    </article>
+  );
+}
