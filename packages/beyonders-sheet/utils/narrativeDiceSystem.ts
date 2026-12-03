@@ -134,12 +134,7 @@ export function rollFormula(formula: string): { total: number, rolls: number[] }
     return { total: Math.max(0, Math.round(total)), rolls };
 }
 
-/**
- * Rola um único dado e retorna seu resultado com símbolos
- */
-export function rolarUmDado(tipo: TipoDado, id: string, rng = Math.random): DadoRolado {
-    const maxValue = tipo === 'd12' ? 12 : tipo === 'd10' ? 10 : 6;
-    const valor = Math.floor(rng() * maxValue) + 1;
+export function narrativeFaceSymbols(tipo: TipoDado, valor: number): Resultado[] {
     let faces: Resultado[] = [];
 
     // Lógica para D6 (Instinto)
@@ -174,10 +169,19 @@ export function rolarUmDado(tipo: TipoDado, id: string, rng = Math.random): Dado
         else faces = [RESULTADOS.VAZIO]; // 1-2
     }
 
+    return faces;
+}
+
+/**
+ * Rola um único dado e retorna seu resultado com símbolos
+ */
+export function rolarUmDado(tipo: TipoDado, id: string, rng = Math.random): DadoRolado {
+    const maxValue = tipo === 'd12' ? 12 : tipo === 'd10' ? 10 : 6;
+    const valor = Math.floor(rng() * maxValue) + 1;
     return {
         id,
         valorNumerico: valor,
-        simbolos: faces,
+        simbolos: narrativeFaceSymbols(tipo, valor),
         tipo,
         selecionado: false,
         custoCorrupcao: false

@@ -1,5 +1,6 @@
 "use client";
 
+import { RollFeed } from "@/components/storyteller/SessionRollFeed";
 import { BeyondersDicePanel } from "./BeyondersDicePanel";
 import { TarotOracle } from "@/components/dice/TarotOracle";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
@@ -1722,8 +1723,12 @@ function StandardDiceDrawer({
               mobileTab !== "feed" && "hidden md:flex"
             )}
           >
+            {campaign.system === "beyonders" ? (
+              <RollFeed title="Histórico da Mesa" entries={combinedLogs} limit={combinedLogs.length}
+                onDelete={isStoryteller ? handleDeleteLog : undefined} />
+            ) : <>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+              <span className="font-display tracking-wide inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
                 Histórico da Mesa
               </span>
@@ -1818,6 +1823,7 @@ function StandardDiceDrawer({
                 })
               )}
             </div>
+            </>}
           </div>
         </div>
       </section>

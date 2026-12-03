@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, ChevronDown } from "lucide-react";
+import { Award, ChevronDown, Trash2 } from "lucide-react";
+import { narrativeFaceSymbols } from "../../../packages/beyonders-sheet/utils/narrativeDice";
 import { NarrativeSymbol } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeSymbol";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -31,6 +32,14 @@ const outcomeLabels: Record<string, string> = {
 function readDice(entry: DiceLogEntry) {
   if (!Array.isArray(entry.details?.dice)) return [];
   return entry.details.dice.map(die => {
+    if (entry.system === "beyonders" && entry.rollType === "narrative") {
+      const value = typeof die === "number" ? die : die?.value;
+      if (typeof value === "number" && !Array.isArray(die?.symbols) && !("total" in entry.details)) {
+        const sides = die?.sides ?? (value <= 6 ? 6 : value <= 10 ? 10 : 12);
+        if ([6, 10, 12].includes(sides)) return { ...die, value, sides: die?.sides,
+          symbols: narrativeFaceSymbols(sides === 12 ? "d12" : sides === 10 ? "d10" : "d6", value) };
+      }
+    }
     if (entry.system !== "beyonders" || !die || typeof die !== "object" || !("valorNumerico" in die)) return die;
     return { value: die.valorNumerico, sides: Number(String(die.tipo).slice(1)), symbols: die.simbolos,
       kept: die.selecionado, paid: die.custoCorrupcao };
@@ -119,9 +128,13 @@ export function RollFeed({
   error,
   project,
   characters,
+  onDelete,
+  limit = 30,
   modal = false,
   secretFilter = false,
 }: {
+  limit?: number;
+  onDelete?: (entry: DiceLogEntry) => void;
   modal?: boolean;
   secretFilter?: boolean;
   characters?: CharacterData[];
@@ -144,10 +157,10 @@ export function RollFeed({
             : r.rollType !== "tarot" && r.rollType !== "ritual"),
     )
     .sort((a, b) => millis(b) - millis(a))
-    .slice(0, 30);
+    .slice(0, limit);
   return (
-    <section aria-label={title} className={modal ? "loom-history" : "rounded-xl border border-white/10 bg-[#11131d] p-4"}>
-      <header className={modal ? "loom-view-title" : undefined}><h2 className="font-display text-xl">{title}</h2></header>
+    <section aria-label={title} className={`session-type font-sans ${modal ? "loom-history" : "rounded-xl border border-white/10 bg-[#11131d] p-4"}`}>
+      <header className={modal ? "loom-view-title" : undefined}><h2 className="font-display tracking-wide text-xl">{title}</h2></header>
       {(modal || project) && (
         <div className={modal ? "loom-segments" : "my-2 flex flex-wrap gap-1"}>
           {["Todas", "Dados", "Tarô", ...(project || secretFilter ? ["Secretas"] : [])].map((f) => (
@@ -184,10 +197,11 @@ export function RollFeed({
             nested && typeof nested === "object" && !Array.isArray(nested)
               ? (nested as Record<string, unknown>)
               : r.details;
+          const legacy = r.system === "beyonders" && r.summary.match(/(\d+) sucessos?\s*·\s*(\d+) (?:de )?corrupção\s*·\s*(\d+) (?:de )?atuação/i);
           const totals = {
-            successes: storedTotals?.successes ?? storedTotals?.sucessos,
-            corruption: storedTotals?.corruption ?? storedTotals?.corrupcao,
-            performance: storedTotals?.performance ?? storedTotals?.atuacao,
+            successes: storedTotals?.successes ?? storedTotals?.sucessos ?? (legacy ? Number(legacy[1]) : undefined),
+            corruption: storedTotals?.corruption ?? storedTotals?.corrupcao ?? (legacy ? Number(legacy[2]) : undefined),
+            performance: storedTotals?.performance ?? storedTotals?.atuacao ?? (legacy ? Number(legacy[3]) : undefined),
           };
           const narrative =
             r.system === "beyonders" &&
@@ -208,6 +222,19 @@ export function RollFeed({
                   ) : (
                     <Award aria-label="Ascensão" className="size-8 text-amber-300" />
                   ))}
+                <div className="min-w-24 flex-1">
+                  <strong className={`font-display tracking-wide ${ritual ? "text-amber-200" : ""}`}>{r.label}</strong>
+                  <p className="text-xs text-zinc-400">
+                    {r.rollerName}
+                    {typeof r.details?.characterName === "string" && r.details.characterName && (
+                      <> · <span className="font-display tracking-wide">{r.details.characterName}</span></>
+                    )}
+                  </p>
+                </div>
+                {onDelete && <button aria-label={`Remover ${r.label} do log`} onClick={() => onDelete(r)}><Trash2 size={14} /></button>}
+                {r.isSecret && <span className="rounded bg-violet-950 px-2 text-xs text-violet-200">Secreta</span>}
+              </div>
+              {cards.length > 0 && <div className="flex flex-wrap gap-2">
                 {cards.map((draw) => {
                   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === draw.id);
                   return (
@@ -230,23 +257,15 @@ export function RollFeed({
                     )
                   );
                 })}
-                <div className="min-w-24 flex-1">
-                  <strong className={ritual ? "font-display text-amber-200" : ""}>{r.label}</strong>
-                  <p className="text-xs text-zinc-400">
-                    {r.rollerName}
-                    {typeof r.details?.characterName === "string" && ` · ${r.details.characterName}`}
-                  </p>
-                </div>
-                {r.isSecret && <span className="rounded bg-violet-950 px-2 text-xs text-violet-200">Secreta</span>}
-              </div>
+              </div>}
               {narrative ? (
                 <>
                   <div className="flex flex-wrap gap-1">
                     {(
                       [
-                        ["successes", "Sucessos", "S", "text-amber-200"],
-                        ["corruption", "Corrupção", "C", "text-rose-300"],
-                        ["performance", "Atuação", "A", "text-violet-300"],
+                        ["successes", "Sucessos", "S", "border-amber-400/40 bg-amber-950/60 text-amber-200"],
+                        ["corruption", "Corrupção", "C", "border-rose-400/60 bg-rose-950/70 text-rose-200"],
+                        ["performance", "Atuação", "A", "border-violet-400/45 bg-violet-950/60 text-violet-200"],
                       ] as const
                     ).map(
                       ([key, label, symbol, color]) =>
@@ -255,14 +274,14 @@ export function RollFeed({
                             key={key}
                             title={label}
                             aria-label={`${totals[key]} ${label}`}
-                            className={`inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-1 text-sm tabular-nums ${color}`}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${color}`}
                           >
                             <NarrativeSymbol simbolo={symbol} size={19} />
-                            {totals[key]} {modal && label}
+                            <span className="font-mono-num tabular-nums whitespace-nowrap">{totals[key]}</span> {label}
                           </span>
                         ),
                     )}
-                    {typeof r.details.total === "number" && (
+                    {typeof r.details?.total === "number" && (
                       <span className="self-center text-xs">Total {r.details.total}</span>
                     )}
                   </div>
@@ -277,7 +296,7 @@ export function RollFeed({
                         <ChevronDown size={12} className="group-open:rotate-180" />
                       </span>
                     </summary>
-                    {Array.isArray(r.details.dice) && r.details.dice.length > 0 && (
+                    {Array.isArray(r.details?.dice) && r.details.dice.length > 0 && (
                       <ul className="mt-2 space-y-1">
                         {readDice(r).map(
                           (die, index) =>
@@ -296,15 +315,13 @@ export function RollFeed({
                         )}
                       </ul>
                     )}
-                    <p className="mt-2">
-                      {r.summary.replace(/✦/g, "Sucessos").replace(/👁️?/gu, "Corrupção").replace(/🎭/gu, "Atuação")}
-                    </p>
+                    {!legacy && <p className="mt-2">{r.summary}</p>}
                   </details>
                 </>
               ) : (
                 <>
                   <p className="text-sm">
-                    {outcomeLabels[r.outcome] ?? r.outcome} · {r.summary}
+                    {r.outcome !== "concluída" && `${outcomeLabels[r.outcome] ?? r.outcome} · `}{r.summary}
                   </p>
                   <MiniDice entry={r} />
                 </>

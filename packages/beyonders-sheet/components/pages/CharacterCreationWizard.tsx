@@ -1164,6 +1164,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 sessionMaculas: []
             };
 
+            const humanity = isHumanMundaneStart ? 10 : 9;
+            const divinity = 10 - humanity;
+
             // Build complete agent data
             const newAgentData = {
                 ...JSON.parse(JSON.stringify(initialAgentData)),
@@ -1217,16 +1220,16 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     spirituality: PE,
                     maxSpirituality: PE,
                     // Sistema de Humanidade e Divindade (Pilar 3)
-                    humanity: companionType === 'animal' ? 9 : (isHumanMundaneStart ? 10 : 9),
-                    divinity: companionType === 'animal' ? 1 : (isHumanMundaneStart ? 0 : 1),
+                    humanity,
+                    divinity,
                     willPoints: 0, // Nenhum ponto gasto ainda
-                    whisperPoints: 0, // Nenhum ponto gasto ainda
+                    whisperPoints: divinity,
                     corruptionStage: 0, // Estágio 0: Estável
                     anomaly: '',
                     compulsion: '',
                     // Campos legados (para compatibilidade)
-                    willpower: 0,
-                    maxWillpower: 0,
+                    willpower: humanity,
+                    maxWillpower: humanity,
                     sanity: computedSanityMax,
                     maxSanity: computedSanityMax,
                     pa: 0,

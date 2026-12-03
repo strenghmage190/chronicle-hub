@@ -7,7 +7,7 @@ import { TarotOracle } from "@/components/dice/TarotOracle";
 import { Check, Copy, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { EnemyForgeWizard, type ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
@@ -33,19 +33,12 @@ const CharacterCreationWizard = dynamic(
   { ssr: false },
 );
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { characterResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { publishSpotlight } from "@/lib/firebase/live";
 import {
-  adjustAssimilacaoInSession,
-  adjustAssimilacaoPressureInSession,
-  adjustCharacterTracker,
-  adjustGenericResource,
-  adjustOrdemResource,
-  adjustV20HealthDelta,
-  adjustV20Resource,
   createCharacter,
-  cycleV20Health,
   grantBulkXp,
   adjustBeyondersResources,
   subscribeCampaignCharacters,
@@ -84,7 +77,10 @@ export function SessionDashboard() {
   const campaignSystem = campaign.system ?? "vtm_v5";
   const sysMeta = getSystemMeta(campaignSystem);
 
-  const [characters, setCharacters] = useState<CharacterData[]>([]);
+  const [snapshots, setCharacters] = useState<CharacterData[]>([]);
+  const characterPath = (id: string) => `campaigns/${campaign.id}/characters/${id}`;
+  useSyncExternalStore(characterResources.subscribe, characterResources.revision, characterResources.revision);
+  const characters = snapshots.map(char => characterResources.view(characterPath(char.id), char));
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [loading, setLoading] = useState(true);
@@ -141,11 +137,6 @@ export function SessionDashboard() {
   const [whisperImageUrl, setWhisperImageUrl] = useState("");
   const [sendingWhisper, setSendingWhisper] = useState(false);
 
-  // Optimistic +/- controls: render immediately, persist via atomic Firestore transaction.
-  const charactersRef = useRef<CharacterData[]>([]);
-  const serverSnapshotRef = useRef<Map<string, CharacterData>>(new Map());
-  const inFlightCountRef = useRef<Map<string, number>>(new Map());
-
   useEffect(() => {
     if (!isStoryteller) {
       router.replace(`/c/${campaign.id}/characters`);
@@ -157,17 +148,8 @@ export function SessionDashboard() {
     const unsubChars = subscribeCampaignCharacters(
       campaign.id,
       (list) => {
-        const nextList = list.map((char) => {
-          serverSnapshotRef.current.set(char.id, char);
-          const inFlight = inFlightCountRef.current.get(char.id) ?? 0;
-          if (inFlight > 0) {
-            const local = charactersRef.current.find((c) => c.id === char.id);
-            return local ?? char;
-          }
-          return char;
-        });
-        charactersRef.current = nextList;
-        setCharacters(nextList);
+        list.forEach(char => characterResources.observe(`campaigns/${campaign.id}/characters/${char.id}`, char));
+        setCharacters(list);
         setLoading(false);
       },
       (err) => {
@@ -212,115 +194,45 @@ export function SessionDashboard() {
     }));
   };
 
-  const applyOptimisticAndCommit = (
-    charId: string,
-    optimisticPatch: Partial<CharacterData>,
-    commitFn: () => Promise<void>,
-  ) => {
-    inFlightCountRef.current.set(charId, (inFlightCountRef.current.get(charId) ?? 0) + 1);
-    charactersRef.current = charactersRef.current.map((char) =>
-      char.id === charId ? { ...char, ...optimisticPatch } : char,
-    );
-    setCharacters(charactersRef.current);
+  const pendingPaths = useRef(new Set<string>());
+  useEffect(() => {
+    const paths = pendingPaths.current;
+    const flush = () => paths.forEach(path => characterResources.flush(path));
+    const detach = attachTabHideFlush(flush);
+    return () => { detach(); flush(); paths.clear(); };
+  }, [campaign.id]);
 
-    void commitFn()
-      .catch((err) => {
-        const base = serverSnapshotRef.current.get(charId);
-        if (base) {
-          charactersRef.current = charactersRef.current.map((char) => (char.id === charId ? base : char));
-          setCharacters(charactersRef.current);
-        }
-        pushToast({
-          title: "Falha ao atualizar status",
-          description: formatFirebaseError(err),
-          variant: "error",
-        });
-      })
-      .finally(() => {
-        const remaining = Math.max(0, (inFlightCountRef.current.get(charId) ?? 1) - 1);
-        if (remaining === 0) {
-          inFlightCountRef.current.delete(charId);
-        } else {
-          inFlightCountRef.current.set(charId, remaining);
-        }
-      });
-  };
-
-  const getOptimisticCharacter = (charId: string) => charactersRef.current.find((char) => char.id === charId);
-
-  const handleAdjustV5 = (charId: string, field: TrackerField, delta: number) => {
-    const char = getOptimisticCharacter(charId);
+  const adjust = (id: string, edit: (char: CharacterData) => Partial<CharacterData>) => {
+    const char = snapshots.find(item => item.id === id);
     if (!char) return;
-    applyOptimisticAndCommit(charId, applyCharacterTrackerField(char, field, delta), () =>
-      adjustCharacterTracker(campaign.id, charId, field, delta),
-    );
+    const path = characterPath(id);
+    pendingPaths.current.add(path);
+    characterResources.add(path, char, edit, err => pushToast({
+      title: "Falha ao atualizar status", description: formatFirebaseError(err), variant: "error",
+    }));
   };
 
-  const handleAdjustOrdem = (charId: string, field: OrdemResourceField, delta: number) => {
-    const char = getOptimisticCharacter(charId);
-    if (!char) return;
-    const next = applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta);
-    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
-      adjustOrdemResource(campaign.id, charId, field, delta),
-    );
-  };
-
-  const handleAdjustGeneric = (charId: string, resourceId: string, delta: number) => {
-    const char = getOptimisticCharacter(charId);
-    if (!char) return;
-    const next = applyGenericResourceDelta(normalizeGenericData(char.systemData), resourceId, delta);
-    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
-      adjustGenericResource(campaign.id, charId, resourceId, delta),
-    );
-  };
-
-  const handleAdjustV20 = (charId: string, field: V20ResourceField, delta: number) => {
-    const char = getOptimisticCharacter(charId);
-    if (!char) return;
-    const next = applyV20ResourceDelta(normalizeV20Data(char.systemData, char.generation), field, delta);
-    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
-      adjustV20Resource(campaign.id, charId, field, delta),
-    );
-  };
-
-  const handleAdjustV20Health = (charId: string, kind: Exclude<V20HealthDamage, "none">, delta: 1 | -1) => {
-    const char = getOptimisticCharacter(charId);
-    if (!char) return;
-    const next = applyV20HealthDelta(normalizeV20Data(char.systemData, char.generation), kind, delta);
-    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
-      adjustV20HealthDelta(campaign.id, charId, kind, delta),
-    );
-  };
-
-  const handleCycleV20Health = (charId: string, boxIndex: number) => {
-    const char = getOptimisticCharacter(charId);
-    if (!char) return;
-    const v20Data = normalizeV20Data(char.systemData, char.generation);
-    const nextBoxes = cycleV20HealthBox(v20Data.healthBoxes, boxIndex);
-    applyOptimisticAndCommit(
-      charId,
-      { systemData: { ...v20Data, healthBoxes: nextBoxes } as unknown as Record<string, unknown> },
-      () => cycleV20Health(campaign.id, charId, boxIndex),
-    );
-  };
-
-  const handleAdjustAssimilacao = (charId: string, field: AssimilacaoResourceField, delta: number) => {
-    const char = getOptimisticCharacter(charId);
-    if (!char) return;
-    const next = applyAssimilacaoResourceDelta(normalizeAssimilacaoData(char.systemData), field, delta);
-    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
-      adjustAssimilacaoInSession(campaign.id, charId, field, delta),
-    );
-  };
-
-  const handleAdjustAssimilacaoPressure = (charId: string, mutationId: string, delta: number) => {
-    const char = getOptimisticCharacter(charId);
-    if (!char) return;
-    const next = applyAssimilacaoMutationPressure(normalizeAssimilacaoData(char.systemData), mutationId, delta);
-    applyOptimisticAndCommit(charId, { systemData: next as unknown as Record<string, unknown> }, () =>
-      adjustAssimilacaoPressureInSession(campaign.id, charId, mutationId, delta),
-    );
-  };
+  const adjustSystem = (id: string, edit: (char: CharacterData) => object) =>
+    adjust(id, char => ({ systemData: edit(char) as Record<string, unknown> }));
+  const handleAdjustV5 = (id: string, field: TrackerField, delta: number) =>
+    adjust(id, char => applyCharacterTrackerField(char, field, delta));
+  const handleAdjustOrdem = (id: string, field: OrdemResourceField, delta: number) =>
+    adjustSystem(id, char => applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta));
+  const handleAdjustGeneric = (id: string, field: string, delta: number) =>
+    adjustSystem(id, char => applyGenericResourceDelta(normalizeGenericData(char.systemData), field, delta));
+  const handleAdjustV20 = (id: string, field: V20ResourceField, delta: number) =>
+    adjustSystem(id, char => applyV20ResourceDelta(normalizeV20Data(char.systemData, char.generation), field, delta));
+  const handleAdjustV20Health = (id: string, kind: Exclude<V20HealthDamage, "none">, delta: 1 | -1) =>
+    adjustSystem(id, char => applyV20HealthDelta(normalizeV20Data(char.systemData, char.generation), kind, delta));
+  const handleCycleV20Health = (id: string, boxIndex: number) =>
+    adjustSystem(id, char => {
+      const data = normalizeV20Data(char.systemData, char.generation);
+      return { ...data, healthBoxes: cycleV20HealthBox(data.healthBoxes, boxIndex) };
+    });
+  const handleAdjustAssimilacao = (id: string, field: AssimilacaoResourceField, delta: number) =>
+    adjustSystem(id, char => applyAssimilacaoResourceDelta(normalizeAssimilacaoData(char.systemData), field, delta));
+  const handleAdjustAssimilacaoPressure = (id: string, mutationId: string, delta: number) =>
+    adjustSystem(id, char => applyAssimilacaoMutationPressure(normalizeAssimilacaoData(char.systemData), mutationId, delta));
 
   const handleCreateQuickChar = async (e: FormEvent) => {
     e.preventDefault();
@@ -750,8 +662,8 @@ export function SessionDashboard() {
             )}
           </div>
         </section>
-        <aside ref={sideRef} className="min-w-0 space-y-3 xl:sticky xl:top-4">
-          {occult && <h2 className="font-display text-xl text-amber-100">O Eco da Névoa</h2>}
+        <aside ref={sideRef} className="session-type font-sans min-w-0 space-y-3 xl:sticky xl:top-4">
+          {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
             tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}

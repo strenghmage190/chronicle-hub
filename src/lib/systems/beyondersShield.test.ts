@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { shieldResourcePatch, shieldStats } from "./beyondersShield";
 
 describe("recursos do Escudo de Beyonders", () => {
+  it("inicia reservas ausentes cheias e preserva reservas esgotadas", () => {
+    const character = { humanity: 9, divinity: 1, willPoints: 0 };
+    expect(shieldStats({ character }).values).toMatchObject({ willpower: 9, whisperPoints: 1 });
+    expect(shieldStats({ character: { ...character, willpower: 0, whisperPoints: 0 } }).values)
+      .toMatchObject({ willpower: 0, whisperPoints: 0 });
+  });
   it("preserva PA legados e inclui pontos já gastos na digestão", () => {
     const agent = { character: { pa: 4, paTotalGasto: 116, sequence: 9 } };
     expect(shieldStats(agent)).toMatchObject({ unit: "PA", digestion: 120, target: 120 });

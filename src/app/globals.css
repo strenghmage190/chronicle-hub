@@ -244,6 +244,17 @@
   letter-spacing: var(--display-tracking);
 }
 
+.session-type {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-cinzel), var(--font-fraunces), Georgia, serif;
+  --fonte-titulo: var(--font-display);
+  font-family: var(--font-sans);
+}
+
+.session-type .font-display { font-family: var(--font-display); }
+.session-type .woven-face[data-tone="C"] { --tint: #ff7893; }
+.session-type .woven-face[data-tone="A"] { --tint: #d3a2ff; }
+
 .font-mono-num {
   font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;

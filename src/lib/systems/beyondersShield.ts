@@ -75,7 +75,7 @@ export function shieldStats(agent: ShieldAgent) {
       max.spirituality,
       number("spirituality", max.spirituality),
     ),
-    willpower: Math.min(humanity, number("willpower", number("willPoints", 0))),
+    willpower: Math.min(humanity, number("willpower", humanity)),
     whisperPoints: Math.min(divinity, number("whisperPoints", divinity)),
     humanity,
     divinity,
@@ -116,7 +116,7 @@ export function shieldStats(agent: ShieldAgent) {
   };
 }
 
-export function shieldResourcePatch(
+export function shieldCharacterChanges(
   agent: ShieldAgent,
   field: ShieldResource,
   delta: number,
@@ -151,6 +151,11 @@ export function shieldResourcePatch(
       agent.attributes?.vigor ?? 0,
     );
   }
+  return patch;
+}
+
+export function shieldResourcePatch(agent: ShieldAgent, field: ShieldResource, delta: number) {
+  const patch = shieldCharacterChanges(agent, field, delta);
   return Object.fromEntries(
     Object.entries(patch).map(([key, v]) => ["agent.character." + key, v]),
   );
