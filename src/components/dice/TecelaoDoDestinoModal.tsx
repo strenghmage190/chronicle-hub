@@ -1,5 +1,6 @@
 "use client";
 
+import { createDiceId } from "@/lib/dice/createDiceId";
 import { Timestamp } from "firebase/firestore";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -273,7 +274,7 @@ function Tray({
     if (ctx && (analysis ? 1 : 0) + (mythic && ctx.whispers < 1 ? 2 : 0) > ctx.willpower)
       throw Error("Vontade insuficiente.");
     reset();
-    rollId.current = crypto.randomUUID();
+    rollId.current = createDiceId();
     setShadow(ctx?.sefirah.extraCorrupcao ?? 0);
     setRolledLimit(mastery + keep);
     setDice(pool);
@@ -448,7 +449,7 @@ function Tray({
           <Sacola
             onRoll={(raw, numeric, bonus) => {
               reset();
-              rollId.current = crypto.randomUUID();
+              rollId.current = createDiceId();
               setFree({ raw, numeric, bonus });
               const pool = raw
                 .filter((d) => d.categoria === "narrativo")
