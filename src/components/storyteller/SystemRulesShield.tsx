@@ -155,6 +155,12 @@ export function SystemRulesShield({
                 </ul>
               </div>
             </div>
+          ) : system === "beyonders" ? (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <div><dt className="font-semibold">Iniciativa</dt><dd>Role um d6 por ponto de Raciocínio. Conte os sucessos e use Percepção para desempatar.</dd></div>
+              <div><dt className="font-semibold">Teste de combate</dt><dd>Monte a parada com d6 de atributo e d10 de perícia. Escolha os dados mantidos conforme a maestria e resolva a atuação na fase Tecelão.</dd></div>
+              <div><dt className="font-semibold">Dano</dt><dd>Role o ataque pela arma equipada na ficha. Aplique o dano à Vitalidade do alvo no cartão de combate.</dd></div>
+            </dl>
           ) : system === "assimilacao" ? (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">

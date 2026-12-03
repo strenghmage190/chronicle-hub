@@ -607,10 +607,13 @@ export const useNarrativeDiceRoller = ({
   }, [iniciativaCombatentes]);
 
   const handleConfirmarIniciativa = useCallback(() => {
-    if (onRollComplete) onRollComplete(0, 0, 0);
-    if (onResult) onResult({ sucessos: 0, corrupcao: 0, atuacao: 0, dadosSelecionados: [] });
+    if (!iniciativaOrdem?.length) return;
+    onRollComplete?.(0, 0, 0);
+    const result = { sucessos: 0, corrupcao: 0, atuacao: 0, dadosSelecionados: [],
+      iniciativaOrdem, dadosRolados: iniciativaOrdem.flatMap(c => c.dadosRolados) };
+    onResult?.(result);
     if (onClose) onClose();
-  }, [onRollComplete, onResult, onClose]);
+  }, [iniciativaOrdem, onRollComplete, onResult, onClose]);
 
   const handleSelecionarDado = useCallback((dadoId: string) => {
     const resultado = selecionarDado(dados, dadoId, limiteDadosGratuitos);

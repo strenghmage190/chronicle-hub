@@ -117,6 +117,7 @@ export function InitiativeTracker({
   const [state, setState] = useState<CampaignInitiativeState>(DEFAULT_INITIATIVE_STATE);
   const latest = useRef(DEFAULT_INITIATIVE_STATE);
   const [customName, setCustomName] = useState("");
+  const [importing, setImporting] = useState(false);
   const [customInit, setCustomInit] = useState(10);
 
   useEffect(() => {
@@ -196,13 +197,13 @@ export function InitiativeTracker({
 
   if (!isStoryteller) return null;
 
-  const importPcs = () => {
+  const importPcs = async () => {
     const existingCharIds = new Set(
       state.entries.map((e) => e.characterId).filter((v): v is string => Boolean(v))
     );
     const existingNames = new Set(state.entries.map((e) => e.name.toLowerCase()));
     const additions: InitiativeEntry[] = characters
-      .filter((c) => !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
+      .filter((c) => (system !== "beyonders" || (c.system ?? system) === "beyonders") && !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
       .map((c) => ({
         id: makeId(),
         name: c.name,
@@ -213,11 +214,27 @@ export function InitiativeTracker({
         notes: "",
       }));
     if (additions.length === 0) return;
-    void persist({
-      ...state,
-      active: true,
-      entries: [...state.entries, ...additions],
-    });
+    setImporting(true);
+    try {
+      if (system === "beyonders") {
+        const { doc, getDoc } = await import("firebase/firestore");
+        const { requireFirebaseDb } = await import("@/lib/firebase/config");
+        const { rolarDados } = await import("../../../packages/beyonders-sheet/utils/narrativeDiceSystem");
+        const perception = new Map<string, number>();
+        await Promise.all(additions.map(async entry => {
+          const sheet = await getDoc(doc(requireFirebaseDb(), "campaigns", campaignId, "characters", entry.characterId!, "beyonders", "sheet"));
+          if (!sheet.exists()) throw new Error("Ficha Beyonders indisponível: " + entry.name);
+          const attributes = sheet.get("agent.attributes") ?? {};
+          const dice = rolarDados("d6", Math.max(0, Number(attributes.raciocinio) || 0));
+          entry.initiative = dice.reduce((sum, die) => sum + die.simbolos.filter(symbol => symbol === "S").length, 0);
+          perception.set(entry.id, Number(attributes.percepcao) || 0);
+        }));
+        additions.sort((a, b) => b.initiative - a.initiative || perception.get(b.id)! - perception.get(a.id)!);
+      }
+      await persist({ ...state, active: true, entries: [...state.entries, ...additions] });
+    } catch (err) {
+      pushToast({ title: "Erro ao importar combatentes", description: formatFirebaseError(err), variant: "error" });
+    } finally { setImporting(false); }
   };
 
   const importVisibleNpcs = () => {
@@ -367,10 +384,11 @@ export function InitiativeTracker({
         />
         <button
           type="button"
-          onClick={importPcs}
+          onClick={() => void importPcs()}
+          disabled={importing}
           className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
         >
-          <UserPlus className="h-3.5 w-3.5" /> Importar PCs
+          <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Importar PCs"}
         </button>
         <button
           type="button"
