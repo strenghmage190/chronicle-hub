@@ -27,6 +27,16 @@ const outcomeLabels: Record<string, string> = {
   neutral: "Neutro",
 };
 
+// Sheet and workshop logs store the same faces under different field names.
+function readDice(entry: DiceLogEntry) {
+  if (!Array.isArray(entry.details?.dice)) return [];
+  return entry.details.dice.map(die => {
+    if (entry.system !== "beyonders" || !die || typeof die !== "object" || !("valorNumerico" in die)) return die;
+    return { value: die.valorNumerico, sides: Number(String(die.tipo).slice(1)), symbols: die.simbolos,
+      kept: die.selecionado, paid: die.custoCorrupcao };
+  });
+}
+
 function MiniDice({ entry }: { entry: DiceLogEntry }) {
   const d = entry.details;
   const kind: DiceFaceKind =
@@ -57,7 +67,7 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {faces(d?.dice, kind)}
+      {faces(readDice(entry), kind)}
       {faces(d?.normalDice, "v5-normal")}
       {faces(d?.hungerDice, "v5-hunger")}
       {typeof d?.die === "number" && <DiceFace kind="v5-normal" value={d.die} size="sm" />}
@@ -109,7 +119,11 @@ export function RollFeed({
   error,
   project,
   characters,
+  modal = false,
+  secretFilter = false,
 }: {
+  modal?: boolean;
+  secretFilter?: boolean;
   characters?: CharacterData[];
   title: string;
   entries: DiceLogEntry[];
@@ -132,11 +146,11 @@ export function RollFeed({
     .sort((a, b) => millis(b) - millis(a))
     .slice(0, 30);
   return (
-    <section aria-label={title} className="rounded-xl border border-white/10 bg-[#11131d] p-4">
-      <h2 className="font-display text-xl">{title}</h2>
-      {project && (
-        <div className="my-2 flex flex-wrap gap-1">
-          {["Todas", "Dados", "Tarô", "Secretas"].map((f) => (
+    <section aria-label={title} className={modal ? "loom-history" : "rounded-xl border border-white/10 bg-[#11131d] p-4"}>
+      <header className={modal ? "loom-view-title" : undefined}><h2 className="font-display text-xl">{title}</h2></header>
+      {(modal || project) && (
+        <div className={modal ? "loom-segments" : "my-2 flex flex-wrap gap-1"}>
+          {["Todas", "Dados", "Tarô", ...(project || secretFilter ? ["Secretas"] : [])].map((f) => (
             <button
               key={f}
               aria-pressed={f === filter}
@@ -166,13 +180,18 @@ export function RollFeed({
             : null;
           const medal = typeof path === "string" && getPathwaySymbolSrc(path);
           const nested = r.details?.totals;
-          const totals =
+          const storedTotals =
             nested && typeof nested === "object" && !Array.isArray(nested)
               ? (nested as Record<string, unknown>)
               : r.details;
+          const totals = {
+            successes: storedTotals?.successes ?? storedTotals?.sucessos,
+            corruption: storedTotals?.corruption ?? storedTotals?.corrupcao,
+            performance: storedTotals?.performance ?? storedTotals?.atuacao,
+          };
           const narrative =
             r.system === "beyonders" &&
-            ["successes", "corruption", "performance"].some((key) => typeof totals?.[key] === "number");
+            Object.values(totals).some(value => typeof value === "number");
           return (
             <li
               key={String(!!r.isSecret) + r.id}
@@ -239,7 +258,7 @@ export function RollFeed({
                             className={`inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-1 text-sm tabular-nums ${color}`}
                           >
                             <NarrativeSymbol simbolo={symbol} size={19} />
-                            {totals[key]}
+                            {totals[key]} {modal && label}
                           </span>
                         ),
                     )}
@@ -260,7 +279,7 @@ export function RollFeed({
                     </summary>
                     {Array.isArray(r.details.dice) && r.details.dice.length > 0 && (
                       <ul className="mt-2 space-y-1">
-                        {r.details.dice.map(
+                        {readDice(r).map(
                           (die, index) =>
                             die &&
                             typeof die.value === "number" && (
