@@ -79,29 +79,24 @@
     position: fixed;
     inset: 0;
     z-index: -2;
-    background: #161419 url('/images/beyonders/maps/Loen-map.webp') center / cover no-repeat;
+    background: #09090f;
     pointer-events: none;
 }
-
-@media (max-width: 640px) {
-    .character-creation-wizard .wizard-background {
-        background-image: url('/images/beyonders/maps/Tingen_map.webp');
-    }
-}
-
 .character-creation-wizard .wizard-background::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(12, 11, 17, .48), rgba(12, 11, 17, .75));
+    background: center / cover url('/images/beyonders/art/arte-013.webp');
+    opacity: .2;
+    filter: blur(2px);
 }
-
 /* Dark vignette edges */
 .character-creation-wizard .wizard-background::after {
     content: '';
     position: absolute;
     inset: 0;
     background:
+        radial-gradient(ellipse at center, transparent 30%, #09090f 95%),
         radial-gradient(ellipse 60% 40% at 8% 90%, rgba(124, 0, 0, 0.14), transparent 55%),
         radial-gradient(ellipse 55% 35% at 92% 5%, rgba(18, 25, 58, 0.22), transparent 50%);
 }
@@ -3388,4 +3383,21 @@
     .character-creation-wizard .anchor-fields {
         grid-template-columns: 1fr;
     }
+}
+
+.character-creation-wizard .bey-pathway-layout .ccv2-step4-pathway-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+}
+@media (min-width: 820px) {
+    .bey-pathway-layout:has(aside) {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr);
+        gap: 1.5rem;
+        align-items: start;
+    }
+    .bey-pathway-layout aside { position: sticky; top: 1rem; }
+}
+@media (max-width: 819px) {
+    .bey-pathway-layout { display: flex; flex-direction: column; }
+    .bey-pathway-layout aside { order: -1; }
 }

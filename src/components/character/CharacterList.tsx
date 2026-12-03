@@ -1,5 +1,6 @@
 "use client";
 
+import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -117,6 +118,8 @@ export function CharacterList() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {characters.map((char) => {
             const isMine = char.userId === user?.uid;
+            const pathway = String(char.systemData?.pathway ?? "");
+            const symbol = getPathwaySymbolSrc(pathway);
             const charSystem = char.system ?? campaignSystem;
             const ordemData =
               charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
@@ -149,6 +152,8 @@ export function CharacterList() {
               >
                 <div>
                   <div className="flex items-start gap-3.5">
+                    {charSystem === "beyonders" && symbol &&
+                      <img className="h-10 w-10 object-contain" alt={pathway} src={symbol} />}
                     {char.avatarUrl ? (
                       <img
                         src={char.avatarUrl}

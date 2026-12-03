@@ -160,7 +160,7 @@ function Studio({kind}: {kind:Kind}) {
     <fieldset disabled={busy} key={a.id} className="min-w-0 space-y-5">
       {kind==="location" && <nav aria-label="Caminho do local" className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
         {getLocationAncestors(world.locations,a.id).map(l=><button type="button" className="hover:text-[var(--accent)]" key={l.id} onClick={()=>select(l.id)}>{l.name} ›</button>)}<span className="font-medium text-[var(--text-primary)]">{a.name}</span></nav>}
-      <EntityCoverHeader title={a.name} avatarUrl={a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
+      <EntityCoverHeader coverSeed={campaign.system === "beyonders" ? a.id : undefined} title={a.name} avatarUrl={a[avatarKey]} coverUrl={a.coverUrl} avatarFallback={a.name}
         subtitle={a[subtitleKey] ?? a.district} tags={a.tags} badges={<FogSeal state={fog}/>} dead={a.status==="dead"}
         canEdit={gm} editMode={edit} onToggleEditMode={next=>{
           if(next && !edit) setEditor({id:a.id,patch:{}}); else if(!next && discard()) setEditor(null);

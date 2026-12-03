@@ -481,6 +481,7 @@ export interface DiceLogEntry {
 export type SpotlightKind = "npc" | "location" | "faction" | "document" | "custom";
 
 export interface CampaignSpotlight {
+  tarot?: import("@/lib/systems/beyondersAssets").TarotDraw[];
   kind: SpotlightKind;
   title: string;
   subtitle: string;

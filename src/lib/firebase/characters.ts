@@ -1,4 +1,4 @@
-import { initialBeyondersSheet } from "@/lib/systems/beyonders";
+import { beyonderProfile, initialBeyondersSheet } from "@/lib/systems/beyonders";
 import {
   addDoc,
   collection,
@@ -191,7 +191,8 @@ export async function createCharacter(params: {
   if (system === "beyonders") {
     const ref = doc(collectionRef);
     const batch = writeBatch(db);
-    batch.set(ref, character);
+    const profile = beyonderProfile(params.initialSystemData);
+    batch.set(ref, { ...character, systemData: { pathway: profile.pathway }, avatarUrl: profile.avatarUrl ?? character.avatarUrl ?? null });
     batch.set(doc(ref, "beyonders", "sheet"), initialBeyondersSheet(character.name, character.playerName, params.initialSystemData));
     await batch.commit();
     return ref.id;

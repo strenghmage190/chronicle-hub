@@ -20,7 +20,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
-import { CampaignHero } from "@/components/rpg";
+import { CampaignHero, CoverArt } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   exportDocumentToEcdiseCard,
@@ -399,7 +399,7 @@ export function DocumentsHub() {
                         alt={doc.title}
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                       />
-                    ) : (
+                    ) : campaign.system === "beyonders" ? <CoverArt seed={doc.id} className="h-full w-full" /> : (
                       <div className="flex h-full w-full items-center justify-center opacity-35">
                         <FileText className="h-11 w-11 text-[var(--accent-muted)]" strokeWidth={1.4} />
                       </div>
@@ -749,7 +749,7 @@ export function DocumentsHub() {
                 alt={detailDoc.title}
                 className="max-h-[60vh] w-full rounded-xl border border-white/[0.08] bg-black/50 object-contain"
               />
-            ) : null}
+            ) : campaign.system === "beyonders" ? <CoverArt seed={detailDoc.id} /> : null}
             {detailDoc.description ? (
               <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
                 {detailDoc.description}

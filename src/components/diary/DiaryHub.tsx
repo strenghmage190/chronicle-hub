@@ -21,7 +21,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useCampaign } from "@/components/providers/CampaignProvider";
-import { CampaignHero, OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
+import { CoverArt, CampaignHero, OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { MentionText } from "@/components/wiki/MentionText";
@@ -622,6 +622,7 @@ export function DiaryHub() {
                         : "border-dashed border-amber-700/60 opacity-85"
                     )}
                   >
+                    {campaign.system === "beyonders" && <CoverArt seed={entry.id} className="max-h-48" />}
                     <div className="p-5">
 
                     <div className="flex flex-wrap items-start justify-between gap-3">

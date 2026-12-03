@@ -1450,3 +1450,11 @@
   --color-surface: var(--bg-surface);
 }
 .compendium-hero button:last-child { color: var(--accent-foreground); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tarot-reveal { animation: tarot-reveal .45s ease-out; }
+  @keyframes tarot-reveal {
+    from { transform: perspective(700px) rotateY(85deg); opacity: .25; }
+    to { transform: perspective(700px) rotateY(0); opacity: 1; }
+  }
+}

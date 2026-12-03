@@ -20,6 +20,7 @@ export async function publishSpotlight(
   campaignId: string,
   input: {
     kind: SpotlightKind;
+    tarot?: CampaignSpotlight["tarot"];
     title: string;
     subtitle?: string;
     imageUrl?: string | null;
@@ -32,14 +33,14 @@ export async function publishSpotlight(
   const db = requireFirebaseDb();
   await setDoc(doc(db, "campaigns", campaignId, "liveState", "spotlight"), {
     kind: input.kind,
+    ...(input.tarot && { tarot: input.tarot }),
     title: input.title.trim().slice(0, 160),
     subtitle: (input.subtitle ?? "").trim().slice(0, 200),
     imageUrl: input.imageUrl?.trim() ? input.imageUrl.trim().slice(0, 1500) : null,
     body: (input.body ?? "").trim().slice(0, 5000),
     active: true,
     triggeredBy: input.triggeredBy.slice(0, 128),
-    targetUid: input.targetUid?.trim() ? input.targetUid.trim().slice(0, 128) : null,
-    targetName: input.targetName?.trim() ? input.targetName.trim().slice(0, 100) : null,
+    ...(input.targetUid && { targetUid: input.targetUid.trim().slice(0, 128), targetName: input.targetName?.trim().slice(0, 100) ?? null }),
     updatedAt: serverTimestamp(),
   });
 }
@@ -57,8 +58,6 @@ export async function clearSpotlight(
     body: "",
     active: false,
     triggeredBy: triggeredBy.slice(0, 128),
-    targetUid: null,
-    targetName: null,
     updatedAt: serverTimestamp(),
   });
 }

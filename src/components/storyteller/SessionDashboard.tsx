@@ -1,5 +1,9 @@
 "use client";
 
+import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
+import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
+import { MiniSheetCardShell } from "./mini-sheets/MiniSheetPrimitives";
+import { TarotOracle } from "@/components/dice/TarotOracle";
 import {
   BookOpen,
   Check,
@@ -129,6 +133,7 @@ export function SessionDashboard() {
 
   // Bulk XP Modal
   const [xpModalOpen, setXpModalOpen] = useState(false);
+  const [oracleOpen, setOracleOpen] = useState(false);
   const [sceneSpotlightOpen, setSceneSpotlightOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [xpAmount, setXpAmount] = useState(3);
@@ -488,6 +493,33 @@ export function SessionDashboard() {
     }
   };
 
+  async function projectScene(src: string, id: string) {
+    if (!user) return;
+    try {
+      await publishSpotlight(campaign.id, {
+        kind: "custom",
+        title: `Cenário · ${id}`,
+        subtitle: "Cena em destaque",
+        body: "",
+        imageUrl: src,
+        targetUid: null,
+        targetName: null,
+        triggeredBy: user.uid,
+      });
+      pushToast({
+        title: "Cenário projetado na mesa!",
+        variant: "success",
+      });
+      setSceneSpotlightOpen(false);
+    } catch (err) {
+      pushToast({
+        title: "Erro ao projetar cenário",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    }
+  }
+
   if (!isStoryteller) return null;
 
   return (
@@ -581,7 +613,8 @@ export function SessionDashboard() {
               <Eye className="h-3.5 w-3.5 text-cyan-400" strokeWidth={1.75} />
               Sussurro / Projetar
             </button>
-            {campaignSystem === "assimilacao" ? (
+            {campaignSystem === "beyonders" && <button type="button" className="btn-ghost-glass rounded-xl px-3 py-2" onClick={() => setOracleOpen(true)}>🔮 Adivinhação (Tarô)</button>}
+            {campaignSystem === "assimilacao" || campaignSystem === "beyonders" ? (
               <button
                 type="button"
                 onClick={() => setSceneSpotlightOpen(true)}
@@ -790,6 +823,18 @@ export function SessionDashboard() {
               );
             }
 
+            if (charSystem === "beyonders") {
+              const pathway = String(char.systemData?.pathway ?? "");
+              const symbol = getPathwaySymbolSrc(pathway);
+              return <MiniSheetCardShell key={char.id} character={char} campaignId={campaign.id}
+                subtitle={char.playerName} accentBarClass="from-amber-400/70 to-transparent"
+                onAdjustXp={onAdjustXp} onWhisper={onWhisper} onSecret={onSecret}>
+                <div className="flex items-center gap-2">
+                  {symbol && <img src={symbol} alt="" className="h-12 w-12 object-contain" />}
+                  <span className="font-display">{pathway || "Beyonders"}</span>
+                </div>
+              </MiniSheetCardShell>;
+            }
             return (
               <GenericMiniSheet
                 key={char.id}
@@ -1044,12 +1089,14 @@ export function SessionDashboard() {
         </Modal>
       ) : null}
 
+      {oracleOpen && <Modal open={oracleOpen} title="Adivinhação (Tarô)" onClose={() => setOracleOpen(false)}><TarotOracle /></Modal>}
       {sceneSpotlightOpen ? (
         <Modal
           open={sceneSpotlightOpen}
           onClose={() => setSceneSpotlightOpen(false)}
-          title="Projetar Cenário (Spotlight · Assimilação)"
+          title="Projetar Cenário (Spotlight)"
         >
+          {campaignSystem === "beyonders" ? <BeyondersGallery onSelect={projectScene} /> : <>
           <p className="mb-3 text-xs text-[var(--text-secondary)]">
             Selecione uma das 45 artes para exibir em tela cheia para toda a mesa.
           </p>
@@ -1058,32 +1105,7 @@ export function SessionDashboard() {
               <button
                 key={asset.id}
                 type="button"
-                onClick={async () => {
-                  if (!user) return;
-                  try {
-                    await publishSpotlight(campaign.id, {
-                      kind: "custom",
-                      title: `Cenário · ${asset.id}`,
-                      subtitle: "Cena em Destaque · Assimilação",
-                      body: "",
-                      imageUrl: asset.src,
-                      targetUid: null,
-                      targetName: null,
-                      triggeredBy: user.uid,
-                    });
-                    pushToast({
-                      title: "Cenário projetado na mesa!",
-                      variant: "success",
-                    });
-                    setSceneSpotlightOpen(false);
-                  } catch (err) {
-                    pushToast({
-                      title: "Erro ao projetar cenário",
-                      description: formatFirebaseError(err),
-                      variant: "error",
-                    });
-                  }
-                }}
+                onClick={() => projectScene(asset.src, asset.id)}
                 title={asset.id}
                 className="group relative aspect-video overflow-hidden rounded-xl border border-[var(--border)] bg-black transition hover:border-[var(--accent)]"
               >
@@ -1101,6 +1123,7 @@ export function SessionDashboard() {
               </button>
             ))}
           </div>
+          </>}
         </Modal>
       ) : null}
     </div>

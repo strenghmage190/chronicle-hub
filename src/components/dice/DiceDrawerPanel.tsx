@@ -1,5 +1,6 @@
 "use client";
 
+import { TarotOracle } from "@/components/dice/TarotOracle";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
@@ -886,6 +887,7 @@ export function DiceDrawerPanel({
               mobileTab !== "tray" && "hidden md:flex"
             )}
           >
+            {campaign.system === "beyonders" && <details><summary className="cursor-pointer font-display">🔮 Adivinhação (Tarô)</summary><TarotOracle /></details>}
             {options && (
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <TraitSelect label="Atributo" options={options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />

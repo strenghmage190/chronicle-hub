@@ -415,7 +415,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 9993;
-  background-image: url('/beyonders/noise-10x10.png');
+  background-image: url('/images/beyonders/noise-10x10.png');
   background-size: 500px 500px;
   mix-blend-mode: overlay;
   opacity: 0;
