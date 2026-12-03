@@ -8,6 +8,7 @@ import {
   purchaseRefugeBuilding, adjustGroupProjectStep, adjustAssimilacaoReserveType,
   adjustAssimilacaoStat,
   adjustGroupNumericField,
+  adjustRefugeBudget,
   adjustGroupResourceBar,
   createGroupSheet,
   saveGroupSheetSection,
@@ -109,11 +110,27 @@ it.skipIf(!host)("permite a primeira escrita do jogador e reserva o orçamento e
   await adjustAssimilacaoReserveType(id, player.uid, "water", 1, "assimilacao");
   const ref = doc(db, "campaigns", id, "groupSheets", "main");
   expect((await getDoc(ref)).get("assimilacao.stats.population.current")).toBe(1);
-  await expect(adjustGroupNumericField(id, player.uid, "assimilacao.creationPointsTotal", 1, 0, 200, "assimilacao")).rejects.toMatchObject({code: "permission-denied"});
+  await expect(adjustRefugeBudget(id, player.uid, 1)).rejects.toMatchObject({code: "permission-denied"});
   await expect(purchaseRefugeBuilding(id, player.uid, "main", ASSIMILACAO_BUILDING_CATALOG[0], "grant", false, 3)).rejects.toMatchObject({code: "permission-denied"});
   await purchaseRefugeBuilding(id, player.uid, "main", ASSIMILACAO_BUILDING_CATALOG[0], "points", false, 3);
   db = masterDb;
   await saveGroupSheetSection(id, gm.uid, {allowPlayerEdit: false}, "assimilacao");
   db = playerDb;
   await expect(adjustAssimilacaoReserveType(id, player.uid, "water", 1, "assimilacao")).rejects.toMatchObject({code: "permission-denied"});
+}, 30000);
+
+
+it.skipIf(!host)("ajusta o orçamento legado a partir dos 12 pontos exibidos", async () => {
+  const master = { uid: "gm-refugio-legado", displayName: "Mestre", email: "gm@example.org" } as User;
+  const endpoint = new URL("http://" + host);
+  db = getFirestore(initializeApp({ projectId: "demo-vampiras" }, master.uid));
+  connectFirestoreEmulator(db, endpoint.hostname, Number(endpoint.port), { mockUserToken: { sub: master.uid } });
+  const { id } = await createCampaign(master, { name: "Refúgio legado", system: "assimilacao" });
+  const ref = doc(db, "campaigns", id, "groupSheets", "main");
+  await saveGroupSheetSection(id, master.uid, { assimilacao: { population: 2, morale: 3 } }, "assimilacao");
+
+  await adjustRefugeBudget(id, master.uid, 1);
+  expect((await getDoc(ref)).get("assimilacao")).toEqual({ population: 2, morale: 3, creationPointsTotal: 13 });
+  await adjustRefugeBudget(id, master.uid, -1);
+  expect((await getDoc(ref)).get("assimilacao.creationPointsTotal")).toBe(12);
 }, 30000);

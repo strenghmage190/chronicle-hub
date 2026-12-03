@@ -443,7 +443,9 @@ export function advanceRefugeProject(data: AssimilacaoGroupData, id: string, del
   const next = projects.find(p => p.id === id)!;
   if (project.current === next.current && !next.completed) throw new Error("A obra já está no limite.");
   if (!next.completed) return {...data, projects};
-  const building = data.buildings.find(b => b.id === id) ?? {
+  const existing = data.buildings.find(b => b.id === id);
+  if (existing?.built) return { ...data, projects: projects.filter(p => p.id !== id) };
+  const building = existing ?? {
     id, name: project.title, category: "especial", cost: 0, level: 1, effect: project.notes || "", built: false,
   };
   const terms = BUILDING_TERMS[building.name];

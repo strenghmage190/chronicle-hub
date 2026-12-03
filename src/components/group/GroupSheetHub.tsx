@@ -27,6 +27,7 @@ import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import {
   adjustAssimilacaoReserveType,
   adjustAssimilacaoStat,
+  adjustRefugeBudget,
   purchaseRefugeBuilding, updateRefugeBuilding,
   adjustGroupNumericField,
   adjustGroupProjectStep,
@@ -521,7 +522,14 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
           onAdjustReserveType={handleAdjustAssimilacaoReserveType}
           onAdjustProject={handleProjectStep}
           isStoryteller={isStoryteller}
-          onBudget={delta => isStoryteller && handleAdjustNumeric("assimilacao.creationPointsTotal", delta, 0, 200)}
+          onBudget={async (delta) => {
+            if (!user || !isStoryteller) return;
+            try {
+              await adjustRefugeBudget(campaign.id, user.uid, delta, sheetId);
+            } catch (error) {
+              pushToast({ title: "Erro ao atualizar orçamento", description: formatFirebaseError(error), variant: "error" });
+            }
+          }}
           onEditBuilding={async (id, action) => {
             if (!user || !canEdit) return;
             try {
