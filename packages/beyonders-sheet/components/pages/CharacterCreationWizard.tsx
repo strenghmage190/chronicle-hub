@@ -174,7 +174,7 @@ const PATHWAY_DISPLAY_NAMES: Record<string, string> = {
 };
 
 const ACTS = [
-    'O Despertar', 'A Poção & o Sangue', 'Os Pilares do Ser', 'As Artes do Mundo', 'Fé & Influência', 'Arsenal, Âncoras & Juramento'
+    'O Despertar', 'O Altar dos Caminhos', 'O Sangue Antigo', 'Os Pilares do Ser', 'As Artes do Mundo', 'Fé & Influência', 'Arsenal, Âncoras & Juramento'
 ];
 const LANDSCAPES = BEYONDERS_ART_GALLERY.filter(art => art.width > art.height * 1.7).slice(0, ACTS.length);
 const EQUIPMENT_TAB_LABELS: Record<EquipmentShopTab, string> = {
@@ -1469,14 +1469,14 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     const animal = companionType === 'animal';
     const actValid = [canProceedStep1 && !uploadingPortrait && (!portrait || isPortraitSrc(portrait)), canProceedStep4,
-        canProceedStep2, canProceedStep3, canProceedStep6 && canProceedStep7, canProceedStep9][act - 1];
-    const sequence = animal ? [1, 2, 3, 4, 6] : [1, 2, 3, 4, 5, 6];
+        true, canProceedStep2, canProceedStep3, canProceedStep6 && canProceedStep7, canProceedStep9][act - 1];
+    const sequence = animal ? [1, 2, 4, 5, 7] : isHumanMundaneStart ? [1, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7];
     const position = sequence.indexOf(act);
     const pathway = animal ? companionPathway : isHumanMundaneStart ? '' : selectedPathway;
     const medal = getPathwaySymbolSrc(pathway);
     const tarot = BEYONDERS_TAROT_DECK.find(card => card.id === clubCard);
     const faction = animal ? undefined : AFFILIATIONS.find(f => f.id === selectedAffiliation && f.id !== 'none');
-    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
     return (
         <div className="beyonders-ritual relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] text-slate-100 [color-scheme:dark] [&_.font-display]:tracking-wide [&_.font-display]:text-[#f3e6c8] [&_label]:font-medium">
@@ -1533,7 +1533,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         </>
                     )}
 
-                    {act === 3 && (
+                    {act === 4 && (
                         <Step2Attributes
                             companionType={companionType as any}
                             isHumanMundaneStart={isHumanMundaneStart}
@@ -1548,7 +1548,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         />
                     )}
 
-                    {act === 4 && (
+                    {act === 5 && (
                         <Step3Skills
                             companionType={companionType as any}
 
@@ -1568,20 +1568,20 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
                     {act === 2 && !isHumanMundaneStart && (
                         <Step4Pathway
-                            companionType={companionType as any}
+                            companionType={animal ? 'animal' : 'humano'}
                             pathwayDisplayNames={PATHWAY_DISPLAY_NAMES}
-                            pathwaysData={PATHWAYS_DATA as any}
+                            pathwaysData={PATHWAYS_DATA}
                             selectedPathway={animal ? companionPathway : selectedPathway}
                             setSelectedPathway={animal ? setCompanionPathway : setSelectedPathway}
                             pathways={PATHWAYS}
-                            pathwayDescriptions={PATHWAY_DESCRIPTIONS as any}
+                            pathwayDescriptions={PATHWAY_DESCRIPTIONS}
                             permissions={permissions}
                             selectedSecondaryPathways={selectedSecondaryPathways}
                             setSelectedSecondaryPathways={setSelectedSecondaryPathways}
                         />
                     )}
                     {/* Step 5: Bloodline - Skip for Animal Companions */}
-                    {act === 2 && companionType !== 'animal' && (
+                    {act === 3 && companionType !== 'animal' && (
                         <Step5Bloodline
                             bloodlines={BLOODLINES}
                             selectedBloodline={selectedBloodline}
@@ -1590,7 +1590,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 6: Affiliation - Skip for Animal Companions */}
-                    {act === 5 && companionType !== 'animal' && (
+                    {act === 6 && companionType !== 'animal' && (
                         <Step6Affiliation
                             affiliations={AFFILIATIONS}
                             selectedAffiliation={selectedAffiliation}
@@ -1604,7 +1604,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 7: Backgrounds - Skip for Animal Companions */}
-                    {act === 5 && companionType !== 'animal' && (
+                    {act === 6 && companionType !== 'animal' && (
                         <Step7Backgrounds
                             getAvailableBackgroundPoints={getAvailableBackgroundPoints}
                             selectedBloodline={selectedBloodline}
@@ -1631,7 +1631,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 8: Equipamentos - Skip para Companheiro Animal */}
-                    {act === 6 && !animal && (
+                    {act === 7 && !animal && (
                         <Step8Equipment
                             nivelAcesso={nivelAcesso}
                             espacosUsados={espacosUsados}
@@ -1649,7 +1649,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 9: Âncoras */}
-                    {act === 6 && (
+                    {act === 7 && (
                         <Step9Anchors
                             anchors={anchors as any[]}
                             setAnchors={setAnchors as any}
@@ -1685,8 +1685,8 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     <button className="min-h-11 px-2 text-sm text-slate-300" disabled={isCreating} onClick={onCancel}>Sair</button>
                     <button className="ml-auto min-h-11 rounded-lg border border-slate-600 px-3 text-sm disabled:opacity-40" disabled={position === 0 || isCreating} onClick={() => setAct(sequence[position - 1])}>Voltar</button>
                     <button className="min-h-11 rounded-lg bg-[#d6aa5e] px-3 text-sm font-semibold text-[#15121a] disabled:opacity-45 sm:px-6" disabled={!actValid || isCreating}
-                        onClick={() => act === 6 ? void createCharacter() : setAct(sequence[position + 1])}>
-                        {act === 6 ? (isCreating ? 'Selando…' : '✦ Selar Destino & Abrir Ficha') : 'Próximo'}
+                        onClick={() => act === 7 ? void createCharacter() : setAct(sequence[position + 1])}>
+                        {act === 7 ? (isCreating ? 'Selando…' : '✦ Selar Destino & Abrir Ficha') : 'Próximo'}
                     </button>
                 </div>
             </footer>
