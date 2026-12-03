@@ -19,7 +19,9 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { V5_CLANS } from "@/lib/v5/constants";
 import { getClanSymbolSrc, getFactionSymbolSrc } from "@/lib/v5/wodAssets";
-import { V20_CLANS } from "@/lib/systems/v20";
+import { V20_CLANS, V20_GENERATION_TABLE } from "@/lib/systems/v20";
+import { ASSIMILACAO_GENERATIONS } from "@/lib/systems/assimilacao";
+import { buildLocationTree, type LocationTreeNode } from "@/lib/wiki/locationHierarchy";
 import { enemyPreset } from "@/lib/wiki/enemies";
 import type { NpcEnemyStatblock, NpcVisibilityState } from "@/lib/v5/types";
 import {
@@ -72,7 +74,6 @@ const linkTargets = {
 const profiles = {
   generation: "Geração",
   element: "Afinidade ou elemento",
-  vd: "VD ou NEX",
 } as const;
 const paragraphs = new Set<FieldKey>([
   "appearance",
@@ -87,16 +88,18 @@ const paragraphs = new Set<FieldKey>([
 ]);
 type Values = Partial<Record<FieldKey, string>>;
 
-function compactFields(template: WorldTemplate) {
-  return template.fields.filter(
-    (f) =>
-      !paragraphs.has(f.key) &&
-      !["quickStats", "vd"].includes(f.key) &&
-      !(
-        template.relationship === "hostile" &&
-        (f.key === "element" || f.label === "Nível de perigo")
-      ),
+function compactFields(kind: Kind, template: WorldTemplate) {
+  const fields = template.fields.filter(
+    (field) =>
+      !paragraphs.has(field.key) &&
+      !(template.relationship === "hostile" && field.key === "element"),
   );
+  const links: TemplateField[] = kind === "npc" ? [
+    { key: "relationship", label: "Relação com o grupo" },
+    { key: "factionId", label: "Facção" },
+    { key: "locationId", label: "Local habitual" },
+  ] : kind === "location" ? [{ key: "parentLocationId", label: "Local pai" }] : [];
+  return [...fields, ...links.filter((link) => !fields.some((field) => field.key === link.key))];
 }
 
 function presetForTemplate(system: CampaignSystem, template?: WorldTemplate) {
@@ -118,7 +121,6 @@ function presetForTemplate(system: CampaignSystem, template?: WorldTemplate) {
 
 function initialValues(template: WorldTemplate, parent?: string): Values {
   return {
-    ...Object.fromEntries(compactFields(template).map((f) => [f.key, ""])),
     relationship: template.relationship ?? "unknown",
     parentLocationId: parent ?? "",
   };
@@ -148,11 +150,11 @@ function articleFields(
       });
     else fields.crestUrl = image;
   }
-  for (const { key } of compactFields(template)) {
+  for (const { key } of compactFields(kind, template)) {
     const value = values[key]?.trim();
     if (!value) continue;
     if (key === "sect") fields.tags!.push(value);
-    else if (key === "generation" || key === "element" || key === "vd") {
+    else if (key === "generation" || key === "element") {
       fields.systemProfile = {
         ...fields.systemProfile,
         [profiles[key]]: value,
@@ -162,6 +164,13 @@ function articleFields(
     else fields[key] = value;
   }
   return fields;
+}
+
+function locationOptions(tree: LocationTreeNode[]): { id: string; name: string }[] {
+  return tree.flatMap(({ location, depth, children }) => [
+    { id: location.id, name: `${"— ".repeat(depth)}${location.name}` },
+    ...locationOptions(children),
+  ]);
 }
 
 function TemplateInput({
@@ -179,40 +188,30 @@ function TemplateInput({
 }) {
   const { key, label } = field;
   const clan = label === "Clã";
+  const link = linkTargets[key as keyof typeof linkTargets];
   let options: { id: string; name: string }[] | undefined;
-  if (key in linkTargets)
-    options = world.articles[linkTargets[key as keyof typeof linkTargets]];
-  if (key === "relationship")
+  if (link === "location") {
+    options = locationOptions(buildLocationTree(world.locations));
+  } else if (link) options = world.articles[link];
+  else if (key === "relationship")
     options = Object.entries(relations).map(([id, name]) => ({ id, name }));
-  if (key === "element" || key === "sect")
-    options = (field.options ?? Object.keys(ORDEM_ELEMENT_TONES)).map((id) => ({
-      id,
-      name: id,
-    }));
-  if (clan)
-    options = (system === "vtm_v20" ? V20_CLANS : V5_CLANS).map((c) => ({
-      id: c.name,
-      name: c.name,
-    }));
-  if (key === "generation" && system.startsWith("vtm"))
-    options = [
-      "13ª",
-      "12ª",
-      "11ª",
-      "10ª",
-      "9ª",
-      "8ª",
-      "7ª",
-      "6ª",
-      "5ª",
-      "4ª",
-      "Sangue-Ralo",
-    ].map((id) => ({ id, name: id }));
-  if (field.options) options = field.options.map((id) => ({ id, name: id }));
-
-  const symbol = clan ? (
-    <WodSymbol className="size-5" src={getClanSymbolSrc(value)} />
-  ) : key === "element" ? (
+  else {
+    let choices: readonly string[] | undefined = field.options;
+    if (key === "element") choices = Object.keys(ORDEM_ELEMENT_TONES);
+    else if (clan) choices = (system === "vtm_v20" ? V20_CLANS : V5_CLANS).map((c) => c.name);
+    else if (key === "generation") {
+      if (system === "assimilacao") choices = ASSIMILACAO_GENERATIONS;
+      if (system === "vtm_v20") choices = V20_GENERATION_TABLE.map(({ generation }) => `${generation}ª`);
+      if (system === "vtm_v5") choices = [
+        ...Array.from({ length: 10 }, (_, index) => `${13 - index}ª`),
+        "Sangue-Ralo",
+      ];
+    }
+    options = choices?.map((name) => ({ id: name, name }));
+  }
+  const symbol = clan || key === "sect" ? (
+    <WodSymbol className="size-5" src={clan ? getClanSymbolSrc(value) : getFactionSymbolSrc(value)} />
+  ) : key === "element" && value ? (
     <OrdemElementSymbol element={value} />
   ) : null;
   return (
@@ -223,7 +222,10 @@ function TemplateInput({
       </span>
       {options ? (
         <select value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Selecione…</option>
+          <option value="">{options.length ? "Selecione…" : "Nenhum registro disponível"}</option>
+          {value && !options.some((option) => option.id === value) && (
+            <option value={value} disabled>Vínculo indisponível</option>
+          )}
           {options.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
@@ -253,6 +255,7 @@ export function WorldCreateModal({
 }: Props) {
   const draftKind = useRef(initialKind);
   const dialog = useRef<HTMLDialogElement>(null);
+  const submitting = useRef(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState(initialKind);
@@ -329,7 +332,7 @@ export function WorldCreateModal({
     if (
       !editing ||
       !template ||
-      busy ||
+      submitting.current ||
       dialog.current?.querySelector('[role="dialog"]')
     )
       return;
@@ -352,12 +355,15 @@ export function WorldCreateModal({
             ? "description"
             : "philosophy"
       ] = concept.trim();
+    submitting.current = true;
     setBusy(true);
     setError("");
     try {
       await onCreate(kind, name.trim(), fields, combat ? enemy : undefined);
     } catch (err) {
       setError(formatFirebaseError(err));
+    } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -490,7 +496,7 @@ export function WorldCreateModal({
                 />
               </div>
             )}
-            {compactFields(template).map((field) => (
+            {compactFields(kind, template).map((field) => (
               <TemplateInput
                 key={field.key}
                 system={system}
@@ -502,17 +508,6 @@ export function WorldCreateModal({
                 }
               />
             ))}
-            {kind === "location" && !template.fields.length && (
-              <TemplateInput
-                system={system}
-                field={{ key: "parentLocationId", label: "Local pai" }}
-                value={values.parentLocationId ?? ""}
-                world={world}
-                onChange={(v) =>
-                  setValues((old) => ({ ...old, parentLocationId: v }))
-                }
-              />
-            )}
             <label className="sm:col-span-2">
               Resumo / Conceito <small>(opcional)</small>
               <textarea
@@ -551,35 +546,35 @@ export function WorldCreateModal({
                       }
                     />
                     <EnemyNumbers compact block={enemy} change={setEnemy} />
-                    <button
-                      type="button"
-                      className={enemyButton}
-                      onClick={() =>
-                        onForge({
-                          name,
-                          image: picture,
-                          visibility: visibility as NpcVisibilityState,
-                          clan: template.fields.some((f) => f.label === "Clã")
-                            ? (values.affiliation ?? "")
-                            : "",
-                          fields: {
-                            ...articleFields(
-                              kind,
-                              template,
-                              values,
-                              picture,
-                              visibility,
-                            ),
-                            publicBio: concept.trim(),
-                          },
-                          block: enemy,
-                        })
-                      }
-                    >
-                      Abrir Forja de Inimigo · 3 passos
-                    </button>
                   </>
                 )}
+                <button
+                  type="button"
+                  className={enemyButton}
+                  onClick={() =>
+                    onForge({
+                      name,
+                      image: picture,
+                      visibility: visibility as NpcVisibilityState,
+                      clan: template.fields.some((f) => f.label === "Clã")
+                        ? (values.affiliation ?? "")
+                        : "",
+                      fields: {
+                        ...articleFields(
+                          kind,
+                          template,
+                          values,
+                          picture,
+                          visibility,
+                        ),
+                        publicBio: concept.trim(),
+                      },
+                      block: enemy,
+                    })
+                  }
+                >
+                  Abrir Forja de Inimigo
+                </button>
               </div>
             )}
           </fieldset>
@@ -671,7 +666,7 @@ export function WorldCreateModal({
                     <span className="mt-2 flex flex-wrap gap-1">
                       {(t.fields.length
                         ? [
-                            ...compactFields(t).map((f) => f.label),
+                            ...compactFields(category, t).map((f) => f.label),
                             ...(category === "npc" &&
                             t.relationship === "hostile"
                               ? ["Combate"]

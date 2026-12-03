@@ -1958,7 +1958,7 @@ service cloud.firestore {
       match /npcStatblocks/{npcId} {
         function validEnemy(data) {
           return data.enabled is bool && data.tier in ['minion','standard','elite','boss'] &&
-            data.system in ['vtm_v5','vtm_v20','ordem_paranormal','assimilacao','generic'] &&
+            data.system in ['vtm_v5','vtm_v20','ordem_paranormal','assimilacao','beyonders','generic'] &&
             isValidIntRange(data.hpMax,1,99999) && isValidIntRange(data.hpCurrent,0,data.hpMax) &&
             isValidIntRange(data.hpAggravated,0,data.hpMax) &&
             isValidIntRange(data.hpSuperficial,0,data.hpMax-data.hpAggravated) &&

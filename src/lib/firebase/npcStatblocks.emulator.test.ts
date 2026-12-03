@@ -127,6 +127,20 @@ it.skipIf(!host)(
       expect(
         (await read(gm, "npcStatblocks", entries[1].npcId))?.hpCurrent,
       ).toBe(block.hpMax);
+      const occultEnemy = await createNpc(
+        campaign,
+        { ...input, name: "Beyonder oculto", visibilityState: "hidden" },
+        enemyPreset("beyonders"),
+      );
+      await sendEnemyToInitiative(campaign, occultEnemy);
+      await sendEnemyToInitiative(campaign, occultEnemy);
+      expect((await read(gm, "npcStatblocks", occultEnemy))?.system).toBe("beyonders");
+      expect((await read(player, "liveState", "initiative"))?.entries.filter(
+        (entry: { npcId: string }) => entry.npcId === occultEnemy,
+      )).toMatchObject([{ name: "Ameaça desconhecida", npcId: occultEnemy }]);
+      await expect(read(player, "npcStatblocks", occultEnemy)).rejects.toMatchObject({
+        code: "permission-denied",
+      });
       const oldId = await createNpc(campaign, input);
       const seeded = await fetch(
         url + "/npcDetails/" + oldId + "?updateMask.fieldPaths=quickStats",

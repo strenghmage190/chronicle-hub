@@ -207,6 +207,8 @@ export interface AssimilacaoSheetData {
   notes: string;
 }
 
+export const ASSIMILACAO_GENERATIONS = ["Pré-Colapso", "Colapso", "Pós-Colapso"] as const;
+
 export function getHealthPerLevel(potencia: number, resolucao: number): number {
   return Math.max(1, 1 + Math.trunc(potencia) + Math.trunc(resolucao));
 }
