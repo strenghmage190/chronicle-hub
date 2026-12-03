@@ -1,206 +1,259 @@
-import { Heart, Eye, Focus, Droplet, Shield } from "lucide-react";
-import React from 'react';
+import { useRef, type Dispatch, type SetStateAction } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Heart, Shield, Focus, Droplet, Eye, Flame, CloudFog, Link2, Lamp, LockKeyhole } from 'lucide-react';
 
-type AnchorType = 'amor' | 'medo' | 'obsessao' | 'corrupcao' | 'misterio';
-
-interface AnchorItem {
+const natures = {
+    amor: { label: 'Fé / Amor', color: '#e4bf74', Icon: Heart },
+    medo: { label: 'Medo / Subjugação', color: '#e09b61', Icon: Shield },
+    obsessao: { label: 'Obsessão', color: '#b38fe4', Icon: Focus },
+    corrupcao: { label: 'Corrupção / Decadência', color: '#d47e90', Icon: Droplet },
+    misterio: { label: 'Mistério / Sagrado', color: '#bac6df', Icon: Eye },
+};
+export interface AnchorItem {
     conviction: string;
     symbol: string;
-    type: AnchorType;
+    type: keyof typeof natures;
 }
-
 interface Step9AnchorsProps {
-    anchors: AnchorItem[];
-    setAnchors: React.Dispatch<React.SetStateAction<AnchorItem[]>>;
+    anchors: (AnchorItem | null)[];
+    setAnchors: Dispatch<SetStateAction<(AnchorItem | null)[]>>;
     anchorDogmas: [string, string, string];
-    setAnchorDogmas: React.Dispatch<React.SetStateAction<[string, string, string]>>;
+    setAnchorDogmas: Dispatch<SetStateAction<[string, string, string]>>;
 }
-
-const ANCHOR_TYPE_META: Record<AnchorType, { label: string; icon: typeof Heart }> = {
-    amor: { label: 'Fé / Amor', icon: Heart },
-    medo: { label: 'Medo / Subjugação', icon: Shield },
-    obsessao: { label: 'Obsessão', icon: Focus },
-    corrupcao: { label: 'Corrupção / Decadência', icon: Droplet },
-    misterio: { label: 'Mistério / Segredo', icon: Eye }
-};
-
-export const Step9Anchors: React.FC<Step9AnchorsProps> = ({
-    anchors,
-    setAnchors,
-    anchorDogmas,
-    setAnchorDogmas
-}) => {
+const vows = [
+    'Nunca trair um pacto selado',
+    'Proteger quem não conhece a névoa',
+    'A verdade vale qualquer preço',
+    'Dar sepultura aos esquecidos',
+];
+const examples = [
+    ['O relógio de bolso quebrado de meu pai', 'Nenhum inocente pagará pela minha ascensão.'],
+    ['As cartas da minha irmã em Tingen', 'Sempre voltarei para ouvir o que ela tem a dizer.'],
+    ['O sino da capela abandonada nas docas', 'Quem pedir abrigo encontrará a porta aberta.'],
+    ['Um bilhete de trem para Backlund', 'Nunca deixarei alguém para trás na estação.'],
+    ['O dedal de prata de minha mãe', 'Minhas mãos hão de reparar o que eu ferir.'],
+    ['A lanterna do vigia da ponte', 'Enquanto eu respirar, alguém manterá a vigília.'],
+    ['A fotografia desbotada do coro', 'Lembrarei o nome de cada desaparecido.'],
+    ['Uma chave do orfanato de Tingen', 'Nenhuma criança será entregue à névoa.'],
+    ['O caderno de plantão da enfermaria', 'Atenderei até quem me considera inimigo.'],
+];
+const numeral = ['I', 'II', 'III'];
+const forged = (a: AnchorItem | null) => Boolean(a?.symbol.trim() && a.conviction.trim());
+const field =
+    'block w-full rounded border border-white/20 bg-[#11101a] px-3 py-2 text-slate-100 focus-visible:outline-amber-200';
+export function Step9Anchors({ anchors, setAnchors, anchorDogmas, setAnchorDogmas }: Step9AnchorsProps) {
+    const reduce = useReducedMotion();
+    const turn = useRef([0, 3, 6]);
+    const count = anchors.filter(forged).length;
+    const time = reduce ? 0 : 0.24;
+    const patch = (slot: number, value: Partial<AnchorItem> | null) =>
+        setAnchors((prev) =>
+            prev.map((a, i) =>
+                i !== slot ? a : value === null ? null : { conviction: '', symbol: '', type: 'amor', ...a, ...value },
+            ),
+        );
+    function writeDogma(i: number, value: string) {
+        setAnchorDogmas((prev) => {
+            const next: typeof prev = [...prev];
+            next[i] = value;
+            return next;
+        });
+    }
     return (
-        <div className="space-y-5">
-            <div>
-                <div>⚓</div>
-                <h2 className="font-display text-2xl text-[#dfbf85]">Âncoras</h2>
-                <p className="text-sm leading-relaxed text-slate-300">
-                    Defina os vínculos que mantêm sua humanidade. Cada Âncora combina uma <strong>Convicção</strong> e um <strong>Símbolo</strong>.
-                </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2 text-sm text-slate-300">
-                <strong>Exemplos rápidos:</strong>
-                <span>Convicção: “Protejo os inocentes.”</span>
-                <span>Símbolo: “Minha irmã Melissa.”</span>
-            </div>
-
-            <div className="space-y-4">
-                {anchors.map((anchor, index) => {
-                    const typeMeta = ANCHOR_TYPE_META[anchor.type];
-                    const isComplete = anchor.conviction.trim() !== '' && anchor.symbol.trim() !== '';
-
-                    return (
-                        <div
-                            key={index}
-                            className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3"
+        <div className="space-y-6">
+            <section
+                className="rounded-t-[2rem] border-y border-[#ae9567]/70 bg-[#191820] p-4 sm:p-5"
+                aria-label="Estabilidade da alma"
+            >
+                <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex items-center gap-1 text-[#efd195]">
+                        <Flame aria-hidden size={20} />
+                        Humanidade
+                    </span>
+                    <span className="flex items-center gap-1 text-[#c6b5de]">
+                        Divindade / Névoa
+                        <CloudFog aria-hidden size={20} className={count ? undefined : 'motion-safe:animate-pulse'} />
+                    </span>
+                </div>
+                <div className="relative mx-auto my-3 flex max-w-md justify-between before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-gradient-to-r before:from-[#d3b078] before:to-[#8b789f]">
+                    {anchors.map((a, i) => (
+                        <motion.span
+                            key={i}
+                            aria-label={`Elo ${numeral[i]} ${forged(a) ? 'forjado' : 'aberto'}`}
+                            initial={false}
+                            animate={{
+                                color: forged(a) ? '#efce89' : '#a39aad',
+                                boxShadow: forged(a) ? '0 0 18px #c69f534d' : '0 0 0px #c69f5300',
+                            }}
+                            transition={{ duration: time }}
+                            className="relative grid size-10 place-items-center rounded-full border border-current bg-[#201b27]"
                         >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span>{isComplete ? '⚓' : '○'}</span>
-                                    <span>
-                                        Âncora {index + 1}
-                                    </span>
-                                    {isComplete && (
-                                        <span>
-                                            {typeMeta.label}
-                                        </span>
-                                    )}
-                                    {index === 0 && (
-                                        <span className="text-xs text-amber-200">obrigatória</span>
-                                    )}
-                                </div>
-                                {index > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setAnchors(prev => prev.filter((_, i) => i !== index))}
-                                        className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
-                                    >
-                                        × Remover
-                                    </button>
-                                )}
-                            </div>
-
-                            <div className="space-y-4">
-                                <div>
-                                    <label>
-                                        Natureza do Vínculo
-                                    </label>
-                                    <div className="flex flex-wrap gap-2" role="group" aria-label={`Natureza da Âncora ${index + 1}`}>
-                                        {(['amor', 'medo', 'obsessao', 'corrupcao', 'misterio'] as const).map(t => {
-                                            const sel = anchor.type === t;
-                                            const Icon = ANCHOR_TYPE_META[t].icon;
-                                            return (
-                                                <button
-                                                    key={t} aria-pressed={sel}
-                                                    type="button"
-                                                    onClick={() => setAnchors(prev => prev.map((a, i) => i === index ? { ...a, type: t } : a))}
-                                                    className={`inline-flex items-center gap-2 rounded-full border border-amber-200/30 px-3 py-2 text-sm ${sel ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
-                                                >
-                                                    <Icon size={16} aria-hidden /> {ANCHOR_TYPE_META[t].label}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <div>
-                                        <label htmlFor={`anchor-conviction-${index}`} >
-                                            🧠 Convicção
-                                        </label>
-                                        <textarea
-                                            id={`anchor-conviction-${index}`}
-                                            rows={2}
-                                            className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
-                                            placeholder={`"Devo proteger os inocentes."\n"Minha família vem antes de tudo."`}
-                                            value={anchor.conviction}
-                                            onChange={(e) => setAnchors(prev => prev.map((a, i) => i === index ? { ...a, conviction: e.target.value } : a))}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label htmlFor={`anchor-symbol-${index}`} >
-                                            💎 Símbolo
-                                        </label>
-                                        <textarea
-                                            id={`anchor-symbol-${index}`}
-                                            rows={2}
-                                            className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
-                                            placeholder={`Sua irmã mais nova, Melissa.\nO orfanato que você jurou proteger.`}
-                                            value={anchor.symbol}
-                                            onChange={(e) => setAnchors(prev => prev.map((a, i) => i === index ? { ...a, symbol: e.target.value } : a))}
-                                        />
-                                    </div>
-                                </div>
-
-                                {isComplete && (
-                                    <div className="flex flex-wrap gap-3 text-sm text-slate-300">
-                                        <div>
-                                            <span>Convicção</span>
-                                            <p>&quot;{anchor.conviction}&quot;</p>
-                                        </div>
-                                        <div>→</div>
-                                        <div>
-                                            <span>Símbolo</span>
-                                            <p>{anchor.symbol}</p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })}
-
-                {anchors.length < 3 && (
-                    <button
-                        type="button"
-                        onClick={() => setAnchors(prev => [...prev, { conviction: '', symbol: '', type: 'amor' }])}
-                        className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
-                    >
-                        + Adicionar Âncora ({anchors.length} / 3 máximo)
-                    </button>
-                )}
-            </div>
-
-            <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
-                <h3>
-                    Dogmas do Personagem
-                </h3>
-                <p>
-                    Registre até 3 dogmas que regem seu personagem.
-                </p>
-                <div className="space-y-2">
-                    {[0, 1, 2].map((idx) => (
-                        <div key={idx} >
-                            <label htmlFor={`anchor-dogma-${idx}`} >
-                                Dogma {idx + 1}
-                            </label>
-                            <input
-                                id={`anchor-dogma-${idx}`}
-                                className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
-                                placeholder={`Ex: ${idx === 0 ? 'Nunca abandono meus aliados.' : idx === 1 ? 'A verdade acima de conveniências.' : 'O pacto deve ser honrado.'}`}
-                                value={anchorDogmas[idx]}
-                                onChange={(e) => setAnchorDogmas((prev) => {
-                                    const next = [...prev] as [string, string, string];
-                                    next[idx] = e.target.value;
-                                    return next;
-                                })}
-                            />
-                        </div>
+                            <Link2 aria-hidden size={19} />
+                        </motion.span>
                     ))}
                 </div>
+                <p aria-live="polite" className="text-center text-sm text-[#e9dec9]">
+                    {count} / 3 ·{' '}
+                    {count
+                        ? count === 3
+                            ? 'Os três vínculos sustentam sua Humanidade.'
+                            : 'A chama da Humanidade se firma.'
+                        : 'Alma sem vínculo — forje ao menos uma Âncora.'}
+                </p>
+            </section>
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+                {anchors.map((a, i) => {
+                    const { color, Icon, label } = natures[a?.type ?? 'amor'];
+                    return (
+                        <motion.section
+                            key={i}
+                            aria-label={`Relicário ${numeral[i]}`}
+                            initial={false}
+                            animate={{
+                                borderColor: a ? color : '#565060',
+                                boxShadow: a ? `inset 0 8px 24px -20px ${color}` : 'inset 0 8px 24px -20px #565060',
+                            }}
+                            transition={{ duration: time }}
+                            className="min-w-0 rounded-t-[2.25rem] rounded-b-md border bg-[#191722]/95 p-3 sm:p-4"
+                        >
+                            <header className="flex flex-col items-center gap-1 text-center">
+                                {a ? (
+                                    <Icon aria-hidden style={{ color }} size={26} />
+                                ) : (
+                                    <LockKeyhole aria-hidden size={23} className="text-[#a69caf]" />
+                                )}
+                                <h3 className="font-display text-2xl">Relicário {numeral[i]}</h3>
+                                <p className="text-xs text-slate-300">
+                                    {i === 0 ? 'Âncora obrigatória' : 'Âncora opcional'}
+                                </p>
+                            </header>
+                            <AnimatePresence initial={false} mode="wait">
+                                <motion.div
+                                    key={a ? 'open' : 'sealed'}
+                                    initial={{ opacity: 0, y: reduce ? 0 : 5 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: time / 2 }}
+                                >
+                                    {!a ? (
+                                        <button
+                                            onClick={() => patch(i, {})}
+                                            className="mt-4 min-h-11 w-full rounded border border-[#ad9b76]/45 text-sm text-amber-100"
+                                        >
+                                            + Forjar Âncora {numeral[i]}
+                                        </button>
+                                    ) : (
+                                        <div className="mt-4 space-y-3">
+                                            <fieldset>
+                                                <legend className="mb-2 text-sm">Natureza do vínculo</legend>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {(Object.keys(natures) as AnchorItem['type'][]).map((type) => {
+                                                        const nature = natures[type];
+                                                        return (
+                                                            <button
+                                                                key={type}
+                                                                onClick={() => patch(i, { type })}
+                                                                aria-pressed={a.type === type}
+                                                                aria-label={nature.label}
+                                                                title={nature.label}
+                                                                className="grid size-10 place-items-center rounded-full border border-transparent bg-white/5 aria-pressed:border-current"
+                                                                style={{ color: nature.color }}
+                                                            >
+                                                                <nature.Icon size={17} aria-hidden />
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                                <p className="mt-1 text-sm" style={{ color }}>
+                                                    {label}
+                                                </p>
+                                            </fieldset>
+                                            {(['symbol', 'conviction'] as const).map((key) => (
+                                                <div key={key}>
+                                                    <label htmlFor={`anchor-${key}-${i}`}>
+                                                        {key === 'symbol' ? 'Símbolo' : 'Convicção'}
+                                                    </label>
+                                                    <textarea
+                                                        rows={2}
+                                                        className={field}
+                                                        id={`anchor-${key}-${i}`}
+                                                        value={a[key]}
+                                                        placeholder={
+                                                            key === 'symbol'
+                                                                ? 'Uma pessoa, lugar ou objeto'
+                                                                : 'O que você jurou defender'
+                                                        }
+                                                        onChange={(e) => patch(i, { [key]: e.target.value })}
+                                                    />
+                                                </div>
+                                            ))}
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <button
+                                                    className="flex min-h-11 items-center gap-1 text-sm text-amber-200"
+                                                    onClick={() => {
+                                                        const [symbol, conviction] =
+                                                            examples[turn.current[i]++ % examples.length];
+                                                        patch(i, { symbol, conviction });
+                                                    }}
+                                                >
+                                                    <Lamp aria-hidden size={16} />
+                                                    Inspirar
+                                                </button>
+                                                {i > 0 && (
+                                                    <button
+                                                        className="min-h-11 text-sm text-slate-300"
+                                                        onClick={() => patch(i, null)}
+                                                    >
+                                                        Remover
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <p className="border-t border-white/15 pt-2 text-xs text-slate-300">
+                                                Quebrar a convicção põe a Humanidade em risco. Perder o símbolo pode
+                                                causar Luto.
+                                            </p>
+                                        </div>
+                                    )}
+                                </motion.div>
+                            </AnimatePresence>
+                        </motion.section>
+                    );
+                })}
             </div>
-
-            <div className="rounded-xl border border-amber-200/20 bg-[#111422]/95 p-4 space-y-3">
-                <strong>Regras Rápidas</strong>
-                <ul className="list-disc pl-5 text-sm text-slate-300">
-                    <li>Dogma violado: gera Máculas.</li>
-                    <li>Convicção quebrada: risco alto de queda de Humanidade.</li>
-                    <li>Símbolo destruído: pode causar Luto.</li>
-                    <li>Detalhes completos: consulte o livro.</li>
-                </ul>
-            </div>
+            <section className="space-y-4 border-y-4 border-double border-[#ae9567] bg-[#292324] p-4 sm:p-6">
+                <h3 className="font-display text-2xl">Tábuas de Juramento</h3>
+                <p className="text-sm text-[#e8d9c1]">Inscreva até três dogmas. Violar um dogma gera Máculas.</p>
+                {anchorDogmas.map((v, i) => (
+                    <label key={i} className="flex items-baseline gap-3">
+                        <span className="w-6 text-[#daba80]">{numeral[i]}</span>
+                        <input
+                            id={`anchor-dogma-${i}`}
+                            aria-label={`Dogma ${numeral[i]}`}
+                            value={v}
+                            onChange={(e) => writeDogma(i, e.target.value)}
+                            placeholder="Escreva seu juramento"
+                            className="min-h-11 min-w-0 flex-1 border-b border-[#ac9878]/60 bg-transparent px-2 italic"
+                        />
+                    </label>
+                ))}
+                <div className="flex flex-wrap gap-2">
+                    {vows.map((v) => (
+                        <button
+                            key={v}
+                            disabled={anchorDogmas.includes(v) || anchorDogmas.every((s) => s.trim())}
+                            onClick={() =>
+                                writeDogma(
+                                    anchorDogmas.findIndex((s) => !s.trim()),
+                                    v,
+                                )
+                            }
+                            className="min-h-11 rounded-full border border-[#b39f7c]/40 px-3 text-sm text-[#e7d6ba] disabled:opacity-40"
+                        >
+                            {v}
+                        </button>
+                    ))}
+                </div>
+            </section>
         </div>
     );
-};
+}

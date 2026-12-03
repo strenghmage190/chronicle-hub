@@ -33,7 +33,7 @@ import { Step5Bloodline } from '../characterCreation/steps/Step5Bloodline';
 import { Step6Affiliation } from '../characterCreation/steps/Step6Affiliation';
 import { Step7Backgrounds } from '../characterCreation/steps/Step7Backgrounds';
 import { Step8Equipment } from '../characterCreation/steps/Step8Equipment';
-import { Step9Anchors } from '../characterCreation/steps/Step9Anchors';
+import { Step9Anchors, type AnchorItem } from '../characterCreation/steps/Step9Anchors';
 
 interface AttributeScores {
     forca: number;
@@ -174,7 +174,7 @@ const PATHWAY_DISPLAY_NAMES: Record<string, string> = {
 };
 
 const ACTS = [
-    'O Despertar', 'O Altar dos Caminhos', 'O Sangue Antigo', 'Os Pilares do Ser', 'As Artes do Mundo', 'Fé & Influência', 'Arsenal, Âncoras & Juramento'
+    'O Despertar', 'O Altar dos Caminhos', 'O Sangue Antigo', 'Os Pilares do Ser', 'As Artes do Mundo', 'Fé & Influência', 'A Maleta do Investigador', 'O Santuário da Humanidade'
 ];
 const LANDSCAPES = BEYONDERS_ART_GALLERY.filter(art => art.width > art.height * 1.7).slice(0, ACTS.length);
 const EQUIPMENT_TAB_LABELS: Record<EquipmentShopTab, string> = {
@@ -182,7 +182,7 @@ const EQUIPMENT_TAB_LABELS: Record<EquipmentShopTab, string> = {
     armas_longas: 'Armas Longas',
     armaduras: 'Armaduras',
     municao: 'Munição',
-    itens_especiais: 'Itens Especiais'
+    itens_especiais: 'Especiais'
 };
 
 const RANGED_WEAPON_CATEGORIES = new Set(['Arma de Disparo (1 Mão)', 'Arma de Disparo (2 Mãos)']);
@@ -382,15 +382,12 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const [newBgNaBonus, setNewBgNaBonus] = useState(0);
 
     // Step 8: Equipamentos
-    const [inventory, setInventory] = useState<Equipment[]>([]);
+    const [packedItems, setInventory] = useState<Equipment[]>([]);
     const [equipmentTab, setEquipmentTab] = useState<EquipmentShopTab>('armas_uma_mao');
 
     // Step 9: Âncoras
-    const [anchors, setAnchors] = useState<{
-        conviction: string;
-        symbol: string;
-        type: 'amor' | 'medo' | 'obsessao' | 'corrupcao' | 'misterio';
-    }[]>([{ conviction: '', symbol: '', type: 'amor' }]);
+    const [anchorSlots, setAnchorSlots] = useState<(AnchorItem | null)[]>([{ conviction: '', symbol: '', type: 'amor' }, null, null]);
+    const anchors = anchorSlots.filter((anchor): anchor is AnchorItem => anchor !== null);
     const [anchorDogmas, setAnchorDogmas] = useState<[string, string, string]>(['', '', '']);
 
     const isHuman = companionType === 'humano';
@@ -520,6 +517,8 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const capacidadeCarga = useMemo(() => {
         return 5 + (attributes.forca * 2);
     }, [attributes.forca]);
+
+    const inventory = useMemo(() => packedItems.filter(item => item.na <= nivelAcesso), [packedItems, nivelAcesso]);
 
     const espacosUsados = useMemo(() => {
         return inventory.reduce((total, item) => total + item.espacos, 0);
@@ -683,7 +682,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const getAvailableBackgroundPoints = { total: 5, used: usedBackgroundPoints, freeStatus, freeResources };
 
     const canProceedStep7 = getAvailableBackgroundPoints.used === getAvailableBackgroundPoints.total;
-    const canProceedStep9 = anchors[0]?.conviction?.trim() !== '' && anchors[0]?.symbol?.trim() !== '';
+    const canProceedStep9 = Boolean(anchorSlots[0]?.conviction.trim() && anchorSlots[0]?.symbol.trim());
 
     // Adjust background values
     const adjustBackground = (bg: keyof Backgrounds, delta: number) => {
@@ -1421,13 +1420,13 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     const animal = companionType === 'animal';
     const actValid = [canProceedStep1 && !uploadingPortrait && (!portrait || isPortraitSrc(portrait)), canProceedStep4,
-        true, canProceedStep2, canProceedStep3, canProceedStep6 && canProceedStep7, canProceedStep9][act - 1];
-    const sequence = animal ? [1, 2, 4, 5, 7] : isHumanMundaneStart ? [1, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7];
+        true, canProceedStep2, canProceedStep3, canProceedStep6 && canProceedStep7, true, canProceedStep9][act - 1];
+    const sequence = animal ? [1, 2, 4, 5, 8] : isHumanMundaneStart ? [1, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
     const position = sequence.indexOf(act);
     const pathway = animal ? companionPathway : isHumanMundaneStart ? '' : selectedPathway;
     const medal = getPathwaySymbolSrc(pathway);
     const tarot = BEYONDERS_TAROT_DECK.find(card => card.id === clubCard);
-    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
     return (
         <div className="beyonders-ritual relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] text-slate-100 [color-scheme:dark] [&_.font-display]:tracking-wide [&_.font-display]:text-[#f3e6c8] [&_label]:font-medium">
@@ -1443,9 +1442,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     <span className="shrink-0 tabular-nums text-sm text-slate-300">{position + 1} / {sequence.length}</span>
                 </div>
             </header>
-            <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_320px]">
                 <main key={act} ref={content} tabIndex={-1} aria-label={ACTS[act - 1]} className="min-w-0 space-y-6 overflow-y-auto focus:outline-none overscroll-contain px-4 py-6 sm:px-8">
-                    <div><p className="ritual-inscription text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[act - 1]}</p>
+                    <div><p className="ritual-inscription text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[position]}</p>
                         <h2 className="ritual-act-title text-3xl text-[#f3e6c8] sm:text-4xl">{ACTS[act - 1]}</h2></div>
                     {act === 1 && (
                         <>
@@ -1591,6 +1590,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             equipmentTab={equipmentTab}
                             setEquipmentTab={(tab) => setEquipmentTab(tab as EquipmentShopTab)}
                             equipmentTabLabels={EQUIPMENT_TAB_LABELS as Record<string, string>}
+                            catalog={equipmentByTab}
+                            inventory={inventory}
+                            replaceInventory={setInventory}
                             availableEquipment={availableEquipment}
                             selectedEquipmentIds={selectedEquipmentIds}
                             isWeaponEquipment={isWeaponEquipment}
@@ -1601,16 +1603,17 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 9: Âncoras */}
-                    {act === 7 && (
+                    {act === 8 && (
                         <Step9Anchors
-                            anchors={anchors as any[]}
-                            setAnchors={setAnchors as any}
+                            anchors={anchorSlots}
+                            setAnchors={setAnchorSlots}
                             anchorDogmas={anchorDogmas}
-                            setAnchorDogmas={setAnchorDogmas as any}
+                            setAnchorDogmas={setAnchorDogmas}
                         />
                     )}
                 </main>
-                <aside aria-label="Carta viva do personagem" className="my-5 mr-5 hidden min-h-0 overflow-auto rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 p-5 text-center lg:block">
+                <aside aria-label="Carta viva do personagem" className="my-4 mr-5 hidden min-h-0 overflow-hidden rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 text-center lg:flex lg:flex-col">
+                    <div tabIndex={0} aria-label="Resumo e etapas" className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-5 pb-8 [scrollbar-width:thin]">
                     <p className="ritual-inscription mb-3 mt-5 text-xs uppercase tracking-[0.22em] text-amber-200">Carta viva</p>
                     <div className="relative mx-auto h-40 w-36">
                         {isPortraitSrc(portrait)
@@ -1630,8 +1633,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     </div>
                     <dl className="border-y border-amber-200/20 py-3">{[['Vitalidade', HP], ['Espiritualidade', PE], ['Humanidade', isHumanMundaneStart ? '10 ◆ 0' : '9 ◆ 1']].map(([label, val]) =>
                         <div key={label} className="flex justify-between py-1 text-sm"><dt>{label}</dt><dd className="tabular-nums text-amber-200">{val}</dd></div>)}</dl>
-                    <ol className="mt-4 space-y-2 text-left">{sequence.map(n => <li key={n} aria-current={n === act ? 'step' : undefined} className="text-sm text-slate-400 aria-[current=step]:text-amber-200">
-                        <span className="mr-2 inline-block w-6 tabular-nums">{n < act ? '✓' : roman[n - 1]}</span>{ACTS[n - 1]}</li>)}</ol>
+                    <ol className="mt-4 space-y-2 text-left">{sequence.map((n, i) => <li key={n} aria-current={n === act ? 'step' : undefined} className="text-sm text-slate-400 aria-[current=step]:text-amber-200">
+                        <span className="mr-2 inline-block w-6 tabular-nums">{n < act ? '✓' : roman[i]}</span>{ACTS[n - 1]}</li>)}</ol>
+                    </div>
                 </aside>
             </div>
             <footer className="shrink-0 border-t border-amber-200/25 bg-[#0d101b] px-3 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
@@ -1639,9 +1643,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 <div className={'mx-auto flex max-w-7xl items-center gap-2 ' + (process.env.NODE_ENV === 'development' ? 'pl-12' : '')}>
                     <button className="min-h-11 px-2 text-sm text-slate-300" disabled={isCreating} onClick={onCancel}>Sair</button>
                     <button className="ml-auto min-h-11 rounded-lg border border-slate-600 px-3 text-sm disabled:opacity-40" disabled={position === 0 || isCreating} onClick={() => setAct(sequence[position - 1])}>Voltar</button>
-                    <button className="min-h-11 rounded-lg bg-[#d6aa5e] px-3 text-sm font-semibold text-[#15121a] disabled:opacity-45 sm:px-6" disabled={!actValid || isCreating}
-                        onClick={() => act === 7 ? void createCharacter() : setAct(sequence[position + 1])}>
-                        {act === 7 ? (isCreating ? 'Selando…' : '✦ Selar Destino & Abrir Ficha') : 'Próximo'}
+                    <button className="min-h-11 rounded-lg bg-[#d6aa5e] px-3 text-sm font-semibold text-[#15121a] disabled:bg-[#403b40] disabled:text-slate-400 enabled:shadow-[0_0_15px_#cba96035] sm:px-6" disabled={!actValid || isCreating}
+                        onClick={() => act === 8 ? void createCharacter() : setAct(sequence[position + 1])}>
+                        {act === 8 ? (isCreating ? 'Selando…' : '✦ Selar Destino & Abrir Ficha') : 'Próximo'}
                     </button>
                 </div>
             </footer>
