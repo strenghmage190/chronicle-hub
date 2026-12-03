@@ -1,0 +1,287 @@
+.destiny-tray.tecelao[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(95vw, 64rem);
+  max-height: 90dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 28px 100px #000b;
+}
+.tecelao > header,
+.tecelao > nav,
+.tecelao .loom-body {
+  padding: 1rem clamp(0.85rem, 2.4vw, 1.8rem);
+}
+.tecelao header,
+.tecelao .loom-tools,
+.tecelao .loom-row,
+.tecelao .loom-zone > div,
+.tecelao .loom-dice-type-grid,
+.tecelao .loom-stepper,
+.tecelao .loom-livre-bag-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.tecelao header img {
+  width: 3rem;
+  height: 3.5rem;
+  object-fit: contain;
+}
+.tecelao .loom-heading {
+  flex: 1;
+  min-width: 12rem;
+}
+.tecelao .loom-heading h2 {
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+.tecelao .loom-heading p,
+.tecelao .loom-key,
+.tecelao .loom-sync small {
+  color: #d6bd93;
+  font-size: 0.88rem;
+}
+.tecelao > nav {
+  display: flex;
+  gap: 0.35rem;
+  padding-block: 0.45rem;
+  border-block: 1px solid #d6aa5e40;
+  background: #0b0d17;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.tecelao > nav button {
+  flex: 1;
+  white-space: nowrap;
+  font-variant: small-caps;
+}
+.tecelao > nav span {
+  color: #d6aa5e;
+  margin-right: 0.4em;
+}
+.tecelao .loom-body {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: #6c5743 #11121e;
+  overscroll-behavior: contain;
+}
+.tecelao .loom-columns,
+.tecelao .loom-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 0.85rem;
+}
+.tecelao .loom-panel,
+.tecelao .loom-zone,
+.tecelao .loom-livre-field,
+.tecelao .loom-sync,
+.tecelao .loom-counter,
+.tecelao .loom-counts > div {
+  border: 1px solid #d6aa5e40;
+  background: #10121cef;
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  min-width: 0;
+}
+.tecelao .loom-panel,
+.tecelao .loom-zone,
+.tecelao .loom-sync,
+.tecelao .loom-livre-field,
+.tecelao .loom-row,
+.tecelao .loom-counts,
+.tecelao .loom-formula,
+.tecelao details {
+  margin-block: 0.65rem;
+}
+.tecelao legend,
+.tecelao .loom-formula,
+.tecelao .loom-livre-field > label {
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-variant: small-caps;
+  color: #e5c68d;
+  letter-spacing: 0.04em;
+}
+.tecelao .loom-tiles,
+.tecelao .loom-counts,
+.tecelao .loom-fighter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.tecelao .loom-tiles.skills,
+.tecelao .loom-counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tecelao .loom-tiles button {
+  text-align: left;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.tecelao .loom-tiles small,
+.tecelao .loom-sync small,
+.tecelao .loom-zone small,
+.tecelao .loom-livre-bag-meta {
+  display: block;
+  color: #ccb78e;
+}
+.tecelao .loom-counter > div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.tecelao .loom-counter button {
+  min-height: 32px;
+  min-width: 34px;
+}
+.tecelao .loom-counter {
+  flex: 1;
+}
+.tecelao .loom-sync {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  background: linear-gradient(110deg, #281a30, #111321);
+}
+.tecelao input[type="checkbox"] {
+  width: auto;
+  accent-color: #d6aa5e;
+}
+.tecelao details {
+  border-bottom: 1px solid #d6aa5e32;
+  padding: 0.45rem;
+}
+.tecelao summary {
+  cursor: pointer;
+  color: #dfcba7;
+}
+.tecelao button.loom-primary {
+  width: 100%;
+  margin: 0.55rem 0;
+  background: linear-gradient(110deg, #b68d4e, #ebc887, #c59a5e);
+  color: #20170d;
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-weight: bold;
+  letter-spacing: 0.07em;
+}
+.tecelao .loom-primary:enabled:hover {
+  background: #f0d399;
+}
+.tecelao .loom-zone > div {
+  min-height: 4.5rem;
+  align-items: stretch;
+}
+.tecelao .loom-zone .destiny-die {
+  width: 58px;
+  height: 58px;
+}
+.tecelao .loom-zone button[data-cost="true"] {
+  border-color: #c381db;
+  background: #33203d;
+}
+.tecelao .loom-key span + span,
+.tecelao [data-symbol="C"] {
+  color: #e09bc7;
+}
+.tecelao [data-symbol="A"] {
+  color: #8ddfdd;
+}
+.tecelao [data-symbol="S"] {
+  color: #f1c979;
+}
+.tecelao .loom-counts > div {
+  text-align: center;
+  color: #efcf8e;
+}
+.tecelao .loom-counts > div:nth-child(2) {
+  color: #de9dc1;
+}
+.tecelao .loom-counts > div:nth-child(3) {
+  color: #a3dedd;
+}
+.tecelao .loom-counts strong {
+  display: block;
+  font-size: 2rem;
+}
+.tecelao .loom-fighter {
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: end;
+}
+.tecelao aside {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 0 auto;
+  width: min(26rem, 100%);
+  overflow: auto;
+  padding: 1rem;
+  background: #11131f;
+  box-shadow: -12px 0 50px #0009;
+  border-left: 1px solid #ad9062;
+}
+.tecelao aside header {
+  justify-content: space-between;
+}
+.tecelao .loom-livre-bag-item {
+  border-top: 1px solid #d6aa5e32;
+  padding-block: 0.4rem;
+}
+.tecelao .loom-livre-bag-info {
+  margin-right: auto;
+}
+@media (max-width: 650px) {
+  .tecelao .loom-columns,
+  .tecelao .loom-options {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .tecelao > header {
+    gap: 0.35rem;
+    padding-block: 0.55rem;
+  }
+  .tecelao > header img {
+    width: 2rem;
+    height: 2.3rem;
+  }
+  .tecelao .loom-tools {
+    font-size: 0.84rem;
+  }
+  .tecelao > nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
+  .tecelao > nav button {
+    min-height: 32px;
+    padding: 2px;
+    white-space: normal;
+  }
+  .tecelao > nav span {
+    display: none;
+  }
+  .tecelao .loom-fighter {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tecelao .loom-counts > div {
+    padding: 0.4rem 0.15rem;
+  }
+  .tecelao .loom-counts span {
+    font-size: 0.84rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tecelao .animate-dice-tumble,
+  .tecelao .tarot-reveal {
+    animation: none;
+  }
+}
+
+.tecelao .loom-tiles.skills {
+  max-height: 24rem;
+  overflow-y: auto;
+}
+.tecelao .loom-dtype-btn.active {
+  border-color: #d6aa5e;
+  color: #f1d8a5;
+}
