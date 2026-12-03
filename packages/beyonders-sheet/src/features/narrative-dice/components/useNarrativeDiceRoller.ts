@@ -17,6 +17,7 @@ import {
   DadoLivreConfig,
   FaseNarrativeRoller,
   ModoNarrativeRoller,
+  NarrativeRollResult,
   ResolucaoNumericaLivre,
   ResultadoLivre,
   SelecaoPool,
@@ -28,6 +29,8 @@ import { computeSefirahAutoRollModifiers } from '../../../../utils/sefirahEffect
 
 interface UseNarrativeDiceRollerParams {
   sequence: number;
+  initialMode?: 'padrao' | 'controle';
+  initialModifier?: number;
   agentData?: any;
   clickedSkillName?: string | null;
   clickedSkillPool?: number | null;
@@ -51,7 +54,7 @@ interface UseNarrativeDiceRollerParams {
   autoRoll?: boolean;
   allowStandalone?: boolean;
   onRollComplete?: (sucessos: number, corrupcoes: number, atuacoes: number) => void;
-  onResult?: (resultado: ReturnType<typeof calcularResultado>) => void;
+  onResult?: (resultado: NarrativeRollResult) => void | Promise<void>;
   onClose?: () => void;
   addLiveToast?: (toast: any) => void;
   damageFormula?: string;
@@ -63,6 +66,8 @@ interface UseNarrativeDiceRollerParams {
 
 export const useNarrativeDiceRoller = ({
   sequence,
+  initialMode = 'padrao',
+  initialModifier = 0,
   agentData,
   clickedSkillName,
   clickedSkillPool,
@@ -90,7 +95,7 @@ export const useNarrativeDiceRoller = ({
   rollContext,
 }: UseNarrativeDiceRollerParams) => {
   const [blocked, setBlocked] = useState(false);
-  const [modo, setModo] = useState<ModoNarrativeRoller>('padrao');
+  const [modo, setModo] = useState<ModoNarrativeRoller>(initialMode);
 
   const [atributoSelecionado, setAtributoSelecionado] = useState<SelecaoPool | null>(() => {
     if (atributoInicial && atributoInicial.quantidade > 0) return atributoInicial;
@@ -173,7 +178,7 @@ export const useNarrativeDiceRoller = ({
   const [livreResolucaoNumerica, setLivreResolucaoNumerica] = useState<ResolucaoNumericaLivre>('soma');
   const [livreBonusNumerico, setLivreBonusNumerico] = useState(0);
   const [livreBonusNarrativo, setLivreBonusNarrativo] = useState(0);
-  const [modificadorDados, setModificadorDados] = useState(0);
+  const [modificadorDados, setModificadorDados] = useState(initialModifier);
   const [whisperCost, setWhisperCost] = useState(0);
   const [willCost, setWillCost] = useState(0);
 
@@ -524,10 +529,9 @@ export const useNarrativeDiceRoller = ({
         }
       }
 
-      if (!consumed && !char) {
+      if (!consumed && !char && allowStandalone) {
         // Fallback para rolagens sem ficha vinculada
         consumed = true;
-        costOfWhisper = 1;
       }
 
       if (!consumed) {
@@ -551,7 +555,7 @@ export const useNarrativeDiceRoller = ({
     modo, livreDados, livreResolucaoNumerica, livreBonusNumerico, livreBonusNarrativo, modificadorDados,
     atributoSelecionado, atributoSelecionado2, bonusAtrib, periciaSelecionada, bonusPericia,
     invocarPoder, dadosGratuitos, onRollComplete, onResult, calcularResumoNarrativoLivre,
-    payForSync, onConsumeWhisperPoint, addLiveToast, sefirahAutoModifiers, selectedRollAttributeBonus, selectedRollSkillBonus,
+    payForSync, onConsumeWhisperPoint, allowStandalone, addLiveToast, sefirahAutoModifiers, selectedRollAttributeBonus, selectedRollSkillBonus,
     arcaneDiceCount, forceArcaneOnly, rollContext, lutarSangrando,
   ]);
 
@@ -587,11 +591,38 @@ export const useNarrativeDiceRoller = ({
     setIniciativaOrdem(sorted);
   }, [iniciativaCombatentes]);
 
+  const confirmingRef = useRef(false);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmationError, setConfirmationError] = useState('');
+
+  const confirmResult = useCallback(async (result: NarrativeRollResult) => {
+    if (confirmingRef.current) return;
+    confirmingRef.current = true;
+    setConfirming(true);
+    setConfirmationError('');
+    try {
+      await onResult?.(result);
+      onRollComplete?.(result.sucessos, result.corrupcao, result.atuacao);
+      onClose?.();
+    } catch {
+      setConfirmationError('Não foi possível registrar a rolagem. Confirme novamente para tentar de novo.');
+    } finally {
+      confirmingRef.current = false;
+      setConfirming(false);
+    }
+  }, [onClose, onResult, onRollComplete]);
+
   const handleConfirmarIniciativa = useCallback(() => {
-    if (onRollComplete) onRollComplete(0, 0, 0);
-    if (onResult) onResult({ sucessos: 0, corrupcao: 0, atuacao: 0, dadosSelecionados: [] });
-    if (onClose) onClose();
-  }, [onRollComplete, onResult, onClose]);
+    if (!iniciativaOrdem?.length) return;
+    void confirmResult({
+      mode: 'iniciativa',
+      iniciativa: iniciativaOrdem,
+      sucessos: 0,
+      corrupcao: 0,
+      atuacao: 0,
+      dadosSelecionados: [],
+    });
+  }, [confirmResult, iniciativaOrdem]);
 
   const handleSelecionarDado = useCallback((dadoId: string) => {
     const resultado = selecionarDado(dados, dadoId, limiteDadosGratuitos);
@@ -725,6 +756,7 @@ export const useNarrativeDiceRoller = ({
     setDados([]);
     setFase('setup');
     setErrorMessage('');
+    setConfirmationError('');
     setDamageResult(null);
     setWhisperCost(0);
     setWillCost(0);
@@ -865,9 +897,11 @@ export const useNarrativeDiceRoller = ({
     if (modo === 'livre' && livreResultados.length > 0) {
       const { resultadosNarrativos, resumoNarrativoLivre } = calcularResumoNarrativoLivre(livreResultados);
 
+      const numeric = calcularResumoNumericoLivre(livreResultados, livreResolucaoNumerica, livreBonusNumerico);
       if (resultadosNarrativos.length > 0) {
         const resultadoLivreNarrativo = {
           dadosRolados: livreResultados,
+          totalNumerico: numeric.possuiDados ? numeric.final : undefined,
           sucessos: Math.max(0, resumoNarrativoLivre.sucessos + livreBonusNarrativo + sucessosAdicionados),
           corrupcao: Math.max(0, resumoNarrativoLivre.corrupcao + sefirahAutoModifiers.extraCorrupcao - corrupcaoMitigada),
           atuacao: resumoNarrativoLivre.atuacao,
@@ -880,21 +914,19 @@ export const useNarrativeDiceRoller = ({
           totalRolledCorruption,
         };
 
-        if (onRollComplete) onRollComplete(resultadoLivreNarrativo.sucessos, resultadoLivreNarrativo.corrupcao, resultadoLivreNarrativo.atuacao);
-        if (onResult) onResult(resultadoLivreNarrativo);
+        void confirmResult({ ...resultadoLivreNarrativo, mode: modo });
       } else {
-        const resumoNumericoLivre = calcularResumoNumericoLivre(livreResultados, livreResolucaoNumerica, livreBonusNumerico);
         const resultadoLivre = {
           dadosRolados: livreResultados,
-          sucessos: resumoNumericoLivre.final,
+          sucessos: numeric.final,
+          totalNumerico: numeric.final,
           corrupcao: 0,
           atuacao: 0,
           dadosSelecionados: [] as DadoRolado[],
           lutarSangrando,
           totalRolledCorruption,
         };
-        if (onRollComplete) onRollComplete(resultadoLivre.sucessos, resultadoLivre.corrupcao, resultadoLivre.atuacao);
-        if (onResult) onResult(resultadoLivre);
+        void confirmResult({ ...resultadoLivre, mode: modo });
       }
     } else {
       const resumoLocal = calcularResultado(dados);
@@ -921,20 +953,19 @@ export const useNarrativeDiceRoller = ({
         (resultado as any).finalDamageFormula = damageResult.formula;
       }
 
-      if (onRollComplete) onRollComplete(resultado.sucessos, resultado.corrupcao, resultado.atuacao);
-      if (onResult) onResult(resultado);
+      void confirmResult({ ...resultado, mode: modo });
     }
-
-    if (onClose) onClose();
   }, [
     modo, livreResultados, livreResolucaoNumerica, livreBonusNumerico, livreBonusNarrativo,
     sucessosAdicionados, corrupcaoMitigada, vantagensNarrativas,
     calcularResumoNarrativoLivre, dados, invocarPoder, sefirahAutoModifiers, damageResult,
-    onRollComplete, onResult, onClose, lutarSangrando, whisperCost, willCost
+    confirmResult, lutarSangrando, whisperCost, willCost
   ]);
 
   return {
     blocked,
+    confirming,
+    confirmationError,
     modo,
     fase,
     errorMessage: errorMessage || weaverError,

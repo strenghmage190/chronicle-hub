@@ -2872,6 +2872,7 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
               id: d?.id ?? `nd-${i}`,
               sides: Number(String(d?.tipo ?? 'd10').replace(/^d/, '')),
               value: d?.valorNumerico ?? d?.value ?? null,
+              ...(d?.categoria !== 'normal' && Array.isArray(d?.simbolos) ? { symbols: d.simbolos } : {}),
               kept: d?.selecionado ?? true,
               paid: d?.custoCorrupcao ?? false,
               discarded: d?.discarded ?? false,
@@ -2896,14 +2897,7 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
               created_at: new Date().toISOString(),
             };
 
-            try {
-              await handleFinalizeRoll(payload as any);
-            } catch (e) {
-              toast.error("Não foi possível registrar a rolagem na campanha.");
-            }
-
-            setDiceRollerOpen(false);
-            setNarrativeDiceConfig(null);
+            await handleFinalizeRoll(payload as any);
           }}
           onClose={() => { setDiceRollerOpen(false); setNarrativeDiceConfig(null); }}
         />
