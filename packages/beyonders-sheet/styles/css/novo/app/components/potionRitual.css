@@ -10,13 +10,12 @@
 .potion-altar p { max-width: 52ch; margin: .6rem 0 1.1rem; color: #c6bdaf; }
 .potion-altar h3, .potion-ritual h2, .potion-ritual h3 { font-family: var(--font-cinzel), Georgia, serif; }
 .potion-altar h3, .potion-ritual h2 { font-size: clamp(1.2rem, 3vw, 1.8rem); }
-.beyonders-sheet .ritual-gold, .beyonders-sheet .ritual-ascend {
+.beyonders-sheet .ritual-gold {
   color: #ffe9bc; border: 1px solid #d6aa5e80; border-radius: .55rem;
   background: linear-gradient(155deg, #594429, #32271f 70%); padding: .55rem 1rem;
   font-weight: 600; min-height: 42px;
 }
-.beyonders-sheet .ritual-ascend { margin-inline-start: auto; font-size: .78rem; min-height: 34px; }
-.potion-ritual button:disabled, .ritual-ascend:disabled { opacity: .5; }
+.potion-ritual button:disabled { opacity: .5; }
 .beyonders-sheet dialog.potion-ritual {
   position: fixed; inset: 0; margin: auto; padding: 0;
   width: min(95vw, 64rem); max-width: 95vw; height: fit-content;
