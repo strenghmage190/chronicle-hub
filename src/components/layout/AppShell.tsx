@@ -789,6 +789,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
         campaign={campaign}
         member={member}
         open={diceOpen}
+        hideFloatingTrigger={pathname === `${base}/session`}
         onOpenChange={setDiceOpen}
       />
 

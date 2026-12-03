@@ -1,22 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Eye, Sparkles, Theater } from "lucide-react";
+import { Award, ChevronDown } from "lucide-react";
+import { NarrativeSymbol } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeSymbol";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Modal } from "@/components/ui/Modal";
 import { TarotSpread } from "@/components/dice/TarotOracle";
 import { publishSpotlight } from "@/lib/firebase/live";
-import {
-  BEYONDERS_TAROT_DECK,
-  type TarotDraw,
-} from "@/lib/systems/beyondersAssets";
+import { BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, type TarotDraw } from "@/lib/systems/beyondersAssets";
 import { Timestamp } from "firebase/firestore";
-import {
-  subscribeDiceLogs,
-  subscribeSecretDiceLogs,
-} from "@/lib/firebase/dice";
-import type { DiceLogEntry } from "@/lib/v5/types";
+import { subscribeDiceLogs, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
+import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
 import { DiceFace, type DiceFaceKind } from "@/components/dice/DiceFace";
 
 const outcomeLabels: Record<string, string> = {
@@ -35,11 +30,7 @@ const outcomeLabels: Record<string, string> = {
 function MiniDice({ entry }: { entry: DiceLogEntry }) {
   const d = entry.details;
   const kind: DiceFaceKind =
-    entry.system === "vtm_v20"
-      ? "v20"
-      : entry.system === "ordem_paranormal"
-        ? "ordem"
-        : "generic";
+    entry.system === "vtm_v20" ? "v20" : entry.system === "ordem_paranormal" ? "ordem" : "generic";
   function faces(raw: unknown, kind: DiceFaceKind) {
     if (!Array.isArray(raw)) return null;
     return raw.map((v, i) => {
@@ -49,8 +40,7 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
             {v}
           </span>
         );
-      if (typeof v === "number")
-        return <DiceFace key={i} kind={kind} value={v} size="sm" />;
+      if (typeof v === "number") return <DiceFace key={i} kind={kind} value={v} size="sm" />;
       if (typeof v?.value !== "number") return null;
       return (
         <span key={i} className={v.kept === false ? "opacity-50" : ""}>
@@ -70,14 +60,12 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
       {faces(d?.dice, kind)}
       {faces(d?.normalDice, "v5-normal")}
       {faces(d?.hungerDice, "v5-hunger")}
-      {typeof d?.die === "number" && (
-        <DiceFace kind="v5-normal" value={d.die} size="sm" />
-      )}
+      {typeof d?.die === "number" && <DiceFace kind="v5-normal" value={d.die} size="sm" />}
     </div>
   );
 }
 
-export function SessionRollFeed({ campaignId }: { campaignId: string }) {
+export function SessionRollFeed({ campaignId, characters }: { campaignId: string; characters: CharacterData[] }) {
   const [shared, setShared] = useState<DiceLogEntry[]>([]),
     [secret, setSecret] = useState<DiceLogEntry[]>([]);
   const [error, setError] = useState("");
@@ -107,6 +95,7 @@ export function SessionRollFeed({ campaignId }: { campaignId: string }) {
   return (
     <RollFeed
       project={project}
+      characters={characters}
       title="Rolagens da Mesa em Tempo Real"
       entries={[...shared, ...secret]}
       error={error}
@@ -119,7 +108,9 @@ export function RollFeed({
   entries,
   error,
   project,
+  characters,
 }: {
+  characters?: CharacterData[];
   title: string;
   entries: DiceLogEntry[];
   error?: string;
@@ -127,8 +118,7 @@ export function RollFeed({
 }) {
   const [filter, setFilter] = useState("Todas");
   const [preview, setPreview] = useState<TarotDraw | null>(null);
-  const millis = (entry: DiceLogEntry) =>
-    entry.createdAt instanceof Timestamp ? entry.createdAt.toMillis() : 0;
+  const millis = (entry: DiceLogEntry) => (entry.createdAt instanceof Timestamp ? entry.createdAt.toMillis() : 0);
   const rolls = entries
     .filter(
       (r) =>
@@ -142,10 +132,7 @@ export function RollFeed({
     .sort((a, b) => millis(b) - millis(a))
     .slice(0, 30);
   return (
-    <section
-      aria-label={title}
-      className="rounded-xl border border-white/10 bg-[#11131d] p-4"
-    >
+    <section aria-label={title} className="rounded-xl border border-white/10 bg-[#11131d] p-4">
       <h2 className="font-display text-xl">{title}</h2>
       {project && (
         <div className="my-2 flex flex-wrap gap-1">
@@ -167,97 +154,146 @@ export function RollFeed({
         </Modal>
       )}
       {error && <p role="alert">{error}</p>}
-      {!rolls.length && !error && (
-        <p className="mt-2 text-sm text-zinc-400">
-          As rolagens da mesa aparecerão aqui.
-        </p>
-      )}
+      {!rolls.length && !error && <p className="mt-2 text-sm text-zinc-400">As rolagens da mesa aparecerão aqui.</p>}
       <ol className="mt-2 max-h-[460px] overflow-auto divide-y divide-white/10">
         {rolls.map((r) => {
           const cards: TarotDraw[] = Array.isArray(r.details?.cards)
-            ? r.details.cards.filter(
-                (c) =>
-                  c &&
-                  typeof c.id === "string" &&
-                  typeof c.reversed === "boolean",
-              )
+            ? r.details.cards.filter((c) => c && typeof c.id === "string" && typeof c.reversed === "boolean")
             : [];
+          const ritual = r.system === "beyonders" && r.rollType === "ritual";
+          const path = ritual
+            ? (r.details?.pathway ?? characters?.find((c) => c.id === r.details?.characterId)?.systemData?.pathway)
+            : null;
+          const medal = typeof path === "string" && getPathwaySymbolSrc(path);
+          const nested = r.details?.totals;
+          const totals =
+            nested && typeof nested === "object" && !Array.isArray(nested)
+              ? (nested as Record<string, unknown>)
+              : r.details;
+          const narrative =
+            r.system === "beyonders" &&
+            ["successes", "corruption", "performance"].some((key) => typeof totals?.[key] === "number");
           return (
             <li
               key={String(!!r.isSecret) + r.id}
               className={
-                r.rollType === "ritual"
-                  ? "space-y-2 border-l-2 border-amber-300 bg-amber-200/10 p-3"
+                ritual
+                  ? "space-y-2 rounded border-l-2 border-amber-300/60 bg-gradient-to-r from-amber-300/10 to-transparent p-3"
                   : "space-y-2 py-3"
               }
             >
               <div className="flex flex-wrap items-center gap-2">
-                <strong>{r.label}</strong>
-                {r.isSecret && (
-                  <span className="rounded bg-violet-950 px-2 text-xs text-violet-200">
-                    Secreta
-                  </span>
-                )}
-                <span className="text-sm text-zinc-400">{r.rollerName}</span>
+                {ritual &&
+                  (medal ? (
+                    <img src={medal} alt={String(path)} className="size-9 object-contain" />
+                  ) : (
+                    <Award aria-label="Ascensão" className="size-8 text-amber-300" />
+                  ))}
+                {cards.map((draw) => {
+                  const card = BEYONDERS_TAROT_DECK.find((c) => c.id === draw.id);
+                  return (
+                    card && (
+                      <button
+                        key={card.id}
+                        onClick={() => setPreview(draw)}
+                        title={card.name}
+                        aria-label={card.name + (draw.reversed ? " · Invertida" : "")}
+                      >
+                        <img
+                          loading="lazy"
+                          width={36}
+                          height={56}
+                          className={`h-14 w-9 rounded-sm object-contain ${draw.reversed ? "rotate-180" : ""}`}
+                          src={card.src}
+                          alt=""
+                        />
+                      </button>
+                    )
+                  );
+                })}
+                <div className="min-w-24 flex-1">
+                  <strong className={ritual ? "font-display text-amber-200" : ""}>{r.label}</strong>
+                  <p className="text-xs text-zinc-400">
+                    {r.rollerName}
+                    {typeof r.details?.characterName === "string" && ` · ${r.details.characterName}`}
+                  </p>
+                </div>
+                {r.isSecret && <span className="rounded bg-violet-950 px-2 text-xs text-violet-200">Secreta</span>}
               </div>
-              <p className="text-sm">
-                {outcomeLabels[r.outcome] ?? r.outcome} · {r.summary}
-              </p>
-              {r.system === "beyonders" && (
-                <div className="flex flex-wrap gap-1">
-                  {(
-                    [
-                      ["successes", "Sucessos", Sparkles, "text-amber-200"],
-                      ["corruption", "Corrupção", Eye, "text-rose-300"],
-                      ["performance", "Atuação", Theater, "text-violet-300"],
-                    ] as const
-                  ).map(
-                    ([key, label, Icon, color]) =>
-                      typeof r.details?.[key] === "number" && (
-                        <span
-                          key={key}
-                          className={`inline-flex items-center gap-1 rounded bg-white/5 px-2 py-1 text-xs ${color}`}
-                        >
-                          <Icon size={12} />
-                          {r.details[key]} {label}
-                        </span>
-                      ),
-                  )}
-                </div>
-              )}
-              <MiniDice entry={r} />
-              {cards.length > 0 && (
-                <div className="flex items-center gap-2">
-                  {cards.map((draw) => {
-                    const card = BEYONDERS_TAROT_DECK.find(
-                      (c) => c.id === draw.id,
-                    );
-                    return (
-                      card && (
-                        <button
-                          key={card.id}
-                          onClick={() => setPreview(draw)}
-                          title={card.name}
-                        >
-                          <img
-                            loading="lazy"
-                            className={`h-14 rounded-sm ${draw.reversed ? "rotate-180" : ""}`}
-                            src={card.src}
-                            alt={card.name}
-                          />
-                        </button>
-                      )
-                    );
-                  })}
-                  {project && (
-                    <button
-                      className="btn-ghost-glass rounded px-2 py-1 text-xs"
-                      onClick={() => project(cards, r.label)}
+              {narrative ? (
+                <>
+                  <div className="flex flex-wrap gap-1">
+                    {(
+                      [
+                        ["successes", "Sucessos", "S", "text-amber-200"],
+                        ["corruption", "Corrupção", "C", "text-rose-300"],
+                        ["performance", "Atuação", "A", "text-violet-300"],
+                      ] as const
+                    ).map(
+                      ([key, label, symbol, color]) =>
+                        typeof totals[key] === "number" && (
+                          <span
+                            key={key}
+                            title={label}
+                            aria-label={`${totals[key]} ${label}`}
+                            className={`inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-1 text-sm tabular-nums ${color}`}
+                          >
+                            <NarrativeSymbol simbolo={symbol} size={19} />
+                            {totals[key]}
+                          </span>
+                        ),
+                    )}
+                    {typeof r.details.total === "number" && (
+                      <span className="self-center text-xs">Total {r.details.total}</span>
+                    )}
+                  </div>
+                  <details className="group text-xs text-zinc-300">
+                    <summary
+                      aria-label={`Detalhes de ${r.label}`}
+                      className="flex cursor-pointer list-none items-center justify-between gap-1 rounded hover:bg-white/5"
                     >
-                      Projetar na mesa
-                    </button>
-                  )}
-                </div>
+                      <MiniDice entry={r} />
+                      <span className="inline-flex items-center gap-1">
+                        Detalhes
+                        <ChevronDown size={12} className="group-open:rotate-180" />
+                      </span>
+                    </summary>
+                    {Array.isArray(r.details.dice) && r.details.dice.length > 0 && (
+                      <ul className="mt-2 space-y-1">
+                        {r.details.dice.map(
+                          (die, index) =>
+                            die &&
+                            typeof die.value === "number" && (
+                              <li key={index} className="flex items-center justify-between gap-2">
+                                <span>
+                                  D{die.sides ?? "?"} · Face {die.value}
+                                </span>
+                                <span>
+                                  {die.kept === false || die.discarded ? "Descartado" : "Mantido"}
+                                  {die.paid && " · Custo de corrupção"}
+                                </span>
+                              </li>
+                            ),
+                        )}
+                      </ul>
+                    )}
+                    <p className="mt-2">
+                      {r.summary.replace(/✦/g, "Sucessos").replace(/👁️?/gu, "Corrupção").replace(/🎭/gu, "Atuação")}
+                    </p>
+                  </details>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm">
+                    {outcomeLabels[r.outcome] ?? r.outcome} · {r.summary}
+                  </p>
+                  <MiniDice entry={r} />
+                </>
+              )}
+              {cards.length > 0 && project && (
+                <button className="btn-ghost-glass rounded px-2 py-1 text-xs" onClick={() => project(cards, r.label)}>
+                  Projetar na mesa
+                </button>
               )}
             </li>
           );

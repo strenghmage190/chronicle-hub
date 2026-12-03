@@ -2885,7 +2885,7 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
               agent_id: agent?.agent_id || agent?.id?.toString(),
               character_name: agent?.character?.name || 'Desconhecido',
               roll_name: narrativeDiceConfig?.actionName || 'Ação',
-              result: `✦ ${countedSuccesses} | 👁️ ${countedCorruption} | 🎭 ${countedAtuacoes}`,
+              result: `${countedSuccesses} sucessos · ${countedCorruption} de corrupção · ${countedAtuacoes} de atuação`,
               details: `PaGasto: ${result?.atuacaoGasta || 0} | Corrupcao Mitigada: ${result?.corrupcaoMitigada || 0} | Sucessos Extras: ${result?.sucessosExtra || 0}`,
               raw_results,
               final_totals: {
