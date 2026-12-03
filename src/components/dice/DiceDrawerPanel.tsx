@@ -5,6 +5,7 @@ import { TarotOracle } from "@/components/dice/TarotOracle";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
@@ -66,6 +67,8 @@ import { cn } from "@/lib/utils";
 import { getBloodPotencyInfo } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
+const BeyondersDiceTray = dynamic(() => import("./BeyondersDiceTray"));
+
 export interface QueuedDiceRollRequest {
   seq: number;
   detail: DiceRollRequest;
@@ -122,7 +125,7 @@ type TrayResult =
   | { kind: "generic"; label: string; res: GenericRollResult };
 
 export function DiceDrawerPanel(props: DiceDrawerPanelProps) {
-  if (props.campaign.system === "beyonders") return <BeyondersDicePanel key={props.campaign.id + ":" + (props.rollRequest?.seq ?? 0)} {...props} />;
+  if (props.campaign.system === "beyonders" && !props.rollRequest?.detail.beyondersPool && !props.rollRequest?.detail.formulaMode) return <BeyondersDicePanel key={props.campaign.id + ":" + (props.rollRequest?.seq ?? 0)} {...props} />;
   return <StandardDiceDrawer {...props} />;
 }
 function StandardDiceDrawer({
@@ -354,6 +357,7 @@ function StandardDiceDrawer({
       setAptitude(detail.assimAptitude ?? "sobrevivencia");
       setManualPool(!detail.assimInstinct && detail.assimD6 !== undefined);
     }
+    if (detail.onBeyondersSaved) setSecretRoll(isStoryteller && detail.secret === true);
     if (detail.npcRoll) {
       setSecretRoll(isStoryteller && detail.secret === true);
       setV5BloodSurge(false);
@@ -892,8 +896,7 @@ function StandardDiceDrawer({
               mobileTab !== "tray" && "hidden md:flex"
             )}
           >
-            {campaign.system === "beyonders" && <details><summary className="cursor-pointer font-display">🔮 Adivinhação (Tarô)</summary><TarotOracle /></details>}
-            {options && (
+            {options && system !== "beyonders" && (
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <TraitSelect label="Atributo" options={options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />
                 <TraitSelect label={system === "vtm_v20" ? "Habilidade" : "Perícia"} options={options.skills} value={skillKey} onChange={key => {
@@ -1293,6 +1296,13 @@ function StandardDiceDrawer({
                   </button>
                 </div>
               </div>
+            ) : system === "beyonders" ? (
+              <BeyondersDiceTray
+                key={[campaign.id, sheetId, rollRequest?.seq].join("/")}
+                campaignId={campaign.id} sheetId={sheetId} request={rollRequest?.detail}
+                rollerName={rollRequest?.detail.characterName || currentSheet?.name || rollerName}
+                rollerUid={member.uid} saveRoll={saveRoll} onCommitted={onClose}
+              />
             ) : (
               <div className="space-y-3">
                 <input
@@ -1351,7 +1361,7 @@ function StandardDiceDrawer({
             )}
 
             {/* Visual Dice Tray Stage */}
-            <div
+            {system !== "beyonders" && <div
               className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
               style={{
                 backgroundImage: "url('/images/dice/tray-texture.png')",
@@ -1702,7 +1712,7 @@ function StandardDiceDrawer({
                   </div>
                 )}
               </div>
-            </div>
+            </div>}
           </div>
 
           {/* Right Column: Live Table Feed */}

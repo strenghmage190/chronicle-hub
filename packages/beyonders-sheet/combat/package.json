@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "main": "./resources.ts",
+  "types": "./index.d.ts"
+}

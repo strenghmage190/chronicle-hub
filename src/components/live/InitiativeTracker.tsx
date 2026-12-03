@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge";
 import { EnemyInitiativeBadge } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
 import { RpgPanel } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -82,6 +83,21 @@ function getCharacterLiveBadge(char: CharacterData): string | null {
   return first ? `${first.label} ${first.current}/${first.max}` : null;
 }
 
+function InitiativeBadge({ character, campaignId, system, className }: {
+  character?: CharacterData;
+  campaignId: string;
+  system: CampaignSystem;
+  className: string;
+}) {
+  if (!character) return null;
+  if ((character.system ?? system) === "beyonders") {
+    return <BeyondersSheetBadge campaignId={campaignId} characterId={character.id}
+      ownerId={character.userId} field="vitality" className={className} />;
+  }
+  const label = getCharacterLiveBadge(character);
+  return label ? <span className={className}>{label}</span> : null;
+}
+
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
@@ -117,6 +133,7 @@ export function InitiativeTracker({
   const [state, setState] = useState<CampaignInitiativeState>(DEFAULT_INITIATIVE_STATE);
   const latest = useRef(DEFAULT_INITIATIVE_STATE);
   const [customName, setCustomName] = useState("");
+  const [importing, setImporting] = useState(false);
   const [customInit, setCustomInit] = useState(10);
 
   useEffect(() => {
@@ -163,7 +180,6 @@ export function InitiativeTracker({
           {state.entries.map((entry, idx) => {
             const isTurn = idx === state.turnIndex;
             const linkedChar = findLinkedCharacter(entry);
-            const liveBadge = linkedChar ? getCharacterLiveBadge(linkedChar) : null;
             return (
               <div
                 key={entry.id}
@@ -176,11 +192,7 @@ export function InitiativeTracker({
               >
                 <span className="font-mono-num mr-1.5 font-semibold">{entry.initiative}</span>
                 <span className="font-medium">{entry.name}</span>
-                {liveBadge ? (
-                  <span className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
-                    {liveBadge}
-                  </span>
-                ) : null}
+                <InitiativeBadge character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]" />
                 {entry.conditions.length > 0 ? (
                   <span className="ml-1.5 text-[10px] text-amber-300">
                     ({entry.conditions.join(", ")})
@@ -196,13 +208,13 @@ export function InitiativeTracker({
 
   if (!isStoryteller) return null;
 
-  const importPcs = () => {
+  const importPcs = async () => {
     const existingCharIds = new Set(
       state.entries.map((e) => e.characterId).filter((v): v is string => Boolean(v))
     );
     const existingNames = new Set(state.entries.map((e) => e.name.toLowerCase()));
     const additions: InitiativeEntry[] = characters
-      .filter((c) => !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
+      .filter((c) => (system !== "beyonders" || (c.system ?? system) === "beyonders") && !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
       .map((c) => ({
         id: makeId(),
         name: c.name,
@@ -213,11 +225,27 @@ export function InitiativeTracker({
         notes: "",
       }));
     if (additions.length === 0) return;
-    void persist({
-      ...state,
-      active: true,
-      entries: [...state.entries, ...additions],
-    });
+    setImporting(true);
+    try {
+      if (system === "beyonders") {
+        const { doc, getDoc } = await import("firebase/firestore");
+        const { requireFirebaseDb } = await import("@/lib/firebase/config");
+        const { rolarDados } = await import("../../../packages/beyonders-sheet/utils/narrativeDiceSystem");
+        const perception = new Map<string, number>();
+        await Promise.all(additions.map(async entry => {
+          const sheet = await getDoc(doc(requireFirebaseDb(), "campaigns", campaignId, "characters", entry.characterId!, "beyonders", "sheet"));
+          if (!sheet.exists()) throw new Error("Ficha Beyonders indisponível: " + entry.name);
+          const attributes = sheet.get("agent.attributes") ?? {};
+          const dice = rolarDados("d6", Math.max(0, Number(attributes.raciocinio) || 0));
+          entry.initiative = dice.reduce((sum, die) => sum + die.simbolos.filter(symbol => symbol === "S").length, 0);
+          perception.set(entry.id, Number(attributes.percepcao) || 0);
+        }));
+        additions.sort((a, b) => b.initiative - a.initiative || perception.get(b.id)! - perception.get(a.id)!);
+      }
+      await persist({ ...state, active: true, entries: [...state.entries, ...additions] });
+    } catch (err) {
+      pushToast({ title: "Erro ao importar combatentes", description: formatFirebaseError(err), variant: "error" });
+    } finally { setImporting(false); }
   };
 
   const importVisibleNpcs = () => {
@@ -367,10 +395,11 @@ export function InitiativeTracker({
         />
         <button
           type="button"
-          onClick={importPcs}
+          onClick={() => void importPcs()}
+          disabled={importing}
           className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
         >
-          <UserPlus className="h-3.5 w-3.5" /> Importar PCs
+          <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Importar PCs"}
         </button>
         <button
           type="button"
@@ -440,7 +469,6 @@ export function InitiativeTracker({
             {state.entries.map((entry, idx) => {
               const activeTurn = idx === state.turnIndex;
               const linkedChar = findLinkedCharacter(entry);
-              const liveBadge = linkedChar ? getCharacterLiveBadge(linkedChar) : null;
               return (
                 <div
                   key={entry.id}
@@ -468,11 +496,7 @@ export function InitiativeTracker({
                     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--text-primary)]">
                       {entry.name}
                     </span>
-                    {liveBadge ? (
-                      <span className="font-mono-num shrink-0 rounded-lg border border-white/[0.08] bg-black/45 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]">
-                        {liveBadge}
-                      </span>
-                    ) : null}
+                    <InitiativeBadge character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num shrink-0 rounded-lg border border-white/[0.08] bg-black/45 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]" />
                     <button
                       type="button"
                       onClick={() =>

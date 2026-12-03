@@ -23,9 +23,9 @@ vi.mock("./config", () => ({
   getFirebaseDb: () => db,
 }));
 const host = process.env.FIRESTORE_EMULATOR_HOST;
-it.skipIf(!host)(
-  "mantém a ficha revelada privada, cria atomicamente e separa os PV de cada cópia",
-  async () => {
+it.skipIf(!host).each(["generic", "beyonders"] as const)(
+  "%s mantém a ficha revelada privada, cria atomicamente e separa os PV de cada cópia",
+  async (system) => {
     const projectId = "demo-vampiras-qa",
       campaign = crypto.randomUUID();
     const url =
@@ -84,7 +84,7 @@ it.skipIf(!host)(
         roleTitle: "",
         publicBio: "",
       } as const;
-      const block = enemyPreset("generic");
+      const block = enemyPreset(system);
       const ref = (client: Firestore, col: string, id: string) =>
         doc(client, "campaigns", campaign, col, id);
       const read = async (client: Firestore, col: string, id: string) =>

@@ -158,6 +158,9 @@ export function SystemRulesShield({
             </div>
           ) : system === "beyonders" ? (
             <dl className="grid gap-3 text-sm">{[
+              ["Iniciativa", "Role um d6 por ponto de Raciocínio. Conte os sucessos e use Percepção para desempatar."],
+              ["Teste de combate", "Monte a parada com d6 de atributo e d10 de perícia. Escolha os dados mantidos conforme a maestria e resolva a atuação na fase Tecelão."],
+              ["Dano", "Role o ataque pela arma equipada na ficha. Aplique o dano à Vitalidade do alvo no cartão de combate."],
               ["Parada", "Role Instinto (d6) e Razão (d10). Sincronia Mítica transforma os dados de Instinto em Arcanos (d12)."],
               ["Maestria", "Dados gratuitos por Sequência: 9–8 = 1, 7–6 = 2, 5–4 = 3, 3–2 = 4, 1 = 5. Um dado extra precisa apresentar Corrupção."],
               ["Corrupção", "Divindade 0–2: Estável · 3–4: Sussurros · 5–6: Intrusão · 7–8: Metamorfose · 9: Beira do Abismo · 10: Rampager."],

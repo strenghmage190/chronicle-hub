@@ -193,6 +193,10 @@ export function rolarDados(tipo: TipoDado, quantidade: number): DadoRolado[] {
     );
 }
 
+export function rollBeyondersPool(d6: number, d10: number, d12: number): DadoRolado[] {
+    return [...rolarDados('d6', d6), ...rolarDados('d10', d10), ...rolarDados('d12', d12)];
+}
+
 /**
  * Calcula quantos dados podem ser mantidos gratuitamente baseado na Sequência
  */

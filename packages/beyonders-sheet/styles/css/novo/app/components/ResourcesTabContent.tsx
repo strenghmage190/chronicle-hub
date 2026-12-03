@@ -2,6 +2,8 @@ import React, { useState, memo } from "react";
 import { Minus, Plus, Info, Flame, Sparkles } from "lucide-react";
 
 interface ResourcesTabContentProps {
+  onOpenRoller(): void;
+  onChangeAssimilationDice(value: number): void;
   resources: {
     assimilationDice: number;
     sequence: number;
@@ -122,8 +124,8 @@ function getMaestriaLimit(seq: number): number {
   return 1;
 }
 
-export const ResourcesTabContent = memo(function ResourcesTabContent({ resources }: ResourcesTabContentProps) {
-  const [assimilationDice, setAssimilationDice] = useState(resources.assimilationDice);
+export const ResourcesTabContent = memo(function ResourcesTabContent({ resources, onOpenRoller, onChangeAssimilationDice }: ResourcesTabContentProps) {
+  const assimilationDice = resources.assimilationDice;
   const maestriaName = getMaestriaName(resources.sequence);
   const maestriaLimit = getMaestriaLimit(resources.sequence);
 
@@ -138,6 +140,9 @@ export const ResourcesTabContent = memo(function ResourcesTabContent({ resources
         <div className="flex-1 h-px bg-gradient-to-r from-transparent via-zinc-700/60 to-transparent" />
       </div>
 
+      <button type="button" onClick={onOpenRoller} className="rounded-lg border border-amber-900 px-4 py-2 text-amber-300">
+        Rolar dados narrativos
+      </button>
       {/* Maestria Info Card */}
       <div className="rounded-xl bg-zinc-800/20 border border-amber-900/30 p-4 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-amber-900/5 via-transparent to-amber-900/5 pointer-events-none" />
@@ -187,7 +192,7 @@ export const ResourcesTabContent = memo(function ResourcesTabContent({ resources
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setAssimilationDice(Math.max(0, assimilationDice - 1))}
+              onClick={() => onChangeAssimilationDice(Math.max(0, assimilationDice - 1))}
               className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:bg-zinc-700 transition-colors"
             >
               <Minus className="w-3 h-3 text-zinc-400" />
@@ -196,7 +201,7 @@ export const ResourcesTabContent = memo(function ResourcesTabContent({ resources
               {assimilationDice}
             </span>
             <button
-              onClick={() => setAssimilationDice(assimilationDice + 1)}
+              onClick={() => onChangeAssimilationDice(assimilationDice + 1)}
               className="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center hover:bg-zinc-700 transition-colors"
             >
               <Plus className="w-3 h-3 text-zinc-400" />

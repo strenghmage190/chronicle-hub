@@ -4,9 +4,12 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { setActiveCharacter, clearActiveCharacter } from "@/lib/dice/activeCharacter";
 import { payBeyondersRoll } from "@/lib/firebase/beyondersDice";
 import { beyondersSheetOptions } from "@/lib/dice/sheetOptions";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { collection, doc, FieldPath, onSnapshot, runTransaction, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
 import { BeyondersDiceFrame } from "@/components/dice/BeyondersDicePanel";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { mergeSheetRows } from "@/lib/systems/sheetPatch";
+import { saveBeyondersWorkshop } from "@/lib/firebase/beyondersWorkshop";
 import Sheet from "../../../packages/beyonders-sheet";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -26,6 +29,8 @@ function sheetSignature(value: unknown) {
 export function BeyondersCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, member } = useCampaign();
   const router = useRouter();
+  const params = useSearchParams();
+  const openDiceRequested = params.get("dados") === "1";
   const sheetRef = useMemo(() => doc(requireFirebaseDb(), "campaigns", campaign.id,
     "characters", characterId, "beyonders", "sheet"), [campaign.id, characterId]);
   const [agent, setAgent] = useState<SheetProps["agent"] | null>(null);
@@ -115,12 +120,60 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   }, [sheetRef]);
 
   const updateAgent = useCallback((patch: Record<string, unknown>) => writeFields(["agent"], patch), [writeFields]);
-  const updateCharacter = useCallback((patch: Record<string, unknown>) => writeFields(["agent", "character"], patch), [writeFields]);
+  const updateCharacter = useCallback((patch: Record<string, unknown>) => {
+    if (!patch.inventory || !agent) return writeFields(["agent", "character"], patch);
+    const inventory = patch.inventory as Record<string, unknown>;
+    const previousInventory = agent.character?.inventory ?? {};
+    const revision = ++lastWrite.current;
+    setSaveStatus("saving");
+    void runTransaction(requireFirebaseDb(), async tx => {
+      const snap = await tx.get(sheetRef);
+      if (!snap.exists()) throw new Error("Ficha indisponível.");
+      const latest = snap.get("agent");
+      for (const [key, value] of Object.entries(inventory)) {
+        const fallbackKey = key === "items" ? "inventory" : key;
+        const before = previousInventory[key] ?? agent[fallbackKey];
+        if (JSON.stringify(before) === JSON.stringify(value)) continue;
+        const current = latest.character?.inventory?.[key] ?? latest[fallbackKey];
+        const rows = key === "diagrams" || key === "artifacts";
+        const merged = rows && Array.isArray(value) ? mergeSheetRows(before ?? [], value, current ?? []) : value;
+        tx.update(sheetRef, new FieldPath("agent", "character", "inventory", key), cleanSheetValue(merged));
+      }
+      for (const [key, value] of Object.entries(patch)) {
+        if (key !== "inventory" && value !== undefined) tx.update(sheetRef, new FieldPath("agent", "character", key), cleanSheetValue(value));
+      }
+      if (sheetRef.parent.parent && typeof patch.name === "string") {
+        tx.update(sheetRef.parent.parent, { name: patch.name, updatedAt: serverTimestamp() });
+      }
+    }).then(() => { if (revision === lastWrite.current) setSaveStatus("saved"); })
+      .catch(() => { if (revision === lastWrite.current) setSaveStatus("error"); });
+  }, [agent, sheetRef, writeFields]);
   const saveNow = async () => {
     try {
       await waitForPendingWrites(requireFirebaseDb());
       setSaveStatus(status => status === "error" ? status : "saved");
     } catch { setSaveStatus("error"); }
+  };
+
+  const saveWorkshop: SheetProps["saveWorkshop"] = change => saveBeyondersWorkshop(sheetRef, change);
+
+  const openWorkshopRoll: SheetProps["openWorkshopRoll"] = config => {
+    let active = true;
+    requestDiceRoll({
+      characterId, characterName: agent?.character?.name, label: config.actionName,
+      secret: isMainStoryteller && secretRoll,
+      beyondersPool: { d6: config.attrPool, d10: config.skillPool + (config.bonusPool ?? 0), d12: 0 },
+      onRollCancel: () => {
+        if (active) config.onCancel?.();
+        active = false;
+      },
+      onBeyondersSaved: (...totals) => {
+        if (!active) return false;
+        active = false;
+        config.onRollComplete?.(...totals);
+        return true;
+      },
+    });
   };
 
   const handleFinalizeRoll: SheetProps["handleFinalizeRoll"] = async (roll) => {
@@ -169,12 +222,12 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   return (
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
-      <Sheet frameDiceRoller={roller => (
+      <Sheet openCombat={params.get("aba") === "combate"} openDiceRequested={openDiceRequested} frameDiceRoller={roller => (
         <BeyondersDiceFrame campaignId={campaign.id} secretRoll={secretRoll} onSecretChange={isMainStoryteller ? setSecretRoll : undefined}
           identity={<span className="loom-sheet-badge">{agent.character.name}</span>}>{roller}</BeyondersDiceFrame>
       )} commitPotion={commitPotion} payForSync={() => payBeyondersRoll(campaign.id, characterId, true, 0, false)} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}
-        saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
+        saveWorkshop={saveWorkshop} openWorkshopRoll={openWorkshopRoll} saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
         handleFinalizeRoll={handleFinalizeRoll} uploadAvatar={uploadImageToCloudinary}
         goBackToAgents={() => router.push("/c/" + campaign.id + "/characters")} />
     </section>

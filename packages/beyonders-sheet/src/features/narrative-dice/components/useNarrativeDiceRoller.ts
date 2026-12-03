@@ -454,7 +454,7 @@ export const useNarrativeDiceRoller = ({
       (periciaSelecionada?.quantidade || 0) +
       (modo === 'controle' ? 0 : bonusPericia + selectedRollSkillBonus + sefirahAutoModifiers.autoBonusPericia);
 
-    if (quantidadePericia === 0 && quantidadeAtributo === 0) {
+    if (quantidadePericia === 0 && quantidadeAtributo === 0 && arcaneDiceCount === 0) {
       setErrorMessage('Configure pelo menos um pool de dados (atributo ou perícia)!');
       return;
     }
@@ -617,6 +617,7 @@ export const useNarrativeDiceRoller = ({
     void confirmResult({
       mode: 'iniciativa',
       iniciativa: iniciativaOrdem,
+      dadosRolados: iniciativaOrdem.flatMap(c => c.dadosRolados),
       sucessos: 0,
       corrupcao: 0,
       atuacao: 0,
@@ -762,7 +763,7 @@ export const useNarrativeDiceRoller = ({
     setWillCost(0);
     setModificadorDados(0);
     dispatchWeaver({ type: 'RESET' });
-  }, []);
+  }, [initialArcaneDice]);
 
   const handleMudarModo = useCallback((novoModo: ModoNarrativeRoller) => {
     setModo(novoModo);

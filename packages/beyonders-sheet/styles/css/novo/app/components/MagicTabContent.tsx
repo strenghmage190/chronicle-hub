@@ -36,6 +36,7 @@ interface MagicTabContentProps {
     attrPool: number;
     skillPool: number;
     bonusPool?: number;
+    onCancel?: () => void;
     onRollComplete?: (sucessos: number, corrupcoes: number, atuacoes: number) => void;
   }) => void;
   paDisponivel?: number;
