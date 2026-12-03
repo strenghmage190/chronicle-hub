@@ -2813,38 +2813,130 @@ div.narrative-dice-modal-overlay div.narrative-dice-modal {
     background: #0d0a15;
     border-radius: 16px;
 }
-.loom-drawer-toolbar {
+.loom-drawer-header {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: .35rem .75rem;
-    padding: .5rem 4rem .5rem 1rem;
-    color: #ddd7e8;
-    font-size: .875rem;
+    gap: .75rem;
+    padding: .875rem 1.25rem;
+    background: rgba(10,8,18,.95);
+    border-bottom: 1px solid rgba(214,170,94,.2);
+    color: #e2dce9;
 }
-.loom-drawer-toolbar .loom-secret-toggle,
-.loom-drawer-toolbar .loom-sheet-select,
-.loom-drawer-toolbar .loom-sheet-badge {
-    width: auto;
-    margin: 0;
-    padding: .375rem .75rem;
-    border: 1px solid rgba(255,255,255,.15);
-    border-radius: 999px;
-    background: rgba(255,255,255,.05);
-    color: #ddd7e8;
-    font: inherit;
-    font-size: .75rem;
-    text-transform: none;
-}
-.loom-drawer-toolbar .loom-secret-toggle {
+.loom-drawer-toolbar { display: contents; }
+.loom-header-controls, .loom-segments {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
+    gap: .35rem;
+    min-width: 0;
+}
+.loom-header-controls { gap: .65rem; margin-left: auto; flex-wrap: wrap; }
+.loom-segments {
+    padding: .25rem;
+    border-radius: .8rem;
+    border: 1px solid rgba(255,255,255,.12);
+    background: rgba(0,0,0,.45);
+}
+.loom-segments > button, .loom-drawer-header .loom-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 2.25rem;
+    padding: .35rem .7rem;
+    border: 1px solid transparent;
+    border-radius: .55rem;
+    background: transparent;
+    color: #aea6ba;
+    font: 500 .8rem/1.25 var(--font-sans, sans-serif);
     cursor: pointer;
 }
-.loom-secret-toggle input { width: 1rem; height: 1rem; margin: 0; }
-.loom-sheet-select { color-scheme: dark; max-width: min(14rem, 100%); }
-.loom-sheet-select option { background: #0d0a15; }
+.loom-segments button:hover { color: #f5f2f7; background: rgba(255,255,255,.06); }
+.loom-segments button[aria-pressed="true"] {
+    color: #ffda68;
+    background: rgba(214,170,94,.2);
+    border-color: rgba(214,170,94,.45);
+    box-shadow: 0 2px 5px #0005;
+}
+.loom-drawer-header .loom-secret-toggle, .loom-oracle .loom-secret-toggle,
+.loom-drawer-header .loom-sheet-select, .loom-drawer-header .loom-sheet-badge {
+    display: inline-flex;
+    width: auto;
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    padding: .375rem .75rem;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 999px;
+    background: rgba(255,255,255,.05);
+    color: #d6d2de;
+    font: 500 .75rem/1.4 var(--font-sans, sans-serif);
+    text-transform: none;
+    letter-spacing: normal;
+}
+.loom-secret-toggle { cursor: pointer; }
+.loom-secret-toggle input { appearance: auto; color-scheme: dark; width: .9rem; height: .9rem; margin: 0; accent-color: #bd597e; }
+.loom-secret-toggle:has(input:checked) {
+    color: #ffd8e6; background: #461a2f; border-color: #a15577;
+}
+.loom-drawer-header .loom-sheet-select {
+    color-scheme: dark; max-width: min(12rem, 100%); border-radius: .75rem;
+    color: #f6dfb5; background: #12101c; border-color: #d6aa5e55;
+}
+.loom-sheet-select:focus-visible { outline: 2px solid #d6aa5e; }
+.loom-drawer-header .loom-drawer-close {
+    flex: 0 0 2.25rem; height: 2.25rem; padding: 0; border-radius: 50%;
+    border-color: #ffffff26; background: #ffffff0c; color: #e0dae8; font-size: 1.5rem;
+}
+.loom-drawer-close:hover { background: #79314a55; border-color: #c66d894f; }
+.loom-drawer-view {
+    padding: clamp(.8rem, 2vw, 1.6rem);
+    background: radial-gradient(ellipse at top, #24182f, #100d18 72%);
+    color: #e1d9ea;
+}
+.loom-history, .loom-oracle {
+    max-width: 48rem; margin: auto; padding: clamp(.85rem, 2vw, 1.5rem);
+    border: 1px solid #d6aa5e4d; border-radius: 1rem; background: #100d18;
+}
+.loom-view-title { text-align: center; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid #d6aa5e35; }
+.loom-view-title h2 {
+    margin: 0; font: 700 1.25rem/1.45 var(--fonte-titulo, Georgia, serif);
+    letter-spacing: .22em; text-transform: uppercase; color: #ffdc7b;
+}
+.loom-view-title p { margin: .35rem 0 0; color: #c8b9cb; font-style: italic; }
+.loom-oracle { display: flow-root; }
+.loom-oracle > :not(:first-child) { margin-bottom: .9rem; }
+.loom-oracle fieldset { min-width: 0; }
+.loom-oracle legend { margin-bottom: .4rem; }
+.loom-oracle label, .loom-oracle legend { color: #dfd4e6; }
+.loom-oracle .input-dark { display: block; border: 1px solid #b19dba55; color: #f6e9ed; background: #191421; }
+.loom-oracle .loom-draw-actions button, .loom-oracle .btn-accent, .loom-oracle .loom-new-draw {
+    padding: .55rem 1rem; border: 1px solid #d6aa5e80; border-radius: .65rem;
+    background: #332941; color: #f8e2b7; font-weight: 600;
+}
+.loom-oracle .loom-draw-actions button:first-child {
+    background: linear-gradient(125deg,#825d28,#d2ae67); color: #170f08;
+}
+.loom-oracle .loom-new-draw { margin-inline-start: .4rem; background: transparent; }
+.loom-oracle .tarot-reveal { border: 1px solid #d6aa5e73; border-radius: .75rem; padding: .5rem; background: #1c1522; box-shadow: 0 0 28px #d6aa5e29; }
+.loom-oracle .tarot-reveal img { max-height: 33vh; }
+.loom-oracle figcaption, .loom-history ol > li strong { font-family: var(--fonte-titulo, Georgia, serif); color: #f5dfb7; }
+.loom-oracle figcaption span { border-radius: 999px; padding: .1rem .4rem; color: #ddd0e9; }
+.loom-history > ol > li { margin: .65rem 0; padding: .85rem; border: 1px solid #d6aa5e38; border-radius: .75rem; background: #1b1624; }
+.fate-loom-setup .roll-dice-btn:disabled {
+    background: rgba(212,175,55,.08) !important; border: 1px solid rgba(212,175,55,.25) !important;
+    color: rgba(255,220,140,.68) !important; opacity: 1; filter: none; box-shadow: none;
+}
+.fate-loom-setup .loom-bonus-label { color: rgba(215,205,235,.82); }
+@media (max-width: 768px) {
+    .loom-drawer-header { gap: .5rem; padding: .75rem; }
+    .loom-drawer-header nav { width: 100%; }
+    .loom-drawer-header nav button { flex: 1; min-width: 0; }
+    .loom-segments > button { padding-inline: .35rem; font-size: .75rem; }
+    .loom-header-controls { margin-left: 0; flex: 1; gap: .35rem; }
+    .loom-drawer-header .loom-sheet-select { max-width: 9.5rem; }
+    .loom-oracle .loom-draw-actions { gap: .4rem; }
+}
 .narrative-dice-modal:has(.loom-drawer-toolbar) .narrative-dice-container {
     border-radius: 0 0 16px 16px !important;
 }
@@ -2869,8 +2961,11 @@ div.narrative-dice-modal-overlay div.narrative-dice-modal {
 .loom-buff-empty { display: flex; align-items: center; gap: .5rem; }
 .loom-skill-hint { grid-column: 1 / -1; }
 .loom-second-attribute { margin-top: .6rem; }
-.loom-second-attribute summary { cursor: pointer; }
-.loom-second-attribute:not([open]) summary { margin-bottom: 0; padding-bottom: 0; border: 0; }
+.loom-column.instinct .loom-second-attribute summary {
+    margin-bottom: .25rem; padding: .45rem .6rem; text-align: left; cursor: pointer;
+    border: 0; border-top: 1px solid #d6aa5e38; background: #ffffff06;
+    color: #d5c7db; text-shadow: none; letter-spacing: .08em;
+}
 .fate-loom-setup .grid-list { max-height: 260px; }
 @media (min-width: 769px) and (max-height: 800px) {
     div.narrative-dice-modal-overlay div.narrative-dice-modal { max-height: calc(100dvh - 32px) !important; }

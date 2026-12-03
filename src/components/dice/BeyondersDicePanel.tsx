@@ -1,7 +1,7 @@
 "use client";
 
 import { doc, onSnapshot } from "firebase/firestore";
-import { Dices, History, Sparkles } from "lucide-react";
+import { Dices, EyeOff, History, Sparkles } from "lucide-react";
 import { useParams } from "next/navigation";
 import { cloneElement, useEffect, useState, type ReactElement, type ReactNode, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -18,7 +18,6 @@ import { requireFirebaseDb } from "@/lib/firebase/config";
 import { subscribeDiceLogs, logDiceRoll, logSecretDiceRoll, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
 import { decodeAgent } from "@/lib/systems/beyonders";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
-import { cn } from "@/lib/utils";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
 import type { DiceDrawerPanelProps } from "./DiceDrawerPanel";
 import { TarotOracle } from "./TarotOracle";
@@ -225,35 +224,36 @@ export function BeyondersDiceFrame({ campaignId, logs, secretRoll, onSecretChang
 
   const toolbar = (
     <div className="loom-drawer-toolbar">
-      <nav aria-label="Opções de dados Beyonders" className="flex flex-wrap gap-1">
+      <nav aria-label="Opções de dados Beyonders" className="loom-segments">
         {tabs.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
-            className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 hover:bg-white/10", tab === id && "bg-white/10 font-semibold")}
           >
             <Icon size={15} aria-hidden />
             {label}
           </button>
         ))}
       </nav>
-      {onSecretChange && (
-        <label className="loom-secret-toggle">
-          <input type="checkbox" checked={secretRoll} onChange={(event) => onSecretChange(event.target.checked)} />
-          Rolagem Secreta
-        </label>
-      )}
-      {tab === "dice" && identity}
+      <div className="loom-header-controls">
+        {onSecretChange && (
+          <label className="loom-secret-toggle">
+            <input className="native-checkbox" type="checkbox" checked={secretRoll} onChange={(event) => onSecretChange(event.target.checked)} />
+            <EyeOff size={14} aria-hidden /> Rolagem Secreta
+          </label>
+        )}
+        {tab === "dice" && identity}
+      </div>
     </div>
   );
 
   const publicLogs = logs ?? sheetLogs;
   return cloneElement(children, {
     toolbar,
-    alternateContent: tab === "tarot" ? <div className="p-4"><TarotOracle secret={secretRoll} /></div> :
-      tab === "history" ? <div className="p-4"><RollFeed title="Histórico da Mesa" entries={storyteller ? [...publicLogs, ...secretLogs] : publicLogs} /></div> :
+    alternateContent: tab === "tarot" ? <div className="loom-drawer-view"><TarotOracle modal secret={secretRoll} onSecretChange={onSecretChange} /></div> :
+      tab === "history" ? <div className="loom-drawer-view"><RollFeed modal secretFilter={storyteller} title="Histórico da Mesa" entries={storyteller ? [...publicLogs, ...secretLogs] : publicLogs} /></div> :
       children.props.alternateContent,
   });
 }

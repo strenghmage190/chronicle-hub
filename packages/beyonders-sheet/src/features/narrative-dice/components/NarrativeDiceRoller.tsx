@@ -170,13 +170,14 @@ export const NarrativeDiceRoller: React.FC<NarrativeDiceRollerProps> = props => 
             if (!confirming) close?.();
           }
         }}>
-          {props.onClose && (
-            <button className="modal-close" aria-label="Fechar rolador" autoFocus={props.inline} disabled={confirming} onClick={close}>
-              ×
-            </button>
+          {props.toolbar ? (
+            <header className="loom-drawer-header" inert={confirming}>
+              {props.toolbar}
+              {props.onClose && <button className="loom-drawer-close" aria-label="Fechar rolador" autoFocus={props.inline} disabled={confirming} onClick={close}>×</button>}
+            </header>
+          ) : props.onClose && (
+            <button className="modal-close" aria-label="Fechar rolador" autoFocus={props.inline} disabled={confirming} onClick={close}>×</button>
           )}
-
-          {props.toolbar && <div inert={confirming}>{props.toolbar}</div>}
           {props.alternateContent}
           {confirming && <p className="px-4 py-2" role="status">Registrando rolagem…</p>}
           {confirmationError && <p className="px-4 py-2" role="alert">{confirmationError}</p>}
