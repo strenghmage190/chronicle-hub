@@ -1,3 +1,4 @@
+import { availablePaths } from "../../../../../data/pathwayPermissions";
 import { useState } from "react";
 import { Star, Search } from "lucide-react";
 import { caminhosData } from "../../../../../data/beyonders-data";
@@ -43,18 +44,7 @@ export function PathwayManager({
   const totalCount = allSelected.length;
   const hasSpace = totalCount < permissions.max_pathways;
 
-  // Filter visible (non-secret) pathways based on permissions
-  const visiblePathways = caminhosData.filter((p) => {
-    const name = (p as any).pathway?.toUpperCase() ?? '';
-    if ((p as any).isSecret) {
-      if (name.includes('ÉEON') || name.includes('AEON')) return permissions.can_see_pathway_aeon === true;
-      if (name.includes('PRIMOGÊNITO') || name.includes('PRIMOGENITO') || name.includes('VÉU')) return permissions.can_see_pathway_veu === true;
-      if (name.includes('PATRIARCA')) return permissions.can_see_pathway_patriarca === true;
-      if (name.includes('DEVORADOR')) return permissions.can_see_pathway_devorador === true;
-      return false;
-    }
-    return true;
-  });
+  const visiblePathways = availablePaths(caminhosData, permissions);
 
   const filtered = visiblePathways.filter(
     (p) =>

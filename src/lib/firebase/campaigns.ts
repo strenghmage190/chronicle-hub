@@ -420,6 +420,16 @@ export async function regenerateCampaignInviteCode(campaign: Campaign): Promise<
   return nextCode;
 }
 
+export async function saveBeyondersPermissions(
+  campaignId: string,
+  uid: string,
+  permissions: NonNullable<CampaignMember["beyondersPermissions"]>
+) {
+  await updateDoc(doc(requireFirebaseDb(), "campaigns", campaignId, "members", uid), {
+    beyondersPermissions: permissions,
+  });
+}
+
 export async function updateCampaignMemberRole(
   campaignId: string,
   memberUid: string,

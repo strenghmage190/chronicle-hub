@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { FlaskConical } from 'lucide-react';
 import { Step4Pathway } from '../../../../../components/characterCreation/steps/Step4Pathway';
+import { exteriorPaths } from '../../../../../data/pathwayPermissions';
 import { BASE_PATHWAYS, PATHWAY_DISPLAY_NAMES } from '../../../../../data/pathwayChoices';
 import PATHWAYS_DATA from '../../../../../data/pathways';
 import { PATHWAY_DESCRIPTIONS } from '../../../../../data/pathway-descriptions';
@@ -32,7 +33,8 @@ export function BeyonderAscensionModal({ agent, d, primary, permissions, onClose
   const dialog = useRef<HTMLDialogElement>(null);
   const reduced = useReducedMotion();
   const allocation = useAwakeningAllocation(source, sheet);
-  const plan = potionTransition(source, pathway, awakening ? allocation.attributes : source.attributes);
+  const choices = [...BASE_PATHWAYS, ...exteriorPaths.filter(path => permissions[path.key]).map(path => path.pathway)];
+  const plan = awakening && !choices.includes(pathway) ? null : potionTransition(source, pathway, awakening ? allocation.attributes : source.attributes);
   const symbol = getPathwaySymbol(pathway);
   const color = symbol?.color ?? '#cbaa78';
   const digest = potionDigestion(ch);
@@ -71,9 +73,8 @@ export function BeyonderAscensionModal({ agent, d, primary, permissions, onClose
     </header>
     <div className="ritual-body" ref={body}>
     {step === 1 && <Step4Pathway compact companionType="humano" pathwayDisplayNames={PATHWAY_DISPLAY_NAMES} pathwaysData={PATHWAYS_DATA}
-      selectedPathway={pathway} setSelectedPathway={setPathway} pathways={BASE_PATHWAYS} pathwayDescriptions={PATHWAY_DESCRIPTIONS}
+      selectedPathway={pathway} setSelectedPathway={setPathway} pathways={choices} pathwayDescriptions={PATHWAY_DESCRIPTIONS}
       permissions={{}} selectedSecondaryPathways={[]} setSelectedSecondaryPathways={() => {}} />}
-    {step === 1 && awakening && (permissions.can_see_pathway_patriarca || permissions.can_see_pathway_devorador) && <label className="mt-3 block">Caminho secreto autorizado<select className="ml-2 bg-zinc-900" value={BASE_PATHWAYS.includes(pathway) ? '' : pathway} onChange={e => setPathway(e.target.value)}><option value="">Selecione</option>{['Patriarca', 'Devorador'].filter(name => permissions['can_see_pathway_' + name.toLowerCase()]).map(name => <option key={name} value={'CAMINHO DO ' + name.toUpperCase()}>{name}</option>)}</select></label>}
     {step > 1 && plan && <>
       <div className={'ritual-stage' + (step === 3 ? ' centered' : '')}>
         <motion.div className="ritual-medal" animate={busy && !reduced ? { scale: [1, 1.1, 1] } : { scale: 1 }}>

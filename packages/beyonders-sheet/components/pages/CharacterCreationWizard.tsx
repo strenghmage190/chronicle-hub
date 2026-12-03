@@ -2,12 +2,13 @@ import "./ritual-typography.css";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { BEYONDERS_ART_GALLERY, BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, isPortraitSrc } from "@/lib/systems/beyondersAssets";
 import { BeyondersCrest } from "@/components/ui/BeyondersCrest";
+import { exteriorPaths } from "../../data/pathwayPermissions";
 import React, { useState, useMemo, useEffect } from 'react';
 import { initialAgentData } from '../../constants';
 import { BLOODLINES } from '../../data/bloodlines-data';
 import { AFFILIATIONS } from '../../data/affiliations-data';
-import { SEFIRAHS, getSefirahById } from '../../data/sefirahs-data';
 import { BASE_PATHWAYS, PATHWAY_DISPLAY_NAMES } from '../../data/pathwayChoices';
+import { availableSefirahs, getSefirahById } from '../../data/sefirahs-data';
 import { PATHWAY_DESCRIPTIONS } from '../../data/pathway-descriptions';
 import PATHWAYS_DATA from '../../data/pathways';
 import {
@@ -244,21 +245,12 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     // Compute available pathways based on permissions
     const PATHWAYS = useMemo(() => {
-        return [...BASE_PATHWAYS];
+        return [...BASE_PATHWAYS, ...exteriorPaths.filter(path => permissions[path.key]).map(path => path.pathway)];
     }, [permissions]);
 
-    const AVAILABLE_SEFIRAHS = useMemo(() => {
-        if (!permissions.can_use_sefirah) return [];
-
-        const allowedIds = new Set((permissions.allowed_sefirah_ids || []).map(id => String(id).trim().toLowerCase()));
-        // Fallback: when whitelist is empty (or unavailable), rely on global permission.
-        if (allowedIds.size === 0) return [...SEFIRAHS];
-
-        return SEFIRAHS.filter(s => {
-            if (!s.restrictedByWhitelist) return true;
-            return allowedIds.has(String(s.id).trim().toLowerCase());
-        });
-    }, [permissions]);
+    const AVAILABLE_SEFIRAHS = useMemo(() => availableSefirahs(
+        permissions.can_use_sefirah === true, permissions.allowed_sefirah_ids
+    ), [permissions]);
 
     // Step 1: Concept and Identity
     const [characterName, setCharacterName] = useState('');
@@ -302,6 +294,16 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     // Secondary/extra pathways (multiclass)
     const [selectedSecondaryPathways, setSelectedSecondaryPathways] = useState<string[]>([]);
     const [selectedHumanInnateAbility, setSelectedHumanInnateAbility] = useState<string>('');
+
+    useEffect(() => {
+        if (!PATHWAYS.includes(selectedPathway)) setSelectedPathway('');
+        if (!PATHWAYS.includes(companionPathway)) setCompanionPathway('');
+        const limit = permissions.can_create_pathways ? Math.max(0, (permissions.max_pathways ?? 1) - 1) : 0;
+        setSelectedSecondaryPathways(previous => {
+            const next = previous.filter(path => PATHWAYS.includes(path)).slice(0, limit);
+            return next.length === previous.length ? previous : next;
+        });
+    }, [PATHWAYS, permissions, selectedPathway, companionPathway]);
 
     // Step 5: Bloodline
     const [selectedBloodline, setSelectedBloodline] = useState<string>('none');
@@ -623,7 +625,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             hasRequiredOficiosSpecialization
         ));
     const canProceedStep4 = companionType === 'animal'
-        ? companionPathway !== ''
+        ? PATHWAYS.includes(companionPathway)
         : (isHumanMundaneStart
             ? true
             : (selectedPathway !== '' && (humanInnateAbilities.length === 0 || selectedHumanInnateAbility !== '')));
