@@ -52,3 +52,21 @@ describe("presets de inimigos", () => {
     expect(adjustEnemyTrack(b, "hp", 5).hpCurrent).toBe(b.hpMax);
   });
 });
+
+it("abre testes narrativos de NPC e mantém dano numérico em Beyonders", () => {
+  expect(enemyRoll("beyonders", "Guarda", "Vigiar", "2d6 + d12")).toMatchObject({
+    npcRoll: true, characterName: "Guarda", beyondersPool: { d6: 2, d10: 0, d12: 1 },
+  });
+  expect(enemyRoll("beyonders", "Guarda", "Dano", "2d6", true)).toMatchObject({
+    formulaMode: true, genCount: 2, genSides: 6,
+  });
+});
+
+it("usa dados narrativos nos ataques Beyonders e dano numérico", () => {
+  expect(enemyRoll("beyonders", "Chefe", "Teste", "2d6+d10", false, 0)?.beyondersPool?.sequence).toBe(0);
+  for (const tier of Object.keys(tiers) as EnemyTier[]) {
+    const attack = enemyPreset("beyonders", tier).attacks[0];
+    expect(enemyRoll("beyonders", "Cultista", attack.name, attack.poolOrFormula)?.beyondersPool?.d10).toBe(1);
+    expect(enemyRoll("beyonders", "Cultista", "Dano", attack.damageFormula, true)?.formulaMode).toBe(true);
+  }
+});

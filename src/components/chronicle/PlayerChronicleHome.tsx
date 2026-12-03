@@ -143,7 +143,7 @@ export function PlayerChronicleHome() {
       />
 
       {/* Live Initiative Banner when Storyteller activates a scene */}
-      <InitiativeTracker campaignId={campaign.id} isStoryteller={false} compact />
+      <InitiativeTracker campaignId={campaign.id} isStoryteller={false} system={campaign.system} characters={campaign.system === "beyonders" ? characters : undefined} compact />
 
       {/* Player's own characters */}
       {myCharacters.length > 0 ? (

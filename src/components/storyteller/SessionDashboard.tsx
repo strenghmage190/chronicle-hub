@@ -10,7 +10,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
-import { EnemyForgeWizard } from "@/components/wiki/studio/EnemyForgeWizard";
+import { EnemyForgeWizard, type ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
+import { BeyondersMissions } from "./BeyondersMissions";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
 import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
 import {
@@ -71,6 +72,9 @@ import { cn } from "@/lib/utils";
 import { applyCharacterTrackerField } from "@/lib/v5/rules";
 import type { CampaignMember, CharacterData, NpcComposite, TrackerField } from "@/lib/v5/types";
 
+const BeyondersEncounter = dynamic(() => import("./BeyondersEncounter"));
+const BeyondersCombatCard = dynamic(() => import("./BeyondersCombatCard"));
+
 export function SessionDashboard() {
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
@@ -118,7 +122,8 @@ export function SessionDashboard() {
   const [grantingXp, setGrantingXp] = useState(false);
 
   // Quick Create Character Modal
-  const [forgeOpen, setForgeOpen] = useState(false);
+  const [forgeOpen, setForgeOpen] = useState<boolean | ForgeSeed>(false);
+  const [selectedEnemy, setSelectedEnemy] = useState("");
   const [createCharOpen, setCreateCharOpen] = useState(false);
   const [newCharName, setNewCharName] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
@@ -511,10 +516,14 @@ export function SessionDashboard() {
       </header>
       {forgeOpen && (
         <EnemyForgeWizard
+          seed={typeof forgeOpen === "object" ? forgeOpen : undefined}
           campaign={campaign.id}
           system={campaignSystem}
           onClose={() => setForgeOpen(false)}
-          onSaved={() => setForgeOpen(false)}
+          onSaved={id => {
+            setForgeOpen(false);
+            if (occult) { setSelectedEnemy(id); setTableTab("Combate & iniciativa"); }
+          }}
         />
       )}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]">
@@ -526,6 +535,16 @@ export function SessionDashboard() {
             select={setTableTab}
           />
           <div hidden={tableTab !== "Combate & iniciativa"}>
+            {occult && tableTab === "Combate & iniciativa" && <>
+              <BeyondersEncounter campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
+              <div className="grid gap-3 md:grid-cols-2">
+                {characters.filter(char => (char.system ?? campaignSystem) === "beyonders").map(char => (
+                  <BeyondersCombatCard key={char.id} campaignId={campaign.id} characterId={char.id} name={char.name}
+                    canRead={member.uid === campaign.storytellerId || member.uid === char.userId}
+                    onWhisper={() => openWhisperModal(char.userId)} onSecret={() => setSecretTarget(char)} />
+                ))}
+              </div>
+            </>}
             <InitiativeTracker
               campaignId={campaign.id}
               isStoryteller={isStoryteller}
@@ -535,6 +554,7 @@ export function SessionDashboard() {
             />
           </div>
           <div hidden={tableTab !== "Notas do escudo"}>
+            {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
             <SecretNotesPanel
               campaignId={campaign.id}
               entityType="campaign"

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { combatResources } from "../../../packages/beyonders-sheet/combat";
 import { beyonderProfile, cleanSheetValue, decodeAgent, initialBeyondersSheet } from "./beyonders";
 
 describe("fichas Beyonders", () => {
@@ -28,4 +29,13 @@ describe("fichas Beyonders", () => {
     expect(decodeAgent(source)).toEqual({ character: { pathway: "", pathways: { primary: "CAMINHO DO ÉON ETERNO", secondary: ["", "Lua"] } } });
     expect(source.character.pathways.primary).toBe("AEON");
   });
+});
+
+it("usa os limites personalizados da ficha e preserva recursos zerados no escudo", () => {
+  const stats = combatResources({ character: {
+    pathway: "MUNDANO", vitality: 0, maxVitality: 8, customMaxVitality: 12,
+    spirituality: 9, customMaxSpirituality: 5, sanity: 0, maxSanity: 10,
+  } });
+  expect(stats).toMatchObject({ primaryPathway: "", vitality: { current: 0, max: 12 },
+    spirituality: { current: 5, max: 5 }, sanity: { current: 0, max: 10 } });
 });

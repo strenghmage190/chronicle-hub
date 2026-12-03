@@ -470,3 +470,7 @@ export function rollPotionStability(vigor: number, autocontrole: number, sequenc
   const result = calcularResultado(dice);
   return { dice, successes: result.sucessos, corruption: result.corrupcao };
 }
+
+export function summarizeBeyondersRoll(result: { sucessos: number; corrupcao: number; atuacao: number; atuacaoGasta?: number }) {
+  return `Sucessos: ${result.sucessos} · Corrupção: ${result.corrupcao} · Atuação: ${result.atuacao} (gasta: ${result.atuacaoGasta ?? 0})`;
+}

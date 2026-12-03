@@ -61,7 +61,8 @@ import {
   ARMADURAS, ESCUDOS,
   type Weapon, type Armor,
 } from "../../../../data/equipment";
-import { computeDerivedFromPrimary, getActiveLanguageDefinitions, getLanguageSkillBonus } from "../../../../utils/calculations";
+import { combatResources } from "../../../../combat";
+import { getActiveLanguageDefinitions, getLanguageSkillBonus } from "../../../../utils/calculations";
 import { getPathwayDomainVocabulary } from "../../../../data/pathway-domain-vocabulary";
 import { GrayFogParticles } from "./components/GrayFogParticles";
 import { mudarTemaJogador } from "../../../../utils/themeUtils";
@@ -125,13 +126,15 @@ const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: "recursos", label: "Dados", icon: Dices },
 ];
 
+import { BeyondersWorkshop } from "../../../../src/features/crafting/components/BeyondersWorkshop";
 import type { SheetProps } from "../../../../contract";
 
-function SheetTabs({ activeTabs, renderTabContent }: {
+function SheetTabs({ activeTabs, renderTabContent, openCombat }: {
+  openCombat?: boolean;
   activeTabs: typeof tabs;
   renderTabContent: (tab: TabKey, select: (tab: TabKey) => void) => React.ReactNode;
 }) {
-  const [activeTab, setActiveTab] = useState<TabKey>("beyonder");
+  const [activeTab, setActiveTab] = useState<TabKey>(openCombat ? "combate" : "beyonder");
   useEffect(() => {
     if (activeTabs.some((tab) => tab.key === activeTab)) return;
     setActiveTab(activeTabs[0]?.key ?? "beyonder");
@@ -179,7 +182,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
   );
 }
 
-export default function App({ commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
+export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDiceRequested, commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -204,6 +207,14 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
   const [originalState, setOriginalState] = useState<{ attributes?: Record<string, number>; maxVitality?: number } | null>(null);
   const [activeMythicalForm, setActiveMythicalForm] = useState<any | null>(null);
   const [diceRollerOpen, setDiceRollerOpen] = useState(false);
+  useEffect(() => {
+    if (!openDiceRequested) return;
+    setNarrativeDiceConfig(null);
+    setDiceRollerOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("dados");
+    window.history.replaceState(null, "", url);
+  }, [openDiceRequested]);
   const [customizationOpen, setCustomizationOpen] = useState(false);
   const [awakeningModalOpen, setAwakeningModalOpen] = useState(false);
   const [redoSkillsOpen, setRedoSkillsOpen] = useState(false);
@@ -544,50 +555,8 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
     // interaction. Use primaryPathway (parsed from agent record) as the authoritative
     // source so a stale '' or wrong fallback default can never shadow the real value.
     const activePrimary = localPrimary || primaryPathway;
-    const normActivePrimary = (activePrimary || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    const isBoon = normActivePrimary === 'CAMINHO DO DEVORADOR' || normActivePrimary === 'CAMINHO DO PATRIARCA';
-    const pathwayData = caminhosData.find((p) => p.pathway === activePrimary);
-    let maxVitality = ch.maxVitality ?? fallbackData.vitality.max;
-    let maxSpirituality = ch.maxSpirituality ?? fallbackData.spirituality.max;
-    const manualMaxVitality = typeof (ch as any).customMaxVitality === 'number' ? (ch as any).customMaxVitality : null;
-    const manualMaxSpirituality = typeof (ch as any).customMaxSpirituality === 'number' ? (ch as any).customMaxSpirituality : null;
-    if (pathwayData) {
-      try {
-        // Ensure sequence is always a number (undefined → seq 9 = starting level)
-        const derived = computeDerivedFromPrimary(
-          {
-            attributes: attrs,
-            character: { ...ch, sequence: isBoon ? (ch.boonSequence ?? 9) : (ch.sequence ?? 9) },
-            protections: agent.protections ?? [],
-          } as any,
-          pathwayData,
-        );
-        // Guard against NaN (e.g. from missing attributes)
-        if (manualMaxVitality == null && typeof derived.maxVitality === 'number' && !isNaN(derived.maxVitality) && derived.maxVitality > 0)
-          maxVitality = derived.maxVitality;
-        if (manualMaxSpirituality == null && typeof derived.maxSpirituality === 'number' && !isNaN(derived.maxSpirituality) && derived.maxSpirituality > 0)
-          maxSpirituality = derived.maxSpirituality;
-      } catch { /* keep stored values as fallback */ }
-    }
-
-    if (manualMaxVitality != null && manualMaxVitality > 0) {
-      maxVitality = manualMaxVitality;
-    }
-    if (manualMaxSpirituality != null && manualMaxSpirituality > 0) {
-      maxSpirituality = manualMaxSpirituality;
-    }
-
-    // Vitality: default current to max if never stored (new character)
-    const vitCurrent = typeof ch.vitality === 'number' && !isNaN(ch.vitality)
-      ? Math.min(ch.vitality, maxVitality)
-      : maxVitality;
-    const vitality = { current: vitCurrent, max: maxVitality };
-
-    // Spirituality: same pattern
-    const spiCurrent = typeof ch.spirituality === 'number' && !isNaN(ch.spirituality)
-      ? Math.min(ch.spirituality, maxSpirituality)
-      : maxSpirituality;
-    const spirituality = { current: spiCurrent, max: maxSpirituality };
+    const pathwayData = caminhosData.find(p => p.pathway === activePrimary);
+    const { vitality, spirituality } = combatResources(agent, activePrimary);
     const humanity: number = ch.humanity ?? fallbackData.humanity;
     const divinity: number = ch.divinity ?? fallbackData.divinity;
 
@@ -1480,8 +1449,9 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
             occultismPoints={d.ocultismo?.pts ?? 0}
             characterPathways={availableSkillTreePaths}
             allPathways={allPathwaysMap}
-            onOpenNarrativeDiceRoller={({ actionName, skillName, attrPool, skillPool, bonusPool, onRollComplete }) => {
+            onOpenNarrativeDiceRoller={({ actionName, skillName, attrPool, skillPool, bonusPool, onRollComplete, onCancel }) => {
               const languageBonus = getLanguageSkillBonus(agent, skillName || actionName);
+              if (onRollComplete) return openWorkshopRoll({ actionName, attrPool, skillPool, bonusPool: (bonusPool ?? 0) + languageBonus, onRollComplete, onCancel });
               setNarrativeDiceConfig({
                 actionName,
                 clickedSkillName: skillName ?? actionName,
@@ -1501,7 +1471,7 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
               applyPaSpend(Math.max(0, optimisticPa - amount))
             }
             agentCharacter={{
-              pathwayName: (agent?.character as any)?.pathway ?? (agent?.character as any)?.pathways?.primary ?? '',
+              pathwayName: activePrimaryPathway,
               sequence: d.sequence ?? 9,
               raciocinio: (agent?.attributes as any)?.raciocinio ?? 1,
               inteligencia: (agent?.attributes as any)?.inteligencia ?? 1,
@@ -1572,24 +1542,15 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
             onUpdateArtifacts={(artifacts) => saveInv({ artifacts })}
             onUpdateMoney={(money) => saveInv({ money })}
             character={agent?.character as any}
-            onCharacterUpdate={(c) => updateCharacter(c)}
             inteligencia={inteligenciaVal}
             ocultismo={ocultismoPts}
             learnedParticles={forgeLearnedParticles}
-            onOpenNarrativeDiceRoller={({ actionName, skillName, attrPool, skillPool, bonusPool, onRollComplete }) => {
-              setNarrativeDiceConfig({
-                actionName,
-                clickedSkillName: skillName ?? actionName,
-                clickedSkillPool: Math.max(0, skillPool),
-                clickedAttrPool: Math.max(0, attrPool),
-                clickedSkillBonus: Math.max(0, bonusPool ?? 0),
-                sequence: d.sequence,
-                rollContext: onRollComplete
-                  ? { type: 'forja', onRollComplete }
-                  : undefined,
-              });
-              setDiceRollerOpen(true);
-            }}
+            onOpenNarrativeDiceRoller={openWorkshopRoll}
+            workshop={<BeyondersWorkshop materials={agent?.forgeLocal?.materials ?? []}
+              diagrams={[...invDiagrams, ...(agent?.forgeLocal?.blueprints ?? []).filter((bp: any) => !invDiagrams.some(d => d.id === bp.id))]}
+              intelligence={inteligenciaVal} occultism={ocultismoPts} roll={openWorkshopRoll} save={saveWorkshop} />}
+            saveWorkshop={saveWorkshop}
+            characterId={agent.id}
           />
         );
       }
@@ -1681,7 +1642,9 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
           />
         );
       case "recursos":
-        return <ResourcesTabContent resources={d.resources} />;
+        return <ResourcesTabContent resources={d.resources}
+          onOpenRoller={() => { setNarrativeDiceConfig(null); setDiceRollerOpen(true); }}
+          onChangeAssimilationDice={(assimilationDice) => updateCharacter({ resources: { ...d.resources, assimilationDice } })} />;
       case "sombras":
         return <ShadowsTabContent />;
       default:
@@ -2352,7 +2315,7 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
               </div>
             )}
 
-            <SheetTabs activeTabs={activeTabs} renderTabContent={renderTabContent} />
+            <SheetTabs openCombat={openCombat} activeTabs={activeTabs} renderTabContent={renderTabContent} />
           </main>
 
           {/* ========== RIGHT COLUMN ========== */}
@@ -2813,6 +2776,38 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
             const countedCorruption = result.corrupcao ?? 0;
             const countedAtuacoes = result.atuacao ?? 0;
 
+            // ── Roll Logging ──────────────────────────────
+            const raw_results = (result.dadosRolados ?? selectedDice).map((d: any, i: number) => ({
+              id: d?.id ?? `nd-${i}`,
+              sides: Number(String(d?.tipo ?? 'd10').replace(/^d/, '')),
+              value: d?.valorNumerico ?? d?.value ?? null,
+              ...(d?.categoria !== "normal" && Array.isArray(d?.simbolos) ? { symbols: d.simbolos } : {}),
+              kept: d?.selecionado ?? true,
+              paid: d?.custoCorrupcao ?? false,
+              discarded: d?.discarded ?? false,
+            }));
+
+            const campaignId = propCampaignId;
+
+            const payload = {
+              campaign_id: campaignId,
+              agent_id: agent?.agent_id || agent?.id?.toString(),
+              character_name: agent?.character?.name || 'Desconhecido',
+              roll_name: result.iniciativa ? 'Iniciativa' : narrativeDiceConfig?.actionName || 'Dados narrativos',
+              result: result.iniciativa ? result.iniciativa.map((c: any) => `${c.nome}: ${c.iniciativaTotal}`).join(' · ') : `${countedSuccesses} sucessos · ${countedCorruption} de corrupção · ${countedAtuacoes} de atuação`,
+              details: `PaGasto: ${result?.atuacaoGasta || 0} | Corrupcao Mitigada: ${result?.corrupcaoMitigada || 0} | Sucessos Extras: ${result?.sucessosExtra || 0}`,
+              raw_results,
+              final_totals: {
+                successes: countedSuccesses,
+                corruption: countedCorruption,
+                performance: countedAtuacoes,
+              },
+              roll_data: result,
+              created_at: new Date().toISOString(),
+            };
+
+            await handleFinalizeRoll(payload);
+
             const context = narrativeDiceConfig?.rollContext;
 
             if (context) {
@@ -2867,37 +2862,6 @@ export default function App({ commitPotion, payForSync, agent, campaignId: propC
               }
             }
 
-            // ── Roll Logging (Standard Rolls) ──────────────────────────────
-            const raw_results = (result.dadosRolados ?? selectedDice).map((d: any, i: number) => ({
-              id: d?.id ?? `nd-${i}`,
-              sides: Number(String(d?.tipo ?? 'd10').replace(/^d/, '')),
-              value: d?.valorNumerico ?? d?.value ?? null,
-              ...(d?.categoria !== 'normal' && Array.isArray(d?.simbolos) ? { symbols: d.simbolos } : {}),
-              kept: d?.selecionado ?? true,
-              paid: d?.custoCorrupcao ?? false,
-              discarded: d?.discarded ?? false,
-            }));
-
-            const campaignId = propCampaignId;
-
-            const payload = {
-              campaign_id: campaignId,
-              agent_id: agent?.agent_id || agent?.id?.toString(),
-              character_name: agent?.character?.name || 'Desconhecido',
-              roll_name: narrativeDiceConfig?.actionName || 'Ação',
-              result: `${countedSuccesses} sucessos · ${countedCorruption} de corrupção · ${countedAtuacoes} de atuação`,
-              details: `PaGasto: ${result?.atuacaoGasta || 0} | Corrupcao Mitigada: ${result?.corrupcaoMitigada || 0} | Sucessos Extras: ${result?.sucessosExtra || 0}`,
-              raw_results,
-              final_totals: {
-                successes: countedSuccesses,
-                corruption: countedCorruption,
-                performance: countedAtuacoes,
-              },
-              roll_data: result,
-              created_at: new Date().toISOString(),
-            };
-
-            await handleFinalizeRoll(payload as any);
           }}
           onClose={() => { setDiceRollerOpen(false); setNarrativeDiceConfig(null); }}
         />

@@ -144,7 +144,7 @@ export function enemyPreset(
     ? String(physical)
     : ordem
       ? 2 + Math.floor(scale / 2) + "d20+" + (5 + 5 * scale)
-      : assim
+      : assim || system === "beyonders"
         ? 1 + rank + bonus + "d6+1d10" + (rank > 1 ? "+1d12" : "")
         : rank + 1 + "d6+" + (rank + bonus);
   const willpowerMax = vampire ? 3 + rank * 2 : 0;
@@ -182,7 +182,7 @@ export function enemyPreset(
       id: "action-" + i,
       name,
       poolOrFormula: pool,
-      damageFormula: ordem || system === "generic" ? rank + 1 + "d6+2" : pool,
+      damageFormula: ordem || system === "generic" || system === "beyonders" ? rank + 1 + "d6+2" : pool,
       notes: "",
     })),
   };
@@ -193,7 +193,12 @@ export function enemyRoll(
   action: string,
   formula: string,
   damage = false,
+  sequence = 9,
 ) {
+  if (system === "beyonders" && !damage) {
+    const narrative = parseNpcRoll(action + ": " + formula, name, system);
+    if (narrative?.beyondersPool) return { ...narrative, beyondersPool: { ...narrative.beyondersPool, sequence } };
+  }
   const useFormula = system === "beyonders" || (damage && system === "ordem_paranormal");
   const mode = useFormula ? "generic" : system;
   const request = parseNpcRoll(action + ": " + formula, name, mode);

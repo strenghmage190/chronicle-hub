@@ -2881,7 +2881,13 @@ div.narrative-dice-modal-overlay div.narrative-dice-modal {
     .fate-loom-setup .loom-column { padding: .6rem .8rem; min-height: 0; }
     .loom-column .grid-list { gap: .25rem; }
     .loom-column .loom-option-item.compact { height: 34px; }
-    .fate-loom-setup .roll-dice-btn { margin-top: .4rem; }
+    .loom-column.method .grid-list { max-height: min(260px, 25vh); }
+    .fate-loom-setup .roll-dice-btn {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        margin-top: .4rem;
+    }
 }
 
 /* === RESPONSIVE === */

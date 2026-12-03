@@ -96,6 +96,7 @@ export function EnemyNumbers({
   const set = (patch: Partial<NpcEnemyStatblock>) => change({ ...b, ...patch });
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {b.system === "beyonders" && <NumberField label="Sequência" value={b.sequence ?? 9} max={9} set={sequence => set({ sequence })} />}
       {b.system === "generic" && !compact && (
         <NumberField
           label="Nível"
@@ -164,7 +165,7 @@ export function EnemyNumbers({
         </>
       )}
       <NumberField
-        label={vampire ? "Vitalidade" : assim ? "Saúde" : "PV máximo"}
+        label={vampire || b.system === "beyonders" ? "Vitalidade" : assim ? "Saúde" : "PV máximo"}
         min={1}
         value={b.hpMax}
         set={(n) => {
@@ -329,6 +330,10 @@ export function EnemyActions({
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
+        {b.system === "beyonders" && <>
+          {text("attributes", "Atributos")}
+          {text("armor", "Armadura e absorção")}
+        </>}
         {b.system.startsWith("vtm") && (
           <>
             {text("armor", "Armadura")}
@@ -556,7 +561,7 @@ export function EnemyCard({
   const [secret, setSecret] = useState(true);
   const vampire = b.system.startsWith("vtm");
   const roll = (label: string, formula: string, damage = false) => {
-    const req = enemyRoll(b.system, name, label, formula, damage);
+    const req = enemyRoll(b.system, name, label, formula, damage, b.sequence);
     if (req) requestDiceRoll({ ...req, secret });
   };
   const track = (
@@ -591,7 +596,7 @@ export function EnemyCard({
         {tiers[b.tier]} · {b.archetype}
       </p>
       {track(
-        vampire ? "Vitalidade" : b.system === "assimilacao" ? "Saúde" : "PV",
+        vampire || b.system === "beyonders" ? "Vitalidade" : b.system === "assimilacao" ? "Saúde" : "PV",
         "hp",
         b.hpCurrent + "/" + b.hpMax,
         vampire ? [] : b.system === "assimilacao" ? [-1, 1] : [-5, -1, 1, 5],
@@ -620,10 +625,11 @@ export function EnemyCard({
           {b.hpCurrent <= b.hpMax / 2 && " · Machucado"}
         </p>
       )}
-      {(b.system === "ordem_paranormal" || b.system === "generic") && (
+      {(b.system === "ordem_paranormal" || b.system === "generic" || b.system === "beyonders") && (
         <p>
           Defesa {b.defense}
           {b.system === "generic" && " · Nível " + b.level}
+          {b.system === "beyonders" && " · Sequência " + (b.sequence ?? 9)}
         </p>
       )}
       {b.system === "assimilacao" && <p>Pressão {b.pressure}</p>}
