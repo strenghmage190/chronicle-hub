@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "site": "cyberpunk-28c31",
+    "redirects": [
+      {
+        "source": "**",
+        "destination": "https://chronicle-hub-lac.vercel.app/",
+        "type": 302
+      }
+    ]
+  }
+}
