@@ -288,7 +288,7 @@ export const whiteTowerSequences: Sequence[] = [
       { id:"tor_6_s12", label:"Adaptação Reativa", tier:"support", cost: 10, requires:["tor_6_b7"],
         description:"Reação (2 Insights). Ativa passiva imune no milissegundo de ataque letal p/ anular completamente o dano.", dx: -85, dy: -55, branchId: "academico" }
     ]
-  },,
+  },
   // ── SEQ 5: MESTRE DO MISTICISMO ────────────────────────────────────────────────
   {
     id: "tor_5", seqNum: 5,

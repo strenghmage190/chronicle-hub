@@ -27,6 +27,7 @@ interface Background {
 }
 
 interface ImprovementModalProps {
+  onPotionRitual(): void;
   isOpen: boolean;
   onClose: () => void;
   characterData: any;
@@ -53,6 +54,7 @@ export const ImprovementModal = React.memo(function ImprovementModal({
   onClose,
   characterData,
   onUpdateCharacter,
+  onPotionRitual,
   isBoon = false,
 }: ImprovementModalProps) {
   const [activeSection, setActiveSection] = useState<string>("atributos");
@@ -655,7 +657,7 @@ export const ImprovementModal = React.memo(function ImprovementModal({
           </button>
 
           <button
-            onClick={() => setIsAdvancementModalOpen(true)}
+            onClick={isBoon ? () => setIsAdvancementModalOpen(true) : onPotionRitual}
             disabled={sequence <= 1}
             title={
               progressPercent < 100

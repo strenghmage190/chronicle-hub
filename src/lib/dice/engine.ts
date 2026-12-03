@@ -1,4 +1,4 @@
-import { rolarUmDado, type DadoRolado, type TipoDado } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
+import { calcularDadosGratuitos, calcularResultado, rolarUmDado, type DadoRolado, type TipoDado } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
 export { calcularResultado as evaluateBeyonders, selecionarDado as selectBeyondersDie, calcularDadosGratuitos as beyondersMastery } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
 export type { DadoRolado as BeyondersDie } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
 
@@ -439,4 +439,15 @@ export function rollAssimilacaoPool(
     totalPressao,
     summary: `Assimilação (${d6}d6 ${d10}d10 ${d12}d12, manter ${keepCount}): ${totalSucesso}✦ Sucesso · ${totalAdaptacao}◈ Adaptação · ${totalPressao}⚠ Pressão`,
   };
+}
+
+/** Automatic stability check for the potion ritual, keeping the best free mastery dice. */
+export function rollPotionStability(vigor: number, autocontrole: number, sequence: number) {
+  const pool = rollBeyondersPool(Math.max(1, vigor), Math.max(1, autocontrole));
+  // Keep successes first, then the least corrupted face within the free mastery allowance.
+  const score = (die: typeof pool[number]) => die.simbolos.reduce((n, face) => n + (face === 'S' ? 10 : face === 'C' ? -1 : 0), 0);
+  const kept = [...pool].sort((a, b) => score(b) - score(a)).slice(0, calcularDadosGratuitos(sequence));
+  const dice = pool.map(die => ({ ...die, selecionado: kept.includes(die) }));
+  const result = calcularResultado(dice);
+  return { dice, successes: result.sucessos, corruption: result.corrupcao };
 }
