@@ -17,7 +17,7 @@ interface NotesTabContentProps {
 const sections = [
   { key: "aparencia", label: "Aparencia", icon: Eye, color: "text-emerald-400" },
   { key: "personalidade", label: "Personalidade", icon: Heart, color: "text-pink-400" },
-  { key: "historico", label: "Historico", icon: BookOpen, color: "text-amber-400" },
+  { key: "historico", label: "Histórico", icon: BookOpen, color: "text-amber-400" },
   { key: "objetivo", label: "Objetivo", icon: Target, color: "text-red-400" },
   { key: "ancoras", label: "Ancoras", icon: Anchor, color: "text-blue-400" },
   { key: "anotacoes", label: "Anotacoes Gerais", icon: StickyNote, color: "text-purple-400" },

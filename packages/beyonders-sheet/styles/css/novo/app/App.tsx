@@ -115,11 +115,11 @@ const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: "combate", label: "Combate", icon: Swords },
   { key: "beyonder", label: "Beyonder", icon: Sparkles },
   { key: "magia", label: "Magia", icon: Wand2 },
-  { key: "linguas", label: "Linguas", icon: Languages },
-  { key: "inventario", label: "Inventario", icon: Package },
-  { key: "historico", label: "Historico", icon: BookOpen },
+  { key: "linguas", label: "Línguas", icon: Languages },
+  { key: "inventario", label: "Inventário", icon: Package },
+  { key: "historico", label: "Histórico", icon: BookOpen },
   { key: "antecedentes", label: "Antecedentes", icon: Users },
-  { key: "ancoras", label: "Ancoras", icon: Anchor },
+  { key: "ancoras", label: "Âncoras", icon: Anchor },
   { key: "recursos", label: "Dados", icon: Dices },
 ];
 
@@ -138,7 +138,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
     <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800/60 backdrop-blur-sm overflow-hidden">
       {/* Tab Navigation */}
       <nav
-        className="flex overflow-x-auto border-b border-zinc-800/60 px-1 select-none touch-pan-x pr-8"
+        className="flex flex-wrap border-b border-zinc-800/60 p-1 select-none"
         role="tablist"
         aria-label="Abas da ficha"
       >
@@ -150,9 +150,9 @@ function SheetTabs({ activeTabs, renderTabContent }: {
             id={`tab-${key}`}
             aria-selected={activeTab === key}
             aria-controls={`tab-panel-${key}`}
-            tabIndex={activeTab === key ? 0 : -1}
+            tabIndex={0}
             className={`flex items-center gap-1 px-2.5 py-2 text-[11px] whitespace-nowrap transition-all relative shrink-0 ${
-              activeTab === key ? "text-red-400" : "text-zinc-600 hover:text-zinc-400"
+              activeTab === key ? "text-red-400" : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
             <Icon className="w-3 h-3" />
@@ -611,19 +611,19 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
 
     const attributes = {
       fisicos: [
-        { name: "Forca", value: v('forca') },
+        { name: "Força", value: v('forca') },
         { name: "Destreza", value: v('destreza') },
         { name: "Vigor", value: v('vigor') },
       ],
       sociais: [
         { name: "Carisma", value: v('carisma') },
-        { name: "Manipulacao", value: v('manipulacao') },
+        { name: "Manipulação", value: v('manipulacao') },
         { name: "Autocontrole", value: v('autocontrole') },
       ],
       mentais: [
-        { name: "Percepcao", value: v('percepcao') },
-        { name: "Inteligencia", value: v('inteligencia') },
-        { name: "Raciocinio", value: v('raciocinio') },
+        { name: "Percepção", value: v('percepcao') },
+        { name: "Inteligência", value: v('inteligencia') },
+        { name: "Raciocínio", value: v('raciocinio') },
       ],
       espiritual: [{ name: "Espiritualidade", value: v('espiritualidade') }],
     };
@@ -1789,9 +1789,9 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
           </div>
           <div className="flex items-center gap-1.5">
             {onSecretRollChange && (
-              <label className="flex items-center gap-1 text-xs text-zinc-400">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200">
                 <input type="checkbox" checked={secretRoll} onChange={(e) => onSecretRollChange(e.target.checked)} />
-                Rolagem secreta
+                Rolagem Secreta
               </label>
             )}
             <button
@@ -1828,7 +1828,7 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
               <div className="relative mb-4 space-y-3">
                 <div className="flex items-center justify-center gap-5 rounded-t-xl border-y border-amber-200/15 bg-gradient-to-br from-amber-200/5 via-zinc-950/50 to-purple-950/20 px-3 py-4">
                   <div className="relative min-w-0 flex-1">
-                    <SefirotAvatar src={d.avatarUrl} name={d.name} sequence={d.sequence} />
+                    <SefirotAvatar mundane={isMundaneCharacter} src={d.avatarUrl} name={d.name} sequence={d.sequence} />
                     <button type="button" onClick={() => setCustomizationOpen(true)}
                       className="absolute right-2 top-2 grid size-7 place-items-center rounded-full border border-amber-200/40 bg-zinc-950/85 text-amber-100 hover:bg-zinc-800"
                       aria-label="Personalizar ficha" title="Personalizar ficha"><Palette className="size-3.5" /></button>
@@ -2420,9 +2420,9 @@ export default function App({ agent, campaignId: propCampaignId, saveStatus, sav
             {/* Sidebar tabs */}
             <div className="flex rounded-xl overflow-hidden border border-zinc-800/60">
                 {[
-                  { key: "skills" as const, label: "Pericias", icon: Dice6 },
+                  { key: "skills" as const, label: "Perícias", icon: Dice6 },
                   { key: "pa" as const, label: isBoonCharacter ? "PH" : "PA", icon: Gem },
-                  { key: "corruption" as const, label: "Corrupcao", icon: AlertTriangle },
+                  { key: "corruption" as const, label: "Corrupção", icon: AlertTriangle },
                 ].map(({ key, label, icon: Icon }) => (
                   <button
                     key={key}
