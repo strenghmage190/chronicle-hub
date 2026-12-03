@@ -1,8 +1,8 @@
 "use client";
 
-import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
+import { SessionRollFeed } from "./SessionRollFeed";
 import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
-import { MiniSheetCardShell } from "./mini-sheets/MiniSheetPrimitives";
+import { BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
 import { TarotOracle } from "@/components/dice/TarotOracle";
 import {
   BookOpen,
@@ -653,6 +653,7 @@ export function SessionDashboard() {
       </CampaignHero>
 
       {forgeOpen && <EnemyForgeWizard campaign={campaign.id} system={campaignSystem} onClose={()=>setForgeOpen(false)} onSaved={()=>setForgeOpen(false)}/>}
+      <SessionRollFeed key={campaign.id} campaignId={campaign.id}/>
       <SystemRulesShield campaignId={campaign.id} system={campaignSystem} />
 
       <InitiativeTracker
@@ -824,16 +825,8 @@ export function SessionDashboard() {
             }
 
             if (charSystem === "beyonders") {
-              const pathway = String(char.systemData?.pathway ?? "");
-              const symbol = getPathwaySymbolSrc(pathway);
-              return <MiniSheetCardShell key={char.id} character={char} campaignId={campaign.id}
-                subtitle={char.playerName} accentBarClass="from-amber-400/70 to-transparent"
-                onAdjustXp={onAdjustXp} onWhisper={onWhisper} onSecret={onSecret}>
-                <div className="flex items-center gap-2">
-                  {symbol && <img src={symbol} alt="" className="h-12 w-12 object-contain" />}
-                  <span className="font-display">{pathway || "Beyonders"}</span>
-                </div>
-              </MiniSheetCardShell>;
+              return <BeyondersMiniSheet key={char.id} character={char} campaignId={campaign.id}
+                onAdjustXp={onAdjustXp} onWhisper={onWhisper} onSecret={onSecret}/>;
             }
             return (
               <GenericMiniSheet

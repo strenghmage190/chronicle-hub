@@ -25,7 +25,18 @@ type PublicRoll = {
   outcome: string;
 };
 
+function cleanRollValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.filter(item => item !== undefined).map(cleanRollValue);
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).filter(([,v]) => v !== undefined)
+      .map(([k,v]) => [k, cleanRollValue(v)]));
+  }
+  return value;
+}
+
 export function publicRollData(campaignId: string, input: PublicRoll) {
+  const details = cleanRollValue(input.details) as Record<string, unknown>;
+  if (Object.keys(details).length > 20) throw new Error("A rolagem excede o limite de 20 campos de detalhes.");
   return {
     campaignId,
     rollerUid: input.rollerUid,
@@ -34,7 +45,7 @@ export function publicRollData(campaignId: string, input: PublicRoll) {
     rollType: input.rollType.slice(0, 40),
     label: input.label.trim().slice(0, 160),
     summary: input.summary.trim().slice(0, 300),
-    details: input.details,
+    details,
     outcome: input.outcome.slice(0, 40),
     createdAt: serverTimestamp(),
   };
@@ -82,30 +93,11 @@ export async function deleteDiceLog(campaignId: string, rollId: string): Promise
 
 export async function logSecretDiceRoll(
   campaignId: string,
-  input: {
-    rollerUid: string;
-    rollerName: string;
-    system: CampaignSystem;
-    rollType: string;
-    label: string;
-    summary: string;
-    details: Record<string, unknown>;
-    outcome: string;
-  }
+  input: PublicRoll
 ): Promise<string> {
   const db = requireFirebaseDb();
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "secretDiceLogs"), {
-    campaignId,
-    rollerUid: input.rollerUid,
-    rollerName: input.rollerName.trim().slice(0, 80) || "Mestre",
-    system: input.system,
-    rollType: input.rollType.slice(0, 40),
-    label: input.label.trim().slice(0, 160),
-    summary: input.summary.trim().slice(0, 300),
-    details: input.details,
-    outcome: input.outcome.slice(0, 40),
-    createdAt: serverTimestamp(),
-  });
+  const ref = await addDoc(collection(db, "campaigns", campaignId, "secretDiceLogs"),
+    publicRollData(campaignId, {...input, rollerName:input.rollerName.trim() || "Mestre"}));
   return ref.id;
 }
 

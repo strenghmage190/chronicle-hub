@@ -1,4 +1,5 @@
 import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
+import { publicRollData } from "./dice";
 import { requireFirebaseDb } from "./config";
 import { beyondersSheetOptions, type BeyondersAgent } from "../dice/sheetOptions";
 import type { DiceLogEntry } from "../v5/types";
@@ -132,12 +133,8 @@ export async function confirmWovenRoll(
       tx.update(sheet, charge.patch);
       cost = charge.cost;
     }
-    tx.set(log, {
-      ...entry,
-      campaignId,
-      system: "beyonders",
-      details: { ...entry.details, cost },
-      createdAt: serverTimestamp(),
-    });
+    tx.set(log, publicRollData(campaignId, {
+      ...entry, system:"beyonders", details:{...entry.details,cost}
+    }));
   });
 }

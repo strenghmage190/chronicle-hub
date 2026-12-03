@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { Lock, Eye, Flame, Sparkle, CircleSlash } from "lucide-react";
 import { useState } from "react";
 import { WOD_DICE_SYMBOLS } from "@/lib/v5/wodAssets";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,8 @@ interface DiceFaceProps {
   selected?: boolean;
   onToggleSelect?: () => void;
   title?: string;
+  symbols?: readonly string[];
+  sides?: number;
 }
 
 function FallbackPolygonSvg({
@@ -70,11 +72,21 @@ export function DiceFace({
   selectable = false,
   selected = false,
   onToggleSelect,
-  title,
+  title, symbols, sides,
 }: DiceFaceProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
   if (kind === "beyonders" || kind === "beyonders-arcane") {
+    if (symbols) {
+      const faces = symbols.filter(s => s === "S" || s === "C" || s === "A");
+      return <span title={title} className={cn("woven-face", size === "sm" && "mini", animate && "animate-dice-tumble")} data-tone={faces.includes("C") ? "C" : faces[0] ?? "empty"}>
+        <span className="woven-symbols" data-count={faces.length}>
+          {faces.length ? faces.map((s,i) => {
+            const Icon = s === "S" ? Sparkle : s === "C" ? Eye : Flame;
+            return <Icon aria-hidden key={i} data-symbol={s}/>;
+          }) : <CircleSlash aria-hidden/>}
+        </span><small>{value} · D{sides}</small></span>;
+    }
     return <span title={title} className={cn("destiny-die", kind === "beyonders-arcane" && "arcane", size === "sm" && "mini", animate && "animate-dice-tumble")}
       style={{ animationDelay: delayMs + "ms" }}>{value}</span>;
   }
