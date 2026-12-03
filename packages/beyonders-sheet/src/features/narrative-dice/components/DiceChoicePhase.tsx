@@ -4,6 +4,7 @@ import { DadoRolado, Resultado, ResultadoFinal } from '../../../../utils/narrati
 
 interface DiceChoicePhaseProps {
   dados: DadoRolado[];
+  corruptionStage?: number;
   dadosGratuitos: number;
   vantagemDados: number;
   limiteDadosGratuitos: number;
@@ -28,6 +29,7 @@ interface DiceChoicePhaseProps {
 
 export const DiceChoicePhase: React.FC<DiceChoicePhaseProps> = ({
   dados,
+  corruptionStage,
   dadosGratuitos,
   vantagemDados,
   limiteDadosGratuitos,
@@ -112,7 +114,7 @@ export const DiceChoicePhase: React.FC<DiceChoicePhaseProps> = ({
       <div className={`dice-pool-area ${dados.length ? 'has-dice' : ''}`}>
         {dados.map(d => {
           const dieClass = d.tipo === 'd6' ? 'd6 physical' : d.tipo === 'd12' ? 'd12 arcane' : 'd10 mental';
-          const stage = Number(document.querySelector('.beyonders-sheet')?.getAttribute('data-corruption') || '0');
+          const stage = corruptionStage ?? Number(document.querySelector('.beyonders-sheet')?.getAttribute('data-corruption') || '0');
           const hasCorr = Array.isArray(d.simbolos) && (d.simbolos as Array<string>).includes('C');
           const isGlitched = hasCorr && stage >= 2;
           const dieStateClasses = [

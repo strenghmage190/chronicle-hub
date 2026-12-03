@@ -63,18 +63,26 @@ export function SessionRollFeed({ campaignId }: { campaignId: string }) {
       offSecret();
     };
   }, [campaignId]);
+  return <RollFeed title="Rolagens da Mesa em Tempo Real" entries={[...shared, ...secret]} error={error} />;
+}
+
+export function RollFeed({ title, entries, error }: {
+  title: string;
+  entries: DiceLogEntry[];
+  error?: string;
+}) {
   const millis = (entry: DiceLogEntry) =>
     entry.createdAt instanceof Timestamp ? entry.createdAt.toMillis() : 0;
-  const rolls = [...shared, ...secret].sort((a, b) => millis(b) - millis(a)).slice(0, 30);
+  const rolls = [...entries].sort((a, b) => millis(b) - millis(a)).slice(0, 30);
   return (
     <section
-      aria-label="Rolagens da Mesa em Tempo Real"
+      aria-label={title}
       className="rounded-xl border border-white/10 bg-[#11131d] p-4"
     >
-      <h2 className="font-display text-xl">Rolagens da Mesa em Tempo Real</h2>
+      <h2 className="font-display text-xl">{title}</h2>
       {error && <p role="alert">{error}</p>}
       {!rolls.length && !error && (
-        <p className="mt-2 text-sm text-zinc-400">As rolagens públicas e secretas aparecerão aqui.</p>
+        <p className="mt-2 text-sm text-zinc-400">As rolagens da mesa aparecerão aqui.</p>
       )}
       <ol className="mt-2 max-h-80 overflow-auto divide-y divide-white/10">
         {rolls.map((r) => (

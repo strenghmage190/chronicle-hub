@@ -1,4 +1,4 @@
-import type { DadoRolado, TipoDado } from '../../../../utils/narrativeDice';
+import type { calcularResultado, DadoRolado, TipoDado } from '../../../../utils/narrativeDice';
 
 export type CategoriaDadoLivre = 'normal' | 'narrativo';
 export type ResolucaoNumericaLivre = 'soma' | 'maior' | 'menor' | 'doisMaiores' | 'somaDescartaMenor';
@@ -251,3 +251,13 @@ export function weaverReducer(state: WeaverState, action: WeaverAction): WeaverS
       return state;
   }
 }
+
+export type NarrativeRollResult = ReturnType<typeof calcularResultado> & {
+  mode?: ModoNarrativeRoller;
+  dadosRolados?: Array<DadoRolado | ResultadoLivre>;
+  totalNumerico?: number;
+  iniciativa?: CombatenteIniciativaResultado[];
+  whisperCost?: number;
+  willCost?: number;
+  narrativeAdvantages?: string[];
+};

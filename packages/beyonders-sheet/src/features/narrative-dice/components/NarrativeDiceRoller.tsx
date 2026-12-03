@@ -1,15 +1,21 @@
 import React from 'react';
 import Portal from '../../../../components/ui/Portal';
-import { calcularResultado, Resultado } from '../../../../utils/narrativeDice';
+import { Resultado } from '../../../../utils/narrativeDice';
 import { DiceChoicePhase } from './DiceChoicePhase';
 import { ResultsPhase } from './ResultsPhase';
 import { SetupPhase } from './SetupPhase';
 import { useNarrativeDiceRoller } from './useNarrativeDiceRoller';
 import { WeaverPhase } from './WeaverPhase';
-import { SelecaoPool } from './types';
+import { NarrativeRollResult, SelecaoPool } from './types';
 
 interface NarrativeDiceRollerProps {
   sequence: number;
+  initialMode?: 'padrao' | 'controle';
+  initialModifier?: number;
+  inline?: boolean;
+  corruptionStage?: number;
+  toolbar?: React.ReactNode;
+  alternateContent?: React.ReactNode;
   agentData?: any;
   clickedSkillName?: string | null;
   clickedSkillPool?: number | null;
@@ -33,7 +39,7 @@ interface NarrativeDiceRollerProps {
   autoRoll?: boolean;
   allowStandalone?: boolean;
   onRollComplete?: (sucessos: number, corrupcoes: number, atuacoes: number) => void;
-  onResult?: (resultado: ReturnType<typeof calcularResultado>) => void;
+  onResult?: (resultado: NarrativeRollResult) => void | Promise<void>;
   onClose?: () => void;
   addLiveToast?: (toast: any) => void;
   damageFormula?: string;
@@ -46,6 +52,8 @@ interface NarrativeDiceRollerProps {
 export const NarrativeDiceRoller: React.FC<NarrativeDiceRollerProps> = props => {
   const {
     modo,
+    confirming,
+    confirmationError,
     fase,
     errorMessage,
     dados,
@@ -258,17 +266,26 @@ export const NarrativeDiceRoller: React.FC<NarrativeDiceRollerProps> = props => 
     );
   };
 
-  return (
-    <Portal>
-      <div className="narrative-dice-modal-overlay" onClick={fase === 'finalizado' ? handleConfirmarRolagem : props.onClose}>
-        <div className="narrative-dice-modal" onClick={e => e.stopPropagation()}>
+  const close = props.alternateContent == null && fase === 'finalizado' ? handleConfirmarRolagem : props.onClose;
+  const modal = (
+      <div className="narrative-dice-modal-overlay" onClick={confirming ? undefined : close}>
+        <div className="narrative-dice-modal" role="dialog" aria-modal="true" aria-label="Tecelão do Destino" onClick={e => e.stopPropagation()} onKeyDown={event => {
+          if (event.key === 'Escape' && props.inline) {
+            event.stopPropagation();
+            if (!confirming) close?.();
+          }
+        }}>
           {props.onClose && (
-            <button className="modal-close" onClick={fase === 'finalizado' ? handleConfirmarRolagem : props.onClose}>
+            <button className="modal-close" aria-label="Fechar rolador" autoFocus={props.inline} disabled={confirming} onClick={close}>
               ×
             </button>
           )}
 
-          <div className="narrative-dice-container">
+          {props.toolbar && <div inert={confirming}>{props.toolbar}</div>}
+          {props.alternateContent}
+          {confirming && <p className="px-4 py-2" role="status">Registrando rolagem…</p>}
+          {confirmationError && <p className="px-4 py-2" role="alert">{confirmationError}</p>}
+          <div className="narrative-dice-container" inert={confirming} style={props.alternateContent != null ? { display: 'none' } : undefined}>
             {fase === 'setup' && (
               <SetupPhase
                 modo={modo}
@@ -336,6 +353,7 @@ export const NarrativeDiceRoller: React.FC<NarrativeDiceRollerProps> = props => 
             {fase === 'escolha' && (
               <DiceChoicePhase
                 dados={dados}
+                corruptionStage={props.corruptionStage}
                 dadosGratuitos={dadosGratuitos}
                 vantagemDados={vantagemDados}
                 limiteDadosGratuitos={limiteDadosGratuitos}
@@ -401,6 +419,6 @@ export const NarrativeDiceRoller: React.FC<NarrativeDiceRollerProps> = props => 
           </div>
         </div>
       </div>
-    </Portal>
   );
+  return props.inline ? modal : <Portal>{modal}</Portal>;
 };

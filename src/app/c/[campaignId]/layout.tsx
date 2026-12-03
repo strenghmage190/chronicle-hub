@@ -1,5 +1,7 @@
 "use client";
 
+import "../../../../packages/beyonders-sheet/styles/css/novo/styles/index.css";
+
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
