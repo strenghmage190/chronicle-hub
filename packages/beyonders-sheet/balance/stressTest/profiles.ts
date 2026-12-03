@@ -6,7 +6,7 @@ import { PLAYER_SHEETS, getPathwaySynergy } from '../../data/creatureScaling';
 import { getDefense, getAbsorptionPool } from '../../utils/calculations';
 import { type CombatTrait, resolveTraits, hasTrait, CombatTrait as CT } from '../combatTraits';
 import { type CombatInterceptor, InterceptorBus, resolveInterceptors, createAttackContext, type AttackContext, type DiceModifiers } from '../combatInterceptors';
-import { getStressTestAbilities, getStressTestAbilitiesAllSeqs, getPathwayAbilities, getPathwayAbilitiesAllSeqs } from '../pathwayAbilityBridge';
+import { computeCombatModifiers, getStressTestAbilities, getStressTestAbilitiesAllSeqs, getPathwayAbilities, getPathwayAbilitiesAllSeqs } from '../pathwayAbilityBridge';
 import { rollPool } from './dice';
 import { parseCreatureAbilities } from './abilities';
 import { TacticProfile, type PlayerState, type CreatureState, type PathwayProfile, type Minion } from './types';
@@ -144,14 +144,14 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
   const attributes = ag?.attributes || {};
   
   const name = character.name || `Jogador #${index + 1}`;
-  const seq = Number(character.sequence) || 9;
+  const seq = Number(character.sequence ?? 9);
   
   // HP máximo
   const maxHp = Number(character.maxVitality || character.vitality || 15);
 
   // PE (Pontos de Espiritualidade / Energia) máximo e atual
-  const maxPe = Number(character.maxSpirituality || character.spirituality || (seq <= 5 ? 12 : seq <= 7 ? 8 : 4));
-  const pe = Number(character.spirituality || maxPe);
+  const maxPe = Number(character.maxSpirituality ?? character.spirituality ?? (seq <= 5 ? 12 : seq <= 7 ? 8 : 4));
+  const pe = Number(character.spirituality ?? maxPe);
   
   // Defesa: Esquiva + Raciocínio (usando getDefense helper da ficha)
   let defensePool = 0;
@@ -186,15 +186,16 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
   let damageFormula = '';
   let attackPool = 0;
   
+  const attributeValue = (key?: string) => attributes[key?.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase() ?? ""];
   const equippedWeapon = (() => {
     const inv = ag?.inventory || [];
-    return inv.find((item: any) => item?.equippedInCombat && item?.category?.toLowerCase().includes('arma') && item?.weaponData?.damageFormula);
+    return inv.find((item: any) => item?.equippedInCombat && item?.weaponData?.damageFormula);
   })();
   
   if (equippedWeapon) {
     const wd = equippedWeapon.weaponData;
     damageFormula = wd.damageFormula;
-    const attrVal = Number(attributes[wd.attribute?.toLowerCase()] || attributes.destreza || attributes.forca || 3);
+    const attrVal = Number(attributeValue(wd.attribute) ?? attributes.destreza ?? attributes.forca ?? 3);
     const skillVal = (() => {
       const h = ag?.habilidades;
       if (!h) return 0;
@@ -202,7 +203,7 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
       const found = all.find((s: any) => s.name === wd.skill);
       return found ? Number(found.points || 0) : 0;
     })();
-    const secVal = wd.secondaryAttribute ? Number(attributes[wd.secondaryAttribute?.toLowerCase()] || 0) : 0;
+    const secVal = wd.secondaryAttribute ? Number(attributeValue(wd.secondaryAttribute) || 0) : 0;
     const bonus = Number(wd.bonusAttack || 0);
     attackPool = attrVal + skillVal + secVal + bonus;
   } else if (ag?.attacks && ag.attacks.length > 0) {
@@ -210,7 +211,7 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
     const effectiveAtk = ag.attacks.find((atk: any) => atk.damageFormula) || ag.attacks[0];
     if (effectiveAtk.damageFormula) {
       damageFormula = effectiveAtk.damageFormula;
-      const attrVal = Number(attributes[effectiveAtk.attribute?.toLowerCase()] || attributes.destreza || 3);
+      const attrVal = Number(attributeValue(effectiveAtk.attribute) ?? attributes.destreza ?? 3);
       const skillVal = (() => {
         const h = ag?.habilidades;
         if (!h) return 0;
@@ -218,7 +219,7 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
         const found = all.find((s: any) => s.name === effectiveAtk.skill);
         return found ? Number(found.points || 0) : 0;
       })();
-      const secVal = effectiveAtk.secondaryAttribute ? Number(attributes[effectiveAtk.secondaryAttribute?.toLowerCase()] || 0) : 0;
+      const secVal = effectiveAtk.secondaryAttribute ? Number(attributeValue(effectiveAtk.secondaryAttribute) || 0) : 0;
       const bonus = Number(effectiveAtk.bonusAttack || 0);
       attackPool = attrVal + skillVal + secVal + bonus;
     }
@@ -244,12 +245,11 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
   // Set com nomes normalizados das habilidades realmente adquiridas (suporta name ou label da ficha)
   const acquiredNames = new Set(rawAbilities.map((h: any) => (h.name || h.label || '').trim().toLowerCase()));
 
-  // Se o personagem tem habilidades registradas, filtra apenas as adquiridas
-  // Se não tem nenhuma (personagem sem skills), usa todas da skill tree da seq (fallback)
-  const treeAbilities = acquiredNames.size > 0
-    ? allTreeAbilities.filter(ab => acquiredNames.has(ab.name.trim().toLowerCase()))
-    : allTreeAbilities;
-
+  const unlocked = Array.isArray(ag.skillTreeUnlocked) ? new Set(ag.skillTreeUnlocked) : null;
+  const usesOwnedAbilities = unlocked !== null || acquiredNames.size > 0;
+  const isAcquired = (ability: { id?: string; name: string }) =>
+    !usesOwnedAbilities || unlocked?.has(ability.id) || acquiredNames.has(ability.name.trim().toLowerCase());
+  const treeAbilities = allTreeAbilities.filter(isAcquired);
   // Para habilidades reais que NÃO têm node na skill tree (habilidades customizadas, pós-merge, etc.)
   // usa o parser de texto como fallback
   const treeNames = new Set(allTreeAbilities.map(ab => ab.name.trim().toLowerCase()));
@@ -293,13 +293,14 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
   const abilities = [...treeAbilities, ...charAbilities];
 
   // Fallback se vazio
-  if (abilities.length === 0) {
+  if (!usesOwnedAbilities && abilities.length === 0) {
     abilities.push({ name: 'Golpe Direto', peCost: 1, type: 'dmg' as const, value: 2 });
     abilities.push({ name: 'Foco de Combate', peCost: 2, type: 'buff_atk' as const, value: 2 });
   }
 
   // Modificadores de combate da skill tree (todas as sequências)
-  const { combatModifiers: treeCombatMods } = getPathwayAbilitiesAllSeqs(pathwayKey, seq as SequenceLevel);
+  const parsed = getPathwayAbilitiesAllSeqs(pathwayKey, seq as SequenceLevel);
+  const treeCombatMods = computeCombatModifiers(parsed.abilities.filter(isAcquired));
 
   const pUpper = pathwayKey.toUpperCase();
   const defaultZone: 'melee' | 'ranged' | 'sniper' =
@@ -308,13 +309,13 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
       : 'melee';
 
   const state: PlayerState = {
-    hp: maxHp,
+    hp: Number(character.vitality ?? maxHp),
     maxHp,
     attackPool,
     defensePool,
     absorptionPool,
     damageFormula,
-    alive: true,
+    alive: Number(character.vitality ?? maxHp) > 0,
     combatModifiers: {
       bonusAttackDice: 0,
       bonusDefenseDice: 0,
@@ -360,7 +361,7 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
         let maxVal = prof.uniqueResourceConfig.baseMax;
         if (prof.uniqueResourceConfig.id === 'PS') {
           const int = Number(attributes.inteligencia || 3);
-          const labiaNode = (ag?.habilidades || []).find((h: any) => h.name?.toLowerCase() === 'lábia' || h.name?.toLowerCase() === 'labia');
+          const labiaNode = [...(ag.habilidades?.gerais ?? []), ...(ag.habilidades?.sociais ?? []), ...(ag.habilidades?.investigativas ?? [])].find((h: any) => h.name?.toLowerCase() === 'lábia' || h.name?.toLowerCase() === 'labia');
           const labia = Number(labiaNode?.level || labiaNode?.points || labiaNode?.value || 0);
           if ((int + labia) > 0) {
             maxVal = int + labia;

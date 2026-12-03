@@ -255,9 +255,8 @@ export function simulateCombat(config: SimulationConfig): CombatResult {
   const players = (config.realPlayers && config.realPlayers.length > 0)
     ? config.realPlayers.map((p, idx) => {
         const state = createPlayerStateFromReal(p, idx);
-        if (config.playerZones && config.playerZones[state.label]) {
-          state.zone = config.playerZones[state.label];
-        }
+        const zone = config.playerZones?.[p.id] ?? config.playerZones?.[state.label];
+        if (zone) state.zone = zone;
         return state;
       })
     : Array.from(
@@ -271,11 +270,12 @@ export function simulateCombat(config: SimulationConfig): CombatResult {
         },
       );
   
+  const startingPe = players.map(p => p.pe);
   const creatures = (config.creatures && config.creatures.length > 0)
     ? config.creatures.map((c) => createCreatureState(
         c,
         c.notes?.toLowerCase().includes('caminho') ? c.notes.split(':')[1]?.trim().split(',')[0]?.split('(')[0]?.trim() : null,
-        c.threatLevel === 'Crítica' ? 'chefe' : c.threatLevel === 'Alta' ? 'elite' : 'soldado'
+        config.encounterType ?? (c.threatLevel === 'Crítica' ? 'chefe' : c.threatLevel === 'Alta' ? 'elite' : 'soldado')
       ))
     : [createCreatureState(config.creature, config.creaturePathway, config.encounterType)];
 
@@ -1700,7 +1700,7 @@ export function simulateCombat(config: SimulationConfig): CombatResult {
   const playersAlive = players.filter(p => p.alive).length;
   const groupHpRemaining = players.reduce((s, p) => s + Math.max(0, p.hp), 0);
   
-  const playerStats = players.map(p => {
+  const playerStats = players.map((p, index) => {
     const tracking = playerStatsMap[p.label] || { damageDealt: 0, healed: 0, peSpent: 0 };
     return {
       label: p.label,
@@ -1708,7 +1708,7 @@ export function simulateCombat(config: SimulationConfig): CombatResult {
       damageDealt: tracking.damageDealt,
       healed: tracking.healed + (p.combatModifiers.healPerTurn * turn),
       fiSpent: p.sequence <= 7 ? 3 : 0, 
-      peSpent: p.maxPe - p.pe, 
+      peSpent: Math.max(0, startingPe[index] - p.pe),
       hpRemaining: Math.max(0, p.hp),
       alive: p.alive,
       corruption: p.corruption,

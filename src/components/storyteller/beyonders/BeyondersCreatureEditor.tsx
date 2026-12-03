@@ -52,9 +52,11 @@ export function BeyondersCreatureEditor({
   initial,
   onClose,
   onSave,
+  onSimulate,
   busy,
 }: {
   initial: Enemy;
+  onSimulate: (enemy: Enemy) => void;
   onClose: () => void;
   onSave: (e: Enemy) => void;
   busy: boolean;
@@ -90,7 +92,13 @@ export function BeyondersCreatureEditor({
       maxWidthClass="max-w-4xl"
     >
       <div className="creature-form space-y-4">
-        <nav className="flex gap-3">
+        <nav className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => onSimulate(sanitizeBeyondersEnemy(e))}
+          >
+            Balancear (Stress Test)
+          </button>
           <button onClick={() => setTool(tool === "import" ? "" : "import")}>
             Importar via Texto (Markdown)
           </button>
