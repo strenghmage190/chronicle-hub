@@ -1171,6 +1171,16 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isTarotCard(card) {
+      return card is map && card.keys().hasOnly(['id', 'reversed']) &&
+        isValidString(card.id, 1, 40) && card.reversed is bool;
+    }
+
+    function isTarotSpread(cards) {
+      return cards is list && cards.size() in [1, 3] && isTarotCard(cards[0]) &&
+        (cards.size() == 1 || (isTarotCard(cards[1]) && isTarotCard(cards[2])));
+    }
+
     function isValidLiveSpotlight(data) {
       let fields = [
         'kind',
@@ -1182,7 +1192,8 @@ service cloud.firestore {
         'triggeredBy',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
+      return hasOnlyAllowedFields(data, fields.concat(['tarot'])) &&
+        (!('tarot' in data) || isTarotSpread(data.tarot)) &&
         hasRequiredFields(data, fields) &&
         data.kind is string &&
         data.kind in ['npc', 'location', 'faction', 'document', 'custom'] &&

@@ -1,5 +1,6 @@
 "use client";
 
+import { BEYONDERS_ART_GALLERY } from "@/lib/systems/beyondersAssets";
 import { Check, Copy, Crown, Eye, EyeOff, HelpCircle } from "lucide-react";
 import { useContext, useState, type ReactNode } from "react";
 import { CampaignContext } from "@/components/providers/CampaignProvider";
@@ -111,7 +112,8 @@ export function CoverArt({
   const themeId = useThemeId(theme);
   const h = hashOf(seed);
   const assimArtes = ASSIMILACAO_ART_GALLERY.filter((a) => a.category === "artes");
-  const art =
+  const campaign = useContext(CampaignContext)?.campaign;
+  const art = campaign?.system === "beyonders" ? BEYONDERS_ART_GALLERY[h % BEYONDERS_ART_GALLERY.length].src :
     themeId === "assimilacao-overgrown" && assimArtes.length > 0
       ? assimArtes[h % assimArtes.length].src
       : getThemeMeta(themeId).defaultBackdrop;

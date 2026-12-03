@@ -1,5 +1,6 @@
 "use client";
 
+import { CoverArt } from "@/components/rpg";
 import { BookOpen, Edit3, Radio, Trash2 } from "lucide-react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useState, type ReactNode } from "react";
@@ -7,6 +8,7 @@ import { useState, type ReactNode } from "react";
 interface EntityCoverHeaderProps {
   title: string;
   subtitle?: string;
+  coverSeed?: string;
   coverUrl?: string | null;
   avatarUrl?: string | null;
   avatarFallback?: string;
@@ -30,7 +32,7 @@ interface EntityCoverHeaderProps {
 export function EntityCoverHeader({
   title,
   subtitle,
-  coverUrl,
+  coverSeed, coverUrl,
   avatarUrl,
   avatarFallback = "?",
   tags = [],
@@ -53,7 +55,7 @@ export function EntityCoverHeader({
             alt={title}
             className="h-full w-full object-cover"
           />
-        ) : (
+        ) : coverSeed ? <CoverArt seed={coverSeed} className="h-full w-full" /> : (
           <div
             className="h-full w-full opacity-60"
             style={{

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanSheetValue, decodeAgent, initialBeyondersSheet } from "./beyonders";
+import { beyonderProfile, cleanSheetValue, decodeAgent, initialBeyondersSheet } from "./beyonders";
 
 describe("fichas Beyonders", () => {
   it("cria um humano mundano com a vitalidade inicial do wizard", () => {
@@ -8,6 +8,12 @@ describe("fichas Beyonders", () => {
       character: { name: "Helena", player: "Luna", isMundane: true, vitality: 6, maxVitality: 6, sanity: 10 },
       attributes: { vigor: 1, espiritualidade: 0 },
     });
+  });
+
+  it("publica somente o retrato e o caminho principal das fichas antigas", () => {
+    expect(beyonderProfile({ character: { pathway: ["Porta", "Erro"], avatarUrl: "/retrato.webp", notes: "privado" } }))
+      .toEqual({ pathway: "Porta", avatarUrl: "/retrato.webp" });
+    expect(beyonderProfile({ character: { pathways: { primary: "Sol" }, pathway: "Lua" } }).pathway).toBe("Sol");
   });
 
   it("preserva o progresso importado, inclusive zero e dados ilimitados", () => {

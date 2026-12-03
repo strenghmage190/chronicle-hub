@@ -1,5 +1,6 @@
 "use client";
 
+import { TarotSpread } from "@/components/dice/TarotOracle";
 import { Building2, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -49,6 +50,7 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
   const stamp = `${spotlight.title}:${spotlight.targetUid ?? "all"}:${spotlightStamp(spotlight.updatedAt)}`;
   if (dismissedStamp === stamp) return null;
 
+  const scene = spotlight.imageUrl?.startsWith("/images/beyonders/art/");
   const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
   const Icon = meta.Icon;
 
@@ -61,18 +63,20 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
     >
       <RpgPanel
         className={cn(
-          "max-h-[88vh] w-full max-w-2xl overflow-y-auto shadow-2xl",
+          "w-full overflow-y-auto shadow-2xl",
+          scene || spotlight.tarot ? "h-full max-w-none bg-black" : "max-h-[88vh] max-w-2xl",
           themeId === "terminal-ecdise" && "ordem-dossier-surface"
         )}
       >
         <div className="relative">
+          {spotlight.tarot && <TarotSpread cards={spotlight.tarot} />}
           {spotlight.imageUrl ? (
-            <div className="relative max-h-80 w-full overflow-hidden border-b border-[var(--border)] bg-black">
+            <div className="relative w-full overflow-hidden border-b border-[var(--border)] bg-black">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={spotlight.imageUrl}
                 alt={spotlight.title}
-                className="h-full max-h-80 w-full object-contain"
+                className={cn("w-full object-contain", scene ? "h-[80dvh]" : "max-h-80")}
               />
             </div>
           ) : null}

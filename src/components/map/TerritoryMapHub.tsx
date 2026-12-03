@@ -1,5 +1,6 @@
 "use client";
 
+import { BEYONDERS_MAPS } from "@/lib/systems/beyondersAssets";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -4363,6 +4364,10 @@ export function TerritoryMapHub() {
               </div>
             ) : (
               <div className="space-y-3">
+                {campaign.system === "beyonders" && <div className="flex flex-wrap gap-2">
+                  {BEYONDERS_MAPS.map(map => <button key={map.id} type="button" className="btn-ghost-glass px-3 py-2"
+                    onClick={() => { setCfgImageUrl(map.src); setCfgImgW(map.width); setCfgImgH(map.height); }}>{map.name}</button>)}
+                </div>}
                 <ImageUpload
                   label="Imagem do Mapa (Cloudinary ou URL)"
                   value={cfgImageUrl}

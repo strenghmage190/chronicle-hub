@@ -31,3 +31,15 @@ export function initialBeyondersSheet(name: string, playerName: string, imported
   const agent = imported ?? createBeyondersAgent(name, playerName);
   return { agent: cleanSheetValue(agent) };
 }
+
+/** Only the portrait and primary pathway belong in the shared directory. */
+export function beyonderProfile(agent: unknown) {
+  const character = (agent as { character?: { avatarUrl?: unknown; pathway?: unknown; pathways?: { primary?: unknown } } } | null)?.character;
+  const value = character?.pathways?.primary || character?.pathway;
+  const primary = Array.isArray(value) ? value[0] : value;
+  const avatar = character?.avatarUrl;
+  return {
+    pathway: typeof primary === "string" ? primary : "",
+    avatarUrl: typeof avatar === "string" && avatar.length <= 1000 && avatar.trim() ? avatar.trim() : null,
+  };
+}

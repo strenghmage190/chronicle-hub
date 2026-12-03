@@ -2,14 +2,14 @@
 
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { doc, FieldPath, onSnapshot, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
+import { doc, FieldPath, onSnapshot, runTransaction, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
 import Sheet from "../../../packages/beyonders-sheet";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
 import { uploadImageToCloudinary } from "@/lib/upload/cloudinary";
-import { decodeAgent, cleanSheetValue } from "@/lib/systems/beyonders";
+import { beyonderProfile, decodeAgent, cleanSheetValue } from "@/lib/systems/beyonders";
 
 export function BeyondersCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, member } = useCampaign();
@@ -44,6 +44,23 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
       () => setPermissions({}));
   }, [campaign.id, member.uid]);
 
+  useEffect(() => {
+    const directoryRef = sheetRef.parent.parent;
+    if (!directoryRef) return;
+    // Older characters stored the pathway only in the restricted sheet.
+    void runTransaction(requireFirebaseDb(), async transaction => {
+      const entry = await transaction.get(directoryRef);
+      if (!entry.exists() || typeof entry.get("systemData.pathway") === "string") return;
+      const sheet = await transaction.get(sheetRef);
+      if (!sheet.exists()) return;
+      const profile = beyonderProfile(sheet.get("agent"));
+      transaction.update(directoryRef, {
+        "systemData.pathway": profile.pathway,
+        ...(!entry.get("avatarUrl") && profile.avatarUrl && { avatarUrl: profile.avatarUrl }),
+      });
+    }).catch(() => { /* The next authorized visit retries offline migrations. */ });
+  }, [sheetRef]);
+
   const writeFields = useCallback((prefix: string[], patch: Record<string, unknown>) => {
     const fields = Object.entries(patch).filter(([, value]) => value !== undefined);
     if (!fields.length) return;
@@ -55,8 +72,12 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
     const batch = writeBatch(requireFirebaseDb());
     batch.update(sheetRef, new FieldPath(...prefix, first), cleanSheetValue(value), ...args);
     const characterRef = sheetRef.parent.parent;
-    if (characterRef && prefix[1] === "character" && typeof patch.name === "string") {
-      batch.update(characterRef, { name: patch.name, updatedAt: serverTimestamp() });
+    if (characterRef && prefix[1] === "character") {
+      const summary: Record<string, string> = {};
+      if (typeof patch.name === "string") summary.name = patch.name;
+      if (typeof patch.pathway === "string") summary["systemData.pathway"] = patch.pathway;
+      if (typeof patch.avatarUrl === "string" && patch.avatarUrl.length <= 1000) summary.avatarUrl = patch.avatarUrl;
+      if (Object.keys(summary).length) batch.update(characterRef, { ...summary, updatedAt: serverTimestamp() });
     }
     void batch.commit()
       .then(() => { if (write === lastWrite.current) setSaveStatus("saved"); })

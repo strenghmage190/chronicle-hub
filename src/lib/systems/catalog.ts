@@ -139,7 +139,7 @@ export const CAMPAIGN_THEMES: ThemeCatalogEntry[] = [
     swatchPrimary: "#c89b3c",
     swatchSecondary: "#e5c470",
     fontLabel: "Cormorant",
-    defaultBackdrop: "/images/themes/victorian-occult.jpg",
+    defaultBackdrop: "/images/beyonders/art/arte-013.webp",
   },
   {
     id: "dark-fantasy",
