@@ -1,3 +1,4 @@
+import { availablePaths } from "../../../../../data/pathwayPermissions";
 import { useState, useMemo } from "react";
 import { caminhosData } from "../../../../../data/beyonders-data";
 import { computeDerivedFromPrimary } from "../../../../../utils/calculations";
@@ -95,17 +96,9 @@ export function AwakeningModal({
     return awakeningAttrPool - used;
   }, [awakeningAttrAlloc]);
 
-  const awakeningVisiblePathways = useMemo(() => {
-    return caminhosData.filter((p: any) => {
-      const name = (p.pathway || '').toUpperCase();
-      if (!p.isSecret) return true;
-      if (name.includes('ÉON') || name.includes('AEON')) return permissions.can_see_pathway_aeon === true;
-      if (name.includes('PRIMOGÊNITO') || name.includes('PRIMOGENITO') || name.includes('VÉU')) return permissions.can_see_pathway_veu === true;
-      if (name.includes('PATRIARCA')) return permissions.can_see_pathway_patriarca === true;
-      if (name.includes('DEVORADOR')) return permissions.can_see_pathway_devorador === true;
-      return false;
-    });
-  }, [permissions]);
+  const awakeningVisiblePathways = useMemo(() => availablePaths(caminhosData, permissions), [permissions]);
+
+  const canChoosePath = awakeningVisiblePathways.some(path => path.pathway === awakeningPathway);
 
   const adjustAwakeningAttr = (attrKey: string, delta: number) => {
     const currentAlloc = awakeningAttrAlloc[attrKey] || 0;
@@ -139,7 +132,7 @@ export function AwakeningModal({
   };
 
   const confirmAwakening = () => {
-    if (!awakeningPathway) return;
+    if (!canChoosePath) return;
     if (awakeningAttrRemaining !== 0 || awakeningPrimaryRemaining !== 0 || awakeningSecondaryRemaining !== 0 || awakeningTertiaryRemaining !== 0) return;
 
     const currentAttrs = { ...(agent.attributes || {}) } as Record<string, number>;
@@ -511,7 +504,7 @@ export function AwakeningModal({
           <button className="px-3 py-1.5 rounded border border-zinc-700 text-zinc-300" onClick={onClose}>Cancelar</button>
           <button
             className="px-3 py-1.5 rounded bg-amber-700 text-amber-100 disabled:opacity-40 font-bold"
-            disabled={!awakeningPathway || awakeningAttrRemaining !== 0 || awakeningPrimaryRemaining !== 0 || awakeningSecondaryRemaining !== 0 || awakeningTertiaryRemaining !== 0}
+            disabled={!canChoosePath || awakeningAttrRemaining !== 0 || awakeningPrimaryRemaining !== 0 || awakeningSecondaryRemaining !== 0 || awakeningTertiaryRemaining !== 0}
             onClick={confirmAwakening}
           >
             Confirmar Despertar
