@@ -48,6 +48,12 @@ export const DiceDrawer = memo(function DiceDrawer({
     [controlledOpen, onOpenChange]
   );
 
+  const cancelRoll = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => {
+    if (!open) { cancelRoll.current?.(); cancelRoll.current = undefined; setRollRequest(null); }
+  }, [open]);
+  useEffect(() => () => { cancelRoll.current?.(); cancelRoll.current = undefined; }, [campaign.id, pathname]);
+
   const [logs, setLogs] = useState<DiceLogEntry[]>([]);
   const [rollRequest, setRollRequest] = useState<QueuedDiceRollRequest | null>(null);
   const firstLoadRef = useRef(true);
@@ -86,6 +92,8 @@ export const DiceDrawer = memo(function DiceDrawer({
     const onRollRequest = (ev: Event) => {
       const detail = (ev as CustomEvent<DiceRollRequest>).detail;
       if (!detail) return;
+      cancelRoll.current?.();
+      cancelRoll.current = detail.onRollCancel;
       reqSeqRef.current += 1;
       setRollRequest({ seq: reqSeqRef.current, detail });
       setOpen(true);

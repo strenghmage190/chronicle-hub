@@ -1,0 +1,220 @@
+.beyonders-workshop {
+/* Container Principal */
+.forge-wrapper {
+    background: #111;
+    border: 4px solid #444;
+    border-radius: 8px;
+    padding: 30px;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    position: relative;
+    box-shadow: 0 0 30px #000;
+    overflow: hidden;
+    user-select: none;
+}
+
+/* Prep stage */
+.prep-stage { text-align: center }
+.materials-grid { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin:16px 0 }
+.mat-item { background:#151515; padding:10px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.03); color:#ddd }
+
+/* --- Barra de Ritmo (O Coração do Minigame) --- */
+.rhythm-bar-container {
+    height: 50px;
+    background: #111;
+    background-image: linear-gradient(to bottom, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 50%, transparent 51%);
+    border: 2px solid #555;
+    border-radius: 25px;
+    box-shadow: inset 0 0 20px #000;
+    position: relative;
+    margin: 40px 0;
+}
+
+/* Zona Alvo (Sweet Spot) */
+.target-zone {
+    position: absolute;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(184,134,11,0.2) 0%, rgba(255,215,0,0.6) 50%, rgba(184,134,11,0.2) 100%);
+    border-left: 2px solid #ffd700;
+    border-right: 2px solid #ffd700;
+    box-shadow: 0 0 15px #ffd700;
+    transition: left 0.3s ease; /* Anima a mudança de lugar suavemente */
+}
+
+/* O Martelo/Cursor */
+.cursor-hammer {
+    position: absolute;
+    width: 4px;
+    height: 100%;
+    background: #ff00ff;
+    box-shadow: 0 0 15px #ff00ff;
+    top: 0;
+    z-index: 5;
+    border-top: 10px solid #fff;
+    transform: translateX(-50%);
+}
+
+/* --- Animações de Feedback (A chave do "Game Feel") --- */
+.forge-wrapper.hit-anim {
+    animation: bounce 0.18s;
+    border-color: #ffd700;
+    box-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+}
+
+.forge-wrapper.shake-anim {
+    animation: shake 0.28s;
+    border-color: #ff0000;
+    background: #200;
+}
+
+@keyframes shake {
+    0% { transform: translate(1px, 1px) rotate(0deg); }
+    10% { transform: translate(-1px, -2px) rotate(-1deg); }
+    20% { transform: translate(-3px, 0px) rotate(1deg); }
+    30% { transform: translate(3px, 2px) rotate(0deg); }
+    100% { transform: translate(0, 0); }
+}
+
+@keyframes bounce {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+
+/* Botões do LotM */
+.lotm-btn {
+    background: transparent;
+    border: 1px solid #9d00ff;
+    color: #d500f9;
+    padding: 10px 20px;
+    font-family: 'Cinzel', serif;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: 0.2s;
+}
+
+.lotm-btn:hover {
+    background: #9d00ff;
+    color: #fff;
+    box-shadow: 0 0 15px #9d00ff;
+}
+
+.success-text { color: #ffd700; text-align: center; font-family: 'Cinzel'; font-size: 2rem; }
+.fail-text { color: #ff3333; text-align: center; font-family: 'Cinzel'; font-size: 2rem; }
+
+/* item preview */
+.item-preview { display:flex; gap:12px; align-items:center; justify-content:center; margin-top:12px }
+.hammer-tool { width:48px; height:48px; background: linear-gradient(180deg,#222,#111); border-radius:6px; border:2px solid #444 }
+.item-glow { width:60px; height:24px; background: linear-gradient(90deg, rgba(255,215,0,0.25), rgba(255,150,0,0.1)); border-radius:6px }
+
+/* small helper */
+.forge-header { display:flex; justify-content:space-between; gap:8px }
+.bar-label { color:#cfd8e0 }
+
+.result-stage { text-align:center }
+.bonus-tag { display:inline-block; background:#2b8; color:#022; padding:6px 10px; border-radius:6px; margin-top:8px }
+
+/* Beyonder visual: target is an eye */
+.target-zone {
+    position: absolute;
+    height: 100%;
+    background: transparent;
+    border: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+}
+.target-zone::after {
+    content: '👁️';
+    font-size: 2rem;
+    filter: drop-shadow(0 0 10px #9d00ff);
+    animation: pulseEye 1s infinite;
+}
+
+@keyframes pulseEye {
+    0% { transform: scale(1); filter: hue-rotate(0deg); }
+    50% { transform: scale(1.2); filter: hue-rotate(90deg); }
+    100% { transform: scale(1); filter: hue-rotate(0deg); }
+}
+
+/* Glitch mode for entire forge */
+.forge-wrapper.glitch-mode {
+    filter: invert(1) contrast(2);
+    transform: skewX(5deg);
+    border-color: red;
+}
+
+/* High instability visual: stronger glow, screen jitter, and sparks */
+.forge-wrapper.high-instability {
+    box-shadow: 0 0 40px rgba(255,80,80,0.35) inset, 0 0 30px rgba(255,40,40,0.08);
+    border-color: #ff6b6b;
+    animation: subtleJitter 0.9s infinite;
+}
+
+.instability-overlay {
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    z-index: 80;
+}
+
+.instability-overlay::before,
+.instability-overlay::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: radial-gradient(circle, rgba(255,200,100,0.95) 0%, rgba(255,100,100,0.2) 60%, transparent 100%);
+    box-shadow: 0 0 20px rgba(255,150,100,0.6);
+    border-radius: 50%;
+    animation: sparkMove 1.2s linear infinite;
+}
+.instability-overlay::after { animation-duration: 1.6s; left: 60%; top: 25%; }
+.instability-overlay::before { left: 20%; top: 72%; }
+
+@keyframes sparkMove {
+    0% { transform: translateY(0) scale(0.6); opacity: 0.9 }
+    50% { transform: translateY(-18px) scale(1.1) rotate(8deg); opacity: 0.6 }
+    100% { transform: translateY(0) scale(0.8); opacity: 0 }
+}
+
+@keyframes subtleJitter {
+    0% { transform: translateX(0) translateY(0) }
+    25% { transform: translateX(-1px) translateY(0) }
+    50% { transform: translateX(1px) translateY(-1px) }
+    75% { transform: translateX(-1px) translateY(1px) }
+    100% { transform: translateX(0) translateY(0) }
+}
+
+/* Whisper overlay (fake prompts) */
+.whisper-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #ff0000;
+    font-family: 'Special Elite', cursive;
+    font-size: 3rem;
+    font-weight: bold;
+    text-shadow: 2px 2px 0px #000;
+    pointer-events: none;
+    z-index: 100;
+    animation: flashText 0.1s infinite;
+}
+
+@keyframes flashText {
+    0% { opacity: 1; }
+    50% { opacity: 0; }
+    100% { opacity: 1; }
+}
+
+/* Sealing bar */
+.sealing-area { margin-top: 12px; display:flex; flex-direction:column; align-items:center; gap:8px }
+.sealing-bar { width:80%; height:14px; background:#222; border:1px solid #333; border-radius:7px; overflow:hidden }
+.sealing-fill { height:100%; background: linear-gradient(90deg,#9d00ff,#ff66ff); transition: width 0.18s }
+.neg-effect { color:#ff6b6b; font-weight:700 }
+
+}

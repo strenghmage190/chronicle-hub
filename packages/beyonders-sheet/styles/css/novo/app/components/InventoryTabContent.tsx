@@ -96,6 +96,9 @@ export interface DiagramEntry {
 }
 
 interface InventoryTabContentProps {
+  workshop: React.ReactNode;
+  characterId: string;
+  saveWorkshop: import("../../../../../contract").SheetProps["saveWorkshop"];
   items: InventoryItem[];
   diagrams: DiagramEntry[];
   artifacts: Artifact[];
@@ -106,7 +109,6 @@ interface InventoryTabContentProps {
   onUpdateArtifacts: (artifacts: Artifact[]) => void;
   onUpdateMoney: (money: Money) => void;
   character?: { amuletos?: Amuleto[]; sequence?: number; player?: string };
-  onCharacterUpdate?: (c: any) => void;
   /** Atributos para o Teste de Forja */
   inteligencia?: number;
   ocultismo?: number;
@@ -357,7 +359,7 @@ export const InventoryTabContent = memo(function InventoryTabContent(props: Inve
     onUpdateArtifacts,
     onUpdateMoney,
     character,
-    onCharacterUpdate,
+    workshop, characterId, saveWorkshop,
     inteligencia = 1,
     ocultismo = 1,
     learnedParticles,
@@ -376,11 +378,15 @@ export const InventoryTabContent = memo(function InventoryTabContent(props: Inve
   const [condDropdown, setCondDropdown] = useState<number | null>(null);
 
   // Forja Menor (Amuletos)
-  const handleForge = (resultado: any) => {
-    setShowForgeModal(false);
-    if ((resultado.tipo === 'sucesso' || resultado.tipo === 'sucesso-corrupcao') && character && onCharacterUpdate && resultado.amuleto) {
-      const novos = [...(character.amuletos || []), resultado.amuleto];
-      onCharacterUpdate({ ...character, amuletos: novos });
+  const [forgeError, setForgeError] = useState("");
+  const handleForge = async (resultado: import("../../../../../types").ResultadoForja) => {
+    try {
+      if (resultado.amuleto) await saveWorkshop({ kind: "amulet", amulet: resultado.amuleto });
+      setShowForgeModal(false);
+      setForgeError("");
+    } catch (error) {
+      setForgeError(error instanceof Error ? error.message : "Erro ao salvar amuleto.");
+      throw error;
     }
   };
 
@@ -554,7 +560,7 @@ export const InventoryTabContent = memo(function InventoryTabContent(props: Inve
       {showForgeModal && (
         <MinorForgeModal
           sequence={character?.sequence ?? 9}
-          criadorId={character?.player ?? ''}
+          criadorId={characterId}
           inteligencia={inteligencia}
           ocultismo={ocultismo}
           learnedParticles={learnedParticles}
@@ -564,6 +570,8 @@ export const InventoryTabContent = memo(function InventoryTabContent(props: Inve
         />
       )}
 
+      {workshop}
+      {forgeError && <p role="alert">{forgeError}</p>}
       {/* ── Money Bar ── */}
       <div className="rounded-xl bg-amber-950/20 border border-amber-800/30 p-3 space-y-2">
         <div className="flex items-center gap-2">
@@ -1264,8 +1272,7 @@ export const InventoryTabContent = memo(function InventoryTabContent(props: Inve
         <AmuletosList
           amuletos={character?.amuletos || []}
           onRemove={(id) => {
-            if (!character || !onCharacterUpdate) return;
-            onCharacterUpdate({ ...character, amuletos: (character.amuletos || []).filter(a => a.id !== id) });
+            void saveWorkshop({ kind: "removeAmulet", id }).catch(err => setForgeError(err.message));
           }}
         />
       </div>

@@ -124,6 +124,7 @@ const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: "recursos", label: "Dados", icon: Dices },
 ];
 
+import { BeyondersWorkshop } from "../../../../src/features/crafting/components/BeyondersWorkshop";
 import type { SheetProps } from "../../../../contract";
 
 function SheetTabs({ activeTabs, renderTabContent }: {
@@ -178,7 +179,7 @@ function SheetTabs({ activeTabs, renderTabContent }: {
   );
 }
 
-export default function App({ openDiceRequested, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
+export default function App({ openWorkshopRoll, saveWorkshop, openDiceRequested, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -1511,8 +1512,9 @@ export default function App({ openDiceRequested, agent, campaignId: propCampaign
             occultismPoints={d.ocultismo?.pts ?? 0}
             characterPathways={availableSkillTreePaths}
             allPathways={allPathwaysMap}
-            onOpenNarrativeDiceRoller={({ actionName, skillName, attrPool, skillPool, bonusPool, onRollComplete }) => {
+            onOpenNarrativeDiceRoller={({ actionName, skillName, attrPool, skillPool, bonusPool, onRollComplete, onCancel }) => {
               const languageBonus = getLanguageSkillBonus(agent, skillName || actionName);
+              if (onRollComplete) return openWorkshopRoll({ actionName, attrPool, skillPool, bonusPool: (bonusPool ?? 0) + languageBonus, onRollComplete, onCancel });
               setNarrativeDiceConfig({
                 actionName,
                 clickedSkillName: skillName ?? actionName,
@@ -1532,7 +1534,7 @@ export default function App({ openDiceRequested, agent, campaignId: propCampaign
               applyPaSpend(Math.max(0, optimisticPa - amount))
             }
             agentCharacter={{
-              pathwayName: (agent?.character as any)?.pathway ?? (agent?.character as any)?.pathways?.primary ?? '',
+              pathwayName: activePrimaryPathway,
               sequence: d.sequence ?? 9,
               raciocinio: (agent?.attributes as any)?.raciocinio ?? 1,
               inteligencia: (agent?.attributes as any)?.inteligencia ?? 1,
@@ -1603,24 +1605,15 @@ export default function App({ openDiceRequested, agent, campaignId: propCampaign
             onUpdateArtifacts={(artifacts) => saveInv({ artifacts })}
             onUpdateMoney={(money) => saveInv({ money })}
             character={agent?.character as any}
-            onCharacterUpdate={(c) => updateCharacter(c)}
             inteligencia={inteligenciaVal}
             ocultismo={ocultismoPts}
             learnedParticles={forgeLearnedParticles}
-            onOpenNarrativeDiceRoller={({ actionName, skillName, attrPool, skillPool, bonusPool, onRollComplete }) => {
-              setNarrativeDiceConfig({
-                actionName,
-                clickedSkillName: skillName ?? actionName,
-                clickedSkillPool: Math.max(0, skillPool),
-                clickedAttrPool: Math.max(0, attrPool),
-                clickedSkillBonus: Math.max(0, bonusPool ?? 0),
-                sequence: d.sequence,
-                rollContext: onRollComplete
-                  ? { type: 'forja', onRollComplete }
-                  : undefined,
-              });
-              setDiceRollerOpen(true);
-            }}
+            onOpenNarrativeDiceRoller={openWorkshopRoll}
+            workshop={<BeyondersWorkshop materials={agent?.forgeLocal?.materials ?? []}
+              diagrams={[...invDiagrams, ...(agent?.forgeLocal?.blueprints ?? []).filter((bp: any) => !invDiagrams.some(d => d.id === bp.id))]}
+              intelligence={inteligenciaVal} occultism={ocultismoPts} roll={openWorkshopRoll} save={saveWorkshop} />}
+            saveWorkshop={saveWorkshop}
+            characterId={agent.id}
           />
         );
       }

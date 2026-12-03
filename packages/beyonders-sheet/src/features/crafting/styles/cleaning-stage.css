@@ -1,0 +1,126 @@
+.beyonders-workshop {
+/* Container Geral - Trazendo a vibe de dimensão espiritual */
+.minigame-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: 'Cinzel', serif; /* Fonte clássica combina muito com LotM */
+    color: #e0e0e0;
+}
+
+/* Título */
+.minigame-container h3 {
+    color: #b388ff;
+    text-shadow: 0 0 10px rgba(179, 136, 255, 0.4);
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+}
+
+/* Área do Jogo (O Canvas) */
+.polishing-surface {
+    position: relative;
+    /* Efeito de borda mágica, não mais madeira/bronze */
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 20px #0f0214;
+    cursor: none; /* Mantemos cursor escondido para o efeito visual */
+    background: #000;
+}
+
+/* O item brilhante no fundo (revelado) */
+.beyonder-artifact-bg {
+    z-index: 0;
+    overflow: hidden;
+}
+
+/* Canvas da sujeira (fica por cima) */
+.corruption-canvas {
+    z-index: 10;
+    mix-blend-mode: normal;
+}
+
+/* === PARTICULAS NOVAS (Spirit Light) === */
+/* Substitui o antigo .clean-spark de ferrugem */
+.beyonder-spark {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    /* Brilho espiritual (ciano ou branco) */
+    background: white;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 20;
+    /* Glow forte para parecer energia pura */
+    box-shadow: 0 0 8px cyan, 0 0 14px white;
+    opacity: 0.9;
+
+    /* Animação para subir e desaparecer (como fumaça/luz) */
+    animation: spirit-float 0.8s forwards ease-out;
+}
+
+@keyframes spirit-float {
+    0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    100% {
+        /* var(--dir-x) vem do Javascript para espalhar pros lados */
+        transform: translate(var(--dir-x, 10px), -40px) scale(0);
+        opacity: 0;
+    }
+}
+
+/* === INTERFACE (HUD) === */
+.cleaning-hud {
+    width: 100%;
+    text-align: center;
+    position: relative;
+}
+
+/* Estados de Perigo e Sucesso */
+.cleaning-hud .danger {
+    color: #ff5252;
+    text-shadow: 0 0 5px #b71c1c;
+    font-weight: bold;
+    display: inline-block;
+    animation: psychological-tremble 0.3s infinite;
+}
+
+.cleaning-hud .stable {
+    color: #69f0ae;
+    text-shadow: 0 0 10px #69f0ae;
+    font-weight: bold;
+    animation: stable-pulse 2s infinite;
+}
+
+.instruction-text {
+    text-align: center;
+    color: rgba(255,255,255,0.4);
+    font-size: 0.9rem;
+    font-family: sans-serif;
+    animation: fade-pulse 3s infinite alternate;
+}
+
+/* Animações de Status */
+
+/* Tremedeira quando a sanidade está baixa */
+@keyframes psychological-tremble {
+    0% { transform: translate(1px, 0); }
+    25% { transform: translate(-1px, 1px); }
+    50% { transform: translate(-1px, -1px); }
+    75% { transform: translate(1px, -1px); }
+    100% { transform: translate(0, 0); }
+}
+
+/* Pulso suave de calma/sucesso */
+@keyframes stable-pulse {
+    0% { opacity: 0.8; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.05); }
+    100% { opacity: 0.8; transform: scale(1); }
+}
+
+@keyframes fade-pulse {
+    from { opacity: 0.3; }
+    to { opacity: 0.7; }
+}
+
+}
