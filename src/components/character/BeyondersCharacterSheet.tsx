@@ -3,7 +3,6 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setActiveCharacter, clearActiveCharacter } from "@/lib/dice/activeCharacter";
 import { payBeyondersRoll } from "@/lib/firebase/beyondersDice";
-import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { beyondersSheetOptions } from "@/lib/dice/sheetOptions";
 import { useRouter } from "next/navigation";
 import { collection, doc, FieldPath, onSnapshot, runTransaction, serverTimestamp, writeBatch, waitForPendingWrites } from "firebase/firestore";
@@ -169,7 +168,7 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   return (
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
-      <Sheet commitPotion={commitPotion} payForSync={() => payBeyondersRoll(campaign.id, characterId, true, 0, false)} openDice={(request = {}) => requestDiceRoll({ label: "Teste narrativo", characterId, secret: secretRoll, ...request })} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
+      <Sheet commitPotion={commitPotion} payForSync={() => payBeyondersRoll(campaign.id, characterId, true, 0, false)} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}
         secretRoll={secretRoll} onSecretRollChange={isMainStoryteller ? setSecretRoll : undefined}
         saveNow={saveNow} updateAgent={updateAgent} updateCharacter={updateCharacter}
         handleFinalizeRoll={handleFinalizeRoll} uploadAvatar={uploadImageToCloudinary}
