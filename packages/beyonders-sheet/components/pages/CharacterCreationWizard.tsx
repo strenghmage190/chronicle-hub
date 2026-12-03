@@ -284,6 +284,7 @@ import type { WizardProps } from '../../wizard';
 
 
 export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar, onCreate, onCancel }: WizardProps) => {
+    const [mobileSummary, setMobileSummary] = useState(false);
     const [act, setAct] = useState(1);
     const content = React.useRef<HTMLElement>(null);
     useEffect(() => { content.current?.focus({ preventScroll: true }); }, [act]);
@@ -1423,6 +1424,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
         true, canProceedStep2, canProceedStep3, canProceedStep6 && canProceedStep7, true, canProceedStep9][act - 1];
     const sequence = animal ? [1, 2, 4, 5, 8] : isHumanMundaneStart ? [1, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
     const position = sequence.indexOf(act);
+    useEffect(() => setMobileSummary(false), [act]);
     const pathway = animal ? companionPathway : isHumanMundaneStart ? '' : selectedPathway;
     const medal = getPathwaySymbolSrc(pathway);
     const tarot = BEYONDERS_TAROT_DECK.find(card => card.id === clubCard);
@@ -1439,11 +1441,11 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
                     <div><p className="ritual-inscription text-xs uppercase tracking-[0.22em] text-[#d6aa5e]">Clube do Tarô</p>
                         <h1 className="font-display text-lg sm:text-2xl">Ritual Acima da Névoa Cinza</h1></div>
-                    <span className="shrink-0 tabular-nums text-sm text-slate-300">{position + 1} / {sequence.length}</span>
+                    <div className="flex shrink-0 items-center gap-2 sm:gap-4"><span className="tabular-nums text-sm text-slate-300">{position + 1} / {sequence.length}</span><button className="min-h-11 px-2 text-sm text-slate-300" disabled={isCreating} onClick={onCancel}>Sair</button></div>
                 </div>
             </header>
             <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_320px]">
-                <main key={act} ref={content} tabIndex={-1} aria-label={ACTS[act - 1]} className="min-w-0 space-y-6 overflow-y-auto focus:outline-none overscroll-contain px-4 py-6 sm:px-8">
+                <main key={act} ref={content} tabIndex={-1} aria-label={ACTS[act - 1]} className={'min-w-0 space-y-6 overflow-y-auto focus:outline-none overscroll-contain px-4 py-6 sm:px-8 ' + (mobileSummary ? 'hidden lg:block' : '')}>
                     <div><p className="ritual-inscription text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[position]}</p>
                         <h2 className="ritual-act-title text-3xl text-[#f3e6c8] sm:text-4xl">{ACTS[act - 1]}</h2></div>
                     {act === 1 && (
@@ -1612,18 +1614,18 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         />
                     )}
                 </main>
-                <aside aria-label="Carta viva do personagem" className="my-4 mr-5 hidden min-h-0 overflow-hidden rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 text-center lg:flex lg:flex-col">
-                    <div tabIndex={0} aria-label="Resumo e etapas" className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-5 pb-8 [scrollbar-width:thin]">
-                    <p className="ritual-inscription mb-3 mt-5 text-xs uppercase tracking-[0.22em] text-amber-200">Carta viva</p>
-                    <div className="relative mx-auto h-40 w-36">
+                <aside id="ritual-live-card" aria-label="Carta viva do personagem" className={(mobileSummary ? 'flex' : 'hidden') + ' mx-3 my-2 min-h-0 flex-col overflow-hidden rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 text-center lg:ml-0 lg:mr-5 lg:flex'}>
+                    <div tabIndex={0} aria-label="Resumo e etapas" className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pt-3 pb-1 [scrollbar-width:thin]">
+                    <p className="ritual-inscription mb-1 mt-1 text-xs uppercase tracking-[0.22em] text-amber-200">Carta viva</p>
+                    <div className="relative mx-auto h-[120px] w-[108px]">
                         {isPortraitSrc(portrait)
                             ? <img src={portrait} alt="Retrato" className="size-full rounded-t-full border border-amber-200/40 object-cover" />
                             : <span className="grid size-full place-items-center rounded-t-full border border-amber-200/40 font-display text-4xl">{characterName.trim().slice(0, 1) || '◇'}</span>}
-                        {tarot && <img src={tarot.src} alt={tarot.name} className="absolute -right-6 bottom-0 h-24 rotate-6 rounded border border-amber-300/50" />}
+                        {tarot && <img src={tarot.src} alt={tarot.name} className="absolute -right-6 bottom-0 h-[72px] rotate-6 rounded border border-amber-300/50" />}
                     </div>
-                    <h2 className="mt-4 break-words font-display text-2xl">{characterName || 'Personagem sem nome'}</h2>
+                    <h2 className="mt-1 break-words font-display text-xl">{characterName || 'Personagem sem nome'}</h2>
                     <p className="mt-1 break-words text-sm text-slate-300">{characterConcept}</p>
-                    <div className="my-4 flex flex-wrap items-center justify-center gap-3">
+                    <div className="my-1 flex flex-wrap items-center justify-center gap-3 [&_[role=img]]:size-9">
                         {medal && <img className="size-12 object-contain" src={medal} alt={PATHWAY_DISPLAY_NAMES[pathway]} />}
                         {bloodline && <div className="flex flex-col items-center gap-1 text-xs text-amber-200">
                             {bloodline.id !== 'none' && <BeyondersCrest id={bloodline.id} kind="bloodline" name={bloodline.name} />}
@@ -1631,17 +1633,17 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         </div>}
                         {faction && <div className="flex flex-col items-center gap-1 text-xs text-amber-200"><BeyondersCrest id={faction.id} kind="faction" name={faction.name} />Status {affiliationStatus}</div>}
                     </div>
-                    <dl className="border-y border-amber-200/20 py-3">{[['Vitalidade', HP], ['Espiritualidade', PE], ['Humanidade', isHumanMundaneStart ? '10 ◆ 0' : '9 ◆ 1']].map(([label, val]) =>
-                        <div key={label} className="flex justify-between py-1 text-sm"><dt>{label}</dt><dd className="tabular-nums text-amber-200">{val}</dd></div>)}</dl>
-                    <ol className="mt-4 space-y-2 text-left">{sequence.map((n, i) => <li key={n} aria-current={n === act ? 'step' : undefined} className="text-sm text-slate-400 aria-[current=step]:text-amber-200">
-                        <span className="mr-2 inline-block w-6 tabular-nums">{n < act ? '✓' : roman[i]}</span>{ACTS[n - 1]}</li>)}</ol>
+                    <dl className="border-y border-amber-200/20 py-1">{[['Vitalidade', HP], ['Espiritualidade', PE], ['Humanidade', isHumanMundaneStart ? '10 ◆ 0' : '9 ◆ 1']].map(([label, val]) =>
+                        <div key={label} className="flex justify-between text-sm"><dt>{label}</dt><dd className="tabular-nums text-amber-200">{val}</dd></div>)}</dl>
                     </div>
+                    <ol className="mx-4 shrink-0 border-t border-amber-200/15 pt-2 pb-3 text-left">{sequence.map((n, i) => <li key={n} aria-current={n === act ? 'step' : undefined} className="text-sm text-slate-400 leading-5 aria-[current=step]:text-amber-200">
+                        <span className="mr-2 inline-block w-6 tabular-nums">{n < act ? '✓' : roman[i]}</span>{ACTS[n - 1]}</li>)}</ol>
                 </aside>
             </div>
             <footer className="shrink-0 border-t border-amber-200/25 bg-[#0d101b] px-3 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
                 {saveError && <p role="alert" className="text-center text-rose-300">{saveError}</p>}
-                <div className={'mx-auto flex max-w-7xl items-center gap-2 ' + (process.env.NODE_ENV === 'development' ? 'pl-12' : '')}>
-                    <button className="min-h-11 px-2 text-sm text-slate-300" disabled={isCreating} onClick={onCancel}>Sair</button>
+                <div className="mx-auto flex max-w-7xl items-center gap-2">
+                    <button type="button" aria-expanded={mobileSummary} aria-controls="ritual-live-card" className="ml-10 min-h-11 text-sm text-amber-200 lg:hidden" onClick={() => setMobileSummary(v => !v)}>{mobileSummary ? 'Fechar resumo' : 'Carta Viva'}</button>
                     <button className="ml-auto min-h-11 rounded-lg border border-slate-600 px-3 text-sm disabled:opacity-40" disabled={position === 0 || isCreating} onClick={() => setAct(sequence[position - 1])}>Voltar</button>
                     <button className="min-h-11 rounded-lg bg-[#d6aa5e] px-3 text-sm font-semibold text-[#15121a] disabled:bg-[#403b40] disabled:text-slate-400 enabled:shadow-[0_0_15px_#cba96035] sm:px-6" disabled={!actValid || isCreating}
                         onClick={() => act === 8 ? void createCharacter() : setAct(sequence[position + 1])}>
