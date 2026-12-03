@@ -1532,7 +1532,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const roman = ['I', 'II', 'III', 'IV', 'V'];
 
     return (
-        <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] [--font-sans:var(--font-inter),ui-sans-serif,system-ui,sans-serif] font-sans text-slate-100 [color-scheme:dark] [&_h1]:font-display [&_h2]:font-display [&_h3]:font-display [&_h4]:font-display [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold [&_.font-display]:font-semibold [&_.font-display]:tracking-wide [&_.font-display]:text-[#f3e6c8] [&_label]:font-medium">
+        <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] [--font-sans:Arial,Helvetica,sans-serif] [--font-display:var(--font-sans)] font-sans text-slate-100 [color-scheme:dark] [&_h1]:font-display [&_h2]:font-display [&_h3]:font-display [&_h4]:font-display [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold [&_.font-display]:font-semibold [&_.font-display]:tracking-wide [&_.font-display]:text-[#f3e6c8] [&_label]:font-medium">
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
                 {LANDSCAPES.map((art, i) => <img key={art.id} src={art.src} alt="" className={'absolute inset-0 size-full scale-105 object-cover transition-opacity duration-1000 motion-reduce:transition-none ' + (i + 1 === act ? 'opacity-30' : 'opacity-0')} />)}
                 <div className="absolute inset-0 bg-linear-to-t from-[#080a12] via-[#080a12]/70 to-indigo-950/40" />
@@ -1542,12 +1542,12 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
                     <div><p className="text-xs uppercase tracking-[0.22em] text-[#d6aa5e]">Clube do Tarô</p>
                         <h1 className="font-display text-lg sm:text-2xl">Ritual Acima da Névoa Cinza</h1></div>
-                    <span className="shrink-0 font-mono text-sm text-slate-300">{position + 1} / {sequence.length}</span>
+                    <span className="shrink-0 tabular-nums text-sm text-slate-300">{position + 1} / {sequence.length}</span>
                 </div>
             </header>
             <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <main key={act} ref={content} tabIndex={-1} aria-label={ACTS[act - 1]} className="min-w-0 space-y-6 overflow-y-auto focus:outline-none overscroll-contain px-4 py-6 sm:px-8">
-                    <div><p className="font-mono text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[act - 1]}</p>
+                    <div><p className="tabular-nums text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[act - 1]}</p>
                         <h2 className="font-display text-3xl sm:text-4xl">{ACTS[act - 1]}</h2></div>
                     {act === 1 && (
                         <>
@@ -1730,9 +1730,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         {faction && <BeyondersCrest id={faction.id} kind="faction" name={faction.name} />}
                     </div>
                     <dl className="border-y border-amber-200/20 py-3">{[['Vitalidade', HP], ['Espiritualidade', PE], ['Humanidade', isHumanMundaneStart ? '10 ◆ 0' : '9 ◆ 1']].map(([label, val]) =>
-                        <div key={label} className="flex justify-between py-1 text-sm"><dt>{label}</dt><dd className="font-mono text-amber-200">{val}</dd></div>)}</dl>
+                        <div key={label} className="flex justify-between py-1 text-sm"><dt>{label}</dt><dd className="tabular-nums text-amber-200">{val}</dd></div>)}</dl>
                     <ol className="mt-4 space-y-2 text-left">{sequence.map(n => <li key={n} aria-current={n === act ? 'step' : undefined} className="text-sm text-slate-400 aria-[current=step]:text-amber-200">
-                        <span className="mr-2 inline-block w-6 font-mono">{n < act ? '✓' : roman[n - 1]}</span>{ACTS[n - 1]}</li>)}</ol>
+                        <span className="mr-2 inline-block w-6 tabular-nums">{n < act ? '✓' : roman[n - 1]}</span>{ACTS[n - 1]}</li>)}</ol>
                 </aside>
             </div>
             <footer className="shrink-0 border-t border-amber-200/25 bg-[#0d101b] px-3 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
