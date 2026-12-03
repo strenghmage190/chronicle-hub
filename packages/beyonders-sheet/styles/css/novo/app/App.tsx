@@ -1442,9 +1442,6 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
         }
         return (<>
           <BeyonderTab
-            ascensionAction={<button disabled={!canAscend} onClick={openAwakeningModal} className="ritual-ascend">
-              {canAscend ? `✦ Ascender (Seq. ${d.sequence - 1})` : 'Última sequência'}
-            </button>}
             abilities={agent?.habilidadesBeyonder ?? []}
             onAbilitiesChange={(newAbilities) => updateAgent({ habilidadesBeyonder: newAbilities })}
             allPathways={allPathwaysMap}
@@ -1612,9 +1609,7 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
               onSequenceChange={(seq) => {
                 if (isSkillTreeBoonPath) {
                   updateCharacter({ boonSequence: seq });
-                } else if (seq < d.sequence) {
-                  openAwakeningModal();
-                } else {
+                } else if (seq >= d.sequence) {
                   updateCharacter({ sequence: seq });
                 }
               }}
@@ -1711,9 +1706,7 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
               onSequenceChange={(seq) => {
                 if (isSkillTreeBoonPath) {
                   updateCharacter({ boonSequence: seq });
-                } else if (seq < d.sequence) {
-                  openAwakeningModal();
-                } else {
+                } else if (seq >= d.sequence) {
                   updateCharacter({ sequence: seq });
                 }
               }}
@@ -1941,13 +1934,6 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
                         <span className="text-[9px] text-amber-300 font-bold tabular-nums px-0.5">
                           {d.sequence}
                         </span>
-                        <button
-                          onClick={openAwakeningModal} disabled={!canAscend}
-                          className="text-amber-600 hover:text-amber-300 transition-colors p-0.5"
-                          title="Aumentar sequência"
-                        >
-                          <Minus className="w-2 h-2" />
-                        </button>
                       </div>
                     </div>
 
@@ -2012,13 +1998,6 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
                         <span className="text-[10px] text-zinc-400 tabular-nums px-1">
                           Seq {d.sequence}
                         </span>
-                        <button
-                          onClick={openAwakeningModal} disabled={!canAscend}
-                          className="text-zinc-500 hover:text-zinc-300 transition-colors"
-                          title="Aumentar sequência"
-                        >
-                          <Minus className="w-2.5 h-2.5" />
-                        </button>
                       </div>
                     )}
                     {(d as any).pathwayCategory && (
@@ -2548,6 +2527,7 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
                   onUpdateCharacter={updateCharacter}
                   onOpenSkillTree={openSkillTree}
                   onOpenImprovementModal={(isBoonMode) => {
+                    setImprovementModalPathway(null);
                     setImprovementModalIsBoon(isBoonMode);
                     setImprovementModalOpen(true);
                   }}
@@ -2719,7 +2699,7 @@ export default function App({ commitPotion, payForSync, openDice, agent, campaig
       {/* Improvement Modal */}
       {agent && (
         <ImprovementModal
-          onPotionRitual={() => { setImprovementModalOpen(false); openAwakeningModal(); }}
+          onPotionRitual={improvementModalPathway === null && canAscend ? () => { setImprovementModalOpen(false); openAwakeningModal(); } : undefined}
           isOpen={improvementModalOpen}
           onClose={() => setImprovementModalOpen(false)}
           characterData={d}

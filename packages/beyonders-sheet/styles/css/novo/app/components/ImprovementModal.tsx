@@ -27,7 +27,7 @@ interface Background {
 }
 
 interface ImprovementModalProps {
-  onPotionRitual(): void;
+  onPotionRitual?(): void;
   isOpen: boolean;
   onClose: () => void;
   characterData: any;
@@ -656,7 +656,7 @@ export const ImprovementModal = React.memo(function ImprovementModal({
             {isBoon ? 'Confirmar Gasto de PH' : 'Confirmar Melhorias'}
           </button>
 
-          <button
+          {(isBoon || onPotionRitual) && <button
             onClick={isBoon ? () => setIsAdvancementModalOpen(true) : onPotionRitual}
             disabled={sequence <= 1}
             title={
@@ -686,7 +686,7 @@ export const ImprovementModal = React.memo(function ImprovementModal({
                 ? `⚠ ASCENSÃO (${progressPercent.toFixed(0)}%)`
                 : 'INICIAR RITUAL DE ASCENSÃO'
             }
-          </button>
+          </button>}
         </footer>
 
         {isAdvancementModalOpen && effectiveAgent && (
