@@ -31,7 +31,8 @@ export async function publishSpotlight(
   }
 ): Promise<void> {
   const db = requireFirebaseDb();
-  await setDoc(doc(db, "campaigns", campaignId, "liveState", "spotlight"), {
+  const ref = input.targetUid ? doc(db, "campaigns", campaignId, "whispers", input.targetUid) : doc(db, "campaigns", campaignId, "liveState", "spotlight");
+  await setDoc(ref, {
     kind: input.kind,
     ...(input.tarot && { tarot: input.tarot }),
     title: input.title.trim().slice(0, 160),
@@ -40,7 +41,6 @@ export async function publishSpotlight(
     body: (input.body ?? "").trim().slice(0, 5000),
     active: true,
     triggeredBy: input.triggeredBy.slice(0, 128),
-    ...(input.targetUid && { targetUid: input.targetUid.trim().slice(0, 128), targetName: input.targetName?.trim().slice(0, 100) ?? null }),
     updatedAt: serverTimestamp(),
   });
 }
@@ -65,7 +65,8 @@ export async function clearSpotlight(
 export function subscribeSpotlight(
   campaignId: string,
   onData: (spotlight: CampaignSpotlight | null) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  targetUid?: string
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -74,13 +75,13 @@ export function subscribeSpotlight(
   }
 
   return onSnapshot(
-    doc(db, "campaigns", campaignId, "liveState", "spotlight"),
+    targetUid ? doc(db, "campaigns", campaignId, "whispers", targetUid) : doc(db, "campaigns", campaignId, "liveState", "spotlight"),
     (snap) => {
       if (!snap.exists()) {
         onData(null);
         return;
       }
-      onData(snap.data() as CampaignSpotlight);
+      onData({ ...snap.data(), ...(targetUid && {targetUid}) } as CampaignSpotlight);
     },
     (err) => onError?.(err)
   );

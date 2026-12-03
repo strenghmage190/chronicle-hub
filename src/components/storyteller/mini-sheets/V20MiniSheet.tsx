@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertOctagon, Droplet, Heart, Minus, Plus, Shield, Sparkles } from "lucide-react";
+import { Asterisk, AlertOctagon, Droplet, Heart, Minus, Plus, Shield, Sparkles } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import {
   V20_CLANS,
@@ -254,7 +254,7 @@ export function V20MiniSheet({
                           : "border-white/15 bg-black/50 text-transparent"
                   )}
                 >
-                  {dmg === "aggravated" ? "✳" : dmg === "lethal" ? "X" : dmg === "bashing" ? "/" : "·"}
+                  {dmg === "aggravated" ? <Asterisk aria-hidden className="mx-auto size-3"/> : dmg === "lethal" ? "X" : dmg === "bashing" ? "/" : "·"}
                 </button>
               );
             })}
