@@ -1,3 +1,4 @@
+import "./ritual-typography.css";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { BEYONDERS_ART_GALLERY, BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, isPortraitSrc } from "@/lib/systems/beyondersAssets";
 import { BeyondersCrest } from "@/components/ui/BeyondersCrest";
@@ -1532,7 +1533,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const roman = ['I', 'II', 'III', 'IV', 'V'];
 
     return (
-        <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] [--font-sans:Arial,Helvetica,sans-serif] [--font-display:var(--font-sans)] font-sans text-slate-100 [color-scheme:dark] [&_h1]:font-display [&_h2]:font-display [&_h3]:font-display [&_h4]:font-display [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold [&_.font-display]:font-semibold [&_.font-display]:tracking-wide [&_.font-display]:text-[#f3e6c8] [&_label]:font-medium">
+        <div className="beyonders-ritual relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] text-slate-100 [color-scheme:dark] [&_.font-display]:tracking-wide [&_.font-display]:text-[#f3e6c8] [&_label]:font-medium">
             <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
                 {LANDSCAPES.map((art, i) => <img key={art.id} src={art.src} alt="" className={'absolute inset-0 size-full scale-105 object-cover transition-opacity duration-1000 motion-reduce:transition-none ' + (i + 1 === act ? 'opacity-30' : 'opacity-0')} />)}
                 <div className="absolute inset-0 bg-linear-to-t from-[#080a12] via-[#080a12]/70 to-indigo-950/40" />
@@ -1540,15 +1541,15 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             </div>
             <header className="relative z-20 shrink-0 border-b border-[#d6aa5e]/15 bg-[#090b12]/90 backdrop-blur-md px-4 py-3 sm:px-8">
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-                    <div><p className="text-xs uppercase tracking-[0.22em] text-[#d6aa5e]">Clube do Tarô</p>
+                    <div><p className="ritual-inscription text-xs uppercase tracking-[0.22em] text-[#d6aa5e]">Clube do Tarô</p>
                         <h1 className="font-display text-lg sm:text-2xl">Ritual Acima da Névoa Cinza</h1></div>
                     <span className="shrink-0 tabular-nums text-sm text-slate-300">{position + 1} / {sequence.length}</span>
                 </div>
             </header>
             <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <main key={act} ref={content} tabIndex={-1} aria-label={ACTS[act - 1]} className="min-w-0 space-y-6 overflow-y-auto focus:outline-none overscroll-contain px-4 py-6 sm:px-8">
-                    <div><p className="tabular-nums text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[act - 1]}</p>
-                        <h2 className="font-display text-3xl sm:text-4xl">{ACTS[act - 1]}</h2></div>
+                    <div><p className="ritual-inscription text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[act - 1]}</p>
+                        <h2 className="ritual-act-title text-3xl text-[#f3e6c8] sm:text-4xl">{ACTS[act - 1]}</h2></div>
                     {act === 1 && (
                         <>
                         <Step1Concept
@@ -1717,7 +1718,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
                 </main>
                 <aside aria-label="Carta viva do personagem" className="my-5 mr-5 hidden min-h-0 overflow-auto rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 p-5 text-center lg:block">
-                    <p className="mb-3 mt-5 text-xs uppercase tracking-[0.22em] text-amber-200">Carta viva</p>
+                    <p className="ritual-inscription mb-3 mt-5 text-xs uppercase tracking-[0.22em] text-amber-200">Carta viva</p>
                     <div className="relative mx-auto h-40 w-36">
                         <img src={isPortraitSrc(portrait) ? portrait : LANDSCAPES[0].src} alt="Retrato" className="size-full rounded-t-full border border-amber-200/40 object-cover" />
                         {tarot && <img src={tarot.src} alt={tarot.name} className="absolute -right-6 bottom-0 h-24 rotate-6 rounded border border-amber-300/50" />}

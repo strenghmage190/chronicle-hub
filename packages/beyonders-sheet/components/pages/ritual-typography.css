@@ -1,0 +1,32 @@
+.beyonders-ritual {
+  --ritual-title: var(--font-cinzel), Georgia, serif;
+  --ritual-heading: var(--font-cormorant), Georgia, serif;
+  --ritual-prose: var(--font-newsreader), Georgia, serif;
+  --ritual-control: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--ritual-heading);
+  font-family: var(--ritual-prose);
+  line-height: 1.55;
+}
+
+.beyonders-ritual :is(h1, .ritual-act-title, .ritual-inscription) {
+  font-family: var(--ritual-title);
+  font-weight: 600;
+}
+
+.beyonders-ritual :is(h2, h3, h4, legend, .font-display):not(h1, .ritual-act-title) {
+  font-family: var(--ritual-heading);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.beyonders-ritual :is(button, label, select, option, summary, dt, .tabular-nums, .font-mono-num) {
+  font-family: var(--ritual-control);
+}
+
+.beyonders-ritual :is(input, textarea, p:not(.ritual-inscription)) {
+  font-family: var(--ritual-prose);
+}
+
+.beyonders-ritual :is(input, textarea)::placeholder {
+  font-family: inherit;
+}
