@@ -2,6 +2,7 @@
 
 import { Check, Copy, Crown, Download, Image as ImageIcon, Palette, RefreshCw, Sliders, Trash2, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { BeyondersPermissionsPanel } from "./BeyondersPermissionsPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
@@ -624,6 +625,9 @@ export function CampaignAppearanceModal({
                           </button>
                         </div>
                       ) : null}
+                      {isOwner && campaign.system === "beyonders" && m.role === "player" && (
+                        <BeyondersPermissionsPanel campaignId={campaign.id} member={m} />
+                      )}
                     </div>
                   );
                 })}

@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Waves, Scale, Sparkles, AlertTriangle, Lock } from "lucide-react";
-import { SEFIRAHS, getSefirahById } from "../../../../../data/sefirahs-data";
+import { availableSefirahs as resolveAvailableSefirahs, getSefirahById } from "../../../../../data/sefirahs-data";
 import type { Character, SefirahMasteryLevel } from "../../../../../types";
 
 interface SefirahTabContentProps {
@@ -39,17 +39,6 @@ const getUsage = (character: Character): SefirahUsage => ({
   ...DEFAULT_USAGE,
   ...(character?.sefirahState?.usage ?? {}),
 });
-
-const normalizeAllowedIds = (allowedSefirahIds: string[]) =>
-  new Set((allowedSefirahIds || []).map((id) => String(id).trim().toLowerCase()));
-
-function resolveAvailableSefirahs(canUseSefirah: boolean, allowedSefirahIds: string[]): SefirahData[] {
-  if (!canUseSefirah) return [];
-  const allowed = normalizeAllowedIds(allowedSefirahIds);
-  if (allowed.size === 0) return [...SEFIRAHS] as SefirahData[];
-
-  return SEFIRAHS.filter((s) => !s.restrictedByWhitelist || allowed.has(String(s.id).trim().toLowerCase())) as SefirahData[];
-}
 
 function SefirahHero({ current, readOnly }: { current?: SefirahData; readOnly: boolean }) {
   return (
@@ -256,7 +245,7 @@ export const SefirahTabContent = memo(function SefirahTabContent({
 }: SefirahTabContentProps) {
   const availableSefirahs = resolveAvailableSefirahs(canUseSefirah, allowedSefirahIds);
 
-  const current = getSefirahById(character?.sefirahId);
+  const current = availableSefirahs.find(s => s.id === character?.sefirahId);
   const currentLevel = clampMastery(Number(character?.sefirahMasteryLevel || character?.sefirahState?.masteryLevel || 1));
   const themeKey = current?.id && SEFIRAH_THEME_KEYS.has(current.id) ? current.id : "default";
 
@@ -276,7 +265,7 @@ export const SefirahTabContent = memo(function SefirahTabContent({
       return;
     }
 
-    const selected = getSefirahById(sefirahId);
+    const selected = availableSefirahs.find(s => s.id === sefirahId);
     if (!selected) return;
 
     const level = clampMastery(Number(character?.sefirahMasteryLevel || character?.sefirahState?.masteryLevel || 1));
