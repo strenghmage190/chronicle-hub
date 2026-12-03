@@ -156,7 +156,7 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
       const directory = sheetRef.parent.parent!;
       tx.update(directory, { "systemData.pathway": next.character.pathway, updatedAt: serverTimestamp() });
       tx.set(event, publicRollData(campaign.id, { ...author, label, summary: source.character.name + " · " + summary,
-        rollType: "ritual", outcome: "concluído", details: { characterId, sequence: next.character.sequence } }));
+        rollType: "ritual", outcome: "concluído", details: { characterId, sequence: next.character.sequence, pathway: beyonderProfile(next).pathway } }));
       if (stability) tx.set(test, publicRollData(campaign.id, { ...author, label: "Teste de Estabilidade",
         summary: stability.successes + " sucesso(s) · " + stability.corruption + " corrupção",
         rollType: "narrative", outcome: "rolado", details: { characterId, ritualId: event.id, ...stability } }));
