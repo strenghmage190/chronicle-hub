@@ -258,6 +258,13 @@ export function RollFeed({
                   );
                 })}
               </div>}
+              {(typeof r.details?.damageTotal === "number" || typeof r.details?.absorptionReduction === "number" || r.details?.corruptionOverflow === true) && (
+                <div className="flex flex-wrap gap-1 text-xs">
+                  {typeof r.details.damageTotal === "number" && <span className="rounded border border-red-500/50 px-2 py-1" title={String(r.details.damageFormula ?? "")}>Dano {r.details.damageTotal}</span>}
+                  {typeof r.details.absorptionReduction === "number" && <span className="rounded border border-blue-500/50 px-2 py-1">Absorção −{r.details.absorptionReduction}</span>}
+                  {r.details.corruptionOverflow === true && <strong className="rounded border border-rose-500 bg-rose-950 px-2 py-1 text-rose-200">Sobrecarga de Corrupção</strong>}
+                </div>
+              )}
               {narrative ? (
                 <>
                   <div className="flex flex-wrap gap-1">

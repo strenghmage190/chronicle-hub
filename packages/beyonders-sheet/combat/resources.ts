@@ -54,3 +54,8 @@ export function combatResources(agent: Record<string, any>, activePrimary = getP
     const maxSanity = ch.maxSanity ?? ch.sanity ?? 0;
     return { vitality, spirituality, sanity: { current: Math.min(ch.sanity ?? maxSanity, maxSanity), max: maxSanity }, primaryPathway: activePrimary, sequence };
 }
+
+export { resolveDynamicGuard, getSequenceAbsorptionFactor, calcAbsorptionReduction,
+  resolveCorruptionOverflow, resolveCriticalHit, resolveMythicSync } from "../utils/combatLogic";
+export type { GuardStance } from "../utils/combatLogic";
+export { calcMaxDeathClockTicks } from "../utils/agoniaLogic";

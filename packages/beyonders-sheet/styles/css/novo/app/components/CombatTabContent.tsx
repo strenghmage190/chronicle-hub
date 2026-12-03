@@ -22,7 +22,7 @@ import {
 import { toast } from "sonner";
 import { ActiveCombatBuff, Attack, BeyonderAbility, LearnedLanguage, LearnedParticle, ProtectionItem, Ritual } from "../../../../../types";
 import { type Weapon } from "../../../../../data/equipment";
-import { buildCombatActionRoll, resolveAttackRuntime } from "../../../../../utils/combatLogic";
+import { buildCombatActionRoll, resolveAttackRuntime, resolveDynamicGuard, resolveMythicSync, type GuardStance } from "../../../../../utils/combatLogic";
 import { getActiveLanguageDefinitions } from "../../../../../utils/calculations";
 import { rollDamage } from "../../../../../utils/diceRoller";
 import { rolarDados, RESULTADOS, TIPO_DADO } from "../../../../../utils/narrativeDice";
@@ -46,6 +46,7 @@ import { ALL_WEAPONS, cap, qualityBonus, normalizeText, ATTR_LEGACY_MAP, rollNar
 
 
 export const CombatTabContent = memo(function CombatTabContent({
+  agent, whisperPoints, willPoints,
   attacks,
   protections,
   initiativePool,
@@ -81,13 +82,10 @@ export const CombatTabContent = memo(function CombatTabContent({
   customAbsorption,
   customEsquiva,
   customBloqueio,
-  destreza = 1,
   onUpdateCharacter,
 }: CombatTabContentProps) {
   const [viewState, setViewState] = useState<"combat" | "grimoire" | "mascaras">("combat");
   const [openAttack, setOpenAttack] = useState<string | null>(null);
-  const [bloqueioAttr, setBloqueioAttr] = useState<'forca' | 'destreza'>('forca');
-  const [bloqueioSkill, setBloqueioSkill] = useState<'armasBrancas' | 'briga'>('armasBrancas');
   const [rolling, setRolling] = useState<string | null>(null);
   const [addingProtection, setAddingProtection] = useState(false);
   const [weaponModal, setWeaponModal] = useState<AttackDraft | null>(null);
@@ -310,68 +308,31 @@ export const CombatTabContent = memo(function CombatTabContent({
     });
   };
 
-  const rollEsquiva = () => {
-    flashRoll("esquiva");
-    const destVal = getAttr("destreza");
-    const atletVal = getSkill("Atletismo");
-    const currentEsquivaVal = typeof customEsquiva === 'number' ? customEsquiva : (destVal + atletVal);
+  const guards = (["esquiva", "aparo", "muralha"] as const).map(stance => {
+    const guard = resolveDynamicGuard(stance, agent);
+    const override = stance === "esquiva" ? customEsquiva : stance === "aparo" ? customBloqueio : undefined;
+    const overrideKey = stance === "esquiva" ? "customEsquiva" : stance === "aparo" ? "customBloqueio" : undefined;
+    return { ...guard, stance, overrideKey, pool: Math.max(0, override ?? guard.pool) };
+  });
 
+  const rollGuard = (stance: GuardStance) => {
+    const guard = guards.find(item => item.stance === stance)!;
+    const attrPool = Math.min(guard.pool, guard.attributeDice);
+    flashRoll(stance);
     if (onOpenNarrativeDiceRoller) {
-      onOpenNarrativeDiceRoller({
-        actionName: "Esquiva",
-        skillName: "Atletismo",
-        attrPool: Math.max(0, destVal),
-        skillPool: Math.max(0, atletVal),
-      });
-      return;
+      onOpenNarrativeDiceRoller({ actionName: guard.stanceLabel, skillName: guard.skillName,
+        attrPool, skillPool: guard.pool - attrPool, rollContext: { kind: "guard", guardStance: stance, sequence } });
+    } else {
+      const { successes, symbols } = rollNarrativePool(guard.pool);
+      toast.info(`${guard.stanceLabel} · ${successes} sucessos`, { description: symbols });
     }
-
-    const { safePool, successes, corrupcao, atuacao, symbols } = rollNarrativePool(currentEsquivaVal);
-    if (safePool <= 0) {
-      toast.warning("💨 Esquiva sem dados", {
-        description: "Aumente destreza ou atletismo para ter pelo menos 1 dado na rolagem.",
-      });
-      return;
-    }
-
-    toast.info(`💨 Esquiva — ${successes} ✦`, {
-      description: `[${symbols}]${corrupcao ? ` | 👁 ${corrupcao} corrupção` : ""}${
-        atuacao ? ` | 🎭 ${atuacao} atuação` : ""
-      }`,
-    });
   };
 
-  const rollBloqueio = () => {
-    flashRoll("bloqueio");
-    const attrName = bloqueioAttr === 'forca' ? 'forca' : 'destreza';
-    const skillName = bloqueioSkill === 'armasBrancas' ? 'Armas Brancas' : 'Briga';
-    const forcaVal = getAttr(attrName);
-    const skillVal = getSkill(skillName);
-    const currentBloqueioVal = typeof customBloqueio === 'number' ? customBloqueio : (forcaVal + skillVal);
-
-    if (onOpenNarrativeDiceRoller) {
-      onOpenNarrativeDiceRoller({
-        actionName: "Bloqueio/Aparo",
-        skillName: skillName,
-        attrPool: Math.max(0, forcaVal),
-        skillPool: Math.max(0, skillVal),
-      });
-      return;
-    }
-
-    const { safePool, successes, corrupcao, atuacao, symbols } = rollNarrativePool(currentBloqueioVal);
-    if (safePool <= 0) {
-      toast.warning("🛡️ Bloqueio sem dados", {
-        description: `Aumente ${bloqueioAttr === 'forca' ? 'força' : 'destreza'} ou ${bloqueioSkill === 'armasBrancas' ? 'armas brancas' : 'briga'} para ter pelo menos 1 dado na rolagem.`,
-      });
-      return;
-    }
-
-    toast.info(`🛡️ Bloqueio/Aparo — ${successes} ✦`, {
-      description: `[${symbols}]${corrupcao ? ` | 👁 ${corrupcao} corrupção` : ""}${
-        atuacao ? ` | 🎭 ${atuacao} atuação` : ""
-      }`,
-    });
+  const mythicCost = (atk: Attack) => {
+    const { whisperCost, willCost } = resolveMythicSync(agent, atk.attribute, atk.skill);
+    if (!onOpenNarrativeDiceRoller) return;
+    if (whisperPoints >= whisperCost) return `${whisperCost} Sussurro`;
+    if (willPoints >= willCost) return `${willCost} Vontade`;
   };
 
   const rollAbsorption = () => {
@@ -383,7 +344,8 @@ export const CombatTabContent = memo(function CombatTabContent({
       onOpenNarrativeDiceRoller({
         actionName: "Absorção",
         skillName: "Bônus de Armadura",
-        attrPool: Math.max(0, vigor),
+        rollContext: { kind: "absorption", sequence },
+        attrPool: Math.min(absorptionPool, Math.max(0, vigor)),
         skillPool: armorBonus,
       });
       return;
@@ -404,7 +366,7 @@ export const CombatTabContent = memo(function CombatTabContent({
     });
   };
 
-  const rollAttack = (atk: Attack) => {
+  const rollAttack = (atk: Attack, isMythicSync = false) => {
     if (atk.maxAmmo && atk.maxAmmo > 0) {
       const currentAmmo = atk.ammo ?? atk.maxAmmo;
       if (currentAmmo <= 0) {
@@ -435,6 +397,7 @@ export const CombatTabContent = memo(function CombatTabContent({
     if (onOpenNarrativeDiceRoller) {
       onOpenNarrativeDiceRoller({
         actionName: `Ataque: ${atk.name}`,
+        rollContext: { kind: "attack", attackName: atk.name, sequence, isMythicSync },
         skillName: atk.skill || "Ataque",
         attrPool: attrValue + secondaryAttrValue,
         skillPool: Math.max(0, skillValue),
@@ -554,38 +517,24 @@ export const CombatTabContent = memo(function CombatTabContent({
   const raciocinioVal = getAttr("raciocinio");
   const prontidaoVal = getSkill("Prontidão");
   const destrezaVal = getAttr("destreza");
-  const atletismoVal = getSkill("Atletismo");
-  const forcaVal = getAttr("forca");
-  const armasBrancasVal = getSkill("Armas Brancas");
-  const brigaVal = getSkill("Briga");
   const vigorVal = getAttr("vigor");
   const armorBonusVal = protections
     .filter((p: any) => p.isEquipped)
     .reduce((sum: number, p: any) => sum + (p.armorBonus || 0), 0);
 
-  const baseEsquiva = destrezaVal + atletismoVal;
-  const esquivaPool = typeof customEsquiva === 'number' ? customEsquiva : baseEsquiva;
-
-  const activeAttrVal = bloqueioAttr === 'forca' ? forcaVal : destrezaVal;
-  const activeSkillVal = bloqueioSkill === 'armasBrancas' ? armasBrancasVal : brigaVal;
-  const baseBloqueio = activeAttrVal + activeSkillVal;
-  const bloqueioPool = typeof customBloqueio === 'number' ? customBloqueio : baseBloqueio;
-
   return (
     <div className="space-y-6 pb-6">
       {/* Cabeçalho de Status (Iniciativa, Esquiva, Bloqueio, Absorção, Fúria) */}
       <CombatStatsHeader
+        guards={guards}
+        rollGuard={rollGuard}
         initiativePool={initiativePool}
         absorptionPool={absorptionPool}
-        esquivaPool={esquivaPool}
-        bloqueioPool={bloqueioPool}
         furyPoints={furyPoints}
         hasTirano={hasTirano}
         rolling={rolling}
         rollInitiative={rollInitiative}
         rollAbsorption={rollAbsorption}
-        rollEsquiva={rollEsquiva}
-        rollBloqueio={rollBloqueio}
         onFuryChange={(v) => onFuryChange?.(v)}
         customDeslocamento={customDeslocamento}
         customInitiative={customInitiative}
@@ -595,17 +544,9 @@ export const CombatTabContent = memo(function CombatTabContent({
         raciocinio={raciocinioVal}
         prontidao={prontidaoVal}
         destreza={destrezaVal}
-        atletismo={atletismoVal}
-        forca={forcaVal}
-        armasBrancas={armasBrancasVal}
-        briga={brigaVal}
         vigor={vigorVal}
         armorBonus={armorBonusVal}
         sequence={sequence}
-        bloqueioAttr={bloqueioAttr}
-        bloqueioSkill={bloqueioSkill}
-        onBloqueioAttrChange={setBloqueioAttr}
-        onBloqueioSkillChange={setBloqueioSkill}
         onUpdateCharacter={onUpdateCharacter}
       />
 
@@ -688,6 +629,7 @@ export const CombatTabContent = memo(function CombatTabContent({
             calcPool={calcPool}
             openAttack={openAttack}
             setOpenAttack={setOpenAttack}
+            mythicCost={mythicCost}
             rollAttack={rollAttack}
             rolling={rolling}
             getAttr={getAttr}
@@ -719,7 +661,7 @@ export const CombatTabContent = memo(function CombatTabContent({
             sequence={sequence}
             onUpdateSpells={setSyncSpells}
             onCreateQuickRitual={onCreateQuickRitual}
-            onOpenNarrativeDiceRoller={onOpenNarrativeDiceRoller}
+            onOpenNarrativeDiceRoller={onOpenNarrativeDiceRoller && (config => onOpenNarrativeDiceRoller({ ...config, rollContext: { kind: "ritual", sequence, attackName: config.actionName } }))}
             getAttr={getAttr}
             getSkill={getSkill}
             getOccultismPoints={getOccultismPoints}

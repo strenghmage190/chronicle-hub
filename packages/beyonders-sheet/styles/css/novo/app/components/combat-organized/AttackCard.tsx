@@ -98,7 +98,8 @@ export interface AttackCardProps {
   rolling: string | null;
   setWeaponModal: (draft: AttackDraft) => void;
   setOpenAttack: (id: string | null) => void;
-  rollAttack: (atk: Attack) => void;
+  mythicCost?: string;
+  rollAttack: (atk: Attack, mythic?: boolean) => void;
   getAttr: (name: string) => number;
   getSkill: (name: string) => number;
   addUpgradeToAttack: (id: string) => void;
@@ -117,6 +118,7 @@ export function AttackCard({
   rolling,
   setWeaponModal,
   setOpenAttack,
+  mythicCost,
   rollAttack,
   getAttr,
   getSkill,
@@ -252,6 +254,11 @@ export function AttackCard({
           >
             <Dice6 className="w-4 h-4" />
           </button>
+          {mythicCost && <button type="button" disabled={rolling === atk.id}
+            className="rounded-lg border border-violet-700 px-2 py-1 text-xs text-violet-200"
+            onClick={event => { event.stopPropagation(); rollAttack(atk, true); }}>
+            Sincronia Mítica · {mythicCost}
+          </button>}
           <button
             onClick={(e) => {
               e.stopPropagation();

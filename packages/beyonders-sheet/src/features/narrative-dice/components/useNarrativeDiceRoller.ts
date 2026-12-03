@@ -60,6 +60,8 @@ interface UseNarrativeDiceRollerParams {
   damageFormula?: string;
   damageFlatBonus?: number;
   initialArcaneDice?: number;
+  initialMythicSync?: boolean;
+  combatAttack?: boolean;
   forceArcaneOnly?: boolean;
   rollContext?: any;
 }
@@ -91,6 +93,8 @@ export const useNarrativeDiceRoller = ({
   damageFormula,
   damageFlatBonus = 0,
   initialArcaneDice = 0,
+  initialMythicSync = false,
+  combatAttack = false,
   forceArcaneOnly = false,
   rollContext,
 }: UseNarrativeDiceRollerParams) => {
@@ -108,7 +112,7 @@ export const useNarrativeDiceRoller = ({
     if (skillValue && skillValue > 0) return { nome: actionName || 'Perícia', tipo: 'd10', quantidade: skillValue };
     return null;
   });
-  const [invocarPoder, setInvocarPoder] = useState(false);
+  const [invocarPoder, setInvocarPoder] = useState(initialMythicSync);
   const [lutarSangrando, setLutarSangrando] = useState(() => {
     return !!forceArcaneOnly || rollContext?.type === 'lutar_sangrando';
   });
@@ -470,7 +474,7 @@ export const useNarrativeDiceRoller = ({
       return;
     }
 
-    const forceArcane = forceArcaneOnly || lutarSangrando || rollContext?.type === 'lutar_sangrando';
+    const forceArcane = (combatAttack && invocarPoder && modo === "padrao") || forceArcaneOnly || lutarSangrando || rollContext?.type === 'lutar_sangrando';
     const todosDados = rollBeyondersPool(quantidadeAtributo, quantidadePericia, modificadorDados,
       invocarPoder && modo !== 'controle', forceArcane, arcaneDiceCount);
 
@@ -556,7 +560,7 @@ export const useNarrativeDiceRoller = ({
     atributoSelecionado, atributoSelecionado2, bonusAtrib, periciaSelecionada, bonusPericia,
     invocarPoder, dadosGratuitos, onRollComplete, onResult, calcularResumoNarrativoLivre,
     payForSync, onConsumeWhisperPoint, allowStandalone, addLiveToast, sefirahAutoModifiers, selectedRollAttributeBonus, selectedRollSkillBonus,
-    arcaneDiceCount, forceArcaneOnly, rollContext, lutarSangrando,
+    arcaneDiceCount, combatAttack, forceArcaneOnly, rollContext, lutarSangrando,
   ]);
 
   handleRolarDadosRef.current = handleRolarDados;

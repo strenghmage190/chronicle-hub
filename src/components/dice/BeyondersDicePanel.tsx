@@ -16,6 +16,7 @@ import { payBeyondersRoll } from "@/lib/firebase/beyondersDice";
 import { subscribeCampaignCharacters, subscribeCharacter } from "@/lib/firebase/characters";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { subscribeDiceLogs, logDiceRoll, logSecretDiceRoll, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
+import { combatRollDetails } from "@/lib/systems/beyondersCombatV2";
 import { decodeAgent } from "@/lib/systems/beyonders";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
@@ -145,6 +146,7 @@ function BeyondersRoller({
       summary: characterName ? `${characterName} · ${summary}` : summary,
       outcome: "concluída",
       details: {
+        ...combatRollDetails(result, request?.rollContext, request?.damageFormula),
         dice,
         ...(agent && characterId ? { characterId } : {}),
         ...(characterName ? { characterName } : {}),
@@ -175,7 +177,10 @@ function BeyondersRoller({
             loading ? <p className="p-4" role="status">Carregando ficha Beyonders…</p> :
             characterId && !agent ? <p className="p-4 text-zinc-300" role="status">Ficha Beyonders indisponível.</p> : undefined
           }
-          sequence={context?.sequence ?? 9}
+          initialMythicSync={request?.rollContext?.isMythicSync}
+          combatAttack={request?.rollContext?.kind === "attack"}
+          damageFormula={request?.damageFormula}
+          sequence={request?.rollContext?.sequence ?? context?.sequence ?? 9}
           agentData={agent ?? undefined}
           allowStandalone
           initialMode={request?.beyondersMode}
