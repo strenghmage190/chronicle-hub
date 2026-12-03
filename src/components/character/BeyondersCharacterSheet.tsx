@@ -44,10 +44,22 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
   }), [sheetRef, characterId]);
 
   useEffect(() => {
-    const ref = doc(requireFirebaseDb(), "campaigns", campaign.id, "members", member.uid);
-    return onSnapshot(ref, (snap) => setPermissions(snap.data()?.beyondersPermissions ?? {}),
-      () => setPermissions({}));
-  }, [campaign.id, member.uid]);
+    const db = requireFirebaseDb();
+    const character = doc(db, "campaigns", campaign.id, "characters", characterId);
+    let stopMember: (() => void) | undefined;
+    let owner: string | undefined;
+    const clear = () => { stopMember?.(); stopMember = undefined; owner = undefined; setPermissions({}); };
+    const stopCharacter = onSnapshot(character, snapshot => {
+      const uid = snapshot.data()?.userId;
+      if (uid === owner) return;
+      clear();
+      if (!uid) return;
+      owner = uid;
+      stopMember = onSnapshot(doc(db, "campaigns", campaign.id, "members", uid),
+        snap => setPermissions(snap.data()?.beyondersPermissions ?? {}), () => setPermissions({}));
+    }, clear);
+    return () => { stopCharacter(); stopMember?.(); };
+  }, [campaign.id, characterId]);
 
   const writeFields = useCallback((prefix: string[], patch: Record<string, unknown>) => {
     const fields = Object.entries(patch).filter(([, value]) => value !== undefined);
