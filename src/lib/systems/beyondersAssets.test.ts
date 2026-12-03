@@ -2,7 +2,10 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BEYONDERS_ART_GALLERY, BEYONDERS_MAPS, BEYONDERS_PATHWAY_SYMBOLS,
-  BEYONDERS_TAROT_DECK, drawTarot, getPathwaySymbolSrc, getPathwayTarotCard } from "./beyondersAssets";
+  BEYONDERS_TAROT_DECK, drawTarot, getCrestMedallion, getPathwaySymbolSrc, getPathwayTarotCard } from "./beyondersAssets";
+
+import { AFFILIATIONS } from "../../../packages/beyonders-sheet/data/affiliations-data";
+import { BLOODLINES } from "../../../packages/beyonders-sheet/data/bloodlines-data";
 
 describe("catálogo visual de Beyonders", () => {
   it("resolve todos os arquivos públicos e associa um arcano a cada caminho", () => {
@@ -19,6 +22,21 @@ describe("catálogo visual de Beyonders", () => {
       }
     }
     expect(getPathwaySymbolSrc("CAMINHO DAS TREVAS")).toEqual(getPathwaySymbolSrc("Darkness"));
+  });
+
+  it("encontra um medalhão local para cada afiliação e linhagem selecionável", () => {
+    for (const [kind, entries] of [["faction", AFFILIATIONS], ["bloodline", BLOODLINES]] as const) {
+      const paths = entries.filter(entry => entry.id !== "none").map(entry => {
+        const src = getCrestMedallion(kind, entry.id);
+        expect(src, entry.name).toMatch(/\/pathways\/.+_Symbol2\.webp$/);
+        expect(existsSync(resolve("public", "." + src)), entry.name).toBe(true);
+        return src;
+      });
+      if (kind === "faction") expect(new Set(paths).size).toBe(12);
+    }
+    for (const id of ["tudor", "medici", "sauron"]) {
+      expect(getCrestMedallion("bloodline", id)).toBe(getPathwaySymbolSrc("Red Priest"));
+    }
   });
 
   it("sorteia sem reposição e respeita o filtro de arcanos", () => {

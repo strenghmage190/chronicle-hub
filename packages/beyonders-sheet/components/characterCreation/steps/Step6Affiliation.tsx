@@ -1,5 +1,4 @@
 import { Rating } from "../Rating";
-import { getBeyondersFactionEmblemSrc } from "@/lib/systems/beyondersAssets";
 import { BeyondersCrest } from "@/components/ui/BeyondersCrest";
 import React from 'react';
 
@@ -55,7 +54,7 @@ export const Step6Affiliation: React.FC<Step6AffiliationProps> = ({
                                 setSelectedAffiliation(affiliation.id);
                                 setAffiliationStatus(baseFreeStatus);
                                 setBackgrounds((prev: any) => ({ ...prev, status: baseFreeStatus }));
-                            }} className="flex w-full items-center gap-3 text-left font-display text-lg text-amber-100"><BeyondersCrest src={getBeyondersFactionEmblemSrc(affiliation.id)} kind="faction" name={affiliation.name} />{affiliation.name}</button>
+                            }} className="flex w-full items-center gap-3 text-left font-display text-lg text-amber-100"><BeyondersCrest id={affiliation.id} kind="faction" name={affiliation.name} />{affiliation.name}</button>
                                 {affiliation.id !== 'none' && (
                                     <span className={affiliation.type === "orthodox" ? "text-xs text-amber-300" : "text-xs text-rose-300"}>{affiliation.type === 'orthodox' ? 'Ortodoxa' : 'Secreta'}</span>
                                 )}

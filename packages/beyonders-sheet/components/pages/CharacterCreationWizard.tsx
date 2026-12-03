@@ -1,5 +1,5 @@
 import { ImageUpload } from "@/components/ui/ImageUpload";
-import { BEYONDERS_ART_GALLERY, BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, getBeyondersBloodlineCrestSrc, getBeyondersFactionEmblemSrc, isPortraitSrc } from "@/lib/systems/beyondersAssets";
+import { BEYONDERS_ART_GALLERY, BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, isPortraitSrc } from "@/lib/systems/beyondersAssets";
 import { BeyondersCrest } from "@/components/ui/BeyondersCrest";
 import React, { useState, useMemo, useEffect } from 'react';
 import { initialAgentData } from '../../constants';
@@ -683,7 +683,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
 
     // Validation for each step
-    const canProceedStep1 = characterName.trim() !== '' && characterConcept.trim() !== '' && (companionType === 'humano' || (companionType === 'animal' && companionPathway !== ''));
+    const canProceedStep1 = characterName.trim() !== '' && characterConcept.trim() !== '';
 
     const canProceedStep2 = useMemo(() => {
         const allAssigned = attributePriorities.every(p => [attributeConfig.primary, attributeConfig.secondary, attributeConfig.tertiary].includes(p.points));
@@ -708,7 +708,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             hasRequiredOficiosSpecialization
         ));
     const canProceedStep4 = companionType === 'animal'
-        ? (selectedInnateAbility !== '')
+        ? (companionPathway !== '' && selectedInnateAbility !== '')
         : (isHumanMundaneStart
             ? true
             : (selectedPathway !== '' && (humanInnateAbilities.length === 0 || selectedHumanInnateAbility !== '')));
@@ -1172,7 +1172,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 : [];
 
             const baseInventoryId = Date.now();
-            const inventoryEntries = inventory.map((item, index) => ({
+            const inventoryEntries = (companionType === "animal" ? [] : inventory).map((item, index) => ({
                 item,
                 inventoryId: baseInventoryId + index
             }));
@@ -1532,12 +1532,13 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     const roman = ['I', 'II', 'III', 'IV', 'V'];
 
     return (
-        <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] text-slate-100 [color-scheme:dark]">
-            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-                {LANDSCAPES.map((art, i) => <img key={art.id} src={art.src} alt="" className={'absolute inset-0 size-full object-cover transition-opacity duration-1000 motion-reduce:transition-none ' + (i + 1 === act ? 'opacity-30' : 'opacity-0')} />)}
+        <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-[#080a12] [--font-sans:var(--font-inter),ui-sans-serif,system-ui,sans-serif] font-sans text-slate-100 [color-scheme:dark] [&_h1]:font-display [&_h2]:font-display [&_h3]:font-display [&_h4]:font-display [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold [&_.font-display]:font-semibold [&_.font-display]:tracking-wide [&_.font-display]:text-[#f3e6c8] [&_label]:font-medium">
+            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+                {LANDSCAPES.map((art, i) => <img key={art.id} src={art.src} alt="" className={'absolute inset-0 size-full scale-105 object-cover transition-opacity duration-1000 motion-reduce:transition-none ' + (i + 1 === act ? 'opacity-30' : 'opacity-0')} />)}
                 <div className="absolute inset-0 bg-linear-to-t from-[#080a12] via-[#080a12]/70 to-indigo-950/40" />
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(8,10,18,0.96)_95%)]" />
             </div>
-            <header className="shrink-0 border-b border-amber-200/20 px-4 py-3 sm:px-8">
+            <header className="relative z-20 shrink-0 border-b border-[#d6aa5e]/15 bg-[#090b12]/90 backdrop-blur-md px-4 py-3 sm:px-8">
                 <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
                     <div><p className="text-xs uppercase tracking-[0.22em] text-[#d6aa5e]">Clube do Tarô</p>
                         <h1 className="font-display text-lg sm:text-2xl">Ritual Acima da Névoa Cinza</h1></div>
@@ -1569,18 +1570,11 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             setCompanionOrigin={setCompanionOrigin}
                             companionMold={companionMold}
                             setCompanionMold={setCompanionMold}
-                            companionPathway={companionPathway}
-                            setCompanionPathway={path => {
-                                if (path !== companionPathway) setSelectedInnateAbility('');
-                                setCompanionPathway(path);
-                            }}
-                            pathways={PATHWAYS}
-                            pathwayDisplayNames={PATHWAY_DISPLAY_NAMES}
                         />
-                        <ImageUpload value={portrait || null} onChange={url => setPortrait(url ?? '')} label="Retrato" showPreview />
+                        <ImageUpload value={portrait || null} onChange={url => setPortrait(url ?? '')} label="Retrato" showPreview squarePreview />
                         {portrait && !isPortraitSrc(portrait) && <p role="alert" className="text-rose-300">Use uma URL http(s) ou uma imagem da biblioteca.</p>}
                         <fieldset className="space-y-3"><legend className="font-display text-xl">Carta do Clube do Tarô</legend>
-                            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                            <div className="grid max-h-[340px] grid-cols-4 gap-2 overflow-y-auto p-1 sm:grid-cols-6">
                                 {BEYONDERS_TAROT_DECK.filter(card => card.arcana === 'major').map(card =>
                                     <button key={card.id} type="button" aria-pressed={clubCard === card.id}
                                         className="rounded-lg border border-white/15 bg-[#111422] p-2 text-xs hover:border-amber-200/60 aria-pressed:ring-2 aria-pressed:ring-amber-300"
@@ -1628,11 +1622,13 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     {act === 2 && !isHumanMundaneStart && (
                         <Step4Pathway
                             companionType={companionType as any}
-                            companionPathway={companionPathway}
                             pathwayDisplayNames={PATHWAY_DISPLAY_NAMES}
                             pathwaysData={PATHWAYS_DATA as any}
-                            selectedPathway={selectedPathway}
-                            setSelectedPathway={setSelectedPathway}
+                            selectedPathway={animal ? companionPathway : selectedPathway}
+                            setSelectedPathway={animal ? path => {
+                                if (path !== companionPathway) setSelectedInnateAbility('');
+                                setCompanionPathway(path);
+                            } : setSelectedPathway}
                             selectedInnateAbility={selectedInnateAbility}
                             setSelectedInnateAbility={setSelectedInnateAbility}
                             pathways={PATHWAYS}
@@ -1693,7 +1689,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {/* Step 8: Equipamentos - Skip para Companheiro Animal */}
-                    {act === 5 && !isHumanMundaneStart && companionType !== 'animal' && (
+                    {act === 5 && !animal && (
                         <Step8Equipment
                             nivelAcesso={nivelAcesso}
                             espacosUsados={espacosUsados}
@@ -1730,8 +1726,8 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     <p className="mt-1 break-words text-sm text-slate-300">{characterConcept}</p>
                     <div className="my-4 flex flex-wrap items-center justify-center gap-3">
                         {medal && <img className="size-12 object-contain" src={medal} alt={PATHWAY_DISPLAY_NAMES[pathway]} />}
-                        {bloodline && bloodline.id !== 'none' && <BeyondersCrest src={getBeyondersBloodlineCrestSrc(bloodline.id)} kind="bloodline" name={bloodline.name} />}
-                        {faction && <BeyondersCrest src={getBeyondersFactionEmblemSrc(faction.id)} kind="faction" name={faction.name} />}
+                        {bloodline && bloodline.id !== 'none' && <BeyondersCrest id={bloodline.id} kind="bloodline" name={bloodline.name} />}
+                        {faction && <BeyondersCrest id={faction.id} kind="faction" name={faction.name} />}
                     </div>
                     <dl className="border-y border-amber-200/20 py-3">{[['Vitalidade', HP], ['Espiritualidade', PE], ['Humanidade', isHumanMundaneStart ? '10 ◆ 0' : '9 ◆ 1']].map(([label, val]) =>
                         <div key={label} className="flex justify-between py-1 text-sm"><dt>{label}</dt><dd className="font-mono text-amber-200">{val}</dd></div>)}</dl>

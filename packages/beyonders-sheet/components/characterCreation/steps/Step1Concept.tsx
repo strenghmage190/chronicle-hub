@@ -1,4 +1,3 @@
-import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { PawPrint, UserRound } from "lucide-react";
 import React from 'react';
 import type { CompanionMold, CompanionOrigin, CompanionType } from '../../../wizard/creationTypes';
@@ -16,10 +15,6 @@ interface Step1ConceptProps {
     setCompanionOrigin: (value: CompanionOrigin) => void;
     companionMold: CompanionMold;
     setCompanionMold: (value: CompanionMold) => void;
-    companionPathway: string;
-    setCompanionPathway: (value: string) => void;
-    pathways: string[];
-    pathwayDisplayNames: Record<string, string>;
 }
 
 export const Step1Concept: React.FC<Step1ConceptProps> = ({
@@ -35,10 +30,6 @@ export const Step1Concept: React.FC<Step1ConceptProps> = ({
     setCompanionOrigin,
     companionMold,
     setCompanionMold,
-    companionPathway,
-    setCompanionPathway,
-    pathways,
-    pathwayDisplayNames
 }) => {
     return (
         <div className="space-y-5">
@@ -126,18 +117,18 @@ export const Step1Concept: React.FC<Step1ConceptProps> = ({
                                     Configuração do Companheiro Beyonder
                                 </h4>
                                 <p>
-                                    Configure a origem, molde biológico e caminho sobrenatural do seu companheiro
+                                    Escolha a origem do poder e o molde biológico do companheiro.
                                 </p>
                             </div>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div>
-                                <label>
-                                    🌟 Origem do Poder
+                            <div className="space-y-2 rounded-xl border border-amber-200/20 bg-[#0c0f1c] p-3">
+                                <label htmlFor="companion-origin">
+                                     Origem do Poder
                                 </label>
                                 <select
-                                    value={companionOrigin}
+                                    id="companion-origin" value={companionOrigin}
                                     onChange={e => setCompanionOrigin(e.target.value as CompanionOrigin)}
                                     className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                                 >
@@ -145,18 +136,18 @@ export const Step1Concept: React.FC<Step1ConceptProps> = ({
                                     <option value="Herdeiro">👑 Herdeiro (Nascido Beyonder)</option>
                                     <option value="Antigo">📜 Antigo (Linhagem Adormecida)</option>
                                 </select>
-                                <p>
+                                <p className="rounded-md bg-amber-200/10 px-2 py-1 text-sm text-amber-100">
                                     {companionOrigin === 'Despertado' && 'Vínculo Sensorial tem dificuldade -1'}
                                     {companionOrigin === 'Herdeiro' && 'Reserva máxima de PE +5 pontos'}
                                     {companionOrigin === 'Antigo' && 'Pergunta mística 1x por história'}
                                 </p>
                             </div>
-                            <div>
-                                <label>
-                                    💪 Molde Biológico
+                            <div className="space-y-2 rounded-xl border border-amber-200/20 bg-[#0c0f1c] p-3">
+                                <label htmlFor="companion-mold">
+                                     Molde Biológico
                                 </label>
                                 <select
-                                    value={companionMold}
+                                    id="companion-mold" value={companionMold}
                                     onChange={e => setCompanionMold(e.target.value as CompanionMold)}
                                     className="input-dark block w-full rounded-lg border border-slate-500/60 bg-[#080a12] px-3 py-2.5 text-slate-100"
                                 >
@@ -167,55 +158,30 @@ export const Step1Concept: React.FC<Step1ConceptProps> = ({
                                 <div>
                                     {companionMold === 'Predador Ápice' && (
                                         <div>
-                                            <p>Bônus: +1 Força, +1 Vigor</p>
+                                            <p className="my-1 rounded-md bg-emerald-400/10 px-2 py-1 text-sm text-emerald-200">Bônus: +1 Força, +1 Vigor</p>
                                             <p>⚔️ Aptidão Inata: Ataques de Briga aumentam a Dificuldade de cura em +1</p>
-                                            <p>⚠️ Fraqueza: Visão de Túnel (-1 dado em Prontidão vs emboscadas)</p>
+                                            <p className="mt-1 rounded-md bg-rose-400/10 px-2 py-1 text-sm text-rose-200">Fraqueza: Visão de Túnel (-1 dado em Prontidão vs emboscadas)</p>
                                         </div>
                                     )}
                                     {companionMold === 'Predador Astuto' && (
                                         <div>
-                                            <p>Bônus: +1 Destreza, +1 Percepção</p>
+                                            <p className="my-1 rounded-md bg-emerald-400/10 px-2 py-1 text-sm text-emerald-200">Bônus: +1 Destreza, +1 Percepção</p>
                                             <p>🎭 Aptidão Inata: Primeiro sucesso em Furtividade conta como dois</p>
-                                            <p>⚠️ Fraqueza: Constituição Frágil (-1 Vigor ao calcular HP)</p>
+                                            <p className="mt-1 rounded-md bg-rose-400/10 px-2 py-1 text-sm text-rose-200">Fraqueza: Constituição Frágil (-1 Vigor ao calcular HP)</p>
                                         </div>
                                     )}
                                     {companionMold === 'Sobrevivente Adaptável' && (
                                         <div>
-                                            <p>Bônus: +1 Raciocínio, +1 Autocontrole</p>
+                                            <p className="my-1 rounded-md bg-emerald-400/10 px-2 py-1 text-sm text-emerald-200">Bônus: +1 Raciocínio, +1 Autocontrole</p>
                                             <p>🔮 Aptidão Inata: 1x/sessão, pressentir perigo (aviso do Narrador)</p>
-                                            <p>⚠️ Fraqueza: Aversão ao Confronto (-1 dado em ataques no 1º turno quando em menor número)</p>
+                                            <p className="mt-1 rounded-md bg-rose-400/10 px-2 py-1 text-sm text-rose-200">Fraqueza: Aversão ao Confronto (-1 dado em ataques no 1º turno quando em menor número)</p>
                                         </div>
                                     )}
                                 </div>
                             </div>
                         </div>
 
-                        <div>
-                            <label>
-                                ✨ Caminho do Companheiro
-                            </label>
-                            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                                {pathways.map(p => (
-                                    <button
-                                        key={p}
-                                        onClick={() => setCompanionPathway(p)}
-                                        className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${companionPathway === p ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}
-                                    >
-                                        {getPathwaySymbolSrc(p) && <img src={getPathwaySymbolSrc(p)!} alt="" width={48} height={48} />}
-                                        <div className="text-sm">
-                                            {pathwayDisplayNames[p]}
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
-                            {companionPathway && (
-                                <div>
-                                    <span>
-                                        ✓ Caminho selecionado: {pathwayDisplayNames[companionPathway]}
-                                    </span>
-                                </div>
-                            )}
-                        </div>
+
                     </div>
                 )}
             </div>

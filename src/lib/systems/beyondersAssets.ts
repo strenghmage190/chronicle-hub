@@ -226,9 +226,25 @@ export function getBeyondersFactionEmblemSrc(idOrName: string) {
 }
 
 export function getBeyondersBloodlineCrestSrc(idOrName: string) {
-  const key = normalize(idOrName).replace("antigono", "antigonus");
-  const slug = ["augustus", "tudor", "antigonus", "castiya", "medici", "sauron", "einhorn"].find(id => key.includes(id));
+  const key = normalize(idOrName).replace("antigono", "antigonus").replace("sanguineo", "sanguine");
+  const slug = ["augustus", "tudor", "antigonus", "castiya", "medici", "sauron", "einhorn", "sanguine"].find(id => key.includes(id));
   return slug ? `${root}/bloodlines/${slug}.webp` : undefined;
+}
+
+const factionPathways: Record<string, string> = {
+  "noite-eterna": "Darkness", combate: "Twilight Giant", "mae-terra": "Mother",
+  tempestades: "Tyrant", conhecimento: "White Tower", sol: "Sun", vapor: "Paragon",
+  moises: "Hermit", demoniaca: "Demoness", "sangue-santificado": "Moon",
+  aurora: "Hanged Man", rose: "Chained",
+};
+
+const bloodlinePathways: Record<string, string> = {
+  augustus: "Black Emperor", tudor: "Red Priest", medici: "Red Priest", sauron: "Red Priest",
+  antigono: "Fool", castiya: "Justiciar", einhorn: "Twilight Giant", sanguine: "Moon",
+};
+
+export function getCrestMedallion(kind: "faction" | "bloodline", id: string) {
+  return getPathwaySymbolSrc((kind === "faction" ? factionPathways : bloodlinePathways)[id]);
 }
 
 export function isPortraitSrc(value: string) {
