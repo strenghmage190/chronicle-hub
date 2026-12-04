@@ -95,6 +95,18 @@ export function SessionDashboard() {
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
+  const compactCombat = occult && tableTab === "Combate & iniciativa";
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    if (!fullscreen) return;
+    function exitOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !document.querySelector('[aria-modal="true"], dialog[open], [role="dialog"]')) {
+        setFullscreen(false);
+      }
+    }
+    window.addEventListener("keydown", exitOnEscape, true);
+    return () => window.removeEventListener("keydown", exitOnEscape, true);
+  }, [fullscreen]);
   const boonCount = characters.filter((c) =>
     /(?:DEVORADOR|PATRIARCA)$/i.test(String(c.systemData?.pathway ?? "")),
   ).length;
@@ -418,51 +430,15 @@ export function SessionDashboard() {
       default: return normalizeGenericData(char.systemData).resources.map(r => bar(r.label,r.current,r.max,r.color,d => handleAdjustGeneric(id,r.id,d)));
     }
   }
-  const echoPanel = (<aside ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
-          {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
+  const tableTabs = (
           <ShieldTabs
-            label="Painel lateral"
-            tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}
-            active={sideTab}
-            select={setSideTab}
+            label="Mesa"
+            tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
+            active={tableTab}
+            select={tab => { setTableTab(tab); setCombatPane("Inspetor"); }}
           />
-          <div hidden={sideTab !== "Rolagens"}>
-            <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
-          </div>
-          {occult && (
-            <div hidden={sideTab !== "Tarô rápido"} className="surface-glass rounded-xl p-4">
-              <TarotOracle secret members={members} />
-            </div>
-          )}
-          <div hidden={sideTab !== "Cola de regras"}>
-            <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
-          </div>
-        </aside>);
-  return (
-    <div className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
-      <header className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
-        <div
-          className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6 xl:min-h-[112px] xl:py-3"
-          style={{
-            backgroundImage: `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
-          }}
-        >
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-[var(--accent-muted)]">{sysMeta.shortName}</p>
-            <h1 className="font-display text-3xl sm:text-4xl">Escudo do Mestre</h1>
-            <p className="mt-1 text-sm text-zinc-200">
-              {occult && "O Trono Acima da Névoa Cinza · "}
-              {members.length} participantes · {characters.length} fichas · {npcs.length} NPCs
-            </p>
-          </div>
-          <button
-            onClick={handleCopyInvite}
-            className="btn-ghost-glass inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs"
-          >
-            <Copy size={14} />
-            {copiedInvite ? "Copiado" : `Convite · ${campaign.inviteCode}`}
-          </button>
-        </div>
+  );
+  const masterActions = (
         <div className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
           <button disabled={!characters.length} onClick={openBulkXpModal}>
             <ShieldSealIcon kind="points" />
@@ -500,7 +476,60 @@ export function SessionDashboard() {
             Nova ficha
           </button>
         </div>
-      </header>
+  );
+  const echoPanel = (<aside ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
+          {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
+          <ShieldTabs
+            label="Painel lateral"
+            shortLabels={compactCombat ? ["Rolagens", "Tarô", "Cola"] : undefined}
+            tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}
+            active={sideTab}
+            select={setSideTab}
+          />
+          <div hidden={sideTab !== "Rolagens"}>
+            <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
+          </div>
+          {occult && (
+            <div hidden={sideTab !== "Tarô rápido"} className="surface-glass rounded-xl p-4">
+              <TarotOracle secret members={members} />
+            </div>
+          )}
+          <div hidden={sideTab !== "Cola de regras"}>
+            <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+          </div>
+        </aside>);
+  return (
+    <div data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
+      {compactCombat ? <header className="combat-topbar">
+        <strong title={campaign.name}>{campaign.name}</strong>{tableTabs}
+        <details className="combat-actions"><summary>⚡ Ações</summary>
+          <div onClick={e => { if ((e.target as Element).closest("button")) e.currentTarget.closest("details")!.open = false; }}>{masterActions}</div>
+        </details>
+      </header> : <header className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
+        <div
+          className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6 xl:min-h-[112px] xl:py-3"
+          style={{
+            backgroundImage: `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
+          }}
+        >
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-[var(--accent-muted)]">{sysMeta.shortName}</p>
+            <h1 className="font-display text-3xl sm:text-4xl">Escudo do Mestre</h1>
+            <p className="mt-1 text-sm text-zinc-200">
+              {occult && "O Trono Acima da Névoa Cinza · "}
+              {members.length} participantes · {characters.length} fichas · {npcs.length} NPCs
+            </p>
+          </div>
+          <button
+            onClick={handleCopyInvite}
+            className="btn-ghost-glass inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs"
+          >
+            <Copy size={14} />
+            {copiedInvite ? "Copiado" : `Convite · ${campaign.inviteCode}`}
+          </button>
+        </div>
+        {masterActions}
+      </header>}
       {forgeOpen && (
         <EnemyForgeWizard
           seed={typeof forgeOpen === "object" ? forgeOpen : undefined}
@@ -515,15 +544,10 @@ export function SessionDashboard() {
       )}
       <div data-pane={combatPane} className={occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
-          <ShieldTabs
-            label="Mesa"
-            tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
-            active={tableTab}
-            select={tab => { setTableTab(tab); setCombatPane("Inspetor"); }}
-          />
+          {!compactCombat && tableTabs}
           {occult && isStoryteller && <>
             {tableTab !== "Combate & iniciativa" && <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />}
-            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} echoRequest={echoRequest} echoPanel={echoPanel} publicInitiative={<details className="surface-glass mt-2 rounded-xl p-3"><summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Iniciativa pública dos jogadores</summary>
+            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} fullscreen={fullscreen} toggleFullscreen={() => setFullscreen(value => !value)} echoRequest={echoRequest} echoPanel={echoPanel} publicInitiative={<details className="surface-glass mt-2 rounded-xl p-3"><summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Iniciativa pública dos jogadores</summary>
               <InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs}/>
             </details>} libraryRequest={selectedEnemy} renderLibrary={addToScene =>
               <BeyondersEncounter addToScene={addToScene} characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
@@ -1059,18 +1083,20 @@ export function SessionDashboard() {
 
 function ShieldTabs({
   label,
+  shortLabels,
   tabs,
   active,
   select,
 }: {
   label: string;
+  shortLabels?: string[];
   tabs: string[];
   active: string;
   select: (tab: string) => void;
 }) {
   return (
     <nav aria-label={label} className="flex flex-wrap gap-1 border-b border-white/15 text-xs">
-      {tabs.map((tab) => (
+      {tabs.map((tab, index) => (
         <button
           type="button"
           key={tab}
@@ -1078,7 +1104,7 @@ function ShieldTabs({
           onClick={() => select(tab)}
           className="border-b-2 border-transparent px-2 py-2.5 text-zinc-400 aria-pressed:border-[var(--accent-muted)] aria-pressed:text-white"
         >
-          {tab}
+          {shortLabels?.[index] ?? tab}
         </button>
       ))}
     </nav>

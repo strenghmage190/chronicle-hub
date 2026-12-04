@@ -92,7 +92,7 @@ export function CombatRoster({
       <section aria-label="Combatentes" className="min-w-0">
         {onInspect && !renderPanels && <h3 className="font-display">Ordem de Conflito</h3>}
         <div className="arena-switch">
-          {["Por iniciativa", "Jogadores / Inimigos"].map((label, index) => (
+          {["Por iniciativa", renderPanels ? "Grupos" : "Jogadores / Inimigos"].map((label, index) => (
             <button
               type="button"
               key={label}
