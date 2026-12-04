@@ -561,7 +561,13 @@ export default function BeyondersCombatArena({
         />
       )}
     </section>
-    {!session && <><details><summary>Biblioteca de ameaças e NPCs</summary>{libraryPanel}</details>{publicInitiative}{decreesPanel}{echoPanel}</>}
+    {!session && <>
+      <section className="ws-preparation">
+        <details open={libraryRequest ? true : undefined}><summary>Biblioteca de ameaças e NPCs</summary>{libraryPanel}</details>
+        {publicInitiative}{decreesPanel}
+      </section>
+      {echoPanel}
+    </>}
     </>
   );
 }

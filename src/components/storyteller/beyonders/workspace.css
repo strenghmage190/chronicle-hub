@@ -39,3 +39,9 @@
 
 .shield-combat:has(.ws){grid-template-columns:minmax(0,1fr)}
 .ws-echo .ws-body>aside{padding:0}
+
+.shield-combat:has(.ws-preparation){grid-template-columns:minmax(0,1fr)}
+@media(max-width:767px){
+ .shield-combat[data-pane="Eco da Névoa"] .ws-preparation,
+ .shield-combat:not([data-pane="Eco da Névoa"]) .ws-preparation~aside{display:none}
+}
