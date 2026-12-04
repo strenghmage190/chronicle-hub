@@ -154,8 +154,20 @@ export function ArenaCombatantCard({
           </dl>
           {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
           <fieldset disabled={busy || readOnly} className="flex flex-wrap items-center gap-3 text-sm">
+            <button className="shield-damage-trigger"
+              disabled={!c.isEnemy && !agent}
+              onClick={() => {
+                setAmount(1);
+                setAbsorption(0);
+                setHealing(false);
+                setModal("damage");
+              }}
+            >
+              <Droplet size={15} /> {c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura com absorção"}
+            </button>
             {!c.isEnemy && (
               <>
+                <h4 className="w-full font-display">Defesa</h4>
                 <select
                   className="input-dark"
                   aria-label={"Postura de " + c.name}
@@ -207,16 +219,13 @@ export function ArenaCombatantCard({
                 >
                   <Shield size={15} /> Rolar guarda {guard && "(" + guard.pool + ")"}
                 </button>
-                {onForce && (
-                  <button onClick={onForce}>
-                    <Dices size={15} /> Forçar teste
-                  </button>
-                )}
+
               </>
             )}
             {c.isEnemy && (
               <>
                 <button onClick={() => setModal("sheet")}>Ficha da criatura</button>
+                {c.enemySnapshot.attacks.length > 0 && <h4 className="w-full font-display">Ataques</h4>}
                 {c.enemySnapshot.attacks.map((a, i) => (
                   <button
                     key={i}
@@ -245,17 +254,12 @@ export function ArenaCombatantCard({
                 ))}
               </>
             )}
-            <button
-              disabled={!c.isEnemy && !agent}
-              onClick={() => {
-                setAmount(1);
-                setAbsorption(0);
-                setHealing(false);
-                setModal("damage");
-              }}
-            >
-              <Droplet size={15} /> {c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura com absorção"}
-            </button>
+            <h4 className="w-full font-display">Ações do mestre</h4>
+                {onForce && (
+                  <button onClick={onForce}>
+                    <Dices size={15} /> Forçar teste
+                  </button>
+                )}
             <button
               disabled={!canAct}
               aria-pressed={c.actedThisPhase}
