@@ -86,6 +86,7 @@ export function ArenaTraits({ c, agent, tab }: { c: BeyondersCombatant; agent?: 
   }
   return (
     <>
+      {!!agent?.attacks?.length && <h4 className="mb-1 font-display">Ataques</h4>}
       {agent?.attacks?.map((attack) => {
         const attr = (key?: string) =>
           context?.attrs.find((a) => a.key === key?.toLowerCase() || a.label === key)?.value ?? 0;

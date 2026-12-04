@@ -1772,12 +1772,11 @@
 /* Escudo Beyonders · combate */
 .shield-combat fieldset { min-inline-size: 0; }
 .shield-combat .lotm-arena-stage { position:relative; gap:.5rem; padding:.75rem; }
-.shield-combat .lotm-arena-stage > header { padding-right:4rem; }
-.shield-scene { justify-self:end; margin-top:-2.25rem; z-index:1; }
+.shield-scene { margin-inline-start:auto; max-width:100%; }
 .shield-scene summary { cursor:pointer; color:var(--accent-muted); text-align:right; }
 .shield-scene[open] { background:var(--bg-surface); padding:.45rem; border:1px solid var(--border); border-radius:.5rem; }
 .shield-scene .lotm-btn-danger { margin-inline-start:.5rem; border-color:var(--danger, currentColor); }
-.shield-round { display:flex; flex-wrap:wrap-reverse; align-items:center; gap:.25rem .75rem; padding:.45rem; border:1px solid var(--border); border-radius:.6rem; background:var(--bg-surface); }
+.shield-round { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .75rem; padding:.45rem; border:1px solid var(--border); border-radius:.6rem; background:var(--bg-surface); }
 .shield-round .lotm-round-banner { padding:.25rem; border:0; background:none; box-shadow:none; gap:.4rem; flex-wrap:wrap; }
 .shield-mobile-nav { display:none; }
 .shield-combat .arena-meter { background-size:100% 4px; background-repeat:no-repeat; background-position:bottom; padding-bottom:5px; }
@@ -1803,12 +1802,16 @@
   .shield-combat[data-pane="Eco da Névoa"] .lotm-arena-stage ~ div,
   .shield-combat[data-pane="Eco da Névoa"] .lotm-arena-stage > div > fieldset { display:none; }
 }
-.shield-combat .arena-inspector { container-type:inline-size; }
-.shield-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; }
+.shield-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,5.25rem),1fr)); gap:.4rem; }
 .shield-kpis > div { padding:.5rem; border:1px solid var(--border); border-radius:.4rem; background:var(--bg-surface); }
 .shield-kpis dt { font-size:.75rem; color:var(--text-secondary); }
 .shield-kpis dd { font:600 1rem var(--font-jetbrains),monospace; font-variant-numeric:tabular-nums; }
-@container(max-width:275px) { .shield-kpis { grid-template-columns:1fr; } }
+ .shield-combat .shield-damage-trigger { border-color:var(--color-rose-400); color:var(--color-rose-200); }
+.shield-combat .lotm-combatant-card header img:first-child { max-width:3rem; max-height:3rem; }
+.shield-combat .arena-inspector .lotm-combatant-card { padding:.65rem; }
+div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-block:.65rem; }
+.shield-mobile-nav button { letter-spacing:normal; text-transform:none; padding-inline:.25rem; }
+
 .shield-dialog button[aria-label="Fechar janela"] { color:var(--text-primary); background:var(--bg-surface); border:1px solid var(--border); }
 .shield-dialog label { color:var(--text-secondary); }
 .shield-dialog .shield-damage { background:var(--color-rose-950); color:var(--color-rose-100); border-color:var(--color-rose-400); }

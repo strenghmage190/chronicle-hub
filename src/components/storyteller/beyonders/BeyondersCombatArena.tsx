@@ -173,11 +173,7 @@ export default function BeyondersCombatArena({
       c.isEnemy && c.hp > 0 ? [{ ...c.enemySnapshot, id: c.internalId, healthPoints: c.hp }] : [],
     ) ?? [];
   const pcs = characters.filter((c) => c.system === "beyonders");
-  return (
-    <section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
-      <header className="flex flex-wrap items-center gap-3">
-        <h2 className="font-display mr-auto text-xl tracking-wide">{session?.name || "Arena de Combate"}</h2>
-        {!session && <>
+  const sceneActions = (<>
         <button onClick={() => setModal("new")}>
           <Plus size={15} />
           Criar sessão
@@ -185,37 +181,14 @@ export default function BeyondersCombatArena({
         <button disabled={!activeEnemies.length} onClick={() => setModal("stress")}>
           ⚔️ Simular Encontro
         </button>
-        </>}
-      </header>
-      {!session && chaos}
-      {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{["Inspetor", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>}
-      {sessions.length > 1 && (
-        <select
-          className="input-dark"
-          aria-label="Sessão de combate"
-          value={session.id}
-          onChange={(e) => {
-            select(e.target.value);
-            setModal(null);
-          }}
-        >
-          {sessions.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name} · {s.status === "active" ? "Ativa" : s.status === "paused" ? "Pausada" : "Finalizada"}
-            </option>
-          ))}
-        </select>
-      )}
-      {session && (
-        <div key={session.id} className="grid gap-4">
-          <details className="shield-scene"><summary>Cena</summary><div className="flex flex-wrap items-center gap-2">        <button onClick={() => setModal("new")}>
-          <Plus size={15} />
-          Criar sessão
-        </button>
-        <button disabled={!activeEnemies.length} onClick={() => setModal("stress")}>
-          ⚔️ Simular Encontro
-        </button>
-
+  </>);
+  return (
+    <section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
+      <header className="flex flex-wrap items-center gap-3">
+        <h2 className="font-display mr-auto text-xl tracking-wide">{session?.name || "Arena de Combate"}</h2>
+        {session ? (
+          <details className="shield-scene"><summary>Cena</summary><div className="flex flex-wrap items-center gap-2">
+            {sceneActions}
             <strong>{session.location}</strong>
             {session.status !== "finished" && (
               <>
@@ -248,7 +221,31 @@ export default function BeyondersCombatArena({
               Excluir sessão
             </button>
           </div></details>
-          <div className="shield-round">{chaos}
+        ) : sceneActions}
+      </header>
+      {!session && chaos}
+      {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{["Inspetor", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>}
+      {sessions.length > 1 && (
+        <select
+          className="input-dark"
+          aria-label="Sessão de combate"
+          value={session.id}
+          onChange={(e) => {
+            select(e.target.value);
+            setModal(null);
+          }}
+        >
+          {sessions.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name} · {s.status === "active" ? "Ativa" : s.status === "paused" ? "Pausada" : "Finalizada"}
+            </option>
+          ))}
+        </select>
+      )}
+      {session && (
+        <div key={session.id} className="grid gap-4">
+
+          <div className="shield-round">
           <fieldset disabled={session.status !== "active" || busy} className="grid gap-4 disabled:opacity-70">
             <div
               className="lotm-round-banner"
@@ -308,7 +305,9 @@ export default function BeyondersCombatArena({
                 </>
               )}
             </div>
-          </fieldset></div>
+          </fieldset>
+            {chaos}
+          </div>
           <nav aria-label="Painéis do combate" className="shield-mobile-nav">{["Inspetor", "Ordem de Conflito", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>
           <fieldset disabled={session.status !== "active" || busy}>
             <details className="rounded-lg border border-[var(--border)] p-2">
