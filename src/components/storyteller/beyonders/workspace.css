@@ -31,10 +31,10 @@
 .ws-grid > section > header h2 { min-width: 0; line-height: 1.25; text-wrap: balance; }
 .ws-body { min-width: 0; min-height: 0; padding: var(--ws-pad); }
 .ws-body[hidden], .ws-split, .ws .ws-rail { display: none; }
-.ws-header-actions { display: flex; align-items: center; gap: .25rem; flex: none; }
-.ws-header-actions button, .ws .ws-tool, .ws .ws-add { white-space: nowrap; }
+.ws-header-count { margin-inline-end: auto; color: var(--text-secondary); }
+.ws .ws-tool, .ws .ws-add { white-space: nowrap; }
 
-.ws .ws-tool, .ws .ws-add, .ws .ws-sort button, .ws .ws-primary-progress,
+.ws .ws-tool, .ws .ws-add, .ws .ws-primary-progress,
 .ws .shield-round .btn-ghost-glass {
   display: inline-flex;
   align-items: center;
@@ -49,7 +49,7 @@
   color: var(--text-secondary);
 }
 .ws .ws-tool { width: 32px; height: 32px; padding: 0; flex: none; }
-.ws .ws-tool:hover, .ws .ws-add:hover, .ws .ws-sort button:hover,
+.ws .ws-tool:hover, .ws .ws-add:hover,
 .ws .ws-primary-progress:hover, .ws .shield-round .btn-ghost-glass:hover {
   background: var(--accent-soft);
   color: var(--text-primary);
@@ -86,10 +86,31 @@
   background: var(--accent-soft);
   color: var(--accent-muted);
 }
-.ws-roster-tabs { margin: var(--ws-pad) var(--ws-pad) 0; }
-.ws-sort { display: flex; gap: .2rem; margin-bottom: .25rem; }
-.ws .ws-sort button { min-height: 24px; font-size: .6875rem; }
-.ws .ws-sort button[aria-pressed=true] { background: var(--bg-surface); color: var(--accent-muted); }
+.ws-sort { margin-bottom: .3rem; }
+.lotm-arena-scope .ws-sort > button { min-height: 24px; font-size: .6875rem; }
+.ws-roster-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  padding: .3rem var(--ws-pad);
+  border-top: 1px solid var(--border);
+}
+.ws .ws-roster-footer > button {
+  flex: 1 1 auto;
+  min-height: 28px;
+  padding: .2rem .3rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: .35rem;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-size: .7rem;
+  white-space: nowrap;
+}
+.ws .ws-roster-footer > button:is(:hover, [aria-pressed=true]) {
+  color: var(--accent-muted);
+  background: var(--accent-soft);
+}
 .ws .ws-primary-progress {
   margin: 0 var(--ws-pad) var(--ws-pad);
   justify-content: space-between;
@@ -101,9 +122,9 @@
 .ws .arena-row {
   grid-template-columns: minmax(0, 1fr) 2.65rem 2rem;
   gap: .25rem .3rem;
-  padding: .3rem;
+  padding: .2rem .3rem;
   min-height: 62px;
-  margin: 0 0 var(--ws-gap);
+  margin: 0 0 calc(var(--ws-gap) * .65);
 }
 .ws .arena-row[data-selected=true] { outline: 0; box-shadow: inset 0 0 0 1px var(--accent-muted); }
 .ws .arena-row[data-active=true] { border-left: 3px solid var(--lotm-gold); }
@@ -117,6 +138,16 @@
   box-shadow: none;
 }
 .ws .arena-row .arena-select:hover { background: var(--accent-soft); }
+.ws-roster-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+.ws-roster-status { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .35rem; }
+.ws-active-turn { padding: 0 .25rem; border-radius: .25rem; background: var(--accent-soft); color: var(--accent-muted); }
 .ws .arena-select img, .ws .arena-initial { width: var(--ws-avatar); height: var(--ws-avatar); }
 .ws .arena-summary { display: flex; flex-wrap: wrap; gap: .1rem .45rem; }
 .ws-init { min-width: 0; display: grid; text-align: center; gap: .1rem; color: var(--text-secondary); font-size: .65rem; }
@@ -154,7 +185,7 @@
 .ws-echo section[aria-label="Rolagens da Mesa em Tempo Real"] { border: 0; padding: 0; background: none; }
 .ws-echo .feed-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .15rem; }
 .ws-echo .feed-filters > button {
-  padding: .2rem .15rem;
+  padding: .2rem clamp(.125rem, .5vw, .625rem);
   min-height: 26px;
   border-color: transparent;
   background: transparent;
@@ -165,21 +196,36 @@
   background: var(--accent-soft);
   color: var(--accent-muted);
 }
-.ws-echo .woven-face.mini { background: color-mix(in srgb, white 8%, var(--bg-base)); border-color: color-mix(in srgb, var(--tint) 55%, transparent); }
+.ws-echo .woven-face.mini { background: color-mix(in srgb, white 8%, var(--bg-base)); border-color: color-mix(in srgb, white 24%, var(--bg-base)); }
 .ws-echo .woven-face.mini small { font-family: var(--font-jetbrains), monospace; color: var(--color-zinc-200); }
 .ws-echo .woven-face.mini svg { width: 15px; height: 15px; }
 .ws-echo .feed-die-discarded { opacity: 1; }
 .ws-echo .feed-die-discarded .woven-face { border-style: dashed; box-shadow: none; }
 
+.ws-grid > .ws-inspector:has(.lotm-combatant-card) { border-top: 2px solid var(--lotm-gold-border); }
+.ws-grid > .ws-inspector:has(.lotm-combatant-card[data-kind=threat]) {
+  border-top-color: color-mix(in srgb, var(--lotm-crimson) 65%, transparent);
+}
+.ws-inspector :is(.ws-body, .arena-inspector) { display: flex; flex-direction: column; flex: 1 0 auto; }
+.ws-inspector > .ws-body { flex: 1 1 auto; padding: 0; }
+.ws-inspector .arena-inspector { min-width: 0; }
 .ws-inspector .lotm-combatant-card {
-  padding: .45rem;
+  flex: 1;
+  min-width: 0;
   border: 0;
-  border-top: 2px solid var(--lotm-gold-border);
-  border-radius: .35rem;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-.ws-inspector .lotm-combatant-card[data-kind=threat] { border-top-color: color-mix(in srgb, var(--lotm-crimson) 65%, transparent); }
+.ws-inspector-note {
+  display: grid;
+  gap: .2rem;
+  padding: .45rem .6rem;
+  border-inline-start: 2px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+.ws-inspector-note h4 { font-weight: 600; color: var(--text-primary); }
 .ws .lotm-chip { display: inline-flex; align-items: center; gap: .25rem; font-family: inherit; }
 .ws .ws-portrait { display: block; overflow: hidden; position: relative; border-radius: .45rem; border: 1px solid var(--border); }
 .ws .ws-portrait::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 12px #000a; pointer-events: none; }
@@ -189,7 +235,7 @@
   grid-template-columns: minmax(28px, 2.25rem) minmax(28px, 2.25rem) minmax(0, 1fr) minmax(28px, 2.25rem) minmax(28px, 2.25rem);
   background-image:
     linear-gradient(to right, var(--resource-color) var(--resource-fill), transparent 0),
-    linear-gradient(to right, color-mix(in srgb, var(--resource-color) 38%, var(--bg-surface)) var(--resource-fill), var(--bg-surface) 0);
+    linear-gradient(to right, color-mix(in srgb, var(--resource-color) 30%, var(--bg-surface)) var(--resource-fill), var(--bg-surface) 0);
   background-size: 100% 4px, 100% 100%;
   background-position: bottom, center;
   padding-bottom: 0;
@@ -200,6 +246,13 @@
 .ws .shield-kpis > div { min-width: 0; display: grid; justify-items: center; align-content: center; gap: .1rem; padding: .25rem .15rem; text-align: center; color: var(--text-secondary); font-size: .75rem; border-color: transparent; }
 .ws .shield-kpis strong { color: var(--text-primary); }
 .ws .shield-kpis button, .ws .ws-attack-roll { color: var(--accent-muted); min-height: 26px; padding: .15rem .35rem; white-space: nowrap; }
+.ws .shield-kpis > div:has(button:hover:not(:disabled)),
+.ws :is(.shield-kpis button, .ws-attack-roll):hover:not(:disabled),
+.ws :is(.shield-kpis button, .ws-attack-roll):focus-visible {
+  border-color: var(--lotm-gold-border);
+  background: var(--accent-soft);
+  color: var(--accent-muted);
+}
 .ws .shield-attack { align-items: center; gap: .5rem; margin: 0; padding: .35rem .45rem; border-radius: .45rem; background: var(--bg-surface); }
 .ws .shield-action-grid > button { padding: .3rem .2rem; font-size: clamp(.65rem, 1vw, .75rem); white-space: nowrap; }
 .ws .shield-action-grid > button svg { flex: none; }
@@ -299,13 +352,17 @@ body:has([data-combat-fullscreen]) .fixed:has(> [role=dialog]) { z-index: var(--
   .shield-combat:has(.ws) > section > * { margin-block: 0; }
   .shield-combat .lotm-arena-stage:has(.ws) { padding: .35rem; }
   .ws { gap: .35rem; }
-  .ws .shield-round { flex-wrap: nowrap; }
+  .ws .shield-round { flex-wrap: nowrap; gap: .3rem; }
+  .ws .shield-round .ws-turn-controls { min-width: 0; }
+  .ws .shield-round .ws-turn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ws .shield-round :is(.ws-chaos, .ws-next-turn, .ws-tool) { flex-shrink: 0; }
   .ws-grid { flex: 1; min-height: 0; gap: 0; grid-template-columns: var(--roster) 8px minmax(0, 1fr) 8px var(--echo); grid-template-areas: "roster rs inspector es echo"; }
   .ws[data-layout=cris] .ws-grid { grid-template-columns: var(--echo) 8px var(--roster) 8px minmax(0, 1fr); grid-template-areas: "echo es roster rs inspector"; }
   .ws-roster { grid-area: roster; }
   .ws-echo { grid-area: echo; position: relative; }
   .ws-inspector { grid-area: inspector; }
   .ws-body { overflow-y: auto; scrollbar-width: thin; flex: 1; overscroll-behavior: contain; }
+  .ws-roster-scroll { padding-bottom: 1rem; mask-image: linear-gradient(black calc(100% - 9px), transparent); }
   .ws-echo ol { max-height: none; overflow: visible; }
   .ws-echo .ws-body { padding-bottom: 1rem; }
   .ws-echo:has(.ws-body:not([hidden]))::after { content: ""; pointer-events: none; position: absolute; inset: auto .65rem 1px 1px; height: 12px; background: linear-gradient(transparent, var(--bg-base)); }
@@ -362,7 +419,7 @@ body:has([data-combat-fullscreen]) .fixed:has(> [role=dialog]) { z-index: var(--
   .lotm-arena-stage button, .lotm-arena-stage select, .lotm-arena-stage input:not([type=checkbox]),
   .ws .ws-tool, .ws .ws-add, .ws .ws-init input, .ws .arena-meter button, .ws .shield-round .ws-chaos .ws-step,
   .ws .shield-kpis button, .ws .ws-attack-roll, .ws .ws-segments > button, .ws .ws-sort button,
-  .ws .ws-objective-goal button, .ws .feed-filters > button, .ws .ws-primary-progress,
+  .ws .ws-objective-goal button, .ws .feed-filters > button, .ws .ws-primary-progress, .ws .ws-roster-footer > button,
   .ws .shield-round .btn-ghost-glass, .ws .tarot-line, .ws .ws-sheet-link {
     min-height: 44px;
     min-width: 44px;

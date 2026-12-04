@@ -7,7 +7,7 @@ import { arenaResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { useShieldStats } from "./useShieldStats";
 import { safeUuid } from "@/lib/utils";
-import { BookOpen, Plus, Pause, Flag, Maximize2, Minimize2, ChevronLeft, ChevronRight, Clapperboard, Eye, Swords } from "lucide-react";
+import { BookOpen, Plus, Pause, Flag, Maximize2, Minimize2, ChevronLeft, ChevronRight, Clapperboard, Swords } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -44,7 +44,7 @@ function PcSummary({ campaignId, id, guard }: { campaignId: string; id: string; 
     <>
       <span className="text-rose-300">PV {stats?.values.vitality ?? "—"}</span>
       <span className="text-blue-300">PE {stats?.values.spirituality ?? "—"}</span>
-      <span className="text-amber-200">Guarda {guard}</span>
+      <span className="text-[var(--text-secondary)]">Guarda {guard}</span>
     </>
   );
 }
@@ -384,15 +384,19 @@ export default function BeyondersCombatArena({
             combatantCount={session.combatants.length}
             objectiveCount={session.objectives.length}
             primaryProgress={primaryProgress}
-            publicAction={<button type="button" className="btn-ghost-glass ws-tool" title="Visão dos jogadores"
-              aria-label="Visão dos jogadores" onClick={() => setModal("public")}><Eye size={16} /></button>}
+            openPublic={() => setModal("public")}
+            openLibrary={() => {
+              setLibraryVisible(true);
+              setAddTab("library");
+              setModal("add");
+            }}
             objectives={<ArenaObjectives objectives={session.objectives} change={change} run={run}
               busy={busy} readOnly={session.status !== "active"} />}
             add={showLibrary => <button type="button" className="btn-ghost-glass ws-add"
               disabled={!showLibrary && session.status !== "active"}
               onClick={() => {
                 setLibraryVisible(showLibrary);
-                setAddTab(showLibrary ? "library" : "quick");
+                setAddTab("quick");
                 setModal("add");
               }}><Plus size={15} />Adicionar</button>}
           />}
@@ -407,7 +411,7 @@ export default function BeyondersCombatArena({
               summary: c.isEnemy ? (
                 <>
                   <span className="text-rose-300">PV {c.hp}</span>
-                  <span className="text-amber-200">Guarda {c.guardValue}</span>
+                  <span className="text-[var(--text-secondary)]">Guarda {c.guardValue}</span>
                 </>
               ) : (
                 <PcSummary campaignId={campaignId} id={c.characterId} guard={c.guardValue} />
