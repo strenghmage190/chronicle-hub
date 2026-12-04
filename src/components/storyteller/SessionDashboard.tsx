@@ -90,6 +90,7 @@ export function SessionDashboard() {
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [loading, setLoading] = useState(true);
   const [tableTab, setTableTab] = useState("Mesa & jogadores");
+  const [combatPane, setCombatPane] = useState("Inspetor");
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
@@ -454,6 +455,7 @@ export function SessionDashboard() {
             <button
               onClick={() => {
                 setSideTab("Tarô rápido");
+                setCombatPane("Eco da Névoa");
                 sideRef.current?.scrollIntoView({ block: "nearest" });
               }}
             >
@@ -489,17 +491,17 @@ export function SessionDashboard() {
           }}
         />
       )}
-      <div className={occult && tableTab === "Combate & iniciativa" ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(240px,24%)]" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+      <div data-pane={combatPane} className={occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
           <ShieldTabs
             label="Mesa"
             tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
             active={tableTab}
-            select={setTableTab}
+            select={tab => { setTableTab(tab); setCombatPane("Inspetor"); }}
           />
           {occult && isStoryteller && <>
             {tableTab !== "Combate & iniciativa" && <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />}
-            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} chaos={<BeyondersChaosOrb campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
+            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
