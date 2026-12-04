@@ -82,7 +82,7 @@ export function BeyondersMiniSheet({
   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === stats?.clubCard);
   const portrait = stats?.avatarUrl || character.avatarUrl;
   return (
-    <article className="session-type font-sans min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
+    <article className="@container session-type font-sans min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
       <header className="flex items-center gap-2">
         {portrait ? (
           <img src={portrait} alt="" className="size-8 shrink-0 rounded-full object-cover" />
@@ -198,7 +198,7 @@ export function BeyondersMiniSheet({
       ) : (
         <p role="status">{error ? "Ficha indisponível." : "Carregando recursos…"}</p>
       )}
-      <footer className="flex flex-wrap justify-between gap-1 border-t border-white/10 pt-1 text-[10px] [&>*]:inline-flex [&>*]:items-center [&>*]:gap-1">
+      <footer className="grid grid-cols-2 @[440px]:grid-cols-5 gap-1 border-t border-[var(--border)] pt-2 text-xs [&>*]:flex [&>*]:min-h-8 [&>*]:items-center [&>*]:justify-center [&>*]:gap-1 [&>*]:rounded [&>*]:bg-[var(--bg-surface)] @max-[440px]:[&>:last-child:nth-child(odd)]:col-span-full">
         <button onClick={onWhisper}>
           <Eye size={14} />
           Sussurrar

@@ -1813,3 +1813,12 @@
 .shield-dialog label { color:var(--text-secondary); }
 .shield-dialog .shield-damage { background:var(--color-rose-950); color:var(--color-rose-100); border-color:var(--color-rose-400); }
 .shield-dialog .shield-heal { background:var(--color-emerald-950); color:var(--color-emerald-100); border-color:var(--color-emerald-400); }
+.shield-pool { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr)); gap:.45rem; }
+.shield-pool .shield-die { display:grid; align-content:start; justify-items:center; gap:.3rem; padding:.6rem; background:var(--bg-surface); color:var(--text-primary); border:1px solid var(--border); border-radius:.5rem; }
+.shield-pool .shield-die[aria-pressed=true] { background:var(--accent-soft); border-color:var(--accent); }
+.shield-die strong { font-size:1.4rem; font-variant-numeric:tabular-nums; }
+.shield-symbols { display:flex; flex-wrap:wrap; justify-content:center; gap:.25rem; }
+.shield-symbols span { border-radius:.3rem; padding:.1rem .35rem; font-size:.75rem; background:var(--bg-base); color:var(--text-secondary); }
+.shield-symbols [data-symbol=S] { color:var(--color-emerald-300); }
+.shield-symbols [data-symbol=A] { color:var(--color-blue-300); }
+.shield-symbols [data-symbol=C] { color:var(--color-rose-300); }

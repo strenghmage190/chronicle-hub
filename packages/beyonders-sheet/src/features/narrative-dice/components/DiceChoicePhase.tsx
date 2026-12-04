@@ -1,4 +1,5 @@
 import React from 'react';
+import { DiceChoiceTile } from './DiceChoiceTile';
 import { Sparkles, Eye, Theater, ShieldCheck, PlusCircle, ScrollText, BookOpen } from 'lucide-react';
 import { DadoRolado, Resultado, ResultadoFinal } from '../../../../utils/narrativeDice';
 
@@ -111,27 +112,8 @@ export const DiceChoicePhase: React.FC<DiceChoicePhaseProps> = ({
         </div>
       </div>
 
-      <div className={`dice-pool-area ${dados.length ? 'has-dice' : ''}`}>
-        {dados.map(d => {
-          const dieClass = d.tipo === 'd6' ? 'd6 physical' : d.tipo === 'd12' ? 'd12 arcane' : 'd10 mental';
-          const stage = corruptionStage ?? Number(document.querySelector('.beyonders-sheet')?.getAttribute('data-corruption') || '0');
-          const hasCorr = Array.isArray(d.simbolos) && (d.simbolos as Array<string>).includes('C');
-          const isGlitched = hasCorr && stage >= 2;
-          const dieStateClasses = [
-            d.selecionado ? 'dice--picked' : '',
-            d.custoCorrupcao ? 'dice--corruption-cost' : '',
-            (d as any).erro ? 'dice--error' : '',
-            isGlitched ? 'dice--glitched' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
-          return (
-            <div key={d.id} className={`dice ${dieClass} ${dieStateClasses}`.trim()} onClick={() => onSelecionarDado(d.id)}>
-              {d.selecionado && <span className="picked-badge" title="Selecionado">✦</span>}
-              {renderDiceSymbols(d.simbolos)}
-            </div>
-          );
-        })}
+      <div className="shield-pool">
+        {dados.map(d => <DiceChoiceTile key={d.id} die={d} corruptionStage={corruptionStage ?? Number(document.querySelector(".beyonders-sheet")?.getAttribute("data-corruption") || 0)} select={onSelecionarDado} />)}
       </div>
 
       {Number(document.querySelector('.beyonders-sheet')?.getAttribute('data-corruption') || '0') >= 2 && resumo.corrupcao > 0 && (
