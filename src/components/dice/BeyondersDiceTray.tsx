@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DiceChoiceTile } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/DiceChoiceTile";
 import { useNarrativeDiceRoller } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/useNarrativeDiceRoller";
 import type { ResultadoFinal } from "../../../packages/beyonders-sheet/utils/narrativeDiceSystem";
 import type { DiceRollRequest } from "@/lib/dice/dispatch";
@@ -22,7 +23,7 @@ type Props = {
 };
 
 const button = "rounded-lg border border-[var(--border)] px-3 py-2 text-sm hover:border-[var(--accent)] disabled:opacity-40";
-const symbolNames = { S: "Sucesso", C: "Corrupção", A: "Atuação", null: "Vazio" };
+
 
 export default function BeyondersDiceTray({ campaignId, sheetId, request, rollerUid, rollerName, saveRoll, onCommitted }: Props) {
   const pool = request?.beyondersPool;
@@ -99,14 +100,11 @@ export default function BeyondersDiceTray({ campaignId, sheetId, request, roller
       <h3 className="font-semibold">{label || "Teste narrativo"} · {roller.fase === "escolha" ? "Escolha" : roller.fase === "tecelao" ? "Tecelão" : "Resultado"}</h3>
       {roller.fase === "escolha" && <>
         <p className="text-sm">Escolha os dados para manter. Seleções gratuitas restantes: {roller.dadosGratuitosRestantes}.</p>
-        <div className="flex flex-wrap gap-2">{roller.dados.map(die =>
-          <button key={die.id} aria-pressed={die.selecionado} className={button + " aria-pressed:bg-[var(--accent-soft)] aria-pressed:border-[var(--accent)]"}
-            onClick={() => roller.handleSelecionarDado(die.id)}>
-            {die.tipo} · {die.valorNumerico} · {die.simbolos.map(symbol => symbolNames[symbol]).join(" + ")}
-            {die.selecionado && " ✓"}
-          </button>
+        <div className="shield-pool">{roller.dados.map(die =>
+          <DiceChoiceTile key={die.id} die={die} select={roller.handleSelecionarDado} />
         )}</div>
-        <button className={button} disabled={!roller.dadosSelecionados} onClick={() => roller.setFase("tecelao")}>Continuar para Tecelão</button>
+        <p className="shield-symbols"><span data-symbol="S">Sucesso {totals.sucessos}</span><span data-symbol="A">Atuação {totals.atuacao}</span><span data-symbol="C">Corrupção {totals.corrupcao}</span></p>
+        <button className="btn-accent" disabled={!roller.dadosSelecionados} onClick={() => roller.setFase("tecelao")}>Continuar para Tecelão</button>
       </>}
       {roller.fase === "tecelao" && <>
         <p>Atuação disponível: {remaining}</p>

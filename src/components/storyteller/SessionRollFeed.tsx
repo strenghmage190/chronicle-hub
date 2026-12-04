@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Award, ChevronDown, Trash2 } from "lucide-react";
 import { narrativeFaceSymbols } from "../../../packages/beyonders-sheet/utils/narrativeDice";
 import { NarrativeSymbol } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeSymbol";
@@ -203,6 +203,8 @@ export function RollFeed({
             corruption: storedTotals?.corruption ?? storedTotals?.corrupcao ?? (legacy ? Number(legacy[2]) : undefined),
             performance: storedTotals?.performance ?? storedTotals?.atuacao ?? (legacy ? Number(legacy[3]) : undefined),
           };
+          const compactTarot = r.system === "beyonders" && r.rollType === "tarot";
+          const Entry = compactTarot ? "details" : Fragment;
           const narrative =
             r.system === "beyonders" &&
             Object.values(totals).some(value => typeof value === "number");
@@ -212,9 +214,11 @@ export function RollFeed({
               className={
                 ritual
                   ? "space-y-2 rounded border-l-2 border-amber-300/60 bg-gradient-to-r from-amber-300/10 to-transparent p-3"
-                  : "space-y-2 py-3"
+                  : compactTarot ? "py-1.5" : "space-y-2 py-3"
               }
             >
+              <Entry>
+              {compactTarot && <summary className="cursor-pointer text-sm"><strong>Tarô</strong> · {cards.length} {cards.length === 1 ? "carta" : "cartas"}{r.isSecret && " · Secreta"}</summary>}
               <div className="flex flex-wrap items-center gap-2">
                 {ritual &&
                   (medal ? (
@@ -338,6 +342,7 @@ export function RollFeed({
                   Projetar na mesa
                 </button>
               )}
+              </Entry>
             </li>
           );
         })}
