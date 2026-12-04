@@ -15,16 +15,16 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import { emptyChaos } from "@/lib/systems/beyondersArena";
 
 const presets = [
-  ["Falha Material", 1],
-  ["O Cenário Grita", 2],
-  ["Distração Súbita", 1],
-  ["Desgaste de Artefato", 3],
-  ["Choque Psíquico", 4],
-  ["Abertura Tática", 3],
-  ["Convergência Menor", 4],
-  ["Fogo Amigo Obrigatório", 5],
-  ["Despertar do Artefato", 6],
-  ["Intrusão do Abismo", 8],
+  ["Falha Material", 1, "Arma emperra, corda rompe ou item quebra."],
+  ["O Cenário Grita", 2, "Tubo estoura, chão cede, luzes piscam. Cria terreno difícil."],
+  ["Distração Súbita", 1, "Ouve sussurros. Sofre -1 Dado na próxima rolagem."],
+  ["Desgaste de Artefato", 3, "Condição de arma ou selado cai 1 nível permanente."],
+  ["Choque Psíquico", 4, "Perde 1 de Vontade ou sofre 1d6 de Dano Mental direto."],
+  ["Abertura Tática", 3, "Fica exposto. Próximo inimigo ganha +2 Dados no ataque."],
+  ["Convergência Menor", 4, "Atrai atenção. 1d3 inimigos menores chegam ao local."],
+  ["Fogo Amigo Obrigatório", 5, "Ataque acerta, mas um aliado próximo sofre metade do dano."],
+  ["Despertar do Artefato", 6, "Um Artefato Selado do grupo se ativa sozinho contra eles."],
+  ["Intrusão do Abismo", 8, "Espírito Maligno entra no combate como 3ª facção."],
 ] as const;
 export function BeyondersChaosOrb({
   campaignId,
@@ -39,6 +39,9 @@ export function BeyondersChaosOrb({
   const [pending, setPending] = useState<Record<string, number>>({});
   const writes = useRef(Promise.resolve());
   const [choice, setChoice] = useState("0");
+  const [customCost, setCustomCost] = useState("1");
+  const preset = presets[Number(choice)];
+  const cost = preset?.[1] ?? Number(customCost);
   const { pushToast } = useToast();
   useEffect(() => {
     const error = (e: Error) =>
@@ -114,13 +117,14 @@ export function BeyondersChaosOrb({
           <button aria-label="Aumentar Caos" onClick={() => adjust(1)}>
             <Plus size={16} />
           </button>
-          <button onClick={() => setOpen(true)}>Má Fortuna</button>
+          <button onClick={() => setOpen(true)}>O Abismo Observa</button>
         </div>
       </div>
       {open && (
         <Modal
           open
-          title="Má Fortuna"
+          maxWidthClass="max-w-4xl shield-dialog abyss-dialog"
+          title="O Abismo Observa"
           subtitle={points + " pontos de Caos disponíveis"}
           onClose={() => setOpen(false)}
         >
@@ -143,7 +147,7 @@ export function BeyondersChaosOrb({
                   try {
                     await publishSpotlight(campaignId, {
                       title: label,
-                      body: reason,
+                      body: [p?.[2], reason].filter(Boolean).join(" · "),
                       subtitle: Math.abs(delta) + " 👁 Caos",
                       imageUrl: getOsotArt(label),
                       kind: "custom",
@@ -163,19 +167,16 @@ export function BeyondersChaosOrb({
               }
             }}
           >
-            <fieldset className="lotm-chip-row">
-              <legend>Complicação</legend>
-              {presets.map(([name, cost], i) => (
-                <button
-                  type="button"
-                  key={name}
-                  disabled={cost > points}
-                  aria-pressed={choice === String(i)}
-                  onClick={() => setChoice(String(i))}
-                >
-                  {name} · {cost} 👁 Caos
-                </button>
-              ))}
+            <div className="abyss-tiers">
+              {["Distorção Menor · 1–2 C", "Reação do Cosmos · 3–4 C", "Manifestação Mítica · 5+ C"].map((tier, index) =>
+                <fieldset key={tier}><legend>{tier}</legend>
+                  {presets.map(([name, price, effect], i) => (price <= 2 ? 0 : price <= 4 ? 1 : 2) === index &&
+                    <button type="button" key={name} disabled={price > points} aria-pressed={choice === String(i)} onClick={() => setChoice(String(i))}>
+                      <strong>{name}</strong><b>{price} C</b><small>{effect}</small>
+                    </button>)}
+                </fieldset>)}
+            </div>
+            <div>
               <button
                 type="button"
                 aria-pressed={choice === "spend"}
@@ -183,7 +184,7 @@ export function BeyondersChaosOrb({
               >
                 Gasto personalizado
               </button>
-            </fieldset>
+            </div>
             {!presets[Number(choice)] && (
               <label>
                 Pontos
@@ -194,7 +195,7 @@ export function BeyondersChaosOrb({
                   min={1}
                   max={10000}
                   name="cost"
-                  defaultValue={1}
+                  value={customCost} onChange={e => setCustomCost(e.target.value)}
                 />
               </label>
             )}
@@ -211,9 +212,9 @@ export function BeyondersChaosOrb({
             </label>
             <button
               className="lotm-btn-gold"
-              disabled={busy || points < (presets[Number(choice)]?.[1] ?? 1)}
+              disabled={busy || cost < 1 || cost > points}
             >
-              Confirmar ajuste
+              {preset ? "Invocar " + preset[0] : "Gasto personalizado"} (−{cost} C)
             </button>
           </form>
           {pool.history.length > 0 && (
@@ -223,7 +224,7 @@ export function BeyondersChaosOrb({
                 .reverse()
                 .map((e) => (
                   <li key={e.id}>
-                    {e.delta} · {e.label} · {e.reason}
+                    <strong>{e.delta > 0 ? "+" : ""}{e.delta} Caos</strong> · {e.label}{e.reason && " · " + e.reason}
                   </li>
                 ))}
             </ul>

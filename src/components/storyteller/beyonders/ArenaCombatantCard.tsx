@@ -153,18 +153,7 @@ export function ArenaCombatantCard({
             ].map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{typeof value === "number" ? value : "—"}</dd></div>)}
           </dl>
           {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
-          <fieldset disabled={busy || readOnly} className="flex flex-wrap items-center gap-3 text-sm">
-            <button className="shield-damage-trigger"
-              disabled={!c.isEnemy && !agent}
-              onClick={() => {
-                setAmount(1);
-                setAbsorption(0);
-                setHealing(false);
-                setModal("damage");
-              }}
-            >
-              <Droplet size={15} /> {c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura com absorção"}
-            </button>
+          <fieldset disabled={busy || readOnly} className="shield-action-grid">
             {!c.isEnemy && (
               <>
                 <h4 className="w-full font-display">Defesa</h4>
@@ -224,11 +213,11 @@ export function ArenaCombatantCard({
             )}
             {c.isEnemy && (
               <>
-                <button onClick={() => setModal("sheet")}>Ficha da criatura</button>
+                
                 {c.enemySnapshot.attacks.length > 0 && <h4 className="w-full font-display">Ataques</h4>}
                 {c.enemySnapshot.attacks.map((a, i) => (
                   <button
-                    key={i}
+                    className="shield-attack" key={i}
                     onClick={() =>
                       requestDiceRoll({
                         label: a.name,
@@ -249,12 +238,24 @@ export function ArenaCombatantCard({
                       })
                     }
                   >
-                    <strong>{a.name}</strong> <span className="lotm-chip">{a.dicePool} dados</span>
+                    <span><strong>{a.name}</strong><small>{a.damage}</small></span> <span className="lotm-chip">{a.dicePool} dados</span>
                   </button>
                 ))}
               </>
             )}
             <h4 className="w-full font-display">Ações do mestre</h4>
+            <button className="shield-damage-trigger"
+              disabled={!c.isEnemy && !agent}
+              onClick={() => {
+                setAmount(1);
+                setAbsorption(0);
+                setHealing(false);
+                setModal("damage");
+              }}
+            >
+              <Droplet size={15} /> {c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura com absorção"}
+            </button>
+            {c.isEnemy && <button onClick={() => setModal("sheet")}>Ficha da criatura</button>}
                 {onForce && (
                   <button onClick={onForce}>
                     <Dices size={15} /> Forçar teste

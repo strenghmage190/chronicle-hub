@@ -184,45 +184,7 @@ export default function BeyondersCombatArena({
   </>);
   return (
     <section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
-      <header className="flex flex-wrap items-center gap-3">
-        <h2 className="font-display mr-auto text-xl tracking-wide">{session?.name || "Arena de Combate"}</h2>
-        {session ? (
-          <details className="shield-scene"><summary>Cena</summary><div className="flex flex-wrap items-center gap-2">
-            {sceneActions}
-            <strong>{session.location}</strong>
-            {session.status !== "finished" && (
-              <>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    run(() =>
-                      update((s) =>
-                        s.status === "finished"
-                          ? s
-                          : {
-                              ...s,
-                              status: s.status === "paused" ? "active" : "paused",
-                            },
-                      ),
-                    )
-                  }
-                >
-                  <Pause size={15} /> {session.status === "paused" ? "Retomar" : "Pausar"}
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => run(() => update((s) => ({ ...s, status: "finished" })))}
-                >
-                  <Flag size={15} /> Encerrar
-                </button>
-              </>
-            )}
-            <button className="lotm-btn-danger" onClick={() => setModal("delete")}>
-              Excluir sessão
-            </button>
-          </div></details>
-        ) : sceneActions}
-      </header>
+      {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}</header>}
       {!session && chaos}
       {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{["Inspetor", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>}
       {sessions.length > 1 && (
@@ -246,6 +208,7 @@ export default function BeyondersCombatArena({
         <div key={session.id} className="grid gap-4">
 
           <div className="shield-round">
+            <h2 className="font-display">{session.name}</h2>
           <fieldset disabled={session.status !== "active" || busy} className="grid gap-4 disabled:opacity-70">
             <div
               className="lotm-round-banner"
@@ -307,6 +270,41 @@ export default function BeyondersCombatArena({
             </div>
           </fieldset>
             {chaos}
+          <details className="shield-scene"><summary>Cena</summary><div className="flex flex-wrap items-center gap-2">
+            {sceneActions}
+            <strong>{session.location}</strong>
+            {session.status !== "finished" && (
+              <>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    run(() =>
+                      update((s) =>
+                        s.status === "finished"
+                          ? s
+                          : {
+                              ...s,
+                              status: s.status === "paused" ? "active" : "paused",
+                            },
+                      ),
+                    )
+                  }
+                >
+                  <Pause size={15} /> {session.status === "paused" ? "Retomar" : "Pausar"}
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => run(() => update((s) => ({ ...s, status: "finished" })))}
+                >
+                  <Flag size={15} /> Encerrar
+                </button>
+              </>
+            )}
+            <button className="lotm-btn-danger" onClick={() => setModal("delete")}>
+              Excluir sessão
+            </button>
+          </div></details>
+
           </div>
           <nav aria-label="Painéis do combate" className="shield-mobile-nav">{["Inspetor", "Ordem de Conflito", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>
           <fieldset disabled={session.status !== "active" || busy}>

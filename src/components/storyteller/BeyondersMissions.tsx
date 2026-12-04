@@ -103,7 +103,7 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
   }
 
   return (
-    <section className="surface-glass space-y-4 rounded-2xl p-4">
+    <section className="shield-missions surface-glass space-y-4 rounded-2xl p-4">
       <h2 className="font-display text-lg">Quadro de missões</h2>
       <form onSubmit={create} className="grid gap-3 text-xs text-[var(--text-secondary)] sm:grid-cols-2">
         <label className="grid gap-1">

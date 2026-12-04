@@ -198,7 +198,7 @@ export function BeyondersMiniSheet({
       ) : (
         <p role="status">{error ? "Ficha indisponível." : "Carregando recursos…"}</p>
       )}
-      <footer className="grid grid-cols-2 @[440px]:grid-cols-5 gap-1 border-t border-[var(--border)] pt-2 text-xs [&>*]:flex [&>*]:min-h-8 [&>*]:items-center [&>*]:justify-center [&>*]:gap-1 [&>*]:rounded [&>*]:bg-[var(--bg-surface)] @max-[440px]:[&>:last-child:nth-child(odd)]:col-span-full">
+      <footer className="shield-player-actions grid grid-cols-3 @[400px]:grid-cols-5 gap-1 border-t border-[var(--border)] pt-2 text-xs [&>*]:flex [&>*]:min-h-8 [&>*]:items-center [&>*]:justify-center [&>*]:gap-1 [&>*]:rounded [&>*]:bg-[var(--bg-surface)] ">
         <button onClick={onWhisper}>
           <Eye size={14} />
           Sussurrar
