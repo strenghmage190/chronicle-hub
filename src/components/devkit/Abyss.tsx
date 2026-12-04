@@ -1,4 +1,5 @@
 "use client";
+import { useStress, longName } from "./stress";
 import { useRef, useState } from "react";
 import { Eye } from "lucide-react";
 const tiers = [
@@ -41,13 +42,15 @@ const tiers = [
   },
 ] as const;
 export function Abyss() {
+  const stress = useStress();
   const ref = useRef<HTMLDialogElement>(null),
-    [pool, setPool] = useState(8),
+    [pool, setPool] = useState(stress === "Alerta Crítico" ? 12 : 8),
     [event, setEvent] = useState("");
   return (
     <div className="dk-actions">
       <button className="dk-action" onClick={() => ref.current?.showModal()}>
-        <Eye size={18} />O Abismo Observa · {pool} C
+        <Eye size={18} />
+        {stress === "Texto Longo" ? longName : "O Abismo Observa"} · {pool} C
       </button>
       {event && <output>{event}</output>}
       <dialog ref={ref} className="dk-abyss">

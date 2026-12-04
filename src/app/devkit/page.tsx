@@ -1,3 +1,4 @@
+import { getAssets } from "./assets";
 import type { Metadata } from "next";
 import { ChronicleDevKit } from "@/components/devkit/ChronicleDevKit";
 import { readFile } from "node:fs/promises";
@@ -30,5 +31,5 @@ export default async function DevKitPage() {
       ]),
     ),
   );
-  return <ChronicleDevKit source={source} />;
+  return <ChronicleDevKit assets={await getAssets()} source={source} />;
 }

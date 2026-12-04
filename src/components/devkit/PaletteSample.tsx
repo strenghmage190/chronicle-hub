@@ -1,12 +1,16 @@
 "use client";
+import { useStress, longName } from "./stress";
 import { useState } from "react";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { ORDEM_ELEMENT_TONES } from "@/components/rpg/OrdemElementSymbol";
 export function PaletteSample({ system }: { system: CampaignSystem }) {
+  const stress = useStress();
   const [notice, setNotice] = useState("");
   return (
     <div className="dk-stack">
-      <h3 className="font-display">Pigmentos do livro</h3>
+      <h3 className="font-display">
+        {stress === "Texto Longo" ? longName : "Pigmentos do livro"}
+      </h3>
       <p className="rpg-prose">
         Cores de superfície, inscrição e destaque do tema ativo.
       </p>

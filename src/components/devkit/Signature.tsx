@@ -1,4 +1,5 @@
 "use client";
+import { useStress, longName } from "./stress";
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { LiveCardSummary } from "../../../packages/beyonders-sheet/components/characterCreation/LiveCardSummary";
@@ -96,9 +97,13 @@ export function WizardRelics() {
 }
 
 export function Signature({ system }: { system: CampaignSystem }) {
+  const stress = useStress();
+  const long = stress === "Texto Longo";
   const [path, setPath] = useState(0),
     [element, setElement] = useState<OrdemKnownElement>("Conhecimento"),
-    [name, setName] = useState("O Cartógrafo");
+    [name, setName] = useState(long ? longName : "O Cartógrafo");
+  if (stress === "Vazio")
+    return <p className="dk-empty">Nenhuma personagem selecionada.</p>;
   const medal = BEYONDERS_PATHWAY_SYMBOLS[path];
   if (system === "beyonders")
     return (
@@ -106,12 +111,12 @@ export function Signature({ system }: { system: CampaignSystem }) {
         <div className="dk-live">
           <LiveCardSummary
             portrait="/images/beyonders/art/arte-054.webp"
-            characterName="Klein Moretti"
+            characterName={long ? longName : "Klein Moretti"}
             characterConcept="Investigador de Tingen"
             tarot={getPathwayTarotCard(medal.name)}
             medal={medal.src}
             pathwayName={medal.name}
-            HP={15}
+            HP={stress === "Alerta Crítico" ? 0 : 15}
             PE={12}
             humanity="9 ◆ 1"
           />
@@ -136,7 +141,7 @@ export function Signature({ system }: { system: CampaignSystem }) {
         <img src={infected.src} alt="Infectado do acervo de Assimilação" />
         <div>
           <small>Diário de campo · Pós-colapso</small>
-          <h3>Primeiro contato</h3>
+          <h3>{long ? longName : "Primeiro contato"}</h3>
           <p>■ Instintos　◆ Conhecimentos</p>
           <OrnamentDivider />
           <h4>{mutation.name}</h4>
@@ -160,7 +165,7 @@ export function Signature({ system }: { system: CampaignSystem }) {
           }}
         >
           <small>Agente · NEX 30%</small>
-          <h3>Dossiê de campo</h3>
+          <h3>{long ? longName : "Dossiê de campo"}</h3>
           <OrdemElementSymbol element={element} size="lg" />
           <label>
             Elemento do ritual
@@ -193,7 +198,7 @@ export function Signature({ system }: { system: CampaignSystem }) {
       <RpgPanel className="dk-vamp">
         <WodSymbol src={getClanSymbolSrc(clan.name)} className="size-20" />
         <small>Clã Toreador · 12ª geração</small>
-        <h3>Helena de Montmartre</h3>
+        <h3>{long ? longName : "Helena de Montmartre"}</h3>
         <p>{clan.summary}</p>
         <OrnamentDivider />
         {system === "vtm_v5" ? (

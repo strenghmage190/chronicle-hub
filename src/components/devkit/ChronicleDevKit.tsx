@@ -29,6 +29,50 @@ import { Primitives, Encounter } from "./Primitives";
 import { Abyss } from "./Abyss";
 import { BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 
+import { AssetBrowser, ShellMap } from "./StudioTools";
+import type { Asset } from "@/app/devkit/assets";
+import {
+  modes,
+  longName,
+  StressContext,
+  useStress,
+  type Stress,
+} from "./stress";
+
+const critical: Record<CampaignSystem, string> = {
+  beyonders: "Agonia · À beira do Abismo",
+  vtm_v5: "Fome 5",
+  vtm_v20: "Incapacitado",
+  assimilacao: "Estado Suscetível",
+  ordem_paranormal: "PV e SAN em risco",
+  generic: "Reserva esgotada",
+};
+const rules: Record<CampaignSystem, [string, string]> = {
+  beyonders: [
+    "@/lib/systems/beyondersAssets",
+    "Use NarrativeSymbol para as faces do Tecelão e .lotm-arena-scope no combate.",
+  ],
+  vtm_v5: [
+    "@/lib/v5/wodAssets",
+    "Distinga dados de Fome, falha bestial e crítico bagunçado.",
+  ],
+  vtm_v20: [
+    "@/lib/v5/wodAssets",
+    "Consulte os clãs e disciplinas V20 e use sete níveis de dano.",
+  ],
+  ordem_paranormal: [
+    "@/lib/systems/ordemAssets",
+    "Use .ordem-dossier-surface e as cores dos cinco elementos.",
+  ],
+  assimilacao: [
+    "@/lib/systems/assimilacaoArt",
+    "Use --assim-moss, --assim-rust, --assim-blood e --assim-teal.",
+  ],
+  generic: [
+    "@/lib/systems/generic",
+    "Derive recursos e máximos da configuração da ficha livre.",
+  ],
+};
 const books: Record<CampaignSystem, [string, string, string]> = {
   beyonders: [
     "O livro da Névoa Cinza",
@@ -68,6 +112,8 @@ const sections = [
   ["Dados e símbolos", Dices],
   ["Molduras e selos", Layers3],
   ["Combate e bestiário", Swords],
+  ["Asset Browser", BookOpen],
+  ["Camadas e shells", Layers3],
 ] as const;
 const specs = [
   {
@@ -230,6 +276,7 @@ function Showcase({
 }) {
   const [tab, setTab] = useState("Preview"),
     [message, setMessage] = useState("");
+  const stress = useStress();
   const panel = useRef<HTMLElement>(null);
   const Component = previews[spec.component];
   const noProps = ["Abyss", "Primitives"].includes(spec.component);
@@ -250,7 +297,7 @@ function Showcase({
   return (
     <article ref={panel} className="dk-show">
       <header>
-        <h3>{title}</h3>
+        <h3>{stress === "Texto Longo" ? longName : title}</h3>
         <div className="dk-tabs">
           {["Preview", "Código", "Tokens"].map((t) => (
             <button
@@ -267,7 +314,23 @@ function Showcase({
         </div>
       </header>
       <div className="dk-stage" hidden={tab !== "Preview"}>
-        <Component system={system} />
+        {stress === "Alerta Crítico" && (
+          <p className="dk-critical">Cenário inicial · {critical[system]}</p>
+        )}
+        {stress === "Vazio" &&
+        !["Collection", "DiceTray", "Trackers", "Signature"].includes(
+          spec.component,
+        ) ? (
+          <p className="dk-empty">Nenhum registro em {title.toLowerCase()}.</p>
+        ) : (
+          <fieldset
+            className="dk-fixture"
+            disabled={stress === "Desabilitado"}
+            inert={stress === "Desabilitado"}
+          >
+            <Component system={system} />
+          </fieldset>
+        )}
       </div>
       {tab === "Código" && (
         <>
@@ -321,14 +384,51 @@ function Showcase({
 }
 export function ChronicleDevKit({
   source,
+  assets,
 }: {
   source: Record<string, string>;
+  assets: Asset[];
 }) {
   const [system, setSystem] = useState<CampaignSystem>("beyonders"),
     [theme, setTheme] = useState<CampaignTheme>("victorian-occult"),
     [section, setSection] = useState(0),
     [width, setWidth] = useState(0),
     [query, setQuery] = useState("");
+  const [stress, setStress] = useState<Stress>("Normal"),
+    [paper, setPaper] = useState(false),
+    [notice, setNotice] = useState("");
+  const root = useRef<HTMLElement>(null);
+  async function copySpec() {
+    if (!root.current) return;
+    const style = getComputedStyle(root.current);
+    const refs = (index: number) =>
+      specs[index].refs[ids.indexOf(system)] ?? specs[index].refs[0];
+    const lines = [
+      "Chronicle Hub · " +
+        CAMPAIGN_SYSTEMS.find((s) => s.id === system)?.shortName,
+      "Tema ativo: " + theme,
+      "Paleta: " +
+        tokens
+          .map((t) => t + " " + style.getPropertyValue(t).trim())
+          .join(", "),
+      "Assinatura: " + refs(0),
+      "Trackers: " + refs(2),
+      "Dados: " + refs(4),
+      "Acervo: " + rules[system][0],
+      rules[system][1],
+      "Tipografia: font-display, font-sans e font-mono-num.",
+      "Use os componentes reais da ficha e do Character Wizard.",
+      "Mobile: valide em 375px, com min-w-0 e controles de 44px.",
+      "Camadas: use os tokens --z-* documentados em DESIGN.md.",
+      "Valide os cinco estados em /devkit e consulte a lista negra de DESIGN.md.",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(lines);
+      setNotice("Spec copiada.");
+    } catch {
+      setNotice(lines);
+    }
+  }
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -373,134 +473,180 @@ export function ChronicleDevKit({
           : spec.group === section),
     );
   return (
-    <main
-      className="dk"
-      data-theme={theme}
-      data-system={system}
-      style={
-        {
-          "--dk-art": `url("${art}")`,
-          "--dk-width": width === 0 ? "100%" : width + "px",
-        } as CSSProperties
-      }
-    >
-      <header className="dk-top">
-        <a href="/devkit" className="dk-brand">
-          <Compass aria-hidden />
-          Chronicle <b>DevKit</b>
-        </a>
-        <label className="dk-search">
-          <Search size={16} />
-          <input
-            ref={search}
-            aria-label="Buscar componentes"
-            placeholder="Buscar componentes"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <kbd>Ctrl K</kbd>
-        </label>
-        <label>
-          Sistema
-          <select
-            value={system}
-            onChange={(e) => {
-              const id = e.target.value as CampaignSystem;
-              setSystem(id);
-              setTheme(CAMPAIGN_SYSTEMS.find((s) => s.id === id)!.defaultTheme);
-              setQuery("");
-            }}
-          >
-            {ids.map((id) => (
-              <option value={id} key={id}>
-                {CAMPAIGN_SYSTEMS.find((s) => s.id === id)?.shortName}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-      <div className="dk-wrap">
-        <section className="dk-hero">
-          <div className="dk-hero-text">
-            <small>Chronicle Hub / Biblioteca de componentes</small>
-            <h1>{title}</h1>
-            <p>{subtitle}</p>
-          </div>
-          {system === "beyonders" && (
-            <div className="dk-hero-deck" aria-hidden>
-              {[9, 0, 17].map((i) => (
-                <img key={i} alt="" src={BEYONDERS_TAROT_DECK[i].src} />
+    <StressContext.Provider value={stress}>
+      <main
+        ref={root}
+        data-print={paper}
+        className="dk"
+        data-theme={theme}
+        data-system={system}
+        style={
+          {
+            "--dk-art": `url("${art}")`,
+            "--dk-width": width === 0 ? "100%" : width + "px",
+          } as CSSProperties
+        }
+      >
+        <header className="dk-top">
+          <a href="/devkit" className="dk-brand">
+            <Compass aria-hidden />
+            Chronicle <b>DevKit</b>
+          </a>
+          <label className="dk-search">
+            <Search size={16} />
+            <input
+              ref={search}
+              aria-label="Buscar componentes"
+              placeholder="Buscar componentes"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <kbd>Ctrl K</kbd>
+          </label>
+          <label>
+            Sistema
+            <select
+              value={system}
+              onChange={(e) => {
+                const id = e.target.value as CampaignSystem;
+                setSystem(id);
+                setNotice("");
+                setTheme(
+                  CAMPAIGN_SYSTEMS.find((s) => s.id === id)!.defaultTheme,
+                );
+                setQuery("");
+              }}
+            >
+              {ids.map((id) => (
+                <option value={id} key={id}>
+                  {CAMPAIGN_SYSTEMS.find((s) => s.id === id)?.shortName}
+                </option>
               ))}
+            </select>
+          </label>
+          <button className="dk-action dk-copy-spec" onClick={copySpec}>
+            Copiar Spec do Sistema
+          </button>
+        </header>
+        {notice && (
+          <output className="dk-notice" aria-live="polite">
+            {notice}
+          </output>
+        )}
+        <div className="dk-wrap">
+          <section className="dk-hero">
+            <div className="dk-hero-text">
+              <small>Chronicle Hub / Biblioteca de componentes</small>
+              <h1>{title}</h1>
+              <p>{subtitle}</p>
             </div>
-          )}
-        </section>
-        <div className="dk-layout">
-          <aside>
-            <h2>Índice do livro</h2>
-            <nav>
-              {sections.map(([n, Icon], i) => (
-                <button
-                  key={n}
-                  aria-current={i === section && !query ? "page" : undefined}
-                  onClick={() => {
-                    setSection(i);
-                    setQuery("");
-                  }}
-                >
-                  <Icon size={16} />
-                  {n}
-                </button>
-              ))}
-            </nav>
-          </aside>
-          <section className="dk-content">
-            <div className="dk-tools">
-              <h2>{query ? "Resultados da busca" : sections[section][0]}</h2>
-              <div>
-                {system === "generic" && (
-                  <select
-                    aria-label="Tema"
-                    value={theme}
-                    onChange={(e) => setTheme(e.target.value as CampaignTheme)}
-                  >
-                    {CAMPAIGN_THEMES.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                {([Monitor, Tablet, Smartphone] as const).map((Icon, i) => (
-                  <button
-                    key={i}
-                    aria-label={["Desktop", "Tablet 768px", "Mobile 375px"][i]}
-                    title={["Desktop", "Tablet 768px", "Mobile 375px"][i]}
-                    aria-pressed={width === [0, 768, 375][i]}
-                    onClick={() => setWidth([0, 768, 375][i])}
-                  >
-                    <Icon size={16} />
-                  </button>
+            {system === "beyonders" && (
+              <div className="dk-hero-deck" aria-hidden>
+                {[9, 0, 17].map((i) => (
+                  <img key={i} alt="" src={BEYONDERS_TAROT_DECK[i].src} />
                 ))}
               </div>
-            </div>
-            {visible.map((v) => (
-              <Showcase
-                key={system + v.spec.component}
-                {...v}
-                source={source[v.spec.file]}
-                system={system}
-                theme={theme}
-              />
-            ))}
-            {!visible.length && (
-              <p>
-                Nenhum componente encontrado.{" "}
-                <button onClick={() => setQuery("")}>Limpar busca</button>
-              </p>
             )}
           </section>
+          <div className="dk-layout">
+            <aside>
+              <h2>Índice do livro</h2>
+              <nav>
+                {sections.map(([n, Icon], i) => (
+                  <button
+                    key={n}
+                    aria-current={i === section && !query ? "page" : undefined}
+                    onClick={() => {
+                      setSection(i);
+                      setQuery("");
+                    }}
+                  >
+                    <Icon size={16} />
+                    {n}
+                  </button>
+                ))}
+              </nav>
+            </aside>
+            <section className="dk-content">
+              <div className="dk-tools">
+                <h2>{query ? "Resultados da busca" : sections[section][0]}</h2>
+                <div>
+                  {system === "generic" && (
+                    <select
+                      aria-label="Tema"
+                      value={theme}
+                      onChange={(e) =>
+                        setTheme(e.target.value as CampaignTheme)
+                      }
+                    >
+                      {CAMPAIGN_THEMES.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {(section < 6 || query) && (
+                    <>
+                      <label>
+                        Estado{" "}
+                        <select
+                          aria-label="Estado dos previews"
+                          value={stress}
+                          onChange={(e) => setStress(e.target.value as Stress)}
+                        >
+                          {modes.map((m) => (
+                            <option key={m}>{m}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        aria-pressed={paper}
+                        onClick={() => setPaper(!paper)}
+                      >
+                        Simular Print A4
+                      </button>
+                    </>
+                  )}
+                  {(section < 6 || query) &&
+                    ([Monitor, Tablet, Smartphone] as const).map((Icon, i) => (
+                      <button
+                        key={i}
+                        aria-label={
+                          ["Desktop", "Tablet 768px", "Mobile 375px"][i]
+                        }
+                        title={["Desktop", "Tablet 768px", "Mobile 375px"][i]}
+                        aria-pressed={width === [0, 768, 375][i]}
+                        onClick={() => setWidth([0, 768, 375][i])}
+                      >
+                        <Icon size={16} />
+                      </button>
+                    ))}
+                </div>
+              </div>
+              {visible.map((v) => (
+                <Showcase
+                  key={system + stress + v.spec.component}
+                  {...v}
+                  source={source[v.spec.file]}
+                  system={system}
+                  theme={theme}
+                />
+              ))}
+              {!query && section === 6 && (
+                <AssetBrowser key={system} system={system} assets={assets} />
+              )}
+              {!query && section === 7 && <ShellMap />}
+              {!visible.length && (section < 6 || query) && (
+                <p>
+                  Nenhum componente encontrado.{" "}
+                  <button onClick={() => setQuery("")}>Limpar busca</button>
+                </p>
+              )}
+            </section>
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </StressContext.Provider>
   );
 }

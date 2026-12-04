@@ -1,4 +1,5 @@
 "use client";
+import { useStress, longName } from "./stress";
 import { GenericGauge } from "@/components/character/shared/GenericGauge";
 import {
   createDefaultGenericData,
@@ -33,12 +34,13 @@ function OrdemResource({
   max: number;
   color: string;
 }) {
-  const [n, set] = useState(max);
+  const stress = useStress();
+  const [n, set] = useState(stress === "Alerta Crítico" ? 1 : max);
   return (
     <>
       <OrdemBar
         icon={<TrackerSymbol className="size-5" kind={kind} />}
-        label={label}
+        label={stress === "Texto Longo" ? longName : label}
         barClass={color}
         current={n}
         max={max}
@@ -61,13 +63,24 @@ export function Trackers({ system }: { system: CampaignSystem }) {
   );
 }
 function SystemTrackers({ system }: { system: CampaignSystem }) {
-  const [balance, setBalance] = useState(9),
-    [damage, setDamage] = useState(2),
-    [score, setScore] = useState(3),
-    [chaos, setChaos] = useState(3);
-  const [boxes, setBoxes] = useState<V20HealthDamage[]>(Array(7).fill("none"));
+  const stress = useStress(),
+    critical = stress === "Alerta Crítico";
+  const [balance, setBalance] = useState(
+      critical ? (system === "assimilacao" ? 2 : 0) : 9,
+    ),
+    [damage, setDamage] = useState(critical ? 17 : 2),
+    [score, setScore] = useState(critical ? (system === "vtm_v5" ? 5 : 0) : 3),
+    [chaos, setChaos] = useState(critical ? 5 : 3);
+  const [determinationPoints, setDeterminationPoints] = useState(
+    critical ? 0 : 2,
+  );
+  const [boxes, setBoxes] = useState<V20HealthDamage[]>(
+    Array(7).fill(critical ? "aggravated" : "none"),
+  );
   const [wounds, setWounds] = useState({ superficial: 1, aggravated: 0 }),
     [human, setHuman] = useState({ humanity: 7, stains: 1 });
+  if (stress === "Vazio" && system !== "generic")
+    return <p className="dk-empty">Nenhum recurso registrado.</p>;
   if (system === "vtm_v5")
     return (
       <div className="dk-stack">
@@ -121,17 +134,35 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
         <h4>
           Determinação {balance} ▷◁ {10 - balance} Assimilação
         </h4>
+        <div className="dk-actions">
+          <output>
+            Determinação de cena · {determinationPoints}/{balance}
+            {determinationPoints === 0 && " · Suscetível"}
+          </output>
+          <button
+            className="dk-action"
+            disabled={!determinationPoints}
+            onClick={() => setDeterminationPoints((p) => p - 1)}
+          >
+            Gastar ponto
+          </button>
+        </div>
         <TugOfWar
           determinationLevel={balance}
           canEdit
-          changeDeterminationLevel={(n) =>
-            setBalance(clampTugOfWar(n).determinationLevel)
-          }
+          changeDeterminationLevel={(n) => {
+            const level = clampTugOfWar(n).determinationLevel;
+            setBalance(level);
+            setDeterminationPoints((p) => Math.min(p, level));
+          }}
         />
         <button
           className="dk-action"
           disabled={!balance}
-          onClick={() => setBalance((n) => n - 1)}
+          onClick={() => {
+            setBalance(balance - 1);
+            setDeterminationPoints((p) => Math.min(p, balance - 1));
+          }}
         >
           Ceder à assimilação
         </button>
@@ -172,7 +203,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
     <div className="dk-stack">
       <StatusBar
         label="Vitalidade"
-        current={11}
+        current={critical ? 0 : 11}
         max={16}
         colorClass="text-red-400"
         gradientFrom="#7f1c2b"
@@ -180,7 +211,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
       />
       <StatusBar
         label="Espiritualidade"
-        current={15}
+        current={critical ? 0 : 15}
         max={17}
         colorClass="text-blue-400"
         gradientFrom="#274794"
@@ -224,7 +255,23 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
 }
 
 function FreeResources() {
-  const [data, setData] = useState(createDefaultGenericData);
+  const stress = useStress();
+  const [data, setData] = useState(() => {
+    const data = createDefaultGenericData();
+    return {
+      ...data,
+      resources:
+        stress === "Vazio"
+          ? []
+          : data.resources.map((res) => ({
+              ...res,
+              label: stress === "Texto Longo" ? longName : res.label,
+              current: stress === "Alerta Crítico" ? 0 : res.current,
+            })),
+    };
+  });
+  if (!data.resources.length)
+    return <p className="dk-empty">Nenhum recurso configurado.</p>;
   return (
     <div className="dk-stack">
       {data.resources.map((res) => (

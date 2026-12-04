@@ -1,4 +1,5 @@
 "use client";
+import { useStress, longName } from "./stress";
 import { useState } from "react";
 import {
   RpgPanel,
@@ -12,8 +13,9 @@ import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { CAMPAIGN_SYSTEMS, CAMPAIGN_THEMES } from "@/lib/systems/catalog";
 
 export function Primitives() {
+  const stress = useStress();
   const [seal, setSeal] = useState<FogState>("hidden"),
-    [label, setLabel] = useState("");
+    [label, setLabel] = useState(stress === "Texto Longo" ? longName : "");
   return (
     <RpgPanel className="dk-stack p-5">
       <FogSeal state={seal} />
@@ -58,9 +60,10 @@ const encounters: Record<CampaignSystem, [string, string]> = {
   generic: ["Vigia da fronteira", "Atravessar o portão"],
 };
 export function Encounter({ system }: { system: CampaignSystem }) {
+  const stress = useStress();
   const [initiative, setInitiative] = useState(12),
     [progress, setProgress] = useState(2),
-    [corruption, setCorruption] = useState(1);
+    [corruption, setCorruption] = useState(stress === "Alerta Crítico" ? 5 : 1);
   const [name, objective] = encounters[system];
   const theme = CAMPAIGN_THEMES.find(
     (t) => t.id === CAMPAIGN_SYSTEMS.find((s) => s.id === system)?.defaultTheme,
@@ -80,7 +83,7 @@ export function Encounter({ system }: { system: CampaignSystem }) {
         />
         <div>
           <small>Bestiário · Exemplo de cena</small>
-          <h3>{name}</h3>
+          <h3>{stress === "Texto Longo" ? longName : name}</h3>
           <div className="dk-actions">
             {["Força", "Agilidade", "Vigor", "Mente", "Presença"].map(
               (n, i) => (

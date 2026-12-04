@@ -1,4 +1,5 @@
 "use client";
+import { useStress, longName } from "./stress";
 import { useState } from "react";
 import { Compass, Map, ScrollText } from "lucide-react";
 import {
@@ -41,11 +42,14 @@ const sizes: Record<CampaignSystem, number[]> = {
 };
 const glyphs = ["sucesso", "adaptacao", "pressao"] as const;
 export function DiceTray({ system }: { system: CampaignSystem }) {
+  const stress = useStress();
   const sides = sizes[system];
   const [values, setValues] = useState(() =>
-    system === "vtm_v5"
-      ? [7, 10, 1]
-      : sides.map((n, i) => (i === 0 ? n : Math.min(n, [6, 5, 4][i]))),
+    stress === "Vazio"
+      ? []
+      : system === "vtm_v5"
+        ? [7, 10, 1]
+        : sides.map((n, i) => (i === 0 ? n : Math.min(n, [6, 5, 4][i]))),
   );
   const [roll, setRoll] = useState(0);
   return (
@@ -101,13 +105,14 @@ export function DiceTray({ system }: { system: CampaignSystem }) {
                 />
               )}
               <figcaption>
-                {type.toUpperCase()}
+                {stress === "Texto Longo" ? longName : type.toUpperCase()}
                 {system === "vtm_v5" && i === 2 ? " · Fome" : ""}
               </figcaption>
             </figure>
           );
         })}
       </div>
+      {!values.length && <p>Nenhum dado na bandeja.</p>}
       <button
         className="dk-action"
         onClick={() => {
@@ -124,6 +129,7 @@ export function DiceTray({ system }: { system: CampaignSystem }) {
   );
 }
 function Images({ items }: { items: { src: string; label: string }[] }) {
+  if (!items.length) return <p className="dk-empty">Nenhuma peça no acervo.</p>;
   return (
     <div className="dk-plates">
       {items.map((a) => (
@@ -147,7 +153,9 @@ function symbolMap(
   return result;
 }
 export function Collection({ system }: { system: CampaignSystem }) {
+  const stress = useStress();
   const [revealed, setRevealed] = useState<number[]>([]);
+  if (stress === "Vazio") return <Images items={[]} />;
   if (system === "beyonders")
     return (
       <div className="dk-stack">
