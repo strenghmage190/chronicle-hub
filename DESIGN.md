@@ -1,5 +1,12 @@
 # Chronicle Hub · Contrato de interface
 
+**Workflow obrigatório de UI**
+
+1. Leia este contrato antes de alterar TSX ou CSS.
+2. Consulte a seção 5 antes de criar um componente.
+3. Exercite Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico em `/devkit` a 1280 e 375 px.
+4. Rode `npx vitest run src/lib/designGuard.test.ts` e `npm run typecheck`.
+
 ## 1. Quatro shells oficiais
 
 | Tarefa | Shell | Composição |
@@ -76,6 +83,10 @@ Use o simulador A4 para inspecionar hierarquia e contraste sobre papel.
 
 | Precisa de | Use | Local |
 |---|---|---|
+| IDs seguros em HTTP e LAN | safeUuid | src/lib/utils.ts |
+| Upload e biblioteca do sistema | ImageUpload | src/components/ui/ImageUpload.tsx |
+| Barra de combate C.R.I.S. | ResourceBar usada pela BeyondersCombatArena | src/components/live/CombatRoster.tsx |
+| Ficha coletiva de coterie, refúgio ou base | GroupSheetHub e ficha específica | src/components/group/ |
 | Painel, cantoneiras e divisor | RpgPanel, OrnamentDivider | src/components/rpg/index.tsx |
 | Selo de visibilidade | FogSeal | src/components/rpg/index.tsx |
 | Carta Viva | LiveCardSummary | packages/beyonders-sheet/components/characterCreation |
@@ -101,14 +112,14 @@ Use a aba Código para identificar o arquivo importado e a aba Tokens para inspe
 ## 6. Lista negra
 
 1. Proíba chamadas diretas a `crypto.randomUUID()`. Importe `safeUuid` de `@/lib/utils`.
-2. Estilize cada botão e seletor por classe ou pelo seletor de seu componente; confira hover e foco no Tailwind v4.
+2. Use `.btn-accent`, `.btn-ghost-glass`, `.lotm-btn-gold` e `.lotm-btn-danger` nos botões, `.input-dark` nos campos e seletores, e `.lotm-arena-scope` na Arena Beyonders. Confira foco e estado desabilitado.
 3. Use barras gravadas, segmentos ou trackers de ficha para recursos RPG. Proíba o slider nativo de intervalo nesse papel.
 4. Use `placeholder` para exemplos de entrada; reserve `value` aos dados reais e fixtures explícitas do DevKit.
 5. Aplique patches por campo e transações para recursos compartilhados. Proíba substituir todo o `systemData` em debounce.
 6. Preserve contorno, texto legível e semântica disabled quando uma ação estiver indisponível.
 7. Proíba classes `emerald-*` nos componentes exclusivos de Assimilação; use os tokens orgânicos.
 8. Use drawer ou cards pesquisáveis para catálogos extensos. Reserve select a listas pequenas.
-9. Guarde segredos e estatísticas privadas nas áreas protegidas `secrets` / `npcStatblocks`; verifique as regras de leitura.
+9. Guarde segredos e estatísticas privadas nas áreas protegidas `secrets` / `npcStatblocks`; verifique as regras de leitura. Em projeções e TV (`/display`), force `isStoryteller = false` e preserve a Névoa de Guerra, os `npcDetails` ocultos e os `npcStatblocks` privados.
 10. Use `loading="lazy"` e dimensões previsíveis nas imagens de galerias com 20 ou mais peças.
 
 Rode `npx vitest run src/lib/designGuard.test.ts` para UUID, tipografia e cor de Assimilação.
