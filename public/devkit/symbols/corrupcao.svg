@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" aria-hidden="true" data-symbol="C" viewBox="0 0 28 28" fill="none" style="display:inline-block;vertical-align:middle">
+<defs>
+<linearGradient id="_R_0_-abyssCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#FF1744">
+</stop>
+<stop offset="50%" stop-color="#880E4F">
+</stop>
+<stop offset="100%" stop-color="#311B92">
+</stop>
+</linearGradient>
+<filter id="_R_0_-corruptFilter">
+<feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#FF1744" flood-opacity="0.8">
+</feDropShadow>
+</filter>
+</defs>
+<path d="M14 6 C8 2, 6 12, 11 12 M14 22 C20 26, 22 16, 17 16" stroke="url(#_R_0_-abyssCrimson)" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.75">
+</path>
+<path d="M4 14 C4 8, 12 6, 11 11 M24 14 C24 20, 16 22, 17 17" stroke="url(#_R_0_-abyssCrimson)" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.75">
+</path>
+<path d="M7 7 C10 4, 12 12, 8 13 M21 21 C18 24, 16 16, 20 15" stroke="url(#_R_0_-abyssCrimson)" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.6">
+</path>
+<path d="M14 2C9 7, 9 21, 14 26C19 21, 19 7, 14 2Z" fill="#0A0514" stroke="url(#_R_0_-abyssCrimson)" stroke-width="1.5" filter="url(#_R_0_-corruptFilter)">
+</path>
+<ellipse cx="14" cy="14" rx="4" ry="5.5" fill="url(#_R_0_-abyssCrimson)">
+</ellipse>
+<path d="M14 9.5C14.8 12.5 14.8 15.5 14 18.5C13.2 15.5 13.2 12.5 14 9.5Z" fill="#000000">
+</path>
+<circle cx="15.5" cy="12.5" r="0.75" fill="#FFFFFF" opacity="0.9">
+</circle>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" aria-hidden="true" data-symbol="A" viewBox="0 0 28 28" fill="none" style="display:inline-block;vertical-align:middle">
+<defs>
+<linearGradient id="_R_0_-maskWhite" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#FFFFFF">
+</stop>
+<stop offset="100%" stop-color="#94A3B8">
+</stop>
+</linearGradient>
+<linearGradient id="_R_0_-maskDark" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#7E22CE">
+</stop>
+<stop offset="100%" stop-color="#1E1B4B">
+</stop>
+</linearGradient>
+<linearGradient id="_R_0_-amonGold" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#FFE082">
+</stop>
+<stop offset="100%" stop-color="#D4AF37">
+</stop>
+</linearGradient>
+<filter id="_R_0_-amonGlow">
+<feDropShadow dx="0" dy="0" stdDeviation="1" flood-color="#FFE082" flood-opacity="0.7">
+</feDropShadow>
+</filter>
+</defs>
+<path d="M8 2V6M14 1V5M20 2V6" stroke="#8B5CF6" stroke-width="0.8" opacity="0.5">
+</path>
+<path d="M14 4C9 4, 5 7, 5 13C5 19, 8 24, 14 25.5V4Z" fill="url(#_R_0_-maskDark)" stroke="#8B5CF6" stroke-width="0.5">
+</path>
+<path d="M14 4C19 4, 23 7, 23 13C23 19, 20 24, 14 25.5V4Z" fill="url(#_R_0_-maskWhite)" stroke="#64748B" stroke-width="0.5">
+</path>
+<path d="M8.5 12.5C9.5 12 10.5 12 11 13C10.5 13.5 9.5 13.5 8.5 12.5Z" fill="#0A0514">
+</path>
+<path d="M17 12.5C17.5 12 18.5 12 19.5 12.5C19.5 13.5 18.5 13.5 17.5 13C17.2 12.8 17.1 12.6 17 12.5Z" fill="#0A0514">
+</path>
+<circle cx="18.5" cy="12.5" r="3.5" stroke="url(#_R_0_-amonGold)" stroke-width="1" fill="rgba(255, 224, 130, 0.15)" filter="url(#_R_0_-amonGlow)">
+</circle>
+<path d="M22 12.5 C24 13.5, 23 18, 21.5 20" stroke="url(#_R_0_-amonGold)" stroke-width="0.75" stroke-linecap="round" fill="none">
+</path>
+<path d="M10 19C12 21.5 16 21.5 18 19" stroke="#0F172A" stroke-width="1.2" stroke-linecap="round">
+</path>
+</svg>

@@ -747,7 +747,7 @@ fieldset {
   padding: var(--space);
 }
 .kpis b,
-.tiles svg {
+.tiles .narrative-symbol {
   display: block;
   margin: 0 auto 4px;
   color: var(--accent-muted);

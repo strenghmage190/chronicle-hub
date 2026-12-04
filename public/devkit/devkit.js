@@ -566,8 +566,8 @@ const catalog = [
   ),
   card(7, "Escolha do Tecelão", ["gold", "abyss"], () =>
     choice(
-      ["Sucesso", "Atuação", "Corrupção", "Vazio"].map(
-        (v, i) => die(Object.keys(dice)[i]) + v,
+      Object.entries({ sucesso: "Sucesso", atuacao: "Atuação", corrupcao: "Corrupção", vazio: "Vazio" }).map(
+        ([symbol, label]) => `<img class="narrative-symbol" src="symbols/${symbol}.svg" width="32" height="32" alt="">${label}`,
       ),
       "tiles",
     ),
@@ -703,6 +703,7 @@ function snippet(c) {
     c
       .preview()
       .replaceAll("../images/", "/images/")
+      .replaceAll('src="symbols/', 'src="/devkit/symbols/')
       .replaceAll("><", ">\n  <") +
     "\n</section>"
   );
