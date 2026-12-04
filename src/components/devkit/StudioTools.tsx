@@ -17,6 +17,23 @@ const normalize = (text: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+function AssetThumbnail({ asset }: { asset: Asset }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <div className="dk-asset-unavailable">Miniatura indisponível</div>;
+
+  return (
+    <img
+      className={asset.src.startsWith("/images/wod/") ? "dk-wod-preview" : undefined}
+      src={asset.src}
+      alt=""
+      width={180}
+      height={120}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 export function AssetBrowser({
   assets,
   system,
@@ -132,16 +149,7 @@ export function AssetBrowser({
       <div className="dk-assets">
         {filtered.slice(page * 12, page * 12 + 12).map((a) => (
           <article key={a.src}>
-            <img
-              className={
-                a.src.startsWith("/images/wod/") ? "dk-wod-preview" : undefined
-              }
-              src={a.src}
-              alt=""
-              loading="lazy"
-              width="180"
-              height="120"
-            />
+            <AssetThumbnail asset={a} />
             <h3>
               {a.src.startsWith("/images/wod/")
                 ? formatWodName(a.name)

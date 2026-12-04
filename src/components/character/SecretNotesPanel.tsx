@@ -84,6 +84,19 @@ export function SecretNotesPanel({
     }
   };
 
+  return <SecretNotesView entityTitle={entityTitle} content={content} loading={loading}
+    saving={saving} isDirty={isDirty} onChange={setContent} onSave={handleSave} />;
+}
+
+export function SecretNotesView({ entityTitle, content, loading = false, saving = false, isDirty, onChange, onSave }: {
+  entityTitle?: string;
+  content: string;
+  loading?: boolean;
+  saving?: boolean;
+  isDirty: boolean;
+  onChange: (content: string) => void;
+  onSave: () => void;
+}) {
   return (
     <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -106,7 +119,8 @@ export function SecretNotesPanel({
           <textarea
             rows={6}
             value={content}
-            onChange={(e) => setContent(e.target.value)}
+            aria-label="Segredos do Mestre"
+            onChange={(e) => onChange(e.target.value)}
             maxLength={20000}
             placeholder="Escreva tramas ocultas, ganchos de história, segredos de linhagem ou anotações privadas apenas para o Mestre..."
             className="w-full rounded-xl border input-dark p-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[var(--accent)] focus:outline-none"
@@ -118,7 +132,7 @@ export function SecretNotesPanel({
             <button
               type="button"
               disabled={saving || !isDirty}
-              onClick={handleSave}
+              onClick={onSave}
               className="inline-flex items-center gap-2 rounded-xl btn-accent px-4 py-2 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />

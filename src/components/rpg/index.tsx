@@ -31,8 +31,8 @@ const FOG_STAMP: Record<FogState, string> = {
 };
 
 /** Fog of war seal: rubber stamp (Ordem), wax seal (Vampiro), roundel (Victorian), pill otherwise. */
-export function FogSeal({ state, className }: { state: FogState; className?: string }) {
-  const theme = useThemeId();
+export function FogSeal({ state, className, theme: override }: { state: FogState; className?: string; theme?: CampaignTheme }) {
+  const theme = useThemeId(override);
   const Icon = state === "hidden" ? EyeOff : state === "partial" ? HelpCircle : Eye;
   const label = theme === "terminal-ecdise" ? FOG_STAMP[state] : FOG_LABEL[state];
   return (

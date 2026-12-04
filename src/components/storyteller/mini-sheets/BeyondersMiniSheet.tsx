@@ -65,20 +65,34 @@ function Step({
     </button>
   );
 }
-export function BeyondersMiniSheet({
-  character,
-  campaignId,
-  onWhisper,
-  onSecret,
-  onForce,
-}: {
+type MiniSheetProps = {
   character: CharacterData;
   campaignId: string;
   onWhisper: () => void;
   onSecret: () => void;
   onForce?: () => void;
+};
+
+export function BeyondersMiniSheet(props: MiniSheetProps) {
+  const resources = useShieldStats(props.campaignId, props.character.id);
+  return <BeyondersMiniSheetView {...props} {...resources} onRoll={() => requestDiceRoll({
+    label: "Teste oculto", characterId: props.character.id, characterName: props.character.name, secret: true,
+  })} />;
+}
+
+export function BeyondersMiniSheetView({
+  character,
+  campaignId,
+  onWhisper,
+  onSecret,
+  onForce,
+  stats,
+  adjust,
+  error,
+  onRoll,
+}: MiniSheetProps & Pick<ReturnType<typeof useShieldStats>, "stats" | "adjust" | "error"> & {
+  onRoll: () => void;
 }) {
-  const { stats, adjust, error } = useShieldStats(campaignId, character.id);
   const symbol = getPathwaySymbolSrc(stats?.pathway);
   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === stats?.clubCard);
   const portrait = stats?.avatarUrl || character.avatarUrl;
@@ -194,30 +208,22 @@ export function BeyondersMiniSheet({
       ) : (
         <p role="status">{error ? "Ficha indisponível." : "Carregando recursos…"}</p>
       )}
-      <footer className="shield-player-actions grid grid-cols-3 @[400px]:grid-cols-5 gap-1 border-t border-[var(--border)] pt-2 text-xs [&>*]:flex [&>*]:min-h-8 [&>*]:items-center [&>*]:justify-center [&>*]:gap-1 [&>*]:rounded [&>*]:bg-[var(--bg-surface)] ">
-        <button onClick={onWhisper}>
+      <footer className="shield-player-actions grid grid-cols-2 gap-1 border-t border-[var(--border)] pt-2 text-xs @[440px]:grid-cols-[repeat(var(--sheet-actions),minmax(0,1fr))] [&>*]:flex [&>*]:min-h-11 [&>*]:items-center [&>*]:justify-center [&>*]:gap-1 [&>*]:rounded [&>*]:bg-[var(--bg-surface)]"
+        style={{ "--sheet-actions": onForce ? 5 : 4 } as React.CSSProperties}>
+        <button className="btn-ghost-glass" onClick={onWhisper}>
           <Eye size={14} />
           Sussurrar
         </button>
-        <button
-          onClick={() =>
-            requestDiceRoll({
-              label: "Teste oculto",
-              characterId: character.id,
-              characterName: character.name,
-              secret: true,
-            })
-          }
-        >
+        <button className="btn-ghost-glass" onClick={onRoll}>
           <Dices size={14} />
           Teste oculto
         </button>
-        {onForce && <button onClick={onForce}>Forçar teste</button>}
-        <button onClick={onSecret}>
+        {onForce && <button className="btn-ghost-glass" onClick={onForce}>Forçar teste</button>}
+        <button className="btn-ghost-glass" onClick={onSecret}>
           <Lock size={14} />
           Segredos
         </button>
-        <Link href={`/c/${campaignId}/characters/${character.id}`}>
+        <Link className={onForce ? "btn-ghost-glass col-span-2 @[440px]:col-span-1" : "btn-ghost-glass"} href={`/c/${campaignId}/characters/${character.id}`}>
           <ExternalLink size={14} />
           Ficha
         </Link>

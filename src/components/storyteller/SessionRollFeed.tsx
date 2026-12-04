@@ -8,6 +8,8 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Modal } from "@/components/ui/Modal";
 import { TarotSpread } from "@/components/dice/TarotOracle";
+import { subscribeChaosPool } from "@/lib/firebase/beyondersCombat";
+import { rollCorruption } from "@/lib/systems/beyondersArena";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, type TarotDraw } from "@/lib/systems/beyondersAssets";
 import { Timestamp } from "firebase/firestore";
@@ -88,6 +90,15 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
   const [shared, setShared] = useState<DiceLogEntry[]>([]),
     [secret, setSecret] = useState<DiceLogEntry[]>([]);
   const [error, setError] = useState("");
+  const { campaign, member } = useCampaign();
+  const isBeyonders = campaign.system === "beyonders";
+  const [credits, setCredits] = useState<{ campaignId: string; rollIds: Set<string> }>();
+  useEffect(() => {
+    if (!isBeyonders) return;
+    return subscribeChaosPool(campaignId, (pool) => {
+      setCredits({ campaignId, rollIds: new Set(pool.processedRollIds) });
+    }, () => setCredits(undefined));
+  }, [campaignId, isBeyonders]);
   useEffect(() => {
     const fail = (e: Error) => setError(e.message);
     const off = subscribeDiceLogs(campaignId, setShared, fail);
@@ -97,7 +108,6 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
       offSecret();
     };
   }, [campaignId]);
-  const { member } = useCampaign();
   const { pushToast } = useToast();
   async function project(cards: TarotDraw[], title: string) {
     try {
@@ -118,6 +128,7 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
       title="Rolagens da Mesa em Tempo Real"
       entries={[...shared, ...secret]}
       error={error}
+      creditedRollIds={isBeyonders && credits?.campaignId === campaignId ? credits.rollIds : undefined}
     />
   );
 }
@@ -132,11 +143,13 @@ export function RollFeed({
   limit = 30,
   modal = false,
   secretFilter = false,
+  creditedRollIds,
 }: {
   limit?: number;
   onDelete?: (entry: DiceLogEntry) => void;
   modal?: boolean;
   secretFilter?: boolean;
+  creditedRollIds?: ReadonlySet<string>;
   characters?: CharacterData[];
   title: string;
   entries: DiceLogEntry[];
@@ -161,13 +174,13 @@ export function RollFeed({
   return (
     <section aria-label={title} className={`session-type font-sans ${modal ? "loom-history" : "rounded-xl border border-white/10 bg-[#11131d] p-4"}`}>
       <header className={modal ? "loom-view-title" : undefined}><h2 className="font-display tracking-wide text-xl">{title}</h2></header>
-      {(modal || project) && (
-        <div className={modal ? "loom-segments" : "my-2 flex flex-wrap gap-1"}>
+      {(modal || project || secretFilter) && (
+        <div className={modal ? "loom-segments" : "my-2 flex gap-1 overflow-x-auto"}>
           {["Todas", "Dados", "Tarô", ...(project || secretFilter ? ["Secretas"] : [])].map((f) => (
             <button
               key={f}
               aria-pressed={f === filter}
-              className="rounded px-2 py-1 text-xs aria-pressed:bg-amber-200/15 aria-pressed:text-amber-100"
+              className={`shrink-0 whitespace-nowrap rounded px-2 py-1 text-xs aria-pressed:bg-amber-200/15 aria-pressed:text-amber-100 ${modal ? "" : "min-h-11"}`}
               onClick={() => setFilter(f)}
             >
               {f}
@@ -203,6 +216,9 @@ export function RollFeed({
             corruption: storedTotals?.corruption ?? storedTotals?.corrupcao ?? (legacy ? Number(legacy[2]) : undefined),
             performance: storedTotals?.performance ?? storedTotals?.atuacao ?? (legacy ? Number(legacy[3]) : undefined),
           };
+          const absorbed = r.system === "beyonders" && !r.isSecret && creditedRollIds?.has(r.id)
+            ? rollCorruption({ id: r.id, details: r.details ?? {} })
+            : 0;
           const compactTarot = r.system === "beyonders" && r.rollType === "tarot";
           const Entry = compactTarot ? "details" : Fragment;
           const narrative =
@@ -218,7 +234,7 @@ export function RollFeed({
               }
             >
               <Entry>
-              {compactTarot && <summary className="tarot-line cursor-pointer text-sm"><ChevronDown size={14}/><strong>Tarô</strong> · {cards.length} {cards.length === 1 ? "carta" : "cartas"}{r.isSecret && " · Secreta"}</summary>}
+              {compactTarot && <summary className="group flex cursor-pointer list-none items-center gap-1 text-sm [&::-webkit-details-marker]:hidden"><ChevronDown size={14} className="group-open:rotate-180" /><strong>Tarô</strong> · {cards.length} {cards.length === 1 ? "carta" : "cartas"}{r.isSecret && " · Secreta"}</summary>}
               <div className="flex flex-wrap items-center gap-2">
                 {ritual &&
                   (medal ? (
@@ -262,10 +278,11 @@ export function RollFeed({
                   );
                 })}
               </div>}
-              {(typeof r.details?.damageTotal === "number" || typeof r.details?.absorptionReduction === "number" || r.details?.corruptionOverflow === true) && (
+              {(absorbed > 0 || typeof r.details?.damageTotal === "number" || typeof r.details?.absorptionReduction === "number" || r.details?.corruptionOverflow === true) && (
                 <div className="flex flex-wrap gap-1 text-xs">
                   {typeof r.details.damageTotal === "number" && <span className="rounded border border-red-500/50 px-2 py-1" title={String(r.details.damageFormula ?? "")}>Dano {r.details.damageTotal}</span>}
                   {typeof r.details.absorptionReduction === "number" && <span className="rounded border border-blue-500/50 px-2 py-1">Absorção −{r.details.absorptionReduction}</span>}
+                  {absorbed > 0 && <span className="rounded border border-[var(--border-strong)] bg-[var(--accent-soft)] px-2 py-1 text-[var(--text-primary)]">Corrupção absorvida <b className="font-mono-num">{absorbed}</b></span>}
                   {r.details.corruptionOverflow === true && <strong className="rounded border border-rose-500 bg-rose-950 px-2 py-1 text-rose-200">Sobrecarga de Corrupção</strong>}
                 </div>
               )}

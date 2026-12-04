@@ -19,6 +19,7 @@ export default async function DevKitPage() {
     "Primitives",
     "PaletteSample",
     "Abyss",
+    "LivePreviews",
   ];
   const source = Object.fromEntries(
     await Promise.all(

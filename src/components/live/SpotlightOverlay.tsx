@@ -7,6 +7,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
 import { clearSpotlight, subscribeSpotlight } from "@/lib/firebase/live";
 import { cn } from "@/lib/utils";
+import type { CampaignTheme } from "@/lib/systems/types";
 import type { CampaignSpotlight, SpotlightKind } from "@/lib/v5/types";
 
 const KIND_LABEL: Record<SpotlightKind, { label: string; Icon: typeof Users }> = {
@@ -32,7 +33,6 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
   isStoryteller: boolean;
 }) {
   const { user } = useAuth();
-  const themeId = useThemeId();
   const [shared, setSpotlight] = useState<CampaignSpotlight | null>(null);
   const [privateScene, setPrivateScene] = useState<CampaignSpotlight | null>(null);
   const [dismissed, setDismissed] = useState<Record<string, string>>({});
@@ -55,13 +55,25 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
   if (!spotlight) return null;
   const dismiss = () => setDismissed(previous => ({...previous,[spotlight.targetUid || "all"]: stampOf(spotlight)}));
 
+  return <SpotlightView spotlight={spotlight} isStoryteller={isStoryteller} onDismiss={dismiss}
+    onClear={() => void clearSpotlight(campaignId, user?.uid || "storyteller")} />;
+});
+
+export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, theme }: {
+  spotlight: CampaignSpotlight;
+  isStoryteller: boolean;
+  onDismiss: () => void;
+  onClear?: () => void;
+  theme?: CampaignTheme;
+}) {
+  const themeId = useThemeId(theme);
   const scene = spotlight.imageUrl?.startsWith("/images/beyonders/art/");
   const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
   const Icon = meta.Icon;
 
   return (
     <div
-      className="no-print fixed inset-0 z-[55] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      className="no-print fixed inset-0 z-[var(--z-spotlight)] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-label={spotlight.title}
@@ -74,6 +86,7 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
         )}
       >
         <div className="relative">
+          {!spotlight.tarot && !spotlight.imageUrl && <div className="h-12" aria-hidden="true" />}
           {spotlight.tarot && <TarotSpread cards={spotlight.tarot} />}
           {spotlight.imageUrl ? (
             <div className="relative w-full overflow-hidden border-b border-[var(--border)] bg-black">
@@ -88,9 +101,9 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
 
           <button
             type="button"
-            onClick={dismiss}
+            onClick={onDismiss}
             aria-label="Fechar destaque"
-            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-black/70 text-zinc-200 transition hover:bg-black hover:text-white"
+            className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-xl border border-white/15 bg-black/70 text-zinc-200 transition hover:bg-black hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -110,7 +123,7 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
           </div>
 
           <div>
-            <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
+            <h2 className="font-display break-words text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
               {spotlight.title}
             </h2>
             {spotlight.subtitle ? (
@@ -132,15 +145,15 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] pt-4">
             <button
               type="button"
-              onClick={dismiss}
+              onClick={onDismiss}
               className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
             >
               Fechar na minha tela
             </button>
-            {isStoryteller && !spotlight.targetUid ? (
+            {isStoryteller && !spotlight.targetUid && onClear ? (
               <button
                 type="button"
-                onClick={() => void clearSpotlight(campaignId, user?.uid || "storyteller")}
+                onClick={onClear}
                 className="btn-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
               >
                 <Radio className="h-3.5 w-3.5" />
@@ -152,4 +165,4 @@ export const SpotlightOverlay = memo(function SpotlightOverlay({
       </RpgPanel>
     </div>
   );
-});
+}

@@ -29,6 +29,7 @@ import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { normalizeV20Data } from "@/lib/systems/v20";
 import { cn } from "@/lib/utils";
+import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData } from "@/lib/v5/types";
 
 export function CharacterList() {
@@ -117,276 +118,10 @@ export function CharacterList() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {characters.map((char) => {
-            const isMine = char.userId === user?.uid;
-            const pathway = String(char.systemData?.pathway ?? "");
-            const symbol = getPathwaySymbolSrc(pathway);
-            const charSystem = char.system ?? campaignSystem;
-            const ordemData =
-              charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
-            const v20Data =
-              charSystem === "vtm_v20"
-                ? normalizeV20Data(char.systemData, char.generation)
-                : null;
-            const assimData =
-              charSystem === "assimilacao" ? normalizeAssimilacaoData(char.systemData) : null;
-            const genericData =
-              charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
-
-            const healthLeft = Math.max(
-              0,
-              char.healthMax - char.healthSuperficial - char.healthAggravated
-            );
-            const wpLeft = Math.max(
-              0,
-              char.willpowerMax - char.willpowerSuperficial - char.willpowerAggravated
-            );
-
-            return (
-              <Link
-                key={char.id}
-                href={`/c/${campaign.id}/characters/${char.id}`}
-                className={cn(
-                  "cv-card surface-glass-interactive group flex flex-col justify-between rounded-2xl p-4",
-                  charSystem === "vtm_v5" && char.hunger >= 5 && "animate-hunger-pulse border-red-600/80"
-                )}
-              >
-                <div>
-                  <div className="flex items-start gap-3.5">
-                    {charSystem === "beyonders" && symbol &&
-                      <img className="h-10 w-10 object-contain" alt={pathway} src={symbol} />}
-                    {char.avatarUrl ? (
-                      <img
-                        src={char.avatarUrl}
-                        alt={char.name}
-                        className="h-16 w-16 shrink-0 rounded-xl border border-white/[0.1] object-cover"
-                      />
-                    ) : (
-                      <div
-                        className="font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] text-xl font-semibold text-white"
-                        style={{
-                          backgroundImage:
-                            "radial-gradient(circle at 30% 25%, var(--accent-soft), rgba(10,10,14,0.95))",
-                        }}
-                      >
-                        {char.name.slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-display truncate text-lg font-semibold text-[var(--text-primary)] group-hover:text-white">
-                          {char.name}
-                        </h2>
-                        {isMine ? (
-                          <span className="shrink-0 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-muted)]">
-                            Sua
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {charSystem === "vtm_v5" || charSystem === "vtm_v20" ? (
-                        <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
-                          <WodSymbol
-                            src={getClanSymbolSrc(char.clan)}
-                            alt={char.clan}
-                            className="h-3.5 w-3.5 text-rose-300"
-                          />
-                          {char.clan} · <span className="font-mono-num">{char.generation}ª</span> Ger.
-                        </p>
-                      ) : charSystem === "ordem_paranormal" && ordemData ? (
-                        <p className="text-xs font-medium text-cyan-300">
-                          {ordemData.classe} ·{" "}
-                          <span className="font-mono-num">NEX {ordemData.nex}%</span>
-                        </p>
-                      ) : charSystem === "assimilacao" && assimData ? (
-                        <p className="text-xs font-medium text-amber-300">
-                          {assimData.ocupacao || "Infectado"} ·{" "}
-                          <span className="font-mono-num">
-                            Det {assimData.determinationLevel} / Assim {assimData.assimilationLevel}
-                          </span>
-                        </p>
-                      ) : (
-                        <p className="text-xs font-medium text-[var(--text-secondary)]">
-                          {charSystem === "beyonders" ? <BeyondersSheetBadge campaignId={campaign.id} characterId={char.id} ownerId={char.userId} field="pathway" /> : [genericData?.archetype || "Personagem", genericData?.levelLabel].filter(Boolean).join(" · ")}
-                        </p>
-                      )}
-
-                      <p className="mt-1 flex items-center gap-1 truncate text-xs text-[var(--text-muted)]">
-                        <User className="h-3 w-3" />
-                        {char.playerName || "Sem jogador"}
-                      </p>
-                    </div>
-                  </div>
-
-                  {char.concept ? (
-                    <p className="mt-3 line-clamp-1 text-xs text-[var(--text-secondary)] italic">
-                      &ldquo;{char.concept}&rdquo;
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="mt-4 space-y-2.5 border-t border-white/[0.08] pt-3">
-                  {charSystem === "vtm_v5" ? (
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Heart className="h-3 w-3 text-rose-400" />
-                          Vital.
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {healthLeft}/{char.healthMax}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Shield className="h-3 w-3 text-violet-400" />
-                          FdV
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {wpLeft}/{char.willpowerMax}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Droplet className="h-3 w-3 text-rose-500" />
-                          Fome
-                        </p>
-                        <p
-                          className={cn(
-                            "font-mono-num text-xs font-semibold",
-                            char.hunger >= 5 ? "text-rose-400" : "text-[var(--text-primary)]"
-                          )}
-                        >
-                          {char.hunger}/5
-                        </p>
-                      </div>
-                    </div>
-                  ) : charSystem === "vtm_v20" && v20Data ? (
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Droplet className="h-3 w-3 text-rose-500" />
-                          Sangue
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {v20Data.bloodPoolCurrent}/{v20Data.bloodPoolMax}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Shield className="h-3 w-3 text-violet-400" />
-                          FdV
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {v20Data.willpowerTemp}/{v20Data.willpowerPerm}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Heart className="h-3 w-3 text-amber-400" />
-                          Trilha
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {v20Data.pathRating}/10
-                        </p>
-                      </div>
-                    </div>
-                  ) : charSystem === "ordem_paranormal" && ordemData ? (
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Heart className="h-3 w-3 text-rose-400" />
-                          PV
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {ordemData.pvCurrent}/{ordemData.pvMax}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Brain className="h-3 w-3 text-cyan-400" />
-                          SAN
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {ordemData.sanCurrent}/{ordemData.sanMax}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Zap className="h-3 w-3 text-amber-400" />
-                          PE
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {ordemData.peCurrent}/{ordemData.peMax}
-                        </p>
-                      </div>
-                    </div>
-                  ) : charSystem === "assimilacao" && assimData ? (
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
-                          <Heart className="h-3 w-3 text-rose-400" />
-                          Saúde
-                        </p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {Math.max(
-                            0,
-                            getTotalHealthMax(
-                              assimData.instincts.potencia,
-                              assimData.instincts.resolucao
-                            ) - assimData.healthDamage
-                          )}
-                          /
-                          {getTotalHealthMax(
-                            assimData.instincts.potencia,
-                            assimData.instincts.resolucao
-                          )}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="text-[10px] text-cyan-300">Determinação</p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {assimData.determinationPoints}/{assimData.determinationLevel}
-                        </p>
-                      </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
-                        <p className="text-[10px] text-amber-300">Assimilação</p>
-                        <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                          {assimData.assimilationPoints}/{assimData.assimilationLevel}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      {(genericData?.resources ?? []).slice(0, 3).map((res) => (
-                        <div
-                          key={res.id}
-                          className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5"
-                        >
-                          <p className="truncate text-[10px] text-[var(--text-muted)]">
-                            {res.label}
-                          </p>
-                          <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
-                            {res.current}/{res.max}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono-num inline-flex items-center gap-1 text-amber-300/90">
-                      <Sparkles className="h-3 w-3" />
-                      {char.xpCurrent} XP disp.
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[var(--accent-muted)] group-hover:text-white">
-                      Abrir ficha <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
+          {characters.map((char) => (
+            <CharacterListCard key={char.id} char={char} campaignId={campaign.id}
+              campaignSystem={campaignSystem} isMine={char.userId === user?.uid} />
+          ))}
         </div>
       )}
 
@@ -402,5 +137,280 @@ export function CharacterList() {
         />
       ) : null}
     </div>
+  );
+}
+
+export function CharacterListCard({ char, campaignId, campaignSystem, isMine, beyondersPathway }: {
+  char: CharacterData;
+  campaignId: string;
+  campaignSystem: CampaignSystem;
+  isMine: boolean;
+  beyondersPathway?: string;
+}) {
+  const pathway = String(char.systemData?.pathway ?? "");
+  const symbol = getPathwaySymbolSrc(pathway);
+  const charSystem = char.system ?? campaignSystem;
+  const ordemData =
+    charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
+  const v20Data =
+    charSystem === "vtm_v20"
+      ? normalizeV20Data(char.systemData, char.generation)
+      : null;
+  const assimData =
+    charSystem === "assimilacao" ? normalizeAssimilacaoData(char.systemData) : null;
+  const genericData =
+    charSystem === "generic" ? normalizeGenericData(char.systemData) : null;
+
+  const healthLeft = Math.max(
+    0,
+    char.healthMax - char.healthSuperficial - char.healthAggravated
+  );
+  const wpLeft = Math.max(
+    0,
+    char.willpowerMax - char.willpowerSuperficial - char.willpowerAggravated
+  );
+
+  return (
+    <Link
+      href={`/c/${campaignId}/characters/${char.id}`}
+      className={cn(
+        "cv-card surface-glass-interactive group flex min-w-0 flex-col justify-between rounded-2xl p-4",
+        charSystem === "vtm_v5" && char.hunger >= 5 && "animate-hunger-pulse border-red-600/80"
+      )}
+    >
+      <div>
+        <div className="flex items-start gap-3.5">
+          {charSystem === "beyonders" && symbol &&
+            <img className="h-10 w-10 object-contain" alt={pathway} src={symbol} />}
+          {char.avatarUrl ? (
+            <img
+              src={char.avatarUrl}
+              alt={char.name}
+              className="h-16 w-16 shrink-0 rounded-xl border border-white/[0.1] object-cover"
+            />
+          ) : (
+            <div
+              className="font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] text-xl font-semibold text-white"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle at 30% 25%, var(--accent-soft), rgba(10,10,14,0.95))",
+              }}
+            >
+              {char.name.slice(0, 1).toUpperCase()}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display truncate text-lg font-semibold text-[var(--text-primary)] group-hover:text-white">
+                {char.name}
+              </h2>
+              {isMine ? (
+                <span className="shrink-0 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-muted)]">
+                  Sua
+                </span>
+              ) : null}
+            </div>
+
+            {charSystem === "vtm_v5" || charSystem === "vtm_v20" ? (
+              <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
+                <WodSymbol
+                  src={getClanSymbolSrc(char.clan)}
+                  alt={char.clan}
+                  className="h-3.5 w-3.5 text-rose-300"
+                />
+                {char.clan} · <span className="font-mono-num">{char.generation}ª</span> Ger.
+              </p>
+            ) : charSystem === "ordem_paranormal" && ordemData ? (
+              <p className="text-xs font-medium text-cyan-300">
+                {ordemData.classe} ·{" "}
+                <span className="font-mono-num">NEX {ordemData.nex}%</span>
+              </p>
+            ) : charSystem === "assimilacao" && assimData ? (
+              <p className="text-xs font-medium text-amber-300">
+                {assimData.ocupacao || "Infectado"} ·{" "}
+                <span className="font-mono-num">
+                  Det {assimData.determinationLevel} / Assim {assimData.assimilationLevel}
+                </span>
+              </p>
+            ) : (
+              <p className="text-xs font-medium text-[var(--text-secondary)]">
+                {charSystem === "beyonders" ? (beyondersPathway ?? <BeyondersSheetBadge campaignId={campaignId} characterId={char.id} ownerId={char.userId} field="pathway" />) : [genericData?.archetype || "Personagem", genericData?.levelLabel].filter(Boolean).join(" · ")}
+              </p>
+            )}
+
+            <p className="mt-1 flex items-center gap-1 truncate text-xs text-[var(--text-muted)]">
+              <User className="h-3 w-3" />
+              {char.playerName || "Sem jogador"}
+            </p>
+          </div>
+        </div>
+
+        {char.concept ? (
+          <p className="mt-3 line-clamp-1 text-xs text-[var(--text-secondary)] italic">
+            &ldquo;{char.concept}&rdquo;
+          </p>
+        ) : null}
+      </div>
+
+      <div className="mt-4 space-y-2.5 border-t border-white/[0.08] pt-3">
+        {charSystem === "vtm_v5" ? (
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Heart className="h-3 w-3 text-rose-400" />
+                Vital.
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {healthLeft}/{char.healthMax}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Shield className="h-3 w-3 text-violet-400" />
+                FdV
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {wpLeft}/{char.willpowerMax}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Droplet className="h-3 w-3 text-rose-500" />
+                Fome
+              </p>
+              <p
+                className={cn(
+                  "font-mono-num text-xs font-semibold",
+                  char.hunger >= 5 ? "text-rose-400" : "text-[var(--text-primary)]"
+                )}
+              >
+                {char.hunger}/5
+              </p>
+            </div>
+          </div>
+        ) : charSystem === "vtm_v20" && v20Data ? (
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Droplet className="h-3 w-3 text-rose-500" />
+                Sangue
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {v20Data.bloodPoolCurrent}/{v20Data.bloodPoolMax}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Shield className="h-3 w-3 text-violet-400" />
+                FdV
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {v20Data.willpowerTemp}/{v20Data.willpowerPerm}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Heart className="h-3 w-3 text-amber-400" />
+                Trilha
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {v20Data.pathRating}/10
+              </p>
+            </div>
+          </div>
+        ) : charSystem === "ordem_paranormal" && ordemData ? (
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Heart className="h-3 w-3 text-rose-400" />
+                PV
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {ordemData.pvCurrent}/{ordemData.pvMax}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Brain className="h-3 w-3 text-cyan-400" />
+                SAN
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {ordemData.sanCurrent}/{ordemData.sanMax}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Zap className="h-3 w-3 text-amber-400" />
+                PE
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {ordemData.peCurrent}/{ordemData.peMax}
+              </p>
+            </div>
+          </div>
+        ) : charSystem === "assimilacao" && assimData ? (
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
+                <Heart className="h-3 w-3 text-rose-400" />
+                Saúde
+              </p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {Math.max(
+                  0,
+                  getTotalHealthMax(
+                    assimData.instincts.potencia,
+                    assimData.instincts.resolucao
+                  ) - assimData.healthDamage
+                )}
+                /
+                {getTotalHealthMax(
+                  assimData.instincts.potencia,
+                  assimData.instincts.resolucao
+                )}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="text-[10px] text-cyan-300">Determinação</p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {assimData.determinationPoints}/{assimData.determinationLevel}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+              <p className="text-[10px] text-amber-300">Assimilação</p>
+              <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                {assimData.assimilationPoints}/{assimData.assimilationLevel}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {(genericData?.resources ?? []).slice(0, 3).map((res) => (
+              <div
+                key={res.id}
+                className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5"
+              >
+                <p className="truncate text-[10px] text-[var(--text-muted)]">
+                  {res.label}
+                </p>
+                <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
+                  {res.current}/{res.max}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-mono-num inline-flex items-center gap-1 text-amber-300/90">
+            <Sparkles className="h-3 w-3" />
+            {char.xpCurrent} XP disp.
+          </span>
+          <span className="inline-flex items-center gap-1 text-[var(--accent-muted)] group-hover:text-white">
+            Abrir ficha <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </div>
+      </div>
+    </Link>
   );
 }

@@ -24,6 +24,14 @@ const metrics = ["Sucessos", "Atuação", "Corrupção"] as const;
 type Objective = { name: string; category: string; goals: number[]; progress: number[]; completed?: boolean };
 type Row = Objective & { id: string };
 
+export function advanceMission<T extends Objective>(objective: T, index: number | "complete", delta: number): T {
+  if (objective.completed) return objective;
+  if (index === "complete") return { ...objective, completed: true, progress: [...objective.goals] };
+  const progress = [...objective.progress];
+  progress[index] = Math.max(0, Math.min(objective.goals[index], progress[index] + delta));
+  return { ...objective, progress };
+}
+
 export function BeyondersMissions({ campaignId }: { campaignId: string }) {
   const { member } = useCampaign();
   const db = requireFirebaseDb();
@@ -48,18 +56,8 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
     [secrets],
   );
 
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const fields = new FormData(form);
-    const name = String(fields.get("name") ?? "").trim();
-    if (!name || saving) return;
-    const objective: Objective = {
-      name,
-      category: String(fields.get("category")),
-      goals: metrics.map((key) => Number(fields.get(key))),
-      progress: [0, 0, 0],
-    };
+  async function create(objective: Objective) {
+    if (saving) return false;
     setSaving(true);
     try {
       await addDoc(secrets, {
@@ -69,9 +67,10 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
         updatedBy: member.uid,
         updatedAt: serverTimestamp(),
       });
-      form.reset();
+      return true;
     } catch (err) {
       setError(formatFirebaseError(err));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -84,16 +83,10 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
         const snapshot = await tx.get(ref);
         if (!snapshot.exists()) return;
         const objective: Objective = JSON.parse(snapshot.get("content"));
-        if (index === "complete") {
-          objective.completed = true;
-          objective.progress = [...objective.goals];
-        } else if (!objective.completed)
-          objective.progress[index] = Math.max(
-            0,
-            Math.min(objective.goals[index], objective.progress[index] + delta),
-          );
+        const updated = advanceMission(objective, index, delta);
+        if (updated === objective) return;
         tx.update(ref, {
-          content: JSON.stringify(objective),
+          content: JSON.stringify(updated),
           updatedAt: serverTimestamp(),
           updatedBy: member.uid,
         });
@@ -103,10 +96,39 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
     }
   }
 
+  return <BeyondersMissionBoard rows={rows} error={error} saving={saving} onCreate={create} onAdjust={adjust}
+    onRemove={(id) => {
+      if (window.confirm("Remover este objetivo?"))
+        void deleteDoc(doc(secrets, id)).catch((err) => setError(formatFirebaseError(err)));
+    }} />;
+}
+
+export function BeyondersMissionBoard({ rows, error, saving = false, onCreate, onAdjust, onRemove }: {
+  rows: Row[];
+  error?: string;
+  saving?: boolean;
+  onCreate: (objective: Objective) => Promise<boolean>;
+  onAdjust: (id: string, index: number | "complete", delta?: number) => void;
+  onRemove: (id: string) => void;
+}) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const name = String(fields.get("name") ?? "").trim();
+    if (!name || saving) return;
+    if (await onCreate({
+      name,
+      category: String(fields.get("category")),
+      goals: metrics.map((key) => Number(fields.get(key))),
+      progress: [0, 0, 0],
+    })) form.reset();
+  }
+
   return (
     <section className="shield-missions surface-glass space-y-4 rounded-2xl p-4">
       <h2 className="font-display text-lg">Quadro de missões</h2>
-      <form onSubmit={create} className="grid gap-3 text-xs text-[var(--text-secondary)] sm:grid-cols-2">
+      <form onSubmit={submit} className="grid gap-3 text-xs text-[var(--text-secondary)] sm:grid-cols-2">
         <label className="grid gap-1">
           Objetivo
           <input
@@ -114,12 +136,12 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
             required
             maxLength={160}
             placeholder="Nome do objetivo"
-            className="input-dark min-w-0 rounded-lg px-3 py-2"
+            className="input-dark min-h-11 min-w-0 rounded-lg px-3 py-2"
           />
         </label>
         <label className="grid gap-1">
           Tipo
-          <select name="category" className="input-dark rounded-lg px-3 py-2">
+          <select name="category" className="input-dark min-h-11 rounded-lg px-3 py-2">
             <option>Principal</option>
             <option>Secundário</option>
             <option>Ameaça</option>
@@ -132,7 +154,7 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
                 <span style={{ color: tones[i] }}>{glyphs[i]}</span> {key}
               </span>
               <input
-                className="input-dark font-mono-num w-full rounded-lg px-2 py-2"
+                className="input-dark font-mono-num min-h-11 w-full rounded-lg px-2 py-2"
                 type="number"
                 min="0"
                 max="9999"
@@ -143,7 +165,7 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
             </label>
           ))}
         </div>
-        <button className="btn-accent justify-self-start rounded-lg px-4 py-2 text-sm" disabled={saving}>
+        <button className="btn-ghost-glass min-h-11 justify-self-start rounded-lg px-4 py-2 text-sm" disabled={saving}>
           Adicionar objetivo
         </button>
       </form>
@@ -152,6 +174,7 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
           {error}
         </p>
       )}
+      {!rows.length && !error && <p className="text-sm text-[var(--text-secondary)]">Nenhum objetivo registrado.</p>}
       {rows.map((row) => (
         <article
           key={row.id}
@@ -172,10 +195,10 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
                     {glyphs[i]} {key}
                   </span>
                   <button
-                    className="btn-ghost-glass size-7 rounded"
+                    className="btn-ghost-glass size-11 rounded"
                     aria-label={"Diminuir " + key}
                     disabled={row.completed || !row.progress[i]}
-                    onClick={() => void adjust(row.id, i, -1)}
+                    onClick={() => onAdjust(row.id, i, -1)}
                   >
                     −
                   </button>
@@ -183,10 +206,10 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
                     {row.progress[i]}/{row.goals[i]}
                   </span>
                   <button
-                    className="btn-ghost-glass size-7 rounded"
+                    className="btn-ghost-glass size-11 rounded"
                     aria-label={"Aumentar " + key}
                     disabled={row.completed || row.progress[i] >= row.goals[i]}
-                    onClick={() => void adjust(row.id, i, 1)}
+                    onClick={() => onAdjust(row.id, i, 1)}
                   >
                     +
                   </button>
@@ -197,18 +220,15 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
           <footer className="flex gap-3 text-xs">
             {!row.completed && (
               <button
-                className="btn-accent rounded-lg px-3 py-2"
-                onClick={() => void adjust(row.id, "complete")}
+                className="btn-accent min-h-11 rounded-lg px-3 py-2"
+                onClick={() => onAdjust(row.id, "complete")}
               >
                 Concluir
               </button>
             )}
             <button
-              className="ml-auto text-[var(--text-muted)] hover:text-rose-300"
-              onClick={() => {
-                if (window.confirm("Remover este objetivo?"))
-                  void deleteDoc(doc(secrets, row.id)).catch((err) => setError(formatFirebaseError(err)));
-              }}
+              className="btn-danger ml-auto min-h-11 rounded-lg px-3 py-2"
+              onClick={() => onRemove(row.id)}
             >
               Remover
             </button>

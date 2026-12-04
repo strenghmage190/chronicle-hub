@@ -10,7 +10,6 @@ import {
   Flame,
   Loader2,
   Lock,
-  Minus,
   Plus,
   Printer,
   Sparkles,
@@ -37,10 +36,9 @@ import {
 } from "@/lib/firebase/characters";
 import {
   normalizeGenericData,
-  type GenericResourceColor,
   type GenericSystemData,
 } from "@/lib/systems/generic";
-import { GenericGauge } from "./shared/GenericGauge";
+import { GenericResources } from "./shared/GenericResources";
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
@@ -472,147 +470,12 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           </div>
         </section>
 
-        {/* Custom Resource Bars */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-semibold text-zinc-300 uppercase">
-              Barras de Status
-            </h3>
-            {canEdit ? (
-              <button
-                type="button"
-                onClick={() =>
-                  updateGeneric(
-                    {
-                      resources: [
-                        ...generic.resources,
-                        {
-                          id: makeId(),
-                          label: "Novo Recurso",
-                          current: 10,
-                          max: 10,
-                          color: "emerald",
-                        },
-                      ],
-                    },
-                    true
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded-lg border border-[#2a2a2e] bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 hover:border-zinc-500"
-              >
-                <Plus className="h-3.5 w-3.5" /> Barra
-              </button>
-            ) : null}
-          </div>
-
-          <div className="grid gap-3 md:grid-cols-3">
-            {generic.resources.map((res) => (
-              <div
-                key={res.id}
-                className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <input
-                    type="text"
-                    disabled={!canEdit}
-                    value={res.label}
-                    onChange={(e) =>
-                      updateGeneric({
-                        resources: generic.resources.map((r) =>
-                          r.id === res.id ? { ...r, label: e.target.value } : r
-                        ),
-                      })
-                    }
-                    className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-zinc-200 uppercase focus:outline-none"
-                  />
-                  {canEdit ? (
-                    <select
-                      value={res.color}
-                      onChange={(e) =>
-                        updateGeneric(
-                          {
-                            resources: generic.resources.map((r) =>
-                              r.id === res.id
-                                ? { ...r, color: e.target.value as GenericResourceColor }
-                                : r
-                            ),
-                          },
-                          true
-                        )
-                      }
-                      className="rounded border border-[#2a2a2e] bg-[#0d0d0d] px-1.5 py-0.5 text-[10px] text-zinc-300"
-                    >
-                      <option value="red">Vermelho</option>
-                      <option value="blue">Ciano</option>
-                      <option value="purple">Roxo</option>
-                      <option value="emerald">Verde</option>
-                      <option value="amber">Âmbar</option>
-                    </select>
-                  ) : null}
-                </div>
-
-                <GenericGauge res={res} />
-
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1 text-xs">
-                    <span className="font-mono-num font-bold text-white">{res.current}</span>
-                    <span className="text-zinc-500">/</span>
-                    <input
-                      type="number"
-                      min={1}
-                      disabled={!canEdit}
-                      value={res.max}
-                      onChange={(e) =>
-                        updateGeneric({
-                          resources: generic.resources.map((r) =>
-                            r.id === res.id
-                              ? { ...r, max: Math.max(1, Number(e.target.value) || 1) }
-                              : r
-                          ),
-                        })
-                      }
-                      className="font-mono-num w-12 rounded border border-[#2a2a2e] bg-[#0d0d0d] px-1 py-0.5 text-center text-xs text-zinc-300"
-                    />
-                  </div>
-                  {canEdit ? (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => void handleAdjustResource(res.id, -1)}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-[#0d0d0d] text-zinc-200"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleAdjustResource(res.id, 1)}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-[#2a2a2e] bg-[#0d0d0d] text-zinc-200"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                      {generic.resources.length > 1 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateGeneric(
-                              {
-                                resources: generic.resources.filter((r) => r.id !== res.id),
-                              },
-                              true
-                            )
-                          }
-                          className="ml-1 text-zinc-500 hover:text-red-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <GenericResources
+          resources={generic.resources}
+          canEdit={canEdit}
+          onChange={(resources, immediate) => updateGeneric({ resources }, immediate)}
+          onAdjust={(id, delta) => void handleAdjustResource(id, delta)}
+        />
 
         {/* XP */}
         <section className="flex flex-wrap items-center gap-4 rounded-xl border border-amber-700/30 bg-[#141310] px-4 py-3">

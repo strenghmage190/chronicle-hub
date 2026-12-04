@@ -27,6 +27,7 @@ import { Trackers } from "./Trackers";
 import { DiceTray, Collection } from "./Collection";
 import { Primitives, Encounter } from "./Primitives";
 import { Abyss } from "./Abyss";
+import { FeedPreview, MissionsPreview, ProjectionPreview, TablePreview, WorldPreview } from "./LivePreviews";
 import { BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 
 import { AssetBrowser, ShellMap } from "./StudioTools";
@@ -114,6 +115,9 @@ const sections = [
   ["Combate e bestiário", Swords],
   ["Asset Browser", BookOpen],
   ["Camadas e shells", Layers3],
+  ["Mesa & Feed", Dices],
+  ["Missões & Projeção", Compass],
+  ["Mundo & Grupo", BookOpen],
 ] as const;
 const specs = [
   {
@@ -143,9 +147,9 @@ const specs = [
       "StatusBar",
       "HungerTracker, ThreeStateTracker, HumanityTracker",
       "DotRating, V20HealthTrack",
-      "OrdemBar, TrackerSymbol",
+      "OrdemBar, TrackerSymbol, PowerAccordionRow",
       "TugOfWar, HealthBands",
-      "GenericGauge, applyGenericResourceDelta",
+      "GenericResources, GenericGauge, applyGenericResourceDelta",
     ],
   },
   {
@@ -192,6 +196,18 @@ const specs = [
     file: "Primitives",
     refs: ["ResourceBar, enemyPreset, RpgPanel"],
   },
+  { group: 8, component: "TablePreview", file: "LivePreviews", refs: [
+    "BeyondersMiniSheetView, CharacterListCard",
+    "V5MiniSheet, CharacterListCard",
+    "V20MiniSheet, CharacterListCard",
+    "OrdemMiniSheet, CharacterListCard",
+    "AssimilacaoMiniSheet, CharacterListCard",
+    "GenericMiniSheet, CharacterListCard",
+  ] },
+  { group: 8, component: "FeedPreview", file: "LivePreviews", refs: ["SessionRollFeed, RollFeed"] },
+  { group: 9, component: "MissionsPreview", file: "LivePreviews", refs: ["BeyondersMissions, BeyondersMissionBoard"] },
+  { group: 9, component: "ProjectionPreview", file: "LivePreviews", refs: ["SceneProjectionDialog, SpotlightView"] },
+  { group: 10, component: "WorldPreview", file: "LivePreviews", refs: ["FogSeal, SecretNotesView, GroupHero, WorldInfobox, MentionText"] },
 ];
 const ids: CampaignSystem[] = [
   "beyonders",
@@ -249,7 +265,7 @@ const tokens = [
 ];
 import { PaletteSample } from "./PaletteSample";
 type Spec = (typeof specs)[number];
-const previews: Record<string, ComponentType<{ system: CampaignSystem }>> = {
+const previews: Record<string, ComponentType<{ system: CampaignSystem; theme: CampaignTheme }>> = {
   Signature,
   PaletteSample,
   Trackers,
@@ -258,6 +274,11 @@ const previews: Record<string, ComponentType<{ system: CampaignSystem }>> = {
   Collection,
   Primitives,
   Encounter,
+  TablePreview,
+  FeedPreview,
+  MissionsPreview,
+  ProjectionPreview,
+  WorldPreview,
 };
 function Showcase({
   spec,
@@ -281,8 +302,8 @@ function Showcase({
   const stress = useStress();
   const panel = useRef<HTMLElement>(null);
   const Component = previews[spec.component];
-  const noProps = ["Abyss", "Primitives"].includes(spec.component);
-  const code = `import { ${spec.component} } from "@/components/devkit/${spec.file}";\n\nexport default function Exemplo() {\n  return (\n    <section className="dk" data-theme="${theme}">\n      <${spec.component}${noProps ? "" : ` system="${system}"`} />\n    </section>\n  );\n}\n\n/* Estilos: src/app/devkit/devkit.css e src/app/globals.css */`;
+  const noProps = ["Abyss", "Primitives", "MissionsPreview"].includes(spec.component);
+  const code = `import { ${spec.component} } from "@/components/devkit/${spec.file}";\n\nexport default function Exemplo() {\n  return (\n    <section className="dk" data-theme="${theme}">\n      <${spec.component}${noProps ? "" : ` system="${system}"${spec.file === "LivePreviews" ? ` theme="${theme}"` : ""}`} />\n    </section>\n  );\n}\n\n/* Estilos: src/app/devkit/devkit.css e src/app/globals.css */`;
   async function copy(prompt: boolean) {
     try {
       await navigator.clipboard.writeText(
@@ -299,7 +320,7 @@ function Showcase({
   return (
     <article ref={panel} className="dk-show">
       <header>
-        <h3>{stress === "Texto Longo" ? longName : title}</h3>
+        <h3>{stress === "Texto Longo" && spec.file !== "LivePreviews" ? longName : title}</h3>
         <div className="dk-tabs">
           {["Preview", "Código", "Tokens"].map((t) => (
             <button
@@ -320,6 +341,7 @@ function Showcase({
           <p className="dk-critical">Cenário inicial · {critical[system]}</p>
         )}
         {stress === "Vazio" &&
+        spec.file !== "LivePreviews" &&
         !["Collection", "DiceTray", "Trackers", "Signature"].includes(
           spec.component,
         ) ? (
@@ -333,7 +355,7 @@ function Showcase({
             {spec.component === "Collection" ? (
               <Collection system={system} onOpenOsot={onOpenOsot} />
             ) : (
-              <Component system={system} />
+              <Component system={system} theme={theme} />
             )}
           </fieldset>
         )}
@@ -436,6 +458,7 @@ export function ChronicleDevKit({
     }
   }
   const [assetFolder, setAssetFolder] = useState("");
+  const showPreviewControls = Boolean(query) || (section !== 6 && section !== 7);
   function selectSection(index: number) {
     setSection(index);
     const url = new URL(window.location.href);
@@ -477,6 +500,11 @@ export function ChronicleDevKit({
     labels[3],
     "Botões, campos, molduras e selos",
     "Combatente e objetivo de cena",
+    "Mini-ficha e card da lista de fichas",
+    system === "beyonders" ? "O Eco da Névoa" : "Feed de rolagens",
+    "Missões e formulário rápido",
+    "Projetar cenário e Spotlight",
+    "Névoa, verbetes, menções e organização",
   ];
   const norm = (v: string) =>
     v
@@ -491,7 +519,7 @@ export function ChronicleDevKit({
     }))
     .filter(
       ({ spec, title, refs }) =>
-        (spec.component !== "Abyss" || system === "beyonders") &&
+        (!["Abyss", "MissionsPreview"].includes(spec.component) || system === "beyonders") &&
         (query.trim()
           ? norm([title, refs, sections[spec.group][0]].join(" ")).includes(
               norm(query.trim()),
@@ -616,7 +644,7 @@ export function ChronicleDevKit({
               <div className="dk-tools">
                 <h2>{query ? "Resultados da busca" : sections[section][0]}</h2>
                 <div>
-                  {(section < 6 || query) && (
+                  {showPreviewControls && (
                     <>
                       <label>
                         Estado{" "}
@@ -638,7 +666,7 @@ export function ChronicleDevKit({
                       </button>
                     </>
                   )}
-                  {(section < 6 || query) &&
+                  {showPreviewControls &&
                     ([Monitor, Tablet, Smartphone] as const).map((Icon, i) => (
                       <button
                         key={i}
@@ -677,7 +705,7 @@ export function ChronicleDevKit({
                 />
               )}
               {!query && section === 7 && <ShellMap />}
-              {!visible.length && (section < 6 || query) && (
+              {!visible.length && showPreviewControls && (
                 <p>
                   Nenhum componente encontrado.{" "}
                   <button onClick={() => setQuery("")}>Limpar busca</button>

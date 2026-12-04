@@ -46,7 +46,7 @@ Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
 | Vampiro V20 | crimson-gothic | #0b0809 / #9f1239 | Consulte o catálogo V20 para linhagens e disciplinas. Use sangue e trilha de sete níveis. |
 | Assimilação | assimilacao-overgrown | #10130f / #b86b3a | `assimilacaoArt.ts`, `AssimilationGlyph`. Use `--assim-moss`, `--assim-rust`, `--assim-blood` e `--assim-teal`. |
 | Ordem Paranormal | terminal-ecdise | #070b0d / #0e7490 | `ordemAssets.ts`, `OrdemElementSymbol`, papéis e `.ordem-dossier-surface`. |
-| Sistema Livre | obsidian | #111014 / #d4a359 | Recursos configuráveis e `GenericGauge`. |
+| Sistema Livre | obsidian | #111014 / #d4a359 | Recursos configuráveis com `GenericResources` e `GenericGauge`. |
 | Livre · fantasia | dark-fantasy | #0d0b09 / #b45309 | Mantenha a geometria da ficha livre; aplique superfícies e inscrições do tema. |
 | Livre · noir | cyber-noir | #06070c / #22d3ee | Use ciano para destaque e contraste no grafite. |
 
@@ -105,6 +105,13 @@ Use o simulador A4 para inspecionar hierarquia e contraste sobre papel.
 | Recurso configurável | GenericGauge | src/components/character/shared |
 | Escolha em compêndio | CompendiumDrawer ou drawer do sistema | src/components/character |
 | Diálogo ou confirmação visual | Modal, ToastProvider | src/components/ui |
+
+| Mesa e lista de fichas | Mini-fichas de cada sistema, BeyondersMiniSheetView, CharacterListCard | `src/components/storyteller/mini-sheets` e `src/components/character/CharacterList.tsx` |
+| Rolagens e missões | RollFeed, BeyondersMissionBoard | `src/components/storyteller/SessionRollFeed.tsx` e `src/components/storyteller/BeyondersMissions.tsx` |
+| Projeção | SceneProjectionDialog, SpotlightView | `src/components/storyteller/SceneProjectionDialog.tsx` e `src/components/live/SpotlightOverlay.tsx` |
+| Wiki e organização | WorldInfobox, MentionText, GroupHero, SecretNotesView | `src/components/wiki`, `src/components/group` e `src/components/character/SecretNotesPanel.tsx` |
+
+O DevKit monta as mesmas vistas com dados locais de demonstração. As telas de campanha conectam essas vistas às assinaturas e ações autorizadas. O preview de Spotlight usa o papel de jogador.
 
 Exercite Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico antes de reutilizar um preview.
 Use a aba Código para identificar o arquivo importado e a aba Tokens para inspecionar o tema efetivo.

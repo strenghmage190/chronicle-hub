@@ -1,6 +1,6 @@
 "use client";
 import { useStress, longName } from "./stress";
-import { GenericGauge } from "@/components/character/shared/GenericGauge";
+import { GenericResources } from "@/components/character/shared/GenericResources";
 import {
   createDefaultGenericData,
   applyGenericResourceDelta,
@@ -16,6 +16,8 @@ import { HungerTracker } from "@/components/ui/HungerTracker";
 import { V20HealthTrack } from "@/components/character/shared/V20HealthTrack";
 import { cycleV20HealthBox, type V20HealthDamage } from "@/lib/systems/v20";
 import { DotRating } from "@/components/ui/DotRating";
+import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
+import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
 import { OrdemBar } from "@/components/character/shared/OrdemBar";
 import {
   HealthBands,
@@ -78,7 +80,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
   const [boxes, setBoxes] = useState<V20HealthDamage[]>(
     Array(7).fill(critical ? "aggravated" : "none"),
   );
-  const [wounds, setWounds] = useState({ superficial: 1, aggravated: 0 }),
+  const [wounds, setWounds] = useState({ superficial: critical ? 0 : 1, aggravated: critical ? 6 : 0 }),
     [human, setHuman] = useState({ humanity: 7, stains: 1 });
   if (stress === "Vazio" && system !== "generic")
     return <p className="dk-empty">Nenhum recurso registrado.</p>;
@@ -201,6 +203,13 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
           max={52}
           color="bg-amber-600"
         />
+        <PowerAccordionRow
+          name={stress === "Texto Longo" ? longName : "Decadência"}
+          level={1}
+          cost="1 PE"
+          icon={<OrdemElementSymbol element="Morte" size="sm" />}
+          description="A entropia corrói o alvo. Consulte o ritual na ficha para aplicar seu efeito."
+        />
       </div>
     );
   if (system === "generic") return <FreeResources />;
@@ -280,37 +289,10 @@ function FreeResources() {
             })),
     };
   });
-  if (!data.resources.length)
-    return <p className="dk-empty">Nenhum recurso configurado.</p>;
   return (
-    <div className="dk-stack">
-      {data.resources.map((res) => (
-        <section key={res.id}>
-          <h4>{res.label}</h4>
-          <GenericGauge res={res} />
-          <div className="dk-actions">
-            <button
-              aria-label={"Diminuir " + res.label}
-              onClick={() =>
-                setData((d) => applyGenericResourceDelta(d, res.id, -1))
-              }
-            >
-              −
-            </button>
-            <output>
-              {res.current} / {res.max}
-            </output>
-            <button
-              aria-label={"Aumentar " + res.label}
-              onClick={() =>
-                setData((d) => applyGenericResourceDelta(d, res.id, 1))
-              }
-            >
-              +
-            </button>
-          </div>
-        </section>
-      ))}
-    </div>
+    <GenericResources resources={data.resources} canEdit
+      onChange={(resources) => setData((current) => ({ ...current, resources }))}
+      onAdjust={(id, delta) => setData((current) => applyGenericResourceDelta(current, id, delta))}
+    />
   );
 }
