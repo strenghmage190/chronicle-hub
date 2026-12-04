@@ -100,9 +100,10 @@ export function subscribeChaosRolls(
 ) {
   return onSnapshot(
     query(group(campaign, "diceLogs"), where("system", "==", "beyonders")),
+    { includeMetadataChanges: true },
     (snap) => {
       const changes = snap
-        .docChanges()
+        .docChanges({ includeMetadataChanges: true })
         .filter(
           (c) => c.type !== "removed" && !c.doc.metadata.hasPendingWrites,
         );

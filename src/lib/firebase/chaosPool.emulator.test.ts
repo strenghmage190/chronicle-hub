@@ -2,8 +2,9 @@ import { initializeApp } from "firebase/app";
 import type { User } from "firebase/auth";
 import { connectFirestoreEmulator, doc, getDoc, getFirestore } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
+import { logDiceRoll } from "./dice";
 import { createCampaign } from "./campaigns";
-import { setAutoChaos, syncChaosFromRolls } from "./beyondersCombat";
+import { setAutoChaos, subscribeChaosRolls, syncChaosFromRolls } from "./beyondersCombat";
 
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
@@ -21,9 +22,19 @@ it.skipIf(!host)("duas transações disputando o mesmo recibo creditam uma vez",
   const result = await getDoc(ref);
   expect(result.get("points")).toBe(8);
   expect(result.get("history")).toHaveLength(1);
+  const received = new Promise<void>((resolve, reject) => {
+    const stop = subscribeChaosRolls(id, logs => {
+      if (!logs.length) return;
+      stop();
+      syncChaosFromRolls(id, logs).then(resolve, reject);
+    }, reject);
+  });
+  await logDiceRoll(id, {rollerUid:master.uid, rollerName:"Vaz", system:"beyonders", rollType:"narrative",
+    label:"Adaga", outcome:"concluída", summary:"2 Corrupção", details:{totals:{corrupcao:2}}});
+  await received;
   await setAutoChaos(id,false);
   await syncChaosFromRolls(id,[{...roll,id:"pausada"}]);
   await setAutoChaos(id,true);
   await syncChaosFromRolls(id,[{...roll,id:"pausada",createdAtMs:1}]);
-  expect((await getDoc(ref)).get("points")).toBe(8);
+  expect((await getDoc(ref)).get("points")).toBe(10);
 }, 30000);
