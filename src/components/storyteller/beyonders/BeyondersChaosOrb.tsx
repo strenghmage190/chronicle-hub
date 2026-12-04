@@ -1,6 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Orbit } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { safeUuid } from "@/lib/utils";
+import { getOsotArt } from "@/lib/systems/beyondersAssets";
+import { Eye, Minus, Plus } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -34,12 +36,27 @@ export function BeyondersChaosOrb({
   const [pool, setPool] = useState(emptyChaos),
     [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Record<string, number>>({});
+  const writes = useRef(Promise.resolve());
   const [choice, setChoice] = useState("0");
   const { pushToast } = useToast();
   useEffect(() => {
     const error = (e: Error) =>
       pushToast({ title: e.message, variant: "error" });
-    const off = subscribeChaosPool(campaignId, setPool, error);
+    const off = subscribeChaosPool(
+      campaignId,
+      (next) => {
+        setPool(next);
+        setPending((current) =>
+          Object.fromEntries(
+            Object.entries(current).filter(
+              ([id]) => !next.history.some((entry) => entry.id === id),
+            ),
+          ),
+        );
+      },
+      error,
+    );
     const rolls = subscribeChaosRolls(
       campaignId,
       (changes) => {
@@ -52,22 +69,59 @@ export function BeyondersChaosOrb({
       rolls();
     };
   }, [campaignId, pushToast]);
+  const points = Math.max(
+    0,
+    pool.points +
+      Object.entries(pending).reduce(
+        (sum, [id, delta]) =>
+          sum + (pool.history.some((entry) => entry.id === id) ? 0 : delta),
+        0,
+      ),
+  );
+  const adjust = (delta: number) => {
+    const id = safeUuid("caos");
+    setPending((current) => ({ ...current, [id]: delta }));
+    writes.current = writes.current.then(async () => {
+      try {
+        await adjustChaosPool(campaignId, delta, "Ajuste manual", "", id);
+      } catch (err) {
+        setPending((current) => {
+          const next = { ...current };
+          delete next[id];
+          return next;
+        });
+        pushToast({ title: String(err), variant: "error" });
+      }
+    });
+  };
   return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3"
-      >
-        <span className="grid size-12 place-items-center rounded-full bg-[var(--bg-surface-elevated)] text-[var(--accent)]">
-          <Orbit />
+    <section className="lotm-arena-scope">
+      <div className="lotm-round-banner">
+        <span className="flex items-center gap-2">
+          <Eye className="text-rose-400" /> Reserva do Caos{" "}
+          <strong aria-live="polite" className="font-mono-num text-xl">
+            {points}
+          </strong>
         </span>
-        Reserva do Caos <strong>{pool.points}</strong>
-      </button>
+        <div className="lotm-chip-row">
+          <button
+            disabled={points <= 0}
+            aria-label="Diminuir Caos"
+            onClick={() => adjust(-1)}
+          >
+            <Minus size={16} />
+          </button>
+          <button aria-label="Aumentar Caos" onClick={() => adjust(1)}>
+            <Plus size={16} />
+          </button>
+          <button onClick={() => setOpen(true)}>Má Fortuna</button>
+        </div>
+      </div>
       {open && (
         <Modal
           open
           title="Má Fortuna"
-          subtitle={pool.points + " pontos de Caos disponíveis"}
+          subtitle={points + " pontos de Caos disponíveis"}
           onClose={() => setOpen(false)}
         >
           <form
@@ -77,15 +131,12 @@ export function BeyondersChaosOrb({
               if (busy) return;
               const f = new FormData(e.currentTarget),
                 p = presets[Number(choice)];
-              const label =
-                p?.[0] ?? (choice === "add" ? "Ajuste manual" : "Má Fortuna");
-              const delta =
-                choice === "add"
-                  ? Number(f.get("cost"))
-                  : -(p?.[1] ?? Number(f.get("cost")));
+              const label = p?.[0] ?? "Má Fortuna";
+              const delta = -(p?.[1] ?? Number(f.get("cost")));
               const reason = String(f.get("reason")).trim();
               setBusy(true);
               try {
+                await writes.current;
                 await adjustChaosPool(campaignId, delta, label, reason);
                 setOpen(false);
                 if (f.has("publish")) {
@@ -93,7 +144,8 @@ export function BeyondersChaosOrb({
                     await publishSpotlight(campaignId, {
                       title: label,
                       body: reason,
-                      subtitle: delta + " Caos",
+                      subtitle: Math.abs(delta) + " 👁 Caos",
+                      imageUrl: getOsotArt(label),
                       kind: "custom",
                       triggeredBy: uid,
                     });
@@ -111,22 +163,27 @@ export function BeyondersChaosOrb({
               }
             }}
           >
-            <label>
-              Complicação
-              <select
-                className="input-dark w-full"
-                value={choice}
-                onChange={(e) => setChoice(e.target.value)}
+            <fieldset className="lotm-chip-row">
+              <legend>Complicação</legend>
+              {presets.map(([name, cost], i) => (
+                <button
+                  type="button"
+                  key={name}
+                  disabled={cost > points}
+                  aria-pressed={choice === String(i)}
+                  onClick={() => setChoice(String(i))}
+                >
+                  {name} · {cost} 👁 Caos
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={choice === "spend"}
+                onClick={() => setChoice("spend")}
               >
-                {presets.map(([name, cost], i) => (
-                  <option value={i} key={name}>
-                    {name} · {cost} C
-                  </option>
-                ))}
-                <option value="spend">Gasto personalizado</option>
-                <option value="add">Adicionar Caos</option>
-              </select>
-            </label>
+                Gasto personalizado
+              </button>
+            </fieldset>
             {!presets[Number(choice)] && (
               <label>
                 Pontos
@@ -142,18 +199,20 @@ export function BeyondersChaosOrb({
               </label>
             )}
             <label>
-              Motivo
+              Motivo (opcional)
               <input
                 className="input-dark w-full"
                 name="reason"
-                required
                 maxLength={200}
               />
             </label>
             <label>
               <input type="checkbox" name="publish" /> Projetar na mesa
             </label>
-            <button className="btn-accent" disabled={busy}>
+            <button
+              className="lotm-btn-gold"
+              disabled={busy || points < (presets[Number(choice)]?.[1] ?? 1)}
+            >
               Confirmar ajuste
             </button>
           </form>
@@ -171,6 +230,6 @@ export function BeyondersChaosOrb({
           )}
         </Modal>
       )}
-    </>
+    </section>
   );
 }

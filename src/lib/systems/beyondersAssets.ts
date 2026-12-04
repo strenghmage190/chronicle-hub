@@ -255,3 +255,9 @@ export function isPortraitSrc(value: string) {
     return false;
   }
 }
+
+export function getOsotArt(id: string) {
+  let hash = 0;
+  for (const char of id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+  return BEYONDERS_ART_GALLERY[hash % BEYONDERS_ART_GALLERY.length].src;
+}

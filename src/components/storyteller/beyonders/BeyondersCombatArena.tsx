@@ -1,4 +1,6 @@
 "use client";
+import { safeUuid } from "@/lib/utils";
+import { BookOpen, Plus, Pause, Flag, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -102,7 +104,7 @@ export default function BeyondersCombatArena({
   const addEnemy = (e: Enemy) =>
     add({
       ...base,
-      internalId: crypto.randomUUID(),
+      internalId: safeUuid(),
       isEnemy: true,
       creatureId: e.id,
       enemySnapshot: cleanSheetValue(e) as Enemy,
@@ -119,15 +121,18 @@ export default function BeyondersCombatArena({
     ) ?? [];
   const pcs = characters.filter((c) => c.system === "beyonders");
   return (
-    <section className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
+    <section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
       <header className="flex flex-wrap items-center gap-3">
         <h2 className="mr-auto text-lg">Arena de Combate</h2>
-        <button onClick={() => setModal("new")}>Criar sessão</button>
+        <button onClick={() => setModal("new")}>
+          <Plus size={15} />
+          Criar sessão
+        </button>
         <button
           disabled={!activeEnemies.length}
           onClick={() => setModal("stress")}
         >
-          Stress Test deste Encontro
+          ⚔️ Simular Encontro
         </button>
       </header>
       {sessions.length > 0 && (
@@ -174,6 +179,7 @@ export default function BeyondersCombatArena({
                     )
                   }
                 >
+                  <Pause size={15} />{" "}
                   {session.status === "paused" ? "Retomar" : "Pausar"}
                 </button>
                 <button
@@ -182,17 +188,29 @@ export default function BeyondersCombatArena({
                     run(() => update((s) => ({ ...s, status: "finished" })))
                   }
                 >
-                  Finalizar
+                  <Flag size={15} /> Finalizar
                 </button>
               </>
             )}
-            <button onClick={() => setModal("delete")}>Excluir sessão</button>
+            <button
+              className="lotm-btn-danger"
+              onClick={() => setModal("delete")}
+            >
+              Excluir sessão
+            </button>
           </div>
           <fieldset
             disabled={session.status !== "active" || busy}
             className="grid gap-4 disabled:opacity-70"
           >
-            <div className="flex flex-wrap items-center gap-3">
+            <div
+              className="lotm-round-banner"
+              data-turn={
+                session.activePhase === "narrador"
+                  ? "narrator"
+                  : session.activePhase
+              }
+            >
               {session.activePhase === "idle" ? (
                 <>
                   <select
@@ -205,7 +223,7 @@ export default function BeyondersCombatArena({
                     <option value="narrador">Narrador inicia</option>
                   </select>
                   <button
-                    className="btn-accent"
+                    className="lotm-btn-gold"
                     onClick={() =>
                       run(() =>
                         change((s) => startCollectiveConflict(s, starter)),
@@ -235,6 +253,7 @@ export default function BeyondersCombatArena({
                       )
                     }
                   >
+                    <ChevronRight size={15} />{" "}
                     {session.activePhase === session.roundStarter
                       ? "Próximo turno"
                       : "Fim de rodada"}
@@ -299,7 +318,7 @@ export default function BeyondersCombatArena({
                 ))}
               </select>
               <button onClick={() => setModal("bestiary")}>
-                Abrir bestiário
+                <BookOpen size={15} /> Abrir bestiário
               </button>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
@@ -398,7 +417,7 @@ export default function BeyondersCombatArena({
                 name="location"
               />
             </label>
-            <button disabled={busy} className="btn-accent">
+            <button disabled={busy} className="lotm-btn-gold">
               Criar sessão
             </button>
           </form>

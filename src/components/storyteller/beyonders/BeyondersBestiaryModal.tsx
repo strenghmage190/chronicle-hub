@@ -5,6 +5,8 @@ import {
   bestiaryCreatureToBeyondersEnemy,
   type Enemy,
 } from "@/lib/systems/beyondersEnemy";
+import { BookPlus, Swords } from "lucide-react";
+import { getOsotArt } from "@/lib/systems/beyondersAssets";
 import { Modal } from "@/components/ui/Modal";
 import { BeyondersEnemySheet } from "./BeyondersEnemySheet";
 
@@ -41,67 +43,77 @@ export function BeyondersBestiaryModal({
     <Modal
       open
       title="Bestiário Beyonders"
-      maxWidthClass="max-w-4xl"
+      maxWidthClass="max-w-4xl lotm-arena-scope"
       onClose={onClose}
     >
-      <div className="space-y-4">
-        <label>
-          Buscar criatura{" "}
-          <input
-            className="input-dark"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <label>
-          Habitat{" "}
-          <select
-            className="input-dark"
-            value={habitat}
-            onChange={(e) => setHabitat(e.target.value)}
-          >
-            <option value="">Todos</option>
-            {Object.keys(habitats).map((h) => (
-              <option key={h}>{h}</option>
-            ))}
-          </select>
-        </label>
-        {enemy && selected ? (
-          <>
-            <label>
-              Criatura{" "}
-              <select
-                className="input-dark"
-                value={key(selected)}
-                onChange={(e) => setId(e.target.value)}
-              >
-                {visible.map((c) => (
-                  <option key={key(c)} value={key(c)}>
-                    {c.creature.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <BeyondersEnemySheet
-              enemy={enemy}
-              renderStressTest={renderStressTest}
+      <div className="lotm-codex">
+        <aside className="space-y-3">
+          <label>
+            Buscar criatura{" "}
+            <input
+              className="input-dark"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
-            <div className="flex gap-3">
+          </label>
+          <label>
+            Habitat{" "}
+            <select
+              className="input-dark"
+              value={habitat}
+              onChange={(e) => setHabitat(e.target.value)}
+            >
+              <option value="">Todos</option>
+              {Object.keys(habitats).map((h) => (
+                <option key={h}>{h}</option>
+              ))}
+            </select>
+          </label>
+          <div className="lotm-catalog" aria-label="Criaturas">
+            {visible.map((c) => (
               <button
-                disabled={busy}
-                className="btn-accent"
-                onClick={() => onClone(enemy)}
+                key={key(c)}
+                aria-pressed={selected === c}
+                onClick={() => setId(key(c))}
               >
-                Clonar para criaturas da campanha
+                <img
+                  src={getOsotArt(c.creature.id)}
+                  className="size-8 rounded object-cover"
+                  alt=""
+                />
+                {c.creature.name}
               </button>
-              <button disabled={busy} onClick={() => onInitiative(enemy)}>
-                {arenaImport ? "Adicionar à arena" : "Enviar direto para iniciativa"}
-              </button>
-            </div>
-          </>
-        ) : (
-          <p>Nenhuma criatura encontrada.</p>
-        )}
+            ))}
+          </div>
+        </aside>
+        <section className="min-w-0 space-y-3">
+          {enemy && selected ? (
+            <>
+              <BeyondersEnemySheet
+                enemy={enemy}
+                habitat={selected.habitat}
+                renderStressTest={renderStressTest}
+              />
+              <div className="flex flex-wrap gap-3">
+                <button
+                  disabled={busy}
+                  className="lotm-btn-gold"
+                  onClick={() => onInitiative(enemy)}
+                >
+                  <Swords size={16} />
+                  {arenaImport
+                    ? "Adicionar à Arena"
+                    : "Enviar direto para iniciativa"}
+                </button>
+                <button disabled={busy} onClick={() => onClone(enemy)}>
+                  <BookPlus size={16} /> Clonar para criaturas da campanha
+                </button>
+              </div>
+            </>
+          ) : (
+            <p>Nenhuma criatura encontrada.</p>
+          )}
+        </section>
       </div>
     </Modal>
   );

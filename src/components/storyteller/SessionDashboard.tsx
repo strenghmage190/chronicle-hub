@@ -442,7 +442,7 @@ export function SessionDashboard() {
           }}
         />
       )}
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]">
+      <div className={occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
           <ShieldTabs
             label="Mesa"
@@ -451,8 +451,8 @@ export function SessionDashboard() {
             select={setTableTab}
           />
           {occult && isStoryteller && <>
-            <BeyondersChaosOrb key={campaign.id} campaignId={campaign.id} uid={member.uid} />
-            {tableTab === "Arena de Combate" && <BeyondersCombatArena key={campaign.id} campaignId={campaign.id} characters={snapshots} onForce={setDecreeTarget} />}
+            <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />
+            {tableTab === "Arena de Combate" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} onForce={setDecreeTarget} />}
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
@@ -672,7 +672,7 @@ export function SessionDashboard() {
             )}
           </div>
         </section>
-        <aside ref={sideRef} className="session-type font-sans min-w-0 space-y-3 xl:sticky xl:top-4">
+        <aside ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
