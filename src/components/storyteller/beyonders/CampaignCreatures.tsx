@@ -21,6 +21,8 @@ import { BeyondersBestiaryModal } from "./BeyondersBestiaryModal";
 import dynamic from "next/dynamic";
 import type { CharacterData } from "@/lib/v5/types";
 import "./creatures.css";
+import { BookOpen, Swords, Feather, FilePlus2 } from "lucide-react";
+import type { ReactNode } from "react";
 
 const StressModal = dynamic(
   () =>
@@ -32,10 +34,12 @@ const StressModal = dynamic(
 
 export function CampaignCreatures({
   campaignId,
-  characters,
+  characters, selectors, forgeAction,
 }: {
   campaignId: string;
   characters: CharacterData[];
+  selectors?: ReactNode;
+  forgeAction?: ReactNode;
 }) {
   const { pushToast } = useToast(),
     lock = useRef(false);
@@ -108,27 +112,8 @@ export function CampaignCreatures({
   return (
     <div className="campaign-creatures">
       <div hidden={!!simulation} className="space-y-3">
-        <h3 className="font-display text-lg">Criaturas da campanha</h3>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => open("wizard")}>Criar criatura</button>
-          <button
-            disabled={!list?.length}
-            onClick={() =>
-              simulate(current ? [current] : (list?.slice(0, 1) ?? []))
-            }
-          >
-            Simular Encontro
-          </button>
-          <button
-            onClick={() => {
-              setDraft(createEmptyBeyondersEnemy());
-              open("editor");
-            }}
-          >
-            Importar ou gerar NPC
-          </button>
-          <button onClick={() => open("catalog")}>Abrir bestiário</button>
-        </div>
+        <div className="library-spread"><section><h3>Invocar na cena</h3>
+          {selectors}
         {!list ? (
           <p>Carregando criaturas…</p>
         ) : list.length === 0 ? (
@@ -156,6 +141,30 @@ export function CampaignCreatures({
             <button onClick={() => open("delete")}>Excluir</button>
           </>
         )}
+        {current && <button type="button" onClick={() => initiative(current)}>Enviar para iniciativa</button>}
+        </section><section><h3>Forja &amp; Bestiário</h3>
+        <div className="forge-actions">{forgeAction}
+          <button onClick={() => open("wizard")}><FilePlus2/>Criar criatura</button>
+          <button
+            disabled={!list?.length}
+            onClick={() =>
+              simulate(current ? [current] : (list?.slice(0, 1) ?? []))
+            }
+          >
+            <Swords/>Simular encontro
+          </button>
+
+          <button onClick={() => open("catalog")}><BookOpen/>Abrir bestiário</button>
+        </div>
+          <button
+            onClick={() => {
+              setDraft(createEmptyBeyondersEnemy());
+              open("editor");
+            }}
+          >
+            <Feather/>Importar ou gerar NPC
+          </button>
+        </section></div>
         {mode === "sheet" && current && (
           <Modal
             open
