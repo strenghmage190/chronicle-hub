@@ -8,6 +8,7 @@ import { summarizeBeyondersRoll } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeBeyondersResources } from "@/lib/firebase/beyondersResources";
 import type { logDiceRoll } from "@/lib/firebase/dice";
+import { combatRollDetails } from "@/lib/systems/beyondersCombatV2";
 import { cleanSheetValue } from "@/lib/systems/beyonders";
 
 type Props = {
@@ -49,6 +50,7 @@ export default function BeyondersDiceTray({ campaignId, sheetId, request, roller
         rollerUid, rollerName, system: "beyonders", rollType: "narrative",
         label: label.trim() || "Teste narrativo", outcome: "concluída", summary: summarizeBeyondersRoll(result),
         details: {
+          ...combatRollDetails(result, request?.rollContext),
           characterId: sheetId ?? "", characterName: request?.characterName || (sheetId ? rollerName : ""),
           sequence: rollSequence ?? sequence, dice: cleanSheetValue(roller.dados),
           totals: { sucessos: result.sucessos, corrupcao: result.corrupcao, atuacao: result.atuacao },

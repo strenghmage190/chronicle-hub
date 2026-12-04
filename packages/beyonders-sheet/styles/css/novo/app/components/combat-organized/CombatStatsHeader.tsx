@@ -1,19 +1,17 @@
+import { getSequenceAbsorptionFactor } from "../../../../../../utils/combatLogic";
 import React from "react";
-import { Zap, Shield, Dice6, Footprints, Plus, Minus, Wind, Swords } from "lucide-react";
-import { CombatStatsHeaderProps, CINZEL_STYLE, CIN_STYLE_AMBER, CIN_STYLE_BLUE, CIN_STYLE_RED, CIN_STYLE_INDIGO } from "./types";
+import { Zap, Shield, Dice6, Footprints, Plus, Minus } from "lucide-react";
+import { CombatStatsHeaderProps, CINZEL_STYLE, CIN_STYLE_AMBER, CIN_STYLE_BLUE, CIN_STYLE_RED } from "./types";
 
 export function CombatStatsHeader({
+  guards, rollGuard,
   initiativePool,
   absorptionPool,
-  esquivaPool,
-  bloqueioPool,
   furyPoints,
   hasTirano,
   rolling,
   rollInitiative,
   rollAbsorption,
-  rollEsquiva,
-  rollBloqueio,
   onFuryChange,
   customDeslocamento,
   customInitiative,
@@ -23,27 +21,11 @@ export function CombatStatsHeader({
   raciocinio,
   prontidao,
   destreza,
-  atletismo,
-  forca,
-  armasBrancas,
-  briga,
   vigor,
   armorBonus,
   sequence = 9,
-  bloqueioAttr,
-  bloqueioSkill,
-  onBloqueioAttrChange,
-  onBloqueioSkillChange,
   onUpdateCharacter,
 }: CombatStatsHeaderProps) {
-  // Sequence factor and rank name calculations based on character sequence
-  const getSequenceFactor = (seq: number) => {
-    if (seq >= 8) return 2; // Novato (9-8)
-    if (seq >= 6) return 3; // Adepto (7-6)
-    if (seq >= 4) return 4; // Semideus (5-4)
-    return 5; // Anjo/Rei (3-1)
-  };
-
   const getSequenceRankName = (seq: number) => {
     if (seq >= 8) return "Novato";
     if (seq >= 6) return "Adepto";
@@ -51,23 +33,13 @@ export function CombatStatsHeader({
     return "Anjo/Rei";
   };
 
-  const seqFactor = getSequenceFactor(sequence);
+  const seqFactor = getSequenceAbsorptionFactor(sequence);
   const seqRankName = getSequenceRankName(sequence);
 
   const hasInitiativeOverride = typeof customInitiative === 'number';
   const hasAbsorptionOverride = typeof customAbsorption === 'number';
-  const hasEsquivaOverride = typeof customEsquiva === 'number';
-  const hasBloqueioOverride = typeof customBloqueio === 'number';
-
-  // Dynamic names and values for Bloqueio parry calculations
-  const activeAttrName = bloqueioAttr === 'forca' ? 'Força' : 'Destreza';
-  const activeAttrValue = bloqueioAttr === 'forca' ? forca : destreza;
-  const activeSkillName = bloqueioSkill === 'armasBrancas' ? 'Armas Brancas' : 'Briga';
-  const activeSkillValue = bloqueioSkill === 'armasBrancas' ? armasBrancas : briga;
-
   return (
     <div className="space-y-4">
-      {/* 2x2 Grid for the 4 core combat metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Card 1: Iniciativa */}
         <div
@@ -168,273 +140,20 @@ export function CombatStatsHeader({
           </div>
         </div>
 
-        {/* Card 2: Esquiva */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={rollEsquiva}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              rollEsquiva();
-            }
-          }}
-          className="relative group cursor-pointer overflow-hidden rounded-2xl border border-indigo-900/30 bg-zinc-950/40 p-5 shadow-xl transition-all hover:border-indigo-500/50 hover:bg-indigo-950/10 active:scale-[0.98] flex flex-col justify-between min-h-[145px]"
-        >
-          <div className="absolute -right-4 -top-4 p-3 opacity-5 text-indigo-500 transition-all group-hover:opacity-25 group-hover:scale-110 pointer-events-none">
-            <Wind className="w-24 h-24" />
-          </div>
-
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 rounded-xl bg-indigo-950/30 border border-indigo-800/40 text-indigo-50">
-                <Wind className="w-4 h-4 text-indigo-500" />
-              </div>
-              <span className="text-[10px] font-black tracking-[0.18em] uppercase text-indigo-500/90 truncate" style={CINZEL_STYLE}>
-                Esquiva
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 z-20">
-              {hasEsquivaOverride && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (onUpdateCharacter) {
-                      onUpdateCharacter({ customEsquiva: null });
-                    }
-                  }}
-                  className="flex items-center gap-1.5 text-[8px] bg-indigo-950/55 hover:bg-red-950/30 text-indigo-400 hover:text-red-400 border border-indigo-900/35 hover:border-red-900/40 px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0 font-black shadow-sm transition-all group/reset cursor-pointer"
-                  title="Resetar para a esquiva padrão"
-                >
-                  <span>Modificado</span>
-                  <span className="text-[10px] leading-none font-bold text-indigo-500/70 group-hover/reset:text-red-400">×</span>
-                </button>
-              )}
-
-              <div className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all ${
-                rolling === "esquiva"
-                  ? "bg-indigo-600 border-indigo-400 rotate-180"
-                  : "bg-zinc-900 border-indigo-900/50 group-hover:border-indigo-500/50"
-              }`}>
-                <Dice6 className={`w-4 h-4 text-indigo-200 ${rolling === "esquiva" ? "animate-spin" : ""}`} />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-end justify-between gap-4 mt-2">
-            <div className="flex flex-col min-w-0">
-              <div className="flex items-baseline gap-2.5">
-                <span className="text-4.5xl font-black leading-none text-indigo-400 drop-shadow-[0_0_15px_rgba(99,102,241,0.3)]" style={CIN_STYLE_INDIGO}>
-                  {esquivaPool}
-                </span>
-                <span className="text-[9px] text-zinc-500 font-black tracking-widest uppercase">Destreza + Atletismo</span>
-              </div>
-              <span className="text-[9.5px] mt-2 text-zinc-400/90 font-medium tracking-wide">
-                Fórmula: Destreza ({destreza}) + Atletismo ({atletismo})
-              </span>
-            </div>
-
-            {/* Controls */}
-            <div className="flex items-center gap-1 shrink-0 z-20">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onUpdateCharacter) {
-                    const nextVal = Math.max(0, esquivaPool - 1);
-                    onUpdateCharacter({ customEsquiva: nextVal });
-                  }
-                }}
-                className="w-7.5 h-7.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 flex items-center justify-center border border-zinc-800/80 text-zinc-400 hover:text-indigo-400 active:scale-95 transition-all"
-                title="Diminuir Esquiva (-1 dado)"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onUpdateCharacter) {
-                    const nextVal = esquivaPool + 1;
-                    onUpdateCharacter({ customEsquiva: nextVal });
-                  }
-                }}
-                className="w-7.5 h-7.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 flex items-center justify-center border border-zinc-800/80 text-zinc-400 hover:text-indigo-400 active:scale-95 transition-all"
-                title="Aumentar Esquiva (+1 dado)"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Bloqueio / Aparo */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={rollBloqueio}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              rollBloqueio();
-            }
-          }}
-          className="relative group cursor-pointer overflow-hidden rounded-2xl border border-teal-900/30 bg-zinc-950/40 p-5 shadow-xl transition-all hover:border-teal-500/50 hover:bg-teal-950/10 active:scale-[0.98] flex flex-col justify-between min-h-[145px]"
-        >
-          <div className="absolute -right-4 -top-4 p-3 opacity-5 text-teal-500 transition-all group-hover:opacity-25 group-hover:scale-110 pointer-events-none">
-            <Swords className="w-24 h-24" />
-          </div>
-
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 rounded-xl bg-teal-950/30 border border-teal-800/40 text-teal-50">
-                <Swords className="w-4 h-4 text-teal-500" />
-              </div>
-              <span className="text-[10px] font-black tracking-[0.18em] uppercase text-teal-500/90 truncate" style={CINZEL_STYLE}>
-                Bloqueio / Aparo
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 z-20">
-              {hasBloqueioOverride && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (onUpdateCharacter) {
-                      onUpdateCharacter({ customBloqueio: null });
-                    }
-                  }}
-                  className="flex items-center gap-1.5 text-[8px] bg-teal-950/55 hover:bg-red-950/30 text-teal-400 hover:text-red-400 border border-teal-900/35 hover:border-red-900/40 px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0 font-black shadow-sm transition-all group/reset cursor-pointer"
-                  title="Resetar para o bloqueio padrão"
-                >
-                  <span>Modificado</span>
-                  <span className="text-[10px] leading-none font-bold text-teal-500/70 group-hover/reset:text-red-400">×</span>
-                </button>
-              )}
-
-              <div className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all ${
-                rolling === "bloqueio"
-                  ? "bg-teal-600 border-teal-400 rotate-180"
-                  : "bg-zinc-900 border-teal-900/50 group-hover:border-teal-500/50"
-              }`}>
-                <Dice6 className={`w-4 h-4 text-teal-200 ${rolling === "bloqueio" ? "animate-spin" : ""}`} />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-end justify-between gap-4 mt-2">
-            <div className="flex flex-col min-w-0">
-              <div className="flex items-baseline gap-2.5">
-                <span className="text-4.5xl font-black leading-none text-teal-400 drop-shadow-[0_0_15px_rgba(20,184,166,0.3)]" style={{ ...CINZEL_STYLE, textShadow: "0 0 10px rgba(20, 184, 166, 0.3)" }}>
-                  {bloqueioPool}
-                </span>
-                <span className="text-[9px] text-zinc-500 font-black tracking-widest uppercase">
-                  {activeAttrName} + {activeSkillName}
-                </span>
-              </div>
-              <span className="text-[9.5px] mt-1.5 text-zinc-400/90 font-medium tracking-wide">
-                Fórmula: {activeAttrName} ({activeAttrValue}) + {activeSkillName} ({activeSkillValue})
-              </span>
-            </div>
-
-            {/* Controls */}
-            <div className="flex items-center gap-1 shrink-0 z-20">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onUpdateCharacter) {
-                    const nextVal = Math.max(0, bloqueioPool - 1);
-                    onUpdateCharacter({ customBloqueio: nextVal });
-                  }
-                }}
-                className="w-7.5 h-7.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 flex items-center justify-center border border-zinc-800/80 text-zinc-400 hover:text-teal-400 active:scale-95 transition-all"
-                title="Diminuir Bloqueio (-1 dado)"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onUpdateCharacter) {
-                    const nextVal = bloqueioPool + 1;
-                    onUpdateCharacter({ customBloqueio: nextVal });
-                  }
-                }}
-                className="w-7.5 h-7.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 flex items-center justify-center border border-zinc-800/80 text-zinc-400 hover:text-teal-400 active:scale-95 transition-all"
-                title="Aumentar Bloqueio (+1 dado)"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Choice Toggles for Attribute and Skill inside the card */}
-          <div className="flex flex-col gap-1.5 mt-3 border-t border-teal-900/35 pt-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Atributo:</span>
-              <div className="flex items-center gap-1 z-20">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onBloqueioAttrChange('forca');
-                  }}
-                  className={`px-2 py-0.5 text-[8px] rounded-md font-black transition-all uppercase cursor-pointer border ${
-                    bloqueioAttr === 'forca'
-                      ? 'bg-teal-950/80 text-teal-300 border-teal-500/50 shadow-[0_0_10px_rgba(20,184,166,0.25)] font-bold'
-                      : 'bg-zinc-900/40 text-zinc-500 border-zinc-800/60 hover:text-zinc-300'
-                  }`}
-                >
-                  Força
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onBloqueioAttrChange('destreza');
-                  }}
-                  className={`px-2 py-0.5 text-[8px] rounded-md font-black transition-all uppercase cursor-pointer border ${
-                    bloqueioAttr === 'destreza'
-                      ? 'bg-teal-950/80 text-teal-300 border-teal-500/50 shadow-[0_0_10px_rgba(20,184,166,0.25)] font-bold'
-                      : 'bg-zinc-900/40 text-zinc-500 border-zinc-800/60 hover:text-zinc-300'
-                  }`}
-                >
-                  Destreza
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Perícia:</span>
-              <div className="flex items-center gap-1 z-20">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onBloqueioSkillChange('armasBrancas');
-                  }}
-                  className={`px-2 py-0.5 text-[8px] rounded-md font-black transition-all uppercase cursor-pointer border ${
-                    bloqueioSkill === 'armasBrancas'
-                      ? 'bg-teal-950/80 text-teal-300 border-teal-500/50 shadow-[0_0_10px_rgba(20,184,166,0.25)] font-bold'
-                      : 'bg-zinc-900/40 text-zinc-500 border-zinc-800/60 hover:text-zinc-300'
-                  }`}
-                >
-                  Armas Brancas
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onBloqueioSkillChange('briga');
-                  }}
-                  className={`px-2 py-0.5 text-[8px] rounded-md font-black transition-all uppercase cursor-pointer border ${
-                    bloqueioSkill === 'briga'
-                      ? 'bg-teal-950/80 text-teal-300 border-teal-500/50 shadow-[0_0_10px_rgba(20,184,166,0.25)] font-bold'
-                      : 'bg-zinc-900/40 text-zinc-500 border-zinc-800/60 hover:text-zinc-300'
-                  }`}
-                >
-                  Briga
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
+        {guards.map(({ stance, stanceLabel, pool, attributeName, skillName, overrideKey }) => (
+          <section key={stance} className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4">
+            <button type="button" onClick={() => rollGuard(stance)} className="flex w-full items-center justify-between gap-2 text-left text-teal-300">
+              <strong>{stanceLabel}</strong><span>{pool} dados</span><Dice6 size={18} />
+            </button>
+            <p className="mt-2 text-xs text-zinc-400">{attributeName} + {skillName}</p>
+            {overrideKey && onUpdateCharacter && <div className="mt-2 flex gap-3 text-xs">
+              <button aria-label={`Diminuir ${stanceLabel}`} onClick={() => onUpdateCharacter({ [overrideKey]: Math.max(0, pool - 1) })}>−</button>
+              <button aria-label={`Aumentar ${stanceLabel}`} onClick={() => onUpdateCharacter({ [overrideKey]: pool + 1 })}>+</button>
+              {(stance === "esquiva" ? customEsquiva : customBloqueio) != null &&
+                <button onClick={() => onUpdateCharacter({ [overrideKey]: null })}>Restaurar padrão</button>}
+            </div>}
+          </section>
+        ))}
         {/* Card 4: Absorção */}
         <div
           role="button"
@@ -501,7 +220,7 @@ export function CombatStatsHeader({
                 Fórmula: Vigor ({vigor}) + Armadura ({armorBonus})
               </span>
               <span className="text-[9.5px] mt-0.5 text-blue-400/90 font-bold uppercase tracking-wider">
-                Fator de Dano: x{seqFactor} ({seqRankName})
+                Redução por sucesso: ×{seqFactor} ({seqRankName})
               </span>
             </div>
 

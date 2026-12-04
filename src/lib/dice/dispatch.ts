@@ -3,6 +3,9 @@ import type { OrdemElement } from "@/lib/systems/ordem";
 
 export interface DiceRollRequest {
   label: string;
+  rollContext?: import("../../../packages/beyonders-sheet/combat").CombatRollContext;
+  damageFormula?: string;
+  challengeId?: string;
   onBeyondersSaved?: (successes: number, corruption: number, acting: number) => boolean;
   onRollCancel?: () => void;
   beyondersPool?: { d6: number; d10: number; d12: number; sequence?: number };

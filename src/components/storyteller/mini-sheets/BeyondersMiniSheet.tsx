@@ -101,11 +101,13 @@ export function BeyondersMiniSheet({
   campaignId,
   onWhisper,
   onSecret,
+  onForce,
 }: {
   character: CharacterData;
   campaignId: string;
   onWhisper: () => void;
   onSecret: () => void;
+  onForce?: () => void;
 }) {
   const { stats, snapshot, path, error } = useShieldStats(campaignId, character.id);
   useEffect(() => {
@@ -258,6 +260,7 @@ export function BeyondersMiniSheet({
           <Dices size={14} />
           Teste oculto
         </button>
+        {onForce && <button onClick={onForce}>Forçar teste</button>}
         <button onClick={onSecret}>
           <Lock size={14} />
           Segredos

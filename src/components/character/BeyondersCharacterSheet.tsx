@@ -1,5 +1,7 @@
 "use client";
 
+import { combatRollDetails } from "@/lib/systems/beyondersCombatV2";
+import type { CombatRollContext } from "../../../packages/beyonders-sheet/combat";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setActiveCharacter, clearActiveCharacter } from "@/lib/dice/activeCharacter";
 import { payBeyondersRoll } from "@/lib/firebase/beyondersDice";
@@ -182,7 +184,9 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
       rollerUid: member.uid, rollerName: member.displayName, system: "beyonders",
       rollType: "narrative", label: String(roll.roll_name || "Dados Narrativos"),
       summary: String(roll.result || "Rolagem concluída"), outcome: "concluída",
-      details: { characterId, characterName: roll.character_name ?? "",
+      details: { ...combatRollDetails((roll.roll_data ?? {}) as Parameters<typeof combatRollDetails>[0],
+          roll.rollContext as CombatRollContext | undefined, roll.damageFormula as string | undefined),
+        characterId, characterName: roll.character_name ?? "",
         dice: cleanSheetValue(roll.raw_results ?? []),
         totals: cleanSheetValue(roll.final_totals ?? {}),
         narrative: cleanSheetValue(roll.roll_data ?? {}) },
