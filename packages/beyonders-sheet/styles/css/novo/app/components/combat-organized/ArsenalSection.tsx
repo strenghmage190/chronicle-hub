@@ -11,6 +11,7 @@ export function ArsenalSection({
   calcPool,
   openAttack,
   setOpenAttack,
+  mythicCost,
   rollAttack,
   rolling,
   getAttr,
@@ -68,6 +69,7 @@ export function ArsenalSection({
                     rolling={rolling}
                     setWeaponModal={setWeaponModal}
                     setOpenAttack={setOpenAttack}
+                    mythicCost={mythicCost(atk)}
                     rollAttack={rollAttack}
                     getAttr={getAttr}
                     getSkill={getSkill}

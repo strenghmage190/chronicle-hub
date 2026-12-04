@@ -1,13 +1,14 @@
 "use client";
 
+import { CampaignCreatures } from "./beyonders/CampaignCreatures";
 import { useState } from "react";
 import { NpcEnemyStatblockPanel } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
 import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 import { beyondersBestiary, creatureEnemy } from "@/lib/wiki/beyondersBestiary";
-import type { NpcComposite } from "@/lib/v5/types";
+import type { CharacterData, NpcComposite } from "@/lib/v5/types";
 
-export default function BeyondersEncounter({ campaignId, npcs, selected, select, create }: {
-  campaignId: string; npcs: NpcComposite[]; selected: string; select(id: string): void; create(seed?: ForgeSeed): void;
+export default function BeyondersEncounter({ characters, campaignId, npcs, selected, select, create }: {
+  characters: CharacterData[]; campaignId: string; npcs: NpcComposite[]; selected: string; select(id: string): void; create(seed?: ForgeSeed): void;
 }) {
   const [model, setModel] = useState("");
   const creature = beyondersBestiary.find(c => c.id === model);
@@ -35,5 +36,6 @@ export default function BeyondersEncounter({ campaignId, npcs, selected, select,
       </select>
     </label>
     {enemy && <NpcEnemyStatblockPanel key={enemy.id} campaign={campaignId} npc={enemy.id} name={enemy.name} system="beyonders" />}
+    <CampaignCreatures characters={characters} key={campaignId} campaignId={campaignId}/>
   </section>;
 }

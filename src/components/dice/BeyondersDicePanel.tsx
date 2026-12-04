@@ -16,6 +16,8 @@ import { payBeyondersRoll } from "@/lib/firebase/beyondersDice";
 import { subscribeCampaignCharacters, subscribeCharacter } from "@/lib/firebase/characters";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { subscribeDiceLogs, logDiceRoll, logSecretDiceRoll, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
+import { resolvePendingChallenge } from "@/lib/firebase/beyondersCombat";
+import { combatRollDetails } from "@/lib/systems/beyondersCombatV2";
 import { decodeAgent } from "@/lib/systems/beyonders";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
@@ -36,7 +38,7 @@ export function BeyondersDicePanel(props: DiceDrawerPanelProps) {
   const sheetId = params?.characterId;
   const initialId = request?.npcRoll ? undefined : request?.characterId ?? sheetId;
   const [selection, setSelection] = useState<string>();
-  const characterId = sheetId ?? selection ?? initialId;
+  const characterId = request?.challengeId ? request.characterId : sheetId ?? selection ?? initialId;
   const [secret, setSecret] = useState(Boolean(request?.secret ?? (initialId && initialId === context?.id && context.beyonders?.secret)));
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const { pushToast } = useToast();
@@ -55,7 +57,7 @@ export function BeyondersDicePanel(props: DiceDrawerPanelProps) {
       characterId={characterId}
       secret={secret}
       setSecret={setSecret}
-      selector={!sheetId && (
+      selector={!sheetId && !request?.challengeId && (
         <select className="loom-sheet-select" aria-label="Ficha para rolagem" value={characterId ?? ""} onChange={event => setSelection(event.target.value)}>
           <option value="">{props.campaign.storytellerId === props.member.uid ? "Mesa livre (Mestre)" : "Mesa livre"}</option>
           {characters.filter(character => character.system === "beyonders" &&
@@ -135,7 +137,11 @@ function BeyondersRoller({
       const mixed = result.dadosRolados?.some((die) => "categoria" in die && die.categoria === "narrativo");
       summary = mixed ? `Total numérico ${totals} · ${narrative}` : `Total numérico ${totals}`;
     }
-    const logRoll = secretRoll ? logSecretDiceRoll : logDiceRoll;
+    const challengeId = request?.challengeId;
+    if (challengeId && (!agent || (result.mode && result.mode !== "padrao"))) throw Error("Use o teste narrativo da ficha para resolver o decreto.");
+    const logRoll = challengeId
+      ? (id: string, input: Parameters<typeof logDiceRoll>[1]) => resolvePendingChallenge(id, challengeId, input)
+      : secretRoll ? logSecretDiceRoll : logDiceRoll;
     await logRoll(campaign.id, {
       rollerUid: member.uid,
       rollerName: member.displayName,
@@ -145,6 +151,7 @@ function BeyondersRoller({
       summary: characterName ? `${characterName} · ${summary}` : summary,
       outcome: "concluída",
       details: {
+        ...combatRollDetails(result, request?.rollContext, request?.damageFormula),
         dice,
         ...(agent && characterId ? { characterId } : {}),
         ...(characterName ? { characterName } : {}),
@@ -175,7 +182,10 @@ function BeyondersRoller({
             loading ? <p className="p-4" role="status">Carregando ficha Beyonders…</p> :
             characterId && !agent ? <p className="p-4 text-zinc-300" role="status">Ficha Beyonders indisponível.</p> : undefined
           }
-          sequence={context?.sequence ?? 9}
+          initialMythicSync={request?.rollContext?.isMythicSync}
+          combatAttack={request?.rollContext?.kind === "attack"}
+          damageFormula={request?.damageFormula}
+          sequence={request?.rollContext?.sequence ?? context?.sequence ?? 9}
           agentData={agent ?? undefined}
           allowStandalone
           initialMode={request?.beyondersMode}

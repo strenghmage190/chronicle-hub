@@ -1,3 +1,4 @@
+import { safeUuid } from "@/lib/utils";
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Flame, Zap, AlertTriangle, CheckCircle, XCircle, ChevronDown, Plus, Lock, Unlock } from 'lucide-react';
@@ -201,7 +202,7 @@ export const MinorForgeModal: React.FC<MinorForgeModalProps> = ({
     });
   }
 
-  const [amuletId] = useState(() => crypto.randomUUID());
+  const [amuletId] = useState(() => safeUuid());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   async function handleConfirmar() {

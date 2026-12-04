@@ -233,6 +233,7 @@ export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDi
     sequence?: number;
     attributeValue?: number;
     actionName?: string;
+    combatContext?: import("../../../../combat").CombatRollContext;
     damageFormula?: string;
     damageFlatBonus?: number;
     rollContext?: {
@@ -1261,6 +1262,9 @@ export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDi
 
         return (
           <CombatTabContent
+            agent={agent}
+            whisperPoints={agent.character?.whisperPoints ?? agent.character?.divinity ?? 0}
+            willPoints={Math.min(agent.character?.humanity ?? 9, agent.character?.willpower ?? agent.character?.willPoints ?? 0)}
             attacks={allAttacks}
             protections={allProtections}
             inventoryItems={comboItems}
@@ -1285,9 +1289,8 @@ export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDi
             customAbsorption={customAbsor}
             customEsquiva={customEsq}
             customBloqueio={customBloq}
-            destreza={agent?.attributes?.destreza ?? 1}
             onUpdateCharacter={updateCharacter}
-            onOpenNarrativeDiceRoller={({ actionName, skillName, attrPool, skillPool, bonusPool, damageFormula, damageFlatBonus }) => {
+            onOpenNarrativeDiceRoller={({ actionName, skillName, attrPool, skillPool, bonusPool, damageFormula, damageFlatBonus, rollContext }) => {
               const languageBonus = getLanguageSkillBonus(agent, skillName || actionName);
               const rollBuffOptions = ((currentCombat?.activeBuffs ?? []) as any[])
                 .filter((buff) => buff?.isActive)
@@ -1338,6 +1341,7 @@ export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDi
                 clickedSkillBonus: Math.max(0, (bonusPool ?? 0) + languageBonus),
                 rollBuffOptions: [...rollBuffOptions, ...languageOptions],
                 sequence: d.sequence,
+                combatContext: rollContext,
                 damageFormula,
                 damageFlatBonus,
               });
@@ -2753,6 +2757,8 @@ export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDi
           attributeValue={narrativeDiceConfig?.clickedAttrPool ?? narrativeDiceConfig?.attributeValue}
           initialSkillBonus={narrativeDiceConfig?.clickedSkillBonus ?? 0}
           rollBuffOptions={narrativeDiceConfig?.rollBuffOptions ?? narrativeRollBuffFallback}
+          initialMythicSync={narrativeDiceConfig?.combatContext?.isMythicSync}
+          combatAttack={narrativeDiceConfig?.combatContext?.kind === "attack"}
           forceArcaneOnly={narrativeDiceConfig?.forceArcaneOnly}
           rollContext={narrativeDiceConfig?.rollContext}
           payForSync={payForSync}
@@ -2802,6 +2808,8 @@ export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDi
                 corruption: countedCorruption,
                 performance: countedAtuacoes,
               },
+              rollContext: narrativeDiceConfig?.combatContext,
+              damageFormula: narrativeDiceConfig?.damageFormula,
               roll_data: result,
               created_at: new Date().toISOString(),
             };
