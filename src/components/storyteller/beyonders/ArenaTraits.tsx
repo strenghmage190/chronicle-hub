@@ -1,3 +1,4 @@
+import { ChevronDown, Zap, Star, Sword, Sparkles } from "lucide-react";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { beyondersSheetOptions } from "@/lib/dice/sheetOptions";
 import type { AgentData } from "../../../../packages/beyonders-sheet/types";
@@ -69,15 +70,14 @@ export function ArenaTraits({ c, agent, tab }: { c: BeyondersCombatant; agent?: 
       : [...(agent?.habilidadesBeyonder ?? []), ...(agent?.rituais ?? [])];
     return (
       <div className="space-y-2">
-        {powers.map((power, i) => (
-          <details key={i}>
-            <summary className="cursor-pointer text-sm">{power.name} {"actionType" in power && <small className="lotm-chip">{String(power.actionType)}</small>}</summary>
-            <p className="text-xs text-[var(--text-secondary)]">
-              {power.description}
-            </p>
-          </details>
-        ))}
-        {enemy?.notes && <p className="text-sm">{enemy.notes}</p>}
+        {powers.map((power, i) => {
+          const type = String(("actionType" in power && power.actionType) || (agent?.rituais?.some(ritual => ritual === power) ? "Ritual" : "Poder"));
+          const Icon = /reaç|reaction/i.test(type) ? Zap : /passiv/i.test(type) ? Star : /principal/i.test(type) ? Sword : Sparkles;
+          return <details key={i} className="power-disclosure"><summary><strong>{power.name}</strong>
+            <small data-tone={Icon === Zap ? "reaction" : Icon === Sword ? "action" : Icon === Star ? "passive" : "power"}><Icon size={13}/>{type}</small>
+            <ChevronDown size={16}/></summary><p>{power.description}</p></details>;
+        })}
+        {enemy?.notes && <aside className="combat-tactics"><strong>Tática de combate</strong><p>{enemy.notes}</p></aside>}
         {!powers.length && !enemy?.notes && (
           <p className="text-sm text-[var(--text-muted)]">Nenhum poder registrado.</p>
         )}

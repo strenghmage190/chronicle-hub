@@ -1,5 +1,6 @@
 "use client";
 
+import { CrystalMeter } from "./beyonders/BeyondersShieldOrnaments";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   addDoc,
@@ -189,13 +190,7 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
                   >
                     +
                   </button>
-                  <progress
-                    className="col-span-4 h-1.5 w-full"
-                    style={{ accentColor: tones[i] }}
-                    value={row.progress[i]}
-                    max={row.goals[i]}
-                    aria-label={key}
-                  />
+                  <CrystalMeter label="Meta" value={row.progress[i]} max={row.goals[i]}/>
                 </div>
               ),
           )}

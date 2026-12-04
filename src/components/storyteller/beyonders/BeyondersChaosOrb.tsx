@@ -2,7 +2,8 @@
 import { useEffect, useState, useRef } from "react";
 import { safeUuid } from "@/lib/utils";
 import { getOsotArt } from "@/lib/systems/beyondersAssets";
-import { Eye, Minus, Plus } from "lucide-react";
+import { AbyssEyeSeal, OrnamentDivider } from "./BeyondersShieldOrnaments";
+import { LockKeyhole, Minus, Plus } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -102,7 +103,7 @@ export function BeyondersChaosOrb({
     <section className="lotm-arena-scope">
       <div className="lotm-round-banner">
         <span className="flex items-center gap-2">
-          <Eye className="text-rose-400" /> Reserva do Caos{" "}
+          <AbyssEyeSeal/> Reserva do Caos{" "}
           <strong key={points} aria-live="polite" className="font-mono-num text-xl">
             {points}
           </strong>
@@ -131,10 +132,12 @@ export function BeyondersChaosOrb({
         <Modal
           open
           maxWidthClass="max-w-4xl shield-dialog abyss-dialog"
+          emblem={<AbyssEyeSeal/>}
           title="O Abismo Observa"
           subtitle={points + " pontos de Caos disponíveis"}
           onClose={() => setOpen(false)}
         >
+          <OrnamentDivider/>
           <form
             className="grid gap-3"
             onSubmit={async (e) => {
@@ -174,23 +177,18 @@ export function BeyondersChaosOrb({
               }
             }}
           >
-            <div className="abyss-tiers">
+            <nav aria-label="Tipo de gasto" className="abyss-mode">
+              <button type="button" aria-pressed={choice !== "spend"} onClick={() => setChoice("0")}>Catálogo</button>
+              <button type="button" aria-pressed={choice === "spend"} onClick={() => setChoice("spend")}>Gasto personalizado</button>
+            </nav>
+            <div className="abyss-tiers" hidden={choice === "spend"}>
               {["Distorção Menor · 1–2 C", "Reação do Cosmos · 3–4 C", "Manifestação Mítica · 5+ C"].map((tier, index) =>
                 <fieldset key={tier}><legend>{tier}</legend>
                   {presets.map(([name, price, effect], i) => (price <= 2 ? 0 : price <= 4 ? 1 : 2) === index &&
                     <button type="button" key={name} disabled={price > points} aria-pressed={choice === String(i)} onClick={() => setChoice(String(i))}>
-                      <strong>{name}</strong><b>{price} C</b><small>{effect}</small>
+                      <strong>{name}</strong><b>{price > points && <LockKeyhole size={12}/>} {price} C</b><small>{effect}</small>
                     </button>)}
                 </fieldset>)}
-            </div>
-            <div>
-              <button
-                type="button"
-                aria-pressed={choice === "spend"}
-                onClick={() => setChoice("spend")}
-              >
-                Gasto personalizado
-              </button>
             </div>
             {!presets[Number(choice)] && (
               <label>
@@ -206,7 +204,7 @@ export function BeyondersChaosOrb({
                 />
               </label>
             )}
-            <label>
+            <div className="abyss-context"><label>
               Motivo (opcional)
               <input
                 className="input-dark w-full"
@@ -217,6 +215,7 @@ export function BeyondersChaosOrb({
             <label>
               <input type="checkbox" name="publish" /> Projetar na mesa
             </label>
+            </div>
             <button
               className="lotm-btn-gold"
               disabled={busy || cost < 1 || cost > points}
@@ -225,16 +224,16 @@ export function BeyondersChaosOrb({
             </button>
           </form>
           {pool.history.length > 0 && (
-            <ul className="mt-3 text-sm">
+            <details className="chaos-register"><summary>Registro do Caos</summary><ul>
               {pool.history
-                .slice(-4)
+                .slice(-60)
                 .reverse()
                 .map((e) => (
                   <li key={e.id}>
                     <strong>{e.delta > 0 ? "+" : ""}{e.delta} Caos</strong> · {e.label}{e.reason && " · " + e.reason}
                   </li>
                 ))}
-            </ul>
+            </ul></details>
           )}
         </Modal>
       )}

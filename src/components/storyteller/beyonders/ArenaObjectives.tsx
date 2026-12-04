@@ -1,4 +1,5 @@
 "use client";
+import { CrystalMeter } from "./BeyondersShieldOrnaments";
 import { safeUuid } from "@/lib/utils";
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
@@ -48,17 +49,18 @@ export function ArenaObjectives({
           key={o.id}
           className="rounded-lg border border-[var(--border)] p-3"
         >
-          <button
+          <header className="plot-heading"><strong>{o.name}</strong><small>{o.type}</small><button
             onClick={() => {
               setCost(o.costType);
               setError("");
               setEditing(o);
             }}
           >
-            {o.name} · {o.type} · {o.completed ? "Concluído" : "Editar"}
-          </button>
+            Editar
+          </button></header>
+          {o.completed && <small>Concluído</small>}
           <p>{o.description}</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="plot-goals">
             {(
               [
                 ["s", o.currentSuccesses, o.targetSuccesses],
@@ -68,13 +70,9 @@ export function ArenaObjectives({
             )
               .filter(([, , target]) => target > 0)
               .map(([k, v, t]) => (
-                <span key={k}>
-                  {goals[k]} {v}/{t}
-                  <progress
-                    className="lotm-meter"
-                    value={Math.min(v, t)}
-                    max={t}
-                  />{" "}
+                <span key={k} className="plot-goal">
+                  <span>{goals[k]} <b>{v}/{t}</b></span>
+                  <CrystalMeter label={goals[k]} value={v} max={t}/>
                   {[-1, 1].map((d) => (
                     <button
                       key={d}
@@ -100,7 +98,7 @@ export function ArenaObjectives({
                 </span>
               ))}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               disabled={busy || o.completed}
               onClick={() =>
