@@ -1005,3 +1005,158 @@ blockquote {
   transform: translateX(13px);
   background: var(--accent-muted);
 }
+
+/* Componentes Beyonders · CharacterCreationWizard, StatusBar e HumanityBar */
+.ritual-page {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  padding: var(--space);
+}
+.ritual-page h3,
+.ritual-page h4,
+.ritual-page .eyebrow {
+  font-family: Cinzel, Georgia, serif;
+}
+.ritual-page h3 {
+  font-size: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ritual-page h4 {
+  font-size: 20px;
+  margin: 5px 0 18px;
+}
+.ritual-page .eyebrow {
+  margin: 8px 0;
+}
+.ritual-page footer,
+.sheet-bar div,
+.humanity > div,
+.abyss-seal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ritual-page output {
+  margin-left: auto;
+}
+.btn svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.pathway-chips .image-wrap {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.sheet-bar,
+.humanity {
+  padding: var(--space);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.sheet-bar strong,
+.humanity span {
+  font:
+    600 13px Cinzel,
+    Georgia,
+    serif;
+}
+.sheet-bar input {
+  width: 3.5em;
+  text-align: center;
+  color: var(--text-primary);
+  background: var(--bg-base);
+  border: 1px solid var(--border-strong);
+  font-variant-numeric: tabular-nums;
+}
+.sheet-bar .icon {
+  border-radius: 50%;
+}
+.sheet-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--bg-surface-elevated);
+  overflow: hidden;
+}
+.sheet-track i {
+  display: block;
+  height: 100%;
+  width: var(--pct);
+  background: linear-gradient(90deg, var(--from), var(--to));
+}
+.humanity > div,
+.live-stats div {
+  justify-content: space-between;
+}
+.humanity svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+.humanity span:first-child {
+  color: #fbbf24;
+}
+.humanity span:last-child {
+  color: #c084fc;
+}
+.humanity output {
+  display: block;
+  text-align: center;
+  font-size: 22px;
+}
+.humanity input {
+  width: 100%;
+  appearance: none;
+  height: 8px;
+  border-radius: 5px;
+  background: linear-gradient(to right, #fbbf24 var(--pct), #8b5cf6 var(--pct));
+}
+.live-stats {
+  border-block: 1px solid var(--border);
+  padding: 6px;
+}
+.live-stats div {
+  display: flex;
+}
+.live-stats dd {
+  color: var(--accent-muted);
+}
+.abyss-seal,
+.engraved-divider,
+.abyss-eye,
+.die-engraving {
+  color: var(--accent-muted);
+}
+.engraved-divider {
+  width: 100%;
+  height: 8px;
+}
+.crystals {
+  display: flex;
+  gap: 2px;
+  min-width: 42px;
+  flex: 1;
+}
+.crystals i {
+  flex: 1;
+  transform: skewX(-12deg);
+  height: 6px;
+  background: #4b4236;
+}
+.crystals i[data-filled="true"] {
+  background: linear-gradient(90deg, #ad863e, #dfc07c);
+}

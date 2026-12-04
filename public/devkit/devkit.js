@@ -284,7 +284,16 @@ function choice(names, style) {
   );
 }
 function card(group, name, tokens, preview, tag = "Container Query") {
-  return { group, name, tokens, preview, tag };
+  return {
+    group,
+    name,
+    tokens,
+    tag,
+    preview() {
+      const example = system().id === "beyonders" && beyondersExamples[name];
+      return example ? example[1](preview) : preview();
+    },
+  };
 }
 const themeKeys = [
   "bg-base",
@@ -566,8 +575,14 @@ const catalog = [
   ),
   card(7, "Escolha do Tecelão", ["gold", "abyss"], () =>
     choice(
-      Object.entries({ sucesso: "Sucesso", atuacao: "Atuação", corrupcao: "Corrupção", vazio: "Vazio" }).map(
-        ([symbol, label]) => `<img class="narrative-symbol" src="symbols/${symbol}.svg" width="32" height="32" alt="">${label}`,
+      Object.entries({
+        sucesso: "Sucesso",
+        atuacao: "Atuação",
+        corrupcao: "Corrupção",
+        vazio: "Vazio",
+      }).map(
+        ([symbol, label]) =>
+          `<img class="narrative-symbol" src="symbols/${symbol}.svg" width="32" height="32" alt="">${label}`,
       ),
       "tiles",
     ),
@@ -694,7 +709,9 @@ function results() {
   );
 }
 function snippet(c) {
+  const source = system().id === "beyonders" && beyondersExamples[c.name]?.[0];
   return (
+    (source ? "<!-- Referência: " + source + " -->\n" : "") +
     '<link rel="stylesheet" href="/devkit/tokens.css">\n<link rel="stylesheet" href="/devkit/components.css">\n<section class="sample" data-theme="' +
     root.dataset.theme +
     '" data-density="' +
@@ -860,8 +877,16 @@ document.addEventListener(
   true,
 );
 document.addEventListener("input", (e) => {
-  if (e.target.type === "range")
+  if (e.target.closest(".humanity") && e.target.type === "range") {
+    const n = Number(e.target.value);
+    e.target.previousElementSibling.value = n + " ◆ " + (10 - n);
+    e.target.style.setProperty("--pct", n * 10 + "%");
+  } else if (e.target.type === "range")
     e.target.nextElementSibling.value = e.target.value + " / " + e.target.max;
+});
+document.addEventListener("change", (e) => {
+  if (e.target.matches(".sheet-bar input"))
+    syncBar(e.target.closest(".sheet-bar"));
 });
 document.addEventListener("click", (e) => {
   if (!e.target.closest("#theme-menu")) $("#theme-menu").open = false;
@@ -871,6 +896,21 @@ document.addEventListener("click", (e) => {
     c = catalog[article?.dataset.id],
     sample = article?.querySelector(".sample");
   switch (b.dataset.action) {
+    case "act": {
+      const page = b.closest(".ritual-page");
+      const next = Number(page.dataset.act) + Number(b.dataset.offset);
+      page.outerHTML = ritualHeading(next);
+      const buttons = sample.querySelectorAll("[data-action=act]");
+      const preferred = b.dataset.offset === "1" ? buttons[1] : buttons[0];
+      (preferred.disabled
+        ? sample.querySelector("[data-action=act]:enabled")
+        : preferred
+      ).focus();
+      break;
+    }
+    case "sheet-step":
+      syncBar(b.closest(".sheet-bar"), Number(b.dataset.delta));
+      break;
     case "view": {
       const mode = b.textContent,
         pre = article.querySelector("pre");
@@ -900,7 +940,10 @@ document.addEventListener("click", (e) => {
           root.dataset.density +
           ". Tokens: " +
           c.tokens.map(token).join(", ") +
-          ".",
+          "." +
+          (system().id === "beyonders" && beyondersExamples[c.name]
+            ? " Referência: " + beyondersExamples[c.name][0]
+            : ""),
       );
       break;
     case "copy-value":
@@ -915,6 +958,9 @@ document.addEventListener("click", (e) => {
         Math.min(max, parseInt(out.value) + Number(b.dataset.delta)),
       );
       out.value = n + " / " + max;
+      meter
+        .querySelectorAll(".crystals i")
+        .forEach((p, i) => (p.dataset.filled = i < n));
       meter.style.setProperty("--fill", (100 * n) / max + "%");
       break;
     }
@@ -955,7 +1001,8 @@ document.addEventListener("click", (e) => {
     case "round":
     case "turn":
     case "reserve":
-      b.textContent = b.textContent.replace(/\d+$/, (n) =>
+      const last = b.lastChild;
+      last.textContent = last.textContent.replace(/\d+$/, (n) =>
         String(Number(n) + 1),
       );
       break;
@@ -968,6 +1015,10 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "sheet":
+      if (system().id === "beyonders") {
+        showDialog("Klein Moretti", sheetBars.map(statusBar).join(""));
+        break;
+      }
       showDialog(
         "Agente Moretti",
         resources()
@@ -983,6 +1034,10 @@ document.addEventListener("click", (e) => {
       );
       break;
     case "modal":
+      if (system().id === "beyonders") {
+        showDialog("O Abismo Observa", abyssCatalog());
+        break;
+      }
       showDialog(
         "O Abismo Observa",
         '<div class="columns">' +
