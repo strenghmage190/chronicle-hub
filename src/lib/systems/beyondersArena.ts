@@ -52,6 +52,8 @@ export interface BeyondersCombatSession {
   updatedAt?: unknown;
 }
 export interface BeyondersChaosPool {
+  autoAfter?: { toMillis(): number };
+  autoEnabled?: boolean;
   points: number;
   processedRollIds: string[];
   history: {
@@ -186,26 +188,29 @@ export const emptyChaos: BeyondersChaosPool = {
   processedRollIds: [],
   history: [],
 };
-export type ChaosRoll = { id: string; details: Record<string, unknown> };
-export function collectNewChaosFromDiceLogs(
-  pool: BeyondersChaosPool,
-  logs: ChaosRoll[],
-) {
+export type ChaosRoll = { id: string; details: Record<string, unknown>; label?: string; rollerName?: string; createdAtMs?: number };
+
+export function rollCorruption(roll: ChaosRoll) {
+  const totals = roll.details.totals as Record<string, unknown> | undefined;
+  const value = totals?.corrupcao ?? totals?.corruption ?? roll.details.corrupcao ?? roll.details.corruption;
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0;
+}
+
+export function collectNewChaosFromDiceLogs(pool: BeyondersChaosPool, logs: ChaosRoll[]) {
+  if (pool.autoEnabled === false) return pool;
   const seen = new Set(pool.processedRollIds);
-  let points = pool.points;
+  const entries: BeyondersChaosPool["history"] = [];
   for (const roll of logs) {
-    const c = roll.details.corrupcao;
-    if (
-      typeof c !== "number" ||
-      !Number.isSafeInteger(c) ||
-      c <= 0 ||
-      seen.has(roll.id)
-    )
-      continue;
-    points += c;
+    const delta = rollCorruption(roll);
+    if (!delta || seen.has(roll.id) || (pool.autoAfter && (roll.createdAtMs ?? 0) <= pool.autoAfter.toMillis())) continue;
     seen.add(roll.id);
+    const name = roll.details.characterName || roll.rollerName || "Mesa";
+    entries.push({ id: roll.id, delta, label: `Corrupção de ${name}`, reason: roll.label ?? "", createdAtMs: roll.createdAtMs ?? 0 });
   }
-  return points === pool.points
-    ? pool
-    : { ...pool, points, processedRollIds: [...seen] };
+  if (!entries.length) return pool;
+  return {
+    ...pool, points: pool.points + entries.reduce((sum, entry) => sum + entry.delta, 0),
+    processedRollIds: [...seen],
+    history: [...pool.history, ...entries].sort((a,b) => a.createdAtMs - b.createdAtMs).slice(-60),
+  };
 }

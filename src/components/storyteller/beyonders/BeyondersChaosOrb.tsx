@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   adjustChaosPool,
+  setAutoChaos,
   subscribeChaosPool,
   subscribeChaosRolls,
   syncChaosFromRolls,
@@ -102,7 +103,7 @@ export function BeyondersChaosOrb({
       <div className="lotm-round-banner">
         <span className="flex items-center gap-2">
           <Eye className="text-rose-400" /> Reserva do Caos{" "}
-          <strong aria-live="polite" className="font-mono-num text-xl">
+          <strong key={points} aria-live="polite" className="font-mono-num text-xl">
             {points}
           </strong>
         </span>
@@ -117,6 +118,12 @@ export function BeyondersChaosOrb({
           <button aria-label="Aumentar Caos" onClick={() => adjust(1)}>
             <Plus size={16} />
           </button>
+          <button type="button" aria-pressed={pool.autoEnabled !== false} disabled={busy} onClick={async () => {
+            setBusy(true);
+            try { await setAutoChaos(campaignId, pool.autoEnabled === false); }
+            catch (err) { pushToast({title:String(err), variant:"error"}); }
+            finally { setBusy(false); }
+          }}>Auto Corrupção · {pool.autoEnabled === false ? "pausada" : "ativa"}</button>
           <button onClick={() => setOpen(true)}>O Abismo Observa</button>
         </div>
       </div>
