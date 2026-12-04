@@ -33,12 +33,13 @@ export function BeyondersForceTestModal({
   return (
     <Modal
       open
+      maxWidthClass="max-w-lg shield-dialog"
       title="Forçar teste · Selo do Destino"
       subtitle={character.name}
       onClose={onClose}
     >
       <form
-        className="grid gap-3"
+        className="grid gap-3 sm:grid-cols-2 [&>label]:min-w-0 [&>label:first-child]:col-span-full [&>label:last-of-type]:col-span-full [&>button]:col-span-full"
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy || !options) return;
