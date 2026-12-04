@@ -34,7 +34,7 @@ const MUTATION_CATEGORY_LABELS: Record<AssimilacaoMutationCategory, string> = {
 };
 
 const MUTATION_CATEGORY_TONE: Record<AssimilacaoMutationCategory, string> = {
-  evolutiva: "border-emerald-500/40 bg-emerald-950/40 text-emerald-300",
+  evolutiva: "border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/40 text-[var(--text-secondary)]",
   adaptativa: "border-amber-500/40 bg-amber-950/40 text-amber-300",
   inoportuna: "border-rose-500/40 bg-rose-950/40 text-rose-300",
   singular: "border-cyan-500/40 bg-cyan-950/40 text-cyan-300",
@@ -277,7 +277,7 @@ export function AssimilacaoCompendiumDrawer({
                         className={cn(
                           "inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                           owned
-                            ? "border border-emerald-500/30 bg-emerald-950/30 text-emerald-300"
+                            ? "border border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]"
                             : "btn-accent"
                         )}
                       >
@@ -347,7 +347,7 @@ export function AssimilacaoCompendiumDrawer({
                         className={cn(
                           "inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                           owned
-                            ? "border border-emerald-500/30 bg-emerald-950/30 text-emerald-300"
+                            ? "border border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]"
                             : "btn-accent"
                         )}
                       >

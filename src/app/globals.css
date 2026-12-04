@@ -1864,3 +1864,10 @@ div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-
   .shield-round button,.shield-player-actions > *,.shield-action-grid button { min-height:40px; }
   .shield-action-grid > button { overflow-wrap:anywhere; }
 }
+
+/* Contrato de camadas compartilhado com DESIGN.md e /devkit. */
+:root {
+  --z-base: 0; --z-sticky: 20; --z-nav: 30; --z-fab: 40;
+  --z-modal: 50; --z-submodal: 60; --z-popover: 70;
+  --z-spotlight: 80; --z-toast: 90;
+}

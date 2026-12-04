@@ -813,7 +813,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   healthDamage: Math.max(0, p.healthDamage - 1),
                 }))
               }
-              className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 disabled:opacity-40"
+              className="rounded-lg border border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/30 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] disabled:opacity-40"
             >
               -1 Curar
             </button>
@@ -1023,7 +1023,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       <section data-inactive={tab !== "mutacoes"} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Dna className="h-4 w-4 text-emerald-400" />
+              <Dna className="h-4 w-4 text-[var(--text-secondary)]" />
               <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
                 Assimilações & Mutações
               </h3>
@@ -1099,7 +1099,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     {
                       cat: "evolutiva" as const,
                       label: "Evolutivas ♥",
-                      tone: "border-emerald-500/40 bg-emerald-950/30 text-emerald-200",
+                      tone: "border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]",
                     },
                     {
                       cat: "adaptativa" as const,
@@ -1148,9 +1148,9 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           ) : null}
 
           {recentDraws.length > 0 ? (
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-3 space-y-2">
+            <div className="rounded-xl border border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/20 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-emerald-200">
+                <p className="text-xs font-bold text-[var(--text-secondary)]">
                   Últimas Cartas Sorteadas ({recentDraws.length})
                 </p>
                 <button
@@ -1172,7 +1172,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         {mutation.cardCode}
                       </span>
                       <span className="font-bold text-[var(--text-primary)]">{mutation.name}</span>
-                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                      <span className="rounded bg-[var(--assim-moss,#74804c)]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                         {upgraded ? `Evoluiu Nível ${mutation.rank}` : "Nova"}
                       </span>
                     </div>
@@ -1473,7 +1473,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       </div>
       {/* Conhecimentos (d10) */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
-        <h3 className="mb-3 text-xs font-bold tracking-wider text-emerald-300 uppercase">
+        <h3 className="mb-3 text-xs font-bold tracking-wider text-[var(--text-secondary)] uppercase">
           Conhecimentos (d10)
         </h3>
         <div className="space-y-2">
@@ -1486,14 +1486,14 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 className={cn(
                   "flex items-center justify-between rounded-xl border px-2.5 py-2 transition",
                   isSelected
-                    ? "border-emerald-400/70 bg-emerald-950/25"
+                    ? "border-[var(--assim-moss,#74804c)]/70 bg-[var(--assim-moss,#74804c)]/25"
                     : "border-[var(--border)] bg-[var(--bg-base)]/70"
                 )}
               >
                 <button
                   type="button"
                   onClick={() => setAptitude(key)}
-                  className="text-left text-xs font-semibold text-[var(--text-primary)] hover:text-emerald-300"
+                  className="text-left text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--text-secondary)]"
                 >
                   {label}
                 </button>

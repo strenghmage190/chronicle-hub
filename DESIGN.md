@@ -1,0 +1,114 @@
+# Chronicle Hub · Contrato de interface
+
+## 1. Quatro shells oficiais
+
+| Tarefa | Shell | Composição |
+|---|---|---|
+| Editar uma ficha | `src/components/character/shared/SheetCockpitLayout.tsx` | Distribua vitais, área central e perícias pelas três regiões. |
+| Consultar o acervo | `src/components/wiki/studio/WorldSplitWorkspace.tsx` | Mantenha a seleção na lista enquanto o leitor examina o verbete. |
+| Conduzir um combate | Master-detail C.R.I.S.; consulte `src/components/storyteller/beyonders/BeyondersCombatArena.tsx` | Separe ordem de iniciativa, inspetor do combatente e feed da cena. |
+| Criar um personagem | `src/components/character/wizard/WizardShell.tsx` ou `packages/beyonders-sheet/components/pages/CharacterCreationWizard.tsx` | Mostre o ato atual, o resumo e as ações de avanço em tela cheia. |
+
+Use a seção Camadas e shells de `/devkit` para conferir as regiões.
+Modele edições e ações no componente que já atende a ficha.
+Na galeria, forneça valores e callbacks locais para o mesmo componente.
+
+## 2. Tipografia obrigatória
+
+| Papel | Use | Aplicação |
+|---|---|---|
+| Título e nome próprio | `.font-display` | Herde a voz do tema. Use Cinzel na inscrição ritual e Fraunces na voz editorial. |
+| Controles e instruções | `font-sans` | Inter, carregada pelo layout raiz. |
+| Rolagens, reservas e frações | `.font-mono-num` | JetBrains Mono e algarismos tabulares. |
+| Texto de verbete ou handout | `.rpg-prose` | Use a fonte de leitura do sistema. |
+| Dossiê de Ordem | `var(--font-space-grotesk)` | Combine rótulos táticos com valores monoespaçados. |
+
+Proíba `font-serif` genérico e Times New Roman nas interfaces.
+Use as fontes locais de `src/app/layout.tsx`. Resolva as variáveis no escopo do tema.
+Deixe nomes longos quebrarem dentro de áreas de conteúdo; preserve o valor e o foco dos controles.
+
+## 3. Sistemas, paletas e assets
+
+As amostras abaixo são fundo/acento do catálogo de campanhas. Leia as cores efetivas em `src/app/globals.css`.
+Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
+
+| Sistema | data-theme | Amostras de catálogo | Acervo e assinatura |
+|---|---|---|---|
+| Beyonders | victorian-occult | #070a12 / #c89b3c | `beyondersAssets.ts`, `getPathwaySymbolSrc`, tarô e Osot. Use `.lotm-arena-scope` no combate. |
+| Vampiro V5 | crimson-gothic | #0b0809 / #9f1239 | `src/lib/v5/wodAssets.ts`, `WodSymbol`, `PredatorEmblem`, faces normais e de Fome. |
+| Vampiro V20 | crimson-gothic | #0b0809 / #9f1239 | Consulte o catálogo V20 para linhagens e disciplinas. Use sangue e trilha de sete níveis. |
+| Assimilação | assimilacao-overgrown | #10130f / #b86b3a | `assimilacaoArt.ts`, `AssimilationGlyph`. Use `--assim-moss`, `--assim-rust`, `--assim-blood` e `--assim-teal`. |
+| Ordem Paranormal | terminal-ecdise | #070b0d / #0e7490 | `ordemAssets.ts`, `OrdemElementSymbol`, papéis e `.ordem-dossier-surface`. |
+| Sistema Livre | obsidian | #111014 / #d4a359 | Recursos configuráveis e `GenericGauge`. |
+| Livre · fantasia | dark-fantasy | #0d0b09 / #b45309 | Mantenha a geometria da ficha livre; aplique superfícies e inscrições do tema. |
+| Livre · noir | cyber-noir | #06070c / #22d3ee | Use ciano para destaque e contraste no grafite. |
+
+Use caminhos reais sob `/images/`. O Asset Browser oferece o caminho e a expressão de acesso quando há catálogo.
+Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--text-primary` e `--text-secondary` para a estrutura comum.
+Copie a spec do sistema ativo antes de transportar uma peça para outra tela.
+
+## 4. Camadas e mobile
+
+Aplique os tokens `--z-*` declarados em `src/app/globals.css` aos novos elementos sobrepostos.
+
+| Camada | Token | z-index |
+|---|---|---:|
+| Base | --z-base | 0 |
+| Sticky | --z-sticky | 20 |
+| Nav mobile | --z-nav | 30 |
+| FAB | --z-fab | 40 |
+| Modal | --z-modal | 50 |
+| Sub-modal | --z-submodal | 60 |
+| Popover / dropdown | --z-popover | 70 |
+| Spotlight | --z-spotlight | 80 |
+| Toast | --z-toast | 90 |
+
+Compare valores dentro do mesmo contexto de empilhamento. Um diálogo nativo modal ocupa a camada superior do navegador.
+Em overlays personalizados, posicione o portal junto ao shell que deve contê-lo.
+Em 375 px, reserve alvos interativos de pelo menos 44 × 44 px.
+Aplique `min-w-0` aos filhos de grids e flexbox que recebem texto variável.
+Reserve `pb-24` onde o FAB ou a navegação fixa cobriria o final do conteúdo.
+Estruture o modal com `max-h-[90vh] flex flex-col`; dê `min-h-0 overflow-y-auto` ao corpo.
+Verifique a última ação com o teclado virtual aberto e devolva o foco ao fechar.
+Use o simulador A4 para inspecionar hierarquia e contraste sobre papel.
+
+## 5. Mapa de reuso
+
+| Precisa de | Use | Local |
+|---|---|---|
+| Painel, cantoneiras e divisor | RpgPanel, OrnamentDivider | src/components/rpg/index.tsx |
+| Selo de visibilidade | FogSeal | src/components/rpg/index.tsx |
+| Carta Viva | LiveCardSummary | packages/beyonders-sheet/components/characterCreation |
+| Linhagem e preço | Step5Bloodline | packages/beyonders-sheet/components/characterCreation/steps |
+| Totens e âncoras | TotemTable, Step9Anchors | packages/beyonders-sheet/components/characterCreation |
+| Símbolos narrativos | NarrativeSymbol | packages/beyonders-sheet/src/features/narrative-dice/components |
+| Recurso da ficha Beyonders | StatusBar | packages/beyonders-sheet/styles/css/novo/app/components |
+| Clã, disciplina ou predador | WodSymbol, PredatorEmblem | src/components/rpg |
+| Fome e dano V5 | HungerTracker, ThreeStateTracker | src/components/ui |
+| Humanidade e manchas | HumanityTracker | src/components/ui |
+| Sete níveis de dano V20 | V20HealthTrack | src/components/character/shared |
+| Ritual ou recurso de Ordem | OrdemElementSymbol, OrdemBar | src/components/rpg e src/components/character/shared |
+| Cabo de guerra e faixas de saúde | TugOfWar, HealthBands | src/components/character/shared/AssimilationTrackers.tsx |
+| Regra com símbolos animais | AssimilationRuleText, AssimilationGlyph | src/components/dice/AssimilationGlyph.tsx |
+| Face de dado | DiceFace | src/components/dice |
+| Recurso configurável | GenericGauge | src/components/character/shared |
+| Escolha em compêndio | CompendiumDrawer ou drawer do sistema | src/components/character |
+| Diálogo ou confirmação visual | Modal, ToastProvider | src/components/ui |
+
+Exercite Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico antes de reutilizar um preview.
+Use a aba Código para identificar o arquivo importado e a aba Tokens para inspecionar o tema efetivo.
+
+## 6. Lista negra
+
+1. Proíba chamadas diretas a `crypto.randomUUID()`. Importe `safeUuid` de `@/lib/utils`.
+2. Estilize cada botão e seletor por classe ou pelo seletor de seu componente; confira hover e foco no Tailwind v4.
+3. Use barras gravadas, segmentos ou trackers de ficha para recursos RPG. Proíba o slider nativo de intervalo nesse papel.
+4. Use `placeholder` para exemplos de entrada; reserve `value` aos dados reais e fixtures explícitas do DevKit.
+5. Aplique patches por campo e transações para recursos compartilhados. Proíba substituir todo o `systemData` em debounce.
+6. Preserve contorno, texto legível e semântica disabled quando uma ação estiver indisponível.
+7. Proíba classes `emerald-*` nos componentes exclusivos de Assimilação; use os tokens orgânicos.
+8. Use drawer ou cards pesquisáveis para catálogos extensos. Reserve select a listas pequenas.
+9. Guarde segredos e estatísticas privadas nas áreas protegidas `secrets` / `npcStatblocks`; verifique as regras de leitura.
+10. Use `loading="lazy"` e dimensões previsíveis nas imagens de galerias com 20 ou mais peças.
+
+Rode `npx vitest run src/lib/designGuard.test.ts` para UUID, tipografia e cor de Assimilação.
