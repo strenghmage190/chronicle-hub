@@ -99,7 +99,7 @@ export function ArenaTraits({ c, agent, tab }: { c: BeyondersCombatant; agent?: 
         });
         return (
           <button
-            key={attack.id}
+            className="shield-attack" key={attack.id}
             onClick={() =>
               roll(
                 attack.name,
@@ -109,7 +109,7 @@ export function ArenaTraits({ c, agent, tab }: { c: BeyondersCombatant; agent?: 
               )
             }
           >
-            <strong>{attack.name}</strong> <span className="lotm-chip">{result.attackPool} dados</span>
+            <span><strong>{attack.name}</strong><small>{result.damageFormula}</small></span> <span className="lotm-chip">{result.attackPool} dados</span>
           </button>
         );
       })}

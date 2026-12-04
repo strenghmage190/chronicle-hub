@@ -1014,6 +1014,7 @@ export function SessionDashboard() {
         <Modal
           open={sceneSpotlightOpen}
           onClose={() => setSceneSpotlightOpen(false)}
+          maxWidthClass={occult ? "max-w-lg shield-dialog" : undefined}
           title="Projetar Cenário (Spotlight)"
         >
           {campaignSystem === "beyonders" ? (
