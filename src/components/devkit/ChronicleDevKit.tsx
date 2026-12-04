@@ -110,7 +110,7 @@ const sections = [
   ["Identidade e paleta", Palette],
   ["Trackers e recursos", SlidersHorizontal],
   ["Dados e símbolos", Dices],
-  ["Molduras e selos", Layers3],
+  ["Botões e campos", Layers3],
   ["Combate e bestiário", Swords],
   ["Asset Browser", BookOpen],
   ["Camadas e shells", Layers3],
@@ -436,6 +436,25 @@ export function ChronicleDevKit({
     }
   }
   const [assetFolder, setAssetFolder] = useState("");
+  function selectSection(index: number) {
+    setSection(index);
+    const url = new URL(window.location.href);
+    if (index === 4) url.hash = "botoes";
+    else if (url.hash === "#botoes") url.hash = "";
+    window.history.replaceState(window.history.state, "", url);
+  }
+  useEffect(() => {
+    function openButtons() {
+      if (window.location.hash === "#botoes") {
+        setQuery("");
+        setSection(4);
+        document.getElementById("botoes")?.scrollIntoView();
+      }
+    }
+    openButtons();
+    window.addEventListener("hashchange", openButtons);
+    return () => window.removeEventListener("hashchange", openButtons);
+  }, []);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -456,7 +475,7 @@ export function ChronicleDevKit({
     "O Abismo Observa",
     labels[2],
     labels[3],
-    "Molduras e selos",
+    "Botões, campos, molduras e selos",
     "Combatente e objetivo de cena",
   ];
   const norm = (v: string) =>
@@ -565,7 +584,7 @@ export function ChronicleDevKit({
                     key={n}
                     aria-current={i === section && !query ? "page" : undefined}
                     onClick={() => {
-                      setSection(i);
+                      selectSection(i);
                       setAssetFolder("");
                       setQuery("");
                     }}
@@ -576,7 +595,7 @@ export function ChronicleDevKit({
                 ))}
               </nav>
             </aside>
-            <section className="dk-content">
+            <section id="botoes" className="dk-content">
               <div className="dk-tools">
                 <h2>{query ? "Resultados da busca" : sections[section][0]}</h2>
                 <div>
@@ -640,7 +659,7 @@ export function ChronicleDevKit({
                   onOpenOsot={() => {
                     setAssetFolder("/images/beyonders/art");
                     setQuery("");
-                    setSection(6);
+                    selectSection(6);
                   }}
                   source={source[v.spec.file]}
                   system={system}

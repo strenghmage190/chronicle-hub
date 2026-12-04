@@ -1090,3 +1090,11 @@
     grid-template-columns: 44px 44px 1fr 44px 44px;
   }
 }
+.dk-content#botoes {
+  scroll-margin-top: 6rem;
+}
+@media (max-width: 550px) {
+  .dk-content#botoes {
+    scroll-margin-top: 11rem;
+  }
+}
