@@ -85,15 +85,15 @@ export function SecretNotesPanel({
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-violet-800/50 bg-[#14121a] p-4">
+    <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Lock className="h-4 w-4 text-violet-400" />
-          <h3 className="font-display text-sm font-semibold text-violet-100">
+          <Lock className="h-4 w-4 text-[var(--accent-muted)]" />
+          <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
             Segredos do Mestre {entityTitle ? `— ${entityTitle}` : ""}
           </h3>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full border border-violet-700/50 bg-violet-950/70 px-2.5 py-0.5 text-[11px] font-medium text-violet-200">
+        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-muted)]">
           <EyeOff className="h-3 w-3" />
           Invisível para jogadores
         </span>
@@ -109,7 +109,7 @@ export function SecretNotesPanel({
             onChange={(e) => setContent(e.target.value)}
             maxLength={20000}
             placeholder="Escreva tramas ocultas, ganchos de história, segredos de linhagem ou anotações privadas apenas para o Mestre..."
-            className="w-full rounded-xl border border-violet-900/50 bg-[#0d0d0d] p-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+            className="w-full rounded-xl border input-dark p-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[var(--accent)] focus:outline-none"
           />
           <div className="flex items-center justify-between">
             <span className="text-xs text-zinc-500">
@@ -119,7 +119,7 @@ export function SecretNotesPanel({
               type="button"
               disabled={saving || !isDirty}
               onClick={handleSave}
-              className="inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-violet-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl btn-accent px-4 py-2 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? "Salvando..." : "Salvar Segredo"}

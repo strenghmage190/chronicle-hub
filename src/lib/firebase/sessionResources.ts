@@ -1,3 +1,4 @@
+import type { BeyondersCombatSession } from "@/lib/systems/beyondersArena";
 import { doc, getDocFromServer, runTransaction, serverTimestamp, type DocumentData } from "firebase/firestore";
 import { requireFirebaseDb } from "./config";
 import type { CharacterData } from "@/lib/v5/types";
@@ -115,4 +116,12 @@ export const beyonderResources = firestoreResources<ShieldAgent>(
   (before, after) => Object.fromEntries(Object.entries(after.character)
     .filter(([key, value]) => value !== before.character[key])
     .map(([key, value]) => [`agent.character.${key}`, value])),
+);
+
+export const arenaResources = firestoreResources<BeyondersCombatSession>(
+  data => data as BeyondersCombatSession,
+  (before, after) => {
+    if (before.status !== "active") throw Error("A sessão não está ativa.");
+    return { combatants: after.combatants, updatedAt: serverTimestamp() };
+  },
 );

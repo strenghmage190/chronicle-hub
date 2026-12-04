@@ -1,0 +1,160 @@
+"use client";
+import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
+import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
+import { InspectorTabs } from "./CombatRoster";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { sheetRollOptions } from "@/lib/dice/sheetOptions";
+import { normalizeGenericData } from "@/lib/systems/generic";
+import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
+import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
+import { EnemyInitiativeBadge } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
+import type { CampaignSystem } from "@/lib/systems/types";
+import type { CharacterData, InitiativeEntry, NpcEnemyStatblock } from "@/lib/v5/types";
+
+export function InitiativeInspector({
+  entry,
+  char,
+  portrait,
+  system,
+  campaignId,
+  renderSheet,
+  conditions,
+  toggle,
+}: {
+  entry: InitiativeEntry;
+  char?: CharacterData;
+  portrait?: string | null;
+  system: CampaignSystem;
+  campaignId: string;
+  renderSheet?: (c: CharacterData) => ReactNode;
+  conditions: string[];
+  toggle(label: string): void;
+}) {
+  const [tab, select] = useState("Combate");
+  const [block, setBlock] = useState<NpcEnemyStatblock | null>(null);
+  useEffect(
+    () =>
+      entry.npcId
+        ? subscribeNpcStatblock(campaignId, entry.npcId, setBlock, () => setBlock(null))
+        : undefined,
+    [campaignId, entry.npcId],
+  );
+  const ordem = char && system === "ordem_paranormal" && normalizeOrdemData(char.systemData);
+  const assim = char && system === "assimilacao" && normalizeAssimilacaoData(char.systemData);
+  const attrs = assim
+    ? Object.entries(assim.instincts).map(([key, value]) => ({ key, label: key, display: String(value) }))
+    : char
+      ? (sheetRollOptions(system, char)?.attrs ?? [])
+      : [];
+  const powers = ordem
+    ? [...ordem.rituals, ...ordem.abilities].map((a) => a.name)
+    : assim
+      ? assim.mutations.map((m) => m.name)
+      : char && system === "generic"
+        ? normalizeGenericData(char.systemData).abilities.map((a) => a.name)
+        : (char?.disciplines?.flatMap((d) => [d.name, ...d.powers.map((p) => p.name)]) ??
+          block?.disciplinesOrPowers ??
+          []);
+  const avatar = char?.avatarUrl || portrait;
+  const symbol =
+    char && system.startsWith("vtm") ? getClanSymbolSrc(char.clan) : getOrdemElementSymbolSrc(block?.element);
+  return (
+    <article className="surface-glass space-y-3 rounded-xl p-3">
+      <header className="flex items-center gap-3">
+        {avatar ? (
+          <img src={avatar} alt="" className="size-[72px] rounded-lg object-cover" />
+        ) : (
+          <span className="grid size-[72px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] font-display text-2xl">
+            {entry.name[0]}
+          </span>
+        )}
+        <div>
+          <h3 className="font-display text-lg tracking-wide">{entry.name}</h3>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {ordem ? `${ordem.classe} · NEX ${ordem.nex}%` : char?.clan || block?.archetype}
+          </p>
+          {char && (
+            <Link
+              className="text-xs text-[var(--accent-muted)]"
+              href={`/c/${campaignId}/characters/${char.id}`}
+            >
+              ↗ Ficha completa
+            </Link>
+          )}
+        </div>
+        {symbol && <img src={symbol} alt="" className="ml-auto size-7 object-contain" />}
+      </header>
+      <InspectorTabs tab={tab} select={select} />
+      {tab === "Combate" && (
+        <>
+          {char && renderSheet?.(char)}
+          {entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
+          <button
+            className="btn-accent rounded-lg px-3 py-2 text-xs"
+            onClick={() =>
+              requestDiceRoll({
+                label: "Teste de combate",
+                characterId: char?.id,
+                characterName: entry.name,
+                npcRoll: !char,
+              })
+            }
+          >
+            Rolar teste
+          </button>
+          <details>
+            <summary className="cursor-pointer text-xs">
+              Condições{entry.conditions.length ? " · " + entry.conditions.join(", ") : ""}
+            </summary>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {conditions.map((s) => (
+                <button
+                  key={s}
+                  aria-pressed={entry.conditions.includes(s)}
+                  className="btn-ghost-glass rounded px-2 py-1 text-xs aria-pressed:text-amber-300"
+                  onClick={() => toggle(s)}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </details>
+        </>
+      )}
+      {tab === "Atributos" && (
+        <div className="flex flex-wrap gap-2">
+          {attrs.map((a) => (
+            <button
+              key={a.key}
+              className="btn-ghost-glass rounded px-2 py-1 text-sm"
+              onClick={() =>
+                requestDiceRoll({
+                  label: a.label,
+                  characterName: entry.name,
+                  characterId: char?.id,
+                  attributeKey: a.key,
+                  ...(assim && { assimInstinct: a.key as AssimilacaoInstinctKey }),
+                })
+              }
+            >
+              {a.label} · {a.display}
+            </button>
+          ))}
+          {!attrs.length && <p className="text-sm">{block?.attributes || "Sem atributos registrados."}</p>}
+        </div>
+      )}
+      {tab === "Poderes / Rituais" && (
+        <div className="space-y-1 text-sm">
+          {powers.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          {block?.tactics && <p>{block.tactics}</p>}
+          {!powers.length && !block?.tactics && "Sem poderes registrados."}
+        </div>
+      )}
+    </article>
+  );
+}

@@ -1,7 +1,13 @@
 "use client";
+import { CombatRoster } from "@/components/live/CombatRoster";
+import { getOsotArt } from "@/lib/systems/beyondersAssets";
+import { createEmptyBeyondersEnemy } from "@/lib/systems/beyondersEnemy";
+import { arenaResources } from "@/lib/firebase/sessionResources";
+import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
+import { useShieldStats } from "./useShieldStats";
 import { safeUuid } from "@/lib/utils";
 import { BookOpen, Plus, Pause, Flag, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -12,16 +18,14 @@ import {
   cancelPendingChallenge,
   subscribeCampaignPendingChallenges,
 } from "@/lib/firebase/beyondersCombat";
-import {
-  createBeyondersCreature,
-  subscribeBeyondersCreatures,
-} from "@/lib/firebase/beyondersCreatures";
+import { createBeyondersCreature, subscribeBeyondersCreatures } from "@/lib/firebase/beyondersCreatures";
 import { loadBeyondersResources } from "@/lib/firebase/beyondersResources";
 import { cleanSheetValue } from "@/lib/systems/beyonders";
 import type { CharacterData } from "@/lib/v5/types";
 import type { Enemy } from "@/lib/systems/beyondersEnemy";
 import {
   advanceCollectivePhase,
+  previousCollectivePhase,
   startCollectiveConflict,
   type Side,
   type BeyondersCombatSession,
@@ -30,44 +34,69 @@ import {
 } from "@/lib/systems/beyondersArena";
 import { BeyondersStressTestModal } from "./BeyondersStressTestModal";
 import { BeyondersBestiaryModal } from "./BeyondersBestiaryModal";
-import {
-  ArenaCombatantCard,
-  type Change,
-  type Run,
-} from "./ArenaCombatantCard";
+import { ArenaCombatantCard, type Change, type Run } from "./ArenaCombatantCard";
 import { ArenaObjectives } from "./ArenaObjectives";
+
+function PcSummary({ campaignId, id, guard }: { campaignId: string; id: string; guard: number }) {
+  const { stats } = useShieldStats(campaignId, id);
+  return (
+    <>
+      <span className="text-rose-300">PV {stats?.values.vitality ?? "—"}</span> ·{" "}
+      <span className="text-blue-300">PE {stats?.values.spirituality ?? "—"}</span> ·{" "}
+      <span className="text-amber-200">Guarda {guard}</span>
+    </>
+  );
+}
 
 export default function BeyondersCombatArena({
   campaignId,
   characters,
+  chaos,
   onForce,
 }: {
   campaignId: string;
   characters: CharacterData[];
+  chaos: ReactNode;
   onForce: (c: CharacterData) => void;
 }) {
   const [sessions, setSessions] = useState<BeyondersCombatSession[]>([]),
     [selection, select] = useState("");
   const [creatures, setCreatures] = useState<Enemy[]>([]),
     [decrees, setDecrees] = useState<BeyondersPendingChallenge[]>([]);
-  const [modal, setModal] = useState<
-    "new" | "delete" | "bestiary" | "stress" | null
-  >(null);
+  const [modal, setModal] = useState<"new" | "delete" | "bestiary" | "stress" | null>(null);
   const [starter, setStarter] = useState<Side>("beyonders"),
     [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const [manual, setManual] = useState("");
+  useSyncExternalStore(arenaResources.subscribe, arenaResources.revision, arenaResources.revision);
   const { pushToast } = useToast();
   useEffect(() => {
-    const fail = (e: Error) =>
-      pushToast({ title: e.message, variant: "error" });
+    const fail = (e: Error) => pushToast({ title: e.message, variant: "error" });
     const offs = [
-      subscribeCombatSessions(campaignId, setSessions, fail),
+      subscribeCombatSessions(
+        campaignId,
+        (list) => {
+          list.forEach((s) => arenaResources.observe(`campaigns/${campaignId}/combatSessions/${s.id}`, s));
+          setSessions(list);
+        },
+        fail,
+      ),
       subscribeBeyondersCreatures(campaignId, setCreatures, fail),
       subscribeCampaignPendingChallenges(campaignId, setDecrees, fail),
     ];
     return () => offs.forEach((off) => off());
   }, [campaignId, pushToast]);
-  const session = sessions.find((s) => s.id === selection) ?? sessions[0];
+  const snapshot = sessions.find((s) => s.id === selection) ?? sessions[0];
+  const path = `campaigns/${campaignId}/combatSessions/${snapshot?.id}`;
+  const session = snapshot && arenaResources.view(path, snapshot);
+  useEffect(() => {
+    const flush = () => arenaResources.flush(path);
+    const detach = attachTabHideFlush(flush);
+    return () => {
+      detach();
+      flush();
+    };
+  }, [path]);
   const run: Run = async (op, done) => {
     if (lock.current) return;
     lock.current = true;
@@ -82,8 +111,7 @@ export default function BeyondersCombatArena({
       setBusy(false);
     }
   };
-  const update: Change = (fn) =>
-    updateCombatSession(campaignId, session.id, fn);
+  const update: Change = (fn) => updateCombatSession(campaignId, session.id, fn);
   const change: Change = (fn) =>
     update((s) => {
       if (s.status !== "active") throw Error("A sessão não está ativa.");
@@ -91,8 +119,7 @@ export default function BeyondersCombatArena({
     });
   const add = (row: BeyondersCombatant) =>
     change((s) => {
-      if (s.combatants.some((c) => c.internalId === row.internalId))
-        throw Error("Personagem já presente.");
+      if (s.combatants.some((c) => c.internalId === row.internalId)) throw Error("Personagem já presente.");
       return { ...s, combatants: [...s.combatants, row] };
     });
   const base = {
@@ -107,35 +134,57 @@ export default function BeyondersCombatArena({
       internalId: safeUuid(),
       isEnemy: true,
       creatureId: e.id,
+      initiative: e.initiative,
       enemySnapshot: cleanSheetValue(e) as Enemy,
       name: e.name,
       avatarUrl: e.imageUrl ?? null,
       hp: e.healthPoints,
       maxHp: e.healthPoints,
     });
+  async function importPcs(party: CharacterData[]) {
+    const rows = await Promise.all(
+      party.map(async (pc) => {
+        const { vitality, initiative } = await loadBeyondersResources(campaignId, pc.id);
+        return {
+          ...base,
+          isEnemy: false as const,
+          internalId: pc.id,
+          characterId: pc.id,
+          name: pc.name,
+          avatarUrl: pc.avatarUrl ?? null,
+          hp: vitality.current,
+          maxHp: vitality.max,
+          initiative,
+        };
+      }),
+    );
+    await change((s) => ({
+      ...s,
+      combatants: [
+        ...s.combatants,
+        ...rows.filter((row) => !s.combatants.some((c) => c.internalId === row.internalId)),
+      ],
+    }));
+  }
   const activeEnemies =
     session?.combatants.flatMap((c) =>
-      c.isEnemy && c.hp > 0
-        ? [{ ...c.enemySnapshot, id: c.internalId, healthPoints: c.hp }]
-        : [],
+      c.isEnemy && c.hp > 0 ? [{ ...c.enemySnapshot, id: c.internalId, healthPoints: c.hp }] : [],
     ) ?? [];
   const pcs = characters.filter((c) => c.system === "beyonders");
   return (
     <section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
       <header className="flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto text-lg">Arena de Combate</h2>
+        <h2 className="font-display mr-auto text-xl tracking-wide">{session?.name || "Arena de Combate"}</h2>
         <button onClick={() => setModal("new")}>
           <Plus size={15} />
           Criar sessão
         </button>
-        <button
-          disabled={!activeEnemies.length}
-          onClick={() => setModal("stress")}
-        >
+        <button disabled={!activeEnemies.length} onClick={() => setModal("stress")}>
           ⚔️ Simular Encontro
         </button>
       </header>
-      {sessions.length > 0 && (
+      {chaos}
+      {sessions.length > 1 && (
         <select
           className="input-dark"
           aria-label="Sessão de combate"
@@ -147,12 +196,7 @@ export default function BeyondersCombatArena({
         >
           {sessions.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} ·{" "}
-              {s.status === "active"
-                ? "Ativa"
-                : s.status === "paused"
-                  ? "Pausada"
-                  : "Finalizada"}
+              {s.name} · {s.status === "active" ? "Ativa" : s.status === "paused" ? "Pausada" : "Finalizada"}
             </option>
           ))}
         </select>
@@ -172,44 +216,30 @@ export default function BeyondersCombatArena({
                           ? s
                           : {
                               ...s,
-                              status:
-                                s.status === "paused" ? "active" : "paused",
+                              status: s.status === "paused" ? "active" : "paused",
                             },
                       ),
                     )
                   }
                 >
-                  <Pause size={15} />{" "}
-                  {session.status === "paused" ? "Retomar" : "Pausar"}
+                  <Pause size={15} /> {session.status === "paused" ? "Retomar" : "Pausar"}
                 </button>
                 <button
                   disabled={busy}
-                  onClick={() =>
-                    run(() => update((s) => ({ ...s, status: "finished" })))
-                  }
+                  onClick={() => run(() => update((s) => ({ ...s, status: "finished" })))}
                 >
-                  <Flag size={15} /> Finalizar
+                  <Flag size={15} /> Encerrar
                 </button>
               </>
             )}
-            <button
-              className="lotm-btn-danger"
-              onClick={() => setModal("delete")}
-            >
+            <button className="lotm-btn-danger" onClick={() => setModal("delete")}>
               Excluir sessão
             </button>
           </div>
-          <fieldset
-            disabled={session.status !== "active" || busy}
-            className="grid gap-4 disabled:opacity-70"
-          >
+          <fieldset disabled={session.status !== "active" || busy} className="grid gap-4 disabled:opacity-70">
             <div
               className="lotm-round-banner"
-              data-turn={
-                session.activePhase === "narrador"
-                  ? "narrator"
-                  : session.activePhase
-              }
+              data-turn={session.activePhase === "narrador" ? "narrator" : session.activePhase}
             >
               {session.activePhase === "idle" ? (
                 <>
@@ -224,11 +254,7 @@ export default function BeyondersCombatArena({
                   </select>
                   <button
                     className="lotm-btn-gold"
-                    onClick={() =>
-                      run(() =>
-                        change((s) => startCollectiveConflict(s, starter)),
-                      )
-                    }
+                    onClick={() => run(() => change((s) => startCollectiveConflict(s, starter)))}
                   >
                     Iniciar conflito
                   </button>
@@ -237,117 +263,184 @@ export default function BeyondersCombatArena({
                 <>
                   <strong>
                     Rodada {session.round} ·{" "}
-                    {session.activePhase === "beyonders"
-                      ? "Turno dos Beyonders"
-                      : "Turno do Narrador"}
+                    {session.activePhase === "beyonders" ? "Turno dos Beyonders" : "Turno do Narrador"}
                   </strong>
                   <button
+                    disabled={session.round === 1 && session.activePhase === session.roundStarter}
+                    onClick={() =>
+                      run(() =>
+                        change((s) => {
+                          if (s.activePhase !== session.activePhase || s.round !== session.round) return s;
+                          return previousCollectivePhase(s);
+                        }),
+                      )
+                    }
+                  >
+                    Voltar turno
+                  </button>
+                  <button
+                    className="lotm-btn-gold"
                     onClick={() =>
                       run(() =>
                         change((s) =>
-                          s.round === session.round &&
-                          s.activePhase === session.activePhase
+                          s.round === session.round && s.activePhase === session.activePhase
                             ? advanceCollectivePhase(s)
                             : s,
                         ),
                       )
                     }
                   >
-                    <ChevronRight size={15} />{" "}
-                    {session.activePhase === session.roundStarter
-                      ? "Próximo turno"
-                      : "Fim de rodada"}
+                    <ChevronRight size={15} /> Próximo turno
                   </button>
                 </>
               )}
             </div>
-            <div className="flex flex-wrap gap-3">
-              <select
-                value=""
-                className="input-dark"
-                aria-label="Adicionar personagem"
-                onChange={(e) => {
-                  const pc = pcs.find((c) => c.id === e.target.value);
-                  if (pc)
-                    run(async () => {
-                      const { vitality } = await loadBeyondersResources(
-                        campaignId,
-                        pc.id,
-                      );
-                      await add({
-                        ...base,
-                        isEnemy: false,
-                        internalId: pc.id,
-                        characterId: pc.id,
-                        name: pc.name,
-                        avatarUrl: pc.avatarUrl ?? null,
-                        hp: vitality.current,
-                        maxHp: vitality.max,
-                      });
-                    });
-                }}
-              >
-                <option value="">Adicionar personagem…</option>
-                {pcs
-                  .filter(
-                    (pc) =>
-                      !session.combatants.some((c) => c.internalId === pc.id),
-                  )
-                  .map((pc) => (
-                    <option value={pc.id} key={pc.id}>
-                      {pc.name}
+            <details className="rounded-lg border border-[var(--border)] p-2">
+              <summary className="cursor-pointer text-sm font-semibold text-[var(--accent-muted)]">
+                + Adicionar
+              </summary>
+              <div className="mt-2 flex flex-wrap gap-2 [&_select]:max-w-full">
+                <select
+                  value=""
+                  className="input-dark"
+                  aria-label="Adicionar personagem"
+                  onChange={(e) => {
+                    const pc = pcs.find((c) => c.id === e.target.value);
+                    if (pc) run(() => importPcs([pc]));
+                  }}
+                >
+                  <option value="">Adicionar personagem…</option>
+                  {pcs
+                    .filter((pc) => !session.combatants.some((c) => c.internalId === pc.id))
+                    .map((pc) => (
+                      <option value={pc.id} key={pc.id}>
+                        {pc.name}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  disabled={!pcs.some((pc) => !session.combatants.some((c) => c.internalId === pc.id))}
+                  onClick={() =>
+                    run(() =>
+                      importPcs(pcs.filter((pc) => !session.combatants.some((c) => c.internalId === pc.id))),
+                    )
+                  }
+                >
+                  Importar PCs
+                </button>
+                <select
+                  value=""
+                  className="input-dark"
+                  aria-label="Adicionar criatura"
+                  onChange={(e) => {
+                    const creature = creatures.find((c) => c.id === e.target.value);
+                    if (creature) run(() => addEnemy(creature));
+                  }}
+                >
+                  <option value="">Adicionar criatura salva…</option>
+                  {creatures.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
                     </option>
                   ))}
-              </select>
-              <select
-                value=""
-                className="input-dark"
-                aria-label="Adicionar criatura"
-                onChange={(e) => {
-                  const creature = creatures.find(
-                    (c) => c.id === e.target.value,
-                  );
-                  if (creature) run(() => addEnemy(creature));
-                }}
-              >
-                <option value="">Adicionar criatura salva…</option>
-                {creatures.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <button onClick={() => setModal("bestiary")}>
-                <BookOpen size={15} /> Abrir bestiário
-              </button>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              {session.combatants.map((c) => {
-                const pc =
-                  !c.isEnemy && pcs.find((p) => p.id === c.characterId);
-                return (
-                  <ArenaCombatantCard
-                    key={c.internalId}
-                    c={c}
-                    campaignId={campaignId}
-                    change={change}
-                    run={run}
-                    busy={busy}
-                    canAct={
-                      session.activePhase ===
-                      (c.isEnemy ? "narrador" : "beyonders")
-                    }
-                    onForce={pc ? () => onForce(pc) : undefined}
+                </select>
+                <form
+                  className="flex min-w-0 flex-wrap gap-1"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (manual.trim())
+                      run(
+                        () =>
+                          addEnemy({ ...createEmptyBeyondersEnemy(), id: safeUuid(), name: manual.trim() }),
+                        () => setManual(""),
+                      );
+                  }}
+                >
+                  <input
+                    className="input-dark min-w-0"
+                    aria-label="Combatente manual"
+                    placeholder="Nome do combatente"
+                    maxLength={120}
+                    value={manual}
+                    onChange={(e) => setManual(e.target.value)}
                   />
-                );
-              })}
-            </div>
-            <ArenaObjectives
-              objectives={session.objectives}
-              change={change}
-              run={run}
-              busy={busy}
-            />
+                  <button disabled={!manual.trim()}>Adicionar manual</button>
+                </form>
+                <button onClick={() => setModal("bestiary")}>
+                  <BookOpen size={15} /> Abrir bestiário
+                </button>
+              </div>
+            </details>
+          </fieldset>
+          <CombatRoster
+            rows={session.combatants.map((c) => ({
+              id: c.internalId,
+              name: c.name,
+              enemy: c.isEnemy,
+              portrait: c.avatarUrl || getOsotArt(c.isEnemy ? c.creatureId : c.internalId),
+              initiative: c.initiative ?? (c.isEnemy ? c.enemySnapshot.initiative : 0),
+              active: !c.actedThisPhase && session.activePhase === (c.isEnemy ? "narrador" : "beyonders"),
+              summary: c.isEnemy ? (
+                <>
+                  <span className="text-rose-300">PV {c.hp}</span> ·{" "}
+                  <span className="text-amber-200">Guarda {c.guardValue}</span>
+                </>
+              ) : (
+                <PcSummary campaignId={campaignId} id={c.characterId} guard={c.guardValue} />
+              ),
+            }))}
+            readOnly={session.status !== "active" || busy}
+            editInitiative={(id, initiative) =>
+              run(() =>
+                change((s) => ({
+                  ...s,
+                  combatants: s.combatants.map((c) => (c.internalId === id ? { ...c, initiative } : c)),
+                })),
+              )
+            }
+            remove={(id) =>
+              run(() =>
+                change((s) => ({ ...s, combatants: s.combatants.filter((c) => c.internalId !== id) })),
+              )
+            }
+          >
+            {(id) => {
+              const c = session.combatants.find((row) => row.internalId === id)!;
+              const pc = !c.isEnemy && pcs.find((p) => p.id === c.characterId);
+              return (
+                <ArenaCombatantCard
+                  readOnly={session.status !== "active"}
+                  key={id}
+                  c={c}
+                  campaignId={campaignId}
+                  change={change}
+                  run={run}
+                  busy={busy}
+                  canAct={session.activePhase === (c.isEnemy ? "narrador" : "beyonders")}
+                  onForce={pc ? () => onForce(pc) : undefined}
+                  adjustEnemy={(delta) =>
+                    arenaResources.add(
+                      path,
+                      snapshot,
+                      (s) => {
+                        if (s.status !== "active") return {};
+                        return {
+                          combatants: s.combatants.map((row) =>
+                            row.internalId === id
+                              ? { ...row, hp: Math.max(0, Math.min(row.maxHp, row.hp + delta)) }
+                              : row,
+                          ),
+                        };
+                      },
+                      (err) => pushToast({ title: String(err), variant: "error" }),
+                    )
+                  }
+                />
+              );
+            }}
+          </CombatRoster>
+          <fieldset disabled={session.status !== "active" || busy}>
+            <ArenaObjectives objectives={session.objectives} change={change} run={run} busy={busy} />
           </fieldset>
         </div>
       )}
@@ -357,30 +450,16 @@ export default function BeyondersCombatArena({
           {decrees.map((c) => (
             <p key={c.id}>
               {c.characterName} · {c.label} ·{" "}
-              {c.status === "resolved"
-                ? c.resultSummary
-                : c.status === "postponed"
-                  ? "Adiado"
-                  : "Pendente"}{" "}
+              {c.status === "resolved" ? c.resultSummary : c.status === "postponed" ? "Adiado" : "Pendente"}{" "}
               {c.status === "pending" && (
-                <button
-                  onClick={() =>
-                    run(() => cancelPendingChallenge(campaignId, c.id))
-                  }
-                >
-                  Cancelar
-                </button>
+                <button onClick={() => run(() => cancelPendingChallenge(campaignId, c.id))}>Cancelar</button>
               )}
             </p>
           ))}
         </details>
       )}
       {modal === "new" && (
-        <Modal
-          open
-          title="Criar sessão de combate"
-          onClose={() => setModal(null)}
-        >
+        <Modal open title="Criar sessão de combate" onClose={() => setModal(null)}>
           <form
             className="grid gap-3"
             onSubmit={(e) => {
@@ -389,11 +468,7 @@ export default function BeyondersCombatArena({
               run(
                 async () =>
                   select(
-                    await createCombatSession(
-                      campaignId,
-                      String(f.get("name")),
-                      String(f.get("location")),
-                    ),
+                    await createCombatSession(campaignId, String(f.get("name")), String(f.get("location"))),
                   ),
                 () => setModal(null),
               );
@@ -401,21 +476,11 @@ export default function BeyondersCombatArena({
           >
             <label>
               Nome
-              <input
-                autoFocus
-                className="input-dark w-full"
-                required
-                maxLength={120}
-                name="name"
-              />
+              <input autoFocus className="input-dark w-full" required maxLength={120} name="name" />
             </label>
             <label>
               Local
-              <input
-                className="input-dark w-full"
-                maxLength={200}
-                name="location"
-              />
+              <input className="input-dark w-full" maxLength={200} name="location" />
             </label>
             <button disabled={busy} className="lotm-btn-gold">
               Criar sessão
@@ -424,11 +489,7 @@ export default function BeyondersCombatArena({
         </Modal>
       )}
       {modal === "delete" && session && (
-        <Modal
-          open
-          title={"Excluir " + session.name + "?"}
-          onClose={() => setModal(null)}
-        >
+        <Modal open title={"Excluir " + session.name + "?"} onClose={() => setModal(null)}>
           <p>Os turnos, criaturas e objetivos desta sessão serão removidos.</p>
           <button
             disabled={busy}

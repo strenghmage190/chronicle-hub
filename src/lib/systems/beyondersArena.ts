@@ -11,6 +11,8 @@ export type BeyondersCombatant = {
   avatarUrl: string | null;
   hp: number;
   maxHp: number;
+  initiative?: number;
+  previousRound?: { round: number; acted: boolean; guard: number };
   guardValue: number;
   guardStance: GuardStance;
   conditions: string[];
@@ -107,10 +109,26 @@ export function advanceCollectivePhase(
     combatants: finished
       ? session.combatants.map((c) => ({
           ...c,
+          previousRound: { round: session.round, acted: c.actedThisPhase, guard: c.guardValue },
           actedThisPhase: false,
           guardValue: 0,
         }))
       : session.combatants,
+  };
+}
+export function previousCollectivePhase(session: BeyondersCombatSession): BeyondersCombatSession {
+  if (session.status !== "active" || session.activePhase === "idle") return session;
+  const previousRound = session.activePhase === session.roundStarter;
+  if (previousRound && session.round <= 1) return session;
+  const round = session.round - Number(previousRound);
+  return {
+    ...session, round,
+    activePhase: session.activePhase === "narrador" ? "beyonders" : "narrador",
+    combatants: previousRound ? session.combatants.map(c => {
+      if (c.previousRound?.round !== round) return c;
+      const {previousRound: saved, ...rest} = c;
+      return {...rest, actedThisPhase: saved.acted, guardValue: saved.guard};
+    }) : session.combatants,
   };
 }
 export function adjustObjectiveProgress(

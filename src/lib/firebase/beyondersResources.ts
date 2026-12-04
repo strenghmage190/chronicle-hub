@@ -7,7 +7,8 @@ export async function loadBeyondersResources(campaignId: string, characterId: st
   const ref = doc(requireFirebaseDb(), "campaigns", campaignId, "characters", characterId, "beyonders", "sheet");
   const raw = (await getDoc(ref)).get("agent");
   if (!raw?.character) throw Error("Ficha Beyonders indisponível.");
-  return combatResources(decodeAgent(raw));
+  const agent = decodeAgent(raw);
+  return {...combatResources(agent), initiative: Number(raw.character.initiative) || 0};
 }
 
 export function subscribeBeyondersResources(
