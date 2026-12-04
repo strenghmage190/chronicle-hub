@@ -74,6 +74,15 @@ export function ArenaCombatantCard({
     absorption,
     c.isEnemy ? enemySequence(c.enemySnapshot) : (stats?.sequence ?? 9),
   );
+  const sequence = c.isEnemy ? enemySequence(c.enemySnapshot) : (stats?.sequence ?? 9);
+  const defense = c.isEnemy ? c.enemySnapshot.defense : guard?.pool;
+  const soak = c.isEnemy ? c.enemySnapshot.absorption : agent?.character.absorption;
+  const initiativePool = c.isEnemy ? c.enemySnapshot.initiative : agent?.character.initiative;
+  const quickRolls = [
+    { label: "Guarda", value: defense, d6: guard?.attributeDice ?? 0, d10: c.isEnemy ? defense : guard?.skillDice, kind: "guard" },
+    { label: "Absorção", value: soak, d6: 0, d10: soak, kind: "absorption" },
+    { label: "Iniciativa", value: initiativePool, d6: initiativePool, d10: 0, kind: "skill" },
+  ] as const;
   const impact = healing ? amount : -Math.max(0, amount - reduction);
   return (
     <article className="lotm-combatant-card" data-kind={c.isEnemy ? "threat" : "character"}>
@@ -145,13 +154,25 @@ export function ArenaCombatantCard({
       {tab === "Combate" && (
         <>
           {!vitality && <span>PV indisponíveis</span>}
-          <dl className="shield-kpis">
-            {[
-              ["Guarda", c.guardValue],
-              ["Absorção", c.isEnemy ? c.enemySnapshot.absorption : agent?.character.absorption],
-              ["Iniciativa", c.initiative ?? (c.isEnemy ? c.enemySnapshot.initiative : agent?.character.initiative)],
-            ].map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{typeof value === "number" ? value : "—"}</dd></div>)}
-          </dl>
+          <div className="shield-kpis">
+            {quickRolls.map(({label, value, d6, d10, kind}) =>
+              <button type="button" key={label} disabled={readOnly || busy || typeof value !== "number" || value <= 0}
+                aria-label={`Rolar ${label} de ${c.name}`}
+                onClick={() => requestDiceRoll({
+                  label: kind === "guard" && guard ? guard.stanceLabel : label,
+                  npcRoll: c.isEnemy, characterId, characterName: c.name,
+                  beyondersPool: { d6: Number(d6) || 0, d10: Number(d10) || 0, d12: 0, sequence },
+                  rollContext: { kind, sequence, ...(kind === "guard" && { guardStance:c.guardStance }) },
+                  ...(kind === "guard" && { onBeyondersSaved: (successes: number) => {
+                    run(() => mutate(row => row.guardStance === c.guardStance ? {...row,guardValue:successes} : row));
+                    return true;
+                  }}),
+                })}>
+                <span>{label}</span><strong>{typeof value === "number" ? value : "—"}</strong>
+                <small><Dices size={12}/> Rolar</small>
+              </button>)}
+          </div>
+          <small className="text-[var(--text-secondary)]">Guarda atual · {c.guardValue}</small>
           {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
           <fieldset disabled={busy || readOnly} className="shield-action-grid">
             {!c.isEnemy && (
@@ -176,44 +197,12 @@ export function ArenaCombatantCard({
                   <option value="aparo">Aparo</option>
                   <option value="muralha">Muralha</option>
                 </select>
-                <button
-                  disabled={!guard}
-                  onClick={() =>
-                    guard &&
-                    requestDiceRoll({
-                      label: guard.stanceLabel,
-                      characterId,
-                      characterName: c.name,
-                      rollContext: {
-                        kind: "guard",
-                        guardStance: c.guardStance,
-                        sequence: stats!.sequence,
-                      },
-                      beyondersPool: {
-                        d6: guard.attributeDice,
-                        d10: guard.skillDice,
-                        d12: 0,
-                        sequence: stats!.sequence,
-                      },
-                      onBeyondersSaved: (successes) => {
-                        run(() =>
-                          mutate((row) =>
-                            row.guardStance === c.guardStance ? { ...row, guardValue: successes } : row,
-                          ),
-                        );
-                        return true;
-                      },
-                    })
-                  }
-                >
-                  <Shield size={15} /> Rolar guarda {guard && "(" + guard.pool + ")"}
-                </button>
+
 
               </>
             )}
             {c.isEnemy && (
               <>
-                
                 {c.enemySnapshot.attacks.length > 0 && <h4 className="w-full font-display">Ataques</h4>}
                 {c.enemySnapshot.attacks.map((a, i) => (
                   <button
