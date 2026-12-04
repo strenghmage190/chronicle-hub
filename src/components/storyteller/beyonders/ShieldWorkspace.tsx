@@ -28,7 +28,8 @@ function restore(): Prefs {
     return prefs;
   } catch { return {...initial}; }
 }
-export function ShieldWorkspace({ roster, inspector, echo, add, objectives, library, extra, pane, libraryRequest, echoRequest }:{
+export function ShieldWorkspace({ toolbar, roster, inspector, echo, add, objectives, library, extra, pane, libraryRequest, echoRequest }:{
+  toolbar(organize: ReactNode): ReactNode;
   roster:ReactNode; inspector:ReactNode; echo:ReactNode; add:ReactNode; objectives:ReactNode; library:ReactNode;
   extra:ReactNode; pane:string; libraryRequest:string; echoRequest:number;
 }) {
@@ -74,8 +75,7 @@ export function ShieldWorkspace({ roster, inspector, echo, add, objectives, libr
       onLostPointerCapture={()=>{drag.current=null;}}/>;
   }
   const reopen=()=>change({collapsed:false,layout:prefs.layout==="focus"?"standard":prefs.layout});
-  return <section className="ws" data-layout={prefs.layout} data-density={prefs.density} data-collapsed={collapsed} data-mobile={pane}>
-    <details className="ws-menu"><summary><Columns3 size={15}/>Organizar tela</summary>
+  const organize = <details className="ws-menu"><summary><Columns3 size={15}/>Organizar tela</summary>
       <div className="ws-options">
         <fieldset><legend>Ordem das colunas</legend>{(Object.keys(layouts) as Layout[]).map(layout=><button key={layout} aria-pressed={layout===prefs.layout} onClick={()=>change({layout,collapsed:layout==="focus"})}>{layouts[layout]}</button>)}</fieldset>
         <fieldset><legend>Densidade</legend>{(Object.keys(densities) as Density[]).map(density=><button key={density} aria-pressed={density===prefs.density} onClick={()=>change({density})}>{densities[density]}</button>)}</fieldset>
@@ -83,14 +83,16 @@ export function ShieldWorkspace({ roster, inspector, echo, add, objectives, libr
         <label><input type="checkbox" checked={prefs.objectives} onChange={e=>change({objectives:e.target.checked})}/> Objetivos de Conflito</label>
         <label><input type="checkbox" checked={prefs.library} onChange={e=>change({library:e.target.checked})}/> Biblioteca de Ameaças</label>
         <button onClick={()=>set({...initial})}>Restaurar padrão</button>
-      </div></details>
+      </div></details>;
+  return <section className="ws" data-layout={prefs.layout} data-density={prefs.density} data-collapsed={collapsed} data-mobile={pane}>
+    {toolbar(organize)}
     <div className="ws-grid" ref={grid} style={{"--roster":rosterWidth+"px","--echo":echoWidth+"px"} as CSSProperties}>
-      <section className="ws-roster"><header>Ordem de Conflito</header><div className="ws-body">{add}{roster}
+      <section className="ws-roster"><header>Ordem de Conflito{add}</header><div className="ws-body">{roster}
         <details hidden={!prefs.objectives} open={prefs.objectivesOpen} onToggle={e=>{const open=e.currentTarget.open;set(p=>p.objectivesOpen===open?p:{...p,objectivesOpen:open});}}><summary>Objetivos de Conflito</summary>{objectives}</details>
         <details hidden={!prefs.library} open={prefs.libraryOpen} onToggle={e=>{const open=e.currentTarget.open;set(p=>p.libraryOpen===open?p:{...p,libraryOpen:open});}}><summary>Biblioteca de ameaças e NPCs</summary>{library}</details>{extra}
       </div></section>
       {separator("roster")}
-      <section className="ws-inspector"><header>Inspetor do combatente</header><div className="ws-body">{inspector}</div></section>
+      <section className="ws-inspector"><div className="ws-body">{inspector}</div></section>
       {separator("echo")}
       <section className="ws-echo"><header>Eco da Névoa<button aria-label="Recolher Eco da Névoa" onClick={()=>change({collapsed:true})}><PanelRightClose size={16}/></button></header>
         <div className="ws-body">{echo}</div><button className="ws-rail" onClick={reopen} aria-label="Expandir Eco da Névoa">Eco da Névoa</button></section>

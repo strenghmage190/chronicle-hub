@@ -7,7 +7,7 @@ import { arenaResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { useShieldStats } from "./useShieldStats";
 import { safeUuid } from "@/lib/utils";
-import { BookOpen, Plus, Pause, Flag, ChevronRight } from "lucide-react";
+import { BookOpen, Plus, Pause, Flag, Maximize2, Minimize2, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -52,11 +52,13 @@ function PcSummary({ campaignId, id, guard }: { campaignId: string; id: string; 
 export default function BeyondersCombatArena({
   campaignId,
   characters,
-  chaos, pane, selectPane, renderLibrary, echoPanel, publicInitiative, libraryRequest, echoRequest,
+  fullscreen, toggleFullscreen, chaos, pane, selectPane, renderLibrary, echoPanel, publicInitiative, libraryRequest, echoRequest,
   onForce,
 }: {
   campaignId: string;
   characters: CharacterData[];
+  fullscreen: boolean;
+  toggleFullscreen(): void;
   echoRequest: number;
   echoPanel: ReactNode;
   publicInitiative: ReactNode;
@@ -202,10 +204,14 @@ export default function BeyondersCombatArena({
           ))}
         </details>
       );
+  const fullscreenButton = <button type="button" className="combat-fullscreen-button" aria-pressed={fullscreen} onClick={toggleFullscreen}>
+    {fullscreen ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}
+    {fullscreen ? "Sair da tela cheia" : "Tela cheia"}
+  </button>;
   const libraryPanel = renderLibrary(session?.status === "active" && !busy ? enemy => run(() => addEnemy(enemy)) : undefined);
   return (
     <><section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
-      {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}</header>}
+      {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}{fullscreenButton}</header>}
       {!session && chaos}
       {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{["Inspetor", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>}
       {sessions.length > 1 && (
@@ -228,8 +234,9 @@ export default function BeyondersCombatArena({
       {session && (
         <div key={session.id} className="grid gap-4">
 
+          <CombatRoster renderPanels={(roster, inspector) => <ShieldWorkspace
+            toolbar={organize => <>
           <div className="shield-round">
-            <h2 className="font-display">{session.name}</h2>
           <fieldset disabled={session.status !== "active" || busy} className="grid gap-4 disabled:opacity-70">
             <div
               className="lotm-round-banner"
@@ -292,8 +299,8 @@ export default function BeyondersCombatArena({
           </fieldset>
             {chaos}
           <details className="shield-scene"><summary>Cena</summary><div className="flex flex-wrap items-center gap-2">
+            <strong className="w-full">{session.name} · {session.location}</strong>
             {sceneActions}
-            <strong>{session.location}</strong>
             {session.status !== "finished" && (
               <>
                 <button
@@ -325,10 +332,10 @@ export default function BeyondersCombatArena({
               Excluir sessão
             </button>
           </div></details>
-
+            {organize}{fullscreenButton}
           </div>
           <nav aria-label="Painéis do combate" className="shield-mobile-nav">{["Inspetor", "Ordem de Conflito", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>
-          <CombatRoster renderPanels={(roster, inspector) => <ShieldWorkspace
+            </>}
             pane={pane} roster={roster} inspector={inspector} echo={echoPanel} echoRequest={echoRequest} libraryRequest={libraryRequest}
             library={libraryPanel} extra={<>{publicInitiative}{decreesPanel}</>} objectives={<fieldset disabled={session.status !== "active" || busy}>
             <ArenaObjectives objectives={session.objectives} change={change} run={run} busy={busy} />
