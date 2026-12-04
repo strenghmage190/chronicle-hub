@@ -73,14 +73,33 @@
   color: var(--text-secondary);
 }
 .dk-search,
-.dk select,
-.dk input:not([type="checkbox"]):not([type="radio"]) {
+.dk select:where(:not(.input-dark)),
+.dk input:not([type="checkbox"]):not([type="radio"]):where(:not(.input-dark)) {
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   border-radius: 4px;
   color: var(--text-primary);
   padding: 6px 9px;
   max-width: 100%;
+}
+.dk :is(input, select).input-dark {
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 4px;
+  padding: 6px 9px;
+}
+.dk :is(input, select).input-dark:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.dk input[type="number"].input-dark {
+  appearance: textfield;
+}
+.dk input[type="number"].input-dark::-webkit-inner-spin-button,
+.dk input[type="number"].input-dark::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 .dk-search input:not([type]) {
   border: 0;
@@ -226,8 +245,7 @@
 .dk-tools {
   margin-bottom: 14px;
 }
-.dk-tools h2,
-.dk-abyss h2 {
+.dk-tools h2 {
   font: 600 clamp(24px, 2.5vw, 38px) / 1.15 var(--font-display);
 }
 .dk-tools button,
@@ -622,32 +640,23 @@
   border: 1px solid var(--border-strong);
   padding: 2px 5px;
 }
-.dk-abyss {
-  margin: auto;
-  padding: 24px;
-  border: 3px double #9271b7;
-  color: var(--text-primary);
-  max-width: min(94vw, 860px);
-  max-height: 85vh;
-  background: linear-gradient(140deg, #312039, #11131d);
-}
-.dk-abyss::backdrop {
-  background: #040610b8;
-}
-.dk-abyss > div {
+.dk-abyss-tiers {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin-block: 18px;
 }
-.dk-abyss section button {
+.dk-abyss-tiers button {
   display: grid;
+  width: 100%;
+  min-height: 44px;
   text-align: left;
   gap: 4px;
-  background: #17101f;
-  border: 1px solid #614872;
+  border-radius: 4px;
   padding: 10px;
   margin-top: 7px;
+}
+.dk-abyss-tiers small {
+  color: var(--text-secondary);
 }
 @container (max-width:620px) {
   .dk-folio,
@@ -754,7 +763,7 @@
   .dk-stage {
     padding: 12px;
   }
-  .dk-abyss > div {
+  .dk-abyss-tiers {
     grid-template-columns: 1fr;
   }
   .dk-brand svg {

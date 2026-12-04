@@ -234,6 +234,7 @@ export function Encounter({ system }: { system: CampaignSystem }) {
           Iniciativa
           <input
             type="number"
+            className="input-dark"
             value={initiative}
             onChange={(e) => setInitiative(Number(e.target.value))}
           />
