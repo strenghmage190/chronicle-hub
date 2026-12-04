@@ -1,0 +1,236 @@
+:root {
+  /* Core Theme Tokens — Estúdio do Cronista (Obsidian, Universal Default) */
+  --bg-base: #111014;
+  --bg-base-rgb: 17, 16, 20;
+  --bg-surface: #1a171c;
+  --bg-surface-elevated: #232027;
+  --bg-sidebar: rgba(17, 16, 20, 0.82);
+  --accent: #d4a359;
+  --accent-hover: #e0b370;
+  --accent-foreground: #1a1308;
+  --accent-soft: rgba(212, 163, 89, 0.16);
+  --accent-muted: #e6c488;
+  --border: rgba(212, 163, 89, 0.14);
+  --border-strong: rgba(212, 163, 89, 0.3);
+  --text-primary: #f3ede2;
+  --text-secondary: #c4baa8;
+  --text-muted: #978c7a;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --display-tracking: -0.01em;
+  --bg-pattern:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(212, 163, 89, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 92% 8%, rgba(155, 44, 59, 0.07), transparent 65%);
+
+  /* Compatibility aliases for internal modules */
+  --bg-obsidian: var(--bg-base);
+  --surface-card: var(--bg-surface);
+  --surface-elevated: var(--bg-surface-elevated);
+  --border-subtle: var(--border);
+  --accent-primary: var(--accent);
+  --accent-secondary: var(--accent-muted);
+  --blood-primary: #9b2c3b;
+  --blood-bright: #e11d48;
+  --occult-purple: #6d28d9;
+}
+
+[data-theme="obsidian"],
+[data-theme="obsidian_neutral"] {
+  --bg-base: #111014;
+  --bg-base-rgb: 17, 16, 20;
+  --bg-surface: #1a171c;
+  --bg-surface-elevated: #232027;
+  --bg-sidebar: rgba(17, 16, 20, 0.82);
+  --accent: #d4a359;
+  --accent-hover: #e0b370;
+  --accent-foreground: #1a1308;
+  --accent-soft: rgba(212, 163, 89, 0.16);
+  --accent-muted: #e6c488;
+  --border: rgba(212, 163, 89, 0.14);
+  --border-strong: rgba(212, 163, 89, 0.3);
+  --text-primary: #f3ede2;
+  --text-secondary: #c4baa8;
+  --text-muted: #978c7a;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --display-tracking: -0.01em;
+  --bg-pattern:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(212, 163, 89, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 92% 8%, rgba(155, 44, 59, 0.07), transparent 65%);
+}
+
+[data-theme="crimson-gothic"],
+[data-theme="gothic_crimson"] {
+  --bg-base: #090708;
+  --bg-base-rgb: 9, 7, 8;
+  --bg-surface: #141012;
+  --bg-surface-elevated: #1d1619;
+  --bg-sidebar: rgba(12, 9, 10, 0.80);
+  --accent: #9f1239;
+  --accent-hover: #be123c;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(159, 18, 57, 0.22);
+  --accent-muted: #fda4af;
+  --border: rgba(253, 164, 175, 0.11);
+  --border-strong: rgba(253, 164, 175, 0.24);
+  --text-primary: #f7f2f3;
+  --text-secondary: #cbbec1;
+  --text-muted: #9b8c90;
+  --font-display: var(--font-cinzel), Georgia, serif;
+  --display-tracking: 0.015em;
+  --bg-pattern:
+    radial-gradient(ellipse 80% 50% at 50% -12%, rgba(159, 18, 57, 0.2), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 95% 15%, rgba(109, 40, 217, 0.08), transparent 65%);
+}
+
+[data-theme="terminal-ecdise"],
+[data-theme="ecdise_terminal"] {
+  --bg-base: #070a0c;
+  --bg-base-rgb: 7, 10, 12;
+  --bg-surface: #0e1417;
+  --bg-surface-elevated: #151f24;
+  --bg-sidebar: rgba(8, 12, 14, 0.82);
+  --accent: #0e7490;
+  --accent-hover: #0891b2;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(14, 116, 144, 0.22);
+  --accent-muted: #67e8f9;
+  --border: rgba(103, 232, 249, 0.11);
+  --border-strong: rgba(103, 232, 249, 0.24);
+  --text-primary: #eef6f8;
+  --text-secondary: #b4c8ce;
+  --text-muted: #829ca4;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --display-tracking: -0.025em;
+  --bg-pattern:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(14, 116, 144, 0.2), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 90% 15%, rgba(34, 211, 238, 0.07), transparent 65%);
+}
+
+[data-theme="victorian-occult"] {
+  --bg-base: #070a12;
+  --bg-base-rgb: 7, 10, 18;
+  --bg-surface: #0e1320;
+  --bg-surface-elevated: #151c2e;
+  --bg-sidebar: rgba(8, 11, 20, 0.82);
+  --accent: #c89b3c;
+  --accent-hover: #d9ad4f;
+  --accent-foreground: #070a12;
+  --accent-soft: rgba(200, 155, 60, 0.18);
+  --accent-muted: #ebd089;
+  --border: rgba(200, 155, 60, 0.14);
+  --border-strong: rgba(200, 155, 60, 0.28);
+  --text-primary: #f5f2eb;
+  --text-secondary: #c8c4b8;
+  --text-muted: #989488;
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --display-tracking: 0em;
+  --bg-pattern:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(30, 64, 175, 0.2), transparent 72%),
+    radial-gradient(ellipse 50% 40% at 88% 12%, rgba(200, 155, 60, 0.12), transparent 65%);
+}
+
+[data-theme="dark-fantasy"] {
+  --bg-base: #0b0908;
+  --bg-base-rgb: 11, 9, 8;
+  --bg-surface: #161310;
+  --bg-surface-elevated: #211c17;
+  --bg-sidebar: rgba(13, 10, 8, 0.82);
+  --accent: #b45309;
+  --accent-hover: #d97706;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(180, 83, 9, 0.22);
+  --accent-muted: #f5b971;
+  --border: rgba(245, 185, 113, 0.11);
+  --border-strong: rgba(245, 185, 113, 0.24);
+  --text-primary: #f6f1ea;
+  --text-secondary: #cabfa9;
+  --text-muted: #9a8d78;
+  --font-display: var(--font-cinzel), Georgia, serif;
+  --display-tracking: 0.01em;
+  --bg-pattern:
+    radial-gradient(ellipse 75% 48% at 50% -12%, rgba(180, 83, 9, 0.19), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 10% 90%, rgba(120, 53, 15, 0.12), transparent 65%);
+}
+
+[data-theme="cyber-noir"] {
+  --bg-base: #06070c;
+  --bg-base-rgb: 6, 7, 12;
+  --bg-surface: #0d101b;
+  --bg-surface-elevated: #14192a;
+  --bg-sidebar: rgba(7, 9, 16, 0.82);
+  --accent: #22d3ee;
+  --accent-hover: #38e1fa;
+  --accent-foreground: #05080f;
+  --accent-soft: rgba(34, 211, 238, 0.15);
+  --accent-muted: #a5f3fc;
+  --border: rgba(34, 211, 238, 0.13);
+  --border-strong: rgba(192, 132, 252, 0.28);
+  --text-primary: #eef6ff;
+  --text-secondary: #b6c4da;
+  --text-muted: #8495b0;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --display-tracking: -0.025em;
+  --bg-pattern:
+    radial-gradient(ellipse 75% 45% at 50% -12%, rgba(34, 211, 238, 0.15), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 92% 14%, rgba(192, 132, 252, 0.12), transparent 65%);
+}
+
+/* Reading voice for encyclopedia articles */
+:root,
+[data-theme] {
+  --font-prose: var(--font-newsreader), Georgia, serif;
+}
+[data-theme="terminal-ecdise"],
+[data-theme="ecdise_terminal"],
+[data-theme="cyber-noir"] {
+  --font-prose: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+[data-theme="crimson-gothic"],
+[data-theme="gothic_crimson"] {
+  --gold-old: #c9a66b;
+  --font-prose: var(--font-newsreader), Georgia, serif;
+}
+[data-theme="victorian-occult"] {
+  --gold-old: #c89b3c;
+}
+
+[data-theme="assimilacao-overgrown"] {
+  --bg-base: #10130f;
+  --bg-base-rgb: 16, 19, 15;
+  --bg-surface: #171b15;
+  --bg-surface-elevated: #20251d;
+  --bg-sidebar: rgb(16 19 15 / 94%);
+  --accent: #b86b3a;
+  --accent-hover: #ce8250;
+  --accent-foreground: #100e0a;
+  --accent-muted: #e4ac83;
+  --accent-soft: rgb(184 107 58 / 20%);
+  --border: rgb(196 178 146 / 16%);
+  --border-strong: rgb(196 178 146 / 38%);
+  --text-primary: #eee9da;
+  --text-secondary: #c7c9b8;
+  --text-muted: #a8ae9c;
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --display-tracking: .01em;
+  --bg-pattern: radial-gradient(ellipse at 75% 12%, #273a2c60, transparent 65%);
+}
+
+[data-theme="assimilacao-overgrown"], .assim-sheet {
+  --assim-moss: #74804c;
+  --assim-rust: #a65e32;
+  --assim-blood: #8c2d23;
+  --assim-teal: #2ea1a8;
+}
+
+@font-face {font-family:Inter;src:url("../images/beyonders/fonts/Inter.ttf");font-weight:100 900;font-display:swap}
+@font-face {font-family:Cinzel;src:url("../images/beyonders/fonts/Cinzel.ttf");font-weight:400 900;font-display:swap}
+:root {
+  --font-cinzel:Cinzel; --font-inter:Inter; --font-cormorant:"Cormorant Garamond",Georgia;
+  --font-space-grotesk:"Space Grotesk",Inter; --font-fraunces:Fraunces,Georgia;
+  --font-newsreader:Newsreader,Georgia; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --h-xs:24px; --h-sm:28px; --h-md:34px; --h-lg:40px;
+  --gold:var(--accent); --danger:#b54a61; --abyss:#76549d; --success:#599879;
+  --legible:color-mix(in srgb,var(--text-secondary) 85%,var(--text-primary));
+}
+[data-density="compact"] {--space:10px}
+:root,[data-density="comfortable"] {--space:16px}
+[data-density="spacious"] {--space:24px}

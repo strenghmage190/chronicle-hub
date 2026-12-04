@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="victorian-occult" data-density="comfortable">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chronicle DevKit · Biblioteca de componentes</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <script defer src="devkit.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#catalog">Ir para os componentes</a>
+    <aside id="library">
+      <header class="brand">
+        <span class="brand-seal" aria-hidden="true">✧</span> Chronicle
+        <b>DevKit</b><button id="close-menu" aria-label="Fechar menu">×</button>
+      </header>
+      <label class="search"
+        ><span aria-hidden="true">⌕</span
+        ><input
+          id="search"
+          type="search"
+          placeholder="Buscar na biblioteca"
+          aria-label="Buscar componentes e tokens"
+        /><kbd>Ctrl K</kbd></label
+      >
+      <h2 class="nav-heading">Biblioteca</h2>
+      <nav id="categories" aria-label="Categorias"></nav>
+    </aside>
+    <main>
+      <header class="top">
+        <button id="menu" aria-controls="library" aria-expanded="false">
+          ☰ Biblioteca
+        </button>
+        <label>Sistema<select id="system"></select></label>
+        <details id="theme-menu">
+          <summary id="theme-label"></summary>
+          <div id="themes"></div>
+        </details>
+        <label
+          >Densidade<select id="density">
+            <option value="compact">Compacto</option>
+            <option selected value="comfortable">Padrão</option>
+            <option value="spacious">Amplo</option>
+          </select></label
+        >
+        <label
+          >Palco<select id="width">
+            <option value="100%">Full</option>
+            <option value="768px">Tablet · 768px</option>
+            <option value="390px">Mobile · 390px</option>
+          </select></label
+        >
+      </header>
+      <div class="page">
+        <section class="hero" aria-labelledby="title">
+          <div>
+            <p id="hero-system" class="eyebrow"></p>
+            <h1 id="title">Grimório de interface</h1>
+            <p>
+              Explore os componentes do Chronicle Hub e leve o código para a sua
+              mesa.
+            </p>
+          </div>
+          <div id="hero-art" aria-hidden="true"></div>
+        </section>
+        <section id="catalog" tabindex="-1">
+          <header class="section-title">
+            <h2 id="category"></h2>
+            <span id="count"></span>
+          </header>
+          <div id="cards"></div>
+        </section>
+      </div>
+    </main>
+    <div id="toast" role="status"></div>
+    <dialog id="modal">
+      <div id="dialog-body"></div>
+      <form method="dialog"><button>Fechar</button></form>
+    </dialog>
+  </body>
+</html>
