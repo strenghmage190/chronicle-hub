@@ -1768,3 +1768,38 @@
 .arena-select { justify-content:flex-start; }
 .arena-summary { letter-spacing:0; text-transform:none; }
 .arena-summary > span { white-space:nowrap; }
+
+/* Escudo Beyonders · combate */
+.shield-combat fieldset { min-inline-size: 0; }
+.shield-combat .lotm-arena-stage { position:relative; gap:.5rem; padding:.75rem; }
+.shield-combat .lotm-arena-stage > header { padding-right:4rem; }
+.shield-scene { justify-self:end; margin-top:-2.25rem; z-index:1; }
+.shield-scene summary { cursor:pointer; color:var(--accent-muted); text-align:right; }
+.shield-scene[open] { background:var(--bg-surface); padding:.45rem; border:1px solid var(--border); border-radius:.5rem; }
+.shield-scene .lotm-btn-danger { margin-inline-start:.5rem; border-color:var(--danger, currentColor); }
+.shield-round { display:flex; flex-wrap:wrap-reverse; align-items:center; gap:.25rem .75rem; padding:.45rem; border:1px solid var(--border); border-radius:.6rem; background:var(--bg-surface); }
+.shield-round .lotm-round-banner { padding:.25rem; border:0; background:none; box-shadow:none; gap:.4rem; flex-wrap:wrap; }
+.shield-mobile-nav { display:none; }
+.shield-combat .arena-meter { background-size:100% 4px; background-repeat:no-repeat; background-position:bottom; padding-bottom:5px; }
+.shield-combat .arena-row[data-selected=true] { outline:1px solid var(--accent-muted); }
+@media(min-width:768px) {
+  .shield-combat .arena-layout { grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
+}
+@media(min-width:1200px) {
+  .shield-combat { grid-template-columns:minmax(0,1fr) minmax(240px,24%); }
+  .shield-combat .arena-layout > *, .shield-combat > aside { max-height:72dvh; overflow-y:auto; scrollbar-width:thin; }
+}
+@media(min-width:768px) and (max-width:1199px) {
+  .shield-combat > aside { position:static; }
+  .shield-combat > aside ol { max-height:none; }
+}
+@media(max-width:767px) {
+  .shield-mobile-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.25rem; }
+  .shield-mobile-nav button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+  .shield-combat:not([data-pane="Ordem de Conflito"]) .arena-layout > section,
+  .shield-combat:not([data-pane="Inspetor"]) .arena-inspector,
+  .shield-combat:not([data-pane="Eco da Névoa"]) > aside,
+  .shield-combat[data-pane="Eco da Névoa"] .arena-layout,
+  .shield-combat[data-pane="Eco da Névoa"] .lotm-arena-stage ~ div,
+  .shield-combat[data-pane="Eco da Névoa"] .lotm-arena-stage > div > fieldset { display:none; }
+}

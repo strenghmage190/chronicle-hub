@@ -18,12 +18,14 @@ export function CombatRoster({
   remove,
   children,
   readOnly = false,
+  onInspect,
 }: {
   rows: RosterRow[];
   editInitiative(id: string, value: number): void;
   remove(id: string): void;
   children(id: string): ReactNode;
   readOnly?: boolean;
+  onInspect?(): void;
 }) {
   const [grouped, setGrouped] = useState(false);
   const [chosen, choose] = useState("");
@@ -40,7 +42,8 @@ export function CombatRoster({
           aria-label={`Inspecionar ${r.name}`}
           onClick={() => {
             choose(r.id);
-            if (window.matchMedia("(max-width: 767px)").matches)
+            if (onInspect) onInspect();
+            else if (window.matchMedia("(max-width: 767px)").matches)
               inspector.current?.scrollIntoView({ block: "start" });
           }}
         >
@@ -54,6 +57,7 @@ export function CombatRoster({
             <small className={r.enemy ? "text-rose-300" : "text-amber-200"}>
               {r.enemy ? "Inimigo" : "Aliado"}
               {r.active && " · Em turno"}
+              {onInspect && selected?.id === r.id && " · Selecionado"}
             </small>
             <span className="arena-summary font-mono-num">{r.summary}</span>
           </span>
@@ -86,6 +90,7 @@ export function CombatRoster({
   return (
     <div className="arena-layout">
       <section aria-label="Combatentes" className="min-w-0">
+        {onInspect && <h3 className="font-display">Ordem de Conflito</h3>}
         <div className="arena-switch">
           {["Por iniciativa", "Jogadores / Inimigos"].map((label, index) => (
             <button
