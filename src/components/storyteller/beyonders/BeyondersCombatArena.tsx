@@ -7,7 +7,7 @@ import { arenaResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { useShieldStats } from "./useShieldStats";
 import { safeUuid } from "@/lib/utils";
-import { BookOpen, Plus, Pause, Flag, Maximize2, Minimize2, ChevronRight } from "lucide-react";
+import { BookOpen, Plus, Pause, Flag, Maximize2, Minimize2, ChevronLeft, ChevronRight, Clapperboard, Eye, Swords } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -42,8 +42,8 @@ function PcSummary({ campaignId, id, guard }: { campaignId: string; id: string; 
   const { stats } = useShieldStats(campaignId, id);
   return (
     <>
-      <span className="text-rose-300">PV {stats?.values.vitality ?? "—"}</span> ·{" "}
-      <span className="text-blue-300">PE {stats?.values.spirituality ?? "—"}</span> ·{" "}
+      <span className="text-rose-300">PV {stats?.values.vitality ?? "—"}</span>
+      <span className="text-blue-300">PE {stats?.values.spirituality ?? "—"}</span>
       <span className="text-amber-200">Guarda {guard}</span>
     </>
   );
@@ -64,7 +64,7 @@ export default function BeyondersCombatArena({
   publicInitiative: ReactNode;
   libraryRequest: string;
   chaos: ReactNode;
-  renderLibrary(addToScene?: (enemy: Enemy) => void): ReactNode;
+  renderLibrary(addToScene?: (enemy: Enemy) => void, onForge?: () => void): ReactNode;
   pane: string;
   selectPane(pane: string): void;
   onForce: (c: CharacterData) => void;
@@ -73,11 +73,13 @@ export default function BeyondersCombatArena({
     [selection, select] = useState("");
   const [creatures, setCreatures] = useState<Enemy[]>([]),
     [decrees, setDecrees] = useState<BeyondersPendingChallenge[]>([]);
-  const [modal, setModal] = useState<"new" | "delete" | "bestiary" | "stress" | null>(null);
+  const [modal, setModal] = useState<"new" | "delete" | "bestiary" | "stress" | "add" | "public" | null>(null);
   const [starter, setStarter] = useState<Side>("beyonders"),
     [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [manual, setManual] = useState("");
+  const [addTab, setAddTab] = useState<"library" | "quick">("library");
+  const [libraryVisible, setLibraryVisible] = useState(true);
   useSyncExternalStore(arenaResources.subscribe, arenaResources.revision, arenaResources.revision);
   const { pushToast } = useToast();
   useEffect(() => {
@@ -99,6 +101,16 @@ export default function BeyondersCombatArena({
   const snapshot = sessions.find((s) => s.id === selection) ?? sessions[0];
   const path = `campaigns/${campaignId}/combatSessions/${snapshot?.id}`;
   const session = snapshot && arenaResources.view(path, snapshot);
+  const previousLibraryRequest = useRef("");
+  useEffect(() => {
+    if (libraryRequest && previousLibraryRequest.current !== libraryRequest && session) {
+      setLibraryVisible(true);
+      setAddTab("library");
+      setModal("add");
+      previousLibraryRequest.current = libraryRequest;
+    }
+    if (!libraryRequest) previousLibraryRequest.current = "";
+  }, [libraryRequest, session]);
   useEffect(() => {
     const flush = () => arenaResources.flush(path);
     const detach = attachTabHideFlush(flush);
@@ -187,7 +199,7 @@ export default function BeyondersCombatArena({
           Criar sessão
         </button>
         <button disabled={!activeEnemies.length} onClick={() => setModal("stress")}>
-          ⚔️ Simular Encontro
+          <Swords size={15} /> Simular Encontro
         </button>
   </>);
   const decreesPanel = decrees.length > 0 && (
@@ -204,16 +216,31 @@ export default function BeyondersCombatArena({
           ))}
         </details>
       );
-  const fullscreenButton = <button type="button" className="combat-fullscreen-button" aria-pressed={fullscreen} onClick={toggleFullscreen}>
-    {fullscreen ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}
-    {fullscreen ? "Sair da tela cheia" : "Tela cheia"}
+  const fullscreenLabel = fullscreen ? "Sair da tela cheia" : "Tela cheia";
+  const fullscreenButton = <button type="button" className="btn-ghost-glass ws-tool"
+    title={fullscreenLabel} aria-label={fullscreenLabel} aria-pressed={fullscreen} onClick={toggleFullscreen}>
+    {fullscreen ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}
   </button>;
-  const libraryPanel = renderLibrary(session?.status === "active" && !busy ? enemy => run(() => addEnemy(enemy)) : undefined);
+  const libraryPanel = renderLibrary(
+    session?.status === "active" && !busy ? enemy => run(() => addEnemy(enemy)) : undefined,
+    () => setModal(null),
+  );
+  const primary = session?.objectives.find(o => o.type === "principal" && !o.completed);
+  const primaryProgress = primary && {
+    name: primary.name,
+    total: [
+      [primary.currentSuccesses, primary.targetSuccesses],
+      [primary.currentPerformance, primary.targetPerformance],
+      [primary.currentCorruption, primary.targetCorruption],
+    ].filter(([, target]) => target > 0).map(([current, target]) => `${current}/${target}`).join(" · "),
+  };
   return (
-    <><section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
+    <><section className="lotm-arena-scope lotm-arena-stage font-sans grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
       {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}{fullscreenButton}</header>}
       {!session && chaos}
-      {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{["Inspetor", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>}
+      {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{[["Inspetor", "Inspetor"], ["Eco da Névoa", "Feed"]].map(([key, label], i) => (
+        <button className="btn-ghost-glass" key={key} aria-pressed={pane === key || (i === 0 && pane === "Ordem de Conflito")} onClick={() => selectPane(key)}>{label}</button>
+      ))}</nav>}
       {sessions.length > 1 && (
         <select
           className="input-dark"
@@ -236,188 +263,139 @@ export default function BeyondersCombatArena({
 
           <CombatRoster renderPanels={(roster, inspector) => <ShieldWorkspace
             toolbar={organize => <>
-          <div className="shield-round">
-          <fieldset disabled={session.status !== "active" || busy} className="grid gap-4 disabled:opacity-70">
-            <div
-              className="lotm-round-banner"
-              data-turn={session.activePhase === "narrador" ? "narrator" : session.activePhase}
-            >
-              {session.activePhase === "idle" ? (
-                <>
-                  <select
-                    className="input-dark"
-                    aria-label="Quem inicia"
-                    value={starter}
-                    onChange={(e) => setStarter(e.target.value as Side)}
+              <div className="shield-round">
+                <fieldset disabled={session.status !== "active" || busy} className="ws-turn-controls">
+                  <div
+                    className="lotm-round-banner"
+                    data-turn={session.activePhase === "narrador" ? "narrator" : session.activePhase}
                   >
-                    <option value="beyonders">Beyonders iniciam</option>
-                    <option value="narrador">Narrador inicia</option>
-                  </select>
-                  <button
-                    className="lotm-btn-gold"
-                    onClick={() => run(() => change((s) => startCollectiveConflict(s, starter)))}
-                  >
-                    Iniciar conflito
-                  </button>
-                </>
-              ) : (
-                <>
-                  <strong>
-                    Rodada {session.round} ·{" "}
-                    {session.activePhase === "beyonders" ? "Turno dos Beyonders" : "Turno do Narrador"}
-                  </strong>
-                  <button
-                    disabled={session.round === 1 && session.activePhase === session.roundStarter}
-                    onClick={() =>
-                      run(() =>
-                        change((s) => {
-                          if (s.activePhase !== session.activePhase || s.round !== session.round) return s;
-                          return previousCollectivePhase(s);
-                        }),
-                      )
-                    }
-                  >
-                    Voltar turno
-                  </button>
-                  <button
-                    className="lotm-btn-gold"
-                    onClick={() =>
-                      run(() =>
-                        change((s) =>
-                          s.round === session.round && s.activePhase === session.activePhase
-                            ? advanceCollectivePhase(s)
-                            : s,
-                        ),
-                      )
-                    }
-                  >
-                    <ChevronRight size={15} /> Próximo turno
-                  </button>
-                </>
-              )}
-            </div>
-          </fieldset>
-            {chaos}
-          <details className="shield-scene"><summary>Cena</summary><div className="flex flex-wrap items-center gap-2">
-            <strong className="w-full">{session.name} · {session.location}</strong>
-            {sceneActions}
-            {session.status !== "finished" && (
-              <>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    run(() =>
-                      update((s) =>
-                        s.status === "finished"
-                          ? s
-                          : {
-                              ...s,
-                              status: s.status === "paused" ? "active" : "paused",
-                            },
-                      ),
-                    )
-                  }
-                >
-                  <Pause size={15} /> {session.status === "paused" ? "Retomar" : "Pausar"}
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => run(() => update((s) => ({ ...s, status: "finished" })))}
-                >
-                  <Flag size={15} /> Encerrar
-                </button>
-              </>
-            )}
-            <button className="lotm-btn-danger" onClick={() => setModal("delete")}>
-              Excluir sessão
-            </button>
-          </div></details>
-            {organize}{fullscreenButton}
-          </div>
-          <nav aria-label="Painéis do combate" className="shield-mobile-nav">{["Inspetor", "Ordem de Conflito", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>
-            </>}
-            pane={pane} roster={roster} inspector={inspector} echo={echoPanel} echoRequest={echoRequest} libraryRequest={libraryRequest}
-            library={libraryPanel} extra={<>{publicInitiative}{decreesPanel}</>} objectives={<fieldset disabled={session.status !== "active" || busy}>
-            <ArenaObjectives objectives={session.objectives} change={change} run={run} busy={busy} />
-          </fieldset>}
-            add={<fieldset disabled={session.status !== "active" || busy}>
-            <details className="rounded-lg border border-[var(--border)] p-2">
-              <summary className="cursor-pointer text-sm font-semibold text-[var(--accent-muted)]">
-                + Adicionar
-              </summary>
-              <div className="mt-2 flex flex-wrap gap-2 [&_select]:max-w-full">
-                <select
-                  value=""
-                  className="input-dark"
-                  aria-label="Adicionar personagem"
-                  onChange={(e) => {
-                    const pc = pcs.find((c) => c.id === e.target.value);
-                    if (pc) run(() => importPcs([pc]));
-                  }}
-                >
-                  <option value="">Adicionar personagem…</option>
-                  {pcs
-                    .filter((pc) => !session.combatants.some((c) => c.internalId === pc.id))
-                    .map((pc) => (
-                      <option value={pc.id} key={pc.id}>
-                        {pc.name}
-                      </option>
-                    ))}
-                </select>
-                <button
-                  disabled={!pcs.some((pc) => !session.combatants.some((c) => c.internalId === pc.id))}
-                  onClick={() =>
-                    run(() =>
-                      importPcs(pcs.filter((pc) => !session.combatants.some((c) => c.internalId === pc.id))),
-                    )
-                  }
-                >
-                  Importar PCs
-                </button>
-                <select
-                  value=""
-                  className="input-dark"
-                  aria-label="Adicionar criatura"
-                  onChange={(e) => {
-                    const creature = creatures.find((c) => c.id === e.target.value);
-                    if (creature) run(() => addEnemy(creature));
-                  }}
-                >
-                  <option value="">Adicionar criatura salva…</option>
-                  {creatures.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <form
-                  className="flex min-w-0 flex-wrap gap-1"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (manual.trim())
-                      run(
-                        () =>
-                          addEnemy({ ...createEmptyBeyondersEnemy(), id: safeUuid(), name: manual.trim() }),
-                        () => setManual(""),
-                      );
-                  }}
-                >
-                  <input
-                    className="input-dark min-w-0"
-                    aria-label="Combatente manual"
-                    placeholder="Nome do combatente"
-                    maxLength={120}
-                    value={manual}
-                    onChange={(e) => setManual(e.target.value)}
-                  />
-                  <button disabled={!manual.trim()}>Adicionar manual</button>
-                </form>
-                <button onClick={() => setModal("bestiary")}>
-                  <BookOpen size={15} /> Abrir bestiário
-                </button>
+                    {session.activePhase === "idle" ? (
+                      <>
+                        <select
+                          className="input-dark"
+                          aria-label="Quem inicia"
+                          value={starter}
+                          onChange={(e) => setStarter(e.target.value as Side)}
+                        >
+                          <option value="beyonders">Beyonders iniciam</option>
+                          <option value="narrador">Narrador inicia</option>
+                        </select>
+                        <button
+                          className="lotm-btn-gold"
+                          onClick={() => run(() => change((s) => startCollectiveConflict(s, starter)))}
+                        >
+                          Iniciar conflito
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <strong className="ws-turn-label">
+                          Rodada <span className="font-mono-num">{session.round}</span> ·{" "}
+                          <span className="ws-turn-prefix">{session.activePhase === "beyonders" ? "Turno dos " : "Turno do "}</span>
+                          {session.activePhase === "beyonders" ? "Beyonders" : "Narrador"}
+                        </strong>
+                        <button
+                          className="btn-ghost-glass ws-tool"
+                          title="Voltar turno"
+                          aria-label="Voltar turno"
+                          disabled={session.round === 1 && session.activePhase === session.roundStarter}
+                          onClick={() =>
+                            run(() =>
+                              change((s) => {
+                                if (s.activePhase !== session.activePhase || s.round !== session.round) return s;
+                                return previousCollectivePhase(s);
+                              }),
+                            )
+                          }
+                        >
+                          <ChevronLeft size={16} />
+                        </button>
+                        <button
+                          className="lotm-btn-gold ws-next-turn"
+                          onClick={() =>
+                            run(() =>
+                              change((s) =>
+                                s.round === session.round && s.activePhase === session.activePhase
+                                  ? advanceCollectivePhase(s)
+                                  : s,
+                              ),
+                            )
+                          }
+                        >
+                          Próximo turno <ChevronRight size={15} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </fieldset>
+                {chaos}
+                <details className="shield-scene">
+                  <summary className="ws-tool" title="Cena" aria-label="Cena"><Clapperboard size={16} /></summary>
+                  <div className="flex flex-wrap items-center gap-2" onClick={e => {
+                    if ((e.target as HTMLElement).closest("button")) e.currentTarget.closest("details")!.open = false;
+                  }}>
+                    <strong className="w-full">{session.name} · {session.location}</strong>
+                    {sceneActions}
+                    {session.status !== "finished" && (
+                      <>
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            run(() =>
+                              update((s) =>
+                                s.status === "finished"
+                                  ? s
+                                  : {
+                                      ...s,
+                                      status: s.status === "paused" ? "active" : "paused",
+                                    },
+                              ),
+                            )
+                          }
+                        >
+                          <Pause size={15} /> {session.status === "paused" ? "Retomar" : "Pausar"}
+                        </button>
+                        <button
+                          disabled={busy}
+                          onClick={() => run(() => update((s) => ({ ...s, status: "finished" })))}
+                        >
+                          <Flag size={15} /> Encerrar
+                        </button>
+                      </>
+                    )}
+                    <button className="lotm-btn-danger" onClick={() => setModal("delete")}>
+                      Excluir sessão
+                    </button>
+                  </div>
+                </details>
+                {organize}{fullscreenButton}
               </div>
-            </details>
-          </fieldset>} />}
+              <nav aria-label="Painéis do combate" className="shield-mobile-nav">
+                {[
+                  ["Ordem de Conflito", "Iniciativa"],
+                  ["Inspetor", "Inspetor"],
+                  ["Eco da Névoa", "Feed"],
+                ].map(([key, label]) => (
+                  <button type="button" className="btn-ghost-glass" key={key} aria-pressed={pane === key} onClick={() => selectPane(key)}>{label}</button>
+                ))}
+              </nav>
+            </>}
+            pane={pane} roster={roster} inspector={inspector} echo={echoPanel} echoRequest={echoRequest}
+            combatantCount={session.combatants.length}
+            objectiveCount={session.objectives.length}
+            primaryProgress={primaryProgress}
+            publicAction={<button type="button" className="btn-ghost-glass ws-tool" title="Visão dos jogadores"
+              aria-label="Visão dos jogadores" onClick={() => setModal("public")}><Eye size={16} /></button>}
+            objectives={<ArenaObjectives objectives={session.objectives} change={change} run={run}
+              busy={busy} readOnly={session.status !== "active"} />}
+            add={showLibrary => <button type="button" className="btn-ghost-glass ws-add"
+              disabled={!showLibrary && session.status !== "active"}
+              onClick={() => {
+                setLibraryVisible(showLibrary);
+                setAddTab(showLibrary ? "library" : "quick");
+                setModal("add");
+              }}><Plus size={15} />Adicionar</button>}
+          />}
             onInspect={() => selectPane("Inspetor")}
             rows={session.combatants.map((c) => ({
               id: c.internalId,
@@ -428,7 +406,7 @@ export default function BeyondersCombatArena({
               active: !c.actedThisPhase && session.activePhase === (c.isEnemy ? "narrador" : "beyonders"),
               summary: c.isEnemy ? (
                 <>
-                  <span className="text-rose-300">PV {c.hp}</span> ·{" "}
+                  <span className="text-rose-300">PV {c.hp}</span>
                   <span className="text-amber-200">Guarda {c.guardValue}</span>
                 </>
               ) : (
@@ -487,6 +465,95 @@ export default function BeyondersCombatArena({
           </CombatRoster>
 
         </div>
+      )}
+      {modal === "public" && session && (
+        <Modal open title="Iniciativa pública dos jogadores" maxWidthClass="max-w-4xl" onClose={() => setModal(null)}>
+          {publicInitiative}
+          {decreesPanel}
+        </Modal>
+      )}
+      {modal === "add" && session && (
+        <Modal open title="Adicionar combatente" maxWidthClass="max-w-4xl" onClose={() => setModal(null)}>
+          {libraryVisible && <nav className="ws-segments mb-3" aria-label="Origem do combatente">
+            <button type="button" className="btn-ghost-glass" aria-pressed={addTab === "library"} onClick={() => setAddTab("library")}>Da biblioteca</button>
+            <button type="button" className="btn-ghost-glass" aria-pressed={addTab === "quick"} onClick={() => setAddTab("quick")}>Criar rápido</button>
+          </nav>}
+          {libraryVisible && <div hidden={addTab !== "library"}>{libraryPanel}</div>}
+          {addTab === "quick" && <fieldset disabled={session.status !== "active" || busy}>
+            <div className="grid min-w-0 gap-2 [&_select]:w-full">
+              <select
+                value=""
+                className="input-dark"
+                aria-label="Adicionar personagem"
+                onChange={(e) => {
+                  const pc = pcs.find((c) => c.id === e.target.value);
+                  if (pc) run(() => importPcs([pc]));
+                }}
+              >
+                <option value="">Adicionar personagem…</option>
+                {pcs
+                  .filter((pc) => !session.combatants.some((c) => c.internalId === pc.id))
+                  .map((pc) => (
+                    <option value={pc.id} key={pc.id}>
+                      {pc.name}
+                    </option>
+                  ))}
+              </select>
+              <button
+                className="btn-ghost-glass"
+                disabled={!pcs.some((pc) => !session.combatants.some((c) => c.internalId === pc.id))}
+                onClick={() =>
+                  run(() =>
+                    importPcs(pcs.filter((pc) => !session.combatants.some((c) => c.internalId === pc.id))),
+                  )
+                }
+              >
+                Importar PCs
+              </button>
+              <select
+                value=""
+                className="input-dark"
+                aria-label="Adicionar criatura"
+                onChange={(e) => {
+                  const creature = creatures.find((c) => c.id === e.target.value);
+                  if (creature) run(() => addEnemy(creature));
+                }}
+              >
+                <option value="">Adicionar criatura salva…</option>
+                {creatures.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <form
+                className="flex min-w-0 flex-wrap gap-1"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (manual.trim())
+                    run(
+                      () =>
+                        addEnemy({ ...createEmptyBeyondersEnemy(), id: safeUuid(), name: manual.trim() }),
+                      () => setManual(""),
+                    );
+                }}
+              >
+                <input
+                  className="input-dark min-w-0"
+                  aria-label="Combatente manual"
+                  placeholder="Nome do combatente"
+                  maxLength={120}
+                  value={manual}
+                  onChange={(e) => setManual(e.target.value)}
+                />
+                <button className="btn-ghost-glass" disabled={!manual.trim()}>Adicionar manual</button>
+              </form>
+              <button className="btn-ghost-glass" type="button" onClick={() => setModal("bestiary")}>
+                <BookOpen size={15} /> Abrir bestiário
+              </button>
+            </div>
+          </fieldset>}
+        </Modal>
       )}
       {modal === "new" && (
         <Modal open title="Criar sessão de combate" onClose={() => setModal(null)}>
@@ -571,7 +638,8 @@ export default function BeyondersCombatArena({
     {!session && <>
       <section className="ws-preparation">
         <details open={libraryRequest ? true : undefined}><summary>Biblioteca de ameaças e NPCs</summary>{libraryPanel}</details>
-        {publicInitiative}{decreesPanel}
+        <details><summary>Iniciativa pública dos jogadores</summary>{publicInitiative}</details>
+        {decreesPanel}
       </section>
       {echoPanel}
     </>}

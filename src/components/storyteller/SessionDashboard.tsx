@@ -4,7 +4,7 @@ import { SessionRollFeed } from "./SessionRollFeed";
 import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { AwardPreview, BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
 import { TarotOracle } from "@/components/dice/TarotOracle";
-import { Check, Copy, KeyRound, Shield, UserPlus } from "lucide-react";
+import { Check, Copy, KeyRound, Shield, UserPlus, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
@@ -140,6 +140,7 @@ export function SessionDashboard() {
   const [decreeTarget, setDecreeTarget] = useState<CharacterData | null>(null);
   const [forgeOpen, setForgeOpen] = useState<boolean | ForgeSeed>(false);
   const [selectedEnemy, setSelectedEnemy] = useState("");
+  const [libraryRequest, setLibraryRequest] = useState("");
   const [createCharOpen, setCreateCharOpen] = useState(false);
   const [newCharName, setNewCharName] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
@@ -435,7 +436,7 @@ export function SessionDashboard() {
             label="Mesa"
             tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
             active={tableTab}
-            select={tab => { setTableTab(tab); setCombatPane("Inspetor"); }}
+            select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
   );
   const masterActions = (
@@ -481,7 +482,8 @@ export function SessionDashboard() {
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
-            shortLabels={compactCombat ? ["Rolagens", "Tarô", "Cola"] : undefined}
+            shortLabels={compactCombat ? ["Feed", "Tarô", "Cola"] : undefined}
+            segmented={compactCombat}
             tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}
             active={sideTab}
             select={setSideTab}
@@ -502,7 +504,7 @@ export function SessionDashboard() {
     <div data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       {compactCombat ? <header className="combat-topbar">
         <strong title={campaign.name}>{campaign.name}</strong>{tableTabs}
-        <details className="combat-actions"><summary>⚡ Ações</summary>
+        <details className="combat-actions"><summary className="btn-ghost-glass"><Zap size={15} /> Ações</summary>
           <div onClick={e => { if ((e.target as Element).closest("button")) e.currentTarget.closest("details")!.open = false; }}>{masterActions}</div>
         </details>
       </header> : <header className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
@@ -538,7 +540,7 @@ export function SessionDashboard() {
           onClose={() => setForgeOpen(false)}
           onSaved={id => {
             setForgeOpen(false);
-            if (occult) { setSelectedEnemy(id); setTableTab("Combate & iniciativa"); }
+            if (occult) { setSelectedEnemy(id); setLibraryRequest(id); setTableTab("Combate & iniciativa"); }
           }}
         />
       )}
@@ -547,11 +549,11 @@ export function SessionDashboard() {
           {!compactCombat && tableTabs}
           {occult && isStoryteller && <>
             {tableTab !== "Combate & iniciativa" && <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />}
-            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} fullscreen={fullscreen} toggleFullscreen={() => setFullscreen(value => !value)} echoRequest={echoRequest} echoPanel={echoPanel} publicInitiative={<details className="surface-glass mt-2 rounded-xl p-3"><summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Iniciativa pública dos jogadores</summary>
+            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} fullscreen={fullscreen} toggleFullscreen={() => setFullscreen(value => !value)} echoRequest={echoRequest} echoPanel={echoPanel} publicInitiative={
               <InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs}/>
-            </details>} libraryRequest={selectedEnemy} renderLibrary={addToScene =>
-              <BeyondersEncounter addToScene={addToScene} characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
-            } pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
+            } libraryRequest={libraryRequest} renderLibrary={(addToScene, onForge) =>
+              <BeyondersEncounter addToScene={addToScene} characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => { onForge?.(); setForgeOpen(seed ?? true); }} />
+            } pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb compact campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
@@ -1047,25 +1049,27 @@ export function SessionDashboard() {
 function ShieldTabs({
   label,
   shortLabels,
+  segmented = false,
   tabs,
   active,
   select,
 }: {
   label: string;
   shortLabels?: string[];
+  segmented?: boolean;
   tabs: string[];
   active: string;
   select: (tab: string) => void;
 }) {
   return (
-    <nav aria-label={label} className="flex flex-wrap gap-1 border-b border-white/15 text-xs">
+    <nav aria-label={label} className={segmented ? "ws-segments" : "flex flex-wrap gap-1 border-b border-white/15 text-xs"}>
       {tabs.map((tab, index) => (
         <button
           type="button"
           key={tab}
           aria-pressed={tab === active}
           onClick={() => select(tab)}
-          className="border-b-2 border-transparent px-2 py-2.5 text-zinc-400 aria-pressed:border-[var(--accent-muted)] aria-pressed:text-white"
+          className={segmented ? "btn-ghost-glass" : "border-b-2 border-transparent px-2 py-2.5 text-zinc-400 aria-pressed:border-[var(--accent-muted)] aria-pressed:text-white"}
         >
           {shortLabels?.[index] ?? tab}
         </button>

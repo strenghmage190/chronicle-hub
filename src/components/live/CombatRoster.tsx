@@ -1,6 +1,6 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ChevronRight, MoreHorizontal, X } from "lucide-react";
 
 export type RosterRow = {
   id: string;
@@ -37,7 +37,7 @@ export function CombatRoster({
     return (
       <div className="arena-row" key={r.id} data-active={r.active} data-selected={r.id === selected?.id}>
         <button
-          className="arena-select"
+          className="btn-ghost-glass arena-select"
           type="button"
           aria-pressed={r.id === selected?.id}
           aria-label={`Inspecionar ${r.name}`}
@@ -54,47 +54,62 @@ export function CombatRoster({
             <span className="arena-initial">{r.name.slice(0, 1)}</span>
           )}
           <span className="min-w-0">
-            <strong className="block truncate font-display tracking-wide">{r.name}</strong>
+            <strong title={r.name} className={`block truncate ${renderPanels ? "font-sans" : "font-display tracking-wide"}`}>{r.name}</strong>
             <small className={r.enemy ? "text-rose-300" : "text-amber-200"}>
               {r.enemy ? "Inimigo" : "Aliado"}
               {r.active && " · Em turno"}
-              {onInspect && selected?.id === r.id && " · Selecionado"}
             </small>
             <span className="arena-summary font-mono-num">{r.summary}</span>
           </span>
         </button>
-        <input
-          key={r.id + ":" + r.initiative}
-          type="number"
-          aria-label={`Iniciativa de ${r.name}`}
-          defaultValue={r.initiative}
-          disabled={readOnly}
-          onBlur={(e) => {
-            const n = e.currentTarget.valueAsNumber;
-            if (Number.isFinite(n) && n !== r.initiative) editInitiative(r.id, Math.trunc(n));
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-        />
-        <button
-          className="arena-remove"
-          aria-label={`Retirar ${r.name}`}
-          disabled={readOnly}
-          onClick={() => remove(r.id)}
-        >
-          <X size={14} />
-        </button>
+        <label className={renderPanels ? "ws-init" : "contents"}>
+          {renderPanels && <span aria-hidden="true">Init</span>}
+          <input
+            className="input-dark font-mono-num"
+            key={r.id + ":" + r.initiative}
+            type="number"
+            aria-label={`Iniciativa de ${r.name}`}
+            defaultValue={r.initiative}
+            disabled={readOnly}
+            onBlur={(e) => {
+              const n = e.currentTarget.valueAsNumber;
+              if (Number.isFinite(n) && n !== r.initiative) editInitiative(r.id, Math.trunc(n));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+          />
+        </label>
+        {renderPanels ? (
+          <details className="ws-row-menu">
+            <summary className="ws-tool" title="Ações do combatente" aria-label={`Ações de ${r.name}`}><MoreHorizontal size={16}/></summary>
+            <div className="ws-inline-actions">
+              <button type="button" className="lotm-btn-danger" disabled={readOnly} onClick={() => remove(r.id)}>
+                Remover da cena
+              </button>
+            </div>
+          </details>
+        ) : (
+          <button
+            className="arena-remove"
+            aria-label={`Retirar ${r.name}`}
+            disabled={readOnly}
+            onClick={() => remove(r.id)}
+          >
+            <X size={14} />
+          </button>
+        )}
       </div>
     );
   }
   const rosterPanel = (
       <section aria-label="Combatentes" className="min-w-0">
         {onInspect && !renderPanels && <h3 className="font-display">Ordem de Conflito</h3>}
-        <div className="arena-switch">
+        <div className={renderPanels ? "ws-sort" : "arena-switch"}>
           {["Por iniciativa", renderPanels ? "Grupos" : "Jogadores / Inimigos"].map((label, index) => (
             <button
               type="button"
+              className="btn-ghost-glass"
               key={label}
               aria-pressed={grouped === Boolean(index)}
               onClick={() => setGrouped(Boolean(index))}
@@ -107,7 +122,7 @@ export function CombatRoster({
           ? [true, false].map((enemy) => (
               <details open key={String(enemy)} className="arena-group">
                 <summary>
-                  <ChevronDown size={14} />
+                  <ChevronRight size={14} className="arena-group-chevron" />
                   {enemy ? "Inimigos / Criaturas" : "Jogadores / Aliados"}
                 </summary>
                 {sorted.filter((r) => r.enemy === enemy).map(row)}
@@ -121,7 +136,7 @@ export function CombatRoster({
   );
   const inspectorPanel = (
       <div ref={inspector} aria-label="Inspetor tático" className="arena-inspector min-w-0">
-        {selected && children(selected.id)}
+        {selected ? children(selected.id) : renderPanels && <p className="p-3 text-sm text-[var(--text-secondary)]">Nenhum combatente para inspecionar.</p>}
       </div>
   );
   return renderPanels ? renderPanels(rosterPanel, inspectorPanel) : <div className="arena-layout">{rosterPanel}{inspectorPanel}</div>;
@@ -129,9 +144,9 @@ export function CombatRoster({
 
 export function InspectorTabs({ tab, select }: { tab: string; select(tab: string): void }) {
   return (
-    <nav aria-label="Ficha de combate" className="arena-switch">
+    <nav aria-label="Ficha de combate" className="arena-switch ws-segments">
       {["Combate", "Atributos", "Poderes / Rituais"].map((label) => (
-        <button key={label} aria-pressed={label === tab} onClick={() => select(label)}>
+        <button type="button" className="btn-ghost-glass" key={label} aria-pressed={label === tab} onClick={() => select(label)}>
           {label}
         </button>
       ))}
@@ -155,11 +170,12 @@ export function ResourceBar({
   const step = (d: number) => (
     <button
       type="button"
+      className="btn-ghost-glass font-mono-num"
       aria-label={`${label} ${d > 0 ? "+" : ""}${d}`}
       disabled={d < 0 ? current <= 0 : current >= max}
       onClick={() => adjust(d)}
     >
-      {d === -5 ? "«" : d === -1 ? "‹" : d === 1 ? "›" : "»"}
+      {d < 0 ? "−" : "+"}{Math.abs(d)}
     </button>
   );
   return (
@@ -168,8 +184,9 @@ export function ResourceBar({
       <div
         className="arena-meter"
         style={{
-          backgroundImage: `linear-gradient(to right, ${color} ${100 * Math.max(0, Math.min(1, current / Math.max(1, max)))}%, var(--bg-base) 0)`,
-        }}
+          "--resource-color": color,
+          "--resource-fill": `${100 * Math.max(0, Math.min(1, current / Math.max(1, max)))}%`,
+        } as CSSProperties}
       >
         {step(-5)}
         {step(-1)}
