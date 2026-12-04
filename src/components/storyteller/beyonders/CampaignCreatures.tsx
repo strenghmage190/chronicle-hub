@@ -34,12 +34,13 @@ const StressModal = dynamic(
 
 export function CampaignCreatures({
   campaignId,
-  characters, selectors, forgeAction,
+  characters, selectors, forgeAction, addToScene,
 }: {
   campaignId: string;
   characters: CharacterData[];
   selectors?: ReactNode;
   forgeAction?: ReactNode;
+  addToScene?: (enemy: Enemy) => void;
 }) {
   const { pushToast } = useToast(),
     lock = useRef(false);
@@ -141,7 +142,7 @@ export function CampaignCreatures({
             <button onClick={() => open("delete")}>Excluir</button>
           </>
         )}
-        {current && <button type="button" onClick={() => initiative(current)}>Enviar para iniciativa</button>}
+        <button type="button" disabled={!current || !addToScene} onClick={() => current && addToScene?.(current)}>Adicionar criatura à cena</button>
         </section><section><h3>Forja &amp; Bestiário</h3>
         <div className="forge-actions">{forgeAction}
           <button onClick={() => open("wizard")}><FilePlus2/>Criar criatura</button>

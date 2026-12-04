@@ -51,12 +51,13 @@ function PcSummary({ campaignId, id, guard }: { campaignId: string; id: string; 
 export default function BeyondersCombatArena({
   campaignId,
   characters,
-  chaos, pane, selectPane,
+  chaos, pane, selectPane, renderLibrary,
   onForce,
 }: {
   campaignId: string;
   characters: CharacterData[];
   chaos: ReactNode;
+  renderLibrary(addToScene?: (enemy: Enemy) => void): ReactNode;
   pane: string;
   selectPane(pane: string): void;
   onForce: (c: CharacterData) => void;
@@ -183,7 +184,7 @@ export default function BeyondersCombatArena({
         </button>
   </>);
   return (
-    <section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
+    <><section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
       {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}</header>}
       {!session && chaos}
       {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{["Inspetor", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>}
@@ -551,5 +552,7 @@ export default function BeyondersCombatArena({
         />
       )}
     </section>
+    {renderLibrary(session?.status === "active" && !busy ? enemy => run(() => addEnemy(enemy)) : undefined)}
+    </>
   );
 }
