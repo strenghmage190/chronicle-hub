@@ -18,7 +18,7 @@ export function CombatRoster({
   remove,
   children,
   readOnly = false,
-  onInspect,
+  onInspect, renderPanels,
 }: {
   rows: RosterRow[];
   editInitiative(id: string, value: number): void;
@@ -26,6 +26,7 @@ export function CombatRoster({
   children(id: string): ReactNode;
   readOnly?: boolean;
   onInspect?(): void;
+  renderPanels?(roster: ReactNode, inspector: ReactNode): ReactNode;
 }) {
   const [grouped, setGrouped] = useState(false);
   const [chosen, choose] = useState("");
@@ -87,10 +88,9 @@ export function CombatRoster({
       </div>
     );
   }
-  return (
-    <div className="arena-layout">
+  const rosterPanel = (
       <section aria-label="Combatentes" className="min-w-0">
-        {onInspect && <h3 className="font-display">Ordem de Conflito</h3>}
+        {onInspect && !renderPanels && <h3 className="font-display">Ordem de Conflito</h3>}
         <div className="arena-switch">
           {["Por iniciativa", "Jogadores / Inimigos"].map((label, index) => (
             <button
@@ -118,11 +118,13 @@ export function CombatRoster({
           <p className="p-3 text-sm text-[var(--text-muted)]">Adicione os participantes do encontro.</p>
         )}
       </section>
+  );
+  const inspectorPanel = (
       <div ref={inspector} aria-label="Inspetor tático" className="arena-inspector min-w-0">
         {selected && children(selected.id)}
       </div>
-    </div>
   );
+  return renderPanels ? renderPanels(rosterPanel, inspectorPanel) : <div className="arena-layout">{rosterPanel}{inspectorPanel}</div>;
 }
 
 export function InspectorTabs({ tab, select }: { tab: string; select(tab: string): void }) {

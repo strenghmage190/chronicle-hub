@@ -90,6 +90,7 @@ export function SessionDashboard() {
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [loading, setLoading] = useState(true);
   const [tableTab, setTableTab] = useState("Mesa & jogadores");
+  const [echoRequest, revealEcho] = useState(0);
   const [combatPane, setCombatPane] = useState("Inspetor");
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
@@ -417,8 +418,28 @@ export function SessionDashboard() {
       default: return normalizeGenericData(char.systemData).resources.map(r => bar(r.label,r.current,r.max,r.color,d => handleAdjustGeneric(id,r.id,d)));
     }
   }
+  const echoPanel = (<aside ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
+          {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
+          <ShieldTabs
+            label="Painel lateral"
+            tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}
+            active={sideTab}
+            select={setSideTab}
+          />
+          <div hidden={sideTab !== "Rolagens"}>
+            <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
+          </div>
+          {occult && (
+            <div hidden={sideTab !== "Tarô rápido"} className="surface-glass rounded-xl p-4">
+              <TarotOracle secret members={members} />
+            </div>
+          )}
+          <div hidden={sideTab !== "Cola de regras"}>
+            <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+          </div>
+        </aside>);
   return (
-    <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
+    <div className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       <header className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
         <div
           className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6 xl:min-h-[112px] xl:py-3"
@@ -455,6 +476,7 @@ export function SessionDashboard() {
             <button
               onClick={() => {
                 setSideTab("Tarô rápido");
+                revealEcho(n=>n+1);
                 setCombatPane("Eco da Névoa");
                 sideRef.current?.scrollIntoView({ block: "nearest" });
               }}
@@ -501,17 +523,16 @@ export function SessionDashboard() {
           />
           {occult && isStoryteller && <>
             {tableTab !== "Combate & iniciativa" && <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />}
-            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} renderLibrary={addToScene => <details className="surface-glass rounded-xl p-3" key={selectedEnemy} open={selectedEnemy ? true : undefined}>
-              <summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Biblioteca de ameaças e NPCs</summary>
+            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} echoRequest={echoRequest} echoPanel={echoPanel} publicInitiative={<details className="surface-glass mt-2 rounded-xl p-3"><summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Iniciativa pública dos jogadores</summary>
+              <InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs}/>
+            </details>} libraryRequest={selectedEnemy} renderLibrary={addToScene =>
               <BeyondersEncounter addToScene={addToScene} characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
-            </details>} pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
+            } pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
 
-            {occult ? <details className="surface-glass mt-2 rounded-xl p-3"><summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Iniciativa pública dos jogadores</summary>
-              <InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs}/>
-            </details> :
+            {!occult &&
             <InitiativeTracker
               campaignId={campaign.id}
               isStoryteller={isStoryteller}
@@ -718,26 +739,7 @@ export function SessionDashboard() {
             )}
           </div>
         </section>
-        <aside ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
-          {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
-          <ShieldTabs
-            label="Painel lateral"
-            tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}
-            active={sideTab}
-            select={setSideTab}
-          />
-          <div hidden={sideTab !== "Rolagens"}>
-            <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
-          </div>
-          {occult && (
-            <div hidden={sideTab !== "Tarô rápido"} className="surface-glass rounded-xl p-4">
-              <TarotOracle secret members={members} />
-            </div>
-          )}
-          <div hidden={sideTab !== "Cola de regras"}>
-            <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
-          </div>
-        </aside>
+        {!(occult && tableTab === "Combate & iniciativa") && echoPanel}
       </div>
       {/* Character Creation Wizard */}
       {createCharOpen && user ? (

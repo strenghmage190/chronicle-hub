@@ -1,4 +1,5 @@
 "use client";
+import { ShieldWorkspace } from "./ShieldWorkspace";
 import { CombatRoster } from "@/components/live/CombatRoster";
 import { getOsotArt } from "@/lib/systems/beyondersAssets";
 import { createEmptyBeyondersEnemy } from "@/lib/systems/beyondersEnemy";
@@ -51,11 +52,15 @@ function PcSummary({ campaignId, id, guard }: { campaignId: string; id: string; 
 export default function BeyondersCombatArena({
   campaignId,
   characters,
-  chaos, pane, selectPane, renderLibrary,
+  chaos, pane, selectPane, renderLibrary, echoPanel, publicInitiative, libraryRequest, echoRequest,
   onForce,
 }: {
   campaignId: string;
   characters: CharacterData[];
+  echoRequest: number;
+  echoPanel: ReactNode;
+  publicInitiative: ReactNode;
+  libraryRequest: string;
   chaos: ReactNode;
   renderLibrary(addToScene?: (enemy: Enemy) => void): ReactNode;
   pane: string;
@@ -183,6 +188,21 @@ export default function BeyondersCombatArena({
           ⚔️ Simular Encontro
         </button>
   </>);
+  const decreesPanel = decrees.length > 0 && (
+        <details>
+          <summary>Decretos da campanha</summary>
+          {decrees.map((c) => (
+            <p key={c.id}>
+              {c.characterName} · {c.label} ·{" "}
+              {c.status === "resolved" ? c.resultSummary : c.status === "postponed" ? "Adiado" : "Pendente"}{" "}
+              {c.status === "pending" && (
+                <button onClick={() => run(() => cancelPendingChallenge(campaignId, c.id))}>Cancelar</button>
+              )}
+            </p>
+          ))}
+        </details>
+      );
+  const libraryPanel = renderLibrary(session?.status === "active" && !busy ? enemy => run(() => addEnemy(enemy)) : undefined);
   return (
     <><section className="lotm-arena-scope lotm-arena-stage grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
       {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}</header>}
@@ -308,7 +328,12 @@ export default function BeyondersCombatArena({
 
           </div>
           <nav aria-label="Painéis do combate" className="shield-mobile-nav">{["Inspetor", "Ordem de Conflito", "Eco da Névoa"].map(label => <button key={label} aria-pressed={pane === label} onClick={() => selectPane(label)}>{label}</button>)}</nav>
-          <fieldset disabled={session.status !== "active" || busy}>
+          <CombatRoster renderPanels={(roster, inspector) => <ShieldWorkspace
+            pane={pane} roster={roster} inspector={inspector} echo={echoPanel} echoRequest={echoRequest} libraryRequest={libraryRequest}
+            library={libraryPanel} extra={<>{publicInitiative}{decreesPanel}</>} objectives={<fieldset disabled={session.status !== "active" || busy}>
+            <ArenaObjectives objectives={session.objectives} change={change} run={run} busy={busy} />
+          </fieldset>}
+            add={<fieldset disabled={session.status !== "active" || busy}>
             <details className="rounded-lg border border-[var(--border)] p-2">
               <summary className="cursor-pointer text-sm font-semibold text-[var(--accent-muted)]">
                 + Adicionar
@@ -385,8 +410,8 @@ export default function BeyondersCombatArena({
                 </button>
               </div>
             </details>
-          </fieldset>
-          <CombatRoster onInspect={() => selectPane("Inspetor")}
+          </fieldset>} />}
+            onInspect={() => selectPane("Inspetor")}
             rows={session.combatants.map((c) => ({
               id: c.internalId,
               name: c.name,
@@ -453,24 +478,8 @@ export default function BeyondersCombatArena({
               );
             }}
           </CombatRoster>
-          <fieldset disabled={session.status !== "active" || busy}>
-            <ArenaObjectives objectives={session.objectives} change={change} run={run} busy={busy} />
-          </fieldset>
+
         </div>
-      )}
-      {decrees.length > 0 && (
-        <details>
-          <summary>Decretos da campanha</summary>
-          {decrees.map((c) => (
-            <p key={c.id}>
-              {c.characterName} · {c.label} ·{" "}
-              {c.status === "resolved" ? c.resultSummary : c.status === "postponed" ? "Adiado" : "Pendente"}{" "}
-              {c.status === "pending" && (
-                <button onClick={() => run(() => cancelPendingChallenge(campaignId, c.id))}>Cancelar</button>
-              )}
-            </p>
-          ))}
-        </details>
       )}
       {modal === "new" && (
         <Modal open title="Criar sessão de combate" onClose={() => setModal(null)}>
@@ -552,7 +561,7 @@ export default function BeyondersCombatArena({
         />
       )}
     </section>
-    {renderLibrary(session?.status === "active" && !busy ? enemy => run(() => addEnemy(enemy)) : undefined)}
+    {!session && <><details><summary>Biblioteca de ameaças e NPCs</summary>{libraryPanel}</details>{publicInitiative}{decreesPanel}{echoPanel}</>}
     </>
   );
 }
