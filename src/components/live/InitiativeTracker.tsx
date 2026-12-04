@@ -1,18 +1,18 @@
 "use client";
 
+import { CombatRoster } from "./CombatRoster";
+import { InitiativeInspector } from "./InitiativeInspector";
 import {
   ArrowDownWideNarrow,
   ChevronLeft,
   ChevronRight,
   Plus,
   Swords,
-  Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BeyondersSheetBadge } from "@/components/character/BeyondersSheetBadge";
-import { EnemyInitiativeBadge } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
 import { RpgPanel } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -61,22 +61,22 @@ function getCharacterLiveBadge(char: CharacterData): string | null {
   const sys = char.system ?? "vtm_v5";
   if (sys === "vtm_v5") {
     const vit = Math.max(0, char.healthMax - char.healthSuperficial - char.healthAggravated);
-    return `Vit ${vit}/${char.healthMax} · Fome ${char.hunger}`;
+    return `Vit ${vit}/${char.healthMax} · FdV ${Math.max(0,char.willpowerMax-char.willpowerAggravated-char.willpowerSuperficial)} · Fome ${char.hunger}`;
   }
   if (sys === "vtm_v20") {
     const v20 = normalizeV20Data(char.systemData, char.generation);
     const free = v20.healthBoxes.filter((b) => b === "none").length;
-    return `Vit ${free}/7 · Sangue ${v20.bloodPoolCurrent}/${v20.bloodPoolMax}`;
+    return `Vit ${free}/7 · FdV ${v20.willpowerTemp} · Sangue ${v20.bloodPoolCurrent}/${v20.bloodPoolMax}`;
   }
   if (sys === "ordem_paranormal") {
     const ordem = normalizeOrdemData(char.systemData);
-    return `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax}`;
+    return `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax} · PE ${ordem.peCurrent}`;
   }
   if (sys === "assimilacao") {
     const assim = normalizeAssimilacaoData(char.systemData);
     const total = getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao);
     const cur = Math.max(0, total - assim.healthDamage);
-    return `Saúde ${cur}/${total} · Det ${assim.determinationPoints}/${assim.determinationLevel}`;
+    return `Saúde ${cur}/${total} · Det ${assim.determinationPoints} · Assim ${assim.assimilationLevel}`;
   }
   const gen = normalizeGenericData(char.systemData);
   const first = gen.resources[0];
@@ -109,6 +109,7 @@ export function InitiativeTracker({
   characters = [],
   npcs = [],
   compact = false,
+  renderSheet,
 }: {
   campaignId: string;
   isStoryteller: boolean;
@@ -116,6 +117,7 @@ export function InitiativeTracker({
   characters?: CharacterData[];
   npcs?: NpcComposite[];
   compact?: boolean;
+  renderSheet?: (char: CharacterData) => ReactNode;
 }) {
   const { pushToast } = useToast();
   const quickConditions = QUICK_CONDITIONS_BY_SYSTEM[system] ?? QUICK_CONDITIONS_BY_SYSTEM.generic;
@@ -296,32 +298,20 @@ export function InitiativeTracker({
     });
   };
 
-  const sortEntries = () => {
-    const sorted = [...state.entries].sort((a, b) => b.initiative - a.initiative);
-    void persist({ ...state, entries: sorted, turnIndex: 0 });
+  const sorted = (entries: InitiativeEntry[]) => [...entries].sort((a,b) => b.initiative-a.initiative);
+  const replaceEntries = (entries: InitiativeEntry[]) => {
+    const ordered = sorted(entries);
+    const current = state.entries[state.turnIndex]?.id;
+    const index = ordered.findIndex(e => e.id === current);
+    void persist({...state,entries:ordered,turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
   };
-
-  const nextTurn = () => {
-    if (state.entries.length === 0) return;
-    const nextIdx = state.turnIndex + 1;
-    if (nextIdx >= state.entries.length) {
-      void persist({ ...state, turnIndex: 0, round: state.round + 1 });
-    } else {
-      void persist({ ...state, turnIndex: nextIdx });
-    }
-  };
-
-  const prevTurn = () => {
-    if (state.entries.length === 0) return;
-    if (state.turnIndex === 0) {
-      void persist({
-        ...state,
-        turnIndex: state.entries.length - 1,
-        round: Math.max(1, state.round - 1),
-      });
-    } else {
-      void persist({ ...state, turnIndex: state.turnIndex - 1 });
-    }
+  const sortEntries = () => replaceEntries(state.entries);
+  const stepTurn = (delta: number) => {
+    const entries = sorted(state.entries);
+    if (!entries.length) return;
+    const next = entries.findIndex(e => e.id === state.entries[state.turnIndex]?.id) + delta;
+    const round = Math.max(1,state.round + (next < 0 ? -1 : next >= entries.length ? 1 : 0));
+    void persist({...state,entries,round,turnIndex:(next+entries.length)%entries.length});
   };
 
   const toggleCondition = (entryId: string, cond: string) => {
@@ -393,6 +383,10 @@ export function InitiativeTracker({
           placeholder="Nome da cena (ex.: Emboscada no Porto)"
           className="input-dark min-w-[200px] flex-1 rounded-xl px-3 py-1.5 text-xs"
         />
+      </div>
+      <details className="rounded-lg border border-[var(--border)] p-2">
+        <summary className="cursor-pointer text-sm font-semibold text-[var(--accent-muted)]">+ Adicionar</summary>
+        <div className="my-2 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => void importPcs()}
@@ -441,6 +435,7 @@ export function InitiativeTracker({
         </button>
       </div>
 
+      </details>
       {state.entries.length > 0 ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 px-3 py-2 text-xs">
@@ -450,14 +445,14 @@ export function InitiativeTracker({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={prevTurn}
+                onClick={() => stepTurn(-1)}
                 className="btn-ghost-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs"
               >
                 <ChevronLeft className="h-3.5 w-3.5" /> Anterior
               </button>
               <button
                 type="button"
-                onClick={nextTurn}
+                onClick={() => stepTurn(1)}
                 className="btn-accent inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold"
               >
                 Próximo Turno <ChevronRight className="h-3.5 w-3.5" />
@@ -465,79 +460,19 @@ export function InitiativeTracker({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            {state.entries.map((entry, idx) => {
-              const activeTurn = idx === state.turnIndex;
-              const linkedChar = findLinkedCharacter(entry);
-              return (
-                <div
-                  key={entry.id}
-                  className={cn(
-                    "space-y-2 rounded-xl border p-2.5 transition",
-                    activeTurn
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                      : "border-[var(--border)] bg-[var(--bg-base)]/60"
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      value={entry.initiative}
-                      onChange={(e) => {
-                        const val = Number(e.target.value) || 0;
-                        const entries = state.entries.map((item) =>
-                          item.id === entry.id ? { ...item, initiative: val } : item
-                        );
-                        setState((s) => ({ ...s, entries }));
-                      }}
-                      onBlur={() => void persist(state)}
-                      className="input-dark font-mono-num w-14 rounded-lg px-2 py-1 text-center text-xs font-semibold"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[var(--text-primary)]">
-                      {entry.name}
-                    </span>
-                    <InitiativeBadge character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num shrink-0 rounded-lg border border-white/[0.08] bg-black/45 px-2 py-0.5 text-[10px] text-[var(--text-secondary)]" />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void persist({
-                          ...state,
-                          entries: state.entries.filter((x) => x.id !== entry.id),
-                          turnIndex: Math.min(state.turnIndex, Math.max(0, state.entries.length - 2)),
-                        })
-                      }
-                      aria-label={`Remover ${entry.name}`}
-                      className="text-[var(--text-muted)] hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                    {isStoryteller && entry.npcId && <EnemyInitiativeBadge key={campaignId+entry.npcId} campaign={campaignId} npc={entry.npcId} name={entry.name}/>}
-                  <div className="flex flex-wrap gap-1">
-                    {quickConditions.map((cond) => {
-                      const has = entry.conditions.includes(cond);
-                      return (
-                        <button
-                          key={cond}
-                          type="button"
-                          onClick={() => toggleCondition(entry.id, cond)}
-                          className={cn(
-                            "rounded-full border px-2 py-0.5 text-[10px] font-medium transition",
-                            has
-                              ? "border-amber-500/70 bg-amber-950/60 text-amber-200"
-                              : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                          )}
-                        >
-                          {cond}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <CombatRoster rows={state.entries.map((entry, idx) => {
+            const char = findLinkedCharacter(entry);
+            return {id: entry.id, name: entry.name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
+              portrait: char?.avatarUrl ?? npcs.find(n => n.id === entry.npcId)?.avatarUrl,
+              summary: <InitiativeBadge character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>};
+          })} editInitiative={(id,value) => replaceEntries(state.entries.map(e => e.id === id ? {...e,initiative:value} : e))}
+            remove={id => replaceEntries(state.entries.filter(e => e.id !== id))}>
+            {id => {
+              const entry = state.entries.find(e => e.id === id)!;
+              return <InitiativeInspector key={id} entry={entry} char={findLinkedCharacter(entry)} portrait={npcs.find(n => n.id === entry.npcId)?.avatarUrl} system={system} campaignId={campaignId}
+                renderSheet={renderSheet} conditions={quickConditions} toggle={label => toggleCondition(id,label)}/>;
+            }}
+          </CombatRoster>
         </div>
       ) : null}
     </RpgPanel>

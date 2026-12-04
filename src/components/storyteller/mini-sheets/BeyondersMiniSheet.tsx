@@ -1,5 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
+import { useShieldStats } from "../beyonders/useShieldStats";
 import Link from "next/link";
 import {
   Activity,
@@ -15,41 +14,10 @@ import {
   Plus,
   UserRound,
 } from "lucide-react";
-import { requireFirebaseDb } from "@/lib/firebase/config";
-import { beyonderResources } from "@/lib/firebase/sessionResources";
-import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
-import { shieldCharacterChanges, shieldStats, type ShieldAgent, type ShieldResource } from "@/lib/systems/beyondersShield";
 import { BEYONDERS_TAROT_DECK, getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
-import { useToast } from "@/components/ui/ToastProvider";
 import { StatusBadge } from "./MiniSheetPrimitives";
 import type { CharacterData } from "@/lib/v5/types";
-
-function useShieldStats(campaignId: string, id: string) {
-  const path = `campaigns/${campaignId}/characters/${id}/beyonders/sheet`;
-  const [snapshot, setSnapshot] = useState<ShieldAgent | null>(null);
-  useSyncExternalStore(beyonderResources.subscribe, beyonderResources.revision, beyonderResources.revision);
-  const [error, setError] = useState(false);
-  useEffect(
-    () =>
-      onSnapshot(
-        doc(requireFirebaseDb(), "campaigns", campaignId, "characters", id, "beyonders", "sheet"),
-        (snap) => {
-          const agent = snap.get("agent") as ShieldAgent | undefined;
-          if (agent?.character) beyonderResources.observe(path, agent);
-          setSnapshot(agent?.character ? agent : null);
-          setError(!agent?.character);
-        },
-        () => {
-          setSnapshot(null);
-          setError(true);
-        },
-      ),
-    [campaignId, id, path],
-  );
-  const agent = snapshot && beyonderResources.view(path, snapshot);
-  return { stats: agent && shieldStats(agent), snapshot, path, error };
-}
 
 export function AwardPreview({ campaignId, id }: { campaignId: string; id: string }) {
   const { stats, error } = useShieldStats(campaignId, id);
@@ -109,22 +77,10 @@ export function BeyondersMiniSheet({
   onSecret: () => void;
   onForce?: () => void;
 }) {
-  const { stats, snapshot, path, error } = useShieldStats(campaignId, character.id);
-  useEffect(() => {
-    const flush = () => beyonderResources.flush(path);
-    const detach = attachTabHideFlush(flush);
-    return () => { detach(); flush(); };
-  }, [path]);
-  const { pushToast } = useToast();
+  const { stats, adjust, error } = useShieldStats(campaignId, character.id);
   const symbol = getPathwaySymbolSrc(stats?.pathway);
   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === stats?.clubCard);
   const portrait = stats?.avatarUrl || character.avatarUrl;
-  function adjust(field: ShieldResource, delta: number) {
-    if (!snapshot) return;
-    beyonderResources.add(path, snapshot, agent => ({
-      character: { ...agent.character, ...shieldCharacterChanges(agent, field, delta) },
-    }), () => pushToast({ title: "Não foi possível ajustar a ficha", variant: "error" }));
-  }
   return (
     <article className="session-type font-sans min-w-0 space-y-1 rounded-xl border border-amber-200/20 bg-gradient-to-br from-[#29252a] via-[#191821] to-[#13141c] p-2.5">
       <header className="flex items-center gap-2">

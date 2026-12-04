@@ -1,24 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   calcAbsorptionReduction,
   resolveDynamicGuard,
   type GuardStance,
-  type combatResources,
 } from "../../../../packages/beyonders-sheet/combat";
-import { Shield, Dices, Droplet, Check, X, Skull } from "lucide-react";
-import {
-  getPathwaySymbolSrc,
-  getOsotArt,
-  getPathwayTarotCard,
-} from "@/lib/systems/beyondersAssets";
+import { Shield, Dices, Droplet, Check, Skull } from "lucide-react";
+import { getPathwaySymbolSrc, getOsotArt, getPathwayTarotCard } from "@/lib/systems/beyondersAssets";
 import { Modal } from "@/components/ui/Modal";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
-import { subscribeBeyondersResources } from "@/lib/firebase/beyondersResources";
-import {
-  applyBeyondersDamage,
-  healBeyondersCharacter,
-} from "@/lib/firebase/beyondersCombatActions";
+import Link from "next/link";
+import { InspectorTabs, ResourceBar } from "@/components/live/CombatRoster";
+import { ArenaTraits } from "./ArenaTraits";
+import { useShieldStats } from "./useShieldStats";
+import type { AgentData } from "../../../../packages/beyonders-sheet/types";
+import { applyBeyondersDamage, healBeyondersCharacter } from "@/lib/firebase/beyondersCombatActions";
 import {
   resolveEnemyDamage,
   type BeyondersCombatant,
@@ -27,62 +23,48 @@ import {
 import { enemySequence } from "@/lib/systems/beyondersEnemy";
 import { BeyondersEnemySheet } from "./BeyondersEnemySheet";
 
-export type Change = (
-  transition: (s: BeyondersCombatSession) => BeyondersCombatSession,
-) => Promise<void>;
-export type Run = (
-  operation: () => Promise<unknown>,
-  done?: () => void,
-) => void;
+export type Change = (transition: (s: BeyondersCombatSession) => BeyondersCombatSession) => Promise<void>;
+export type Run = (operation: () => Promise<unknown>, done?: () => void) => void;
 type Props = {
   c: BeyondersCombatant;
+  adjustEnemy(delta: number): void;
   campaignId: string;
   change: Change;
   run: Run;
   onForce?: () => void;
+  readOnly: boolean;
   canAct: boolean;
   busy: boolean;
 };
 export function ArenaCombatantCard({
   c,
   campaignId,
+  adjustEnemy,
   change,
   run,
   onForce,
+  readOnly,
   canAct,
   busy,
 }: Props) {
-  const [sheet, setSheet] = useState<{
-    resources: ReturnType<typeof combatResources>;
-    agent: object;
-  }>();
+  const [tab, setTab] = useState("Combate");
   const [modal, setModal] = useState<"damage" | "sheet" | null>(null);
   const characterId = c.isEnemy ? undefined : c.characterId;
-  useEffect(() => {
-    if (characterId)
-      return subscribeBeyondersResources(
-        campaignId,
-        characterId,
-        (resources, agent) =>
-          setSheet(resources && agent ? { resources, agent } : undefined),
-      );
-  }, [campaignId, characterId]);
+  const { stats, agent, adjust } = useShieldStats(campaignId, characterId);
   const mutate = (fn: (row: BeyondersCombatant) => BeyondersCombatant) =>
     change((s) => ({
       ...s,
-      combatants: s.combatants.map((row) =>
-        row.internalId === c.internalId ? fn(row) : row,
-      ),
+      combatants: s.combatants.map((row) => (row.internalId === c.internalId ? fn(row) : row)),
     }));
-  const guard = sheet && resolveDynamicGuard(c.guardStance, sheet.agent);
+  const guard = agent && resolveDynamicGuard(c.guardStance, agent);
   const [amount, setAmount] = useState(1),
     [absorption, setAbsorption] = useState(0),
     [healing, setHealing] = useState(false);
   const vitality = c.isEnemy
     ? { current: c.hp, max: c.maxHp }
-    : sheet?.resources.vitality;
-  const pe = sheet?.resources.spirituality;
-  const pathway = sheet?.resources.primaryPathway;
+    : stats && { current: stats.values.vitality, max: stats.max.vitality };
+
+  const pathway = stats?.pathway;
   const emblem = getPathwaySymbolSrc(pathway);
   const portrait =
     c.avatarUrl ||
@@ -90,23 +72,14 @@ export function ArenaCombatantCard({
     getOsotArt(c.isEnemy ? c.creatureId : c.internalId);
   const reduction = calcAbsorptionReduction(
     absorption,
-    c.isEnemy
-      ? enemySequence(c.enemySnapshot)
-      : (sheet?.resources.sequence ?? 9),
+    c.isEnemy ? enemySequence(c.enemySnapshot) : (stats?.sequence ?? 9),
   );
   const impact = healing ? amount : -Math.max(0, amount - reduction);
   return (
-    <article
-      className="lotm-combatant-card"
-      data-kind={c.isEnemy ? "threat" : "character"}
-    >
+    <article className="lotm-combatant-card" data-kind={c.isEnemy ? "threat" : "character"}>
       <header className="flex items-center gap-3">
         <span className="relative shrink-0">
-          <img
-            src={portrait}
-            alt=""
-            className="size-12 rounded-lg object-cover"
-          />
+          <img src={portrait} alt="" className="size-[72px] rounded-lg object-cover" />
           {emblem && (
             <img
               src={emblem}
@@ -117,206 +90,192 @@ export function ArenaCombatantCard({
         </span>
         <div className="min-w-0">
           <strong className="font-display">{c.name}</strong>
+          <div className="text-xs text-[var(--text-secondary)]">
+            {c.isEnemy ? `Seq. ${c.enemySnapshot.recommendedSequence || "—"}` : pathway || "Mundano"}
+            {stats && ` · Seq. ${stats.sequence}`}
+          </div>
+          {characterId && (
+            <Link
+              className="text-xs text-[var(--accent-muted)]"
+              href={`/c/${campaignId}/characters/${characterId}`}
+            >
+              ↗ Ficha completa
+            </Link>
+          )}
           <div className="lotm-chip-row">
             <span className="lotm-chip">
-              {c.isEnemy && <Skull size={12} />}{" "}
-              {c.isEnemy ? "Ameaça" : "Personagem"}
+              {c.isEnemy && <Skull size={12} />} {c.isEnemy ? "Ameaça" : "Personagem"}
             </span>
-            <span className="lotm-chip">
-              {c.actedThisPhase ? "✓ Agiu" : "⏳ Pronta"}
-            </span>
+            <span className="lotm-chip">{c.actedThisPhase ? "✓ Agiu" : "⏳ Pronta"}</span>
           </div>
         </div>
       </header>
-      {(
-        [
-          ["PV", vitality, "hp"],
-          ["PE", pe, "pe"],
-        ] as const
-      ).map(
-        ([label, stat, kind]) =>
-          stat && (
-            <div key={label}>
-              <div className="flex justify-between text-xs">
-                <strong>{label}</strong>
-                <span className="font-mono-num">
-                  {stat.current}/{stat.max}
-                </span>
-              </div>
-              <div className="lotm-bar-track">
-                <div
-                  className={"lotm-bar-fill-" + kind}
-                  style={{
-                    width:
-                      Math.max(
-                        0,
-                        Math.min(
-                          100,
-                          (100 * stat.current) / Math.max(1, stat.max),
-                        ),
-                      ) + "%",
-                  }}
-                />
-              </div>
-            </div>
-          ),
-      )}
-      {!vitality && <span>PV indisponíveis</span>}
-      <span className="lotm-chip self-start">
-        <Shield size={14} /> Guarda <strong>{c.guardValue}</strong>
-      </span>
-      {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
-      <fieldset
-        disabled={busy}
-        className="flex flex-wrap items-center gap-3 text-sm"
-      >
-        {!c.isEnemy && (
+      <fieldset className="grid min-w-0 gap-1" disabled={readOnly}>
+        {vitality && (
+          <ResourceBar
+            label="Vitalidade"
+            {...vitality}
+            color="#b91c1c"
+            adjust={c.isEnemy ? adjustEnemy : (d) => adjust("vitality", d)}
+          />
+        )}
+        {stats && (
           <>
-            <select
-              className="input-dark"
-              aria-label={"Postura de " + c.name}
-              value={c.guardStance}
-              onChange={(e) => {
-                const stance = e.target.value as GuardStance;
+            <ResourceBar
+              label="Espiritualidade"
+              current={stats.values.spirituality}
+              max={stats.max.spirituality}
+              color="#1d4ed8"
+              adjust={(d) => adjust("spirituality", d)}
+            />
+            <ResourceBar
+              label="Vontade"
+              current={stats.values.willpower}
+              max={stats.max.willpower}
+              color="#7e22ce"
+              adjust={(d) => adjust("willpower", d)}
+            />
+          </>
+        )}
+      </fieldset>
+      <InspectorTabs tab={tab} select={setTab} />
+      <fieldset disabled={readOnly}>
+        <ArenaTraits c={c} agent={agent as unknown as AgentData | undefined} tab={tab} />
+      </fieldset>
+      {tab === "Combate" && (
+        <>
+          {!vitality && <span>PV indisponíveis</span>}
+          <span className="lotm-chip self-start">
+            <Shield size={14} /> Guarda <strong>{c.guardValue}</strong>
+          </span>
+          {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
+          <fieldset disabled={busy || readOnly} className="flex flex-wrap items-center gap-3 text-sm">
+            {!c.isEnemy && (
+              <>
+                <select
+                  className="input-dark"
+                  aria-label={"Postura de " + c.name}
+                  value={c.guardStance}
+                  onChange={(e) => {
+                    const stance = e.target.value as GuardStance;
+                    run(() =>
+                      mutate((row) => ({
+                        ...row,
+                        guardStance: stance,
+                        guardValue: 0,
+                      })),
+                    );
+                  }}
+                >
+                  <option value="esquiva">Esquiva</option>
+                  <option value="aparo">Aparo</option>
+                  <option value="muralha">Muralha</option>
+                </select>
+                <button
+                  disabled={!guard}
+                  onClick={() =>
+                    guard &&
+                    requestDiceRoll({
+                      label: guard.stanceLabel,
+                      characterId,
+                      characterName: c.name,
+                      rollContext: {
+                        kind: "guard",
+                        guardStance: c.guardStance,
+                        sequence: stats!.sequence,
+                      },
+                      beyondersPool: {
+                        d6: guard.attributeDice,
+                        d10: guard.skillDice,
+                        d12: 0,
+                        sequence: stats!.sequence,
+                      },
+                      onBeyondersSaved: (successes) => {
+                        run(() =>
+                          mutate((row) =>
+                            row.guardStance === c.guardStance ? { ...row, guardValue: successes } : row,
+                          ),
+                        );
+                        return true;
+                      },
+                    })
+                  }
+                >
+                  <Shield size={15} /> Rolar guarda {guard && "(" + guard.pool + ")"}
+                </button>
+                {onForce && (
+                  <button onClick={onForce}>
+                    <Dices size={15} /> Forçar teste
+                  </button>
+                )}
+              </>
+            )}
+            {c.isEnemy && (
+              <>
+                <button onClick={() => setModal("sheet")}>Ficha da criatura</button>
+                {c.enemySnapshot.attacks.map((a, i) => (
+                  <button
+                    key={i}
+                    onClick={() =>
+                      requestDiceRoll({
+                        label: a.name,
+                        npcRoll: true,
+                        characterName: c.name,
+                        beyondersPool: {
+                          d6: 0,
+                          d10: a.dicePool,
+                          d12: 0,
+                          sequence: enemySequence(c.enemySnapshot),
+                        },
+                        rollContext: {
+                          kind: "attack",
+                          attackName: a.name,
+                          sequence: enemySequence(c.enemySnapshot),
+                        },
+                        damageFormula: a.damage,
+                      })
+                    }
+                  >
+                    {a.name} · {a.dicePool} dados
+                  </button>
+                ))}
+              </>
+            )}
+            <button
+              disabled={!c.isEnemy && !agent}
+              onClick={() => {
+                setAmount(1);
+                setAbsorption(0);
+                setHealing(false);
+                setModal("damage");
+              }}
+            >
+              <Droplet size={15} /> {c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura com absorção"}
+            </button>
+            <button
+              disabled={!canAct}
+              aria-pressed={c.actedThisPhase}
+              onClick={() =>
                 run(() =>
                   mutate((row) => ({
                     ...row,
-                    guardStance: stance,
-                    guardValue: 0,
+                    actedThisPhase: !row.actedThisPhase,
                   })),
-                );
-              }}
-            >
-              <option value="esquiva">Esquiva</option>
-              <option value="aparo">Aparo</option>
-              <option value="muralha">Muralha</option>
-            </select>
-            <button
-              disabled={!guard}
-              onClick={() =>
-                guard &&
-                requestDiceRoll({
-                  label: guard.stanceLabel,
-                  characterId,
-                  characterName: c.name,
-                  rollContext: {
-                    kind: "guard",
-                    guardStance: c.guardStance,
-                    sequence: sheet!.resources.sequence,
-                  },
-                  beyondersPool: {
-                    d6: guard.attributeDice,
-                    d10: guard.skillDice,
-                    d12: 0,
-                    sequence: sheet!.resources.sequence,
-                  },
-                  onBeyondersSaved: (successes) => {
-                    run(() =>
-                      mutate((row) =>
-                        row.guardStance === c.guardStance
-                          ? { ...row, guardValue: successes }
-                          : row,
-                      ),
-                    );
-                    return true;
-                  },
-                })
+                )
               }
             >
-              <Shield size={15} /> Rolar guarda{" "}
-              {guard && "(" + guard.pool + ")"}
+              <Check size={15} /> {c.actedThisPhase ? "Já agiu" : "Marcar ação"}
             </button>
-            {onForce && (
-              <button onClick={onForce}>
-                <Dices size={15} /> Forçar teste
-              </button>
-            )}
-          </>
-        )}
-        {c.isEnemy && (
-          <>
-            <button onClick={() => setModal("sheet")}>Ficha da criatura</button>
-            {c.enemySnapshot.attacks.map((a, i) => (
-              <button
-                key={i}
-                onClick={() =>
-                  requestDiceRoll({
-                    label: a.name,
-                    npcRoll: true,
-                    characterName: c.name,
-                    beyondersPool: {
-                      d6: 0,
-                      d10: a.dicePool,
-                      d12: 0,
-                      sequence: enemySequence(c.enemySnapshot),
-                    },
-                    rollContext: {
-                      kind: "attack",
-                      attackName: a.name,
-                      sequence: enemySequence(c.enemySnapshot),
-                    },
-                    damageFormula: a.damage,
-                  })
-                }
-              >
-                {a.name} · {a.dicePool} dados
-              </button>
-            ))}
-          </>
-        )}
-        <button
-          disabled={!c.isEnemy && !sheet}
-          onClick={() => {
-            setAmount(1);
-            setAbsorption(0);
-            setHealing(false);
-            setModal("damage");
-          }}
-        >
-          <Droplet size={15} />{" "}
-          {c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura"}
-        </button>
-        <button
-          disabled={!canAct}
-          aria-pressed={c.actedThisPhase}
-          onClick={() =>
-            run(() =>
-              mutate((row) => ({
-                ...row,
-                actedThisPhase: !row.actedThisPhase,
-              })),
-            )
-          }
-        >
-          <Check size={15} /> {c.actedThisPhase ? "Já agiu" : "Marcar ação"}
-        </button>
-        <button
-          className="lotm-btn-danger"
-          onClick={() =>
-            run(() =>
-              change((s) => ({
-                ...s,
-                combatants: s.combatants.filter(
-                  (row) => row.internalId !== c.internalId,
-                ),
-              })),
-            )
-          }
-        >
-          <X size={15} /> Retirar
-        </button>
-      </fieldset>
+          </fieldset>
+        </>
+      )}
       {modal === "sheet" && c.isEnemy && (
         <Modal open title={c.name} onClose={() => setModal(null)}>
           <BeyondersEnemySheet enemy={c.enemySnapshot} />
         </Modal>
       )}
       {modal === "damage" && (
-        <Modal
-          open
-          title={"Dano / Cura · " + c.name}
-          onClose={() => setModal(null)}
-        >
+        <Modal open title={"Dano / Cura · " + c.name} onClose={() => setModal(null)}>
           <form
             className="grid gap-3"
             onSubmit={(e) => {
@@ -336,11 +295,7 @@ export function ArenaCombatantCard({
                         ),
                       )
                     : f.get("mode") === "heal"
-                      ? healBeyondersCharacter(
-                          campaignId,
-                          c.characterId,
-                          rawDamage,
-                        )
+                      ? healBeyondersCharacter(campaignId, c.characterId, rawDamage)
                       : applyBeyondersDamage(campaignId, c.characterId, {
                           rawDamage,
                           absorptionSuccesses,
@@ -393,9 +348,7 @@ export function ArenaCombatantCard({
                 <button
                   key={delta}
                   type="button"
-                  onClick={() =>
-                    setAmount((value) => Math.max(0, value + delta))
-                  }
+                  onClick={() => setAmount((value) => Math.max(0, value + delta))}
                 >
                   {delta > 0 ? "+" : ""}
                   {delta}
@@ -404,12 +357,7 @@ export function ArenaCombatantCard({
             </div>
             <output aria-live="polite">
               {healing ? "Cura" : "Dano após absorção"} · {Math.abs(impact)} PV
-              {vitality &&
-                " · PV finais " +
-                  Math.min(
-                    vitality.max,
-                    Math.max(0, vitality.current + impact),
-                  )}
+              {vitality && " · PV finais " + Math.min(vitality.max, Math.max(0, vitality.current + impact))}
             </output>
             <button className="lotm-btn-gold" disabled={busy || amount <= 0}>
               Confirmar

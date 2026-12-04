@@ -12,6 +12,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { EnemyForgeWizard, type ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 import { BeyondersMissions } from "./BeyondersMissions";
+import { ResourceBar } from "@/components/live/CombatRoster";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
 import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
 import {
@@ -44,6 +45,7 @@ import {
   subscribeCampaignCharacters,
 } from "@/lib/firebase/characters";
 import {
+  getTotalHealthMax,
   applyAssimilacaoMutationPressure,
   applyAssimilacaoResourceDelta,
   normalizeAssimilacaoData,
@@ -69,7 +71,7 @@ const BeyondersCombatArena = dynamic(() => import("./beyonders/BeyondersCombatAr
 const BeyondersChaosOrb = dynamic(() => import("./beyonders/BeyondersChaosOrb").then(m => m.BeyondersChaosOrb));
 const BeyondersForceTestModal = dynamic(() => import("./beyonders/BeyondersForceTestModal").then(m => m.BeyondersForceTestModal));
 const BeyondersEncounter = dynamic(() => import("./BeyondersEncounter"));
-const BeyondersCombatCard = dynamic(() => import("./BeyondersCombatCard"));
+
 
 export function SessionDashboard() {
   const { campaign, member, isStoryteller } = useCampaign();
@@ -369,6 +371,51 @@ export function SessionDashboard() {
 
   if (!isStoryteller) return null;
 
+  function renderCombatResources(char: CharacterData) {
+    const id = char.id;
+    const bar = (label: string, current: number, max: number, color: string, adjust: (delta: number) => void) =>
+      <ResourceBar key={label} {...{label,current,max,color,adjust}}/>;
+    const hp = "#b91c1c", will = "#7e22ce", energy = "#925c13";
+    switch (char.system ?? campaignSystem) {
+      case "ordem_paranormal": {
+        const o = normalizeOrdemData(char.systemData);
+        return <>{bar("PV",o.pvCurrent,o.pvMax,hp,d => handleAdjustOrdem(id,"pv",d))}
+          {bar("SAN",o.sanCurrent,o.sanMax,will,d => handleAdjustOrdem(id,"san",d))}
+          {bar("PE",o.peCurrent,o.peMax,energy,d => handleAdjustOrdem(id,"pe",d))}</>;
+      }
+      case "vtm_v5": {
+        const track = (label: string, field: "health" | "willpower", color: string) => {
+          const max = char[`${field}Max`];
+          const free = max-char[`${field}Superficial`]-char[`${field}Aggravated`];
+          return bar(label,free,max,color,d => adjust(id,current => {
+            const sup = current[`${field}Superficial`], agg = current[`${field}Aggravated`], capacity = current[`${field}Max`];
+            const superficial = d > 0 ? Math.max(0,sup-d) : Math.min(capacity-agg,sup-d);
+            return {[`${field}Superficial`]:superficial,[`${field}Aggravated`]:Math.max(0,agg-Math.max(0,d-sup))};
+          }));
+        };
+        return <>{track("Vitalidade","health",hp)}{track("Vontade","willpower",will)}
+          {bar("Fome",char.hunger,5,energy,d => handleAdjustV5(id,"hunger",d))}</>;
+      }
+      case "vtm_v20": {
+        const v = normalizeV20Data(char.systemData,char.generation);
+        return <>{bar("Vitalidade",v.healthBoxes.filter(b=>b==="none").length,7,hp,d => adjustSystem(id,current => {
+          let data = normalizeV20Data(current.systemData,current.generation);
+          for (let i=0;i<Math.abs(d);i++) data=applyV20HealthDelta(data,"bashing",d>0?-1:1);
+          return data;
+        }))}
+          {bar("Vontade",v.willpowerTemp,v.willpowerPerm,will,d => handleAdjustV20(id,"willpowerTemp",d))}
+          {bar("Sangue",v.bloodPoolCurrent,v.bloodPoolMax,energy,d => handleAdjustV20(id,"blood",d))}</>;
+      }
+      case "assimilacao": {
+        const a = normalizeAssimilacaoData(char.systemData);
+        const max = getTotalHealthMax(a.instincts.potencia,a.instincts.resolucao);
+        return <>{bar("Saúde",max-a.healthDamage,max,hp,d => handleAdjustAssimilacao(id,"healthDamage",-d))}
+          {bar("Determinação",a.determinationPoints,a.determinationLevel,will,d => handleAdjustAssimilacao(id,"determinationPoints",d))}
+          {bar("Assimilação",a.assimilationPoints,a.assimilationLevel,energy,d => handleAdjustAssimilacao(id,"assimilationPoints",d))}</>;
+      }
+      default: return normalizeGenericData(char.systemData).resources.map(r => bar(r.label,r.current,r.max,r.color,d => handleAdjustGeneric(id,r.id,d)));
+    }
+  }
   return (
     <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       <header className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]">
@@ -442,37 +489,34 @@ export function SessionDashboard() {
           }}
         />
       )}
-      <div className={occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
+      <div className={occult && tableTab === "Combate & iniciativa" ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(240px,24%)]" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
           <ShieldTabs
             label="Mesa"
-            tabs={["Mesa & jogadores", ...(occult && isStoryteller ? ["Arena de Combate"] : []), "Combate & iniciativa", "Notas do escudo"]}
+            tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
             active={tableTab}
             select={setTableTab}
           />
           {occult && isStoryteller && <>
-            <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />
-            {tableTab === "Arena de Combate" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} onForce={setDecreeTarget} />}
+            {tableTab !== "Combate & iniciativa" && <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />}
+            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} chaos={<BeyondersChaosOrb campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
-            {occult && tableTab === "Combate & iniciativa" && <>
+            {occult && tableTab === "Combate & iniciativa" && <details className="surface-glass rounded-xl p-3" key={selectedEnemy} open={selectedEnemy ? true : undefined}>
+              <summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Biblioteca de ameaças e NPCs</summary>
               <BeyondersEncounter characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
-              <div className="grid gap-3 md:grid-cols-2">
-                {characters.filter(char => (char.system ?? campaignSystem) === "beyonders").map(char => (
-                  <BeyondersCombatCard key={char.id} campaignId={campaign.id} characterId={char.id} name={char.name}
-                    canRead={member.uid === campaign.storytellerId || member.uid === char.userId}
-                    onWhisper={() => openWhisperModal(char.userId)} onSecret={() => setSecretTarget(char)} />
-                ))}
-              </div>
-            </>}
+            </details>}
+            {occult ? <details className="surface-glass mt-2 rounded-xl p-3"><summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Iniciativa pública dos jogadores</summary>
+              <InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs}/>
+            </details> :
             <InitiativeTracker
               campaignId={campaign.id}
               isStoryteller={isStoryteller}
               system={campaignSystem}
               characters={characters}
-              npcs={npcs}
-            />
+              npcs={npcs} renderSheet={renderCombatResources}
+            />}
           </div>
           <div hidden={tableTab !== "Notas do escudo"}>
             {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}

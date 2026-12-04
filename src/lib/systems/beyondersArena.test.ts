@@ -3,6 +3,7 @@ import { createEmptyBeyondersEnemy } from "./beyondersEnemy";
 import {
   startCollectiveConflict,
   advanceCollectivePhase,
+  previousCollectivePhase,
   adjustObjectiveProgress,
   resolveEnemyDamage,
   collectNewChaosFromDiceLogs,
@@ -45,6 +46,8 @@ describe("Arena Beyonders", () => {
       const first = startCollectiveConflict(session, starter),
         second = advanceCollectivePhase(first),
         third = advanceCollectivePhase(second);
+      expect(previousCollectivePhase(first)).toBe(first);
+      expect(previousCollectivePhase(third)).toEqual(second);
       expect(first).toMatchObject({ round: 1, activePhase: starter });
       expect(second.activePhase).not.toBe(starter);
       expect(second).toMatchObject({
