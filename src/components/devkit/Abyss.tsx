@@ -1,6 +1,8 @@
 "use client";
 import { useStress, longName } from "./stress";
-import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useState } from "react";
+import { Modal } from "@/components/ui/Modal";
 import { Eye } from "lucide-react";
 const tiers = [
   {
@@ -43,46 +45,72 @@ const tiers = [
 ] as const;
 export function Abyss() {
   const stress = useStress();
-  const ref = useRef<HTMLDialogElement>(null),
-    [pool, setPool] = useState(stress === "Alerta Crítico" ? 12 : 8),
-    [event, setEvent] = useState("");
+  const [modalHost, setModalHost] = useState<HTMLElement | null>(null);
+  const [pool, setPool] = useState(stress === "Alerta Crítico" ? 12 : 8);
+  const [event, setEvent] = useState("");
+  const close = () => setModalHost(null);
+
   return (
     <div className="dk-actions">
-      <button className="dk-action" onClick={() => ref.current?.showModal()}>
+      <button
+        className="dk-action"
+        onClick={(e) =>
+          setModalHost(
+            e.currentTarget.closest<HTMLElement>(".dk") ?? document.body,
+          )
+        }
+      >
         <Eye size={18} />
         {stress === "Texto Longo" ? longName : "O Abismo Observa"} · {pool} C
       </button>
       {event && <output>{event}</output>}
-      <dialog ref={ref} className="dk-abyss">
-        <h2>O Abismo Observa</h2>
-        <p>{pool} pontos de Caos disponíveis</p>
-        <div>
-          {tiers.map((t) => (
-            <section key={t.name}>
-              <h4>{t.name}</h4>
-              {t.effects.map(([name, cost, text]) => (
+      {modalHost &&
+        createPortal(
+          <Modal
+            open
+            title="O Abismo Observa"
+            eyebrow="Reserva do Caos"
+            subtitle={`${pool} pontos de Caos disponíveis`}
+            maxWidthClass="max-w-4xl"
+            onClose={close}
+            footer={
+              <div className="flex justify-end">
                 <button
-                  key={name}
-                  disabled={cost > pool}
-                  onClick={() => {
-                    setPool((p) => p - cost);
-                    setEvent(name);
-                    ref.current?.close();
-                  }}
+                  className="btn-ghost-glass min-h-11 rounded-md px-4 py-2"
+                  onClick={close}
                 >
-                  <strong>
-                    {name} · {cost} C
-                  </strong>
-                  <small>{text}</small>
+                  Fechar
                 </button>
+              </div>
+            }
+          >
+            <div className="dk-abyss-tiers">
+              {tiers.map((tier) => (
+                <section key={tier.name}>
+                  <h3 className="font-display font-semibold">{tier.name}</h3>
+                  {tier.effects.map(([name, cost, description]) => (
+                    <button
+                      key={name}
+                      className="btn-ghost-glass"
+                      disabled={cost > pool}
+                      onClick={() => {
+                        setPool((points) => points - cost);
+                        setEvent(name);
+                        close();
+                      }}
+                    >
+                      <strong>
+                        {name} · {cost} C
+                      </strong>
+                      <small>{description}</small>
+                    </button>
+                  ))}
+                </section>
               ))}
-            </section>
-          ))}
-        </div>
-        <button className="dk-action" onClick={() => ref.current?.close()}>
-          Fechar
-        </button>
-      </dialog>
+            </div>
+          </Modal>,
+          modalHost,
+        )}
     </div>
   );
 }
