@@ -2153,11 +2153,64 @@ service cloud.firestore {
           request.resource.data.triggeredBy == request.auth.uid && isValidLiveSpotlight(request.resource.data);
       }
 
+      function beyArenaCampaign() {
+        return get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'beyonders';
+      }
+      function boundedText(value, maximum) {
+        return value is string && value.size() <= maximum;
+      }
+      function isValidBeyondersCombatSession(d, campaignId) {
+        return d.keys().hasOnly(['id','campaignId','name','location','status','round','activePhase','roundStarter','combatants','objectives','notes','createdAt','updatedAt'])
+          && d.campaignId == campaignId && boundedText(d.name,120) && d.name.size() > 0
+          && boundedText(d.location,200) && boundedText(d.notes,4000) && d.status in ['active','paused','finished']
+          && d.round is int && d.round >= 0 && d.activePhase in ['idle','beyonders','narrador']
+          && d.roundStarter in ['beyonders','narrador'] && d.combatants is list && d.combatants.size() <= 80
+          && d.objectives is list && d.objectives.size() <= 60 && d.updatedAt == request.time;
+      }
+      match /combatSessions/{sessionId} {
+        allow read, delete: if isStoryteller(campaignId) && beyArenaCampaign();
+        allow create, update: if isStoryteller(campaignId) && beyArenaCampaign() && request.resource.data.id == sessionId
+          && isValidBeyondersCombatSession(request.resource.data, campaignId)
+          && request.resource.data.createdAt == (resource == null ? request.time : resource.data.createdAt);
+      }
+      function isValidChaosPool(d) {
+        return d.keys().hasOnly(['points','processedRollIds','history','updatedAt']) && d.points is int && d.points >= 0
+          && d.processedRollIds is list && d.processedRollIds.size() <= 512
+          && d.history is list && d.history.size() <= 60 && d.updatedAt == request.time;
+      }
+      match /liveState/chaosPool/rollReceipts/{rollId} {
+        allow get: if isStoryteller(campaignId) && beyArenaCampaign();
+        allow create: if isStoryteller(campaignId) && beyArenaCampaign()
+          && request.resource.data.keys().hasOnly(['processed']) && request.resource.data.processed == true;
+      }
+      function validDecree(d, id) {
+        return d.keys().hasOnly(['id','campaignId','characterId','characterName','targetUid','createdBy','label','narrative','attributeKey','skillKey','modifier','difficulty','status','resultSummary','createdAt','updatedAt'])
+          && d.id == id && d.campaignId == campaignId && boundedText(d.characterId,128) && boundedText(d.characterName,160)
+          && boundedText(d.targetUid,128) && boundedText(d.createdBy,128) && boundedText(d.label,160) && d.label.size() > 0
+          && boundedText(d.narrative,2000) && boundedText(d.attributeKey,80) && boundedText(d.skillKey,120)
+          && d.modifier is int && d.modifier >= -30 && d.modifier <= 30 && d.difficulty is int && d.difficulty >= 1 && d.difficulty <= 100
+          && d.status in ['pending','postponed','resolved'] && boundedText(d.get('resultSummary',''),300) && d.updatedAt == request.time;
+      }
+      match /pendingChallenges/{challengeId} {
+        allow read: if beyArenaCampaign() && (isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.targetUid == request.auth.uid));
+        allow create: if beyArenaCampaign() && isStoryteller(campaignId) && validDecree(request.resource.data, challengeId)
+          && request.resource.data.status == 'pending' && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(request.resource.data.characterId)).data.userId == request.resource.data.targetUid;
+        allow delete: if beyArenaCampaign() && isStoryteller(campaignId);
+        allow update: if beyArenaCampaign() && validDecree(request.resource.data,challengeId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','resultSummary','updatedAt'])
+          && (isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.targetUid == request.auth.uid
+            && resource.data.status == 'pending' && request.resource.data.status in ['resolved','postponed']));
+      }
+
       match /liveState/{docId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create, update: if (isStoryteller(campaignId) &&
             (
+              (docId == 'chaosPool' && beyArenaCampaign() && isValidChaosPool(request.resource.data)) ||
               (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
               (docId == 'initiative' && isValidLiveInitiative(request.resource.data)) ||
               (docId == 'mapCamera' && isValidMapCamera(request.resource.data)) ||
