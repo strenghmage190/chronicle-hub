@@ -6,11 +6,14 @@ import { calcularDadosGratuitos } from './narrativeDiceSystem';
 
 // Helper to collect a skill value (Perícia) from agent.habilidades
 function getSkillPoints(agent: AgentData, skillName: string): number {
-  const h = agent.habilidades;
-  if (!h) return 0;
-  const all = [...(h.gerais || []), ...(h.sociais || []), ...(h.investigativas || [])];
-  const found = all.find(s => s.name === skillName);
-  return found ? found.points : 0;
+  type Skill = { name: string; points?: number; pts?: number };
+  type Groups = { gerais?: Skill[]; sociais?: Skill[]; investigativas?: Skill[] };
+  const character = agent.character as { habilidades?: Groups; skillsGerais?: Skill[]; skillsSociais?: Skill[]; skillsInvestigativas?: Skill[] } | undefined;
+  const groups: Groups = agent.habilidades ?? character?.habilidades ?? {};
+  const skills = [...(groups.gerais ?? character?.skillsGerais ?? []),
+    ...(groups.sociais ?? character?.skillsSociais ?? []), ...(groups.investigativas ?? character?.skillsInvestigativas ?? [])];
+  const found = skills.find(skill => normalizeToken(skill.name) === normalizeToken(skillName));
+  return found?.pts ?? found?.points ?? 0;
 }
 
 // Generic dice pool builder for attack: attributeName + skillName (+ optional secondaryAttribute)

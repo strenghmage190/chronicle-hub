@@ -65,6 +65,9 @@ import { cn } from "@/lib/utils";
 import { applyCharacterTrackerField } from "@/lib/v5/rules";
 import type { CampaignMember, CharacterData, NpcComposite, TrackerField } from "@/lib/v5/types";
 
+const BeyondersCombatArena = dynamic(() => import("./beyonders/BeyondersCombatArena"));
+const BeyondersChaosOrb = dynamic(() => import("./beyonders/BeyondersChaosOrb").then(m => m.BeyondersChaosOrb));
+const BeyondersForceTestModal = dynamic(() => import("./beyonders/BeyondersForceTestModal").then(m => m.BeyondersForceTestModal));
 const BeyondersEncounter = dynamic(() => import("./BeyondersEncounter"));
 const BeyondersCombatCard = dynamic(() => import("./BeyondersCombatCard"));
 
@@ -118,6 +121,7 @@ export function SessionDashboard() {
   const [grantingXp, setGrantingXp] = useState(false);
 
   // Quick Create Character Modal
+  const [decreeTarget, setDecreeTarget] = useState<CharacterData | null>(null);
   const [forgeOpen, setForgeOpen] = useState<boolean | ForgeSeed>(false);
   const [selectedEnemy, setSelectedEnemy] = useState("");
   const [createCharOpen, setCreateCharOpen] = useState(false);
@@ -438,17 +442,22 @@ export function SessionDashboard() {
           }}
         />
       )}
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]">
+      <div className={occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
           <ShieldTabs
             label="Mesa"
-            tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
+            tabs={["Mesa & jogadores", ...(occult && isStoryteller ? ["Arena de Combate"] : []), "Combate & iniciativa", "Notas do escudo"]}
             active={tableTab}
             select={setTableTab}
           />
+          {occult && isStoryteller && <>
+            <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />
+            {tableTab === "Arena de Combate" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} onForce={setDecreeTarget} />}
+            {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
+          </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
             {occult && tableTab === "Combate & iniciativa" && <>
-              <BeyondersEncounter campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
+              <BeyondersEncounter characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
               <div className="grid gap-3 md:grid-cols-2">
                 {characters.filter(char => (char.system ?? campaignSystem) === "beyonders").map(char => (
                   <BeyondersCombatCard key={char.id} campaignId={campaign.id} characterId={char.id} name={char.name}
@@ -637,6 +646,7 @@ export function SessionDashboard() {
                   if (charSystem === "beyonders") {
                     return (
                       <BeyondersMiniSheet
+                        onForce={occult && isStoryteller ? () => setDecreeTarget(char) : undefined}
                         key={char.id}
                         character={char}
                         campaignId={campaign.id}
@@ -662,7 +672,7 @@ export function SessionDashboard() {
             )}
           </div>
         </section>
-        <aside ref={sideRef} className="session-type font-sans min-w-0 space-y-3 xl:sticky xl:top-4">
+        <aside ref={sideRef} className={`session-type font-sans min-w-0 space-y-3 ${occult ? "lg:sticky lg:top-4" : "xl:sticky xl:top-4"}`}>
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"

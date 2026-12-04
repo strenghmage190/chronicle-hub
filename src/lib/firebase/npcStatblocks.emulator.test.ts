@@ -1,3 +1,4 @@
+import { safeUuid } from "@/lib/utils";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator,
@@ -27,7 +28,7 @@ it.skipIf(!host).each(["generic", "beyonders"] as const)(
   "%s mantém a ficha revelada privada, cria atomicamente e separa os PV de cada cópia",
   async (system) => {
     const projectId = "demo-vampiras-qa",
-      campaign = crypto.randomUUID();
+      campaign = safeUuid();
     const url =
       "http://" +
       host +

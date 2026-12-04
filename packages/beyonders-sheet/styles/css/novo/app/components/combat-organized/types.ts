@@ -1,3 +1,5 @@
+import type { CombatRollContext, GuardStance } from "../../../../../../combat";
+import type { AgentData } from "../../../../../../types";
 import { ActiveCombatBuff, Attack, BeyonderAbility, InventoryItem, LearnedLanguage, LearnedParticle, ProtectionItem, Ritual } from "../../../../../../types";
 
 export type { Attack, ActiveCombatBuff, ProtectionItem, Ritual, LearnedParticle, InventoryItem };
@@ -12,6 +14,9 @@ export interface WeaponModalProps {
 }
 
 export interface CombatTabContentProps {
+  agent: AgentData;
+  whisperPoints: number;
+  willPoints: number;
   attacks: Attack[];
   protections: ProtectionItem[];
   initiativePool: number;
@@ -38,6 +43,7 @@ export interface CombatTabContentProps {
   onUpdateActiveBuffs?: (buffs: ActiveCombatBuff[]) => void;
   onCreateQuickRitual?: (ritual: Omit<Ritual, "id">) => void;
   onOpenNarrativeDiceRoller?: (config: {
+    rollContext?: CombatRollContext;
     actionName: string;
     skillName?: string;
     attrPool: number;
@@ -62,7 +68,6 @@ export interface CombatTabContentProps {
   customAbsorption?: number | null;
   customEsquiva?: number | null;
   customBloqueio?: number | null;
-  destreza?: number;
   onUpdateCharacter?: (partial: Record<string, any>) => void;
 }
 
@@ -74,7 +79,8 @@ export interface ArsenalSectionProps {
   calcPool: (atk: Attack) => number;
   openAttack: string | null;
   setOpenAttack: (id: string | null) => void;
-  rollAttack: (atk: Attack) => void;
+  mythicCost: (atk: Attack) => string | undefined;
+  rollAttack: (atk: Attack, mythic?: boolean) => void;
   rolling: string | null;
   getAttr: (name: string) => number;
   getSkill: (name: string) => number;
@@ -96,10 +102,8 @@ export interface CombatStatsHeaderProps {
   rollInitiative: () => void;
   rollAbsorption: () => void;
   onFuryChange: (v: number) => void;
-  esquivaPool: number;
-  rollEsquiva: () => void;
-  bloqueioPool: number;
-  rollBloqueio: () => void;
+  guards: Array<{ stance: GuardStance; stanceLabel: string; pool: number; attributeName: string; skillName: string; overrideKey?: string }>;
+  rollGuard: (stance: GuardStance) => void;
   customInitiative?: number | null;
   customAbsorption?: number | null;
   customEsquiva?: number | null;
@@ -108,17 +112,9 @@ export interface CombatStatsHeaderProps {
   raciocinio: number;
   prontidao: number;
   destreza: number;
-  atletismo: number;
-  forca: number;
-  armasBrancas: number;
-  briga: number;
   vigor: number;
   armorBonus: number;
   sequence?: number;
-  bloqueioAttr: 'forca' | 'destreza';
-  bloqueioSkill: 'armasBrancas' | 'briga';
-  onBloqueioAttrChange: (attr: 'forca' | 'destreza') => void;
-  onBloqueioSkillChange: (skill: 'armasBrancas' | 'briga') => void;
   onUpdateCharacter?: (partial: Record<string, any>) => void;
 }
 
