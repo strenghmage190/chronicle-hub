@@ -1,3 +1,4 @@
+import { LiveCardSummary } from "../characterCreation/LiveCardSummary";
 import "./ritual-typography.css";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { BEYONDERS_ART_GALLERY, BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, isPortraitSrc } from "@/lib/systems/beyondersAssets";
@@ -1574,25 +1575,15 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 </main>
                 <aside id="ritual-live-card" aria-label="Carta viva do personagem" className={(mobileSummary ? 'flex' : 'hidden') + ' mx-3 my-2 min-h-0 flex-col overflow-hidden rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 text-center lg:ml-0 lg:mr-5 lg:flex'}>
                     <div tabIndex={0} aria-label="Resumo e etapas" className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pt-3 pb-1 [scrollbar-width:thin]">
-                    <p className="ritual-inscription mb-1 mt-1 text-xs uppercase tracking-[0.22em] text-amber-200">Carta viva</p>
-                    <div className="relative mx-auto h-[120px] w-[108px]">
-                        {isPortraitSrc(portrait)
-                            ? <img src={portrait} alt="Retrato" className="size-full rounded-t-full border border-amber-200/40 object-cover" />
-                            : <span className="grid size-full place-items-center rounded-t-full border border-amber-200/40 font-display text-4xl">{characterName.trim().slice(0, 1) || '◇'}</span>}
-                        {tarot && <img src={tarot.src} alt={tarot.name} className="absolute -right-6 bottom-0 h-[72px] rotate-6 rounded border border-amber-300/50" />}
-                    </div>
-                    <h2 className="mt-1 break-words font-display text-xl">{characterName || 'Personagem sem nome'}</h2>
-                    <p className="mt-1 break-words text-sm text-slate-300">{characterConcept}</p>
-                    <div className="my-1 flex flex-wrap items-center justify-center gap-3 [&_[role=img]]:size-9">
-                        {medal && <img className="size-12 object-contain" src={medal} alt={PATHWAY_DISPLAY_NAMES[pathway]} />}
+                    <LiveCardSummary portrait={portrait} characterName={characterName} characterConcept={characterConcept}
+                        tarot={tarot} medal={medal} pathwayName={PATHWAY_DISPLAY_NAMES[pathway]} HP={HP} PE={PE}
+                        humanity={isHumanMundaneStart ? '10 ◆ 0' : '9 ◆ 1'}>
                         {bloodline && <div className="flex flex-col items-center gap-1 text-xs text-amber-200">
                             {bloodline.id !== 'none' && <BeyondersCrest id={bloodline.id} kind="bloodline" name={bloodline.name} />}
                             {bloodline.id !== 'none' || act === 3 ? `Linhagem · ${bloodline.cost} PB` : null}
                         </div>}
                         {faction && <div className="flex flex-col items-center gap-1 text-xs text-amber-200"><BeyondersCrest id={faction.id} kind="faction" name={faction.name} />Status {affiliationStatus}</div>}
-                    </div>
-                    <dl className="border-y border-amber-200/20 py-1">{[['Vitalidade', HP], ['Espiritualidade', PE], ['Humanidade', isHumanMundaneStart ? '10 ◆ 0' : '9 ◆ 1']].map(([label, val]) =>
-                        <div key={label} className="flex justify-between text-sm"><dt>{label}</dt><dd className="tabular-nums text-amber-200">{val}</dd></div>)}</dl>
+                    </LiveCardSummary>
                     </div>
                     <ol className="mx-4 shrink-0 border-t border-amber-200/15 pt-2 pb-3 text-left">{sequence.map((n, i) => <li key={n} aria-current={n === act ? 'step' : undefined} className="text-sm text-slate-400 leading-5 aria-[current=step]:text-amber-200">
                         <span className="mr-2 inline-block w-6 tabular-nums">{n < act ? '✓' : roman[i]}</span>{ACTS[n - 1]}</li>)}</ol>

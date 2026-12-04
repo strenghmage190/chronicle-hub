@@ -1,5 +1,6 @@
 # Memória e Navegação do Projeto
 
+- Em tarefas de UI/CSS, consulte o DESIGN.md e a skill local chronicle-ui antes de editar TSX ou CSS.
 ## 1. Economia de Tokens (Graphify)
 - ANTES de usar `grep`, `glob` ou ler vários arquivos para entender o projeto, consulte `graphify-out/GRAPH_REPORT.md` e use o grafo do Graphify (`graphify-out/graph.json`) para identificar exatamente quais arquivos/funções são relevantes.
 - Só abra os arquivos de código necessários após localizar os nós no grafo.

@@ -69,6 +69,7 @@ import {
 } from "@/lib/systems/assimilacao";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "@/components/dice/AssimilacaoPoolSelector";
+import { HealthBands, TugOfWar } from "./shared/AssimilationTrackers";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
@@ -549,20 +550,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           </button>
         </div>
 
-        <div className="assim-track" role="group" aria-label="Cabo de Guerra">
-          {Array.from({ length: 10 }, (_, index) => (
-            <button
-              key={index}
-              type="button"
-              disabled={!canEdit}
-              aria-label={`Determinação ${index + 1}, Assimilação ${9 - index}`}
-              aria-pressed={data.determinationLevel === index + 1}
-              data-human={index < data.determinationLevel}
-              onClick={() => changeDeterminationLevel(index + 1)}
-            />
-          ))}
-        </div>
-
+        <TugOfWar determinationLevel={data.determinationLevel} canEdit={canEdit} changeDeterminationLevel={changeDeterminationLevel}/>
         <div className="assim-resources mt-3 grid gap-2">
           {/* Determinação */}
           <div className="assim-resource p-3" data-resource="determination">
@@ -825,7 +813,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   healthDamage: Math.max(0, p.healthDamage - 1),
                 }))
               }
-              className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 disabled:opacity-40"
+              className="rounded-lg border border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/30 px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] disabled:opacity-40"
             >
               -1 Curar
             </button>
@@ -861,56 +849,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           </div>
         </div>
 
-        <div className="assim-health mt-3">
-          {ASSIMILACAO_HEALTH_LEVELS.map((lvl, lvlIdx) => {
-            const lvlStart = lvlIdx * healthPerLevel;
-            const isCurrent = lvlIdx === currentHealthLevelIndex && data.healthDamage > 0;
-            return (
-              <div
-                key={lvl.level}
-                data-band={lvl.level >= 5 ? "moss" : lvl.level >= 3 ? "rust" : "blood"}
-                className={cn(
-                  "flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5",
-                  isCurrent
-                    ? "border-rose-500/50 bg-rose-950/25"
-                    : "border-[var(--border)] bg-[var(--bg-base)]/60"
-                )}
-              >
-                <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                  {lvl.label}
-                  <small className="block text-[var(--text-muted)]">{lvl.penalty}</small>
-                </span>
-                <div className="flex flex-wrap gap-1">
-                  {Array.from({ length: healthPerLevel }, (_, boxIdx) => {
-                    const globalIndex = lvlStart + boxIdx;
-                    const damaged = globalIndex < data.healthDamage;
-                    return (
-                      <button
-                        key={boxIdx}
-                        aria-label={`${lvl.label}, ponto ${boxIdx + 1}`}
-                        aria-pressed={damaged}
-                        type="button"
-                        disabled={!canEdit}
-                        onClick={() =>
-                          patchData((p) => ({
-                            ...p,
-                            healthDamage: damaged ? globalIndex : globalIndex + 1,
-                          }))
-                        }
-                        className={cn(
-                          "assim-drop",
-                          damaged
-                            ? "border-rose-500 bg-rose-500/80"
-                            : "border-[var(--border)] bg-[var(--bg-surface)] hover:border-rose-400"
-                        )}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <HealthBands healthDamage={data.healthDamage} healthPerLevel={healthPerLevel} currentHealthLevelIndex={currentHealthLevelIndex} canEdit={canEdit} onDamage={healthDamage=>patchData(p=>({...p,healthDamage}))}/>
         {activeHealthLevel ? (
           <p className="mt-2 text-[11px] text-[var(--text-muted)]">
             Estado atual: <strong className="text-[var(--text-secondary)]">{activeHealthLevel.label}</strong> —{" "}
@@ -1084,7 +1023,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       <section data-inactive={tab !== "mutacoes"} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Dna className="h-4 w-4 text-emerald-400" />
+              <Dna className="h-4 w-4 text-[var(--text-secondary)]" />
               <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
                 Assimilações & Mutações
               </h3>
@@ -1160,7 +1099,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     {
                       cat: "evolutiva" as const,
                       label: "Evolutivas ♥",
-                      tone: "border-emerald-500/40 bg-emerald-950/30 text-emerald-200",
+                      tone: "border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]",
                     },
                     {
                       cat: "adaptativa" as const,
@@ -1209,9 +1148,9 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           ) : null}
 
           {recentDraws.length > 0 ? (
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-3 space-y-2">
+            <div className="rounded-xl border border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/20 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-emerald-200">
+                <p className="text-xs font-bold text-[var(--text-secondary)]">
                   Últimas Cartas Sorteadas ({recentDraws.length})
                 </p>
                 <button
@@ -1233,7 +1172,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         {mutation.cardCode}
                       </span>
                       <span className="font-bold text-[var(--text-primary)]">{mutation.name}</span>
-                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">
+                      <span className="rounded bg-[var(--assim-moss,#74804c)]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
                         {upgraded ? `Evoluiu Nível ${mutation.rank}` : "Nova"}
                       </span>
                     </div>
@@ -1534,7 +1473,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       </div>
       {/* Conhecimentos (d10) */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
-        <h3 className="mb-3 text-xs font-bold tracking-wider text-emerald-300 uppercase">
+        <h3 className="mb-3 text-xs font-bold tracking-wider text-[var(--text-secondary)] uppercase">
           Conhecimentos (d10)
         </h3>
         <div className="space-y-2">
@@ -1547,14 +1486,14 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 className={cn(
                   "flex items-center justify-between rounded-xl border px-2.5 py-2 transition",
                   isSelected
-                    ? "border-emerald-400/70 bg-emerald-950/25"
+                    ? "border-[var(--assim-moss,#74804c)]/70 bg-[var(--assim-moss,#74804c)]/25"
                     : "border-[var(--border)] bg-[var(--bg-base)]/70"
                 )}
               >
                 <button
                   type="button"
                   onClick={() => setAptitude(key)}
-                  className="text-left text-xs font-semibold text-[var(--text-primary)] hover:text-emerald-300"
+                  className="text-left text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--text-secondary)]"
                 >
                   {label}
                 </button>

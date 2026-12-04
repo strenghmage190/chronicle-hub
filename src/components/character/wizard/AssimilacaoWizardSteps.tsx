@@ -127,8 +127,8 @@ function DiamondPipRating({
             className={cn(
               "flex h-7 w-7 items-center justify-center rounded border text-xs transition",
               filled
-                ? "border-emerald-400 bg-emerald-500/85 text-stone-950 font-bold"
-                : "border-white/15 bg-black/40 text-zinc-500 hover:border-emerald-400/50"
+                ? "border-[var(--assim-moss,#74804c)] bg-[var(--assim-moss,#74804c)]/85 text-stone-950 font-bold"
+                : "border-white/15 bg-black/40 text-zinc-500 hover:border-[var(--assim-moss,#74804c)]/50"
             )}
           >
             ◆
@@ -435,7 +435,7 @@ export function AssimilacaoWizardSteps({
         </div>
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Saúde Total (6 níveis)</p>
-          <p className="font-mono text-sm font-bold text-emerald-300">{healthMax}</p>
+          <p className="font-mono text-sm font-bold text-[var(--text-secondary)]">{healthMax}</p>
         </div>
       </div>
 
@@ -747,8 +747,8 @@ export function AssimilacaoWizardSteps({
         </div>
       ) : stepIndex === 2 ? (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-3">
-            <span className="text-xs font-semibold text-emerald-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--assim-moss,#74804c)]/25 bg-[var(--assim-moss,#74804c)]/20 px-4 py-3">
+            <span className="text-xs font-semibold text-[var(--text-secondary)]">
               Conhecimentos & Práticas (◆) — {aptitudeSpent} / {ASSIMILACAO_APTITUDE_BUDGET} pontos {strict ? `(máx ${ASSIMILACAO_APTITUDE_MAX_CREATION}◆)` : ""}
             </span>
             <span className="text-[11px] text-[var(--text-secondary)]">
@@ -857,7 +857,7 @@ export function AssimilacaoWizardSteps({
                 </span>
                 <p className="text-[11px] text-[var(--text-secondary)]">
                   XP Inicial:{" "}
-                  <strong className={xpRemaining < 0 ? "text-red-300" : "text-emerald-300"}>
+                  <strong className={xpRemaining < 0 ? "text-red-300" : "text-[var(--text-secondary)]"}>
                     {xpRemaining} / {ASSIMILACAO_STARTING_XP} XP disponíveis
                   </strong>{" "}
                   (Gasto: {traitsCostTotal} XP)
@@ -1006,7 +1006,7 @@ export function AssimilacaoWizardSteps({
               {[
                 {
                   title: "Faixa Superior (6–5)",
-                  tone: "border-emerald-500/30 bg-emerald-950/20 text-emerald-200",
+                  tone: "border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/20 text-[var(--text-secondary)]",
                   levels: ASSIMILACAO_HEALTH_LEVELS.slice(0, 2),
                 },
                 {

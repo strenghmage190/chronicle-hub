@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type TrackerSymbolKind =
@@ -24,10 +24,13 @@ interface TrackerSymbolProps {
   className?: string;
 }
 
+export const TrackerArtwork = createContext<"image" | "svg">("image");
+
 export function TrackerSymbol({ kind, className }: TrackerSymbolProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
-  if (!imgFailed) {
+  const artwork = useContext(TrackerArtwork);
+  if (artwork === "image" && !imgFailed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img

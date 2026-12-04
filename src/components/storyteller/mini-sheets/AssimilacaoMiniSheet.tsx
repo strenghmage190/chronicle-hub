@@ -79,7 +79,7 @@ export function AssimilacaoMiniSheet({
       ? "border-rose-600/50 bg-rose-950/75 text-rose-200"
       : currentLevelIndex >= 2
         ? "border-amber-500/45 bg-amber-950/70 text-amber-200"
-        : "border-emerald-500/40 bg-emerald-950/60 text-emerald-200";
+        : "border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/60 text-[var(--text-secondary)]";
 
   const hasPeek =
     Boolean(assim.geracao) ||
@@ -90,8 +90,8 @@ export function AssimilacaoMiniSheet({
     <MiniSheetCardShell
       character={char}
       campaignId={campaignId}
-      accentBarClass="from-emerald-500/80 via-amber-500/50 to-transparent"
-      cardClassName="ring-1 ring-inset ring-emerald-500/15"
+      accentBarClass="from-[var(--assim-moss,#74804c)]/80 via-amber-500/50 to-transparent"
+      cardClassName="ring-1 ring-inset ring-[var(--assim-moss,#74804c)]/15"
       avatarFallbackSrc={pickInfectadoAvatar(char.id)}
       alertClassName={
         isLost || currentLevelIndex >= 5 ? "border-rose-500/65" : undefined
@@ -210,7 +210,7 @@ export function AssimilacaoMiniSheet({
             );
             const isActive = idx === currentLevelIndex;
             const barColor =
-              idx >= 4 ? "bg-rose-700" : idx >= 2 ? "bg-amber-500" : "bg-emerald-600";
+              idx >= 4 ? "bg-rose-700" : idx >= 2 ? "bg-amber-500" : "bg-[var(--assim-moss,#74804c)]";
             return (
               <div
                 key={lvl.level}
@@ -257,7 +257,7 @@ export function AssimilacaoMiniSheet({
               onClick={() => onAdjustAssimilacao("healthDamage", -1)}
               disabled={currentHealth >= totalHealth}
               aria-label="Aumentar Saúde"
-              className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-emerald-300 active:scale-95 disabled:opacity-35"
+              className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] active:scale-95 disabled:opacity-35"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -266,7 +266,7 @@ export function AssimilacaoMiniSheet({
               onClick={() => onAdjustAssimilacao("healthDamage", -5)}
               disabled={currentHealth >= totalHealth}
               aria-label="Aumentar Saúde em 5"
-              className="btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold text-emerald-300 active:scale-95 disabled:opacity-35"
+              className="btn-ghost-glass font-mono-num flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold text-[var(--text-secondary)] active:scale-95 disabled:opacity-35"
             >
               +5
             </button>

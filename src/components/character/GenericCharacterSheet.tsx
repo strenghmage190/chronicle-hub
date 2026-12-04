@@ -40,6 +40,7 @@ import {
   type GenericResourceColor,
   type GenericSystemData,
 } from "@/lib/systems/generic";
+import { GenericGauge } from "./shared/GenericGauge";
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
@@ -48,14 +49,6 @@ type GenericTab = "stats" | "abilities" | "inventory" | "secrets";
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
-
-const COLOR_BAR_CLASS: Record<GenericResourceColor, string> = {
-  red: "bg-red-600",
-  blue: "bg-cyan-500",
-  purple: "bg-violet-500",
-  emerald: "bg-emerald-500",
-  amber: "bg-amber-500",
-};
 
 export function GenericCharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, isStoryteller } = useCampaign();
@@ -558,14 +551,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                   ) : null}
                 </div>
 
-                <div className="h-2.5 overflow-hidden rounded-full bg-zinc-900">
-                  <div
-                    className={cn("h-full transition-all", COLOR_BAR_CLASS[res.color])}
-                    style={{
-                      width: `${Math.min(100, (res.current / Math.max(1, res.max)) * 100)}%`,
-                    }}
-                  />
-                </div>
+                <GenericGauge res={res} />
 
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1 text-xs">
