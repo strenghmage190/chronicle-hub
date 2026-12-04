@@ -12,12 +12,14 @@ export function BeyondersStressTestModal({
   characters,
   initialCreatures,
   campaignCreatures,
+  requireRealParty = false,
   onClose,
 }: {
   campaignId: string;
   characters: CharacterData[];
   initialCreatures: Enemy[];
   campaignCreatures: Enemy[];
+  requireRealParty?: boolean;
   onClose: () => void;
 }) {
   const [party, setParty] = useState<Awaited<
@@ -55,7 +57,9 @@ export function BeyondersStressTestModal({
       title="Simular encontro"
       maxWidthClass="max-w-5xl"
     >
-      {party ? (
+      {party && requireRealParty && !party.agents.length ? (
+        <p role="status">Nenhuma ficha Beyonders disponível para simular este encontro.</p>
+      ) : party ? (
         <BeyondersStressTestPanel
           initialCreatures={initialCreatures}
           campaignCreatures={campaignCreatures}

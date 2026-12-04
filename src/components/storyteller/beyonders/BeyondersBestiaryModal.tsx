@@ -14,12 +14,14 @@ const catalog = Object.entries(habitats).flatMap(([habitat, list]) =>
 export function BeyondersBestiaryModal({
   onClose,
   onClone,
+  arenaImport,
   renderStressTest,
   onInitiative,
   busy,
 }: {
   onClose: () => void;
   onClone: (e: Enemy) => void;
+  arenaImport?: boolean;
   renderStressTest?: (enemy: Enemy) => ReactNode;
   onInitiative: (e: Enemy) => void;
   busy: boolean;
@@ -93,7 +95,7 @@ export function BeyondersBestiaryModal({
                 Clonar para criaturas da campanha
               </button>
               <button disabled={busy} onClick={() => onInitiative(enemy)}>
-                Enviar direto para iniciativa
+                {arenaImport ? "Adicionar à arena" : "Enviar direto para iniciativa"}
               </button>
             </div>
           </>

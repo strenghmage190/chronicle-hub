@@ -92,6 +92,8 @@ const DEFAULT_OPEN_GROUPS: Record<GroupKey, boolean> = {
   investigacao: true,
 };
 
+const BeyondersChallengeListener = dynamic(() => import("@/components/storyteller/beyonders/BeyondersChallengeListener"), { ssr: false });
+
 const GROUPS_STORAGE_KEY = "chronicle:sidebar-groups";
 
 export function AppShell(props: AppShellProps) {
@@ -882,6 +884,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
       ) : null}
 
       {/* Realtime Handout Spotlight */}
+      {campaign.system === "beyonders" && !isStoryteller && <BeyondersChallengeListener key={campaign.id + member.uid} campaignId={campaign.id} uid={member.uid} />}
       <SpotlightOverlay campaignId={campaign.id} isStoryteller={isStoryteller} />
     </div>
   );

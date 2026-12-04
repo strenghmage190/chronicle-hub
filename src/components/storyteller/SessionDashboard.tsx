@@ -65,6 +65,9 @@ import { cn } from "@/lib/utils";
 import { applyCharacterTrackerField } from "@/lib/v5/rules";
 import type { CampaignMember, CharacterData, NpcComposite, TrackerField } from "@/lib/v5/types";
 
+const BeyondersCombatArena = dynamic(() => import("./beyonders/BeyondersCombatArena"));
+const BeyondersChaosOrb = dynamic(() => import("./beyonders/BeyondersChaosOrb").then(m => m.BeyondersChaosOrb));
+const BeyondersForceTestModal = dynamic(() => import("./beyonders/BeyondersForceTestModal").then(m => m.BeyondersForceTestModal));
 const BeyondersEncounter = dynamic(() => import("./BeyondersEncounter"));
 const BeyondersCombatCard = dynamic(() => import("./BeyondersCombatCard"));
 
@@ -118,6 +121,7 @@ export function SessionDashboard() {
   const [grantingXp, setGrantingXp] = useState(false);
 
   // Quick Create Character Modal
+  const [decreeTarget, setDecreeTarget] = useState<CharacterData | null>(null);
   const [forgeOpen, setForgeOpen] = useState<boolean | ForgeSeed>(false);
   const [selectedEnemy, setSelectedEnemy] = useState("");
   const [createCharOpen, setCreateCharOpen] = useState(false);
@@ -442,10 +446,15 @@ export function SessionDashboard() {
         <section className="min-w-0 space-y-3">
           <ShieldTabs
             label="Mesa"
-            tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
+            tabs={["Mesa & jogadores", ...(occult && isStoryteller ? ["Arena de Combate"] : []), "Combate & iniciativa", "Notas do escudo"]}
             active={tableTab}
             select={setTableTab}
           />
+          {occult && isStoryteller && <>
+            <BeyondersChaosOrb key={campaign.id} campaignId={campaign.id} uid={member.uid} />
+            {tableTab === "Arena de Combate" && <BeyondersCombatArena key={campaign.id} campaignId={campaign.id} characters={snapshots} onForce={setDecreeTarget} />}
+            {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
+          </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
             {occult && tableTab === "Combate & iniciativa" && <>
               <BeyondersEncounter characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
@@ -637,6 +646,7 @@ export function SessionDashboard() {
                   if (charSystem === "beyonders") {
                     return (
                       <BeyondersMiniSheet
+                        onForce={occult && isStoryteller ? () => setDecreeTarget(char) : undefined}
                         key={char.id}
                         character={char}
                         campaignId={campaign.id}
