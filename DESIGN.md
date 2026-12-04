@@ -113,6 +113,8 @@ Use o simulador A4 para inspecionar hierarquia e contraste sobre papel.
 
 O DevKit monta as mesmas vistas com dados locais de demonstração. As telas de campanha conectam essas vistas às assinaturas e ações autorizadas. O preview de Spotlight usa o papel de jogador.
 
+A página pública `/` usa o tema Oculto Vitoriano e as mesmas peças catalogadas em `/devkit`: Carta Viva, RollFeed, FogSeal, RpgPanel e botões temáticos. O acervo da página inclui a textura de tinta em `/images/landing/`, disponível no Asset Browser com o filtro de todos os sistemas.
+
 Exercite Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico antes de reutilizar um preview.
 Use a aba Código para identificar o arquivo importado e a aba Tokens para inspecionar o tema efetivo.
 
