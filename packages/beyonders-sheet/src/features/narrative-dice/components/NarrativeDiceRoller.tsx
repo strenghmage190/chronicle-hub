@@ -46,6 +46,8 @@ interface NarrativeDiceRollerProps {
   damageFormula?: string;
   damageFlatBonus?: number;
   initialArcaneDice?: number;
+  initialMythicSync?: boolean;
+  combatAttack?: boolean;
   forceArcaneOnly?: boolean;
   rollContext?: any;
 }

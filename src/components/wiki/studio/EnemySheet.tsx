@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUuid } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
@@ -479,7 +480,7 @@ export function EnemyActions({
               {
                 ...enemyPreset(b.system, b.tier).attacks[0],
                 name: "",
-                id: crypto.randomUUID(),
+                id: safeUuid(),
               },
             ],
           })

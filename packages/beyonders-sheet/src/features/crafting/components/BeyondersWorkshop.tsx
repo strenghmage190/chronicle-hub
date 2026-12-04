@@ -1,3 +1,4 @@
+import { safeUuid } from "@/lib/utils";
 import React, { useState } from "react";
 import type { SheetProps, WorkshopChange } from "../../../../contract";
 import type { Material } from "../../../../types";
@@ -29,7 +30,7 @@ export function BeyondersWorkshop({ materials, diagrams, intelligence, occultism
     if (busy || !name.trim() || quantity < 1) return;
     setBusy(true);
     try {
-      await save({ kind: "material", material: { id: crypto.randomUUID(), name: name.trim(), qty: quantity } });
+      await save({ kind: "material", material: { id: safeUuid(), name: name.trim(), qty: quantity } });
       setName(""); setQuantity(1); setMessage("Material guardado.");
     } catch (error) { setMessage(String(error)); }
     finally { setBusy(false); }

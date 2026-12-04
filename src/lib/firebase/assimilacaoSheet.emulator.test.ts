@@ -1,3 +1,4 @@
+import { safeUuid } from "@/lib/utils";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, terminate, type Firestore } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
@@ -13,7 +14,7 @@ vi.mock("./config", () => ({ requireFirebaseDb: () => db }));
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 it.skipIf(!host)("mantém o gasto do rolador ao adicionar uma característica compartilhada", async () => {
   const projectId = "demo-vampiras-qa";
-  const campaignId = crypto.randomUUID();
+  const campaignId = safeUuid();
   const campaign = await fetch(`http://${host}/v1/projects/${projectId}/databases/(default)/documents/campaigns/${campaignId}`, {
     method: "PATCH",
     headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },

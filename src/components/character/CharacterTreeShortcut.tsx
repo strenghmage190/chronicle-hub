@@ -1,5 +1,6 @@
 "use client";
 
+import { safeUuid } from "@/lib/utils";
 import { GitFork, Lock, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,10 +20,7 @@ import type {
 } from "@/lib/v5/types";
 
 function makeId(prefix: string): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
-  }
-  return `${prefix}_${Date.now().toString(36)}`;
+  return prefix + "_" + safeUuid();
 }
 
 export function CharacterTreeShortcut({ characterId }: { characterId: string }) {
