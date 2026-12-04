@@ -139,15 +139,19 @@ export function ArenaCombatantCard({
         )}
       </fieldset>
       <InspectorTabs tab={tab} select={setTab} />
-      <fieldset disabled={readOnly}>
+      {tab !== "Combate" && <fieldset disabled={readOnly}>
         <ArenaTraits c={c} agent={agent as unknown as AgentData | undefined} tab={tab} />
-      </fieldset>
+      </fieldset>}
       {tab === "Combate" && (
         <>
           {!vitality && <span>PV indisponíveis</span>}
-          <span className="lotm-chip self-start">
-            <Shield size={14} /> Guarda <strong>{c.guardValue}</strong>
-          </span>
+          <dl className="shield-kpis">
+            {[
+              ["Guarda", c.guardValue],
+              ["Absorção", c.isEnemy ? c.enemySnapshot.absorption : agent?.character.absorption],
+              ["Iniciativa", c.initiative ?? (c.isEnemy ? c.enemySnapshot.initiative : agent?.character.initiative)],
+            ].map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{typeof value === "number" ? value : "—"}</dd></div>)}
+          </dl>
           {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
           <fieldset disabled={busy || readOnly} className="flex flex-wrap items-center gap-3 text-sm">
             {!c.isEnemy && (
@@ -236,7 +240,7 @@ export function ArenaCombatantCard({
                       })
                     }
                   >
-                    {a.name} · {a.dicePool} dados
+                    <strong>{a.name}</strong> <span className="lotm-chip">{a.dicePool} dados</span>
                   </button>
                 ))}
               </>
@@ -267,6 +271,7 @@ export function ArenaCombatantCard({
               <Check size={15} /> {c.actedThisPhase ? "Já agiu" : "Marcar ação"}
             </button>
           </fieldset>
+          <fieldset disabled={readOnly}><ArenaTraits c={c} agent={agent as unknown as AgentData | undefined} tab={tab} /></fieldset>
         </>
       )}
       {modal === "sheet" && c.isEnemy && (
@@ -275,7 +280,7 @@ export function ArenaCombatantCard({
         </Modal>
       )}
       {modal === "damage" && (
-        <Modal open title={"Dano / Cura · " + c.name} onClose={() => setModal(null)}>
+        <Modal open maxWidthClass="max-w-md shield-dialog" title={"Dano / Cura · " + c.name} onClose={() => setModal(null)}>
           <form
             className="grid gap-3"
             onSubmit={(e) => {
@@ -359,8 +364,9 @@ export function ArenaCombatantCard({
               {healing ? "Cura" : "Dano após absorção"} · {Math.abs(impact)} PV
               {vitality && " · PV finais " + Math.min(vitality.max, Math.max(0, vitality.current + impact))}
             </output>
-            <button className="lotm-btn-gold" disabled={busy || amount <= 0}>
-              Confirmar
+            <span className="text-sm">Alvo · <strong>{c.name}</strong></span>
+            <button className={healing ? "shield-heal" : "shield-damage"} disabled={busy || amount <= 0}>
+              {healing ? "Aplicar cura" : "Aplicar dano"}
             </button>
           </form>
         </Modal>
