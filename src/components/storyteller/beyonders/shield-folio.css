@@ -80,3 +80,16 @@ details[open] > .tarot-line svg {transform:rotate(180deg)}
 .woven-roll {width:100%;min-height:2.8rem;background:linear-gradient(115deg,#dfc07c,#ad863e);border-radius:.4rem;color:#241b12;font:700 .9rem var(--font-cinzel),serif}
 .woven-roll:disabled{opacity:.55}
 @media(max-width:480px){.die-step{gap:.1rem}.die-counter[data-face]{min-height:8rem}.die-step button{min-height:2.6rem}}
+.shield-library {container-type:inline-size;border:1px solid var(--border-strong);border-radius:.75rem;padding:1.2rem}
+.shield-library .campaign-creatures {padding:0;border:0}
+.library-spread {display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+.library-spread > section {min-width:0;display:flex;flex-direction:column;gap:.6rem;align-items:stretch}
+.library-spread h3 {font:600 1.05rem var(--font-cinzel),serif;color:#dfc490;border-bottom:1px solid var(--border-strong);padding-bottom:.5rem}
+.library-spread label {display:grid;gap:.25rem;font-size:.84rem;color:var(--text-secondary)}
+.shield-library select {color-scheme:dark;appearance:none;width:100%;min-width:0;max-width:100%;min-height:2.6rem;border:1px solid #66583e;border-radius:.4rem;color:var(--text-primary);padding:.4rem 2rem .4rem .65rem;background:#18161e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12' viewBox='0 0 16 12'%3E%3Cpath d='m3 3 5 5 5-5' stroke='%23dfc07c' fill='none'/%3E%3C/svg%3E") right .65rem center/no-repeat}
+.shield-library :focus-visible,.woven-tray :focus-visible,.abyss-dialog :focus-visible {outline:2px solid #dfc07c;outline-offset:2px}
+.forge-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:.45rem}
+.shield-library .forge-actions button {display:grid;align-content:center;justify-items:center;gap:.3rem;min-height:4.2rem;border:1px solid #66583e;border-radius:.4rem;color:var(--text-primary);background:linear-gradient(135deg,#29242c,#19171d)}
+.forge-actions svg,.library-spread section > button svg {width:1.1rem;height:1.1rem;color:#d8bd87}
+.library-spread section > button {display:flex;justify-content:center;align-items:center;gap:.45rem}
+@container(max-width:530px){.library-spread{grid-template-columns:1fr}}
