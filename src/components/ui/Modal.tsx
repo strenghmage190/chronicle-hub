@@ -10,6 +10,7 @@ interface ModalProps {
   title: string;
   subtitle?: string;
   emblem?: ReactNode;
+  eyebrow?: string;
   children: ReactNode;
   footer?: ReactNode;
   maxWidthClass?: string;
@@ -20,7 +21,7 @@ export function Modal({
   onClose,
   title,
   subtitle,
-  emblem,
+  emblem, eyebrow,
   children,
   footer,
   maxWidthClass = "max-w-lg",
@@ -39,7 +40,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="rpg-modal-backdrop fixed inset-0 z-[var(--z-modal,50)] flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -49,27 +50,29 @@ export function Modal({
     >
       <div
         className={cn(
-          "surface-glass flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl",
+          "rpg-modal-frame flex max-h-[90vh] w-full flex-col overflow-hidden",
           maxWidthClass
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4 sm:px-6">
+        {(["tl","tr","bl","br"] as const).map(pos=><span key={pos} aria-hidden="true" data-pos={pos} className="rpg-corner z-10"/>)}
+        <div className="rpg-modal-head flex shrink-0 items-start justify-between gap-4 px-5 py-4 sm:px-6">
           {emblem}
           <div className={emblem ? "min-w-0 flex-1" : "min-w-0"}>
+            {eyebrow && <p className="text-xs uppercase tracking-widest text-[var(--accent-muted)]">{eyebrow}</p>}
             <h2
               id={titleId}
-              className="font-display text-lg font-semibold text-[var(--text-primary)]"
+              className="font-display text-lg font-semibold tracking-wide text-[var(--text-primary)]"
             >
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{subtitle}</p>
+              <p className="mt-0.5 font-sans text-xs text-[var(--text-secondary)]">{subtitle}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] transition hover:bg-white/[0.08] hover:text-[var(--text-primary)]"
+            className="rpg-modal-close h-11 w-11 shrink-0 sm:h-9 sm:w-9"
             aria-label="Fechar janela"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
@@ -81,7 +84,7 @@ export function Modal({
         </div>
 
         {footer ? (
-          <div className="shrink-0 border-t border-white/[0.08] bg-[var(--bg-base)]/75 px-5 py-3.5 sm:px-6">
+          <div className="shrink-0 border-t border-[var(--border)] bg-black/25 px-5 py-3.5 sm:px-6">
             {footer}
           </div>
         ) : null}

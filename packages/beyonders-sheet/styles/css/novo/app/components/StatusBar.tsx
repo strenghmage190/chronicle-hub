@@ -61,8 +61,8 @@ export function StatusBar({ label, current: initialCurrent, max, colorClass, gra
       <div className="flex items-center w-full min-w-0">
 
         <span
-          className="shrink-0 text-left text-[10px] tracking-widest uppercase text-zinc-500"
-          style={{ fontFamily: "'Cinzel', serif", width: 80, minWidth: 80, flexShrink: 0 }}
+          className="shrink-0 whitespace-nowrap text-left text-[10px] tracking-widest uppercase text-zinc-500"
+          style={{ fontFamily: "'Cinzel', serif", width: "max-content", minWidth: 80, flexShrink: 0 }}
         >
           {label}
         </span>
