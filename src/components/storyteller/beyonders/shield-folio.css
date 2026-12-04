@@ -55,3 +55,28 @@
 .tarot-line {list-style:none;display:flex;align-items:center;gap:.3rem}
 details[open] > .tarot-line svg {transform:rotate(180deg)}
 @media(max-width:620px){.abyss-context{grid-template-columns:1fr;gap:.4rem}}
+[data-loom=true] {border-color:#756041; color-scheme:dark}
+[data-loom=true] > header {background:linear-gradient(100deg,#221c25ee,#16141beb),url('/images/themes/victorian-occult.jpg') center/cover;border-color:#655338}
+[data-loom=true] header input[type=checkbox]{appearance:none;width:2rem;height:1.15rem;border-radius:1rem;border:1px solid #a38f72;background:radial-gradient(circle at 25% 50%,#ded4c6 28%,transparent 31%),#28242a}
+[data-loom=true] header input:checked {background:radial-gradient(circle at 75% 50%,white 28%,transparent 31%),#755484}
+[data-loom=true] ol {max-height:clamp(19rem,54vh,32rem)}
+.woven-tray {font-family:var(--font-inter),sans-serif;color:var(--text-primary);background:linear-gradient(125deg,#19171deb,#100f17e8),url('/images/beyonders/ui/mist-grain.webp') center/cover,url('/images/beyonders/noise-10x10.png'); border:1px solid #62513a;border-radius:.8rem;padding:clamp(.7rem,2vw,1.3rem)}
+.woven-tray input {min-height:2.65rem;padding:.5rem .75rem;border:1px solid #695937;background:#100f16;border-radius:.4rem}
+.dice-triptych {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.die-counter[data-face] {display:grid;justify-items:center;align-content:center;gap:.25rem;min-height:9.5rem;padding:.5rem .2rem;border:1px solid #474351;border-top:2px solid currentColor;border-radius:.45rem;background:linear-gradient(#24212b,#17151d);color:#d3cec1}
+.die-counter[data-face=d10]{color:#a5bbde}.die-counter[data-face=d12]{color:#caa7df}
+.die-engraving {width:2.25rem;height:2.25rem;stroke-width:1.15}
+.shield-die .die-engraving {height:1.5rem}
+.die-counter strong {font-family:var(--font-cinzel),serif}
+.die-step {display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:.25rem;width:100%;text-align:center}
+.die-step button {min-height:2.35rem;background:#29252c;border:1px solid #645639;border-radius:.35rem}
+.die-step output,.pool-preview b {font-family:var(--font-jetbrains),monospace;font-variant-numeric:tabular-nums}
+.die-step output {font-size:1.2rem}
+.die-step button:disabled {opacity:.45}
+.tray-mastery,.pool-preview {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem}
+.tray-mastery .die-counter{display:flex;align-items:center;gap:.6rem}.tray-mastery .die-step{width:6rem}
+.tray-mastery p {font-size:.82rem;color:var(--text-secondary)}.tray-mastery p strong{display:block;color:var(--text-primary)}
+.pool-preview{border-block:1px solid var(--border-strong);padding:.6rem 0;font-size:.8rem}
+.woven-roll {width:100%;min-height:2.8rem;background:linear-gradient(115deg,#dfc07c,#ad863e);border-radius:.4rem;color:#241b12;font:700 .9rem var(--font-cinzel),serif}
+.woven-roll:disabled{opacity:.55}
+@media(max-width:480px){.die-step{gap:.1rem}.die-counter[data-face]{min-height:8rem}.die-step button{min-height:2.6rem}}

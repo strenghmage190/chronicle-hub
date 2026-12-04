@@ -1,5 +1,6 @@
 "use client";
 
+import { DieIcon, OrnamentDivider } from "../storyteller/beyonders/BeyondersShieldOrnaments";
 import { useEffect, useRef, useState } from "react";
 import { DiceChoiceTile } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/DiceChoiceTile";
 import { useNarrativeDiceRoller } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/useNarrativeDiceRoller";
@@ -81,20 +82,24 @@ export default function BeyondersDiceTray({ campaignId, sheetId, request, roller
     atuacao: roller.resumo.atuacao, atuacaoGasta: roller.resumo.atuacao - remaining,
   };
 
-  return <section aria-label="Dados narrativos de Beyonders" className="space-y-3">
+  const preview = [[roller.atributoSelecionado?.quantidade, "d6"], [roller.periciaSelecionada?.quantidade, "d10"], [d12, "d12"]]
+    .filter(([quantity]) => quantity).map(([quantity, face]) => String(quantity) + face).join(" + ");
+  return <section aria-label="Dados narrativos de Beyonders" className="woven-tray space-y-3">
     {roller.fase === "setup" ? <>
       <label className="block text-sm">Nome do teste
         <input value={label} maxLength={160} className="input-dark mt-1 w-full" onChange={e => setLabel(e.target.value)} />
       </label>
-      <div className="grid grid-cols-2 gap-2">
-        <Count label="Instinto (d6)" value={roller.atributoSelecionado?.quantidade ?? 0}
+      <OrnamentDivider/><div className="dice-triptych">
+        <Count face="d6" label="Instinto" value={roller.atributoSelecionado?.quantidade ?? 0}
           onChange={quantidade => roller.setAtributoSelecionado({ nome: "Atributo", tipo: "d6", quantidade })} />
-        <Count label="Razão (d10)" value={roller.periciaSelecionada?.quantidade ?? 0}
+        <Count face="d10" label="Razão" value={roller.periciaSelecionada?.quantidade ?? 0}
           onChange={quantidade => roller.setPericiaSelecionada({ nome: "Perícia", tipo: "d10", quantidade })} />
-        <Count label="Arcano (d12)" value={d12} onChange={setD12} />
-        <Count label="Sequência" value={sequence} max={9} onChange={setManualSequence} />
+        <Count face="d12" label="Arcano" value={d12} onChange={setD12} />
       </div>
-      <button className={button} disabled={(!!sheetId && sheetSequence === undefined && manualSequence === undefined) || !((roller.atributoSelecionado?.quantidade ?? 0) + (roller.periciaSelecionada?.quantidade ?? 0) + d12)}
+      <div className="tray-mastery"><Count label="Sequência" value={sequence} max={9} onChange={setManualSequence} /><p>Maestria <strong>{roller.nomeMaestria}</strong></p>
+      </div>
+      <div className="pool-preview"><span>Parada <b>{preview || "0 dados"}</b></span><span>Seq. {sequence} · {roller.limiteDadosGratuitos} grátis</span></div>
+      <button className="woven-roll" disabled={(!!sheetId && sheetSequence === undefined && manualSequence === undefined) || !((roller.atributoSelecionado?.quantidade ?? 0) + (roller.periciaSelecionada?.quantidade ?? 0) + d12)}
         onClick={() => { setRollSequence(sequence); roller.handleRolarDados(); }}>Rolar dados</button>
     </> : <>
       <h3 className="font-semibold">{label || "Teste narrativo"} · {roller.fase === "escolha" ? "Escolha" : roller.fase === "tecelao" ? "Tecelão" : "Resultado"}</h3>
@@ -128,9 +133,11 @@ export default function BeyondersDiceTray({ campaignId, sheetId, request, roller
   </section>;
 }
 
-function Count({ label, value, max = 99, onChange }: { label: string; value: number; max?: number; onChange(value: number): void }) {
-  return <label className="text-sm">{label}
-    <input type="number" className="input-dark mt-1 w-full" min={0} max={max} value={value}
-      onChange={e => onChange(Math.min(max, Math.max(0, Math.floor(Number(e.target.value) || 0))))} />
-  </label>;
+function Count({ label, face, value, max = 99, onChange }: { label: string; face?: "d6" | "d10" | "d12"; value: number; max?: number; onChange(value: number): void }) {
+  return <div className="die-counter" data-face={face} role="group" aria-label={label}>
+    {face && <DieIcon type={face}/>}<strong>{label}</strong>{face && <small>{face}</small>}
+    <div className="die-step"><button type="button" aria-label={`Diminuir ${label}`} disabled={value <= 0} onClick={() => onChange(value-1)}>−</button>
+      <output aria-label={label}>{value}</output>
+      <button type="button" aria-label={`Aumentar ${label}`} disabled={value >= max} onClick={() => onChange(value+1)}>+</button></div>
+  </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { RollFeed } from "@/components/storyteller/SessionRollFeed";
 import { BeyondersDicePanel } from "./BeyondersDicePanel";
 import { TarotOracle } from "@/components/dice/TarotOracle";
@@ -806,6 +807,7 @@ function StandardDiceDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Rolador de Dados e Feed da Mesa"
+        data-loom={system === "beyonders" || undefined}
         className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88vh] md:max-w-4xl md:rounded-2xl"
       >
         {/* Modal Header */}
@@ -819,6 +821,7 @@ function StandardDiceDrawer({
                 </h2>
                 {characterName ? (
                   <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
+                    {system === "beyonders" && typeof currentSheet?.systemData?.pathway === "string" && getPathwaySymbolSrc(currentSheet.systemData.pathway) && <img className="mr-1 inline size-5" alt="" src={getPathwaySymbolSrc(currentSheet.systemData.pathway)!}/>}
                     Vinculado: {characterName}
                     {system === "vtm_v5" ? ` · Fome ${v5Hunger}` : ""}
                   </span>
