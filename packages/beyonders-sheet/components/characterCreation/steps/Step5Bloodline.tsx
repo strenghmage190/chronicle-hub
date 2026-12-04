@@ -6,6 +6,7 @@ import type { Bloodline } from '../../../data/bloodlines-data';
 import './bloodline-gallery.css';
 
 interface Step5BloodlineProps {
+    medallionOnly?: boolean;
     bloodlines: Bloodline[];
     selectedBloodline: string;
     setSelectedBloodline: (value: string) => void;
@@ -25,7 +26,7 @@ function Effects({ entries }: { entries: string[] }) {
     })}</ul>;
 }
 
-export function Step5Bloodline({ bloodlines, selectedBloodline, setSelectedBloodline }: Step5BloodlineProps) {
+export function Step5Bloodline({ bloodlines, selectedBloodline, setSelectedBloodline, medallionOnly }: Step5BloodlineProps) {
     const [focus, setFocus] = useState(selectedBloodline);
     const reduce = useReducedMotion();
     const house = bloodlines.find(b => b.id === focus)!;
@@ -36,7 +37,7 @@ export function Step5Bloodline({ bloodlines, selectedBloodline, setSelectedBlood
         <div role="group" aria-label="Galeria de brasões" className="house-standards">
             {bloodlines.map(b => <button type="button" key={b.id} aria-label={b.name} aria-pressed={focus === b.id} title={b.name}
                 style={heraldry(b.id)} className="house-standard" onClick={() => { setFocus(b.id); if (b.id === 'none') setSelectedBloodline('none'); }}>
-                <BeyondersCrest kind="bloodline" id={b.id} name={b.name} />
+                <BeyondersCrest medallionOnly={medallionOnly} kind="bloodline" id={b.id} name={b.name} />
                 <span className="whitespace-nowrap font-display">{b.id === 'none' ? 'Sangue Comum' : b.name.replace(/^Linhagem /, '').split(' (')[0]}</span>
                 <span className="house-cost">{b.cost} PB</span>
             </button>)}
@@ -45,9 +46,9 @@ export function Step5Bloodline({ bloodlines, selectedBloodline, setSelectedBlood
             <motion.article key={focus} aria-label="Balança do Sangue" style={heraldry(house.id)}
                 initial={{ opacity: 0, y: reduce ? 0 : -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : .12 }}
                 className="house-charter relative isolate overflow-hidden rounded-2xl border border-[#d6aa5e]/30 p-4 backdrop-blur-md sm:p-6">
-                <div aria-hidden="true" className="house-watermark"><BeyondersCrest kind="bloodline" id={house.id} name={house.name} /></div>
+                <div aria-hidden="true" className="house-watermark"><BeyondersCrest medallionOnly={medallionOnly} kind="bloodline" id={house.id} name={house.name} /></div>
                 <header className="house-heading">
-                    <BeyondersCrest kind="bloodline" id={house.id} name={house.name} />
+                    <BeyondersCrest medallionOnly={medallionOnly} kind="bloodline" id={house.id} name={house.name} />
                     <div className="house-legend"><h3 className="font-display text-2xl">{house.name}</h3>
                         <p className="mt-1 italic text-[#e3d7c3]">{house.description}</p></div>
                     <span className="house-cost self-start">{house.cost} PB</span>

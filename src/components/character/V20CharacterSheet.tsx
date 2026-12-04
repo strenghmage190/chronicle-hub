@@ -33,6 +33,7 @@ import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionR
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { V20HealthTrack } from "./shared/V20HealthTrack";
 import { DotRating } from "@/components/ui/DotRating";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -57,8 +58,6 @@ import {
   V20_BACKGROUNDS,
   V20_CLANS,
   V20_DISCIPLINES,
-  V20_HEALTH_LEVELS,
-  type V20HealthDamage,
   type V20NamedTrait,
   type V20SystemData,
 } from "@/lib/systems/v20";
@@ -75,29 +74,6 @@ type V20Tab = "traits" | "disciplines" | "merits" | "secrets";
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
-
-const HEALTH_BOX_GLYPH: Record<V20HealthDamage, { symbol: string; title: string; style: string }> = {
-  none: {
-    symbol: "",
-    title: "Ileso (clique para Contusão /)",
-    style: "border-[var(--border)] bg-[var(--bg-base)] text-zinc-400",
-  },
-  bashing: {
-    symbol: "/",
-    title: "Contusão (/) — clique para Letal (X)",
-    style: "border-amber-600/70 bg-amber-950/50 text-amber-200",
-  },
-  lethal: {
-    symbol: "X",
-    title: "Letal (X) — clique para Agravado (*)",
-    style: "border-red-600/80 bg-red-950/60 text-red-200",
-  },
-  aggravated: {
-    symbol: "*",
-    title: "Agravado (*) — clique para limpar",
-    style: "border-red-400 bg-[#8a0303] text-white",
-  },
-};
 
 export function V20CharacterSheet({ characterId }: { characterId: string }) {
   const { campaign, isStoryteller } = useCampaign();
@@ -693,35 +669,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </div>
 
             <div className="space-y-1">
-              {V20_HEALTH_LEVELS.map((lvl) => {
-                const state = v20.healthBoxes[lvl.index] ?? "none";
-                const meta = HEALTH_BOX_GLYPH[state];
-                return (
-                  <div
-                    key={lvl.index}
-                    className="flex items-center justify-between text-xs"
-                  >
-                    <span className="text-[var(--text-secondary)]">
-                      {lvl.label}{" "}
-                      <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
-                        {lvl.penalty !== null ? (lvl.penalty === 0 ? "(0)" : `(${lvl.penalty})`) : ""}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() => void handleCycleHealth(lvl.index)}
-                      title={meta.title}
-                      className={cn(
-                        "font-mono-num flex h-6 w-6 items-center justify-center rounded border text-xs font-bold transition",
-                        meta.style
-                      )}
-                    >
-                      {meta.symbol}
-                    </button>
-                  </div>
-                );
-              })}
+              <V20HealthTrack boxes={v20.healthBoxes} canEdit={canEdit} onCycle={handleCycleHealth} />
             </div>
           </div>
 
