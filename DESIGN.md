@@ -112,7 +112,7 @@ Use a aba Código para identificar o arquivo importado e a aba Tokens para inspe
 ## 6. Lista negra
 
 1. Proíba chamadas diretas a `crypto.randomUUID()`. Importe `safeUuid` de `@/lib/utils`.
-2. Use `.btn-accent`, `.btn-ghost-glass`, `.lotm-btn-gold` e `.lotm-btn-danger` nos botões, `.input-dark` nos campos e seletores, e `.lotm-arena-scope` na Arena Beyonders. Confira foco e estado desabilitado.
+2. Use `.btn-accent`, `.btn-ghost-glass`, `.lotm-btn-gold`, `.btn-danger` e o alias `.lotm-btn-danger` nos botões, `.input-dark` nos campos e seletores, e `.lotm-arena-scope` na Arena Beyonders. Confira foco e estado desabilitado.
 3. Use barras gravadas, segmentos ou trackers de ficha para recursos RPG. Proíba o slider nativo de intervalo nesse papel.
 4. Use `placeholder` para exemplos de entrada; reserve `value` aos dados reais e fixtures explícitas do DevKit.
 5. Aplique patches por campo e transações para recursos compartilhados. Proíba substituir todo o `systemData` em debounce.

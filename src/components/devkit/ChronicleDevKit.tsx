@@ -551,6 +551,23 @@ export function ChronicleDevKit({
               ))}
             </select>
           </label>
+          <label>
+            Tema
+            <select
+              aria-label="Tema"
+              value={theme}
+              onChange={(e) => {
+                setTheme(e.target.value as CampaignTheme);
+                setNotice("");
+              }}
+            >
+              {CAMPAIGN_THEMES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <button className="dk-action dk-copy-spec" onClick={copySpec}>
             Copiar Spec do Sistema
           </button>
@@ -599,21 +616,6 @@ export function ChronicleDevKit({
               <div className="dk-tools">
                 <h2>{query ? "Resultados da busca" : sections[section][0]}</h2>
                 <div>
-                  {system === "generic" && (
-                    <select
-                      aria-label="Tema"
-                      value={theme}
-                      onChange={(e) =>
-                        setTheme(e.target.value as CampaignTheme)
-                      }
-                    >
-                      {CAMPAIGN_THEMES.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
                   {(section < 6 || query) && (
                     <>
                       <label>

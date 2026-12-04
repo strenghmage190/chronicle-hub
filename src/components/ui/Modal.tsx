@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface ModalProps {
@@ -21,16 +21,35 @@ export function Modal({
   onClose,
   title,
   subtitle,
-  emblem, eyebrow,
+  emblem,
+  eyebrow,
   children,
   footer,
   maxWidthClass = "max-w-lg",
 }: ModalProps) {
   const titleId = useId();
+  const frame = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    if (!frame.current?.contains(previous))
+      closeButton.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
+    };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const dialogs = document.querySelectorAll(
+        '[role="dialog"][aria-modal="true"]',
+      );
+      if (dialogs[dialogs.length - 1] !== frame.current) return;
+      e.preventDefault();
+      onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -41,6 +60,7 @@ export function Modal({
   return (
     <div
       className="rpg-modal-backdrop fixed inset-0 z-[var(--z-modal,50)] flex items-end justify-center p-0 sm:items-center sm:p-4"
+      ref={frame}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -51,14 +71,25 @@ export function Modal({
       <div
         className={cn(
           "rpg-modal-frame flex max-h-[90vh] w-full flex-col overflow-hidden",
-          maxWidthClass
+          maxWidthClass,
         )}
       >
-        {(["tl","tr","bl","br"] as const).map(pos=><span key={pos} aria-hidden="true" data-pos={pos} className="rpg-corner z-10"/>)}
+        {(["tl", "tr", "bl", "br"] as const).map((pos) => (
+          <span
+            key={pos}
+            aria-hidden="true"
+            data-pos={pos}
+            className="rpg-corner z-10"
+          />
+        ))}
         <div className="rpg-modal-head flex shrink-0 items-start justify-between gap-4 px-5 py-4 sm:px-6">
           {emblem}
           <div className={emblem ? "min-w-0 flex-1" : "min-w-0"}>
-            {eyebrow && <p className="text-xs uppercase tracking-widest text-[var(--accent-muted)]">{eyebrow}</p>}
+            {eyebrow && (
+              <p className="text-xs uppercase tracking-widest text-[var(--accent-muted)]">
+                {eyebrow}
+              </p>
+            )}
             <h2
               id={titleId}
               className="font-display text-lg font-semibold tracking-wide text-[var(--text-primary)]"
@@ -66,13 +97,16 @@ export function Modal({
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-0.5 font-sans text-xs text-[var(--text-secondary)]">{subtitle}</p>
+              <p className="mt-0.5 font-sans text-xs text-[var(--text-secondary)]">
+                {subtitle}
+              </p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rpg-modal-close h-11 w-11 shrink-0 sm:h-9 sm:w-9"
+            ref={closeButton}
             aria-label="Fechar janela"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />

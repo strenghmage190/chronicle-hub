@@ -1,5 +1,7 @@
 "use client";
 import { useStress, longName } from "./stress";
+import { createPortal } from "react-dom";
+import { Modal } from "@/components/ui/Modal";
 import { useState } from "react";
 import {
   RpgPanel,
@@ -20,6 +22,7 @@ import { ASSIMILACAO_HEALTH_LEVELS } from "@/lib/systems/assimilacao";
 
 export function Primitives() {
   const stress = useStress();
+  const [modalHost, setModalHost] = useState<HTMLElement | null>(null);
   const [seal, setSeal] = useState<FogState>("hidden"),
     [label, setLabel] = useState(stress === "Texto Longo" ? longName : "");
   return (
@@ -65,13 +68,61 @@ export function Primitives() {
           Indisponível
         </button>
         <button
-          className="lotm-btn-danger"
-          disabled={!label}
-          onClick={() => setLabel("")}
+          className="btn-danger"
+          onClick={() => {
+            setLabel("");
+            setSeal("hidden");
+          }}
         >
-          Apagar nome
+          Limpar selo
         </button>
       </div>
+      <button
+        className="btn-accent justify-self-start rounded-md px-4 py-2"
+        onClick={(e) =>
+          setModalHost(
+            e.currentTarget.closest<HTMLElement>(".dk") ?? document.body,
+          )
+        }
+      >
+        Abrir Modal de Exemplo
+      </button>
+      {modalHost &&
+        createPortal(
+          <Modal
+            open
+            title="Selo de visibilidade"
+            eyebrow="Arquivo da mesa"
+            subtitle="Prévia do diálogo no tema selecionado."
+            onClose={() => setModalHost(null)}
+            footer={
+              <div className="flex justify-end gap-2">
+                <button
+                  className="btn-ghost-glass rounded-md px-4 py-2"
+                  onClick={() => setModalHost(null)}
+                >
+                  Voltar
+                </button>
+                <button
+                  className="btn-accent rounded-md px-4 py-2"
+                  onClick={() => {
+                    setSeal("revealed");
+                    setModalHost(null);
+                  }}
+                >
+                  Revelar selo
+                </button>
+              </div>
+            }
+          >
+            <FogSeal state={seal} />
+            <p className="mt-3">
+              {label ||
+                "Selecione Revelar selo para exibir o registro na mesa de exemplo."}
+            </p>
+          </Modal>,
+          modalHost,
+        )}
     </RpgPanel>
   );
 }
@@ -173,7 +224,9 @@ export function Encounter({ system }: { system: CampaignSystem }) {
               </span>
             ))}
           </div>
-          <span className="lotm-chip">{hp===0?"Fora de combate":"Em guarda"}</span>
+          <span className="lotm-chip">
+            {hp === 0 ? "Fora de combate" : "Em guarda"}
+          </span>
         </div>
       </RpgPanel>
       <section className="dk-stack">

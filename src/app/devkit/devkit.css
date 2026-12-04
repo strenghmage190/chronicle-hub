@@ -1098,3 +1098,11 @@
     scroll-margin-top: 11rem;
   }
 }
+.dk-top {flex-wrap:wrap;}
+.dk-control-samples :is(.btn-danger,.btn-ghost-glass) {border-radius:6px;}
+@media(max-width:550px){
+  .dk-top label:has(select){min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;}
+  .dk-top label select{max-width:100%;width:100%;}
+  .dk-brand {grid-column:1/-1;}
+  .dk-content#botoes {scroll-margin-top:14rem;}
+}
