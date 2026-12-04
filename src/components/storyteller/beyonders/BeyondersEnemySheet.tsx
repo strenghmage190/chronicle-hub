@@ -1,4 +1,5 @@
 "use client";
+import { getOsotArt } from "@/lib/systems/beyondersAssets";
 import type { ReactNode } from "react";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import {
@@ -7,8 +8,25 @@ import {
   type Enemy,
 } from "@/lib/systems/beyondersEnemy";
 
+const names: Record<string, string> = {
+  forca: "Força",
+  destreza: "Destreza",
+  vigor: "Vigor",
+  carisma: "Carisma",
+  manipulacao: "Manipulação",
+  autocontrole: "Autocontrole",
+  percepcao: "Percepção",
+  inteligencia: "Inteligência",
+  raciocinio: "Raciocínio",
+  espiritualidade: "Espiritualidade",
+};
+const label = (key: string) =>
+  names[key.toLowerCase()] ??
+  key.charAt(0).toLocaleUpperCase("pt-BR") + key.slice(1);
+
 interface Props {
   enemy: Enemy;
+  habitat?: string;
   onEdit?: () => void;
   onInitiative?: () => void;
   onPromote?: () => void;
@@ -16,6 +34,7 @@ interface Props {
 }
 export function BeyondersEnemySheet({
   enemy: e,
+  habitat,
   onEdit,
   onInitiative,
   onPromote,
@@ -37,64 +56,62 @@ export function BeyondersEnemySheet({
         attr: "",
       }));
   return (
-    <article className="space-y-4">
-      <header className="flex gap-4 items-center">
-        {e.imageUrl && (
-          <img
-            src={e.imageUrl}
-            alt=""
-            className="size-20 rounded-lg object-cover"
-          />
-        )}
-        <div>
-          <h3 className="font-display text-2xl">{e.name}</h3>
-          <p>
-            {[e.threatLevel, e.recommendedSequence].filter(Boolean).join(" · ")}
-          </p>
-        </div>
+    <article className="lotm-arena-scope space-y-4">
+      <header
+        className="lotm-cover"
+        style={{
+          backgroundImage: `linear-gradient(0deg,#100b19,transparent 145%),url("${e.imageUrl || getOsotArt(e.id)}")`,
+        }}
+      >
+        <h3 className="font-display text-2xl">{e.name}</h3>
+        <p>
+          {[habitat, e.threatLevel, e.recommendedSequence]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       </header>
-      {e.description && <p>{e.description}</p>}
-      <div className="grid gap-5 md:grid-cols-2">
-        <section className="space-y-3">
-          <h4>Combate</h4>
-          <dl>
-            {Object.entries({
-              PV: e.healthPoints,
-              Defesa: e.defense,
-              Absorção: e.absorption,
-              Iniciativa: e.initiative,
-              Deslocamento: e.movement,
-            }).map(([k, v]) => (
-              <div
-                key={k}
-                className="flex justify-between border-b border-[var(--border)]"
-              >
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <h4>Atributos</h4>
-          <p>
-            {Object.entries(e.attributes)
-              .map(([k, v]) => k + " " + v)
-              .join(" · ")}
-          </p>
-          <h4>Perícias</h4>
+      {e.description && <p className="italic">{e.description}</p>}
+      <section className="space-y-3">
+        <dl className="lotm-stat-grid">
+          {Object.entries({
+            PV: e.healthPoints,
+            Defesa: e.defense,
+            Absorção: e.absorption,
+            Iniciativa: e.initiative,
+            Deslocamento: e.movement,
+          }).map(([k, v]) => (
+            <div key={k} className="lotm-stat-shield">
+              <dt>{k}</dt>
+              <dd className="font-mono-num text-lg">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <h4>Atributos</h4>
+        <div className="lotm-chip-row">
+          {Object.entries(e.attributes).map(([k, v]) => (
+            <span key={k} className="lotm-chip">
+              {label(k)} <strong>{v}</strong>
+            </span>
+          ))}
+        </div>
+        <h4>Perícias</h4>
+        <div className="lotm-chip-row">
           {skills.map((s, i) => (
             <button
-              className="btn-ghost"
               key={i}
-              onClick={() => roll(s.name, s.points)}
+              className="lotm-chip"
+              onClick={() => roll(label(s.name), s.points)}
             >
-              {s.name} · {s.points} dados
+              {label(s.name)} <strong>{s.points}d</strong>
             </button>
           ))}
-        </section>
+        </div>
+      </section>
+      <div>
         <section className="space-y-3">
           <h4>Ataques</h4>
           {e.attacks.map((a, i) => (
-            <div key={i}>
+            <div key={i} className="rounded-lg border border-white/15 p-3">
               <button
                 className="btn-ghost"
                 onClick={() => roll(a.name, a.dicePool)}
@@ -112,7 +129,10 @@ export function BeyondersEnemySheet({
             const list = e.abilities.filter((a) => a.actionType === type);
             return (
               list.length > 0 && (
-                <div key={type}>
+                <div
+                  key={type}
+                  className="rounded-lg border border-white/15 p-3"
+                >
                   <h4>{type}</h4>
                   {list.map((a, i) => (
                     <p key={i}>

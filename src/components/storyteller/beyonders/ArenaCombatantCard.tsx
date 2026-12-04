@@ -1,10 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
 import {
+  calcAbsorptionReduction,
   resolveDynamicGuard,
   type GuardStance,
   type combatResources,
 } from "../../../../packages/beyonders-sheet/combat";
+import { Shield, Dices, Droplet, Check, X, Skull } from "lucide-react";
+import {
+  getPathwaySymbolSrc,
+  getOsotArt,
+  getPathwayTarotCard,
+} from "@/lib/systems/beyondersAssets";
 import { Modal } from "@/components/ui/Modal";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { subscribeBeyondersResources } from "@/lib/firebase/beyondersResources";
@@ -68,26 +75,96 @@ export function ArenaCombatantCard({
       ),
     }));
   const guard = sheet && resolveDynamicGuard(c.guardStance, sheet.agent);
-  const hp = c.isEnemy
-    ? c.hp + "/" + c.maxHp
-    : sheet
-      ? sheet.resources.vitality.current + "/" + sheet.resources.vitality.max
-      : "Indisponível";
+  const [amount, setAmount] = useState(1),
+    [absorption, setAbsorption] = useState(0),
+    [healing, setHealing] = useState(false);
+  const vitality = c.isEnemy
+    ? { current: c.hp, max: c.maxHp }
+    : sheet?.resources.vitality;
+  const pe = sheet?.resources.spirituality;
+  const pathway = sheet?.resources.primaryPathway;
+  const emblem = getPathwaySymbolSrc(pathway);
+  const portrait =
+    c.avatarUrl ||
+    (!c.isEnemy && pathway && getPathwayTarotCard(pathway)?.src) ||
+    getOsotArt(c.isEnemy ? c.creatureId : c.internalId);
+  const reduction = calcAbsorptionReduction(
+    absorption,
+    c.isEnemy
+      ? enemySequence(c.enemySnapshot)
+      : (sheet?.resources.sequence ?? 9),
+  );
+  const impact = healing ? amount : -Math.max(0, amount - reduction);
   return (
-    <article className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3">
-      <header className="flex justify-between gap-2">
-        <strong>{c.name}</strong>
-        <span>{c.isEnemy ? "Criatura" : "Personagem"}</span>
+    <article
+      className="lotm-combatant-card"
+      data-kind={c.isEnemy ? "threat" : "character"}
+    >
+      <header className="flex items-center gap-3">
+        <span className="relative shrink-0">
+          <img
+            src={portrait}
+            alt=""
+            className="size-12 rounded-lg object-cover"
+          />
+          {emblem && (
+            <img
+              src={emblem}
+              alt={pathway}
+              className="absolute -bottom-1 -right-1 size-5 rounded-full bg-black"
+            />
+          )}
+        </span>
+        <div className="min-w-0">
+          <strong className="font-display">{c.name}</strong>
+          <div className="lotm-chip-row">
+            <span className="lotm-chip">
+              {c.isEnemy && <Skull size={12} />}{" "}
+              {c.isEnemy ? "Ameaça" : "Personagem"}
+            </span>
+            <span className="lotm-chip">
+              {c.actedThisPhase ? "✓ Agiu" : "⏳ Pronta"}
+            </span>
+          </div>
+        </div>
       </header>
-      <p>
-        PV {hp}
-        {sheet &&
-          " · PE " +
-            sheet.resources.spirituality.current +
-            "/" +
-            sheet.resources.spirituality.max}{" "}
-        · Guarda {c.guardValue}
-      </p>
+      {(
+        [
+          ["PV", vitality, "hp"],
+          ["PE", pe, "pe"],
+        ] as const
+      ).map(
+        ([label, stat, kind]) =>
+          stat && (
+            <div key={label}>
+              <div className="flex justify-between text-xs">
+                <strong>{label}</strong>
+                <span className="font-mono-num">
+                  {stat.current}/{stat.max}
+                </span>
+              </div>
+              <div className="lotm-bar-track">
+                <div
+                  className={"lotm-bar-fill-" + kind}
+                  style={{
+                    width:
+                      Math.max(
+                        0,
+                        Math.min(
+                          100,
+                          (100 * stat.current) / Math.max(1, stat.max),
+                        ),
+                      ) + "%",
+                  }}
+                />
+              </div>
+            </div>
+          ),
+      )}
+      {!vitality && <span>PV indisponíveis</span>}
+      <span className="lotm-chip self-start">
+        <Shield size={14} /> Guarda <strong>{c.guardValue}</strong>
+      </span>
       {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
       <fieldset
         disabled={busy}
@@ -146,9 +223,14 @@ export function ArenaCombatantCard({
                 })
               }
             >
-              Rolar guarda {guard && "(" + guard.pool + ")"}
+              <Shield size={15} /> Rolar guarda{" "}
+              {guard && "(" + guard.pool + ")"}
             </button>
-            {onForce && <button onClick={onForce}>Forçar teste</button>}
+            {onForce && (
+              <button onClick={onForce}>
+                <Dices size={15} /> Forçar teste
+              </button>
+            )}
           </>
         )}
         {c.isEnemy && (
@@ -184,9 +266,15 @@ export function ArenaCombatantCard({
         )}
         <button
           disabled={!c.isEnemy && !sheet}
-          onClick={() => setModal("damage")}
+          onClick={() => {
+            setAmount(1);
+            setAbsorption(0);
+            setHealing(false);
+            setModal("damage");
+          }}
         >
-          {c.isEnemy ? "Aplicar dano com absorção" : "Aplicar dano / curar"}
+          <Droplet size={15} />{" "}
+          {c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura"}
         </button>
         <button
           disabled={!canAct}
@@ -200,9 +288,10 @@ export function ArenaCombatantCard({
             )
           }
         >
-          {c.actedThisPhase ? "Já agiu" : "Marcar ação"}
+          <Check size={15} /> {c.actedThisPhase ? "Já agiu" : "Marcar ação"}
         </button>
         <button
+          className="lotm-btn-danger"
           onClick={() =>
             run(() =>
               change((s) => ({
@@ -214,7 +303,7 @@ export function ArenaCombatantCard({
             )
           }
         >
-          Retirar
+          <X size={15} /> Retirar
         </button>
       </fieldset>
       {modal === "sheet" && c.isEnemy && (
@@ -225,7 +314,7 @@ export function ArenaCombatantCard({
       {modal === "damage" && (
         <Modal
           open
-          title={c.name + " · Vitalidade"}
+          title={"Dano / Cura · " + c.name}
           onClose={() => setModal(null)}
         >
           <form
@@ -263,7 +352,12 @@ export function ArenaCombatantCard({
             {!c.isEnemy && (
               <label>
                 Operação
-                <select name="mode" className="input-dark">
+                <select
+                  name="mode"
+                  className="input-dark"
+                  value={healing ? "heal" : "damage"}
+                  onChange={(e) => setHealing(e.target.value === "heal")}
+                >
                   <option value="damage">Dano</option>
                   <option value="heal">Cura</option>
                 </select>
@@ -277,7 +371,8 @@ export function ArenaCombatantCard({
                 required
                 min={0}
                 name="amount"
-                defaultValue={1}
+                value={amount}
+                onChange={(e) => setAmount(Number(e.target.value))}
               />
             </label>
             <label>
@@ -288,11 +383,36 @@ export function ArenaCombatantCard({
                 required
                 min={0}
                 name="absorption"
-                defaultValue={0}
+                disabled={healing}
+                value={absorption}
+                onChange={(e) => setAbsorption(Number(e.target.value))}
               />
             </label>
-            <button className="btn-accent" disabled={busy}>
-              Aplicar
+            <div className="lotm-chip-row">
+              {[-5, -1, 1, 5].map((delta) => (
+                <button
+                  key={delta}
+                  type="button"
+                  onClick={() =>
+                    setAmount((value) => Math.max(0, value + delta))
+                  }
+                >
+                  {delta > 0 ? "+" : ""}
+                  {delta}
+                </button>
+              ))}
+            </div>
+            <output aria-live="polite">
+              {healing ? "Cura" : "Dano após absorção"} · {Math.abs(impact)} PV
+              {vitality &&
+                " · PV finais " +
+                  Math.min(
+                    vitality.max,
+                    Math.max(0, vitality.current + impact),
+                  )}
+            </output>
+            <button className="lotm-btn-gold" disabled={busy || amount <= 0}>
+              Confirmar
             </button>
           </form>
         </Modal>

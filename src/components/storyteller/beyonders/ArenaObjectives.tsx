@@ -1,4 +1,5 @@
 "use client";
+import { safeUuid } from "@/lib/utils";
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import {
@@ -6,6 +7,12 @@ import {
   type BeyondersConflictObjective as Objective,
 } from "@/lib/systems/beyondersArena";
 import type { Change, Run } from "./ArenaCombatantCard";
+
+const goals = {
+  s: "Meta de ✦ Sucessos",
+  a: "Meta de 🎭 Atuação",
+  c: "Meta de 👁 Corrupção",
+};
 
 export function ArenaObjectives({
   objectives,
@@ -19,6 +26,7 @@ export function ArenaObjectives({
   busy: boolean;
 }) {
   const [editing, setEditing] = useState<Objective | "new">();
+  const [error, setError] = useState("");
   const old = editing === "new" ? undefined : editing;
   const [cost, setCost] = useState<Objective["costType"]>("S");
   return (
@@ -28,6 +36,7 @@ export function ArenaObjectives({
         <button
           onClick={() => {
             setCost("S");
+            setError("");
             setEditing("new");
           }}
         >
@@ -42,6 +51,7 @@ export function ArenaObjectives({
           <button
             onClick={() => {
               setCost(o.costType);
+              setError("");
               setEditing(o);
             }}
           >
@@ -59,13 +69,18 @@ export function ArenaObjectives({
               .filter(([, , target]) => target > 0)
               .map(([k, v, t]) => (
                 <span key={k}>
-                  {k.toUpperCase()} {v}/{t}{" "}
+                  {goals[k]} {v}/{t}
+                  <progress
+                    className="lotm-meter"
+                    value={Math.min(v, t)}
+                    max={t}
+                  />{" "}
                   {[-1, 1].map((d) => (
                     <button
                       key={d}
                       disabled={busy || (v === 0 && d < 0)}
                       className="px-2"
-                      aria-label={o.name + " " + k + " " + d}
+                      aria-label={o.name + " · " + goals[k] + " " + d}
                       onClick={() =>
                         run(() =>
                           change((s) => ({
@@ -85,6 +100,56 @@ export function ArenaObjectives({
                 </span>
               ))}
           </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              disabled={busy || o.completed}
+              onClick={() =>
+                run(() =>
+                  change((s) => {
+                    const row = s.objectives.find((x) => x.id === o.id);
+                    if (!row) return s;
+                    return {
+                      ...s,
+                      objectives: adjustObjectiveProgress(
+                        s.objectives,
+                        row.id,
+                        {
+                          s: Math.max(
+                            0,
+                            row.targetSuccesses - row.currentSuccesses,
+                          ),
+                          a: Math.max(
+                            0,
+                            row.targetPerformance - row.currentPerformance,
+                          ),
+                          c: Math.max(
+                            0,
+                            row.targetCorruption - row.currentCorruption,
+                          ),
+                        },
+                      ),
+                    };
+                  }),
+                )
+              }
+            >
+              Concluir
+            </button>
+            <button
+              className="lotm-btn-danger"
+              disabled={busy}
+              onClick={() =>
+                run(() =>
+                  change((s) => ({
+                    ...s,
+                    objectives: s.objectives.filter((x) => x.id !== o.id),
+                  })),
+                )
+              }
+            >
+              Remover objetivo
+            </button>
+          </div>
         </article>
       ))}
       {editing && (
@@ -94,11 +159,12 @@ export function ArenaObjectives({
           onClose={() => setEditing(undefined)}
         >
           <form
+            noValidate
             className="grid gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget),
-                id = old?.id ?? crypto.randomUUID();
+                id = old?.id ?? safeUuid();
               const fields = {
                 name: String(f.get("name")).trim(),
                 description: String(f.get("description")),
@@ -108,6 +174,16 @@ export function ArenaObjectives({
                 targetPerformance: Number(f.get("a")),
                 targetCorruption: Number(f.get("c")),
               };
+              if (!fields.name) {
+                setError("Informe o nome do objetivo.");
+                return;
+              }
+              if (!e.currentTarget.checkValidity()) {
+                setError(
+                  "Informe metas inteiras dentro dos limites indicados.",
+                );
+                return;
+              }
               run(
                 () =>
                   change((s) => {
@@ -164,7 +240,7 @@ export function ArenaObjectives({
               </select>
             </label>
             <label>
-              Custo
+              Tipo de custo
               <select
                 className="input-dark w-full"
                 value={cost}
@@ -172,14 +248,16 @@ export function ArenaObjectives({
                   setCost(e.target.value as Objective["costType"])
                 }
               >
-                <option>S</option>
-                <option>A</option>
-                <option value="hibrido">Híbrido</option>
+                <option value="S">✦ Sucessos</option>
+                <option value="A">🎭 Atuação</option>
+                <option value="hibrido">
+                  Híbrido · ✦ Sucessos e 🎭 Atuação
+                </option>
               </select>
             </label>
             {cost !== "A" && (
               <label>
-                Meta S
+                Meta de ✦ Sucessos
                 <input
                   className="input-dark w-full"
                   name="s"
@@ -192,7 +270,7 @@ export function ArenaObjectives({
             )}
             {cost !== "S" && (
               <label>
-                Meta A
+                Meta de 🎭 Atuação
                 <input
                   className="input-dark w-full"
                   name="a"
@@ -204,7 +282,7 @@ export function ArenaObjectives({
               </label>
             )}
             <label>
-              Meta C
+              Meta de 👁 Corrupção
               <input
                 className="input-dark w-full"
                 name="c"
@@ -214,7 +292,8 @@ export function ArenaObjectives({
                 defaultValue={old?.targetCorruption ?? 0}
               />
             </label>
-            <button className="btn-accent" disabled={busy}>
+            {error && <p role="alert">{error}</p>}
+            <button className="lotm-btn-gold" disabled={busy}>
               Salvar objetivo
             </button>
           </form>

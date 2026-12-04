@@ -1,3 +1,4 @@
+import { safeUuid } from "@/lib/utils";
 import {
   collection,
   doc,
@@ -222,7 +223,7 @@ async function transactRefuge<T>(
 
 export function purchaseRefugeBuilding(campaignId: string, userId: string, sheetId: string,
   plan: RefugeBlueprint, payment: RefugePayment, completed: boolean, steps: number) {
-  const id = crypto.randomUUID();
+  const id = safeUuid();
   return transactRefuge(campaignId, userId, "assimilacao", sheetId, data => {
     const started = startRefugeBuilding(data, plan, id, payment, steps);
     return {data: completed ? advanceRefugeProject(started, id, steps) : started, result: id};

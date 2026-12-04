@@ -1,3 +1,4 @@
+import { safeUuid } from "@/lib/utils";
 import {
   collection,
   deleteDoc,
@@ -146,29 +147,32 @@ export async function adjustChaosPool(
   delta: number,
   label: string,
   reason: string,
+  id = safeUuid("caos"),
 ) {
   if (!Number.isSafeInteger(delta) || !delta)
     throw Error("Informe um ajuste inteiro diferente de zero.");
   const ref = orb(campaign);
   const entry = {
-    id: crypto.randomUUID(),
+    id,
     createdAtMs: Date.now(),
     label,
     delta,
     reason,
   };
-  await runTransaction(requireFirebaseDb(), async (tx) => {
+  return runTransaction(requireFirebaseDb(), async (tx) => {
     const snap = await tx.get(ref);
     const pool = snap.exists()
       ? (snap.data() as BeyondersChaosPool)
       : emptyChaos;
+    if (pool.history.some(item => item.id === id)) return pool;
     if (pool.points + delta < 0) throw Error("Caos insuficiente.");
-    tx.set(ref, {
+    const next = {
       ...pool,
       points: pool.points + delta,
       history: [...pool.history, entry].slice(-60),
-      updatedAt: serverTimestamp(),
-    });
+    };
+    tx.set(ref, { ...next, updatedAt: serverTimestamp() });
+    return next;
   });
 }
 type ChallengeInput = Omit<
