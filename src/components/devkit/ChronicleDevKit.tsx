@@ -190,7 +190,7 @@ const specs = [
     group: 5,
     component: "Encounter",
     file: "Primitives",
-    refs: ["RpgPanel, lotm-combatant-card, lotm-stat-shield"],
+    refs: ["ResourceBar, enemyPreset, RpgPanel"],
   },
 ];
 const ids: CampaignSystem[] = [
@@ -266,7 +266,9 @@ function Showcase({
   title,
   refs,
   source,
+  onOpenOsot,
 }: {
+  onOpenOsot: () => void;
   source: string;
   spec: Spec;
   system: CampaignSystem;
@@ -328,7 +330,11 @@ function Showcase({
             disabled={stress === "Desabilitado"}
             inert={stress === "Desabilitado"}
           >
-            <Component system={system} />
+            {spec.component === "Collection" ? (
+              <Collection system={system} onOpenOsot={onOpenOsot} />
+            ) : (
+              <Component system={system} />
+            )}
           </fieldset>
         )}
       </div>
@@ -429,6 +435,7 @@ export function ChronicleDevKit({
       setNotice(lines);
     }
   }
+  const [assetFolder, setAssetFolder] = useState("");
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -510,6 +517,7 @@ export function ChronicleDevKit({
               onChange={(e) => {
                 const id = e.target.value as CampaignSystem;
                 setSystem(id);
+                setAssetFolder("");
                 setNotice("");
                 setTheme(
                   CAMPAIGN_SYSTEMS.find((s) => s.id === id)!.defaultTheme,
@@ -558,6 +566,7 @@ export function ChronicleDevKit({
                     aria-current={i === section && !query ? "page" : undefined}
                     onClick={() => {
                       setSection(i);
+                      setAssetFolder("");
                       setQuery("");
                     }}
                   >
@@ -628,13 +637,23 @@ export function ChronicleDevKit({
                 <Showcase
                   key={system + stress + v.spec.component}
                   {...v}
+                  onOpenOsot={() => {
+                    setAssetFolder("/images/beyonders/art");
+                    setQuery("");
+                    setSection(6);
+                  }}
                   source={source[v.spec.file]}
                   system={system}
                   theme={theme}
                 />
               ))}
               {!query && section === 6 && (
-                <AssetBrowser key={system} system={system} assets={assets} />
+                <AssetBrowser
+                  initialFolder={assetFolder}
+                  key={system + assetFolder}
+                  system={system}
+                  assets={assets}
+                />
               )}
               {!query && section === 7 && <ShellMap />}
               {!visible.length && (section < 6 || query) && (

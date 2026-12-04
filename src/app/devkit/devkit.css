@@ -1022,3 +1022,71 @@
 .dk[data-print="true"] .dk-live :is(.text-amber-200, .text-slate-300) {
   color: #534227;
 }
+.dk-control-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dk-control-samples button {
+  min-height: 44px;
+  padding-inline: 14px;
+}
+.dk .dk-fixture .input-dark:not(:focus) {
+  border-color: color-mix(in srgb, var(--text-secondary) 40%, var(--bg-surface));
+  box-shadow: none;
+}
+.dk-combat-meter {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.dk .new-status-bar .text-zinc-500 {
+  color: var(--text-secondary);
+}
+.dk .dk-gems button {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #a395b1;
+}
+.dk .dk-gems button[aria-pressed="true"] {
+  color: #d59be7;
+  filter: drop-shadow(0 0 4px #ad365f) drop-shadow(0 0 3px #73419b);
+}
+.dk .assim-health .assim-drop {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 32px;
+  min-height: 36px;
+}
+.dk .assim-health .assim-drop::before {
+  width: 17px;
+  height: 21px;
+  border: 2px solid color-mix(in srgb, var(--band) 45%, #f9efda);
+  background-color: color-mix(in srgb, var(--band) 30%, var(--bg-base));
+}
+.dk .dk-discipline {
+  background: color-mix(in srgb, var(--bg-surface) 85%, #a56b77);
+  padding: 8px;
+  border-radius: 4px;
+}
+.dk .dk-discipline img {
+  filter: sepia(0.56) saturate(0.82) brightness(0.88);
+  width: 48px;
+  height: 48px;
+}
+.dk .dk-assets img.dk-wod-preview {
+  background: repeating-conic-gradient(#b4a79b 0% 25%, #c4b9ad 0% 50%) 0 0/16px
+    16px;
+}
+@media (max-width: 550px) {
+  .dk .assim-health .assim-drop,
+  .dk-combat-meter button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .dk-combat-meter .arena-meter {
+    grid-template-columns: 44px 44px 1fr 44px 44px;
+  }
+}

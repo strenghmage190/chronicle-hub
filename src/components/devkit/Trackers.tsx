@@ -21,7 +21,7 @@ import {
   HealthBands,
   TugOfWar,
 } from "@/components/character/shared/AssimilationTrackers";
-import { clampTugOfWar } from "@/lib/systems/assimilacao";
+import { clampTugOfWar, getHealthPerLevel } from "@/lib/systems/assimilacao";
 
 function OrdemResource({
   kind,
@@ -65,6 +65,7 @@ export function Trackers({ system }: { system: CampaignSystem }) {
 function SystemTrackers({ system }: { system: CampaignSystem }) {
   const stress = useStress(),
     critical = stress === "Alerta Crítico";
+  const healthPerLevel = getHealthPerLevel(1, 1);
   const [balance, setBalance] = useState(
       critical ? (system === "assimilacao" ? 2 : 0) : 9,
     ),
@@ -166,10 +167,14 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
         >
           Ceder à assimilação
         </button>
+        <h4>Saúde · {healthPerLevel} gotas por faixa</h4>
         <HealthBands
           healthDamage={damage}
-          healthPerLevel={3}
-          currentHealthLevelIndex={Math.min(5, Math.floor(damage / 3))}
+          healthPerLevel={healthPerLevel}
+          currentHealthLevelIndex={Math.min(
+            5,
+            Math.floor(damage / healthPerLevel),
+          )}
           canEdit
           onDamage={setDamage}
         />
@@ -237,7 +242,12 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
       <div className="dk-rail">
         <i style={{ width: balance * 10 + "%" }} />
       </div>
-      <h4>Reserva do Caos</h4>
+      <h4>
+        Reserva do Caos ·{" "}
+        <output className="font-mono-num" aria-live="polite">
+          {chaos} / 5
+        </output>
+      </h4>
       <div className="dk-gems">
         {Array.from({ length: 5 }, (_, i) => (
           <button

@@ -12,13 +12,22 @@ import type { CampaignSystem } from "@/lib/systems/types";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { CAMPAIGN_SYSTEMS, CAMPAIGN_THEMES } from "@/lib/systems/catalog";
 
+import { ResourceBar } from "@/components/live/CombatRoster";
+import { enemyPreset } from "@/lib/wiki/enemies";
+import { BEYONDERS_ART_GALLERY } from "@/lib/systems/beyondersAssets";
+import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
+import { ASSIMILACAO_HEALTH_LEVELS } from "@/lib/systems/assimilacao";
+
 export function Primitives() {
   const stress = useStress();
   const [seal, setSeal] = useState<FogState>("hidden"),
     [label, setLabel] = useState(stress === "Texto Longo" ? longName : "");
   return (
     <RpgPanel className="dk-stack p-5">
-      <FogSeal state={seal} />
+      <section className="secret-seal p-4">
+        <FogSeal state={seal} />
+        {seal === "revealed" && label && <p>{label}</p>}
+      </section>
       <OrnamentDivider />
       <label>
         Nome do segredo
@@ -29,7 +38,19 @@ export function Primitives() {
           onChange={(e) => setLabel(e.target.value)}
         />
       </label>
-      <div className="dk-actions">
+      <label>
+        Visibilidade
+        <select
+          className="input-dark"
+          value={seal}
+          onChange={(e) => setSeal(e.target.value as FogState)}
+        >
+          <option value="hidden">Oculto</option>
+          <option value="partial">Parcial</option>
+          <option value="revealed">Revelado</option>
+        </select>
+      </label>
+      <div className="dk-control-samples">
         {(["hidden", "partial", "revealed"] as const).map((v, i) => (
           <button
             key={v}
@@ -40,6 +61,9 @@ export function Primitives() {
             {["Ocultar", "Revelar parte", "Revelar"][i]}
           </button>
         ))}
+        <button className="btn-accent" disabled>
+          Indisponível
+        </button>
         <button
           className="lotm-btn-danger"
           disabled={!label}
@@ -54,7 +78,7 @@ export function Primitives() {
 const encounters: Record<CampaignSystem, [string, string]> = {
   beyonders: ["Guardião da névoa", "Selar a passagem"],
   vtm_v5: ["Sentinela do Elísio", "Conter a ruptura da Máscara"],
-  vtm_v20: ["Algoz da Camarilla", "Preservar o domínio"],
+  vtm_v20: ["Sentinela do Elísio", "Preservar o domínio"],
   ordem_paranormal: ["Manifestação de Medo", "Interromper o ritual"],
   assimilacao: ["Infectado errante", "Proteger o refúgio"],
   generic: ["Vigia da fronteira", "Atravessar o portão"],
@@ -64,6 +88,59 @@ export function Encounter({ system }: { system: CampaignSystem }) {
   const [initiative, setInitiative] = useState(12),
     [progress, setProgress] = useState(2),
     [corruption, setCorruption] = useState(stress === "Alerta Crítico" ? 5 : 1);
+  const block =
+    system === "assimilacao"
+      ? enemyPreset(system, "elite", "Infectado instável")
+      : system === "ordem_paranormal"
+        ? enemyPreset(system, "standard", "Criatura paranormal", 40, "Medo")
+        : system.startsWith("vtm")
+          ? enemyPreset(system, "standard", "Neófito hostil")
+          : enemyPreset(system);
+  const max = system === "beyonders" ? 32 : block.hpMax;
+  const [hp, setHp] = useState(stress === "Alerta Crítico" ? 0 : max);
+  const pools = block.standardPools;
+  const stats: Record<CampaignSystem, Record<string, string | number>> = {
+    beyonders: {
+      PV: hp + "/" + max,
+      Defesa: "4d10",
+      Absorção: "2d10",
+      Deslocamento: "9 m",
+      Destreza: 3,
+      Ocultismo: 4,
+    },
+    vtm_v5: {},
+    vtm_v20: {},
+    assimilacao: {
+      "■ Percepção": 3,
+      "■ Potência": 2,
+      "■ Resolução": 1,
+      "Saúde (faixa)":
+        ASSIMILACAO_HEALTH_LEVELS[
+          Math.min(5, Math.floor(((max - hp) * 6) / max))
+        ].label,
+      Parada: block.attacks[0]?.poolOrFormula ?? "",
+    },
+    ordem_paranormal: {
+      VD: block.vd,
+      PV: hp + "/" + max,
+      Defesa: block.defense,
+      "Presença Perturbadora": block.disturbingPresence,
+    },
+    generic: {
+      Resistência: hp + "/" + max,
+      Ação: block.attacks[0]?.name ?? "",
+    },
+  };
+  const attributes = system.startsWith("vtm")
+    ? {
+        Físicas: pools.physical,
+        Sociais: pools.social,
+        Mentais: pools.mental,
+        Vitalidade: hp + "/" + max,
+        "Força de Vontade": block.willpowerMax,
+        Disciplinas: "Auspícios · Presença",
+      }
+    : stats[system];
   const [name, objective] = encounters[system];
   const theme = CAMPAIGN_THEMES.find(
     (t) => t.id === CAMPAIGN_SYSTEMS.find((s) => s.id === system)?.defaultTheme,
@@ -74,26 +151,29 @@ export function Encounter({ system }: { system: CampaignSystem }) {
         <img
           alt=""
           src={
-            system === "assimilacao"
-              ? ASSIMILACAO_ART_GALLERY.find(
-                  (a) => a.category === "infectados",
-                )!.src
-              : theme.defaultBackdrop
+            system === "beyonders"
+              ? BEYONDERS_ART_GALLERY.find((a) => a.id === "arte-033")!.src
+              : system === "assimilacao"
+                ? ASSIMILACAO_ART_GALLERY.find(
+                    (a) => a.category === "infectados",
+                  )!.src
+                : theme.defaultBackdrop
           }
         />
         <div>
           <small>Bestiário · Exemplo de cena</small>
           <h3>{stress === "Texto Longo" ? longName : name}</h3>
           <div className="dk-actions">
-            {["Força", "Agilidade", "Vigor", "Mente", "Presença"].map(
-              (n, i) => (
-                <span key={n} className="lotm-stat-shield">
-                  {n} <b>{[3, 2, 4, 2, 1][i]}</b>
-                </span>
-              ),
+            {system === "ordem_paranormal" && (
+              <OrdemElementSymbol element={block.element} size="lg" />
             )}
+            {Object.entries(attributes).map(([label, value]) => (
+              <span key={label} className="lotm-stat-shield">
+                {label} <b>{value}</b>
+              </span>
+            ))}
           </div>
-          <span className="lotm-chip">Em guarda</span>
+          <span className="lotm-chip">{hp===0?"Fora de combate":"Em guarda"}</span>
         </div>
       </RpgPanel>
       <section className="dk-stack">
@@ -125,6 +205,21 @@ export function Encounter({ system }: { system: CampaignSystem }) {
           </button>
         )}
       </section>
+      <div className="dk-combat-meter">
+        <ResourceBar
+          label={
+            system.startsWith("vtm")
+              ? "Vitalidade"
+              : system === "assimilacao"
+                ? "Saúde"
+                : "PV"
+          }
+          current={hp}
+          max={max}
+          color="#793448"
+          adjust={(d) => setHp((v) => Math.min(max, Math.max(0, v + d)))}
+        />
+      </div>
     </div>
   );
 }

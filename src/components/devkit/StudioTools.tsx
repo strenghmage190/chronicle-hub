@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { formatWodName } from "./wodNames";
 import type { Asset } from "@/app/devkit/assets";
 import type { CampaignSystem } from "@/lib/systems/types";
 
@@ -19,12 +20,14 @@ const normalize = (text: string) =>
 export function AssetBrowser({
   assets,
   system,
+  initialFolder = "",
 }: {
+  initialFolder?: string;
   assets: Asset[];
   system: CampaignSystem;
 }) {
   const [all, setAll] = useState(false),
-    [folder, setFolder] = useState(""),
+    [folder, setFolder] = useState(initialFolder),
     [query, setQuery] = useState(""),
     [page, setPage] = useState(0),
     [message, setMessage] = useState("");
@@ -129,8 +132,21 @@ export function AssetBrowser({
       <div className="dk-assets">
         {filtered.slice(page * 12, page * 12 + 12).map((a) => (
           <article key={a.src}>
-            <img src={a.src} alt="" loading="lazy" width="180" height="120" />
-            <h3>{a.name}</h3>
+            <img
+              className={
+                a.src.startsWith("/images/wod/") ? "dk-wod-preview" : undefined
+              }
+              src={a.src}
+              alt=""
+              loading="lazy"
+              width="180"
+              height="120"
+            />
+            <h3>
+              {a.src.startsWith("/images/wod/")
+                ? formatWodName(a.name)
+                : a.name}
+            </h3>
             <code>{a.src}</code>
             <div>
               <button onClick={() => copy(a.src)}>Copiar caminho</button>

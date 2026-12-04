@@ -1,4 +1,5 @@
 "use client";
+import { formatWodName } from "./wodNames";
 import { useStress, longName } from "./stress";
 import { useState } from "react";
 import { Compass, Map, ScrollText } from "lucide-react";
@@ -152,13 +153,28 @@ function symbolMap(
   }
   return result;
 }
-export function Collection({ system }: { system: CampaignSystem }) {
+export function Collection({
+  system,
+  onOpenOsot,
+}: {
+  system: CampaignSystem;
+  onOpenOsot?: () => void;
+}) {
   const stress = useStress();
   const [revealed, setRevealed] = useState<number[]>([]);
   if (stress === "Vazio") return <Images items={[]} />;
   if (system === "beyonders")
     return (
       <div className="dk-stack">
+        <div className="dk-actions">
+          <p>Clique nas cartas para revelar.</p>
+          <button
+            className="dk-action"
+            onClick={() => setRevealed(revealed.length === 3 ? [] : [0, 1, 2])}
+          >
+            {revealed.length === 3 ? "Ocultar todas" : "Virar todas"}
+          </button>
+        </div>
         <div className="dk-tarot">
           {["Passado", "Presente", "Futuro"].map((n, i) => {
             const c = BEYONDERS_TAROT_DECK[[9, 0, 17][i]];
@@ -201,13 +217,18 @@ export function Collection({ system }: { system: CampaignSystem }) {
           />
         </details>
         <details>
-          <summary>Acervo Osot · {BEYONDERS_ART_GALLERY.length}</summary>
+          <summary>Acervo Osot · 10 de {BEYONDERS_ART_GALLERY.length}</summary>
           <Images
-            items={BEYONDERS_ART_GALLERY.map((p) => ({
+            items={BEYONDERS_ART_GALLERY.slice(0, 10).map((p) => ({
               src: p.src,
               label: p.id,
             }))}
           />
+          {onOpenOsot && (
+            <button className="dk-action" onClick={onOpenOsot}>
+              Ver todas no Asset Browser
+            </button>
+          )}
         </details>
       </div>
     );
@@ -232,9 +253,16 @@ export function Collection({ system }: { system: CampaignSystem }) {
             <summary>{name}</summary>
             <div className="dk-plates">
               {Object.entries(items).map(([n, src]) => (
-                <figure key={n}>
+                <figure
+                  key={n}
+                  className={
+                    name === "Disciplinas" ? "dk-discipline" : undefined
+                  }
+                >
                   <WodSymbol src={src} className="size-12" />
-                  <figcaption>{n}</figcaption>
+                  <figcaption>
+                    {name === "Disciplinas" ? n : formatWodName(n)}
+                  </figcaption>
                 </figure>
               ))}
             </div>
