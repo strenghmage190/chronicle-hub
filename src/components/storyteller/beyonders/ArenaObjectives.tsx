@@ -1,6 +1,7 @@
 "use client";
 import { CrystalMeter } from "./BeyondersShieldOrnaments";
 import { safeUuid } from "@/lib/utils";
+import { Check, MoreHorizontal, Plus } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import {
@@ -10,9 +11,9 @@ import {
 import type { Change, Run } from "./ArenaCombatantCard";
 
 const goals = {
-  s: "Meta de ✦ Sucessos",
-  a: "Meta de 🎭 Atuação",
-  c: "Meta de 👁 Corrupção",
+  s: "Sucessos",
+  a: "Atuação",
+  c: "Corrupção",
 };
 
 export function ArenaObjectives({
@@ -20,11 +21,13 @@ export function ArenaObjectives({
   change,
   run,
   busy,
+  readOnly,
 }: {
   objectives: Objective[];
   change: Change;
   run: Run;
   busy: boolean;
+  readOnly: boolean;
 }) {
   const [editing, setEditing] = useState<Objective | "new">();
   const [error, setError] = useState("");
@@ -32,35 +35,95 @@ export function ArenaObjectives({
   const [cost, setCost] = useState<Objective["costType"]>("S");
   return (
     <section className="space-y-2">
-      <header className="flex justify-between">
-        <h3>Objetivos de conflito</h3>
+      <header className="flex justify-end">
         <button
+          type="button"
+          className="btn-ghost-glass ws-add"
+          disabled={readOnly || busy}
           onClick={() => {
             setCost("S");
             setError("");
             setEditing("new");
           }}
         >
-          Adicionar objetivo
+          <Plus size={15} /> Adicionar objetivo
         </button>
       </header>
+      {!objectives.length && <p className="text-sm text-[var(--text-secondary)]">Nenhum objetivo nesta cena.</p>}
       {objectives.map((o) => (
         <article
           key={o.id}
-          className="rounded-lg border border-[var(--border)] p-3"
+          className="ws-objective"
         >
-          <header className="plot-heading"><strong>{o.name}</strong><small>{o.type}</small><button
-            onClick={() => {
-              setCost(o.costType);
-              setError("");
-              setEditing(o);
-            }}
-          >
-            Editar
-          </button></header>
-          {o.completed && <small>Concluído</small>}
-          <p>{o.description}</p>
-          <div className="plot-goals">
+          <header>
+            <strong className="truncate" title={o.name}>{o.name}</strong>
+            <small className="ws-objective-type">{o.type === "ameaca" ? "Ameaça" : o.type === "secundario" ? "Secundário" : "Principal"}</small>
+            {o.completed && <small className="ws-objective-complete"><Check size={14} /> Concluído</small>}
+            {!readOnly && <details className="ws-row-menu">
+              <summary className="ws-tool" title="Ações do objetivo" aria-label={`Ações de ${o.name}`}><MoreHorizontal size={16} /></summary>
+              <div className="ws-inline-actions">
+                <button type="button" className="btn-ghost-glass" disabled={busy} onClick={e => {
+                  e.currentTarget.closest("details")!.open = false;
+                  setCost(o.costType);
+                  setError("");
+                  setEditing(o);
+                }}>Editar</button>
+                {!o.completed && <button
+                  type="button"
+                  className="btn-ghost-glass"
+                  disabled={busy}
+                  onClick={() =>
+                    run(() =>
+                      change((s) => {
+                        const row = s.objectives.find((x) => x.id === o.id);
+                        if (!row) return s;
+                        return {
+                          ...s,
+                          objectives: adjustObjectiveProgress(
+                            s.objectives,
+                            row.id,
+                            {
+                              s: Math.max(
+                                0,
+                                row.targetSuccesses - row.currentSuccesses,
+                              ),
+                              a: Math.max(
+                                0,
+                                row.targetPerformance - row.currentPerformance,
+                              ),
+                              c: Math.max(
+                                0,
+                                row.targetCorruption - row.currentCorruption,
+                              ),
+                            },
+                          ),
+                        };
+                      }),
+                    )
+                  }
+                >
+                  Concluir
+                </button>}
+                <button
+                  type="button"
+                  className="lotm-btn-danger"
+                  disabled={busy}
+                  onClick={() =>
+                    run(() =>
+                      change((s) => ({
+                        ...s,
+                        objectives: s.objectives.filter((x) => x.id !== o.id),
+                      })),
+                    )
+                  }
+                >
+                  Remover objetivo
+                </button>
+              </div>
+            </details>}
+          </header>
+          {o.description && <p className="truncate text-xs text-[var(--text-secondary)]" title={o.description}>{o.description}</p>}
+          <div className="ws-objective-goals">
             {(
               [
                 ["s", o.currentSuccesses, o.targetSuccesses],
@@ -70,14 +133,16 @@ export function ArenaObjectives({
             )
               .filter(([, , target]) => target > 0)
               .map(([k, v, t]) => (
-                <span key={k} className="plot-goal">
-                  <span>{goals[k]} <b>{v}/{t}</b></span>
+                <span key={k} className="ws-objective-goal">
+                  <span title={goals[k]}>{goals[k]}</span>
+                  <b className="font-mono-num">{v}/{t}</b>
                   <CrystalMeter label={goals[k]} value={v} max={t}/>
                   {[-1, 1].map((d) => (
                     <button
                       key={d}
-                      disabled={busy || (v === 0 && d < 0)}
-                      className="px-2"
+                      disabled={readOnly || busy || (v === 0 && d < 0)}
+                      type="button"
+                      className="btn-ghost-glass font-mono-num"
                       aria-label={o.name + " · " + goals[k] + " " + d}
                       onClick={() =>
                         run(() =>
@@ -98,59 +163,9 @@ export function ArenaObjectives({
                 </span>
               ))}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              disabled={busy || o.completed}
-              onClick={() =>
-                run(() =>
-                  change((s) => {
-                    const row = s.objectives.find((x) => x.id === o.id);
-                    if (!row) return s;
-                    return {
-                      ...s,
-                      objectives: adjustObjectiveProgress(
-                        s.objectives,
-                        row.id,
-                        {
-                          s: Math.max(
-                            0,
-                            row.targetSuccesses - row.currentSuccesses,
-                          ),
-                          a: Math.max(
-                            0,
-                            row.targetPerformance - row.currentPerformance,
-                          ),
-                          c: Math.max(
-                            0,
-                            row.targetCorruption - row.currentCorruption,
-                          ),
-                        },
-                      ),
-                    };
-                  }),
-                )
-              }
-            >
-              Concluir
-            </button>
-            <button
-              className="lotm-btn-danger"
-              disabled={busy}
-              onClick={() =>
-                run(() =>
-                  change((s) => ({
-                    ...s,
-                    objectives: s.objectives.filter((x) => x.id !== o.id),
-                  })),
-                )
-              }
-            >
-              Remover objetivo
-            </button>
-          </div>
         </article>
       ))}
-      {editing && (
+      {editing && !readOnly && (
         <Modal
           open
           title={old ? "Editar objetivo" : "Novo objetivo"}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { Award, ChevronDown, Trash2 } from "lucide-react";
+import { Award, ChevronRight, Trash2 } from "lucide-react";
 import { narrativeFaceSymbols } from "../../../packages/beyonders-sheet/utils/narrativeDice";
 import { NarrativeSymbol } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeSymbol";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -64,7 +64,7 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
       if (typeof v === "number") return <DiceFace key={i} kind={kind} value={v} size="sm" />;
       if (typeof v?.value !== "number") return null;
       return (
-        <span key={i} className={v.kept === false ? "opacity-50" : ""}>
+        <span key={i} className={v.kept === false ? "feed-die-discarded opacity-50" : ""}>
           <DiceFace
             kind={entry.system === "beyonders" ? "beyonders" : kind}
             value={v.value}
@@ -175,12 +175,12 @@ export function RollFeed({
     <section aria-label={title} className={`session-type font-sans ${modal ? "loom-history" : "rounded-xl border border-white/10 bg-[#11131d] p-4"}`}>
       <header className={modal ? "loom-view-title" : undefined}><h2 className="font-display tracking-wide text-xl">{title}</h2></header>
       {(modal || project || secretFilter) && (
-        <div className={modal ? "loom-segments" : "my-2 flex gap-1 overflow-x-auto"}>
+        <div className={modal ? "loom-segments" : "feed-filters my-2 flex gap-1 overflow-x-auto"}>
           {["Todas", "Dados", "Tarô", ...(project || secretFilter ? ["Secretas"] : [])].map((f) => (
             <button
               key={f}
               aria-pressed={f === filter}
-              className={`shrink-0 whitespace-nowrap rounded px-2 py-1 text-xs aria-pressed:bg-amber-200/15 aria-pressed:text-amber-100 ${modal ? "" : "min-h-11"}`}
+              className={`btn-ghost-glass shrink-0 whitespace-nowrap rounded px-2.5 py-1 text-xs aria-pressed:bg-amber-200/15 aria-pressed:text-amber-100 ${modal ? "" : "min-h-11"}`}
               onClick={() => setFilter(f)}
             >
               {f}
@@ -234,7 +234,12 @@ export function RollFeed({
               }
             >
               <Entry>
-              {compactTarot && <summary className="group flex cursor-pointer list-none items-center gap-1 text-sm [&::-webkit-details-marker]:hidden"><ChevronDown size={14} className="group-open:rotate-180" /><strong>Tarô</strong> · {cards.length} {cards.length === 1 ? "carta" : "cartas"}{r.isSecret && " · Secreta"}</summary>}
+              {compactTarot && <summary className="tarot-line cursor-pointer text-sm">
+                <ChevronRight size={14} className="feed-chevron shrink-0" aria-hidden="true" />
+                <span className="min-w-0 wrap-anywhere"><strong>Tarô</strong> · {r.rollerName || "Autor desconhecido"} ·{" "}
+                  <span className="font-mono-num">{cards.length}</span> {cards.length === 1 ? "carta" : "cartas"}{r.isSecret && " · Secreta"}
+                </span>
+              </summary>}
               <div className="flex flex-wrap items-center gap-2">
                 {ritual &&
                   (medal ? (
@@ -243,7 +248,7 @@ export function RollFeed({
                     <Award aria-label="Ascensão" className="size-8 text-amber-300" />
                   ))}
                 <div className="min-w-24 flex-1">
-                  <strong className={`font-display tracking-wide ${ritual ? "text-amber-200" : ""}`}>{r.label}</strong>
+                  <strong className={ritual ? "font-display tracking-wide text-amber-200" : "feed-roll-label font-semibold"}>{r.label}</strong>
                   <p className="text-xs text-zinc-400">
                     {r.rollerName}
                     {typeof r.details?.characterName === "string" && r.details.characterName && (
@@ -302,9 +307,9 @@ export function RollFeed({
                             key={key}
                             title={label}
                             aria-label={`${totals[key]} ${label}`}
-                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${color}`}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${totals[key] === 0 ? "border-white/10 bg-white/5 text-zinc-400" : color}`}
                           >
-                            <NarrativeSymbol simbolo={symbol} size={19} />
+                            {totals[key] !== 0 && <NarrativeSymbol simbolo={symbol} size={14} />}
                             <span className="font-mono-num tabular-nums whitespace-nowrap">{totals[key]}</span> {label}
                           </span>
                         ),
@@ -321,7 +326,7 @@ export function RollFeed({
                       <MiniDice entry={r} />
                       <span className="inline-flex items-center gap-1">
                         Detalhes
-                        <ChevronDown size={12} className="group-open:rotate-180" />
+                        <ChevronRight size={14} className="feed-chevron" aria-hidden="true" />
                       </span>
                     </summary>
                     {Array.isArray(r.details?.dice) && r.details.dice.length > 0 && (
@@ -331,7 +336,7 @@ export function RollFeed({
                             die &&
                             typeof die.value === "number" && (
                               <li key={index} className="flex items-center justify-between gap-2">
-                                <span>
+                                <span className="font-mono-num">
                                   D{die.sides ?? "?"} · Face {die.value}
                                 </span>
                                 <span>
