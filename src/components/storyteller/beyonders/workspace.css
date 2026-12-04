@@ -1,0 +1,41 @@
+.ws {--pad:.75rem;--gap:.65rem;--avatar:42px;--text:.88rem;min-width:0;position:relative}
+.ws[data-density=compact]{--pad:.45rem;--gap:.35rem;--avatar:32px;--text:.79rem}
+.ws[data-density=spacious]{--pad:1rem;--gap:.9rem;--avatar:52px;--text:1rem}
+.ws-menu {width:fit-content;margin:0 0 .3rem auto;position:relative;z-index:5}
+.ws-menu summary {cursor:pointer;display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--accent-muted)}
+.ws-options{position:absolute;right:0;width:min(290px,80vw);padding:.8rem;display:grid;gap:.55rem;background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:.5rem;box-shadow:0 8px 20px #0008}
+.ws-options fieldset{display:grid;grid-template-columns:repeat(3,1fr);gap:.15rem}
+.ws-options legend{padding-bottom:.3rem}.ws-options button{padding:.3rem;text-transform:none;letter-spacing:0}
+.ws-grid{display:grid;min-width:0;gap:var(--gap)}
+.ws-grid>section{min-width:0;min-height:0;border:1px solid var(--border-strong);border-radius:.5rem;background:var(--bg-base);display:flex;flex-direction:column}
+.ws-grid>section>header{display:flex;justify-content:space-between;align-items:center;padding:.45rem var(--pad);border-bottom:1px solid var(--border);font:600 var(--text) var(--font-cinzel),serif;color:var(--accent-muted)}
+.ws-body{min-height:0;padding:var(--pad);font-size:var(--text)}
+.ws-body>*+*{margin-top:var(--gap)}
+.ws .arena-row,.ws .lotm-combatant-card{padding:var(--pad);font-size:var(--text)}
+.ws .arena-select img,.ws .arena-initial{width:var(--avatar);height:var(--avatar)}
+.ws .arena-select strong{font-size:var(--text)}
+.ws summary{cursor:pointer}.ws-split,.ws .ws-rail{display:none}
+.ws-echo .ws-body>aside{position:static;max-height:none}.ws-echo aside>h2{display:none}
+@media(min-width:1024px){
+ main:has(.ws){height:100dvh;padding-bottom:0;overflow:hidden}
+ .session-dashboard:has(.ws){height:100%;min-height:0;display:flex;flex-direction:column}
+ .shield-combat:has(.ws){display:flex;flex:1;min-height:0}
+ .shield-combat:has(.ws)>section,.lotm-arena-stage:has(.ws),.lotm-arena-stage:has(.ws)>div:has(>.ws),.shield-combat .ws{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;align-self:stretch}
+ .ws-grid{flex:1;min-height:0;gap:0;grid-template-columns:var(--roster) 8px minmax(0,1fr) 8px var(--echo);grid-template-areas:"roster rs inspector es echo"}
+ .ws[data-layout=cris] .ws-grid{grid-template-columns:var(--echo) 8px var(--roster) 8px minmax(0,1fr);grid-template-areas:"echo es roster rs inspector"}
+ .ws-roster{grid-area:roster}.ws-echo{grid-area:echo}.ws-inspector{grid-area:inspector}
+ .ws-body{overflow:auto;scrollbar-width:thin;flex:1;overscroll-behavior:contain}
+ .ws-echo ol{max-height:none;overflow:visible}
+ .ws-split{display:grid;place-items:center;cursor:col-resize;touch-action:none;user-select:none}
+ .ws-split::after{content:"";height:3rem;width:2px;background:var(--border-strong)}
+ .ws-split:is(:focus-visible,:hover)::after{background:var(--accent)}
+ .ws-split-roster{grid-area:rs}.ws-split-echo{grid-area:es}
+ .ws[data-collapsed=true] .ws-echo>:is(header,.ws-body),.ws[data-collapsed=true] .ws-split-echo{display:none}
+ .ws[data-collapsed=true] .ws-rail{display:block;flex:1;writing-mode:vertical-rl;align-self:stretch;padding:.25rem}
+}
+@media(min-width:768px) and (max-width:1023px){.ws-grid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.ws-echo{grid-column:1/-1}}
+@media(max-width:1023px){.ws-echo header button,.ws-options fieldset:first-child,.ws-options label:has(input):first-of-type{display:none}}
+@media(max-width:767px){.ws:not([data-mobile="Inspetor"]) .ws-inspector,.ws:not([data-mobile="Eco da Névoa"]) .ws-echo,.ws:not([data-mobile="Ordem de Conflito"]) .ws-roster{display:none}}
+
+.shield-combat:has(.ws){grid-template-columns:minmax(0,1fr)}
+.ws-echo .ws-body>aside{padding:0}
