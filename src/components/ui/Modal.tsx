@@ -9,6 +9,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  emblem?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   maxWidthClass?: string;
@@ -19,6 +20,7 @@ export function Modal({
   onClose,
   title,
   subtitle,
+  emblem,
   children,
   footer,
   maxWidthClass = "max-w-lg",
@@ -52,7 +54,8 @@ export function Modal({
         )}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4 sm:px-6">
-          <div className="min-w-0">
+          {emblem}
+          <div className="min-w-0 flex-1">
             <h2
               id={titleId}
               className="font-display text-lg font-semibold text-[var(--text-primary)]"

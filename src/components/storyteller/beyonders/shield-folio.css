@@ -1,0 +1,57 @@
+/* The shield uses engraved frames, legible book type and tabular resource counts. */
+.abyss-eye { width:2rem; height:1.75rem; flex:none; color:#d3b4eb; }
+.engraved-divider { display:block; width:100%; height:.5rem; margin:.5rem 0 .85rem; color:#ad915e; }
+.abyss-dialog > div:first-child, .shield-library, .lotm-arena-stage, .occult-drawer > header {
+  background-image:url('/images/beyonders/ui/corner.svg'),linear-gradient(115deg,#16131beb,#121117ed),url('/images/beyonders/noise-10x10.png');
+  background-size:2.8rem,cover,10px; background-position:top left,center,center; background-repeat:no-repeat,no-repeat,repeat;
+}
+.abyss-dialog > div:first-child {
+  align-items:center; background-image:url('/images/beyonders/ui/corner.svg'),linear-gradient(90deg,#181221 30%,#18122177),url('/images/beyonders/ui/abyss-header.webp'),radial-gradient(ellipse at right,#493349,#141018);
+  background-size:3rem,cover,cover,cover; background-position:top left,center,center right,center;
+}
+.abyss-dialog > div:first-child .abyss-eye { width:3.3rem;height:3rem; }
+.abyss-dialog h2 { font-family:var(--font-cinzel),serif; font-size:clamp(1.25rem,3vw,1.9rem); }
+.abyss-dialog h2 + p { width:fit-content; border-radius:1rem; background:#35253f; color:#efd7ff; padding:.15rem .65rem; }
+.abyss-mode { display:flex; gap:.35rem; border-bottom:1px solid var(--border-strong); padding-bottom:.6rem; }
+.abyss-mode button[aria-pressed=true] { background:var(--accent-soft); border-color:var(--accent); }
+.abyss-tiers[hidden]{display:none}
+.abyss-tiers fieldset { border-top:1px solid #a48b59; }
+.abyss-tiers fieldset:nth-child(2){border-color:#9e6773}
+.abyss-tiers fieldset:nth-child(3){border-color:#a885b3}
+.abyss-tiers legend { float:left;width:100%;padding:.5rem 0; font-size:.88rem; }
+.abyss-dialog .abyss-tiers button { clear:both; min-height:5.6rem; align-content:start; align-items:start; padding:.65rem; font-family:var(--font-inter),sans-serif; }
+.abyss-tiers b {display:inline-flex;align-items:center;gap:.2rem;padding:.1rem .4rem;border-radius:.8rem;background:#352d35;color:#f1d9ab;white-space:nowrap}
+.abyss-dialog .abyss-tiers small { font-size:.82rem;line-height:1.45;font-weight:400;letter-spacing:normal;color:#dacfdc; }
+.abyss-dialog .abyss-tiers button:disabled { opacity:.78; background:#201d25; }
+.abyss-context {display:grid;grid-template-columns:1fr auto;align-items:end;gap:1rem}
+.abyss-context label:last-child {display:flex;align-items:center;gap:.5rem;min-height:40px}
+.abyss-context input[type=checkbox],.occult-drawer header input[type=checkbox] {appearance:none;width:2.1rem;height:1.2rem;border:1px solid #a28b9c;border-radius:2rem;background:radial-gradient(circle at 27% 50%,#d3cad6 0 27%,transparent 31%),#27242c}
+.abyss-context input:checked,.occult-drawer header input:checked { background:radial-gradient(circle at 73% 50%,white 0 27%,transparent 31%),#70558a; }
+.chaos-register { margin-top:.8rem; padding:.6rem; border-top:1px solid var(--border-strong); }
+.chaos-register ul{max-height:10rem; overflow:auto;scrollbar-width:thin}
+.chaos-register li {display:flex;align-items:baseline;gap:.5rem;padding:.35rem 0}
+.chaos-register li strong {background:var(--accent-soft);color:var(--accent-muted);padding:.15rem .45rem;border-radius:.4rem}
+.power-disclosure { background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:.55rem; }
+.power-disclosure summary,.plot-heading { display:flex;align-items:center;gap:.5rem; }
+.power-disclosure summary {padding:.7rem;cursor:pointer;list-style:none;}
+.power-disclosure summary::-webkit-details-marker,.tarot-line::-webkit-details-marker{display:none}
+.power-disclosure summary strong {flex:1;font-family:var(--font-cinzel),serif}
+.power-disclosure small {display:inline-flex;align-items:center;gap:.25rem;background:#34273f;color:#e0c7fa;padding:.16rem .45rem;border-radius:1rem}
+.power-disclosure [data-tone=reaction]{background:#1e3543;color:#b5e6fa}
+.power-disclosure [data-tone=action]{background:#46282d;color:#f6c5b0}
+.power-disclosure [data-tone=passive]{background:#382f27;color:#ead7b4}
+.power-disclosure[open] summary > svg:last-child{transform:rotate(180deg)}
+.power-disclosure p,.combat-tactics {padding:.6rem .75rem;line-height:1.45;font-size:.88rem}
+.combat-tactics {border-left:2px solid var(--accent);background:var(--accent-soft)}
+.combat-tactics strong,.plot-heading strong{font-family:var(--font-cinzel),serif}
+.plot-heading small {color:var(--accent-muted);background:var(--accent-soft);padding:.15rem .45rem;border-radius:1rem}
+.plot-heading button {margin-left:auto}
+.plot-goal {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;gap:.35rem}
+.plot-goal > span:first-child {grid-column:1/-1;display:flex;justify-content:space-between}
+.crystal-meter { display:flex;width:100%;height:.4rem;background:var(--bg-base);gap:2px;overflow:hidden;border-radius:2px }
+.crystal-meter i { flex:1;background:#4b4236;transform:skewX(-12deg); }
+.crystal-meter i[data-filled=true]{background:linear-gradient(90deg,#ad863e,#dfc07c)}
+.shield-missions footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.tarot-line {list-style:none;display:flex;align-items:center;gap:.3rem}
+details[open] > .tarot-line svg {transform:rotate(180deg)}
+@media(max-width:620px){.abyss-context{grid-template-columns:1fr;gap:.4rem}}

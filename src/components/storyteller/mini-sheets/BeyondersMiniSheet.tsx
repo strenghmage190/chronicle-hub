@@ -1,3 +1,4 @@
+import { CrystalMeter } from "../beyonders/BeyondersShieldOrnaments";
 import { useShieldStats } from "../beyonders/useShieldStats";
 import Link from "next/link";
 import {
@@ -187,12 +188,7 @@ export function BeyondersMiniSheet({
             </button>
           </div>
           {stats.target && (
-            <progress
-              className="block h-0.5 w-full accent-amber-300"
-              max={stats.target}
-              value={stats.digestion}
-              aria-label="Digestão"
-            />
+            <CrystalMeter label="Digestão" value={stats.digestion} max={stats.target}/>
           )}
         </>
       ) : (

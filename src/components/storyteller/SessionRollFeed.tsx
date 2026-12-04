@@ -218,7 +218,7 @@ export function RollFeed({
               }
             >
               <Entry>
-              {compactTarot && <summary className="cursor-pointer text-sm"><strong>Tarô</strong> · {cards.length} {cards.length === 1 ? "carta" : "cartas"}{r.isSecret && " · Secreta"}</summary>}
+              {compactTarot && <summary className="tarot-line cursor-pointer text-sm"><ChevronDown size={14}/><strong>Tarô</strong> · {cards.length} {cards.length === 1 ? "carta" : "cartas"}{r.isSecret && " · Secreta"}</summary>}
               <div className="flex flex-wrap items-center gap-2">
                 {ritual &&
                   (medal ? (
