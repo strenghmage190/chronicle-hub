@@ -1830,7 +1830,7 @@ div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-
 .shield-round h2 { flex-basis:100%; font-size:.85rem; color:var(--text-secondary); }
 .shield-round .shield-scene { margin:0 0 0 auto; }
 .shield-scene[open] > div { position:absolute; right:0; top:100%; width:min(24rem,100%); padding:.75rem; z-index:5; background:var(--bg-surface); border:1px solid var(--border); }
-.lotm-arena-scope .lotm-btn-gold,.shield-missions .btn-accent { background:linear-gradient(150deg,var(--color-amber-200),var(--color-yellow-600)) !important; color:var(--color-stone-950) !important; border:1px solid var(--color-yellow-700) !important; box-shadow:none !important; }
+.lotm-arena-scope .lotm-btn-gold,.shield-missions .btn-accent { background:linear-gradient(150deg,color-mix(in srgb,var(--lotm-gold,#d4af37) 55%,var(--color-stone-200)),color-mix(in srgb,var(--color-amber-700) 48%,var(--color-stone-400))) !important; color:var(--color-stone-950) !important; border:1px solid var(--color-yellow-700) !important; box-shadow:none !important; }
 .shield-action-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; }
 .shield-action-grid > h4,.shield-action-grid > select,.shield-attack { grid-column:1/-1; }
 .shield-action-grid > button { padding:.45rem; letter-spacing:normal; text-transform:none; }
@@ -1844,3 +1844,22 @@ div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-
 .abyss-tiers button:disabled { opacity:.65; border-style:dashed; }
 .abyss-tiers button[aria-pressed=true] { border-color:var(--color-violet-300); }
 @media(max-width:767px){.abyss-tiers {grid-template-columns:1fr} .abyss-tiers button {min-height:0}}
+.shield-combat .shield-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.shield-combat .shield-kpis > button { display:grid; justify-items:center; padding:.4rem .1rem; text-transform:none; letter-spacing:0; }
+.shield-kpis strong { font:600 1.1rem var(--font-jetbrains),monospace; font-variant-numeric:tabular-nums; }
+.shield-kpis small { display:inline-flex; align-items:center; gap:.2rem; color:var(--accent-muted); }
+.shield-round .lotm-round-banner { justify-content:flex-start; }
+.shield-round h2 { flex-basis:auto; }
+.shield-round .lotm-chip-row { gap:.2rem; }
+.shield-round button { padding:.25rem .45rem; min-height:30px; text-transform:none; letter-spacing:0; }
+.shield-pool { padding:.55rem; border:1px solid var(--border); border-radius:.5rem; }
+.shield-symbols [data-symbol=C] { color:var(--color-violet-300); }
+@media(prefers-reduced-motion:no-preference){
+  .lotm-round-banner strong[aria-live] { animation:shield-chaos-flash .65s ease-out; }
+  @keyframes shield-chaos-flash { from {color:var(--color-violet-300);background:var(--color-violet-950)} }
+}
+@media(max-width:767px) {
+  .shield-round .lotm-chip-row,.shield-action-grid,.shield-player-actions { gap:.5rem; }
+  .shield-round button,.shield-player-actions > *,.shield-action-grid button { min-height:40px; }
+  .shield-action-grid > button { overflow-wrap:anywhere; }
+}
