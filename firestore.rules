@@ -2174,7 +2174,9 @@ service cloud.firestore {
           && request.resource.data.createdAt == (resource == null ? request.time : resource.data.createdAt);
       }
       function isValidChaosPool(d) {
-        return d.keys().hasOnly(['points','processedRollIds','history','updatedAt']) && d.points is int && d.points >= 0
+        return d.keys().hasOnly(['points','processedRollIds','history','updatedAt','autoEnabled','autoAfter']) && d.points is int && d.points >= 0
+          && d.get('autoEnabled', true) is bool
+          && (!('autoAfter' in d) || (d.autoAfter is timestamp && d.autoAfter <= request.time))
           && d.processedRollIds is list && d.processedRollIds.size() <= 512
           && d.history is list && d.history.size() <= 60 && d.updatedAt == request.time;
       }

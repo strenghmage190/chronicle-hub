@@ -114,4 +114,17 @@ describe("Arena Beyonders", () => {
       processedRollIds: ["a", "b"],
     });
   });
+  it("usa corrupção final, identifica a fonte e mantém recibos entre snapshots", () => {
+    const roll = { id: "log", rollerName: "Mesa", label: "Pimenteira", createdAtMs: 10,
+      details: { corruption: 8, characterName: "Vaz", totals: { corrupcao: 2 } } };
+    const next = collectNewChaosFromDiceLogs(emptyChaos, [roll, roll]);
+    expect(next.history).toEqual([{ id: "log", delta: 2, label: "Corrupção de Vaz", reason: "Pimenteira", createdAtMs: 10 }]);
+    expect(collectNewChaosFromDiceLogs(next, [roll])).toBe(next);
+    expect(collectNewChaosFromDiceLogs(emptyChaos, [{...roll, details: {corruption: 8}}]).points).toBe(8);
+    expect(collectNewChaosFromDiceLogs(emptyChaos, [{...roll, details: {totals: {corrupcao: 0}, corruption: 8}}]).points).toBe(0);
+    expect(collectNewChaosFromDiceLogs({...emptyChaos, autoEnabled:false}, [roll]).points).toBe(0);
+    const resumed = {...emptyChaos, autoAfter: {toMillis: () => 11}};
+    expect(collectNewChaosFromDiceLogs(resumed, [roll])).toBe(resumed);
+    expect(collectNewChaosFromDiceLogs(resumed, [{...roll,createdAtMs:12}]).points).toBe(2);
+  });
 });

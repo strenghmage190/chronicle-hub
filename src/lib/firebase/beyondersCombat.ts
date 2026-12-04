@@ -15,6 +15,7 @@ import { requireFirebaseDb } from "./config";
 import { publicRollData } from "./dice";
 import {
   collectNewChaosFromDiceLogs,
+  rollCorruption,
   emptyChaos,
   type BeyondersChaosPool,
   type BeyondersCombatSession,
@@ -98,16 +99,16 @@ export function subscribeChaosRolls(
   error: Failure,
 ) {
   return onSnapshot(
-    query(group(campaign, "diceLogs"), where("details.corrupcao", ">", 0)),
+    query(group(campaign, "diceLogs"), where("system", "==", "beyonders")),
     (snap) => {
       const changes = snap
         .docChanges()
         .filter(
-          (c) => c.type !== "removed" && c.doc.get("system") === "beyonders",
+          (c) => c.type !== "removed" && !c.doc.metadata.hasPendingWrites,
         );
       if (changes.length)
         next(
-          changes.map((c) => ({ id: c.doc.id, details: c.doc.get("details") })),
+          changes.map(({doc}) => ({ id: doc.id, details: doc.get("details") ?? {}, label: doc.get("label"), rollerName: doc.get("rollerName"), createdAtMs: doc.get("createdAt")?.toMillis() })).filter(rollCorruption),
         );
     },
     error,
@@ -122,6 +123,7 @@ export async function syncChaosFromRolls(campaign: string, logs: ChaosRoll[]) {
       const pool = snap.exists()
         ? (snap.data() as BeyondersChaosPool)
         : emptyChaos;
+      if (pool.autoEnabled === false) return;
       const candidates = batch.filter(
         (r) => !pool.processedRollIds.includes(r.id),
       );
@@ -132,7 +134,7 @@ export async function syncChaosFromRolls(campaign: string, logs: ChaosRoll[]) {
       const fresh = candidates.filter((_, index) => !receipts[index].exists());
       const next = collectNewChaosFromDiceLogs(pool, fresh);
       if (next === pool) return;
-      for (const r of fresh)
+      for (const r of fresh.filter(r => next.processedRollIds.includes(r.id)))
         tx.set(doc(ref, "rollReceipts", r.id), { processed: true });
       tx.set(ref, {
         ...next,
@@ -141,6 +143,15 @@ export async function syncChaosFromRolls(campaign: string, logs: ChaosRoll[]) {
       });
     });
   }
+}
+export function setAutoChaos(campaign: string, enabled: boolean) {
+  const ref = orb(campaign);
+  return runTransaction(requireFirebaseDb(), async tx => {
+    const snap = await tx.get(ref);
+    const pool = snap.exists() ? snap.data() as BeyondersChaosPool : emptyChaos;
+    if ((pool.autoEnabled ?? true) === enabled) return;
+    tx.set(ref, { ...pool, autoEnabled: enabled, ...(enabled && { autoAfter: serverTimestamp() }), updatedAt: serverTimestamp() });
+  });
 }
 export async function adjustChaosPool(
   campaign: string,
