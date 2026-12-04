@@ -501,14 +501,14 @@ export function SessionDashboard() {
           />
           {occult && isStoryteller && <>
             {tableTab !== "Combate & iniciativa" && <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />}
-            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
+            {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} renderLibrary={addToScene => <details className="surface-glass rounded-xl p-3" key={selectedEnemy} open={selectedEnemy ? true : undefined}>
+              <summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Biblioteca de ameaças e NPCs</summary>
+              <BeyondersEncounter addToScene={addToScene} characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
+            </details>} pane={combatPane} selectPane={setCombatPane} chaos={<BeyondersChaosOrb campaignId={campaign.id} uid={member.uid}/>} onForce={setDecreeTarget} />}
             {decreeTarget && <BeyondersForceTestModal key={decreeTarget.id} character={decreeTarget} uid={member.uid} onClose={() => setDecreeTarget(null)} />}
           </>}
           <div hidden={tableTab !== "Combate & iniciativa"}>
-            {occult && tableTab === "Combate & iniciativa" && <details className="surface-glass rounded-xl p-3" key={selectedEnemy} open={selectedEnemy ? true : undefined}>
-              <summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Biblioteca de ameaças e NPCs</summary>
-              <BeyondersEncounter characters={characters} campaignId={campaign.id} npcs={npcs} selected={selectedEnemy} select={setSelectedEnemy} create={seed => setForgeOpen(seed ?? true)} />
-            </details>}
+
             {occult ? <details className="surface-glass mt-2 rounded-xl p-3"><summary className="cursor-pointer text-sm text-[var(--text-secondary)]">Iniciativa pública dos jogadores</summary>
               <InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs}/>
             </details> :

@@ -25,13 +25,14 @@ export function NpcEnemyStatblockPanel({
   npc,
   name,
   system,
-  legacy,
+  legacy, onAddToScene,
 }: {
   campaign: string;
   npc: string;
   name: string;
   system: CampaignSystem;
   legacy?: boolean;
+  onAddToScene?: (block: NpcEnemyStatblock) => void;
 }) {
   const [block, setBlock] = useState<NpcEnemyStatblock | null>();
   const [editor, setEditor] = useState<{
@@ -69,6 +70,7 @@ export function NpcEnemyStatblockPanel({
       className="space-y-3 rounded-xl border border-[var(--border)] p-4"
     >
       <legend className="font-display text-xl">Combate / Inimigo</legend>
+      {onAddToScene && <button type="button" disabled={!block} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
       {legacy && !block && (
         <p className="text-sm">
           Este NPC tem dados de combate no artigo antigo. Ao salvar a ficha de
