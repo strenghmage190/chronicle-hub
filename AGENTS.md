@@ -30,5 +30,5 @@
 - **Commit a cada atualização:** Toda atualização ou etapa concluída deve ser commitada com mensagem clara e descritiva (`git add ... && git commit -m "..."`).
 
 ## Interface e CSS
-Ao criar ou refatorar UI ou CSS, siga `DESIGN.md` e a skill `chronicle-craft`.
-Valide a mudança com `npx vitest run src/lib/designGuard.test.ts`.
+Para qualquer tarefa de UI/CSS, siga `DESIGN.md` e [.agents/skills/chronicle-craft/SKILL.md](.agents/skills/chronicle-craft/SKILL.md). Crie a branch a partir da `main` antes de editar.
+Rode `npx vitest run src/lib/designGuard.test.ts` e, se alterar lógica ou atualização de dados, rode também o teste Vitest do módulo afetado.

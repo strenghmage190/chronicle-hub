@@ -1,35 +1,47 @@
 ---
 name: chronicle-craft
-description: Planeja, projeta e implementa telas e CSS do Chronicle Hub com direção de arte de RPG por sistema, reutilizando os componentes e assets oficiais de DESIGN.md e /devkit
+description: Planeja, projeta e implementa telas, fichas, Escudo do Mestre, modais, barras de recurso, temas e CSS do Chronicle Hub com direção de arte de RPG por sistema, reutilizando os componentes e assets oficiais de DESIGN.md e /devkit.
 ---
 
 # Chronicle Craft
 
-Use este fluxo ao criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN.md](../../../DESIGN.md) é a fonte única da verdade para o contrato visual. Consulte os componentes em `/devkit` para ver o contrato aplicado.
+Use este fluxo sempre que criar ou refatorar UI ou CSS do Chronicle Hub. [DESIGN.md](../../../DESIGN.md) é a fonte única da verdade para o contrato visual, `src/app/globals.css` define os tokens reais e `/devkit` mostra o contrato aplicado ao vivo.
 
-## 1. Inventário rápido
+## 1. Inventário rápido (antes de inventar)
 
-Siga o [AGENTS.md](../../../AGENTS.md). Leia o índice `CONTEXTO.md` do projeto e consulte a seção 5 de `DESIGN.md` (Mapa de reuso). Localize as peças em `graphify-out/GRAPH_REPORT.md` e confirme os caminhos em `graphify-out/graph.json`. Se o grafo estiver defasado, confira o caminho indicado no contrato. Abra só o componente relevante e o catálogo do sistema indicado na seção 3, como `beyondersAssets.ts`, `wodAssets.ts`, `assimilacaoArt.ts` ou `ordemAssets.ts`. Confira o asset no navegador de acervo de `/devkit`.
+1. Siga o [AGENTS.md](../../../AGENTS.md): crie uma branch a partir da `main` antes de editar e consulte `CONTEXTO.md`.
+2. Consulte a seção 5 de `DESIGN.md` (Mapa de reuso) e localize as peças em `graphify-out/GRAPH_REPORT.md` / `graphify-out/graph.json`. Abra apenas os arquivos relevantes.
+3. Confira o catálogo oficial de assets do sistema ativo (`beyondersAssets.ts`, `wodAssets.ts`, `assimilacaoArt.ts`, `ordemAssets.ts`) e valide caminhos no Asset Browser de `/devkit`.
+4. Cheque riscos de dados/segurança do módulo: updates granulares (nunca sobrescrever `systemData` inteiro), isolamento de `secrets` / `npcStatblocks` / `npcDetails` e `isStoryteller = false` em telas de projeção/TV (`/display`).
 
-## 2. Planejamento visual antes de codar
+## 2. Conceito visual e plano curto (pensar antes de codar)
 
-Escolha o shell da seção 1 pela tarefa do jogador ou mestre. Defina a metáfora visual do sistema ativo e vincule-a a uma peça concreta do acervo, como um arcano de Beyonders ou um dossiê de Ordem. Preserve a paleta do sistema. Misturar paletas e usar estética SaaS genérica são práticas proibidas. Defina a ação principal, os dados que precisam ficar visíveis durante o jogo, os detalhes do Inspector e os campos do Modo Edição. Se uma bifurcação importante de UX ou regra mudar esse plano, pergunte objetivamente antes de editar.
+Antes de editar múltiplos arquivos, apresente um **plano curto (6 a 10 linhas)** com as decisões abaixo.
 
-## 3. Execução padrão Chronicle Hub
+- **Shell oficial** (seção 1 de `DESIGN.md`) adequado à tarefa;
+- **Metáfora visual do sistema ativo** vinculada a peças concretas do acervo (ex.: tarô/latão em Beyonders, laca carmesim em Vampiro, dossiê tático em Ordem, diário pós-colapso sem `emerald-*` neon em Assimilação). Misturar paletas ou usar visual SaaS genérico é proibido;
+- **Hierarquia:** destaque primário em jogo, detalhes no Inspector e campos reservados ao Modo Edição.
 
-- Aplique as classes canônicas conforme o papel da peça. Use `.btn-accent` na ação principal, `.btn-ghost-glass` na secundária, `.lotm-btn-gold` no contexto Beyonders e `.btn-danger` em ações destrutivas. Use `.input-dark` nos campos, `.rpg-panel` nos painéis e `.lotm-arena-scope` na Arena Beyonders.
-- Siga a tipografia da seção 2 com `.font-display` nos títulos, `font-sans` nos controles, `.font-mono-num` em valores de jogo e `.rpg-prose` no texto de leitura.
-- Importe a barra ou o tracker real da seção 5 que representa a mecânica. Use o `Modal.tsx` temático para diálogos e `safeUuid` de `@/lib/utils` para gerar IDs. Em galerias com 20 ou mais peças, use `loading="lazy"` e reserve as dimensões das imagens.
-- A 375px, aplique `min-w-0` nos filhos de grid ou flex com texto variável. Garanta alvos de pelo menos 44px por 44px e reserve `pb-24` onde o FAB ou a navegação fixa cobrir a última ação.
+Se houver bifurcação real de UX ou regra que mude a estrutura, faça **até três perguntas objetivas, cada uma com uma recomendação** antes de codar.
+
+## 3. Execução padrão Chronicle Hub (anti-slop)
+
+- **Classes canônicas e blindagem Tailwind v4:** nenhum `<button>`, `<select>` ou `<input>` pode ficar pelado. Use `.btn-accent` (primária), `.btn-ghost-glass` (secundária), `.lotm-btn-gold` (Beyonders), `.btn-danger` (destrutiva), `.input-dark`, `.rpg-panel` + `.rpg-corner` e `.lotm-arena-scope` (Arena Beyonders). Estados `:disabled` devem permanecer legíveis e o foco deve usar o accent do tema (nunca outline branco padrão).
+- **Tipografia estrita:** `.font-display` em títulos/nomes, `font-sans` em controles, `.font-mono-num` em números/frações/dados e `.rpg-prose` em textos narrativos. **Proibido `font-serif` genérico.**
+- **Controles RPG reais:** importe as barras e trackers reais da seção 5 (`StatusBar`, `ResourceBar`, `TugOfWar`, `HealthBands`, `ThreeStateTracker`, `HungerTracker`, `HumanityTracker`). **Proibido `<input type="range">` em recursos RPG, `<progress>` nativo, `crypto.randomUUID()` (use `safeUuid` de `@/lib/utils`) e dados fake hardcoded no `value` (use `placeholder`).**
+- **Ergonomia de layout:** use grids simétricos em barras de ação (sem botões órfãos ou rótulos quebrando em 2 linhas) e mantenha um título por bloco e uma única instância de cada ação na barra. Em modais, use `Modal.tsx` com `max-h-[90vh] flex flex-col` e corpo `flex-1 min-h-0 overflow-y-auto` para não cortar em telas `720px`.
+- **Mobile (`375px`) e performance:** `min-w-0` em filhos flex/grid com texto variável, alvos `>= 44×44px`, `pb-24` onde FAB/nav fixa cobrir o rodapé, `loading="lazy"` + dimensões reservadas em galerias com 20+ imagens, animações curtas (`180–300ms`) respeitando `prefers-reduced-motion`.
 
 ## 4. Gate de qualidade final
 
-Exercite **Normal**, **Texto Longo**, **Vazio**, **Desabilitado** e **Alerta Crítico** em `/devkit` a 1280px e 375px. Confira leitura, quebra de texto, foco e acesso à última ação. Revise a mudança contra a Lista Negra da seção 6 de `DESIGN.md`. Na raiz do projeto, rode os dois comandos e confira os resultados.
+Exercite **Normal**, **Texto Longo**, **Vazio**, **Desabilitado** e **Alerta Crítico** a `1280px` e `375px` em `/devkit`. Para modais, confira também se a última ação continua acessível em 1280×720 e 1366×768. Revise contra a Lista Negra da seção 6 de `DESIGN.md` e rode na raiz:
 
 ```sh
 npx vitest run src/lib/designGuard.test.ts
 npm run typecheck
 ```
+
+Quando alterar a lógica ou a atualização de dados de um sistema, execute também `npx vitest run <teste-do-modulo>` com o caminho do teste afetado.
 
 ## Referências Ouro do Projeto
 
