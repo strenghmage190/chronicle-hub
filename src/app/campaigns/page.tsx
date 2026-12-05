@@ -386,7 +386,7 @@ function CampaignsLobbyContent() {
             </Link>
             <Link
               href="/"
-              className="hidden text-xs font-medium text-zinc-400 transition hover:text-white sm:inline-flex"
+              className="btn-ghost-glass hidden min-h-11 items-center rounded-lg px-3 text-xs font-medium sm:inline-flex"
             >
               Início
             </Link>
@@ -395,8 +395,9 @@ function CampaignsLobbyContent() {
             <button
               type="button"
               onClick={() => setProfileOpen(true)}
+              aria-label="Editar perfil do usuário"
               title="Editar perfil do usuário"
-              className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 transition hover:border-white/25 hover:bg-white/[0.08]"
+              className="btn-ghost-glass flex min-h-11 items-center gap-2 rounded-lg px-3"
             >
               {user.photoURL ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
@@ -419,7 +420,7 @@ function CampaignsLobbyContent() {
               type="button"
               onClick={handleLogout}
               aria-label="Sair da conta"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:text-white"
+              className="btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium"
             >
               <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span className="hidden sm:inline">Sair</span>
@@ -460,7 +461,7 @@ function CampaignsLobbyContent() {
             <button
               type="button"
               onClick={() => openCreate()}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359]"
+              className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold"
             >
               <Plus className="h-4 w-4" strokeWidth={2} />
               Nova crônica
@@ -468,7 +469,7 @@ function CampaignsLobbyContent() {
             <button
               type="button"
               onClick={() => setJoinOpen(true)}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 text-sm font-medium text-zinc-200 transition hover:border-[#d4a359]/40 hover:bg-white/[0.08]"
+              className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium"
             >
               <KeyRound className="h-4 w-4" strokeWidth={1.75} />
               Entrar com código
@@ -516,7 +517,7 @@ function CampaignsLobbyContent() {
                         <Link
                           href={`${base}/session`}
                           onClick={() => rememberCampaign(spotlight.id)}
-                          className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359]"
+                          className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold"
                         >
                           <Shield className="h-4 w-4" strokeWidth={1.75} />
                           Abrir escudo
@@ -526,10 +527,8 @@ function CampaignsLobbyContent() {
                         href={`${base}/characters`}
                         onClick={() => rememberCampaign(spotlight.id)}
                         className={cn(
-                          "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition",
-                          isGm
-                            ? "border border-white/15 bg-white/[0.06] text-zinc-200 hover:border-white/30 hover:bg-white/[0.1]"
-                            : "bg-white font-semibold text-[#09090D] hover:bg-[#d4a359]"
+                          "inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium",
+                          isGm ? "btn-ghost-glass" : "btn-accent font-semibold"
                         )}
                       >
                         <ScrollText className="h-4 w-4" strokeWidth={1.75} />
@@ -538,12 +537,12 @@ function CampaignsLobbyContent() {
                       <Link
                         href={`${base}/npcs`}
                         onClick={() => rememberCampaign(spotlight.id)}
-                        className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30 hover:bg-white/[0.1]"
+                        className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium"
                       >
                         <Library className="h-4 w-4" strokeWidth={1.75} />
                         Wiki
                       </Link>
-                      {isGm ? <CopyCode code={spotlight.inviteCode} label="Código de convite" className="ml-auto h-10" /> : null}
+                      {isGm ? <CopyCode code={spotlight.inviteCode} label="Código de convite" className="btn-ghost-glass ml-auto min-h-11" /> : null}
                     </div>
                   </div>
                 </div>
@@ -557,7 +556,7 @@ function CampaignsLobbyContent() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <h2 className="landing-heading text-2xl font-semibold tracking-tight text-white">Suas crônicas</h2>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div role="tablist" aria-label="Filtrar por papel" className="flex rounded-xl border border-white/10 bg-[#101016] p-1">
+              <div role="tablist" aria-label="Filtrar por papel" className="flex gap-1 rounded-xl border border-white/10 bg-[#101016] p-1">
                 {TABS.map((t) => (
                   <button
                     key={t.id}
@@ -566,10 +565,8 @@ function CampaignsLobbyContent() {
                     aria-selected={tab === t.id}
                     onClick={() => setTab(t.id)}
                     className={cn(
-                      "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition sm:flex-none",
-                      tab === t.id
-                        ? "bg-[#d4a359]/15 text-[#e6c488]"
-                        : "text-zinc-400 hover:text-white"
+                      "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold sm:flex-none sm:px-3",
+                      tab === t.id ? "btn-accent" : "btn-ghost-glass"
                     )}
                   >
                     {t.label}
@@ -605,10 +602,10 @@ function CampaignsLobbyContent() {
                 Comece uma crônica como Mestre ou entre na mesa de um amigo com o código de convite.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => openCreate()} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359]">
+                <button type="button" onClick={() => openCreate()} className="btn-accent inline-flex min-h-11 items-center gap-2 px-5 text-sm font-semibold">
                   <Plus className="h-4 w-4" strokeWidth={2} /> Nova crônica
                 </button>
-                <button type="button" onClick={() => setJoinOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 text-sm font-medium text-zinc-200 transition hover:border-white/30">
+                <button type="button" onClick={() => setJoinOpen(true)} className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium">
                   <KeyRound className="h-4 w-4" strokeWidth={1.75} /> Entrar com código
                 </button>
               </div>
@@ -637,19 +634,13 @@ function CampaignsLobbyContent() {
                       <div className="flex flex-1 flex-col gap-3 p-5">
                         <div>
                           <h3 className="landing-heading text-balance text-xl leading-tight font-semibold text-white">
-                            <Link
-                              href={isGm ? `/c/${camp.id}/session` : `/c/${camp.id}`}
-                              onClick={() => rememberCampaign(camp.id)}
-                              className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-offset-[-3px]"
-                            >
-                              {camp.name}
-                            </Link>
+                            {camp.name}
                           </h3>
                           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-400">
                             {camp.description || sys.tagline}
                           </p>
                         </div>
-                        <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs text-zinc-400">
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-xs text-zinc-400">
                           <span className="inline-flex items-center gap-3">
                             <span className="inline-flex items-center gap-1.5">
                               <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -657,13 +648,19 @@ function CampaignsLobbyContent() {
                             </span>
                             <CharCount campaignId={camp.id} />
                           </span>
-                          {isGm ? (
-                            <CopyCode code={camp.inviteCode} label="Código de convite" className="relative z-10 h-8" />
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-zinc-300 transition group-hover:text-[#d4a359]">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {isGm && (
+                              <CopyCode code={camp.inviteCode} label="Código de convite" className="btn-ghost-glass relative z-10 min-h-11" />
+                            )}
+                            <Link
+                              href={isGm ? `/c/${camp.id}/session` : `/c/${camp.id}`}
+                              onClick={() => rememberCampaign(camp.id)}
+                              aria-label={`Abrir mesa: ${camp.name}`}
+                              className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 font-medium after:absolute after:inset-0 after:content-['']"
+                            >
                               Abrir mesa <ArrowRight className="h-3.5 w-3.5" />
-                            </span>
-                          )}
+                            </Link>
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -729,7 +726,7 @@ function CampaignsLobbyContent() {
               <button
                 type="submit"
                 disabled={joining || !inviteCode.trim()}
-                className="btn-accent inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-accent inline-flex min-h-11 items-center gap-1.5 px-4 text-sm font-semibold"
               >
                 {joining ? "Entrando..." : "Entrar"}
               </button>
@@ -747,14 +744,14 @@ function CampaignsLobbyContent() {
         maxWidthClass="max-w-md"
         footer={
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setJoinOpen(false)} className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium">
+            <button type="button" onClick={() => setJoinOpen(false)} className="btn-ghost-glass min-h-11 rounded-lg px-4 text-xs font-medium">
               Cancelar
             </button>
             <button
               type="submit"
               form="join-modal-form"
               disabled={joining || !inviteCode.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-accent min-h-11 px-5 text-xs font-semibold"
             >
               {joining ? "Entrando..." : "Entrar na mesa"}
             </button>
@@ -789,7 +786,7 @@ function CampaignsLobbyContent() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+              className="btn-ghost-glass min-h-11 rounded-lg px-4 text-xs font-medium"
             >
               Cancelar
             </button>
@@ -797,7 +794,7 @@ function CampaignsLobbyContent() {
               type="submit"
               form="create-campaign-form"
               disabled={creating || !campaignName.trim()}
-              className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-accent min-h-11 px-5 text-xs font-semibold"
             >
               {creating ? "Criando..." : "Criar campanha"}
             </button>

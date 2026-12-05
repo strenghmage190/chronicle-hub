@@ -99,7 +99,7 @@ function LoginContent() {
       <div className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 transition hover:text-white sm:text-sm"
+          className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium sm:px-3 sm:text-sm"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Voltar para o início
@@ -159,7 +159,7 @@ function LoginContent() {
                   type="button"
                   onClick={handleForgotPassword}
                   disabled={resetting || submitting || !isConfigured}
-                  className="text-xs font-medium text-[#d4a359] transition hover:text-[#e6be7d] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-ghost-glass min-h-11 rounded-lg px-2.5 text-xs font-medium"
                 >
                   {resetting ? "Enviando..." : "Esqueci minha senha"}
                 </button>
@@ -177,13 +177,13 @@ function LoginContent() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-10 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-12 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-500 transition hover:text-zinc-300"
+                  className="btn-ghost-glass absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" strokeWidth={1.75} />
@@ -215,18 +215,18 @@ function LoginContent() {
             <button
               type="submit"
               disabled={submitting || !isConfigured}
-              className="group inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-accent group inline-flex min-h-11 w-full items-center justify-center gap-2 text-sm font-semibold"
             >
               {submitting ? "Entrando..." : "Entrar"}
               {!submitting && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
             </button>
           </form>
 
-          <p className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
+          <p className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
             Ainda não tem conta?{" "}
             <Link
               href={inviteParam ? `/register?invite=${encodeURIComponent(inviteParam)}` : "/register"}
-              className="font-medium text-[#d4a359] underline-offset-4 hover:underline"
+              className="btn-ghost-glass inline-flex min-h-11 items-center rounded-lg px-3 font-medium"
             >
               Criar conta
             </Link>
