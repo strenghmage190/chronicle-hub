@@ -186,6 +186,17 @@ describe("economia e obras do Refúgio", () => {
     expect(advanceRefugeProject(normalized.assimilacao, "legado", 3).buildings).toHaveLength(1);
   });
 
+  it("encerra um projeto legado sem reaplicar o benefício de uma construção instalada", () => {
+    const data = createDefaultGroupSheet("mesa", "assimilacao").assimilacao;
+    data.buildings.push({ ...wall, id: "muro", built: true, appliedBonus: 1 });
+    data.projects.push({ id: "muro", title: wall.name, current: 2, max: 3 });
+
+    const done = advanceRefugeProject(data, "muro", 1);
+    expect(done.projects).toEqual([]);
+    expect(done.stats).toEqual(data.stats);
+    expect(done.buildings).toEqual(data.buildings);
+  });
+
   it("mostra saúde restante no refúgio para personagens ilesos, feridos e incapacitados", () => {
     expect([0, 7, 24, 30].map(damage => remainingGroupHealth(24, damage))).toEqual([24, 17, 0, 0]);
   });

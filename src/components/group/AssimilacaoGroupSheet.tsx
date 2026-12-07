@@ -314,7 +314,7 @@ export function AssimilacaoGroupSheet({
       <RpgPanel className="space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-display text-lg"><Building size={18}/>Construções concluídas ({completed.length})</h2>
-          {canEdit && <button className="codex-filter" onClick={() => setShowCatalog(true)}><Hammer size={16}/>Oficina de expansão</button>}
+          {canEdit && <button className="codex-filter" onClick={() => setShowCatalog(true)}><Hammer size={16}/>Catálogo de construções</button>}
         </div>
         <RefugeBalance data={sheet.assimilacao} onBudget={isStoryteller ? onBudget : undefined}/>
         <RefugeShopModal open={showCatalog && canEdit} onClose={() => setShowCatalog(false)} data={sheet.assimilacao} buy={buy} isStoryteller={isStoryteller} onBudget={isStoryteller ? onBudget : undefined}/>
@@ -385,7 +385,7 @@ export function AssimilacaoGroupSheet({
           <div className="flex items-center gap-2">
             <Hammer className="h-4 w-4 text-[var(--assim-teal)]" />
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Projetos de Construção
+              Projetos em andamento
             </h2>
           </div>
 
@@ -396,9 +396,9 @@ export function AssimilacaoGroupSheet({
               {sheet.assimilacao.projects.map((proj) => (
                 <div
                   key={proj.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2.5"
                 >
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-24 flex-1">
                     <p
                       className={`truncate text-sm font-medium ${
                         proj.completed ? "line-through text-[var(--accent-muted)]" : "text-[var(--text-primary)]"
@@ -437,7 +437,7 @@ export function AssimilacaoGroupSheet({
                     >
                       <Plus className="h-3 w-3" />
                     </button>
-                    {canEdit && <button aria-label="Concluir obra" className="codex-filter" onClick={() => onAdjustProject(proj.id, proj.max)}><CheckCircle2 size={14}/>Concluir</button>}
+                    {canEdit && <button type="button" aria-label={`Concluir obra ${proj.title}`} className="codex-filter" onClick={() => onAdjustProject(proj.id, proj.max)}><CheckCircle2 size={14}/>Concluir</button>}
                   </div>
                 </div>
               ))}

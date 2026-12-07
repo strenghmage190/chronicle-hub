@@ -9,6 +9,7 @@ import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { V5_CLANS } from "@/lib/v5/constants";
 import { V20_CLANS } from "@/lib/systems/v20";
+import { formatFirebaseError } from "@/lib/firebase/auth";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { archetypes, enemyPreset } from "@/lib/wiki/enemies";
@@ -71,7 +72,12 @@ export function EnemyForgeWizard({
   const [visibility, setVisibility] = useState<NpcVisibilityState>(
     seed?.visibility ?? "hidden",
   );
-  const [block, setBlock] = useState(() => seed?.block ?? enemyPreset(system));
+  const clans = system === "vtm_v20" ? V20_CLANS : V5_CLANS;
+  const [block, setBlock] = useState(() => {
+    const initial = seed?.block ?? enemyPreset(system);
+    const powers = clans.find((entry) => entry.name === seed?.clan)?.disciplines ?? [];
+    return { ...initial, disciplinesOrPowers: [...new Set([...initial.disciplinesOrPowers, ...powers])] };
+  });
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [error, setError] = useState("");
@@ -124,7 +130,7 @@ export function EnemyForgeWizard({
       );
       onSaved(id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha ao criar a ameaça.");
+      setError(formatFirebaseError(e));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -216,8 +222,6 @@ export function EnemyForgeWizard({
                           onChange={(e) => {
                             const next = e.target.value;
                             setClan(next);
-                            const clans =
-                              system === "vtm_v20" ? V20_CLANS : V5_CLANS;
                             const oldPowers =
                               clans.find((c) => c.name === clan)?.disciplines ??
                               [];
@@ -238,7 +242,7 @@ export function EnemyForgeWizard({
                           }}
                         >
                           <option value="">Sem clã</option>
-                          {(system === "vtm_v20" ? V20_CLANS : V5_CLANS).map(
+                          {clans.map(
                             (c) => (
                               <option key={c.name}>{c.name}</option>
                             ),

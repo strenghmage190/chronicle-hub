@@ -18,6 +18,7 @@ import {
   type RefugePayment,
   type RefugeBlueprint,
   applyRefugioStatDelta,
+  type AssimilacaoGroupData,
   createDefaultGroupSheet,
   normalizeGroupSheet,
   type GroupSheetData,
@@ -206,17 +207,29 @@ export async function adjustGroupNumericField(
 }
 
 async function transactRefuge<T>(
-  campaignId: string, userId: string, system: CampaignSystem, sheetId: string,
-  change: (data: GroupSheetData["assimilacao"]) => {data: GroupSheetData["assimilacao"]; result: T},
+  campaignId: string,
+  userId: string,
+  system: CampaignSystem,
+  sheetId: string,
+  change: (data: AssimilacaoGroupData) => { data: Partial<AssimilacaoGroupData>; result: T },
 ) {
   const ref = groupSheetDocRef(campaignId, sheetId);
-  return runTransaction(requireFirebaseDb(), async tx => {
+  return runTransaction(requireFirebaseDb(), async (tx) => {
     const snap = await tx.get(ref);
     const sheet = normalizeGroupSheet(snap.data(), campaignId, system, sheetId);
-    const {data, result} = change(sheet.assimilacao);
-    const fields = {assimilacao: data, updatedBy: userId, updatedAt: serverTimestamp()};
-    if (snap.exists()) tx.update(ref, fields);
-    else tx.set(ref, {...sheet, ...fields});
+    const { data, result } = change(sheet.assimilacao);
+    const audit = { updatedBy: userId, updatedAt: serverTimestamp() };
+    if (snap.exists()) {
+      const current = sheet.assimilacao;
+      const fields = Object.fromEntries(
+        (Object.keys(data) as (keyof AssimilacaoGroupData)[])
+          .filter((key) => data[key] !== current[key])
+          .map((key) => [`assimilacao.${key}`, data[key]])
+      );
+      if (Object.keys(fields).length) tx.update(ref, { ...fields, ...audit });
+    } else {
+      tx.set(ref, { ...sheet, assimilacao: { ...sheet.assimilacao, ...data }, ...audit });
+    }
     return result;
   });
 }
@@ -285,105 +298,57 @@ export async function adjustGroupResourceBar(
   });
 }
 
-export async function adjustAssimilacaoStat(
+export function adjustRefugeBudget(
+  campaignId: string,
+  userId: string,
+  delta: number,
+  sheetId = "main",
+): Promise<void> {
+  return transactRefuge(campaignId, userId, "assimilacao", sheetId, (data) => {
+    const creationPointsTotal = applyNumericDelta(data.creationPointsTotal, delta, 0, 200);
+    if (creationPointsTotal === data.creationPointsTotal) {
+      throw new Error("O orçamento já está no limite permitido.");
+    }
+    return { data: { creationPointsTotal }, result: undefined };
+  });
+}
+
+export function adjustAssimilacaoStat(
   campaignId: string,
   userId: string,
   statKey: RefugioStatKey,
   bound: "current" | "max",
   delta: number,
   system: CampaignSystem,
-  sheetId = "main"
+  sheetId = "main",
 ): Promise<void> {
-  const db = requireFirebaseDb();
-  const ref = groupSheetDocRef(campaignId, sheetId);
-
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    const normalized = normalizeGroupSheet(
-      snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
-      campaignId,
-      system,
-      sheetId
-    );
-    const nextStats = applyRefugioStatDelta(normalized.assimilacao.stats, statKey, bound, delta);
-
-    if (nextStats[statKey][bound] === normalized.assimilacao.stats[statKey][bound]) {
+  return transactRefuge(campaignId, userId, system, sheetId, (data) => {
+    const stats = applyRefugioStatDelta(data.stats, statKey, bound, delta);
+    if (stats[statKey][bound] === data.stats[statKey][bound]) {
       throw new Error("A característica já está no limite permitido.");
     }
-    if (!snap.exists()) {
-      tx.set(ref, {
-        ...normalized,
-        assimilacao: {
-          ...normalized.assimilacao,
-          stats: nextStats,
-          population: nextStats.population.current,
-          morale: nextStats.morale.current,
-        },
-        updatedBy: userId,
-        updatedAt: serverTimestamp(),
-      });
-      return;
-    }
-
-    tx.update(ref, {
-      "assimilacao.stats": nextStats,
-      "assimilacao.population": nextStats.population.current,
-      "assimilacao.morale": nextStats.morale.current,
-      updatedBy: userId,
-      updatedAt: serverTimestamp(),
-    });
+    return {
+      data: { stats, population: stats.population.current, morale: stats.morale.current },
+      result: undefined,
+    };
   });
 }
 
-export async function adjustAssimilacaoReserveType(
+export function adjustAssimilacaoReserveType(
   campaignId: string,
   userId: string,
   resourceKey: RefugioReserveTypeKey,
   delta: number,
   system: CampaignSystem,
-  sheetId = "main"
+  sheetId = "main",
 ): Promise<void> {
-  const db = requireFirebaseDb();
-  const ref = groupSheetDocRef(campaignId, sheetId);
-
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    const normalized = normalizeGroupSheet(
-      snap.exists() ? (snap.data() as Partial<GroupSheetData>) : null,
-      campaignId,
-      system,
-      sheetId
-    );
-    const nextBreakdown = {
-      ...normalized.assimilacao.reserveBreakdown,
-      [resourceKey]: applyNumericDelta(
-        normalized.assimilacao.reserveBreakdown[resourceKey],
-        delta,
-        0,
-        999
-      ),
+  return transactRefuge(campaignId, userId, system, sheetId, (data) => {
+    const current = data.reserveBreakdown[resourceKey];
+    const next = applyNumericDelta(current, delta, 0, 999);
+    if (current === next) throw new Error("O estoque já está no limite permitido.");
+    return {
+      data: { reserveBreakdown: { ...data.reserveBreakdown, [resourceKey]: next } },
+      result: undefined,
     };
-
-    if (nextBreakdown[resourceKey] === normalized.assimilacao.reserveBreakdown[resourceKey]) {
-      throw new Error("O estoque já está no limite permitido.");
-    }
-    if (!snap.exists()) {
-      tx.set(ref, {
-        ...normalized,
-        assimilacao: {
-          ...normalized.assimilacao,
-          reserveBreakdown: nextBreakdown,
-        },
-        updatedBy: userId,
-        updatedAt: serverTimestamp(),
-      });
-      return;
-    }
-
-    tx.update(ref, {
-      "assimilacao.reserveBreakdown": nextBreakdown,
-      updatedBy: userId,
-      updatedAt: serverTimestamp(),
-    });
   });
 }

@@ -10,6 +10,7 @@ import { useWizardCatalog } from "@/lib/compendium/wizardCatalog";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createCharacter } from "@/lib/firebase/characters";
 import {
+  ASSIMILACAO_GENERATIONS,
   ASSIMILACAO_HEALTH_LEVELS,
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
@@ -54,8 +55,6 @@ const STEPS: readonly WizardStepDef[] = [
   { id: "propositos", label: "Propósitos & Características" },
   { id: "revisao", label: "Cabo de Guerra & Revisão" },
 ];
-
-const GENERATIONS = ["Pré-Colapso", "Colapso", "Pós-Colapso"] as const;
 
 const INFECTADO_PORTRAITS = ASSIMILACAO_ART_GALLERY.filter(
   (asset) => asset.category === "infectados"
@@ -517,7 +516,7 @@ export function AssimilacaoWizardSteps({
                 onChange={(e) => setGeracao(e.target.value)}
                 className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               >
-                {GENERATIONS.map((g) => (
+                {ASSIMILACAO_GENERATIONS.map((g) => (
                   <option key={g} value={g}>
                     {g}
                   </option>
@@ -620,7 +619,7 @@ export function AssimilacaoWizardSteps({
                 onChange={(e) => setGeracao(e.target.value)}
                 className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               >
-                {GENERATIONS.map((g) => (
+                {ASSIMILACAO_GENERATIONS.map((g) => (
                   <option key={g} value={g}>
                     {g}
                   </option>

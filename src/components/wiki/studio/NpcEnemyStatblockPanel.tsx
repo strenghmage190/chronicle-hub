@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
   adjustNpcEnemyHp,
@@ -41,6 +41,7 @@ export function NpcEnemyStatblockPanel({
   } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const updating = useRef(false);
   const [quantity, setQuantity] = useState(1);
   const { pushToast } = useToast();
   useEffect(
@@ -51,7 +52,8 @@ export function NpcEnemyStatblockPanel({
     [campaign, npc],
   );
   async function run(action: () => Promise<void>) {
-    if (busy) return;
+    if (updating.current) return;
+    updating.current = true;
     setBusy(true);
     setError("");
     try {
@@ -59,6 +61,7 @@ export function NpcEnemyStatblockPanel({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha ao atualizar a ficha.");
     } finally {
+      updating.current = false;
       setBusy(false);
     }
   }
@@ -69,7 +72,7 @@ export function NpcEnemyStatblockPanel({
       disabled={busy}
       className="space-y-3 rounded-xl border border-[var(--border)] p-4"
     >
-      <legend className="font-display text-xl">Combate / Inimigo</legend>
+      <legend className="font-display text-xl">Ficha de inimigo · Só o Mestre</legend>
       {onAddToScene && <button type="button" disabled={!block} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
       {legacy && !block && (
         <p className="text-sm">
@@ -167,7 +170,7 @@ export function NpcEnemyStatblockPanel({
                 })
               }
             >
-              + Enviar para iniciativa
+              Enviar à Iniciativa
             </button>
           </div>
         </>

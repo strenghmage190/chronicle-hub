@@ -9,15 +9,15 @@ export const categories = {
   location: { label: "Locais & Atlas", icon: MapPin, action: "Novo Local" },
 };
 
-type TextKey = "description" | "roleTitle" | "affiliation" | "appearance" | "personality" | "motivations" | "publicBio" | "quickStats" | "district" | "rules" | "atmosphere" | "hooks" | "motto" | "philosophy";
+type TextKey = "description" | "roleTitle" | "affiliation" | "appearance" | "personality" | "motivations" | "publicBio" | "district" | "rules" | "atmosphere" | "hooks" | "motto" | "philosophy";
 type LinkKey = "leaderNpcId" | "controllerNpcId" | "headquartersLocationId" | "parentLocationId" | "factionId" | "locationId";
-export type FieldKey = TextKey | LinkKey | "relationship" | "generation" | "element" | "vd" | "sect";
-export interface TemplateField { key: FieldKey; label: string; initial?: string; options?: string[] }
+export type FieldKey = TextKey | LinkKey | "relationship" | "generation" | "element" | "sect";
+export interface TemplateField { key: FieldKey; label: string; options?: string[] }
 export interface WorldTemplate {
   title: string; description: string; icon: LucideIcon; tags: string[]; fields: TemplateField[];
   sections: string[]; relationship?: NpcRelationship; locationType?: LocationType;
 }
-const f = (key: FieldKey, label: string, initial?: string, options?: string[]): TemplateField => ({ key, label, initial, options });
+const f = (key: FieldKey, label: string, options?: string[]): TemplateField => ({ key, label, options });
 const blank: WorldTemplate = { title: "Padrão / Em branco", description: "Comece pelo nome e complete o artigo no Estúdio.", icon: BookOpen, tags: [], fields: [], sections: [] };
 function template(title: string, description: string, icon: LucideIcon, tag: string, fields: TemplateField[], extra: Partial<Pick<WorldTemplate, "relationship" | "locationType">> = {}): WorldTemplate {
   return { title, description, icon, tags: [tag], fields, sections: fields.map(field => field.key), ...extra };
@@ -25,10 +25,10 @@ function template(title: string, description: string, icon: LucideIcon, tag: str
 const factionLink = f("factionId", "Facção");
 const home = f("locationId", "Local habitual");
 const appearance = f("appearance", "Aparência");
-const court = [f("affiliation", "Clã"), f("roleTitle", "Título na corte", "", ["Príncipe", "Primogênito", "Xerife", "Harpia", "Senescal"]), f("generation", "Geração"), factionLink, f("appearance", "Aparência"), f("personality", "Voz e trejeitos"), f("motivations", "Agenda política")];
+const court = [f("affiliation", "Clã"), f("roleTitle", "Título na corte", ["Príncipe", "Primogênito", "Xerife", "Harpia", "Senescal"]), f("generation", "Geração"), factionLink, f("appearance", "Aparência"), f("personality", "Voz e trejeitos"), f("motivations", "Agenda política")];
 const contact = [f("roleTitle", "Ocupação"), f("publicBio", "Vínculo / Mestre"), f("relationship", "Relação"), home];
-function threat(type: TemplateField, danger: TemplateField, roll: string) {
-  return [type, danger, f("quickStats", "Parada rápida de combate", roll), appearance, f("personality", "Comportamento"), f("motivations", "Fraqueza / Tática")];
+function threat(type: TemplateField) {
+  return [type, appearance, f("personality", "Comportamento"), f("motivations", "Fraqueza / Tática")];
 }
 function faction(title: string, description: string, icon: LucideIcon, tag: string, agenda: string, extra: TemplateField[] = []) {
   return template(title, description, icon, tag, [...extra, f("motto", "Lema"), f("leaderNpcId", "Líder"), f("headquartersLocationId", "Sede"), f("philosophy", agenda)]);
@@ -42,16 +42,16 @@ const vampire = {
     template("Ancião / Corte", "Poder, etiqueta e ambições na corte.", Crown, "Camarilla", court, {relationship:"neutral"}),
     template("Neófito / Anarquista", "Uma voz nova nas disputas da noite.", Flame, "Anarquista", [f("affiliation","Clã"), f("roleTitle","Baronia / Bando"), f("generation","Geração"), factionLink, appearance, f("personality","Voz e trejeitos"), f("motivations","Causa e aliados")], {relationship:"neutral"}),
     template("Mortal / Carniçal / Contato", "Uma ligação da coterie com os vivos.", Handshake, "Mortal", contact, {relationship:"ally"}),
-    template("Caçador / Segunda Inquisição", "Uma força mortal no encalço dos Membros.", Swords, "Caçador", threat(f("affiliation","Organização"), f("roleTitle","Nível de perigo"), "Combate: 5"), {relationship:"hostile"}),
+    template("Caçador / Segunda Inquisição", "Uma força mortal no encalço dos Membros.", Swords, "Caçador", threat(f("affiliation","Organização")), {relationship:"hostile"}),
   ],
   faction: [
-    faction("Seita Vampírica", "Domínio e doutrina de uma seita.", Shield, "Seita", "Doutrina", [f("sect", "Seita", "", ["Camarilla", "Anarquistas", "Sabá"])]),
+    faction("Seita Vampírica", "Domínio e doutrina de uma seita.", Shield, "Seita", "Doutrina", [f("sect", "Seita", ["Camarilla", "Anarquistas", "Sabá"])]),
     faction("Coterie / Círculo Rival", "Vampiros unidos por um pacto.", Users, "Coterie", "Pacto e rivalidades"),
     faction("Culto de Sangue", "Devotos e ritos em torno da vitae.", Church, "Culto de Sangue", "Ritos e crenças"),
     faction("Organização Mortal / Inquisição", "Estrutura e mandato dos investigadores.", Eye, "Inquisição", "Mandato e operações"),
   ],
   location: [
-    place("Elísio", "Terreno neutro sob a proteção do guardião.", Landmark, "Elísio", "building", f("controllerNpcId","Guardião do Elísio"), f("rules","Regras de hospitalidade","Respeite a neutralidade do Elísio. Disputas devem ser levadas ao guardião."), f("atmosphere","Atmosfera","As conversas baixam de tom quando o guardião atravessa o salão.")),
+    place("Elísio", "Terreno neutro sob a proteção do guardião.", Landmark, "Elísio", "building", f("controllerNpcId","Guardião do Elísio"), f("rules","Regras de hospitalidade"), f("atmosphere","Atmosfera")),
     place("Refúgio", "Abrigo para atravessar o dia.", Home, "Refúgio", "building", ...refuge),
     place("Domínio / Bairro", "Fronteiras e costumes de um território.", Map, "Domínio", "district", f("rules","Direitos de domínio"), f("hooks","Disputas de fronteira")),
     place("Estabelecimento / Ponto de Caça", "Clientela e condições de alimentação.", Building2, "Ponto de caça", "building", f("atmosphere","Clientela e ambiente"), f("rules","Condições de caça")),
@@ -63,7 +63,7 @@ const catalog = {
     npc: [
       template("Sobrevivente / Infectado", "Marcas da infecção e da sobrevivência.", UserRound, "Sobrevivente", [f("generation","Geração"), f("roleTitle","Função"), f("locationId","Refúgio"), appearance, f("personality","Sinais de infecção")], {relationship:"neutral"}),
       template("Líder / Comerciante de Refúgio", "Acordos e recursos de um abrigo.", Flag, "Liderança", [f("generation","Geração"), f("roleTitle","Função"), f("locationId","Refúgio"), f("motivations","Acordos e recursos")], {relationship:"ally"}),
-      template("Criatura / Ameaça Assimilada", "Uma ameaça além dos muros.", PawPrint, "Criatura", threat(f("affiliation","Tipo de ameaça"), f("roleTitle","Nível de perigo"), "Combate: 2d6+1d10"), {relationship:"hostile"}),
+      template("Criatura / Ameaça Assimilada", "Uma ameaça além dos muros.", PawPrint, "Criatura", threat(f("affiliation","Tipo de ameaça")), {relationship:"hostile"}),
     ],
     faction: [
       faction("Comunidade / Refúgio Aliado", "Acordos para sobreviver em conjunto.", Tent, "Comunidade", "Acordos e recursos"),
@@ -79,10 +79,10 @@ const catalog = {
   },
   ordem_paranormal: {
     npc: [
-      template("Agente da Ordem", "Um especialista a serviço da investigação.", Shield, "Agente", [f("roleTitle","Especialidade"), factionLink, f("vd","NEX"), f("quickStats","Parada rápida de combate","Combate: 2d20+5")], {relationship:"ally"}),
+      template("Agente da Ordem", "Um especialista a serviço da investigação.", Shield, "Agente", [f("roleTitle","Especialidade"), factionLink], {relationship:"ally"}),
       template("Ocultista / Cultista", "Pactos e intenções ligados ao Outro Lado.", Eye, "Ocultista", [f("element","Elemento"), f("affiliation","Culto"), f("motivations","Pacto e intenções")]),
       template("Civil / Testemunha", "Alguém que presenciou o inexplicável.", UserRound, "Civil", [...contact, f("personality","Reação ao incidente")], {relationship:"neutral"}),
-      template("Criatura Paranormal", "Uma manifestação do Outro Lado.", Ghost, "Criatura", threat(f("element","Elemento"), f("vd","Valor de Desafio (VD)"), "Combate: 2d20+5"), {relationship:"hostile"}),
+      template("Criatura Paranormal", "Uma manifestação do Outro Lado.", Ghost, "Criatura", threat(f("element","Elemento")), {relationship:"hostile"}),
     ],
     faction: [
       faction("Divisão / Célula da Ordem", "Uma equipe com uma missão comum.", Shield, "Célula da Ordem", "Missão"),
@@ -98,8 +98,8 @@ const catalog = {
   generic: {
     npc: [
       template("Aliado / Contato", "Um rosto conhecido da campanha.", Handshake, "Contato", contact, {relationship:"ally"}),
-      template("Antagonista / Vilão", "Um adversário com um objetivo.", Swords, "Antagonista", [f("roleTitle","Posição"), f("motivations","Plano"), f("quickStats","Parada rápida de combate","Combate: 2d6")], {relationship:"hostile"}),
-      template("Criatura / Monstro", "Uma ameaça com hábitos próprios.", PawPrint, "Monstro", threat(f("affiliation","Tipo de criatura"), f("roleTitle","Nível de perigo"), "Combate: 2d6"), {relationship:"hostile"}),
+      template("Antagonista / Vilão", "Um adversário com um objetivo.", Swords, "Antagonista", [f("roleTitle","Posição"), f("motivations","Plano")], {relationship:"hostile"}),
+      template("Criatura / Monstro", "Uma ameaça com hábitos próprios.", PawPrint, "Monstro", threat(f("affiliation","Tipo de criatura")), {relationship:"hostile"}),
       template("Mercador / Nobre", "Fortuna, negócios e influência.", Crown, "Mercador", [f("roleTitle","Ofício ou título"), home, f("motivations","Interesses comerciais")], {relationship:"neutral"}),
     ],
     faction: [

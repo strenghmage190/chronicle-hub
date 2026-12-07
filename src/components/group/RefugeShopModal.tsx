@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   CheckCheck,
   Hammer,
@@ -101,17 +101,20 @@ export function RefugeShopModal({
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<RefugioBuildingCategory | "">("");
   const [pending, setPending] = useState(false);
+  const buying = useRef(false);
   const [payments, setPayments] = useState<Record<string, RefugePayment>>({});
   async function purchase(
     plan: RefugeBlueprint,
     payment: RefugePayment,
     completed = false,
   ) {
-    if (pending) return;
+    if (buying.current) return;
+    buying.current = true;
     setPending(true);
     try {
       if (await buy(plan, payment, completed, 3)) onClose();
     } finally {
+      buying.current = false;
       setPending(false);
     }
   }
@@ -124,7 +127,7 @@ export function RefugeShopModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Oficina de expansão"
+      title="Catálogo de construções"
       maxWidthClass="rpg-panel max-w-4xl"
     >
       <RefugeBalance data={data} onBudget={onBudget} />
@@ -193,7 +196,7 @@ export function RefugeShopModal({
                       setPayments((prev) => ({ ...prev, [plan.name]: method }))
                     }
                   >
-                    {method === "points" ? points.label : supplies.label}
+                    {method === "points" ? `Pontos · ${points.label}` : `Suprimentos · ${supplies.label}`}
                   </button>
                 ))}
               </fieldset>
