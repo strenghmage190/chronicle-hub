@@ -10,6 +10,7 @@ import { applyGenericResourceDelta, createDefaultGenericData } from "./generic";
 import {
   applyOrdemResourceDelta,
   calcOrdemMaxLoad,
+  changeOrdemAttribute,
   calcOrdemUsedLoad,
   createDefaultOrdemData,
 } from "./ordem";
@@ -132,6 +133,25 @@ describe("Vampire V20 System Rules", () => {
 });
 
 describe("Ordem Paranormal System Rules", () => {
+  it("adjusts only the derived resource and preserves manual bonuses and spent points", () => {
+    const sheet = { ...createDefaultOrdemData(), nex: 15, pvMax: 42, pvCurrent: 30,
+      peMax: 20, peCurrent: 19, defense: 14 };
+    const attr = sheet.attributes;
+    expect(changeOrdemAttribute(sheet, "vig", attr.vig + 1)).toEqual({
+      attributes: { ...attr, vig: attr.vig + 1 }, pvMax: 45,
+    });
+    expect(changeOrdemAttribute(sheet, "pre", attr.pre - 1)).toEqual({
+      attributes: { ...attr, pre: attr.pre - 1 }, peMax: 17, peCurrent: 17,
+    });
+    expect(changeOrdemAttribute(sheet, "agi", attr.agi + 1)).toEqual({
+      attributes: { ...attr, agi: attr.agi + 1 }, defense: 15,
+    });
+    expect(changeOrdemAttribute(sheet, "int", attr.int + 1)).toEqual({
+      attributes: { ...attr, int: attr.int + 1 },
+    });
+    expect(changeOrdemAttribute(sheet, "vig", attr.vig)).toEqual({});
+  });
+
   it("clamps PV, SAN, PE and NEX within valid bounds", () => {
     const base = createDefaultOrdemData(); // pvMax 16, sanMax 16, peMax 4, nex 5
     expect(applyOrdemResourceDelta(base, "pv", -20).pvCurrent).toBe(0);

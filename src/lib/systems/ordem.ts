@@ -212,6 +212,66 @@ export interface OrdemSystemData {
   ordemInventory: OrdemInventoryItem[];
 }
 
+export function calcOrdemStats(
+  classe: OrdemClass,
+  nex: number,
+  vig: number,
+  pre: number
+): { pvMax: number; sanMax: number; peMax: number; peLimit: number } {
+  if (classe === "Sobrevivente" || nex === 0) {
+    return {
+      pvMax: Math.max(1, 8 + vig),
+      sanMax: 8,
+      peMax: Math.max(1, 2 + pre),
+      peLimit: 1,
+    };
+  }
+  const steps = Math.max(1, Math.floor(nex / 5));
+  const extraSteps = Math.max(0, steps - 1);
+  if (classe === "Combatente") {
+    return {
+      pvMax: Math.max(1, 20 + vig + extraSteps * (4 + vig)),
+      sanMax: 12 + extraSteps * 3,
+      peMax: Math.max(1, 2 + pre + extraSteps * (2 + pre)),
+      peLimit: steps,
+    };
+  }
+  if (classe === "Ocultista") {
+    return {
+      pvMax: Math.max(1, 12 + vig + extraSteps * (2 + vig)),
+      sanMax: 20 + extraSteps * 5,
+      peMax: Math.max(1, 4 + pre + extraSteps * (4 + pre)),
+      peLimit: steps,
+    };
+  }
+  return {
+    pvMax: Math.max(1, 16 + vig + extraSteps * (3 + vig)),
+    sanMax: 16 + extraSteps * 4,
+    peMax: Math.max(1, 3 + pre + extraSteps * (3 + pre)),
+    peLimit: steps,
+  };
+}
+
+export function changeOrdemAttribute(sheet: OrdemSystemData, key: OrdemAttributeKey, value: number): Partial<OrdemSystemData> {
+  const delta = value - sheet.attributes[key];
+  if (!delta) return {};
+  const attributes = { ...sheet.attributes, [key]: value };
+  if (key === "agi") return { attributes, defense: Math.max(0, sheet.defense + delta) };
+  if (key !== "vig" && key !== "pre") return { attributes };
+
+  const before = calcOrdemStats(sheet.classe, sheet.nex, sheet.attributes.vig, sheet.attributes.pre);
+  const after = calcOrdemStats(sheet.classe, sheet.nex, attributes.vig, attributes.pre);
+  const maximum = key === "vig" ? "pvMax" : "peMax";
+  const current = key === "vig" ? "pvCurrent" : "peCurrent";
+  // Apply only the attribute contribution so equipment and manual bonuses survive.
+  const max = Math.max(1, sheet[maximum] + after[maximum] - before[maximum]);
+  return {
+    attributes,
+    [maximum]: max,
+    ...(sheet[current] > max && { [current]: max }),
+  };
+}
+
 export function calcOrdemMaxLoad(forAttribute: number, override?: number | null): number {
   if (typeof override === "number" && override > 0) {
     return Math.trunc(override);

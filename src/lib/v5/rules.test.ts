@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyCharacterTrackerField,
   applyTrackerDelta,
+  changeV5Attribute,
   calcDerivedHealthMax,
   calcDerivedWillpowerMax,
   createDefaultCharacterPayload,
@@ -76,6 +77,29 @@ describe("Character Tracker Field Mutations", () => {
     userId: "user-1",
     name: "Lucian",
     playerName: "Xandy",
+  });
+
+  it("recalculates only the affected tracker when the attribute actually changes", () => {
+    const sheet = { ...base, id: "v5", healthSuperficial: 2, willpowerMax: 9 };
+    const attributes = sheet.attributes;
+    expect(changeV5Attribute(sheet, "stamina", 3)).toEqual({
+      attributes: { ...attributes, stamina: 3 }, healthMax: 6,
+    });
+    for (const key of ["composure", "resolve"] as const) {
+      expect(changeV5Attribute(sheet, key, 3)).toEqual({
+        attributes: { ...attributes, [key]: 3 }, willpowerMax: 5,
+      });
+    }
+    expect(changeV5Attribute(sheet, "strength", 3)).toEqual({ attributes: { ...attributes, strength: 3 } });
+    expect(changeV5Attribute(sheet, "resolve", attributes.resolve)).toEqual({});
+  });
+
+  it("keeps aggravated damage first when the smaller tracker cannot fit every mark", () => {
+    const sheet = { ...base, id: "v5", attributes: { ...base.attributes, stamina: 4 },
+      healthMax: 7, healthSuperficial: 3, healthAggravated: 3 };
+    expect(changeV5Attribute(sheet, "stamina", 1)).toEqual({
+      attributes: { ...sheet.attributes, stamina: 1 }, healthMax: 4, healthSuperficial: 1,
+    });
   });
 
   it("clamps Hunger between 0 and 5", () => {

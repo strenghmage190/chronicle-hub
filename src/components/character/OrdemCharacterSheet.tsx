@@ -58,6 +58,7 @@ import {
   ORDEM_SKILLS,
   ORDEM_TRILHAS_BY_CLASS,
   calcOrdemMaxLoad,
+  changeOrdemAttribute,
   calcOrdemUsedLoad,
   normalizeOrdemData,
   type OrdemClass,
@@ -679,12 +680,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                       type="button"
                       onClick={() =>
                         updateOrdem(
-                          {
-                            attributes: {
-                              ...ordem.attributes,
-                              [attr.key]: Math.max(0, val - 1),
-                            },
-                          },
+                          changeOrdemAttribute(ordem, attr.key, Math.max(0, val - 1)),
                           true
                         )
                       }
@@ -696,12 +692,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                       type="button"
                       onClick={() =>
                         updateOrdem(
-                          {
-                            attributes: {
-                              ...ordem.attributes,
-                              [attr.key]: Math.min(5, val + 1),
-                            },
-                          },
+                          changeOrdemAttribute(ordem, attr.key, Math.min(5, val + 1)),
                           true
                         )
                       }

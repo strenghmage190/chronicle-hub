@@ -10,6 +10,7 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createCharacter } from "@/lib/firebase/characters";
 import {
   calcOrdemMaxLoad,
+  calcOrdemStats,
   createDefaultOrdemData,
   ORDEM_ATTRIBUTES,
   ORDEM_CLASSES,
@@ -232,46 +233,6 @@ const PATENTE_CATEGORY_LIMITS: Record<string, string> = {
   "Oficial de Operações": "Cat. I: 3 · Cat. II: 3 · Cat. III: 2 · Cat. IV: 1",
   "Agente de Elite": "Cat. I: 3 · Cat. II: 3 · Cat. III: 3 · Cat. IV: 2",
 };
-
-function calcOrdemStats(
-  classe: OrdemClass,
-  nex: number,
-  vig: number,
-  pre: number
-): { pvMax: number; sanMax: number; peMax: number; peLimit: number } {
-  if (classe === "Sobrevivente" || nex === 0) {
-    return {
-      pvMax: Math.max(1, 8 + vig),
-      sanMax: 8,
-      peMax: Math.max(1, 2 + pre),
-      peLimit: 1,
-    };
-  }
-  const steps = Math.max(1, Math.floor(nex / 5));
-  const extraSteps = Math.max(0, steps - 1);
-  if (classe === "Combatente") {
-    return {
-      pvMax: Math.max(1, 20 + vig + extraSteps * (4 + vig)),
-      sanMax: 12 + extraSteps * 3,
-      peMax: Math.max(1, 2 + pre + extraSteps * (2 + pre)),
-      peLimit: steps,
-    };
-  }
-  if (classe === "Ocultista") {
-    return {
-      pvMax: Math.max(1, 12 + vig + extraSteps * (2 + vig)),
-      sanMax: 20 + extraSteps * 5,
-      peMax: Math.max(1, 4 + pre + extraSteps * (4 + pre)),
-      peLimit: steps,
-    };
-  }
-  return {
-    pvMax: Math.max(1, 16 + vig + extraSteps * (3 + vig)),
-    sanMax: 16 + extraSteps * 4,
-    peMax: Math.max(1, 3 + pre + extraSteps * (3 + pre)),
-    peLimit: steps,
-  };
-}
 
 function getBaseSkillAllowance(classe: OrdemClass, intAttr: number): number {
   const intBonus = Math.max(0, intAttr);

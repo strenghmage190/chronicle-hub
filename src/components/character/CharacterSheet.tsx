@@ -19,7 +19,6 @@ import {
   Pencil,
   Plus,
   Printer,
-  RefreshCw,
   Shield,
   Sparkles,
   Swords,
@@ -70,8 +69,7 @@ import {
 import {
   applyCharacterTrackerField,
   applyTrackerDelta,
-  calcDerivedHealthMax,
-  calcDerivedWillpowerMax,
+  changeV5Attribute,
   getBloodPotencyInfo,
 } from "@/lib/v5/rules";
 import type {
@@ -626,24 +624,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   className="font-mono-num w-14 rounded border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-center text-amber-300"
                 />
               </label>
-              <button
-                type="button"
-                onClick={() =>
-                  queuePatch(
-                    {
-                      healthMax: calcDerivedHealthMax(character.attributes.stamina),
-                      willpowerMax: calcDerivedWillpowerMax(
-                        character.attributes.composure,
-                        character.attributes.resolve
-                      ),
-                    },
-                    true
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)] hover:border-[var(--accent)]"
-              >
-                <RefreshCw className="h-3 w-3" /> Recalcular Vit/FdV
-              </button>
             </div>
           </div>
         ) : null}
@@ -789,11 +769,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     max={5}
                     disabled={!effectiveCanEdit}
                     label={attr.label}
-                    onChange={(v) =>
-                      queuePatch({
-                        attributes: { ...character.attributes, [attr.key]: v },
-                      })
-                    }
+                    onChange={(v) => queuePatch(changeV5Attribute(currentCharacter, attr.key, v))}
                   />
                 </div>
               );

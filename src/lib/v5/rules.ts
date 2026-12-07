@@ -1,5 +1,5 @@
 import { ATTRIBUTES, BLOOD_POTENCY_TABLE, SKILLS, type BloodPotencyLevel } from "./constants";
-import type { AttributesMap, CharacterData, SkillsMap, TrackerField } from "./types";
+import type { AttributeKey, AttributesMap, CharacterData, SkillsMap, TrackerField } from "./types";
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -11,6 +11,26 @@ export function calcDerivedHealthMax(stamina: number): number {
 
 export function calcDerivedWillpowerMax(composure: number, resolve: number): number {
   return clamp(Math.trunc(composure) + Math.trunc(resolve), 1, 15);
+}
+
+export function changeV5Attribute(sheet: CharacterData, key: AttributeKey, value: number): Partial<CharacterData> {
+  if (sheet.attributes[key] === value) return {};
+  const attributes = { ...sheet.attributes, [key]: value };
+  if (key !== "stamina" && key !== "composure" && key !== "resolve") return { attributes };
+
+  const tracker = key === "stamina" ? "health" : "willpower";
+  const max = key === "stamina"
+    ? calcDerivedHealthMax(value)
+    : calcDerivedWillpowerMax(attributes.composure, attributes.resolve);
+  const superficial = sheet[`${tracker}Superficial`];
+  const aggravated = sheet[`${tracker}Aggravated`];
+  const damage = applyTrackerDelta(superficial, aggravated, max, 0, "superficial");
+  return {
+    attributes,
+    [`${tracker}Max`]: max,
+    ...(damage.superficial !== superficial && { [`${tracker}Superficial`]: damage.superficial }),
+    ...(damage.aggravated !== aggravated && { [`${tracker}Aggravated`]: damage.aggravated }),
+  };
 }
 
 export function isTrackerImpaired(superficial: number, aggravated: number, max: number): boolean {
