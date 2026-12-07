@@ -769,3 +769,15 @@ export async function purchaseBloodNode(campaignId:string, characterId:string, n
     tx.update(ref,{...acquireBloodNode(snapshot.data() as CharacterData,node),updatedAt:serverTimestamp()});
   });
 }
+
+export async function spendRerollWillpower(campaignId:string,characterId:string) {
+  const db=requireFirebaseDb();
+  const ref=doc(db,"campaigns",campaignId,"characters",characterId);
+  await runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists()) throw Error("Ficha indisponível.");
+    const character=snap.data() as CharacterData;
+    if(character.willpowerMax-character.willpowerSuperficial-character.willpowerAggravated<1) throw Error("Força de Vontade esgotada.");
+    tx.update(ref,{willpowerSuperficial:character.willpowerSuperficial+1,updatedAt:serverTimestamp()});
+  });
+}

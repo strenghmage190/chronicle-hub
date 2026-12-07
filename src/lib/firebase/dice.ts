@@ -1,3 +1,5 @@
+import { rollV5RouseCheck } from "@/lib/dice/engine";
+import { runTransaction } from "firebase/firestore";
 import {
   addDoc,
   collection,
@@ -135,4 +137,18 @@ export function subscribeSecretDiceLogs(
 export async function deleteSecretDiceLog(campaignId: string, rollId: string): Promise<void> {
   const db = requireFirebaseDb();
   await deleteDoc(doc(db, "campaigns", campaignId, "secretDiceLogs", rollId));
+}
+
+export async function forceRouseCheck(campaignId:string,characterId:string,uid:string) {
+  const db=requireFirebaseDb();
+  const sheet=doc(db,"campaigns",campaignId,"characters",characterId);
+  const log=doc(collection(db,"campaigns",campaignId,"diceLogs"));
+  const result=rollV5RouseCheck();
+  await runTransaction(db,async tx=>{
+    const snapshot=await tx.get(sheet);
+    if(!snapshot.exists()) throw Error("Ficha indisponível.");
+    const current=snapshot.data();
+    if(!result.passed) tx.update(sheet,{hunger:Math.min(5,(current.hunger ?? 0)+1),updatedAt:serverTimestamp()});
+    tx.set(log,publicRollData(campaignId,{rollerUid:uid,rollerName:current.name,system:"vtm_v5",rollType:"v5_rouse",label:"Despertar o Sangue · Narrador",summary:result.summary,details:{die:result.die,passed:result.passed,characterId},outcome:result.passed?"success":"failure"}));
+  });
 }

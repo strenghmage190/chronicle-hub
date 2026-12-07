@@ -54,6 +54,7 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   adjustCharacterTracker,
   adjustOrdemResource,
+  spendRerollWillpower,
   recordAssimilationTestResult,
   spendAssimilacaoRollPoints,
   subscribeCharacter,
@@ -105,7 +106,7 @@ const GENERAL_COMPULSIONS = [
 ];
 
 type TrayResult =
-  | { kind: "v5"; label: string; res: V5RollResult; bloodSurge: boolean; rerolled: boolean }
+  | { kind: "v5"; label: string; res: V5RollResult; bloodSurge: boolean; rerolled: boolean; confirmed:boolean; secret:boolean; owner:string; sheetId?:string }
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
@@ -218,6 +219,7 @@ function StandardDiceDrawer({
   // Tray & Interactive Willpower Reroll state
   const [trayResult, setTrayResult] = useState<TrayResult | null>(null);
   const [rollAnimKey, setRollAnimKey] = useState(0);
+  const bloodBusy=useRef(false);
   const [willpowerMode, setWillpowerMode] = useState(false);
   const [selectedNormalIndices, setSelectedNormalIndices] = useState<number[]>([]);
   const [compulsionModal, setCompulsionModal] = useState<{
@@ -331,7 +333,7 @@ function StandardDiceDrawer({
   }, [user, saveRoll, pushToast]);
 
   const executeV5Roll = useCallback(
-    async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean }) => {
+    async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean; owner?:string; sheetId?:string }) => {
       if (!user) return;
       const basePool = opts?.pool ?? v5Pool;
       const hunger = opts?.hunger ?? v5Hunger;
@@ -351,26 +353,11 @@ function StandardDiceDrawer({
           label: surge ? `${labelText} (+${bloodSurgeBonus} Surto)` : labelText,
           res,
           bloodSurge: surge,
-          rerolled: false,
+          rerolled: false, confirmed:false, secret:isStoryteller && secretRoll, owner:opts?.owner ?? rollerName, sheetId:opts?.sheetId ?? characterId ?? sheetId,
         });
         setRollAnimKey((k) => k + 1);
         setMobileTab("tray");
 
-        await saveRoll({
-          rollerUid: user.uid,
-          rollerName,
-          system: "vtm_v5",
-          rollType: "v5_pool",
-          label: surge ? `${labelText} (Surto +${bloodSurgeBonus}d)` : labelText,
-          summary: res.summary,
-          details: {
-            normalDice: res.normalDice,
-            hungerDice: res.hungerDice,
-            successes: res.successes,
-            difficulty: res.difficulty,
-          },
-          outcome: res.outcome,
-        });
       } catch (err) {
         pushToast({
           title: "Erro ao rolar dados",
@@ -381,7 +368,7 @@ function StandardDiceDrawer({
         setRolling(false);
       }
     },
-    [bloodSurgeBonus, pushToast, rollerName, saveRoll, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
+    [characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
   );
 
   useEffect(() => {
@@ -441,6 +428,7 @@ function StandardDiceDrawer({
     if (detail.autoRoll && system === "vtm_v5" && lastAutoRollSeqRef.current !== seq) {
       lastAutoRollSeqRef.current = seq;
       void executeV5Roll({
+        owner:detail.characterName, sheetId:detail.characterId,
         pool: detail.v5Pool ?? v5Pool,
         hunger: detail.v5Hunger ?? v5Hunger,
         label: detail.label,
@@ -539,8 +527,8 @@ function StandardDiceDrawer({
   };
 
   const handleConfirmWillpowerReroll = async () => {
-    if (!user || trayResult?.kind !== "v5" || selectedNormalIndices.length === 0) return;
-    if (!characterId) {
+    if (!user || trayResult?.kind !== "v5" || selectedNormalIndices.length === 0 || trayResult.confirmed || trayResult.rerolled || bloodBusy.current) return;
+    if (!trayResult.sheetId) {
       pushToast({
         title: "Ficha não vinculada",
         description: "Abra o rolador a partir da ficha para gastar Força de Vontade.",
@@ -557,9 +545,10 @@ function StandardDiceDrawer({
       return;
     }
 
+    bloodBusy.current=true;
     setRolling(true);
     try {
-      await adjustCharacterTracker(campaign.id, characterId, "willpower_superficial", 1);
+      await spendRerollWillpower(campaign.id, trayResult.sheetId);
       setWillpowerAvailable((w) => Math.max(0, w - 1));
 
       const rerolled = rerollV5WithWillpower({
@@ -570,7 +559,7 @@ function StandardDiceDrawer({
       });
 
       setTrayResult({
-        kind: "v5",
+        ...trayResult,
         label: trayResult.label,
         res: rerolled,
         bloodSurge: trayResult.bloodSurge,
@@ -579,23 +568,6 @@ function StandardDiceDrawer({
       setRollAnimKey((k) => k + 1);
       setWillpowerMode(false);
       setSelectedNormalIndices([]);
-
-      await saveRoll({
-        rollerUid: user.uid,
-        rollerName,
-        system: "vtm_v5",
-        rollType: "v5_pool",
-        label: trayResult.label,
-        summary: rerolled.summary,
-        details: {
-          normalDice: rerolled.normalDice,
-          hungerDice: rerolled.hungerDice,
-          successes: rerolled.successes,
-          difficulty: rerolled.difficulty,
-          rerolledWithWillpower: true,
-        },
-        outcome: rerolled.outcome,
-      });
 
       pushToast({
         title: "1 Força de Vontade gasta",
@@ -609,9 +581,24 @@ function StandardDiceDrawer({
         variant: "error",
       });
     } finally {
+      bloodBusy.current=false;
       setRolling(false);
     }
   };
+
+  async function confirmBloodRoll() {
+    if(!user || trayResult?.kind!=="v5" || trayResult.confirmed || bloodBusy.current) return;
+    bloodBusy.current=true; setRolling(true);
+    try {
+      const {res,label,rerolled,owner,secret}=trayResult;
+      const log=secret?logSecretDiceRoll:logDiceRoll;
+      await log(campaign.id,{rollerUid:user.uid,rollerName:owner,system:"vtm_v5",rollType:"v5_pool",label,
+        summary:res.summary,details:{normalDice:res.normalDice,hungerDice:res.hungerDice,successes:res.successes,difficulty:res.difficulty,
+          rerolledWithWillpower:rerolled,bloodSurge:trayResult.bloodSurge,compulsion:compulsionModal?.title},outcome:res.outcome});
+      setTrayResult(current=>current===trayResult?{...trayResult,confirmed:true}:current);
+    }catch(error){pushToast({title:"Falha ao confirmar destino",description:formatFirebaseError(error),variant:"error"});}
+    finally{bloodBusy.current=false;setRolling(false);}
+  }
 
   const handleDrawCompulsion = () => {
     const clanPool = V5_CLAN_COMPENDIUM.map((c) => ({
@@ -823,7 +810,7 @@ function StandardDiceDrawer({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
-                  Bandeja de Dados
+                  {system==="vtm_v5"?"Tecelão do Sangue":"Bandeja de Dados"}
                 </h2>
                 {characterName ? (
                   <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
@@ -906,7 +893,7 @@ function StandardDiceDrawer({
               mobileTab !== "tray" && "hidden md:flex"
             )}
           >
-            {options && system !== "beyonders" && (
+            {options && system !== "beyonders" && system !== "vtm_v5" && (
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <TraitSelect label="Atributo" options={options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />
                 <TraitSelect label={system === "vtm_v20" ? "Habilidade" : "Perícia"} options={options.skills} value={skillKey} onChange={key => {
@@ -916,7 +903,12 @@ function StandardDiceDrawer({
               </div>
             )}
             {system === "vtm_v5" ? (
-              <div className="space-y-3">
+              <div hidden={trayResult?.kind==="v5" && !trayResult.confirmed} className="space-y-3">
+                <h3 className="font-display text-lg">I · Construir a parada</h3>
+                {options && <div className="grid grid-cols-2 gap-2">{([["Atributos",options.attrs],["Perícias",options.skills]] as const).map(([label,traits],i)=>
+                  <fieldset key={label} className="max-h-44 overflow-auto rounded-lg border border-white/15 p-2"><legend>{label}</legend>
+                    {traits.map(t=><button type="button" key={t.key} className="codex-filter mb-1 w-full justify-between" aria-pressed={t.key===(i?skillKey:attributeKey)}
+                      onClick={()=>chooseTraits(i?attributeKey:t.key,i?t.key:skillKey)}>{t.label}<b>{t.value}</b></button>)}</fieldset>)}</div>}
                 <input
                   type="text"
                   value={v5Label}
@@ -1397,6 +1389,7 @@ function StandardDiceDrawer({
                   </div>
                 ) : trayResult.kind === "v5" ? (
                   <>
+                    <h3 className="font-display text-lg">II · O julgamento da Besta</h3>
                     {/* Outcome Banner */}
                     <div
                       className={cn(
@@ -1469,7 +1462,7 @@ function StandardDiceDrawer({
                           disabled={
                             rolling ||
                             trayResult.res.normalDice.length === 0 ||
-                            !characterId ||
+                            trayResult.rerolled || trayResult.confirmed || !trayResult.sheetId ||
                             willpowerAvailable <= 0
                           }
                           onClick={() => {
@@ -1521,15 +1514,17 @@ function StandardDiceDrawer({
                         trayResult.res.outcome === "bestial_failure") && (
                         <button
                           type="button"
+                          disabled={trayResult.confirmed || !!compulsionModal}
                           onClick={handleDrawCompulsion}
                           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-600/60 bg-red-950/60 px-3 text-xs font-semibold text-red-200 hover:bg-red-900/70"
                         >
                           <ShieldAlert className="h-3.5 w-3.5" />
-                          Consultar / Sortear Compulsão
+                          Aceitar compulsão
                         </button>
                       )}
                     </div>
 
+                    <button type="button" disabled={rolling || willpowerMode || trayResult.confirmed} className="btn-accent w-full rounded-lg p-3" onClick={()=>void confirmBloodRoll()}>{trayResult.confirmed?"Destino confirmado":"Confirmar destino"}</button>
                     {compulsionModal ? (
                       <div className="rounded-xl border border-red-700/60 bg-red-950/50 p-3 text-xs text-red-100">
                         <p className="font-bold">{compulsionModal.title}</p>
