@@ -5,7 +5,7 @@ import {
   resolveDynamicGuard,
   type GuardStance,
 } from "../../../../packages/beyonders-sheet/combat";
-import { Shield, Dices, Droplet, Check, Skull } from "lucide-react";
+import { Shield, Dices, Droplet, Check, Skull, Hourglass, ExternalLink } from "lucide-react";
 import { getPathwaySymbolSrc, getOsotArt, getPathwayTarotCard } from "@/lib/systems/beyondersAssets";
 import { Modal } from "@/components/ui/Modal";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
@@ -74,6 +74,7 @@ export function ArenaCombatantCard({
     absorption,
     c.isEnemy ? enemySequence(c.enemySnapshot) : (stats?.sequence ?? 9),
   );
+  const shownSequence = c.isEnemy ? c.enemySnapshot.recommendedSequence : stats?.sequence;
   const sequence = c.isEnemy ? enemySequence(c.enemySnapshot) : (stats?.sequence ?? 9);
   const defense = c.isEnemy ? c.enemySnapshot.defense : guard?.pool;
   const soak = c.isEnemy ? c.enemySnapshot.absorption : agent?.character.absorption;
@@ -88,7 +89,7 @@ export function ArenaCombatantCard({
     <article className="lotm-combatant-card" data-kind={c.isEnemy ? "threat" : "character"}>
       <header className="flex items-center gap-3">
         <span className="relative shrink-0">
-          <img src={portrait} alt="" className="size-[72px] rounded-lg object-cover" />
+          <span className="ws-portrait"><img src={portrait} alt="" className="size-12 object-cover" /></span>
           {emblem && (
             <img
               src={emblem}
@@ -98,24 +99,27 @@ export function ArenaCombatantCard({
           )}
         </span>
         <div className="min-w-0">
-          <strong className="font-display">{c.name}</strong>
-          <div className="text-xs text-[var(--text-secondary)]">
-            {c.isEnemy ? `Seq. ${c.enemySnapshot.recommendedSequence || "—"}` : pathway || "Mundano"}
-            {stats && ` · Seq. ${stats.sequence}`}
-          </div>
+          <strong className="font-display wrap-anywhere">{c.name}</strong>
+          {(!c.isEnemy || (shownSequence != null && shownSequence !== "" && shownSequence !== "—")) && (
+            <div className="text-xs text-[var(--text-secondary)]">
+              {!c.isEnemy && (pathway || "Mundano")}
+              {!c.isEnemy && shownSequence != null && " · "}
+              {shownSequence != null && <>Seq. <span className="font-mono-num">{shownSequence}</span></>}
+            </div>
+          )}
           {characterId && (
             <Link
-              className="text-xs text-[var(--accent-muted)]"
+              className="ws-sheet-link text-xs text-[var(--accent-muted)]"
               href={`/c/${campaignId}/characters/${characterId}`}
             >
-              ↗ Ficha completa
+              <ExternalLink size={14} /> Ficha completa
             </Link>
           )}
           <div className="lotm-chip-row">
             <span className="lotm-chip">
               {c.isEnemy && <Skull size={12} />} {c.isEnemy ? "Ameaça" : "Personagem"}
             </span>
-            <span className="lotm-chip">{c.actedThisPhase ? "✓ Agiu" : "⏳ Pronta"}</span>
+            <span className="lotm-chip">{c.actedThisPhase ? <Check size={14} /> : <Hourglass size={14} />}{c.actedThisPhase ? "Agiu" : "Pronto para agir"}</span>
           </div>
         </div>
       </header>
@@ -156,8 +160,11 @@ export function ArenaCombatantCard({
           {!vitality && <span>PV indisponíveis</span>}
           <div className="shield-kpis">
             {quickRolls.map(({label, value, d6, d10, kind}) =>
-              <button type="button" key={label} disabled={readOnly || busy || typeof value !== "number" || value <= 0}
-                aria-label={`Rolar ${label} de ${c.name}`}
+              <div key={label}>
+                <span>{kind === "guard" ? "Guarda ativa" : label}</span>
+                <strong className="font-mono-num">{kind === "guard" ? c.guardValue : typeof value === "number" ? value : "—"}</strong>
+                <button className="btn-ghost-glass" type="button" disabled={readOnly || busy || typeof value !== "number" || value <= 0}
+                  aria-label={`Rolar ${label} de ${c.name}${kind === "guard" && typeof value === "number" ? ` (${value}d)` : ""}`}
                 onClick={() => requestDiceRoll({
                   label: kind === "guard" && guard ? guard.stanceLabel : label,
                   npcRoll: c.isEnemy, characterId, characterName: c.name,
@@ -168,16 +175,15 @@ export function ArenaCombatantCard({
                     return true;
                   }}),
                 })}>
-                <span>{label}</span><strong>{typeof value === "number" ? value : "—"}</strong>
-                <small><Dices size={12}/> Rolar</small>
-              </button>)}
+                  <Dices size={14} /> Rolar {kind === "guard" && typeof value === "number" && <span className="font-mono-num">({value}d)</span>}
+                </button>
+              </div>)}
           </div>
-          <small className="text-[var(--text-secondary)]">Guarda atual · {c.guardValue}</small>
           {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
           <fieldset disabled={busy || readOnly} className="shield-action-grid">
             {!c.isEnemy && (
               <>
-                <h4 className="w-full font-display">Defesa</h4>
+                <h4 className="w-full">Defesa</h4>
                 <select
                   className="input-dark"
                   aria-label={"Postura de " + c.name}
@@ -203,10 +209,14 @@ export function ArenaCombatantCard({
             )}
             {c.isEnemy && (
               <>
-                {c.enemySnapshot.attacks.length > 0 && <h4 className="w-full font-display">Ataques</h4>}
+                {c.enemySnapshot.attacks.length > 0 && <h4 className="w-full">Ataques</h4>}
                 {c.enemySnapshot.attacks.map((a, i) => (
-                  <button
-                    className="shield-attack" key={i}
+                  <div className="shield-attack" key={i}>
+                    <span className="min-w-0 wrap-anywhere">
+                      <strong className="font-display">{a.name}</strong>
+                      <small>Dano <span className="font-mono-num">{a.damage}</span></small>
+                    </span>
+                    <button type="button" className="btn-ghost-glass ws-attack-roll" aria-label={`Rolar ${a.name}, ${a.dicePool} dados`}
                     onClick={() =>
                       requestDiceRoll({
                         label: a.name,
@@ -227,13 +237,14 @@ export function ArenaCombatantCard({
                       })
                     }
                   >
-                    <span><strong>{a.name}</strong><small>{a.damage}</small></span> <span className="lotm-chip">{a.dicePool} dados</span>
-                  </button>
+                      <Dices size={16} /> Rolar <span className="font-mono-num">{a.dicePool}d</span>
+                    </button>
+                  </div>
                 ))}
               </>
             )}
-            <h4 className="w-full font-display">Ações do mestre</h4>
-            <button className="shield-damage-trigger"
+            <h4 className="w-full">Ações do mestre</h4>
+            <button type="button" className="btn-ghost-glass shield-damage-trigger"
               disabled={!c.isEnemy && !agent}
               onClick={() => {
                 setAmount(1);
@@ -242,15 +253,17 @@ export function ArenaCombatantCard({
                 setModal("damage");
               }}
             >
-              <Droplet size={15} /> {c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura com absorção"}
+              <Droplet size={15} /> {c.isEnemy ? "Aplicar dano" : "Dano / Cura"}
             </button>
-            {c.isEnemy && <button onClick={() => setModal("sheet")}>Ficha da criatura</button>}
+            {c.isEnemy && <button type="button" className="btn-ghost-glass" onClick={() => setModal("sheet")}>Ficha da criatura</button>}
                 {onForce && (
-                  <button onClick={onForce}>
+                  <button type="button" className="btn-ghost-glass" onClick={onForce}>
                     <Dices size={15} /> Forçar teste
                   </button>
                 )}
             <button
+              type="button"
+              className="btn-ghost-glass"
               disabled={!canAct}
               aria-pressed={c.actedThisPhase}
               onClick={() =>

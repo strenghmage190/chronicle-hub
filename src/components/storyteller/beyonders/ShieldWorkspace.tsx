@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Columns3, PanelRightClose } from "lucide-react";
+import { Columns3, PanelLeftClose, PanelRightClose } from "lucide-react";
 import "./workspace.css";
 
 const layouts = { standard: "Padrão", cris: "Estilo C.R.I.S.", focus: "Foco" };
@@ -9,9 +9,9 @@ type Layout = keyof typeof layouts;
 type Density = keyof typeof densities;
 type Side = "roster" | "echo";
 type Prefs = { layout: Layout; density: Density; roster: number; echo: number; collapsed: boolean;
-  objectives: boolean; library: boolean; objectivesOpen: boolean; libraryOpen: boolean };
-const initial: Prefs = { layout:"standard", density:"normal", roster:300, echo:270, collapsed:false,
-  objectives:true, library:true, objectivesOpen:true, libraryOpen:false };
+  objectives: boolean; library: boolean };
+const initial: Prefs = { layout:"cris", density:"normal", roster:0, echo:0, collapsed:false,
+  objectives:true, library:true };
 const key = "chronicle:beyonders:combat-workspace:v1";
 const clamp = (n:number, min:number, max:number) => Math.min(max,Math.max(min,n));
 
@@ -22,17 +22,30 @@ function restore(): Prefs {
     if (Object.hasOwn(layouts,data.layout)) prefs.layout = data.layout;
     if (Object.hasOwn(densities,data.density)) prefs.density = data.density;
     for (const side of ["roster","echo"] as const)
-      if (Number.isFinite(data[side])) prefs[side] = clamp(data[side],160,650);
-    for (const flag of ["collapsed","library","objectives","libraryOpen","objectivesOpen"] as const)
+      if (Number.isFinite(data[side]) && data[side] > 0) prefs[side] = clamp(data[side],160,650);
+    for (const flag of ["collapsed","library","objectives"] as const)
       if (typeof data[flag] === "boolean") prefs[flag] = data[flag];
     return prefs;
   } catch { return {...initial}; }
 }
-export function ShieldWorkspace({ toolbar, roster, inspector, echo, add, objectives, library, extra, pane, libraryRequest, echoRequest }:{
+export function ShieldWorkspace({
+  toolbar, roster, inspector, echo, add, objectives, objectiveCount, primaryProgress,
+  combatantCount, publicAction, pane, echoRequest,
+}: {
   toolbar(organize: ReactNode): ReactNode;
-  roster:ReactNode; inspector:ReactNode; echo:ReactNode; add:ReactNode; objectives:ReactNode; library:ReactNode;
-  extra:ReactNode; pane:string; libraryRequest:string; echoRequest:number;
+  roster: ReactNode;
+  inspector: ReactNode;
+  echo: ReactNode;
+  add(showLibrary: boolean): ReactNode;
+  objectives: ReactNode;
+  objectiveCount: number;
+  primaryProgress?: { name: string; total: string };
+  combatantCount: number;
+  publicAction: ReactNode;
+  pane: string;
+  echoRequest: number;
 }) {
+  const [showObjectives, setShowObjectives] = useState(false);
   const [prefs,set] = useState<Prefs>(initial);
   const [ready,loaded] = useState(false);
   const lastEchoRequest = useRef(echoRequest);
@@ -46,9 +59,6 @@ export function ShieldWorkspace({ toolbar, roster, inspector, echo, add, objecti
   useEffect(()=>{ set(restore()); loaded(true); },[]);
   useEffect(()=>{ if(ready) try { localStorage.setItem(key,JSON.stringify(prefs)); } catch {} },[ready,prefs]);
   useEffect(()=>{
-    if(libraryRequest) set(p=>({...p,library:true,libraryOpen:true}));
-  },[libraryRequest]);
-  useEffect(()=>{
     const node = grid.current!;
     const observer = new ResizeObserver(([entry])=>measure(entry.contentRect.width));
     observer.observe(node); return ()=>observer.disconnect();
@@ -56,10 +66,11 @@ export function ShieldWorkspace({ toolbar, roster, inspector, echo, add, objecti
   const change = (patch:Partial<Prefs>) => set(p=>({...p,...patch}));
   const collapsed = prefs.layout === "focus" || prefs.collapsed;
   // Reserve space for the inspector even when the app sidebar or window changes width.
-  const available = Math.max(0,width-16-Math.min(320,width*.36));
+  const available = Math.max(0, width - 16 - Math.min(360, width * .38));
+  const columns = width - 16;
   const minimum = Math.min(195,Math.floor(available*.43));
-  const echoWidth = collapsed ? 38 : clamp(prefs.echo,minimum,Math.min(650,available-minimum));
-  const rosterWidth = clamp(prefs.roster,minimum,Math.min(650,available-echoWidth));
+  const echoWidth = collapsed ? 38 : clamp(prefs.echo || columns * .26,minimum,Math.min(650,available-minimum));
+  const rosterWidth = clamp(prefs.roster || columns * .30,minimum,Math.min(650,available-echoWidth));
   function separator(side:Side) {
     const isEcho = side === "echo";
     const sign = isEcho && prefs.layout !== "cris" ? -1 : 1;
@@ -75,7 +86,7 @@ export function ShieldWorkspace({ toolbar, roster, inspector, echo, add, objecti
       onLostPointerCapture={()=>{drag.current=null;}}/>;
   }
   const reopen=()=>change({collapsed:false,layout:prefs.layout==="focus"?"standard":prefs.layout});
-  const organize = <details className="ws-menu"><summary><Columns3 size={15}/>Organizar tela</summary>
+  const organize = <details className="ws-menu"><summary className="ws-tool" title="Organizar tela" aria-label="Organizar tela"><Columns3 size={16}/></summary>
       <div className="ws-options">
         <fieldset><legend>Ordem das colunas</legend>{(Object.keys(layouts) as Layout[]).map(layout=><button key={layout} aria-pressed={layout===prefs.layout} onClick={()=>change({layout,collapsed:layout==="focus"})}>{layouts[layout]}</button>)}</fieldset>
         <fieldset><legend>Densidade</legend>{(Object.keys(densities) as Density[]).map(density=><button key={density} aria-pressed={density===prefs.density} onClick={()=>change({density})}>{densities[density]}</button>)}</fieldset>
@@ -84,17 +95,39 @@ export function ShieldWorkspace({ toolbar, roster, inspector, echo, add, objecti
         <label><input type="checkbox" checked={prefs.library} onChange={e=>change({library:e.target.checked})}/> Biblioteca de Ameaças</label>
         <button onClick={()=>set({...initial})}>Restaurar padrão</button>
       </div></details>;
+  const objectivesActive = prefs.objectives && showObjectives;
+  const CollapseIcon = prefs.layout === "cris" ? PanelLeftClose : PanelRightClose;
   return <section className="ws" data-layout={prefs.layout} data-density={prefs.density} data-collapsed={collapsed} data-mobile={pane}>
     {toolbar(organize)}
     <div className="ws-grid" ref={grid} style={{"--roster":rosterWidth+"px","--echo":echoWidth+"px"} as CSSProperties}>
-      <section className="ws-roster"><header>Ordem de Conflito{add}</header><div className="ws-body">{roster}
-        <details hidden={!prefs.objectives} open={prefs.objectivesOpen} onToggle={e=>{const open=e.currentTarget.open;set(p=>p.objectivesOpen===open?p:{...p,objectivesOpen:open});}}><summary>Objetivos de Conflito</summary>{objectives}</details>
-        <details hidden={!prefs.library} open={prefs.libraryOpen} onToggle={e=>{const open=e.currentTarget.open;set(p=>p.libraryOpen===open?p:{...p,libraryOpen:open});}}><summary>Biblioteca de ameaças e NPCs</summary>{library}</details>{extra}
-      </div></section>
+      <section className="ws-roster">
+        <header>
+          <h2 className="font-display">Ordem de Conflito</h2>
+          <div className="ws-header-actions">{publicAction}{add(prefs.library)}</div>
+        </header>
+        {prefs.objectives && (
+          <nav className="ws-segments ws-roster-tabs" aria-label="Ordem de Conflito">
+            <button className="btn-ghost-glass" aria-pressed={!objectivesActive} onClick={() => setShowObjectives(false)}>
+              Iniciativa <span className="font-mono-num">({combatantCount})</span>
+            </button>
+            <button className="btn-ghost-glass" aria-pressed={objectivesActive} onClick={() => setShowObjectives(true)}>
+              Objetivos <span className="font-mono-num">({objectiveCount})</span>
+            </button>
+          </nav>
+        )}
+        <div className="ws-body" hidden={objectivesActive}>{roster}</div>
+        {objectivesActive && <div className="ws-body">{objectives}</div>}
+        {!objectivesActive && prefs.objectives && primaryProgress && (
+          <button className="btn-ghost-glass ws-primary-progress" title={primaryProgress.name} onClick={() => setShowObjectives(true)}>
+            <span className="truncate">{primaryProgress.name}</span>
+            <span className="font-mono-num">{primaryProgress.total}</span>
+          </button>
+        )}
+      </section>
       {separator("roster")}
       <section className="ws-inspector"><div className="ws-body">{inspector}</div></section>
       {separator("echo")}
-      <section className="ws-echo"><header>Eco da Névoa<button aria-label="Recolher Eco da Névoa" onClick={()=>change({collapsed:true})}><PanelRightClose size={16}/></button></header>
+      <section className="ws-echo"><header><h2 className="font-display">Eco da Névoa</h2><button className="btn-ghost-glass ws-tool" title="Recolher Eco da Névoa" aria-label="Recolher Eco da Névoa" onClick={()=>change({collapsed:true})}><CollapseIcon size={16}/></button></header>
         <div className="ws-body">{echo}</div><button className="ws-rail" onClick={reopen} aria-label="Expandir Eco da Névoa">Eco da Névoa</button></section>
     </div>
   </section>;

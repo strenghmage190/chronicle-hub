@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { safeUuid } from "@/lib/utils";
 import { getOsotArt } from "@/lib/systems/beyondersAssets";
 import { AbyssEyeSeal, OrnamentDivider } from "./BeyondersShieldOrnaments";
-import { LockKeyhole, Minus, Plus } from "lucide-react";
+import { Eye, LockKeyhole, Minus, Plus } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -31,9 +31,11 @@ const presets = [
 export function BeyondersChaosOrb({
   campaignId,
   uid,
+  compact = false,
 }: {
   campaignId: string;
   uid: string;
+  compact?: boolean;
 }) {
   const [pool, setPool] = useState(emptyChaos),
     [open, setOpen] = useState(false),
@@ -100,32 +102,38 @@ export function BeyondersChaosOrb({
     });
   };
   return (
-    <section className="lotm-arena-scope">
+    <section className={compact ? "lotm-arena-scope ws-chaos" : "lotm-arena-scope"}>
       <div className="lotm-round-banner">
         <span className="flex items-center gap-2">
-          <AbyssEyeSeal/> Reserva do Caos{" "}
+          <AbyssEyeSeal/>
+          {compact ? <span title="Reserva do Caos">Caos</span> : "Reserva do Caos"}
           <strong key={points} aria-live="polite" className="font-mono-num text-xl">
             {points}
           </strong>
         </span>
         <div className="lotm-chip-row">
           <button
+            className={compact ? "btn-ghost-glass ws-step" : undefined}
             disabled={points <= 0}
             aria-label="Diminuir Caos"
             onClick={() => adjust(-1)}
           >
             <Minus size={16} />
           </button>
-          <button aria-label="Aumentar Caos" onClick={() => adjust(1)}>
+          <button className={compact ? "btn-ghost-glass ws-step" : undefined} aria-label="Aumentar Caos" onClick={() => adjust(1)}>
             <Plus size={16} />
           </button>
-          <button type="button" aria-pressed={pool.autoEnabled !== false} disabled={busy} onClick={async () => {
+          <button className={compact ? "btn-ghost-glass ws-auto-chaos" : undefined} type="button" aria-pressed={pool.autoEnabled !== false} disabled={busy} onClick={async () => {
             setBusy(true);
             try { await setAutoChaos(campaignId, pool.autoEnabled === false); }
             catch (err) { pushToast({title:String(err), variant:"error"}); }
             finally { setBusy(false); }
-          }}>Auto Corrupção · {pool.autoEnabled === false ? "pausada" : "ativa"}</button>
-          <button onClick={() => setOpen(true)}>O Abismo Observa</button>
+          }}>Auto Corrupção {compact ? <span className="ws-switch-indicator" aria-hidden="true" /> : `· ${pool.autoEnabled === false ? "pausada" : "ativa"}`}</button>
+          <button className={compact ? "btn-ghost-glass ws-abyss" : undefined}
+            title="O Abismo Observa" aria-label="O Abismo Observa" onClick={() => setOpen(true)}>
+            {compact && <Eye className="ws-abyss-icon" size={16} />}
+            <span>O Abismo Observa</span>
+          </button>
         </div>
       </div>
       {open && (
