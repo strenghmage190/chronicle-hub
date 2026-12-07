@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { initiativeOptions, prepareInitiative, type InitiativeMethod } from "@/lib/systems/sceneInitiative";
+import {
+  initiativeOptions,
+  prepareInitiative,
+  resolveOrdemTies,
+  type InitiativeMethod,
+} from "@/lib/systems/sceneInitiative";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData, InitiativeEntry } from "@/lib/v5/types";
 
@@ -50,6 +55,15 @@ export function PrepareInitiative({
             Rolar novamente
           </button>
         )}
+        {system === "ordem_paranormal" &&
+          rows.some(
+            (r, i) =>
+              i > 0 && rows[i - 1].initiative === r.initiative && r.characterId && rows[i - 1].characterId,
+          ) && (
+            <button className="btn-ghost-glass" onClick={() => setRows(resolveOrdemTies(rows, characters))}>
+              Rolar desempate entre fichas
+            </button>
+          )}
         {system === "vtm_v20" && (
           <small>Ferimentos entram no cálculo. Ajuste a Rapidez disponível antes de confirmar.</small>
         )}

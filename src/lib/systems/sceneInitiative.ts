@@ -72,3 +72,18 @@ export function prepareInitiative(
     )
     .map((x) => x.entry);
 }
+
+/** A segunda rolagem ordena apenas os envolvidos, sem ultrapassar outro total. */
+export function resolveOrdemTies(rows: InitiativeEntry[], characters: CharacterData[], rng = Math.random) {
+  return rows
+    .map((row) => {
+      const tied = rows.filter((r) => r.initiative === row.initiative);
+      const character = characters.find((c) => c.id === row.characterId);
+      if (tied.length < 2 || !character || !tied.every((r) => characters.some((c) => c.id === r.characterId)))
+        return { row, tie: 0 };
+      const sheet = normalizeOrdemData(character.systemData);
+      return { row, tie: rollOrdemCheck(sheet.attributes.agi, sheet.skills.Iniciativa, rng).total };
+    })
+    .sort((a, b) => b.row.initiative - a.row.initiative || b.tie - a.tie)
+    .map((x) => x.row);
+}
