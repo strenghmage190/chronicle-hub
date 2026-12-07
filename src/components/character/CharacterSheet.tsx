@@ -1418,7 +1418,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         mode={compendium.mode}
         initialDiscipline={compendium.initialDiscipline}
         maxDisciplineLevel={compendium.maxLevel}
-        ownedPowerNames={character.disciplines.flatMap((d) => d.powers.map((p) => p.name))}
+        ownedDisciplines={character.disciplines}
         ownedAdvantageNames={character.advantages.map((a) => a.name)}
         activeClan={character.clan}
         activePredator={character.predatorType}

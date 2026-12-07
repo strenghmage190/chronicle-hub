@@ -16,6 +16,7 @@ import {
 } from "./vtm-v20";
 import {
   getV5PowersByDiscipline,
+  getV5PowerRequirementIssues,
   V5_ADVANTAGES_CATALOG,
   V5_CLAN_COMPENDIUM,
   V5_DISCIPLINE_POWERS,
@@ -25,6 +26,37 @@ import {
 } from "./vtm-v5";
 
 describe("V5 Compendium & Creation Validators", () => {
+  it("matches the 27 V5 skills and the audited Discipline levels", () => {
+    expect(SKILLS).toHaveLength(27);
+    expect(SKILLS.filter((skill) => skill.category === "physical")).toHaveLength(9);
+    expect(SKILLS.filter((skill) => skill.category === "social")).toHaveLength(9);
+    expect(SKILLS.filter((skill) => skill.category === "mental")).toHaveLength(9);
+    expect(V5_DISCIPLINES.every((discipline) => getV5PowersByDiscipline(discipline).length > 0)).toBe(true);
+    const keys = V5_DISCIPLINE_POWERS.map((power) => `${power.discipline}/${power.name}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(V5_DISCIPLINE_POWERS).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: "Telepatia", level: 5, dicePool: expect.stringContaining("Perseverança + Auspícios") }),
+      expect.objectContaining({ name: "Toque do Espírito", level: 4 }),
+      expect.objectContaining({ name: "Mudar de Forma", level: 3 }),
+      expect.objectContaining({ name: "Braços de Ahriman", level: 2, amalgam: "Potência 2" }),
+      expect.objectContaining({ name: "Valeren", level: 3, amalgam: "Auspícios 1" }),
+      expect.objectContaining({ name: "Desaparecer", level: 4, prerequisite: "Manto das Sombras" }),
+      expect.objectContaining({ name: "Mira Infalível", level: 4, amalgam: "Auspícios 2" }),
+    ]));
+  });
+
+  it("checks V5 amalgams and accepts a prerequisite saved under its earlier name", () => {
+    const dementia = getV5PowersByDiscipline("Dominação").find((power) => power.name === "Demência")!;
+    expect(getV5PowerRequirementIssues(dementia, [])).toEqual(["Amálgama: exige Ofuscação 2●"]);
+    expect(getV5PowerRequirementIssues(dementia, [{ name: "Ofuscação", level: 2, powers: [] }])).toEqual([]);
+    const vanish = getV5PowersByDiscipline("Ofuscação").find((power) => power.name === "Desaparecer")!;
+    expect(getV5PowerRequirementIssues(vanish, [])).toEqual(["Pré-requisito: exige Manto das Sombras"]);
+    expect(getV5PowerRequirementIssues(vanish, [{
+      name: "Ofuscação", level: 4,
+      powers: [{ id: "p", name: "Manto de Sombras", level: 1, cost: "", description: "", dicePool: "" }],
+    }])).toEqual([]);
+  });
+
   it("validates exact V5 attribute spread (1x4, 3x3, 4x2, 1x1)", () => {
     const valid = {
       ...createDefaultAttributes(),

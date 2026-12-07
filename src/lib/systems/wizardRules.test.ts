@@ -163,6 +163,29 @@ describe("wizardRules", () => {
       expect(res.stepErrors.vantagens?.length).toBeGreaterThan(0);
     });
 
+    it("requires a level-one power and checks the Discipline level behind an amalgam", () => {
+      const base = makeValidV5Input();
+      const power = (name: string, level: number) => ({ id: name, name, level, cost: "", description: "", dicePool: "" });
+      const input = {
+        ...base,
+        clan: "Malkavian",
+        clanDisciplines: ["Auspícios", "Dominação", "Ofuscação"],
+        predatorDiscipline: "Dominação",
+        disciplines: [
+          { id: "d1", name: "Dominação", level: 2, powers: [power("Hipnotismo", 2), power("Demência", 2), power("A Mente Esquecida", 3)] },
+          { id: "d2", name: "Ofuscação", level: 1, powers: [power("Silêncio da Morte", 1)] },
+        ],
+      };
+      expect(validateV5Creation(input).stepErrors.disciplinas).toEqual([
+        expect.stringContaining("1º poder"),
+        expect.stringContaining("exige Ofuscação 2●"),
+      ]);
+      input.predatorDiscipline = "Ofuscação";
+      input.disciplines[0].powers = [power("Compelir", 1), power("Demência", 2)];
+      input.disciplines[1].powers.push(power("Passagem Invisível", 2));
+      expect(validateV5Creation(input).stepErrors.disciplinas).toBeUndefined();
+    });
+
     it("requires exactly the free starting specialties without duplicates", () => {
       const base = makeValidV5Input();
       const extra = { id: "extra", skill: "brawl" as const, label: "Contra-ataque" };
@@ -171,6 +194,28 @@ describe("wizardRules", () => {
       expect(validateV5Creation({ ...base, specialties: [base.specialties[0], duplicate] }).stepErrors.pericias).toEqual([
         expect.stringContaining("repetida"),
       ]);
+    });
+
+    it("requires the thin-blood Alchemist merit for a starting formula", () => {
+      const base = makeValidV5Input();
+      base.clan = "Sangue-Ralo";
+      base.generation = 14;
+      base.bloodPotency = 0;
+      base.predatorDiscipline = null;
+      base.disciplines = [{
+        id: "alchemy", name: "Alquimia Sangue-Ralo", level: 1,
+        powers: [{ id: "haze", name: "Bruma", level: 1, cost: "", dicePool: "", description: "" }],
+      }];
+      expect(validateV5Creation(base).stepErrors.vantagens).toContain(
+        "A Disciplina inicial exige a Qualidade Alquimista Sangue-Ralo."
+      );
+      base.advantages = [
+        { id: "merit", type: "merit", name: "Alquimista Sangue-Ralo", dots: 1, description: "" },
+        { id: "flaw", type: "flaw", name: "Estigma", dots: 1, description: "" },
+      ];
+      expect(validateV5Creation(base).isValid).toBe(true);
+      base.disciplines[0].powers[0].level = 2;
+      expect(validateV5Creation(base).stepErrors.disciplinas).toHaveLength(1);
     });
 
     it("enforces Sangue-Ralo rules (gen 14-16, BP 0, 1-3 merits balanced by flaws)", () => {

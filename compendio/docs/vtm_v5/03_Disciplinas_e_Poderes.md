@@ -3,7 +3,7 @@
 ## Regras Gerais de Disciplinas
 - Cada ponto em uma Disciplina concede **1 poder** daquele nível ou inferior (1 poder por ponto, nem mais nem menos). *(Fonte: V5 Core Rulebook, p. 244)*
 - Pode-se ativar **1 poder de Disciplina por turno**, sem limite de poderes simultâneos ativos. *(Fonte: V5 Core Rulebook, p. 244)*
-- **Potência do Sangue:** Adicione metade da Potência do Sangue (arred. para baixo) às paradas para usar ou resistir a Disciplinas. *(Fonte: V5 Core Rulebook, p. 244)*
+- **Potência do Sangue:** Use o bônus para poderes indicado na tabela de Potência do Sangue nas paradas para usar ou resistir a Disciplinas. Aplique o bônus uma vez por teste. *(Fonte: V5 Core Rulebook, p. 244)*
 - **Amálgamas:** Exigem os pontos listados em uma segunda Disciplina; contam como pertencentes a ambas. *(Fonte: V5 Core Rulebook, p. 244)*
 
 ---

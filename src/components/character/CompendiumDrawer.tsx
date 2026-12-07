@@ -50,6 +50,7 @@ interface CompendiumDrawerProps {
   initialDiscipline?: string;
   maxDisciplineLevel?: number;
   ownedPowerNames?: string[];
+  ownedDisciplines?: readonly { name: string; powers: readonly { name: string }[] }[];
   ownedAdvantageNames?: string[];
   activeClan?: string;
   activePredator?: string;
@@ -74,6 +75,7 @@ export function CompendiumDrawer({
   initialDiscipline,
   maxDisciplineLevel,
   ownedPowerNames = [],
+  ownedDisciplines,
   ownedAdvantageNames = [],
   activeClan,
   activePredator,
@@ -101,8 +103,12 @@ export function CompendiumDrawer({
   }, [open, mode, initialDiscipline, maxDisciplineLevel]);
 
   const ownedPowerSet = useMemo(
-    () => new Set(ownedPowerNames.map((n) => n.trim().toLowerCase())),
-    [ownedPowerNames]
+    () => new Set(ownedDisciplines
+      ? ownedDisciplines.flatMap((discipline) =>
+          discipline.powers.map((power) => `${discipline.name.trim().toLowerCase()}/${power.name.trim().toLowerCase()}`)
+        )
+      : ownedPowerNames.map((name) => name.trim().toLowerCase())),
+    [ownedDisciplines, ownedPowerNames]
   );
   const ownedAdvantageSet = useMemo(
     () => new Set(ownedAdvantageNames.map((n) => n.trim().toLowerCase())),
@@ -133,6 +139,7 @@ export function CompendiumDrawer({
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
+        p.aliases?.some((name) => name.toLowerCase().includes(q)) ||
         p.discipline.toLowerCase().includes(q) ||
         p.summary.toLowerCase().includes(q) ||
         ("amalgam" in p && p.amalgam ? p.amalgam.toLowerCase().includes(q) : false)
@@ -378,7 +385,12 @@ export function CompendiumDrawer({
               </p>
             ) : (
               filteredPowers.map((power) => {
-                const alreadyOwned = ownedPowerSet.has(power.name.trim().toLowerCase());
+                const alreadyOwned = [power.name, ...(power.aliases ?? [])].some(
+                  (name) => {
+                    const key = name.trim().toLowerCase();
+                    return ownedPowerSet.has(ownedDisciplines ? `${power.discipline.toLowerCase()}/${key}` : key);
+                  }
+                );
                 return (
                   <article
                     key={power.id}
@@ -415,6 +427,11 @@ export function CompendiumDrawer({
                               Amálgama: {power.amalgam}
                             </span>
                           ) : null}
+                          {power.prerequisite ? (
+                            <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)]">
+                              Pré-requisito: {power.prerequisite}
+                            </span>
+                          ) : null}
                         </div>
                       </div>
 
@@ -430,9 +447,13 @@ export function CompendiumDrawer({
                               discipline: power.discipline,
                               level: power.level,
                               name: power.name,
-                              cost: ("cost" in power && power.cost) || "",
-                              dicePool: ("dicePool" in power && power.dicePool) || "",
-                              description: power.summary,
+                              cost: power.cost?.slice(0, 120) ?? "",
+                              dicePool: power.dicePool?.slice(0, 120) ?? "",
+                              description: [
+                                power.amalgam && `Amálgama: ${power.amalgam}.`,
+                                power.prerequisite && `Pré-requisito: ${power.prerequisite}.`,
+                                power.summary,
+                              ].filter(Boolean).join(" ").slice(0, 2000),
                             })
                           }
                           className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold"
