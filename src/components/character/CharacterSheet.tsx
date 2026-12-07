@@ -31,6 +31,7 @@ import {
   CompendiumDrawer,
   type CompendiumMode,
 } from "@/components/character/CompendiumDrawer";
+import { BloodTree } from "./BloodTree";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
@@ -83,36 +84,6 @@ import type {
 } from "@/lib/v5/types";
 
 type SheetTab = "disciplines" | "advantages" | "clan_predator" | "inventory" | "secrets";
-
-const DEFAULT_ATTR_FOR_V5_SKILL: Record<string, { key: AttributeKey; short: string }> = {
-  athletics: { key: "dexterity", short: "DES" },
-  brawl: { key: "strength", short: "FOR" },
-  craft: { key: "dexterity", short: "DES" },
-  drive: { key: "dexterity", short: "DES" },
-  firearms: { key: "composure", short: "AUT" },
-  larceny: { key: "dexterity", short: "DES" },
-  melee: { key: "strength", short: "FOR" },
-  stealth: { key: "dexterity", short: "DES" },
-  survival: { key: "wits", short: "RAC" },
-  animalKen: { key: "charisma", short: "CAR" },
-  etiquette: { key: "charisma", short: "CAR" },
-  insight: { key: "wits", short: "RAC" },
-  intimidation: { key: "strength", short: "FOR" },
-  leadership: { key: "charisma", short: "CAR" },
-  performance: { key: "charisma", short: "CAR" },
-  persuasion: { key: "charisma", short: "CAR" },
-  streetwise: { key: "wits", short: "RAC" },
-  subterfuge: { key: "manipulation", short: "MAN" },
-  academics: { key: "intelligence", short: "INT" },
-  awareness: { key: "wits", short: "RAC" },
-  finance: { key: "intelligence", short: "INT" },
-  investigation: { key: "intelligence", short: "INT" },
-  medicine: { key: "intelligence", short: "INT" },
-  occult: { key: "intelligence", short: "INT" },
-  politics: { key: "intelligence", short: "INT" },
-  science: { key: "intelligence", short: "INT" },
-  technology: { key: "intelligence", short: "INT" },
-};
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -186,6 +157,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     initialDiscipline?: string;
     maxLevel?: number;
   }>({ open: false, mode: "powers" });
+  const [treeOpen,setTreeOpen]=useState(false);
   const [bpModalOpen, setBpModalOpen] = useState(false);
 
   // Realtime visual feedback animations
@@ -658,7 +630,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <div
         className={cn(
           "space-y-1.5 rounded-xl border bg-[var(--bg-surface)]/80 p-2.5",
-          character.hunger >= 5 ? "border-red-600/75" : "border-[var(--border)]"
+          character.hunger >= 4 ? "bestial-hunger border-red-600/75" : "border-[var(--border)]"
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -688,7 +660,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             }
             className="inline-flex h-6 items-center gap-1 rounded-md border border-red-800/60 bg-red-950/50 px-2 text-[10px] font-semibold text-red-200 hover:bg-red-900/60"
           >
-            <Droplet className="h-3 w-3" /> Sangue
+            <Droplet className="h-3 w-3" /> Despertar o Sangue
           </button>
         </div>
         <HungerTracker
@@ -737,7 +709,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               {selectedAttrDef.label} ativo ×
             </button>
           ) : (
-            <span className="text-[10px] text-[var(--text-muted)]">Clique p/ parada</span>
+            <span className="text-[10px] text-[var(--text-muted)]">Escolha um atributo e depois uma perícia</span>
           )}
         </div>
         {(["physical", "social", "mental"] as const).map((cat) => (
@@ -817,6 +789,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           disciplines={character.disciplines}
           canEdit={effectiveCanEdit}
           onChange={(disciplines) => queuePatch({ disciplines }, true)}
+          onOpenTree={()=>setTreeOpen(true)}
           onOpenCompendium={(disciplineName, level) =>
             setCompendium({
               open: true,
@@ -945,6 +918,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       {rightTab === "skills" ? (
         <>
+          <label className="block text-xs text-[var(--text-secondary)] lg:hidden">Atributo da parada
+            <select className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg-base)] p-2"
+              value={selectedAttr ?? ""} onChange={e => setSelectedAttr(e.target.value as AttributeKey || null)}>
+              <option value="">Escolha um atributo</option>
+              {ATTRIBUTES.map(attr => <option key={attr.key} value={attr.key}>{attr.label} · {character.attributes[attr.key]}</option>)}
+            </select>
+          </label>
+          <p className="hidden text-xs text-[var(--text-secondary)] lg:block">{selectedAttrDef
+            ? `${selectedAttrDef.label} · Escolha uma perícia` : "Escolha um atributo na coluna à esquerda."}</p>
           <div className="flex flex-wrap gap-1">
             {(
               [
@@ -975,21 +957,22 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               (s) => skillCatFilter === "all" || s.category === skillCatFilter
             ).map((skill) => {
               const skillVal = character.skills[skill.key] ?? 0;
-              const defAttr = DEFAULT_ATTR_FOR_V5_SKILL[skill.key] ?? {
-                key: "dexterity" as AttributeKey,
-                short: "DES",
+              const totalPool = selectedAttrDef ? (character.attributes[selectedAttrDef.key] ?? 1) + skillVal : 0;
+              const hungerDice = Math.min(totalPool, character.hunger);
+              const rollSkill = () => {
+                if (!selectedAttrDef) return;
+                requestDiceRoll({
+                  label: `${selectedAttrDef.label} + ${skill.label}`,
+                  characterId: character.id,
+                  characterName: character.name,
+                  attributeKey: selectedAttrDef.key,
+                  skillKey: skill.key,
+                  v5Pool: totalPool,
+                  v5Hunger: character.hunger,
+                  v5BloodPotency: character.bloodPotency,
+                  v5WillpowerAvailable: willpowerAvailable,
+                });
               };
-              const activeAttrKey = selectedAttrDef ? selectedAttrDef.key : defAttr.key;
-              const activeAttrLabel = selectedAttrDef
-                ? selectedAttrDef.label
-                : ATTRIBUTES.find((a) => a.key === defAttr.key)?.label ?? defAttr.short;
-              const attrShort = selectedAttrDef
-                ? selectedAttrDef.label.slice(0, 3).toUpperCase()
-                : defAttr.short;
-              const totalPool = Math.max(
-                1,
-                (character.attributes[activeAttrKey] ?? 1) + skillVal
-              );
 
               return (
                 <div
@@ -998,28 +981,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      requestDiceRoll({
-                        label: `${activeAttrLabel} + ${skill.label}`,
-                        characterId: character.id,
-                        characterName: character.name,
-                        attributeKey: activeAttrKey,
-                        skillKey: skill.key,
-                        v5Pool: totalPool,
-                        v5Hunger: character.hunger,
-                        v5BloodPotency: character.bloodPotency,
-                        v5WillpowerAvailable: willpowerAvailable,
-                      })
-                    }
+                    disabled={!selectedAttrDef}
+                    onClick={rollSkill}
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                    title={`Rolar ${activeAttrLabel} + ${skill.label} (${totalPool}d10)`}
+                    title={selectedAttrDef ? `${selectedAttrDef.label} + ${skill.label} · ${totalPool - hungerDice} normais e ${hungerDice} de Fome` : "Selecione um atributo"}
                   >
                     <span className="truncate text-xs text-[var(--text-secondary)]">
                       {skill.label}
                     </span>
-                    <span className="shrink-0 rounded bg-white/5 px-1 py-0.5 text-[9px] font-semibold text-[var(--text-muted)]">
-                      {attrShort}
-                    </span>
+                    {selectedAttrDef && <span className="shrink-0 text-[10px] text-[var(--accent-muted)]">{totalPool}d10 · {hungerDice} de Fome</span>}
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -1061,19 +1031,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       <>
                         <button
                           type="button"
-                          onClick={() =>
-                            requestDiceRoll({
-                              label: `${activeAttrLabel} + ${skill.label}`,
-                              characterId: character.id,
-                              characterName: character.name,
-                              attributeKey: activeAttrKey,
-                              skillKey: skill.key,
-                              v5Pool: totalPool,
-                              v5Hunger: character.hunger,
-                              v5BloodPotency: character.bloodPotency,
-                              v5WillpowerAvailable: willpowerAvailable,
-                            })
-                          }
+                          disabled={!selectedAttrDef}
+                    onClick={rollSkill}
                           className="flex h-6 w-6 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
                           aria-label={`Rolar ${skill.label}`}
                         >
@@ -1178,7 +1137,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   return (
-    <div className="print:max-w-none print:p-0">
+    <div data-system="vtm" className="print:max-w-none print:p-0">
       <div className="print:hidden">
         <SheetCockpitLayout
           backHref={`/c/${campaign.id}/characters`}
@@ -1387,6 +1346,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       </div>
 
       {/* Navigable Compendium Drawer */}
+      {treeOpen && <BloodTree character={character} canEdit={canEdit} onClose={()=>setTreeOpen(false)}/>}
       <CompendiumDrawer
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
@@ -1408,6 +1368,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             level: power.level,
             name: power.name,
             cost: power.cost,
+            ...(power.amalgam && { amalgam: power.amalgam }),
             dicePool: power.dicePool,
             description: power.description,
           };
@@ -1855,12 +1816,14 @@ function DisciplinesTab({
   disciplines,
   canEdit,
   onChange,
+  onOpenTree,
   onOpenCompendium,
 }: {
   character: CharacterData;
   disciplines: Discipline[];
   canEdit: boolean;
   onChange: (next: Discipline[]) => void;
+  onOpenTree:()=>void;
   onOpenCompendium: (disciplineName?: string, level?: number) => void;
 }) {
   const [newDiscipline, setNewDiscipline] = useState<string>(V5_DISCIPLINES[0]);
@@ -1926,6 +1889,7 @@ function DisciplinesTab({
           <BookOpen className="h-4 w-4 text-[var(--accent)]" />
           Compêndio de Poderes
         </button>
+        <button type="button" className="codex-filter" onClick={onOpenTree}>✦ Abrir Árvore de Sangue</button>
 
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -2012,13 +1976,17 @@ function DisciplinesTab({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="arcana-grid">
                 {disc.powers.map((power) => (
                   <PowerAccordionRow
                     key={power.id}
+                    cardTheme={{ system: "vtm" }}
+                    icon={<WodSymbol src={getDisciplineSymbolSrc(disc.name)} />}
+                    inscription={disc.name}
                     level={power.level}
                     name={power.name}
                     cost={power.cost}
+                    amalgam={power.amalgam}
                     dicePool={power.dicePool}
                     description={power.description}
                     canRoll={Boolean(power.dicePool.trim())}

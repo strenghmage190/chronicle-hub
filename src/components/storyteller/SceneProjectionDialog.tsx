@@ -20,6 +20,9 @@ export function SceneProjectionDialog({ open, system, onClose, onSelect }: {
     >
       {system === "beyonders" ? (
         <BeyondersGallery onSelect={onSelect} />
+      ) : system==="vtm_v5" ? (
+        <div className="grid grid-cols-2 gap-3">{[["crimson-gothic","Elísio"],["chronicle-obsidian","Refúgio"],["victorian-occult","Capela"]].map(([asset,label])=><button key={asset} type="button" className="text-left" onClick={()=>onSelect(`/images/themes/${asset}.jpg`,label)}>
+          <img className="aspect-video rounded-lg object-cover" alt="" src={`/images/themes/${asset}.jpg`}/>{label}</button>)}</div>
       ) : (
         <>
           <p className="mb-3 text-xs text-[var(--text-secondary)]">

@@ -9,6 +9,7 @@ interface SheetPower {
   level: number;
   name: string;
   summary: string;
+  subtitle?: string;
   cost?: string;
   dicePool?: string;
   amalgam?: string;
@@ -25,6 +26,28 @@ interface SheetAdvantage {
   maxDots: number;
   private?: boolean;
   isHomebrew?: boolean;
+}
+
+export const powerFamilies = ["Todas", "Disciplinas", "Rituais", "Cerimônias", "Alquimia"] as const;
+
+export function powerFamily(discipline: string) {
+  if (/^cerim[oô]nia/i.test(discipline)) return "Cerimônias";
+  if (/^alquimia/i.test(discipline)) return "Alquimia";
+  if (/^ritua/i.test(discipline)) return "Rituais";
+  return "Disciplinas";
+}
+
+export function editorialTitle(raw: string) {
+  const translations = Array.from(raw.matchAll(/\(\*([^*]+)\*\)/g), match => match[1]);
+  return { title: raw.replace(/\s*\(\*[^*]+\*\)/g, "").trim(), subtitle: translations.join(" · ") };
+}
+
+function powerFields(description: string) {
+  const fields = new Map<string, string>();
+  for (const match of description.matchAll(/\*\*([^*]+?):\*\*\s*([\s\S]*?)(?=\s*[-|]?\s*\*\*[^*]+?:\*\*|$)/g)) {
+    fields.set(match[1], match[2].trim());
+  }
+  return fields;
 }
 
 export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: CompendiumItem[]) {
@@ -53,15 +76,18 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
         if (!level) continue; // Chapter headings and general rules.
         levelText = level[1];
         discipline = discipline.split(/\s*[(—]/)[0].trim();
-        name = name.split(" (*")[0];
+        name = editorialTitle(name).title;
       } else if (official && system === "vtm_v20") {
         name = name.replace(/^.+? \d+: /, "");
       }
       if (official && curatedPowers.some(p => p.name === name && p.discipline === discipline)) continue;
-      powers.push({ ...entry, name, discipline, level: Number(levelText.match(/\d+/)?.[0] ?? 1),
-        cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", "),
+      if (system === "vtm_v5" && !levelText) levelText = discipline.match(/Nível\s+(\d+)/i)?.[1] ?? "";
+      const fields = powerFields(system === "vtm_v5" ? item.descricao : "");
+      powers.push({ ...entry, name, subtitle: editorialTitle(item.nome).subtitle, discipline, level: Number(levelText.match(/\d+/)?.[0] ?? 1),
+        amalgam: fields.get("Amálgama"),
+        cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", ") || fields.get("Custo"),
         dicePool: item.rolagem.formulaDados || (item.rolagem.exigeTeste ?
-          [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") : "") });
+          [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") : fields.get("Parada de Dados") ?? "") });
     } else {
       let type: AdvantageType;
       if (item.categoria === "Qualidade") type = "merit";

@@ -97,3 +97,11 @@ it("distingue origens, poderes de origem e o elemento declarado do poder", () =>
   expect(energy.some(item => item.id === "of-ordem_paranormal-afortunado")).toBe(true);
   expect(ordemElement({ ...energy[0], subcategoria: "", tags: [], descricao: "Perde sangue e sente medo." })).toBe("Nenhum");
 });
+
+it("calcula o custo dos aprimoramentos com acréscimo ou total explícito", async () => {
+  const { ritualPeOptions } = await import("../systems/ordem");
+  expect(ritualPeOptions(3, "Discente (+2 PE): efeito. Verdadeiro: 10 PE no total.")).toEqual([
+    { name: "Normal", cost: 3 }, { name: "Discente", cost: 5 }, { name: "Verdadeira", cost: 10 },
+  ]);
+  expect(ritualPeOptions(1, "Sem aprimoramentos")).toHaveLength(1);
+});

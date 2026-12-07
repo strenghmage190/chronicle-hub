@@ -177,6 +177,7 @@ export function WizardShell({
 
   return (
     <div
+      data-system={system==="vtm_v5"?"vtm":system==="ordem_paranormal"?"ordem":system}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -348,7 +349,7 @@ export function WizardShell({
                   )}
                 >
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black/40 text-[10px] font-bold">
-                    {idx + 1}
+                    {system==="vtm_v5"?["I","II","III","IV","V","VI","VII"][idx]:idx+1}
                   </span>
                   <span className="whitespace-nowrap">{step.label}</span>
                   {hasStepError ? (
@@ -374,7 +375,7 @@ export function WizardShell({
           >
             <span className="inline-flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-              Resumo Vivo da Ficha
+              {system === "vtm_v5" ? "Efígie do Sangue" : "Resumo Vivo da Ficha"}
               {activeIssues.length > 0 ? (
                 <span
                   className={cn(
@@ -461,7 +462,7 @@ export function WizardShell({
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                Resumo Vivo da Ficha
+                {system === "vtm_v5" ? "Efígie do Sangue" : "Resumo Vivo da Ficha"}
               </span>
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
             </div>

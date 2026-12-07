@@ -1,0 +1,370 @@
+.arcana-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: 0.8rem;
+}
+.arcana {
+  --ink: #eac184;
+  --ground: #230d14;
+  --pattern: repeating-linear-gradient(
+    113deg,
+    transparent 0 5px,
+    #ffffff04 6px
+  );
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 42%, #090607);
+  border-radius: 0.6rem;
+  background: #090607;
+  color: #f7f1e7;
+  box-shadow: 0 8px 16px #0005;
+}
+.arcana-cover {
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 1rem;
+  min-height: 13rem;
+  background:
+    var(--pattern),
+    radial-gradient(ellipse at 50% 26%, var(--ground), #090607 85%);
+  cursor: pointer;
+  text-align: center;
+  color: inherit;
+}
+.arcana-cover::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb, var(--ink) 32%, transparent);
+  pointer-events: none;
+}
+.arcana-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 26%,
+    color-mix(in srgb, var(--ink) 15%, transparent),
+    transparent 70%
+  );
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  opacity: 0;
+  transition:
+    background-position 0.55s,
+    opacity 0.3s;
+}
+.arcana-cover:is(:hover, :focus-visible)::after {
+  background-position: 0 0;
+  opacity: 1;
+}
+.arcana-cover:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+}
+.arcana-cover strong {
+  font:
+    600 clamp(1.15rem, 2vw, 1.5rem) / 1.13 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.arcana-cover em {
+  font-family: var(--font-cormorant, Georgia), serif;
+  color: var(--ink);
+}
+.arcana-index,
+.arcana-cost {
+  font:
+    600 0.75rem/1.4 ui-monospace,
+    monospace;
+  color: var(--ink);
+}
+.arcana-index {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+.arcana-art {
+  display: grid;
+  place-items: center;
+  min-height: 5rem;
+  font-size: 3.2rem;
+  color: var(--ink);
+  transition: transform 0.45s;
+}
+.arcana-cover[aria-expanded="true"] .arcana-art {
+  transform: perspective(450px) rotateY(360deg);
+}
+.arcana-art img,
+.arcana-art > span {
+  max-width: 100%;
+  height: 5rem;
+  width: auto;
+  object-fit: contain;
+}
+.arcana-rules,
+.arcana-actions {
+  padding: 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.arcana-rules {
+  white-space: pre-line;
+  border-top: 1px solid var(--ground);
+}
+.arcana-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.arcana[data-system="lotm"] {
+  --ground: #27213c;
+  --ink: #dfc191;
+}
+.arcana[data-system="lotm"] .arcana-art img {
+  height: auto;
+  max-height: 42vh;
+}
+.arcana[data-suit="hearts"],
+.arcana[data-element="sangue"] {
+  --ground: #560e20;
+  --ink: #fb929d;
+}
+.arcana[data-suit="diamonds"] {
+  --ground: #492906;
+  --ink: #f8be59;
+}
+.arcana[data-suit="clubs"] {
+  --ground: #133b23;
+  --ink: #70d29e;
+}
+.arcana[data-suit="spades"] {
+  --ground: #2f233c;
+  --ink: #c0a5cf;
+}
+.arcana[data-element="morte"] {
+  --ground: #242427;
+  --ink: #ceced5;
+  --pattern: repeating-radial-gradient(
+    ellipse at 65% 30%,
+    transparent 0 8px,
+    #aaa1 9px,
+    transparent 12px
+  );
+}
+.arcana[data-element="conhecimento"] {
+  --ground: #453612;
+  --ink: #efd568;
+  --pattern: repeating-conic-gradient(
+    from 45deg at 50% 30%,
+    transparent 0 11deg,
+    #dab43213 12deg,
+    transparent 13deg 24deg
+  );
+}
+.arcana[data-element="energia"] {
+  --ground: #411450;
+  --ink: #67dbec;
+  --pattern: repeating-linear-gradient(2deg, transparent 0 8px, #bc50fe21 9px);
+}
+.arcana[data-element="medo"] {
+  --ground: #3b4150;
+  --ink: #f8fafc;
+  --pattern: linear-gradient(130deg, #9be9ff10, transparent, #f6d0ff19);
+}
+.arcana[data-system="ordem"] .arcana-index {
+  letter-spacing: 0.08em;
+}
+.bestial-hunger {
+  box-shadow: inset 0 0 18px #a4102d66;
+  animation: bestial-pulse 2.4s ease-in-out infinite alternate;
+}
+@keyframes bestial-pulse {
+  to {
+    box-shadow: inset 0 0 30px #c31a3999;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcana *,
+  .arcana-cover::after {
+    transition: none;
+  }
+  .bestial-hunger {
+    animation: none;
+  }
+}
+@media print {
+  .arcana-rules[hidden] {
+    display: block;
+  }
+  .arcana-actions,
+  .arcana-index svg {
+    display: none;
+  }
+}
+.arcana[data-system="assimilacao"] .arcana-art {
+  width: 100%;
+  height: 7rem;
+}
+.arcana[data-system="assimilacao"] .arcana-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(transparent, #000 16% 86%, transparent);
+}
+.assim-sheet .arcana[data-system="assimilacao"] {
+  box-shadow:
+    inset 4px 0 13px rgb(97 177 76 / var(--infection)),
+    0 5px 18px #0005;
+}
+.assim-sheet .arcana-cover::before {
+  background: repeating-linear-gradient(
+    32deg,
+    transparent 0 13px,
+    #82b76475 14px,
+    transparent 16px
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000,
+    transparent 13%,
+    transparent 87%,
+    #000
+  );
+  opacity: var(--infection);
+}
+.arcana-dossier .ordem-dossier-surface {
+  background-image:
+    linear-gradient(
+      90deg,
+      rgb(223 176 57 / calc(var(--exposure) * 0.17)),
+      transparent 10%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 4px,
+      rgb(100 166 187 / calc(var(--exposure) * 0.09)) 5px
+    );
+}
+.ordem-radial {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  gap: 2px;
+  isolation: isolate;
+  padding: 0.3rem;
+}
+.ordem-radial::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 10% 12%;
+  background: color-mix(in srgb, #47afc3 45%, transparent);
+  clip-path: polygon(
+    50% 0,
+    81% 100%,
+    0 38%,
+    100% 38%,
+    19% 100%,
+    50% 0,
+    20% 97%,
+    97% 39%,
+    3% 39%,
+    80% 97%
+  );
+}
+.ordem-radial > div:nth-child(1) {
+  grid-area: 1/3;
+}
+.ordem-radial > div:nth-child(2) {
+  grid-area: 2/5;
+}
+.ordem-radial > div:nth-child(3) {
+  grid-area: 3/4;
+}
+.ordem-radial > div:nth-child(4) {
+  grid-area: 3/2;
+}
+.ordem-radial > div:nth-child(5) {
+  grid-area: 2/1;
+}
+.arcana-grid .arcana-cover {
+  aspect-ratio: 2/2.85;
+}
+.arcana-grid .arcana-index {
+  margin-bottom: auto;
+}
+.arcana-grid .arcana-art {
+  margin-block: auto;
+}
+.arcana-grid .arcana-cover strong {
+  margin-top: 0.5rem;
+}
+.arcana[data-system="ordem"] .arcana-cover strong {
+  font-family: ui-monospace, monospace;
+  font-size: 1.12rem;
+}
+.arcana[data-element="energia"] .arcana-art {
+  filter: drop-shadow(2px 0 0 #b32dd9) drop-shadow(-2px 0 0 #06b6d4);
+}
+.arcana[data-element="sangue"] {
+  --pattern:
+    linear-gradient(#210308c9, #110607cf),
+    url("/images/ordem/overlays/blood-mist.webp") center/cover;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arcana-cover[aria-expanded="true"] + .arcana-rules {
+    animation: tarot-reveal 0.35s ease-out;
+    transform-origin: top center;
+  }
+}
+.arcana[data-revealed="true"] .arcana-cover {
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.arcana[data-revealed="true"] .arcana-cover .arcana-art {
+  display: none;
+}
+.arcana[data-revealed="true"] .arcana-index svg {
+  transform: rotate(180deg);
+}
+.arcana[data-revealed="true"] .arcana-rules {
+  background: linear-gradient(140deg, var(--ground), #090607 70%);
+  white-space: pre-line;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arcana-grid .arcana[data-revealed="true"] {
+    animation: tarot-reveal 0.35s ease-out;
+  }
+}
+.assim-sheet .assim-track [data-human="true"]::before {
+  background: #e0bb79;
+}
+.assim-sheet .assim-track [data-human="false"]::before {
+  background: #77b279;
+}
+.arcana-dossier .ordem-dossier-surface::before {
+  opacity: calc(0.04 + 0.15 * var(--exposure));
+}
+.arcana[data-system="vtm"] .arcana-art {
+  opacity: 0.75;
+  filter: sepia(0.25);
+  transform: scale(1.2);
+}
+.arcana-grid .arcana-cover {
+  border: 0;
+}

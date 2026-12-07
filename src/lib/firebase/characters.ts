@@ -1,3 +1,4 @@
+import { acquireBloodNode, type BloodNode } from "@/lib/v5/bloodTree";
 import type { ShieldResource, ShieldAgent } from "@/lib/systems/beyondersShield";
 import { beyonderProfile, initialBeyondersSheet } from "@/lib/systems/beyonders";
 import {
@@ -534,7 +535,8 @@ export async function adjustOrdemResource(
   campaignId: string,
   characterId: string,
   field: OrdemResourceField,
-  delta: number
+  delta: number,
+  requireFullCost = false
 ): Promise<void> {
   const db = requireFirebaseDb();
   const charRef = doc(db, "campaigns", campaignId, "characters", characterId);
@@ -544,6 +546,9 @@ export async function adjustOrdemResource(
     if (!snap.exists()) throw new Error("Ficha não encontrada.");
     const current = snap.data() as CharacterData;
     const ordemData = normalizeOrdemData(current.systemData);
+    if (requireFullCost && field === "pe" && ordemData.peCurrent + delta < 0) {
+      throw new Error("PE insuficientes para esse custo.");
+    }
     const nextOrdem = applyOrdemResourceDelta(ordemData, field, delta);
     transaction.update(charRef, {
       systemData: nextOrdem as unknown as Record<string, unknown>,
@@ -752,5 +757,27 @@ export async function adjustBeyondersResources(campaignId: string, ids: string[]
       tx.update(snap.ref, shieldResourcePatch(agent, field, delta));
     }
     return snaps.length;
+  });
+}
+
+export async function purchaseBloodNode(campaignId:string, characterId:string, node:BloodNode) {
+  const db=requireFirebaseDb();
+  const ref=doc(db,"campaigns",campaignId,"characters",characterId);
+  await runTransaction(db,async tx=>{
+    const snapshot=await tx.get(ref);
+    if (!snapshot.exists()) throw Error("Ficha indisponível.");
+    tx.update(ref,{...acquireBloodNode(snapshot.data() as CharacterData,node),updatedAt:serverTimestamp()});
+  });
+}
+
+export async function spendRerollWillpower(campaignId:string,characterId:string) {
+  const db=requireFirebaseDb();
+  const ref=doc(db,"campaigns",campaignId,"characters",characterId);
+  await runTransaction(db,async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists()) throw Error("Ficha indisponível.");
+    const character=snap.data() as CharacterData;
+    if(character.willpowerMax-character.willpowerSuperficial-character.willpowerAggravated<1) throw Error("Força de Vontade esgotada.");
+    tx.update(ref,{willpowerSuperficial:character.willpowerSuperficial+1,updatedAt:serverTimestamp()});
   });
 }

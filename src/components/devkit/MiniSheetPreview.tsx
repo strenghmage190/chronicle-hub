@@ -99,6 +99,7 @@ export function DemoMiniSheet({ character, setCharacter, onAction }: {
         }))} />;
     case "vtm_v5":
       return <V5MiniSheet {...common} damageMode={damageMode}
+        onProject={()=>onAction("Projetar cenário")} onRouse={async()=>onAction("Forçar Rouse Check")}
         onSetMode={(field, value) => setMode((current) => ({ ...current, [field]: value }))}
         onAdjustV5={(field, delta) => setCharacter((current) => ({
           ...current, ...applyCharacterTrackerField(current, field, delta),

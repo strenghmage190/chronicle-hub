@@ -17,7 +17,9 @@ import {
   V5_PREDATOR_COMPENDIUM,
 } from "@/lib/compendium/vtm-v5";
 import { useSheetCompendium } from "./useSheetCompendium";
-import { vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
+import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
+import { editorialTitle, powerFamilies, powerFamily, vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
 import { cn } from "@/lib/utils";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
@@ -31,6 +33,7 @@ export interface CompendiumPowerSelection {
   discipline: string;
   level: number;
   name: string;
+  amalgam?: string;
   cost: string;
   dicePool: string;
   description: string;
@@ -85,6 +88,7 @@ export function CompendiumDrawer({
 }: CompendiumDrawerProps) {
   const [search, setSearch] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState<string>("all");
+  const [family, setFamily] = useState<(typeof powerFamilies)[number]>("Todas");
   const [levelFilter, setLevelFilter] = useState<number | "all">("all");
   const [respectMaxLevel, setRespectMaxLevel] = useState(true);
   const [dots, setDots] = useState("");
@@ -94,6 +98,7 @@ export function CompendiumDrawer({
     if (!open) return;
     setSearch("");
     if (mode === "powers") {
+      setFamily(initialDiscipline ? powerFamily(initialDiscipline) : "Todas");
       setDisciplineFilter(initialDiscipline || "all");
       setRespectMaxLevel(Boolean(maxDisciplineLevel && maxDisciplineLevel > 0));
       setLevelFilter("all");
@@ -121,6 +126,7 @@ export function CompendiumDrawer({
   const filteredPowers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return powers.filter((p) => {
+      if (system === "vtm_v5" && family !== "Todas" && powerFamily(p.discipline) !== family) return false;
       if (disciplineFilter !== "all" && p.discipline.toLowerCase() !== disciplineFilter.toLowerCase()) {
         return false;
       }
@@ -141,7 +147,7 @@ export function CompendiumDrawer({
         ("amalgam" in p && p.amalgam ? p.amalgam.toLowerCase().includes(q) : false)
       );
     });
-  }, [disciplineFilter, levelFilter, maxDisciplineLevel, respectMaxLevel, search, powers]);
+  }, [system, family, disciplineFilter, levelFilter, maxDisciplineLevel, respectMaxLevel, search, powers]);
 
   const filteredAdvantages = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -245,8 +251,12 @@ export function CompendiumDrawer({
           </div>
 
           {mode === "powers" ? (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="max-h-[38vh] space-y-2 overflow-y-auto">
+              {system === "vtm_v5" && <div className="flex flex-wrap gap-1" aria-label="Família do poder">
+                {powerFamilies.map(name => <button type="button" className="codex-filter" key={name}
+                  aria-pressed={family === name} onClick={() => {setFamily(name); setDisciplineFilter("all");}}>{name}</button>)}
+              </div>}
+              {(system !== "vtm_v5" || family === "Disciplinas" || family === "Todas") && (              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setDisciplineFilter("all")}
@@ -259,12 +269,13 @@ export function CompendiumDrawer({
                 >
                   Todas
                 </button>
-                {allDisciplines.map((d) => {
+                {(system === "vtm_v5" ? V5_DISCIPLINES.filter(d => powerFamily(d) === "Disciplinas") : allDisciplines).map((d) => {
                   const discIcon = getDisciplineSymbolSrc(d);
                   return (
                     <button
                       key={d}
                       type="button"
+                      aria-pressed={disciplineFilter === d}
                       onClick={() => setDisciplineFilter(d)}
                       className={cn(
                         "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition",
@@ -273,12 +284,12 @@ export function CompendiumDrawer({
                           : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                       )}
                     >
-                      <WodSymbol src={discIcon} className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                      {system === "vtm_v5" ? <span aria-hidden="true">◇</span> : <WodSymbol src={discIcon} className="h-3.5 w-3.5 text-[var(--accent-muted)]" />}
                       {d}
                     </button>
                   );
                 })}
-              </div>
+              </div>)}
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1">
@@ -298,6 +309,7 @@ export function CompendiumDrawer({
                     <button
                       key={lv}
                       type="button"
+                      aria-label={`Nível ${lv}`} aria-pressed={levelFilter === lv}
                       onClick={() => setLevelFilter(lv)}
                       className={cn(
                         "font-mono-num min-h-[30px] rounded-lg border px-2 text-[11px] font-medium",
@@ -306,7 +318,7 @@ export function CompendiumDrawer({
                           : "border-[var(--border)] text-[var(--text-muted)]"
                       )}
                     >
-                      Nv {lv}
+                      {system === "vtm_v5" ? "•".repeat(lv) : `Nv ${lv}`}
                     </button>
                   ))}
                 </div>
@@ -375,7 +387,7 @@ export function CompendiumDrawer({
         </div>
 
         {/* Content List */}
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+        <div className={cn("flex-1 overflow-y-auto p-4", system === "vtm_v5" && mode === "powers" ? "arcana-grid content-start" : "space-y-2.5")}>
           {mode === "powers" ? (
             filteredPowers.length === 0 ? (
               <p className="py-10 text-center text-xs text-[var(--text-muted)]">
@@ -384,6 +396,39 @@ export function CompendiumDrawer({
             ) : (
               filteredPowers.map((power) => {
                 const alreadyOwned = ownedPowerSet.has(power.name.trim().toLowerCase());
+                const action = (alreadyOwned ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+                          <Check className="h-3.5 w-3.5" /> Já na ficha
+                        </span>
+                      ) : canEdit && !power.private && onAddPower ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onAddPower({
+                              discipline: power.discipline,
+                              level: power.level,
+                              name: power.name,
+                              cost: ("cost" in power && power.cost) || "",
+                              dicePool: ("dicePool" in power && power.dicePool) || "",
+                              description: power.summary,
+                              amalgam: power.amalgam,
+                            })
+                          }
+                          className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Adicionar à Ficha
+                        </button>
+                      ) : null);
+                if (system === "vtm_v5") {
+                  const heading = editorialTitle(power.name);
+                  const collection = editorialTitle(power.discipline);
+                  return <CollectibleArcanaCard key={power.id} theme={{system:"vtm"}}
+                    title={heading.title} subtitle={power.subtitle || heading.subtitle || collection.subtitle}
+                    inscription={`${"◆".repeat(Math.min(5, Math.max(0,power.level)))} · ${collection.title}`}
+                    art={<WodSymbol src={getDisciplineSymbolSrc(power.discipline) ?? getDisciplineSymbolSrc(powerFamily(power.discipline) === "Cerimônias" ? "Oblívio" : "Feitiçaria de Sangue")} />}
+                    cost={[power.cost, power.amalgam && `Amálgama · ${power.amalgam}`].filter(Boolean).join(" · ")}
+                    actions={action}>{power.isHomebrew && <strong>Homebrew</strong>}<p>{power.dicePool}</p><MarkdownContent content={power.summary}/></CollectibleArcanaCard>;
+                }
                 return (
                   <article
                     key={power.id}
@@ -423,28 +468,7 @@ export function CompendiumDrawer({
                         </div>
                       </div>
 
-                      {alreadyOwned ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                          <Check className="h-3.5 w-3.5" /> Já na ficha
-                        </span>
-                      ) : canEdit && !power.private && onAddPower ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onAddPower({
-                              discipline: power.discipline,
-                              level: power.level,
-                              name: power.name,
-                              cost: ("cost" in power && power.cost) || "",
-                              dicePool: ("dicePool" in power && power.dicePool) || "",
-                              description: power.summary,
-                            })
-                          }
-                          className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> Adicionar à Ficha
-                        </button>
-                      ) : null}
+                      {action}
                     </div>
                     <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                       {power.summary}
@@ -461,6 +485,31 @@ export function CompendiumDrawer({
             ) : (
               filteredAdvantages.map((item) => {
                 const alreadyOwned = ownedAdvantageSet.has(item.name.trim().toLowerCase());
+                const action = (alreadyOwned ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+                          <Check className="h-3.5 w-3.5" /> Já na ficha
+                        </span>
+                      ) : canEdit && !item.private && onAddAdvantage ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onAddAdvantage({
+                              name: item.name,
+                              type: item.type,
+                              dots: item.minDots,
+                              description: item.summary,
+                            })
+                          }
+                          className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Adicionar à Ficha
+                        </button>
+                      ) : null);
+                if (system === "vtm_v5" && item.type === "loresheet") {
+                  return <CollectibleArcanaCard key={item.id} theme={{system:"vtm"}} title={item.name}
+                    inscription={`Loresheet · ${item.minDots}–${item.maxDots} ●`}
+                    art={<WodSymbol src={getClanSymbolSrc(activeClan)} />} actions={action}>{item.summary}</CollectibleArcanaCard>;
+                }
                 return (
                   <article
                     key={item.id}
@@ -488,26 +537,7 @@ export function CompendiumDrawer({
                         </div>
                       </div>
 
-                      {alreadyOwned ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                          <Check className="h-3.5 w-3.5" /> Já na ficha
-                        </span>
-                      ) : canEdit && !item.private && onAddAdvantage ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onAddAdvantage({
-                              name: item.name,
-                              type: item.type,
-                              dots: item.minDots,
-                              description: item.summary,
-                            })
-                          }
-                          className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> Adicionar à Ficha
-                        </button>
-                      ) : null}
+                      {action}
                     </div>
                     <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                       {item.summary}

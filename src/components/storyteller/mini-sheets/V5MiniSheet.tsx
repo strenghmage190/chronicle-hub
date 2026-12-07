@@ -132,7 +132,7 @@ export function V5MiniSheet({
   damageMode,
   onSetMode,
   onAdjustV5,
-  onWhisper,
+  onRouse, onProject, onWhisper,
   onSecret,
 }: {
   char: CharacterData;
@@ -140,6 +140,7 @@ export function V5MiniSheet({
   damageMode: { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" };
   onSetMode: (tracker: "health" | "willpower", kind: "superficial" | "aggravated") => void;
   onAdjustV5: (field: TrackerField, delta: number) => void;
+  onRouse:()=>Promise<void>; onProject:()=>void;
   onWhisper: () => void;
   onSecret: () => void;
 }) {
@@ -312,6 +313,9 @@ export function V5MiniSheet({
       onSecret={onSecret}
       onAdjustXp={(d) => onAdjustV5("xp", d)}
     >
+      <div className="flex flex-wrap gap-2"><button className="codex-filter" type="button" onClick={()=>void onRouse()}>Forçar Rouse Check</button>
+        <button className="codex-filter" type="button" disabled={char.stains>=10-char.humanity} onClick={()=>onAdjustV5("stains",1)}>Causar mancha</button>
+        <button className="codex-filter" type="button" onClick={onProject}>Projetar cenário</button></div>
       {/* Fome (gotas clicáveis 0–5 com TrackerSymbol) */}
       <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
         <div className="space-y-1">

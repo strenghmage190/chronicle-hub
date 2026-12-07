@@ -14,3 +14,10 @@ it.each(["vtm_v5", "vtm_v20"] as const)("adapta poderes e vantagens da campanha 
   expect(advantages[0]).toMatchObject({ name: "Marca", minDots: 3, type: "flaw", private: true });
   expect(powers.length).toBeGreaterThan(5);
 });
+
+it("extrai nível e tradução das cerimônias da seção correta", () => {
+  const { powers } = vampireSheetCatalog("vtm_v5", getOfficialCompendiumItems("vtm_v5"));
+  const ceremony = powers.find(power => power.discipline.startsWith("Cerimônias") && power.discipline.includes("Nível 3"));
+  expect(ceremony?.level).toBe(3);
+  expect(powers.some(power => power.amalgam && power.cost)).toBe(true);
+});

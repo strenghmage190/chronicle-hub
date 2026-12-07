@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import type { CampaignMember } from "@/lib/v5/types";
 import { useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -7,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import {
   BEYONDERS_TAROT_DECK,
   drawTarot,
+  getPathwaySymbol,
   type TarotDraw,
 } from "@/lib/systems/beyondersAssets";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
@@ -22,22 +24,16 @@ export function TarotSpread({ cards }: { cards: TarotDraw[] }) {
         const card = BEYONDERS_TAROT_DECK.find((item) => item.id === id);
         if (!card) return null;
         return (
-          <figure key={`${id}:${i}`} className="tarot-reveal min-w-0 flex-1 text-center">
-            <img
-              src={card.src}
-              alt={card.name}
-              className={`mx-auto max-h-[54vh] w-full object-contain ${reversed ? "rotate-180" : ""}`}
-            />
-            <figcaption className="text-sm">
-              {cards.length === 3 && (
-                <strong className="block">{positions[i]}</strong>
-              )}
-              {card.name}{" "}
-              <span className="inline-block rounded bg-zinc-800 px-1.5 text-xs text-white">
-                {reversed ? "Invertida" : "Normal"}
-              </span>
-            </figcaption>
-          </figure>
+          <div key={`${id}:${i}`} className="tarot-reveal min-w-0 flex-1">
+            <CollectibleArcanaCard theme={{system: "lotm"}} title={card.name}
+              inscription={cards.length === 3 ? positions[i] : "Tarô"}
+              subtitle={reversed ? "Invertida" : "Normal"}
+              art={<img src={card.src} alt="" className={reversed ? "rotate-180" : ""} />}>
+              {card.arcana === "major" ? "Arcano maior" : `Arcano menor · ${card.suit}`}
+              {card.pathwayKey && <p>Caminho · {getPathwaySymbol(card.pathwayKey)?.name}</p>}
+
+            </CollectibleArcanaCard>
+          </div>
         );
       })}
     </div>
