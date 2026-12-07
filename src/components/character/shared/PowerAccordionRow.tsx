@@ -3,6 +3,7 @@
 import { ChevronDown, Dices, Edit3, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import type { ArcanaTheme } from "@/components/rpg/CollectibleArcanaCard";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +55,7 @@ export function PowerAccordionRow({
       </>}>
       {dicePool && <p>{dicePool}</p>}
       {amalgam && <strong>Amálgama · {amalgam}</strong>}
-      <p>{description || "Sem descrição cadastrada."}</p>
+      <MarkdownContent content={description || "Sem descrição cadastrada."}/>
     </CollectibleArcanaCard>;
   }
 

@@ -62,6 +62,7 @@ export const DisciplinePowerSchema = z.object({
   id: z.string(),
   name: z.string().min(1).max(120),
   level: z.number().int().min(1).max(5),
+  amalgam: z.string().optional(),
   cost: z.string().max(120),
   dicePool: z.string().max(120).optional().default(""),
   description: z.string().max(2000),

@@ -28,6 +28,10 @@ import { publishSpotlight } from "@/lib/firebase/live";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { getThemeMeta } from "@/lib/systems/catalog";
 import { stripMarkdown } from "@/lib/markdown";
+import { CollectibleArcanaCard, type ArcanaTheme } from "@/components/rpg/CollectibleArcanaCard";
+import { editorialTitle, powerFamilies, powerFamily } from "@/lib/compendium/vampireSheetCatalog";
+import { V5_DISCIPLINES } from "@/lib/v5/constants";
+import { ORDEM_ELEMENTS } from "@/lib/systems/ordem";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
@@ -63,6 +67,14 @@ function downloadJsonFile(filename: string, payload: unknown) {
   URL.revokeObjectURL(url);
 }
 
+function collectionCardTheme(item: CompendiumItem): ArcanaTheme | undefined {
+  if (item.sistema === "vtm_v5" && /disciplina|ritual|cerimônia|alquimia|loresheet/i.test(item.categoria + " " + item.subcategoria)) return {system:"vtm"};
+  if (item.sistema === "ordem_paranormal" && /ritual|poder paranormal|amaldiçoado/i.test(item.categoria + " " + item.subcategoria)) {
+    const element = ORDEM_ELEMENTS.find(name => [item.subcategoria, ...item.tags].some(label => label.toLowerCase().includes(name.toLowerCase())));
+    return {system:"ordem", element};
+  }
+}
+
 export function CompendiumHub() {
   const { campaign, isStoryteller } = useCampaign();
   return <CampaignCompendium key={JSON.stringify([campaign.id, campaign.system, isStoryteller])} />;
@@ -77,6 +89,9 @@ function CampaignCompendium() {
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
+  const [family, setFamily] = useState<(typeof powerFamilies)[number]>("Todas");
+  const [discipline, setDiscipline] = useState("");
+  const [level, setLevel] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
   const [collection, setCollection] = useState("Todas as coleções");
   const [visibleCount, setVisibleCount] = useState(120);
@@ -123,6 +138,7 @@ function CampaignCompendium() {
   const selectedItem = selection?.origem === "homebrew"
     ? homebrewItems.find(item => item.id === selection.id) ?? null : selection;
 
+  const cardTheme = selectedItem && collectionCardTheme(selectedItem);
   const categories = useMemo(() => {
     const presetCats = SYSTEM_PRESETS[campaignSystem]?.categories ?? [];
     const dynamicCats = Array.from(new Set(mergedItems.map((i) => i.categoria)));
@@ -135,8 +151,14 @@ function CampaignCompendium() {
         origin: originFilter,
         category: categoryFilter,
         search,
+      }).filter(item => {
+        if (campaignSystem !== "vtm_v5") return true;
+        const group = item.subcategoria || item.categoria;
+        if (family !== "Todas" && (!/disciplina|ritual|cerimônia|alquimia/i.test(item.categoria) || powerFamily(group) !== family)) return false;
+        if (discipline && !group.toLowerCase().includes(discipline.toLowerCase())) return false;
+        return !level || (item.nivelOuCirculo.match(/\d+/) ?? group.match(/Nível\s+(\d+)/i)?.slice(1))?.[0] === level;
       }),
-    [mergedItems, originFilter, categoryFilter, search]
+    [mergedItems, originFilter, categoryFilter, search, campaignSystem, family, discipline, level]
   );
 
   const canModifyHomebrew = (item: CompendiumItem): boolean => {
@@ -326,7 +348,7 @@ function CampaignCompendium() {
   };
 
   const ordem = campaignSystem === "ordem_paranormal";
-  const activeFilters = Number(categoryFilter !== "Todas") +
+  const activeFilters = (campaignSystem === "vtm_v5" ? Number(family !== "Todas") + Number(Boolean(discipline)) + Number(Boolean(level)) : 0) + Number(categoryFilter !== "Todas") +
     Number(ordem ? collection !== "Todas as coleções" : originFilter !== "todos");
   const assim = campaignSystem === "assimilacao";
   const vampire = campaignSystem.startsWith("vtm_");
@@ -464,8 +486,17 @@ function CampaignCompendium() {
                     <option value="homebrew">Homebrew</option>
                   </select>
                 </label>}
+                {campaignSystem === "vtm_v5" && <div className="col-span-2 space-y-2">
+                  <div className="flex flex-wrap gap-1">{powerFamilies.map(name => <button key={name} className="codex-filter"
+                    aria-pressed={family === name} onClick={() => {setFamily(name); setCategoryFilter("Todas"); setDiscipline("");}}>{name}</button>)}</div>
+                  {(family === "Disciplinas" || family === "Todas") && <div className="flex flex-wrap gap-1">
+                    {V5_DISCIPLINES.filter(name => powerFamily(name) === "Disciplinas").map(name => <button key={name} className="codex-filter"
+                      aria-pressed={discipline === name} onClick={() => setDiscipline(discipline === name ? "" : name)}>◇ {name}</button>)}</div>}
+                  <div className="flex flex-wrap gap-1">{["1","2","3","4","5"].map(value => <button key={value} className="codex-filter"
+                    aria-label={`Nível ${value}`} aria-pressed={level === value} onClick={() => setLevel(level === value ? "" : value)}>{"•".repeat(Number(value))}</button>)}</div>
+                </div>}
                 <label>Categoria
-                  <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+                  <select value={categoryFilter} onChange={e => { setCategoryFilter(e.target.value); setFamily("Todas"); setDiscipline(""); }}>
                     {categories.filter(cat => cat === "Todas" || categoryCounts.has(cat) || cat === categoryFilter).map(cat =>
                       <option key={cat} value={cat}>{cat} ({cat === "Todas" ? [...categoryCounts.values()].reduce((a,b) => a+b, 0) : categoryCounts.get(cat) ?? 0})</option>)}
                   </select>
@@ -489,12 +520,17 @@ function CampaignCompendium() {
           <section tabIndex={-1} aria-label="Página de leitura" ref={reader} className="relative h-full space-y-5 overflow-y-auto break-words p-5 sm:p-8">
           {selectedItem ? <>
             <div aria-hidden="true" className="pointer-events-none absolute right-10 top-12 scale-[2.6] opacity-[0.07]"><CompendiumEmblem item={selectedItem} system={campaignSystem} size="lg"/></div>
-            <div className="relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
+            {cardTheme ? <CollectibleArcanaCard key={selectedItem.origem + selectedItem.id} initiallyRevealed theme={cardTheme}
+              title={editorialTitle(selectedItem.nome).title} subtitle={editorialTitle(selectedItem.nome).subtitle || editorialTitle(selectedItem.subcategoria).subtitle}
+              inscription={[editorialTitle(selectedItem.subcategoria).title || selectedItem.categoria, selectedItem.nivelOuCirculo].filter(Boolean).join(" · ")}
+              art={<CompendiumArtwork item={selectedItem} large/>} cost={selectedItem.custos.map(c => `${c.quantidade} ${c.recurso}`).join(" · ")}>
+              <MarkdownContent content={selectedItem.descricao || "Sem descrição."}/>
+            </CollectibleArcanaCard> : (            <div className="relative flex items-center gap-4"><CompendiumArtwork item={selectedItem} large />
               <div className="min-w-0"><small>{selectedItem.isVisibleToPlayers === false ? "Homebrew privado" : ordem ? ordemCollection(selectedItem) : selectedItem.origem === "oficial" ? "Oficial" : "Homebrew"} · {selectedItem.categoria}</small>
                 <h2 className="font-display text-3xl">{stripMarkdown(selectedItem.nome)}</h2>
                 <p className="text-sm text-[var(--text-secondary)]">{[selectedItem.subcategoria, selectedItem.nivelOuCirculo].filter(Boolean).map(stripMarkdown).join(" · ")}</p>
               </div>
-            </div>
+            </div>)}
             <p className="text-sm">{[selectedItem.livro_fonte, selectedItem.pagina && !["N/A","Custom"].includes(selectedItem.pagina) && "p. " + selectedItem.pagina].filter(Boolean).join(" · ")}</p>
             {!!selectedItem.tags.length && <div className="flex flex-wrap gap-2">{selectedItem.tags.map((tag,i) => <span className="codex-tag" key={i}>{tag}</span>)}</div>}
             <div className="codex-actions">
@@ -506,13 +542,13 @@ function CampaignCompendium() {
             </div>
             <CompendiumMechanics item={selectedItem}/>
             <OrnamentDivider/>
-            <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={assim ? text => <AssimilationRuleText text={text}/> : undefined}/>
+            {!cardTheme && <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={assim ? text => <AssimilationRuleText text={text}/> : undefined}/>}
             {selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
           </> : <>
             <BookOpen size={40} className="text-[var(--accent-muted)]"/>
             <h2 className="font-display text-3xl">{title}</h2><OrnamentDivider/>
             <div className="grid gap-2 sm:grid-cols-2">{[...categoryCounts].slice(0,8).map(([cat,count]) =>
-              <button className="codex-entry" key={cat} onClick={() => {setCategoryFilter(cat); const first = mergedItems.find(i => i.categoria === cat && filterCompendiumItems([i],{origin:originFilter,search}).length); if(first) readItem(first);}}>
+              <button className="codex-entry" key={cat} onClick={() => {setCategoryFilter(cat); setFamily("Todas"); setDiscipline(""); setLevel(""); const first = mergedItems.find(i => i.categoria === cat && filterCompendiumItems([i],{origin:originFilter,search}).length); if(first) readItem(first);}}>
                 <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/><span>{cat}<small className="block">{count} entradas</small></span>
               </button>)}</div>
             {!categoryCounts.size && <button className="codex-filter" onClick={handleNewHomebrew}><Plus size={14}/>Novo Homebrew</button>}

@@ -87,3 +87,11 @@ it("mostra os aprimoramentos nos rituais do acervo anterior e dos suplementos", 
   expect(longinus?.descricao).toContain("Discente: 14 PE no total, rolagem 20d8+20");
   expect(longinus?.descricao).toContain("Verdadeiro: 18 PE no total, rolagem 25d8+25");
 });
+
+it("calcula o custo dos aprimoramentos com acréscimo ou total explícito", async () => {
+  const { ritualPeOptions } = await import("../systems/ordem");
+  expect(ritualPeOptions(3, "Discente (+2 PE): efeito. Verdadeiro: 10 PE no total.")).toEqual([
+    { name: "Normal", cost: 3 }, { name: "Discente", cost: 5 }, { name: "Verdadeira", cost: 10 },
+  ]);
+  expect(ritualPeOptions(1, "Sem aprimoramentos")).toHaveLength(1);
+});

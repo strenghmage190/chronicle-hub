@@ -42,6 +42,14 @@ export function editorialTitle(raw: string) {
   return { title: raw.replace(/\s*\(\*[^*]+\*\)/g, "").trim(), subtitle: translations.join(" · ") };
 }
 
+function powerFields(description: string) {
+  const fields = new Map<string, string>();
+  for (const match of description.matchAll(/\*\*([^*]+?):\*\*\s*([\s\S]*?)(?=\s*[-|]?\s*\*\*[^*]+?:\*\*|$)/g)) {
+    fields.set(match[1], match[2].trim());
+  }
+  return fields;
+}
+
 export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: CompendiumItem[]) {
   const powers: SheetPower[] = [];
   const advantages: SheetAdvantage[] = [];
@@ -74,10 +82,12 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
       }
       if (official && curatedPowers.some(p => p.name === name && p.discipline === discipline)) continue;
       if (system === "vtm_v5" && !levelText) levelText = discipline.match(/Nível\s+(\d+)/i)?.[1] ?? "";
+      const fields = powerFields(system === "vtm_v5" ? item.descricao : "");
       powers.push({ ...entry, name, subtitle: editorialTitle(item.nome).subtitle, discipline, level: Number(levelText.match(/\d+/)?.[0] ?? 1),
-        cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", "),
+        amalgam: fields.get("Amálgama"),
+        cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", ") || fields.get("Custo"),
         dicePool: item.rolagem.formulaDados || (item.rolagem.exigeTeste ?
-          [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") : "") });
+          [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") : fields.get("Parada de Dados") ?? "") });
     } else {
       let type: AdvantageType;
       if (item.categoria === "Qualidade") type = "merit";

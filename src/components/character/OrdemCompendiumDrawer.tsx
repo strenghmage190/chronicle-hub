@@ -7,6 +7,7 @@ import { useSheetCompendium } from "./useSheetCompendium";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { ORDEM_ELEMENTS, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
+import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { cn } from "@/lib/utils";
 
 export type OrdemCompendiumTab = "rituals" | "abilities";
@@ -221,7 +222,7 @@ export function OrdemCompendiumDrawer({
           </div>
         </div>
 
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+        <div className="arcana-grid flex-1 content-start overflow-y-auto p-4">
           {filteredItems.length === 0 ? (
             <p className="py-10 text-center text-xs text-zinc-500">
               Nenhum item encontrado com esses filtros.
@@ -234,34 +235,12 @@ export function OrdemCompendiumDrawer({
               const element = inferOrdemElement(item);
 
               return (
-                <article
-                  key={item.id}
-                  className="space-y-2 rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <OrdemElementSymbol element={element} size="sm" />
-                        <h3 className="text-sm font-semibold text-zinc-100">{item.nome}</h3>
-                        <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
-                          {item.categoria}
-                        </span>
-                        {item.origem === "homebrew" ? (
-                          <span className="rounded border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
-                            Homebrew
-                          </span>
-                        ) : null}
-                      </div>
-                      {item.nivelOuCirculo || item.livro_fonte ? (
-                        <p className="mt-1 text-[11px] text-zinc-400">
-                          {[item.nivelOuCirculo, item.livro_fonte, item.pagina]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    {alreadyOwned ? (
+                <CollectibleArcanaCard key={item.id} theme={{system:"ordem", element}} title={item.nome}
+                  inscription={[item.nivelOuCirculo, element !== "Nenhum" && element, item.categoria].filter(Boolean).join(" · ")}
+                  subtitle={[item.livro_fonte, item.pagina].filter(Boolean).join(" · ")}
+                  art={<OrdemElementSymbol element={element} size="lg"/>}
+                  cost={item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", ")}
+                  actions={alreadyOwned ? (
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                         <Check className="h-3.5 w-3.5" /> Na ficha
                       </span>
@@ -298,16 +277,9 @@ export function OrdemCompendiumDrawer({
                       >
                         <Plus className="h-3.5 w-3.5" /> Adicionar
                       </button>
-                    ) : null}
-                  </div>
-
-                  {tab === "rituals" ? (
-                    <details className="text-xs leading-relaxed text-zinc-300">
-                      <summary className="cursor-pointer py-1">Descrição do ritual</summary>
-                      <p className="mt-1 whitespace-pre-line">{item.descricao}</p>
-                    </details>
-                  ) : <p className="line-clamp-4 text-xs leading-relaxed text-zinc-300">{item.descricao}</p>}
-                </article>
+                    ) : null}>
+                  {item.descricao}
+                </CollectibleArcanaCard>
               );
             })
           )}

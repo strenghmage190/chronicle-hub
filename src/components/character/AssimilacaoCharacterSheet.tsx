@@ -259,15 +259,16 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const instDice = data.instincts[selInstinct] ?? 1;
   const { label: secondLabel, value: secondDice } = readAptitude(data, aptitude);
 
-  const handleRollSelectedPool = (useEmpenho = false) => {
+  const handleRollSelectedPool = (useEmpenho = false, chosenAptitude = aptitude) => {
+    const selected = readAptitude(data, chosenAptitude);
     requestDiceRoll({
-      label: `${instLabel} + ${secondLabel}${useEmpenho ? " (+Empenho)" : ""}`,
+      label: `${instLabel} + ${selected.label}${useEmpenho ? " (+Empenho)" : ""}`,
       characterId: character.id,
       characterName: character.name,
       assimInstinct: selInstinct,
-      assimAptitude: aptitude,
+      assimAptitude: chosenAptitude,
       assimD6: instDice,
-      assimD10: secondDice,
+      assimD10: selected.value,
       assimD12: 0,
       assimKeep: useEmpenho ? 2 : 1,
     });
@@ -1488,7 +1489,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               >
                 <button
                   type="button"
-                  onClick={() => setAptitude(key)}
+                  onClick={() => { setAptitude(key); handleRollSelectedPool(false, key); }}
                   className="text-left text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--text-secondary)]"
                 >
                   {label}
@@ -1551,7 +1552,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               >
                 <button
                   type="button"
-                  onClick={() => setAptitude(key)}
+                  onClick={() => { setAptitude(key); handleRollSelectedPool(false, key); }}
                   className="text-left text-xs font-semibold text-[var(--text-primary)] hover:text-cyan-300"
                 >
                   {label}

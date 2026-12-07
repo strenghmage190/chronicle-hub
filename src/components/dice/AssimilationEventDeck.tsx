@@ -1,0 +1,167 @@
+import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
+import { useState } from "react";
+
+const ranks = [
+  "A",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "J",
+  "Q",
+  "K",
+];
+const eventSuits = [
+  {
+    suit: "hearts",
+    symbol: "♥",
+    category: "Fenômenos naturais",
+    pages: "256–257",
+    titles: [
+      "Incêndio inesperado",
+      "Tremores de terra",
+      "Nuvem tóxica",
+      "Chuva corrosiva",
+      "Enxame de insetos",
+      "Plantas emaranhadoras",
+      "Tempestade de granizo",
+      "Fenômeno sensorial",
+      "Chuva torrencial",
+      "Pulso da assimilação",
+      "Ventania ensurdecedora",
+      "Tornado nervoso",
+      "Temperatura extrema",
+    ],
+  },
+  {
+    suit: "diamonds",
+    symbol: "♦",
+    category: "Ameaças e tensões",
+    pages: "257–259",
+    titles: [
+      "Paramilitares ameaçadores",
+      "Caçadores de recompensas",
+      "Tropa armada",
+      "Batedores à espreita",
+      "Feras assimiladas",
+      "Saqueadores mutantes",
+      "Profetas da assimilação",
+      "Invasores violentos",
+      "Exploradores suspeitos",
+      "Máquina robótica",
+      "Verme colossal",
+      "Gangue de motoqueiros",
+      "Comitiva misteriosa",
+    ],
+  },
+  {
+    suit: "spades",
+    symbol: "♠",
+    category: "Fenômenos da Assimilação",
+    pages: "260",
+    titles: [
+      "Visões temporais",
+      "Hostilidade incessante",
+      "Vínculo mental",
+      "Sintonização de infectados",
+      "Sintonização local",
+      "Conexão cognitiva",
+      "Sentido assimilado",
+      "Infecção em remissão",
+      "Infiltrador metamorfo",
+      "Mutação espontânea",
+      "Encontro magnífico",
+      "Mensagem longínqua",
+      "Coincidência desastrosa",
+    ],
+  },
+  {
+    suit: "clubs",
+    symbol: "♣",
+    category: "Eventos de recursos",
+    pages: "261",
+    titles: [
+      "Benção da fartura",
+      "Praga na região",
+      "Fonte encontrada",
+      "Extinção de recurso",
+      "Desabrochar da natureza",
+      "Rumores sobre ruína",
+      "Brecha na defesa",
+      "Artefatos militares",
+      "Monstro assimilado",
+      "Suprimentos suspeitos",
+      "Fonte de feromônios",
+      "Poço de petróleo",
+      "Emissário comercial",
+    ],
+  },
+] as const;
+
+const deck = eventSuits.flatMap((group) =>
+  group.titles.map((title, index) => ({
+    title,
+    suit: group.suit,
+    category: group.category,
+    pages: group.pages,
+    code: ranks[index] + group.symbol,
+    symbol: group.symbol,
+  })),
+);
+
+export function AssimilationEventDeck() {
+  const [hand, setHand] = useState<typeof deck>([]);
+  const [chosen, setChosen] = useState("");
+  function draw() {
+    const available = [...deck];
+    setHand(
+      Array.from(
+        { length: 3 },
+        () =>
+          available.splice(Math.floor(Math.random() * available.length), 1)[0],
+      ),
+    );
+    setChosen("");
+  }
+  return (
+    <section className="space-y-2">
+      <button type="button" className="codex-filter" onClick={draw}>
+        Sacar três cartas de evento
+      </button>
+      <div className="arcana-grid" aria-live="polite">
+        {hand
+          .filter((card) => !chosen || card.code === chosen)
+          .map((card) => (
+            <CollectibleArcanaCard
+              key={card.code}
+              theme={{ system: "assimilacao", suit: card.suit }}
+              title={card.title}
+              inscription={card.code}
+              subtitle={card.category}
+              art={card.symbol}
+              actions={
+                chosen ? (
+                  "Evento escolhido"
+                ) : (
+                  <button
+                    type="button"
+                    className="codex-filter"
+                    onClick={() => setChosen(card.code)}
+                  >
+                    Escolher evento
+                  </button>
+                )
+              }
+            >
+              Livro Base · pp. {card.pages}
+            </CollectibleArcanaCard>
+          ))}
+      </div>
+    </section>
+  );
+}

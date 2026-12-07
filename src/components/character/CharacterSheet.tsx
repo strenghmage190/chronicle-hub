@@ -658,7 +658,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             }
             className="inline-flex h-6 items-center gap-1 rounded-md border border-red-800/60 bg-red-950/50 px-2 text-[10px] font-semibold text-red-200 hover:bg-red-900/60"
           >
-            <Droplet className="h-3 w-3" /> Sangue
+            <Droplet className="h-3 w-3" /> Despertar o Sangue
           </button>
         </div>
         <HungerTracker
@@ -915,6 +915,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       {rightTab === "skills" ? (
         <>
+          <label className="block text-xs text-[var(--text-secondary)] lg:hidden">Atributo da parada
+            <select className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--bg-base)] p-2"
+              value={selectedAttr ?? ""} onChange={e => setSelectedAttr(e.target.value as AttributeKey || null)}>
+              <option value="">Escolha um atributo</option>
+              {ATTRIBUTES.map(attr => <option key={attr.key} value={attr.key}>{attr.label} · {character.attributes[attr.key]}</option>)}
+            </select>
+          </label>
+          <p className="hidden text-xs text-[var(--text-secondary)] lg:block">{selectedAttrDef
+            ? `${selectedAttrDef.label} · Escolha uma perícia` : "Escolha um atributo na coluna à esquerda."}</p>
           <div className="flex flex-wrap gap-1">
             {(
               [
@@ -977,9 +986,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     <span className="truncate text-xs text-[var(--text-secondary)]">
                       {skill.label}
                     </span>
-                    <span className="shrink-0 rounded bg-white/5 px-1 py-0.5 text-[9px] font-semibold text-[var(--text-muted)]">
-                      {selectedAttrDef && `${totalPool}d10 · ${hungerDice} de Fome`}
-                    </span>
+                    {selectedAttrDef && <span className="shrink-0 text-[10px] text-[var(--accent-muted)]">{totalPool}d10 · {hungerDice} de Fome</span>}
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -1357,6 +1364,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             level: power.level,
             name: power.name,
             cost: power.cost,
+            ...(power.amalgam && { amalgam: power.amalgam }),
             dicePool: power.dicePool,
             description: power.description,
           };
@@ -1971,6 +1979,7 @@ function DisciplinesTab({
                     level={power.level}
                     name={power.name}
                     cost={power.cost}
+                    amalgam={power.amalgam}
                     dicePool={power.dicePool}
                     description={power.description}
                     canRoll={Boolean(power.dicePool.trim())}

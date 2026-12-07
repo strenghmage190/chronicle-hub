@@ -182,6 +182,7 @@ export interface OrdemAbility {
 }
 
 export interface OrdemInventoryItem {
+  curseElement?: OrdemElement | "";
   id: string;
   name: string;
   prestigeCategory: OrdemItemCategory;

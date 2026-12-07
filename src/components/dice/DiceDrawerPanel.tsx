@@ -26,6 +26,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { AssimilationEventDeck } from "./AssimilationEventDeck";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DiceFace } from "@/components/dice/DiceFace";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -294,6 +295,41 @@ function StandardDiceDrawer({
     [campaign.id, isStoryteller, secretRoll]
   );
 
+  const executeOrdemRoll = useCallback(async (attribute: number, bonus: number, requestedLabel: string, name: string) => {
+    if (!user) return;
+    setRolling(true);
+    try {
+      const res = rollOrdemCheck(attribute, bonus);
+      const label = requestedLabel.trim() || `${attribute}d20 + ${bonus}`;
+      setTrayResult({ kind: "ordem", label, res });
+      setRollAnimKey((k) => k + 1);
+      setMobileTab("tray");
+      await saveRoll({
+        rollerUid: user.uid,
+        rollerName: name,
+        system: "ordem_paranormal",
+        rollType: "ordem_check",
+        label,
+        summary: res.summary,
+        details: {
+          dice: res.dice,
+          chosen: res.chosen,
+          bonus: res.bonus,
+          total: res.total,
+        },
+        outcome: res.outcome,
+      });
+    } catch (err) {
+      pushToast({
+        title: "Erro ao rolar teste",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    } finally {
+      setRolling(false);
+    }
+  }, [user, saveRoll, pushToast]);
+
   const executeV5Roll = useCallback(
     async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean }) => {
       if (!user) return;
@@ -398,6 +434,10 @@ function StandardDiceDrawer({
     setWillpowerMode(false);
     setSelectedNormalIndices([]);
 
+    if (detail.autoRoll && system === "ordem_paranormal" && lastAutoRollSeqRef.current !== seq) {
+      lastAutoRollSeqRef.current = seq;
+      void executeOrdemRoll(detail.ordemAttr ?? 1, detail.ordemBonus ?? 0, detail.label, detail.characterName || rollerName);
+    }
     if (detail.autoRoll && system === "vtm_v5" && lastAutoRollSeqRef.current !== seq) {
       lastAutoRollSeqRef.current = seq;
       void executeV5Roll({
@@ -406,7 +446,7 @@ function StandardDiceDrawer({
         label: detail.label,
       });
     }
-  }, [rollRequest, system, executeV5Roll, v5Pool, v5Hunger]);
+  }, [rollRequest, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger]);
 
   const combinedLogs = useMemo(() => {
     if (secretLogs.length === 0) return logs;
@@ -701,41 +741,6 @@ function StandardDiceDrawer({
       pushToast({ title: empenho ? "Erro ao aplicar Empenho" : "Erro ao confirmar seleção", description: formatFirebaseError(err), variant: "error" });
     } finally {
       assimBusy.current = false;
-      setRolling(false);
-    }
-  };
-
-  const handleRollOrdem = async () => {
-    if (!user) return;
-    setRolling(true);
-    try {
-      const res = rollOrdemCheck(ordemAttr, ordemBonus);
-      const label = ordemLabel.trim() || `${ordemAttr}d20 + ${ordemBonus}`;
-      setTrayResult({ kind: "ordem", label, res });
-      setRollAnimKey((k) => k + 1);
-      setMobileTab("tray");
-      await saveRoll({
-        rollerUid: user.uid,
-        rollerName,
-        system: "ordem_paranormal",
-        rollType: "ordem_check",
-        label,
-        summary: res.summary,
-        details: {
-          dice: res.dice,
-          chosen: res.chosen,
-          bonus: res.bonus,
-          total: res.total,
-        },
-        outcome: res.outcome,
-      });
-    } catch (err) {
-      pushToast({
-        title: "Erro ao rolar teste",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
       setRolling(false);
     }
   };
@@ -1111,7 +1116,7 @@ function StandardDiceDrawer({
                 <button
                   type="button"
                   disabled={rolling}
-                  onClick={handleRollOrdem}
+                  onClick={() => executeOrdemRoll(ordemAttr, ordemBonus, ordemLabel, rollerName)}
                   className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
                 >
                   Rolar {ordemAttr <= 0 ? "2d20 (menor)" : `${ordemAttr}d20 (maior)`} +{" "}
@@ -1307,6 +1312,7 @@ function StandardDiceDrawer({
                     Agir p/ Instinto
                   </button>
                 </div>
+                {isStoryteller && <AssimilationEventDeck/>}
               </div>
             ) : system === "beyonders" ? (
               <BeyondersDiceTray
@@ -1586,6 +1592,8 @@ function StandardDiceDrawer({
                           key={`ord-${idx}`}
                           value={val}
                           kind="ordem"
+                          selected={idx === trayResult.res.dice.indexOf(trayResult.res.chosen)}
+                          title={idx === trayResult.res.dice.indexOf(trayResult.res.chosen) ? "Dado escolhido" : undefined}
                           animate
                           delayMs={idx * 55}
                         />

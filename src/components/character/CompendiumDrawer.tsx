@@ -17,6 +17,7 @@ import {
 } from "@/lib/compendium/vtm-v5";
 import { useSheetCompendium } from "./useSheetCompendium";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { editorialTitle, powerFamilies, powerFamily, vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
 import { cn } from "@/lib/utils";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
@@ -31,6 +32,7 @@ export interface CompendiumPowerSelection {
   discipline: string;
   level: number;
   name: string;
+  amalgam?: string;
   cost: string;
   dicePool: string;
   description: string;
@@ -245,7 +247,7 @@ export function CompendiumDrawer({
           </div>
 
           {mode === "powers" ? (
-            <div className="space-y-2">
+            <div className="max-h-[38vh] space-y-2 overflow-y-auto">
               {system === "vtm_v5" && <div className="flex flex-wrap gap-1" aria-label="Família do poder">
                 {powerFamilies.map(name => <button type="button" className="codex-filter" key={name}
                   aria-pressed={family === name} onClick={() => {setFamily(name); setDisciplineFilter("all");}}>{name}</button>)}
@@ -269,6 +271,7 @@ export function CompendiumDrawer({
                     <button
                       key={d}
                       type="button"
+                      aria-pressed={disciplineFilter === d}
                       onClick={() => setDisciplineFilter(d)}
                       className={cn(
                         "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition",
@@ -277,7 +280,7 @@ export function CompendiumDrawer({
                           : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                       )}
                     >
-                      <WodSymbol src={discIcon} className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
+                      {system === "vtm_v5" ? <span aria-hidden="true">◇</span> : <WodSymbol src={discIcon} className="h-3.5 w-3.5 text-[var(--accent-muted)]" />}
                       {d}
                     </button>
                   );
@@ -403,6 +406,7 @@ export function CompendiumDrawer({
                               cost: ("cost" in power && power.cost) || "",
                               dicePool: ("dicePool" in power && power.dicePool) || "",
                               description: power.summary,
+                              amalgam: power.amalgam,
                             })
                           }
                           className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold"
@@ -418,7 +422,7 @@ export function CompendiumDrawer({
                     inscription={`${"◆".repeat(Math.min(5, Math.max(0,power.level)))} · ${collection.title}`}
                     art={<WodSymbol src={getDisciplineSymbolSrc(power.discipline) ?? getDisciplineSymbolSrc(powerFamily(power.discipline) === "Cerimônias" ? "Oblívio" : "Feitiçaria de Sangue")} />}
                     cost={[power.cost, power.amalgam && `Amálgama · ${power.amalgam}`].filter(Boolean).join(" · ")}
-                    actions={action}>{power.isHomebrew && <strong>Homebrew</strong>}<p>{power.dicePool}</p>{power.summary}</CollectibleArcanaCard>;
+                    actions={action}>{power.isHomebrew && <strong>Homebrew</strong>}<p>{power.dicePool}</p><MarkdownContent content={power.summary}/></CollectibleArcanaCard>;
                 }
                 return (
                   <article
@@ -476,6 +480,31 @@ export function CompendiumDrawer({
             ) : (
               filteredAdvantages.map((item) => {
                 const alreadyOwned = ownedAdvantageSet.has(item.name.trim().toLowerCase());
+                const action = (alreadyOwned ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+                          <Check className="h-3.5 w-3.5" /> Já na ficha
+                        </span>
+                      ) : canEdit && !item.private && onAddAdvantage ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onAddAdvantage({
+                              name: item.name,
+                              type: item.type,
+                              dots: item.minDots,
+                              description: item.summary,
+                            })
+                          }
+                          className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Adicionar à Ficha
+                        </button>
+                      ) : null);
+                if (system === "vtm_v5" && item.type === "loresheet") {
+                  return <CollectibleArcanaCard key={item.id} theme={{system:"vtm"}} title={item.name}
+                    inscription={`Loresheet · ${item.minDots}–${item.maxDots} ●`}
+                    art={<WodSymbol src={getClanSymbolSrc(activeClan)} />} actions={action}>{item.summary}</CollectibleArcanaCard>;
+                }
                 return (
                   <article
                     key={item.id}
@@ -503,26 +532,7 @@ export function CompendiumDrawer({
                         </div>
                       </div>
 
-                      {alreadyOwned ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
-                          <Check className="h-3.5 w-3.5" /> Já na ficha
-                        </span>
-                      ) : canEdit && !item.private && onAddAdvantage ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onAddAdvantage({
-                              name: item.name,
-                              type: item.type,
-                              dots: item.minDots,
-                              description: item.summary,
-                            })
-                          }
-                          className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold"
-                        >
-                          <Plus className="h-3.5 w-3.5" /> Adicionar à Ficha
-                        </button>
-                      ) : null}
+                      {action}
                     </div>
                     <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                       {item.summary}

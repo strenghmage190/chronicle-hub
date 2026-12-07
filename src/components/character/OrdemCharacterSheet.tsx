@@ -16,6 +16,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { ritualPeOptions } from "@/lib/systems/ordem";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -665,7 +666,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                       autoRoll: true,
                     })
                   }
-                  title={`Rolar ${attr.label} (${val}d20)`}
+                  title={`Rolar ${attr.label} (${val === 0 ? "2d20, menor" : val + "d20, maior"})`}
                   className="flex w-full flex-col items-center rounded-lg py-0.5 transition hover:bg-cyan-950/40"
                 >
                   <span className="text-[10px] font-bold tracking-wider text-[var(--text-muted)]">
@@ -803,10 +804,10 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               <div className={isEditMode ? "space-y-2" : "arcana-grid"}>
                 {ordem.rituals.map((ritual) => {
                   const tone = getOrdemElementTone(ritual.element);
-                  const rollRitual = (version: string, cost: number) => requestDiceRoll({
+                  const openRitual = (version: string, cost: number, autoRoll = false) => requestDiceRoll({
                     label: `${ritual.name} · ${version}`, characterId, characterName: character.name,
                     ordemAttr: ordem.attributes.pre, ordemBonus: ordem.skills["Ocultismo"] ?? 0,
-                    ordemElement: ritual.element, ordemPeCost: cost, autoRoll: true,
+                    ordemElement: ritual.element, ordemPeCost: cost, autoRoll,
                   });
                   return (
                     <PowerAccordionRow
@@ -821,9 +822,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                       icon={<OrdemElementSymbol element={ritual.element} size="sm" />}
                       className={tone ? cn(tone.border, tone.bg) : undefined}
                       canRoll
-                      onRoll={() => rollRitual("Normal", ritual.costPe)}
+                      onRoll={() => openRitual("Normal", ritual.costPe, true)}
                       actions={ritualPeOptions(ritual.costPe, ritual.description).map(option =>
-                        <button type="button" key={option.name} className="codex-filter" onClick={() => rollRitual(option.name, option.cost)}>
+                        <button type="button" key={option.name} className="codex-filter" onClick={() => openRitual(option.name, option.cost)}>
                           {option.name} · {option.cost} PE
                         </button>)}
                       isEditMode={canEdit && isEditMode}
@@ -1232,7 +1233,15 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   Nenhum equipamento no inventário.
                 </p>
               ) : (
-                ordemItems.map((item) => (
+                ordemItems.map((item) => item.curseElement && !isEditMode ? (
+                  <CollectibleArcanaCard key={item.id} theme={{system:"ordem", element:item.curseElement}}
+                    title={item.name} inscription={`Item amaldiçoado · Cat. ${item.prestigeCategory}`}
+                    subtitle={item.curseElement === "Nenhum" ? undefined : item.curseElement}
+                    cost={`${item.quantity} × ${item.spaces} espaços`}
+                    art={item.curseElement === "Nenhum" ? "◇" : <OrdemElementSymbol element={item.curseElement} size="lg"/>}>
+                    {item.notes || "Sem anotações."}
+                  </CollectibleArcanaCard>
+                ) : (
                   <div
                     key={item.id}
                     className="space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 p-2.5"
@@ -1252,6 +1261,16 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                             }
                             className="min-w-[140px] flex-1 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-medium"
                           />
+                          <label className="text-xs">Maldição
+                            <select value={item.curseElement ?? ""} className="ml-1 rounded bg-[var(--bg-surface)] p-1"
+                              onChange={event => {
+                                const curseElement = event.target.value as NonNullable<OrdemInventoryItem["curseElement"]>;
+                                updateOrdem({ordemInventory: ordemItems.map(current => current.id === item.id ? {...current, curseElement} : current)}, true);
+                              }}>
+                              <option value="">Item comum</option>
+                              {ORDEM_ELEMENTS.map(element => <option key={element} value={element}>{element === "Nenhum" ? "Sem elemento" : element}</option>)}
+                            </select>
+                          </label>
                           <select
                             value={item.prestigeCategory}
                             onChange={(e) =>

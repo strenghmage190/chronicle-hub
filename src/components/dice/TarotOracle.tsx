@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import {
   BEYONDERS_TAROT_DECK,
   drawTarot,
+  getPathwaySymbol,
   type TarotDraw,
 } from "@/lib/systems/beyondersAssets";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
@@ -28,7 +29,9 @@ export function TarotSpread({ cards }: { cards: TarotDraw[] }) {
               inscription={cards.length === 3 ? positions[i] : "Tarô"}
               subtitle={reversed ? "Invertida" : "Normal"}
               art={<img src={card.src} alt="" className={reversed ? "rotate-180" : ""} />}>
-              <img src={card.src} alt={card.name} className={`w-full ${reversed ? "rotate-180" : ""}`}/>
+              {card.arcana === "major" ? "Arcano maior" : `Arcano menor · ${card.suit}`}
+              {card.pathwayKey && <p>Caminho · {getPathwaySymbol(card.pathwayKey)?.name}</p>}
+
             </CollectibleArcanaCard>
           </div>
         );
