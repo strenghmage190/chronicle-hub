@@ -45,6 +45,9 @@ it("reconhece traduções invertidas nos suplementos e o ritual de Rea dentro do
   expect(powers.find(p => p.name === "Despertar o Jardim")).toMatchObject({
     titleEn: "Coax the Garden", family: "Rituais", section: "Rituais Bahari", level: 1,
   });
+  expect(powers.find(p => p.name === "Beijo Persistente" && p.qualifier === "Errata")).toMatchObject({
+    titleEn: "Lingering Kiss", discipline: "Presença", level: 2,
+  });
   expect(powers.find(p => p.name === "Abrandar o Medo")).toMatchObject({
     titleEn: "Dampen the Fear", section: "Rituais da Igreja de Caim", level: 1,
   });

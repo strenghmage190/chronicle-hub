@@ -63,7 +63,7 @@ export function VampirePowersIndex({
     setLevel(null);
   }
 
-  return <div className={styles.index}>
+  return <div className={styles.index} data-system={system}>
     <div className={styles.families} role="group" aria-label="Família de poderes">
       {families.filter(f => system === "vtm_v5" || f === "Todas" || f === "Disciplinas" || powers.some(p => p.family === f)).map(f =>
         <button type="button" key={f} aria-pressed={family === f} onClick={() => selectFamily(f)}>{f}</button>)}

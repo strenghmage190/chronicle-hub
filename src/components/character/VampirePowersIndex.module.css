@@ -19,7 +19,7 @@
 .index select { width: 100%; }
 .index button:hover, .section summary:hover { background: var(--bg-surface-elevated); }
 .index button[aria-pressed="true"] {
-  border-color: var(--highlight); background: color-mix(in srgb, var(--highlight) 20%, var(--bg-base)); font-weight: 700;
+  border-color: var(--catalog-highlight, var(--highlight)); background: color-mix(in srgb, var(--highlight) 20%, var(--bg-base)); font-weight: 700;
 }
 .index :is(button, summary, input, select):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .families, .levels { display: flex; gap: .25rem; flex-wrap: wrap; }
@@ -62,4 +62,14 @@
 .empty p { margin-bottom: .6rem; }
 @media (prefers-reduced-motion: reduce) {
   .disciplines i, .sectionMeta svg { transition: none; }
+}
+
+
+@media (max-width: 520px) {
+  .index[data-system="vtm_v5"] .families { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .index[data-system="vtm_v5"] .families button { grid-column: span 2; padding-inline: .15rem; }
+  .index[data-system="vtm_v5"] .families button:nth-last-child(-n+2) { grid-column: span 3; }
+  .index[data-system="vtm_v5"] .levels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .index[data-system="vtm_v5"] .levels button { min-width: 0; padding-inline: 0; }
+  .index[data-system="vtm_v5"] .dots { font-size: clamp(.47rem, 2.15vw, .62rem); letter-spacing: 0; }
 }
