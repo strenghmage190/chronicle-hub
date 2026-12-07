@@ -2,9 +2,14 @@
 
 import { ChevronDown, Dices, Edit3, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
+import type { ArcanaTheme } from "@/components/rpg/CollectibleArcanaCard";
 import { cn } from "@/lib/utils";
 
 interface PowerAccordionRowProps {
+  cardTheme?: ArcanaTheme;
+  inscription?: string;
+  actions?: ReactNode;
   level?: number;
   name: string;
   cost?: string;
@@ -22,7 +27,7 @@ interface PowerAccordionRowProps {
 }
 
 export function PowerAccordionRow({
-  level,
+  cardTheme, inscription, actions, level,
   name,
   cost,
   dicePool,
@@ -39,6 +44,19 @@ export function PowerAccordionRow({
 }: PowerAccordionRowProps) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+
+  if (cardTheme && !isEditMode) {
+    return <CollectibleArcanaCard theme={cardTheme} title={name || "Poder sem nome"}
+      inscription={[inscription, level && "◆".repeat(Math.min(5, Math.max(0, level)))].filter(Boolean).join(" · ")}
+      art={icon ?? "◇"} cost={cost} actions={<>
+        {canRoll && onRoll && <button type="button" className="codex-filter" onClick={onRoll}><Dices size={14}/> Rolar</button>}
+        {actions}
+      </>}>
+      {dicePool && <p>{dicePool}</p>}
+      {amalgam && <strong>Amálgama · {amalgam}</strong>}
+      <p>{description || "Sem descrição cadastrada."}</p>
+    </CollectibleArcanaCard>;
+  }
 
   return (
     <div
