@@ -392,14 +392,12 @@
     min-height: 11rem;
   }
 }
-.studio-age-options,
-.studio-arcana {
+.studio-age-options {
   display: grid;
   gap: 0.65rem;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.studio-age-options button,
-.studio-arcana button {
+.studio-age-options button {
   min-width: 0;
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -407,8 +405,7 @@
   border-radius: 0.55rem;
   text-align: left;
 }
-.studio-age-options small,
-.studio-arcana span {
+.studio-age-options small {
   display: block;
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -416,42 +413,70 @@
 .studio-age-options strong {
   font: 700 1.2rem var(--edition-heading);
 }
-.studio-arcana {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-.studio-arcana button {
-  padding: 0.4rem;
-  text-align: center;
-}
-.studio-arcana img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 2/3;
-  object-fit: contain;
-  margin: 0 auto 0.35rem;
-}
-.studio-age-options [aria-pressed="true"],
-.studio-arcana [aria-pressed="true"] {
+.studio-age-options [aria-pressed="true"] {
   background: var(--bg-surface-elevated);
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
-.studio-card-content .blood-portrait .studio-mini-arcana {
-  position: relative;
-  width: 3rem;
-  height: 4.3rem;
-  margin: -3.6rem 0 0 6rem;
-  transform: rotate(6deg);
+.mortal-hint {
+  margin: .2rem 0 .8rem;
+  color: var(--text-secondary);
+  font-size: .88rem;
 }
-.studio-card-content .studio-mini-arcana img {
+.mortal-lives {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+}
+.mortal-lives button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 6.5rem;
+  aspect-ratio: 1.85;
+  background: #161116;
+  color: #fff6ef;
+  text-align: left;
+  border-bottom: 3px solid #67565c;
+}
+.mortal-lives img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.2rem;
+  object-fit: cover;
+  object-position: center 36%;
+  z-index: -2;
+}
+.mortal-lives button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 30%, rgb(8 4 8 / 92%) 100%);
+}
+.mortal-lives span {
+  position: absolute;
+  inset: auto .65rem .45rem;
+  font: 600 1rem/1.1 var(--edition-heading);
+  text-shadow: 0 1px 3px black;
+}
+.mortal-lives button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.mortal-lives button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: .35rem;
+  right: .35rem;
+  background: #661d30;
+  color: white;
+  padding: .1rem .4rem;
 }
 @media (max-width: 600px) {
-  .studio-arcana {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .mortal-lives {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .studio-age-options {
     gap: 0.3rem;
