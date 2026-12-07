@@ -25,12 +25,13 @@ import {
 } from "./v20";
 
 describe("Campaign System & Theme Catalog", () => {
-  it("exposes all 5 campaign rule systems including V20 and Assimilação", () => {
+  it("exposes the six supported campaign rule systems", () => {
     expect(CAMPAIGN_SYSTEMS.map((s) => s.id)).toEqual([
       "vtm_v5",
       "vtm_v20",
       "ordem_paranormal",
       "assimilacao",
+      "beyonders",
       "generic",
     ]);
     expect(getSystemMeta("assimilacao").defaultTheme).toBe("assimilacao-overgrown");
