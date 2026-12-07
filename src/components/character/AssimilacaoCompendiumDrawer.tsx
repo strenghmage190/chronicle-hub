@@ -8,6 +8,8 @@ import {
   type AssimilacaoTraitCatalogEntry,
 } from "@/lib/compendium/assimilacao";
 import type { AssimilacaoMutationCategory } from "@/lib/systems/assimilacao";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
+import { CatalogEmptyState } from "./CatalogEmptyState";
 import { SheetCatalogPanel } from "./SheetCatalogPanel";
 import { useSheetCompendium } from "./useSheetCompendium";
 import { cn } from "@/lib/utils";
@@ -117,7 +119,7 @@ export function AssimilacaoCompendiumDrawer({
 
   return (
     <SheetCatalogPanel system="assimilacao" title="Compêndio de Assimilação"
-      subtitle="Assimilação RPG" search={search} onSearch={setSearch} onClose={onClose}
+      search={search} onSearch={setSearch} onClose={onClose}
       placeholder={activeTab === "traits" ? "Buscar característica ou requisito" : "Buscar assimilação, carta ou efeito"}>
         <div className="space-y-3 border-b border-[var(--border)] px-4 py-3">
           <div className="flex gap-2">
@@ -209,7 +211,11 @@ export function AssimilacaoCompendiumDrawer({
 
         <div className="space-y-2.5 p-4 [overflow-wrap:anywhere]">
           {(activeTab === "traits" ? filteredTraits : filteredMutations).length === 0 && (
-            <p className="py-8 text-center text-sm">Nenhum resultado para os filtros selecionados.</p>
+            <CatalogEmptyState onReset={() => {
+              setSearch("");
+              setCostFilter("all");
+              setCatFilter("all");
+            }} />
           )}
           {activeTab === "traits" ? (
             filteredTraits.map((trait) => {
@@ -241,7 +247,7 @@ export function AssimilacaoCompendiumDrawer({
                       </div>
                       <details className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                         <summary className="cursor-pointer py-1">Descrição</summary>
-                        <AssimilationRuleText text={trait.description} />
+                        <MarkdownContent content={trait.description} renderText={text => <AssimilationRuleText text={text} />} />
                       </details>
                     </div>
                     {canEdit && trait.visible ? (
@@ -304,15 +310,15 @@ export function AssimilacaoCompendiumDrawer({
                       </div>
                       <details className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                         <summary className="cursor-pointer py-1">Descrição</summary>
-                        <AssimilationRuleText text={mut.description} />
+                        <MarkdownContent content={mut.description} renderText={text => <AssimilationRuleText text={text} />} />
                       </details>
                       {mut.levelOne ? (
-                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                        <div className="mt-1 text-[11px] text-[var(--text-muted)]">
                           <span className="font-semibold text-[var(--text-secondary)]">
                             Nível 1 (✦):
                           </span>{" "}
-                          {mut.levelOne}
-                        </p>
+                          <MarkdownContent content={mut.levelOne} renderText={text => <AssimilationRuleText text={text} />} />
+                        </div>
                       ) : null}
                     </div>
                     {canEdit && mut.visible ? (

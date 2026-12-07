@@ -264,6 +264,12 @@ export const SYSTEM_PRESETS: Record<CampaignSystem, SystemPreset> = {
   },
 };
 
+export function formatCatalogSource(item: Pick<CompendiumItem, "livro_fonte" | "pagina">) {
+  const value = (text: string) => /^(?:N\/A|Custom)$/i.test(text.trim()) ? "" : text.trim();
+  const page = value(item.pagina);
+  return [value(item.livro_fonte), page.match(/^\d/) ? `p. ${page}` : page].filter(Boolean).join(" · ");
+}
+
 export function slugifyCompendiumId(text: string): string {
   const ascii = text
     .normalize("NFKD")

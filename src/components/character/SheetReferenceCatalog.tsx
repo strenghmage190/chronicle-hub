@@ -1,7 +1,10 @@
 "use client";
 
+import { formatCatalogSource } from "@/lib/compendium/schema";
 import { BookOpen } from "lucide-react";
 import { useMemo, useState } from "react";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
+import { CatalogEmptyState } from "./CatalogEmptyState";
 import { SheetCatalogPanel } from "./SheetCatalogPanel";
 import { useSheetCompendium } from "./useSheetCompendium";
 
@@ -43,7 +46,7 @@ function ReferenceDrawer({ system, entries, onClose }: Props & { onClose: () => 
     ...campaign.map(item => ({
       id: "campanha-" + item.id, name: item.nome, family: item.categoria,
       section: item.subcategoria || item.categoria, description: item.descricao,
-      source: [item.livro_fonte, item.pagina].filter(Boolean).join(" · ") || "Campanha",
+      source: formatCatalogSource(item) || "Campanha",
     })),
   ], [entries, campaign]);
   const families = Array.from(new Set(all.map(entry => entry.family))).sort((a,b) => a.localeCompare(b, "pt-BR"));
@@ -81,9 +84,8 @@ function ReferenceDrawer({ system, entries, onClose }: Props & { onClose: () => 
             </select>
           </label>}
         </div>
-        {sections.size === 0 && <p role="status" className="py-8 text-center text-sm">
-          {all.length ? "Nenhum resultado para os filtros selecionados." : "O compêndio desta campanha ainda está vazio."}
-        </p>}
+        {sections.size === 0 && <CatalogEmptyState empty={all.length === 0}
+          onReset={() => { setFamily(""); setRank(""); setSearch(""); }} />}
         {Array.from(sections, ([section, items]) => (
           <details key={section} className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 [overflow-wrap:anywhere]">
             <summary className="cursor-pointer py-3 font-semibold">{section} <small>({items.length})</small></summary>
@@ -94,7 +96,7 @@ function ReferenceDrawer({ system, entries, onClose }: Props & { onClose: () => 
                   {(entry.rank || entry.source) && <p className="text-xs text-[var(--text-secondary)]">
                     {[entry.rank && `Sequência ${entry.rank}`, entry.source].filter(Boolean).join(" · ")}
                   </p>}
-                  {entry.description && <p className="whitespace-pre-line text-sm leading-relaxed">{entry.description}</p>}
+                  {entry.description && <MarkdownContent className="text-sm" content={entry.description} />}
                 </li>
               ))}
             </ul>

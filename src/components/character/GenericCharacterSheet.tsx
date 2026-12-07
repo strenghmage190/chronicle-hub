@@ -305,11 +305,11 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           <SheetReferenceCatalog system="generic" entries={[
             ...generic.abilities.map(ability => ({
               id: "poder-" + ability.id, name: ability.name, family: "Poderes", section: "Poderes da ficha",
-              source: ability.cost, description: ability.description,
+              source: ability.cost && `Custo · ${ability.cost}`, description: ability.description,
             })),
             ...generic.skills.map(skill => ({
               id: "pericia-" + skill.id, name: skill.label, family: "Perícias", section: "Perícias da ficha",
-              source: skill.value, description: skill.notes,
+              source: skill.value && `Valor · ${skill.value}`, description: skill.notes,
             })),
             ...currentCharacter.inventory.map(item => ({
               id: "item-" + item.id, name: item.name, family: "Inventário", section: item.category || "Inventário",

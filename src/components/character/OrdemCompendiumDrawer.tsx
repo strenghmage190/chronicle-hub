@@ -3,9 +3,11 @@
 import { Check, Flame, Plus, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_ORDEM_COLLECTION, OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
+import { MarkdownContent } from "@/components/ui/MarkdownContent";
+import { CatalogEmptyState } from "./CatalogEmptyState";
 import { SheetCatalogPanel } from "./SheetCatalogPanel";
 import { useSheetCompendium } from "./useSheetCompendium";
-import type { CompendiumItem } from "@/lib/compendium/schema";
+import { formatCatalogSource, type CompendiumItem } from "@/lib/compendium/schema";
 import { ORDEM_ELEMENTS, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { cn } from "@/lib/utils";
@@ -128,7 +130,7 @@ export function OrdemCompendiumDrawer({
 
   return (
     <SheetCatalogPanel system="ordem_paranormal" title="Compêndio de Ordem Paranormal"
-      subtitle="Ordem Paranormal" search={search} onSearch={setSearch}
+      search={search} onSearch={setSearch}
       placeholder="Buscar ritual, poder, classe ou origem" onClose={onClose}>
         <div className="space-y-3 border-b border-[#2a2a2e] bg-[#0d0d0d]/70 p-4">
           <div className="grid grid-cols-2 gap-2">
@@ -201,15 +203,20 @@ export function OrdemCompendiumDrawer({
 
         <div className="space-y-2.5 p-4 [overflow-wrap:anywhere]">
           {filteredItems.length === 0 ? (
-            <p className="py-10 text-center text-sm text-zinc-300">
-              Nenhum item encontrado com esses filtros.
-            </p>
+            <CatalogEmptyState onReset={() => {
+              setSearch("");
+              setCollection("Todas as coleções");
+              setCircle("");
+              setElementFilter("Todos");
+              setLimit(60);
+            }} />
           ) : (
             filteredItems.slice(0, limit).map((item) => {
               const key = item.nome.trim().toLowerCase();
               const alreadyOwned =
                 tab === "rituals" ? ownedRituals.has(key) : ownedAbilities.has(key);
               const element = inferOrdemElement(item);
+              const metadata = [item.nivelOuCirculo, formatCatalogSource(item)].filter(Boolean).join(" · ");
 
               return (
                 <article
@@ -230,13 +237,7 @@ export function OrdemCompendiumDrawer({
                           </span>
                         ) : null}
                       </div>
-                      {item.nivelOuCirculo || item.livro_fonte ? (
-                        <p className="mt-1 text-[11px] text-zinc-400">
-                          {[item.nivelOuCirculo, item.livro_fonte, item.pagina]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      ) : null}
+                      {metadata && <p className="mt-1 text-xs text-zinc-400">{metadata}</p>}
                     </div>
 
                     {alreadyOwned ? (
@@ -281,7 +282,7 @@ export function OrdemCompendiumDrawer({
 
                   <details className="text-xs leading-relaxed text-zinc-300">
                       <summary className="cursor-pointer py-1">{tab === "rituals" ? "Descrição do ritual" : "Descrição da habilidade"}</summary>
-                      <p className="mt-1 whitespace-pre-line">{item.descricao}</p>
+                      <MarkdownContent className="mt-1 text-sm" content={item.descricao} />
                     </details>
 
                 </article>
