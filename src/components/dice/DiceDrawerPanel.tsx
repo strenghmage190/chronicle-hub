@@ -808,10 +808,10 @@ function StandardDiceDrawer({
         aria-modal="true"
         aria-label="Rolador de Dados e Feed da Mesa"
         data-loom={system === "beyonders" || undefined}
-        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88vh] md:max-w-4xl md:rounded-2xl"
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88dvh] md:max-w-4xl md:rounded-2xl"
       >
         {/* Modal Header */}
-        <header className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Dices className="h-5 w-5 shrink-0 text-[var(--accent)]" strokeWidth={1.75} />
             <div className="min-w-0">
@@ -862,7 +862,7 @@ function StandardDiceDrawer({
         </header>
 
         {/* Mobile Tabs */}
-        <div className="grid grid-cols-2 border-b border-[var(--border)] bg-[var(--bg-base)] md:hidden">
+        <div className="grid shrink-0 grid-cols-2 border-b border-[var(--border)] bg-[var(--bg-base)] md:hidden">
           <button
             type="button"
             onClick={() => setMobileTab("tray")}
@@ -892,11 +892,11 @@ function StandardDiceDrawer({
         </div>
 
         {/* Body: 2 columns on desktop */}
-        <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1.25fr_0.95fr]">
+        <div className="grid min-h-0 flex-auto grid-rows-[minmax(0,1fr)] overflow-hidden md:grid-cols-[1.25fr_0.95fr]">
           {/* Left Column: Controls + Visual Dice Tray */}
           <div
             className={cn(
-              "flex flex-col gap-4 overflow-y-auto p-4 sm:p-5",
+              "flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-5 [&>*]:shrink-0",
               mobileTab !== "tray" && "hidden md:flex"
             )}
           >
@@ -1722,7 +1722,7 @@ function StandardDiceDrawer({
           {/* Right Column: Live Table Feed */}
           <div
             className={cn(
-              "flex flex-col border-t border-[var(--border)] bg-[var(--bg-base)]/60 md:border-t-0 md:border-l",
+              "flex min-h-0 flex-col overflow-y-auto overscroll-contain border-t border-[var(--border)] bg-[var(--bg-base)]/60 md:border-t-0 md:border-l",
               mobileTab !== "feed" && "hidden md:flex"
             )}
           >
@@ -1739,7 +1739,7 @@ function StandardDiceDrawer({
                 {combinedLogs.length} registros
               </span>
             </div>
-            <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 sm:p-4">
               {combinedLogs.length === 0 ? (
                 <p className="py-10 text-center text-xs text-[var(--text-muted)]">
                   Nenhuma rolagem registrada nesta sessão ainda.
