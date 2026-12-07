@@ -1,6 +1,7 @@
 import {
   doc,
   onSnapshot,
+  getDocFromServer,
   runTransaction,
   Timestamp,
   serverTimestamp,
@@ -133,6 +134,11 @@ export async function saveInitiativeState(
     }
     tx.set(ref,payload);
   });
+}
+
+export async function readInitiativeState(campaignId:string):Promise<CampaignInitiativeState> {
+  const snap=await getDocFromServer(doc(requireFirebaseDb(),"campaigns",campaignId,"liveState","initiative"));
+  return (snap.data() as CampaignInitiativeState | undefined) ?? DEFAULT_INITIATIVE_STATE;
 }
 
 export function subscribeInitiativeState(

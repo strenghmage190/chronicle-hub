@@ -28,7 +28,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   DEFAULT_INITIATIVE_STATE,
-  saveInitiativeState,
+  saveInitiativeState, readInitiativeState,
   subscribeInitiativeState,
 } from "@/lib/firebase/live";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
@@ -144,6 +144,8 @@ export function InitiativeTracker({
   const [state, setState] = useState<CampaignInitiativeState>(DEFAULT_INITIATIVE_STATE);
   const latest = useRef(DEFAULT_INITIATIVE_STATE);
   const [prep,setPrep] = useState<{entries:InitiativeEntry[]; source:CampaignInitiativeState} | null>(null);
+  const writeLock=useRef(false);
+  const [saving,setSaving]=useState(false);
   const [journal,setJournal] = useState<SceneRecord | null>(null);
   const [customName, setCustomName] = useState("");
   const [importing, setImporting] = useState(false);
@@ -154,9 +156,11 @@ export function InitiativeTracker({
   }, [campaignId]);
 
   const persist = async (next: Omit<CampaignInitiativeState, "updatedAt">) => {
-    setState(next);
+    if(writeLock.current) return;
+    writeLock.current=true;setSaving(true);setState(next);
     try {
       await saveInitiativeState(campaignId, next, state);
+      latest.current=await readInitiativeState(campaignId);setState(latest.current);
     } catch (err) {
       setState(latest.current);
       pushToast({
@@ -164,7 +168,7 @@ export function InitiativeTracker({
         description: formatFirebaseError(err),
         variant: "error",
       });
-    }
+    } finally {writeLock.current=false;setSaving(false);}
   };
 
   // Compact read-only banner for Player Chronicle Home
@@ -350,6 +354,7 @@ export function InitiativeTracker({
   const live = state.active && current;
   return (
     <section className="encounter" data-system={system} aria-label="Gerenciamento de combate">
+      <fieldset disabled={saving} aria-busy={saving} className="contents">
       {prep && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
         save={async entries=>{const source=prep.source;const previous=source.active?source.entries[source.turnIndex]?.id:undefined;
           await saveInitiativeState(campaignId,{...source,entries,turnIndex:Math.max(0,entries.findIndex(e=>e.id===previous))},source);}}/>}
@@ -383,7 +388,7 @@ export function InitiativeTracker({
           <label>Nome da cena
             <input type="text" className="input-dark" value={state.sceneName}
               onChange={e => setState(s => ({...s, sceneName:e.target.value}))}
-              onBlur={() => void persist(state)} placeholder="Emboscada no porto" />
+              onBlur={() => {if(state.sceneName!==latest.current.sceneName) void persist(state);}} placeholder="Emboscada no porto" />
           </label>
           <div className="my-2 flex flex-wrap gap-2">
             <button
@@ -459,7 +464,7 @@ export function InitiativeTracker({
             return {id: entry.id, name: entry.name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
               portrait: char?.avatarUrl ?? npcs.find(n => n.id === entry.npcId)?.avatarUrl,
               summary: <>
-                <InitiativeBadge character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>
+                {entry.sceneResources ? entry.sceneResources.map(r=>`${r.label} ${r.current}/${r.max}`).join(" · ") : <InitiativeBadge character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>}
                 {entry.conditions.length > 0 && <span className="encounter-row-conditions">{entry.conditions.join(" · ")}</span>}
               </>};
           })} editInitiative={(id,value) => replaceEntries(state.entries.map(e => e.id === id ? {...e,initiative:value} : e))}
@@ -484,6 +489,7 @@ export function InitiativeTracker({
           </CombatRoster>
         </div>
       ) : null}
+      </fieldset>
     </section>
   );
 }

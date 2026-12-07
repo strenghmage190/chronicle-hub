@@ -18,7 +18,8 @@ export async function finishScene(campaignId: string, scene: SceneRecord, summar
   await runTransaction(db, async tx => {
     const data = (await tx.get(source)).data();
     const version = data?.updatedAt;
-    if (!data || !(version instanceof Timestamp && scene.revision instanceof Timestamp && version.isEqual(scene.revision))
+    const matches=version instanceof Timestamp ? scene.revision instanceof Timestamp && version.isEqual(scene.revision) : version===scene.revision;
+    if (!data || !matches
       || (scene.arenaId ? data.status === "finished" : !data.entries.length))
       throw new Error("A cena mudou. Feche a revisão e abra novamente para conferir o estado atual.");
     tx.set(event, { campaignId, title:scene.title, era:"Cenas", eventType:"combat", orderIndex:0,
