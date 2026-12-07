@@ -27,9 +27,16 @@ export function SheetCatalogPanel({
   useEffect(() => {
     const panel = dialog.current;
     if (!panel) return;
+    const opener = document.activeElement;
     panel.showModal();
     if (/Mac|iPad|iPhone/.test(navigator.platform)) setShortcut("⌘ K");
-    return () => panel.close();
+    return () => {
+      panel.close();
+      if (opener instanceof HTMLElement && opener.isConnected &&
+          (document.activeElement === document.body || panel.contains(document.activeElement))) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, []);
 
   return (
