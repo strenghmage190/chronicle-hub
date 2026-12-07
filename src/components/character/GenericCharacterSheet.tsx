@@ -291,7 +291,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
+    <div data-edition="generic" className="system-surface edition-sheet mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}

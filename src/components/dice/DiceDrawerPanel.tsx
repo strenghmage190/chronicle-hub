@@ -19,7 +19,6 @@ import {
   Droplet,
   EyeOff,
   Flame,
-  History,
   Lock,
   RotateCcw,
   ShieldAlert,
@@ -825,8 +824,9 @@ function StandardDiceDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Rolador de Dados e Feed da Mesa"
+        data-edition={system==="beyonders"?undefined:system}
         data-loom={system === "beyonders" || undefined}
-        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88vh] md:max-w-4xl md:rounded-2xl"
+        className="system-surface edition-dice flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88vh] md:max-w-4xl md:rounded-2xl"
       >
         {/* Modal Header */}
         <header className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
@@ -879,43 +879,17 @@ function StandardDiceDrawer({
           </div>
         </header>
 
-        {/* Mobile Tabs */}
-        <div className="grid grid-cols-2 border-b border-[var(--border)] bg-[var(--bg-base)] md:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileTab("tray")}
-            className={cn(
-              "flex min-h-[44px] items-center justify-center gap-1.5 text-xs font-semibold transition",
-              mobileTab === "tray"
-                ? "border-b-2 border-[var(--accent)] text-[var(--text-primary)]"
-                : "text-[var(--text-muted)]"
-            )}
-          >
-            <Dices className="h-4 w-4" />
-            Bandeja
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab("feed")}
-            className={cn(
-              "flex min-h-[44px] items-center justify-center gap-1.5 text-xs font-semibold transition",
-              mobileTab === "feed"
-                ? "border-b-2 border-[var(--accent)] text-[var(--text-primary)]"
-                : "text-[var(--text-muted)]"
-            )}
-          >
-            <History className="h-4 w-4" />
-            Histórico ({combinedLogs.length})
-          </button>
-        </div>
-
-        {/* Body: 2 columns on desktop */}
-        <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1.25fr_0.95fr]">
+        <nav className="edition-dice-tabs" aria-label="Painéis de dados">
+          <button type="button" aria-current={mobileTab==="tray"&&(system!=="vtm_v5"||!oracle)?"page":undefined} onClick={()=>{setOracle(false);setMobileTab("tray");}}>Bandeja</button>
+          {system==="vtm_v5" && <button type="button" aria-current={mobileTab==="tray"&&oracle?"page":undefined} onClick={()=>{setOracle(true);setMobileTab("tray");}}>Oráculo de ressonância</button>}
+          <button type="button" aria-current={mobileTab==="feed"?"page":undefined} onClick={()=>setMobileTab("feed")}>Histórico ({combinedLogs.length})</button>
+        </nav>
+        <div className="grid min-h-0 flex-1 overflow-hidden">
           {/* Left Column: Controls + Visual Dice Tray */}
           <div
             className={cn(
               "flex flex-col gap-4 overflow-y-auto p-4 sm:p-5",
-              mobileTab !== "tray" && "hidden md:flex"
+              mobileTab !== "tray" && "hidden"
             )}
           >
             {options && system !== "beyonders" && system !== "vtm_v5" && (
@@ -928,7 +902,7 @@ function StandardDiceDrawer({
               </div>
             )}
             {system === "vtm_v5" ? (
-              <><div className="blood-chips">{["Tecelão do Sangue","Oráculo de ressonância"].map((name,i)=><button key={name} type="button" aria-pressed={oracle===!!i} onClick={()=>setOracle(!!i)}>{name}</button>)}</div>
+              <>
               {<div hidden={!oracle}><ResonanceOracle campaignId={campaign.id} uid={member.uid} canProject={isStoryteller}/></div>}
               <div hidden={oracle || trayResult?.kind==="v5" && !trayResult.confirmed} className="space-y-3">
                 <h3 className="font-display text-lg">I · Construir a parada</h3>
@@ -1450,7 +1424,7 @@ function StandardDiceDrawer({
                       </div>
                     </div>
 
-                    <div className="blood-chips"><span>{trayResult.res.successes} sucessos</span><span>Besta · {trayResult.res.outcome==="messy_critical"?"Triunfo brutal":trayResult.res.outcome==="bestial_failure"?"Falha bestial":"Calma"}</span><span>Margem · {trayResult.res.successes-trayResult.res.difficulty}</span></div>
+                    <div className="edition-verdict"><span><b>{trayResult.res.successes}</b> sucessos</span><span>Besta · {trayResult.res.outcome==="messy_critical"?"Triunfo brutal":trayResult.res.outcome==="bestial_failure"?"Falha bestial":"Calma"}</span><span>Margem <b>{trayResult.res.successes-trayResult.res.difficulty}</b></span></div>
                     {/* Dice Grid */}
                     <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5 py-2">
                       {trayResult.res.normalDice.map((val, idx) => (
@@ -1758,7 +1732,7 @@ function StandardDiceDrawer({
           <div
             className={cn(
               "flex flex-col border-t border-[var(--border)] bg-[var(--bg-base)]/60 md:border-t-0 md:border-l",
-              mobileTab !== "feed" && "hidden md:flex"
+              mobileTab !== "feed" && "hidden"
             )}
           >
             {campaign.system === "beyonders" ? (

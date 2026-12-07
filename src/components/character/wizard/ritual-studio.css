@@ -1,0 +1,500 @@
+/* The same canvas, reading measure and 320px live card as the Beyonders ritual. */
+.ritual-studio {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  color-scheme: dark;
+  --ritual-title: var(--edition-title);
+  --ritual-heading: var(--edition-heading);
+  --ritual-control: var(--edition-control);
+  --ritual-prose: var(--edition-prose);
+}
+.studio-landscape,
+.ritual-studio::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.studio-landscape {
+  z-index: -2;
+  object-fit: cover;
+  opacity: 0.48;
+}
+.ritual-studio::before {
+  content: "";
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse at 60% 28%,
+      transparent 15%,
+      color-mix(in srgb, var(--bg-base) 83%, transparent) 95%
+    ),
+    linear-gradient(0deg, var(--bg-base), transparent 85%);
+}
+.studio-bar,
+.studio-footer {
+  flex: none;
+  background: color-mix(in srgb, var(--bg-base) 93%, transparent);
+  border-block-end: 1px solid var(--border);
+}
+.studio-bar-inner,
+.studio-footer-inner,
+.studio-body {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+}
+.studio-bar-inner,
+.studio-footer-inner,
+.studio-controls,
+.studio-actions,
+.studio-segments {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.studio-bar-inner,
+.studio-footer-inner {
+  justify-content: space-between;
+  padding: 0.72rem clamp(1rem, 3vw, 2rem);
+}
+.studio-bar h1 {
+  font-size: clamp(1.05rem, 2vw, 1.5rem);
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+.ritual-studio .ritual-inscription {
+  color: var(--accent);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.studio-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.studio-segments {
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  gap: 0;
+  overflow: hidden;
+}
+.studio-segments button,
+.studio-exit {
+  min-height: 2.65rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.875rem;
+}
+.studio-segments [aria-pressed="true"] {
+  background: var(--bg-surface-elevated);
+  color: var(--accent);
+}
+.studio-body {
+  min-height: 0;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr);
+}
+.studio-main,
+.studio-card-content,
+.studio-checklist {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.studio-main {
+  padding: 1.5rem clamp(1rem, 3vw, 2rem) 2rem;
+}
+.studio-heading {
+  margin-bottom: 1.5rem;
+}
+.ritual-studio .studio-heading h2 {
+  font-family: var(--ritual-title);
+  font-size: clamp(1.85rem, 3.2vw, 2.35rem);
+  line-height: 1.18;
+  margin: 0.2rem 0;
+}
+.studio-main
+  :is(
+    .input-dark,
+    .input-base,
+    .blood-ritual select,
+    .blood-ritual input:not([type="checkbox"]),
+    .blood-ritual textarea
+  ) {
+  background: var(--bg-base);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.45rem;
+  color: var(--text-primary);
+  padding: 0.55rem 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.94rem;
+}
+.studio-main label {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+.studio-main .blood-pillars > fieldset,
+.studio-main .blood-pillars > div:has(> select),
+.studio-main .blood-pillars > button {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.85rem;
+}
+.studio-main .blood-ritual {
+  --ritual-ink: var(--accent);
+  --ritual-ground: var(--bg-surface);
+  color: var(--text-primary);
+}
+.studio-main .blood-ritual h3 {
+  font-family: var(--ritual-heading);
+  font-size: 1.65rem;
+}
+.studio-main .blood-dock button {
+  height: 2.85rem;
+  width: 2.85rem;
+}
+.studio-main .blood-altar .blood-portrait {
+  min-height: 19rem;
+  align-content: center;
+  gap: 1.6rem;
+}
+.studio-main .blood-altar .blood-portrait [role="img"] {
+  width: 7rem;
+  height: 7rem;
+}
+.studio-main .blood-seal,
+.studio-next {
+  background: var(--accent);
+  color: var(--edition-on-accent);
+  border: 1px solid var(--accent);
+  border-radius: 0.45rem;
+  font-weight: 650;
+}
+.studio-main .blood-seal {
+  padding: 0.7rem 1.2rem;
+}
+.ritual-studio :focus-visible,
+.system-surface .studio-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.studio-card {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0.55rem 1.25rem 0.55rem 0;
+  border: 4px double var(--border-strong);
+  border-radius: var(--edition-arch) var(--edition-arch) 0.75rem 0.75rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-surface) 95%, transparent);
+  text-align: center;
+}
+.studio-card-content {
+  flex: 1 1 auto;
+  padding: 1.35rem 1rem 0.75rem;
+}
+.studio-card-content > .ritual-inscription {
+  margin: 0.2rem auto 0.7rem;
+}
+.studio-insignia {
+  max-width: 4rem;
+  max-height: 4rem;
+  margin: auto;
+}
+.studio-card-content .blood-portrait {
+  width: auto;
+  min-height: 0;
+  margin: auto;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.32rem;
+}
+.studio-card-content .blood-portrait > img,
+.studio-card-content .blood-portrait > div {
+  width: 6.75rem;
+  height: 7.5rem;
+  border-radius: 4rem 4rem 0.25rem 0.25rem;
+  border: 1px solid var(--border-strong);
+  object-fit: cover;
+  background: var(--bg-base);
+}
+.studio-card-content .blood-portrait > img + div {
+  margin-top: -2.6rem;
+  margin-left: 6rem;
+  width: 2.6rem;
+  height: 3rem;
+  transform: rotate(6deg);
+  border-radius: 0.2rem;
+}
+.studio-card-content .blood-portrait > span {
+  width: auto;
+  height: auto;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+.studio-card-content .blood-portrait strong {
+  font: 700 1.45rem var(--ritual-heading);
+  color: var(--text-primary);
+}
+.studio-card-content .blood-ritual {
+  gap: 0.35rem;
+}
+.studio-card-content .studio-identity {
+  flex-direction: column;
+  text-align: center;
+}
+.studio-identity > img,
+.studio-identity > div:first-child:not(.min-w-0) {
+  width: 6.75rem;
+  height: 7.5rem;
+  border-radius: var(--edition-arch) var(--edition-arch) 0.2rem 0.2rem;
+}
+.studio-issues,
+.studio-house {
+  text-align: left;
+  margin-top: 0.85rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.studio-issues summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.studio-issues li {
+  margin: 0.4rem 0;
+}
+.studio-house {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.studio-checklist {
+  flex: none;
+  max-height: 46%;
+  margin: 0 1rem;
+  padding: 0.5rem 0 0.7rem;
+  border-top: 1px solid var(--border);
+}
+.studio-checklist button {
+  display: flex;
+  gap: 0.6rem;
+  width: 100%;
+  align-items: baseline;
+  text-align: left;
+  padding: 0.16rem 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+.studio-checklist button span {
+  width: 1.65rem;
+  flex: none;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.studio-checklist button[aria-current="step"] {
+  background: var(--bg-surface-elevated);
+  color: var(--accent);
+  box-shadow: inset 2px 0 var(--accent);
+}
+.studio-footer {
+  border-block: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.studio-actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.studio-back,
+.studio-next {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+}
+.studio-back {
+  border: 1px solid var(--border-strong);
+  border-radius: 0.45rem;
+}
+.studio-next:disabled {
+  opacity: 0.5;
+}
+.studio-mobile-card {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .studio-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-card {
+    display: none;
+    margin: 0.5rem auto;
+    width: min(calc(100% - 1.5rem), 26rem);
+  }
+  .ritual-studio[data-preview-open="true"] .studio-main {
+    display: none;
+  }
+  .ritual-studio[data-preview-open="true"] .studio-card {
+    display: flex;
+  }
+  .studio-mobile-card {
+    display: block;
+    color: var(--accent);
+    text-align: left;
+    min-height: 2.75rem;
+  }
+}
+@media (max-width: 600px) {
+  .studio-bar-inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+  .studio-controls {
+    justify-content: space-between;
+  }
+  .studio-count {
+    margin-left: auto;
+  }
+  .studio-bar-inner,
+  .studio-footer-inner {
+    padding: 0.5rem 0.85rem;
+  }
+  .studio-mobile-card,
+  .studio-back,
+  .studio-next {
+    font-size: 0.82rem;
+  }
+  .studio-back,
+  .studio-next {
+    padding: 0.4rem 0.7rem;
+  }
+  .studio-main .blood-altar .blood-portrait {
+    min-height: 11rem;
+  }
+}
+.studio-age-options,
+.studio-arcana {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.studio-age-options button,
+.studio-arcana button {
+  min-width: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  padding: 0.8rem;
+  border-radius: 0.55rem;
+  text-align: left;
+}
+.studio-age-options small,
+.studio-arcana span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.studio-age-options strong {
+  font: 700 1.2rem var(--edition-heading);
+}
+.studio-arcana {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.studio-arcana button {
+  padding: 0.4rem;
+  text-align: center;
+}
+.studio-arcana img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: contain;
+  margin: 0 auto 0.35rem;
+}
+.studio-age-options [aria-pressed="true"],
+.studio-arcana [aria-pressed="true"] {
+  background: var(--bg-surface-elevated);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.studio-card-content .blood-portrait .studio-mini-arcana {
+  position: relative;
+  width: 3rem;
+  height: 4.3rem;
+  margin: -3.6rem 0 0 6rem;
+  transform: rotate(6deg);
+}
+.studio-card-content .studio-mini-arcana img {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.2rem;
+}
+@media (max-width: 600px) {
+  .studio-arcana {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .studio-age-options {
+    gap: 0.3rem;
+  }
+  .studio-age-options button {
+    padding: 0.6rem 0.35rem;
+  }
+}
+.studio-case {
+  border-block: 1px solid var(--border);
+  padding: 0.8rem 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.studio-slots {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.studio-slots button {
+  padding: 0.3rem 0.1rem;
+  border: 1px solid var(--border);
+  background: var(--bg-base);
+  text-align: center;
+  min-height: 2.65rem;
+}
+.studio-slots span,
+.studio-slots b {
+  display: block;
+}
+.studio-slots span {
+  font:
+    0.65rem var(--font-jetbrains),
+    monospace;
+  color: var(--text-secondary);
+}
+.studio-slots button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--bg-surface-elevated);
+}
+@media (max-width: 600px) {
+  .studio-slots {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

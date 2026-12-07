@@ -526,7 +526,7 @@ export function SessionDashboard() {
           </div>
         </aside>);
   return (
-    <div data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
+    <div data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="system-surface session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       {combatOpen ? <header className="combat-topbar">
         <strong title={campaign.name}>{campaign.name}</strong>{tableTabs}
         <details className="combat-actions"><summary className="btn-ghost-glass"><Zap size={15} /> Ações</summary>

@@ -516,7 +516,7 @@ export function OrdemWizardSteps({
 
   const ordemLivePreview = (
     <div className="space-y-3 text-xs">
-      <div className="flex items-center gap-3">
+      <div className="studio-identity flex items-center gap-3">
         {avatarUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img

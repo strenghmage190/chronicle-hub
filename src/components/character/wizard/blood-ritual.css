@@ -298,3 +298,9 @@
     }
   }
 }
+.blood-observatory .blood-sky {border:1px solid #77535e;border-radius:.55rem;background:radial-gradient(1px 1px at 18px 29px,#c2948385 80%,transparent) 0 0/71px 67px,radial-gradient(1px 1px at 53px 11px,#e7c9a2a6 75%,transparent) 0 0/113px 97px,radial-gradient(ellipse at center,#371320,#0c0911 74%)}
+.blood-sky button{padding:.4rem .65rem;font-family:var(--font-cormorant),Georgia,serif;font-size:1.08rem;line-height:1.1}
+.blood-sky button.blood-sun{display:grid;justify-items:center;gap:.25rem;border:3px double #deb57f;border-radius:50%;background:radial-gradient(ellipse at center,#8b344d,#381122);padding:.6rem}
+.blood-star-emblem {width:2rem;height:2rem;object-fit:contain}
+.blood-sky button[aria-pressed=true]{outline:2px solid #f5d99c;outline-offset:3px}
+.blood-observatory .blood-atlas aside{align-self:stretch;padding:1rem;border:1px solid #76505c;border-top:2px solid #c5a06c;border-radius:.35rem;background:#21131b}

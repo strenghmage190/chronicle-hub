@@ -1597,7 +1597,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   );
 
   return (
-    <div className="assim-sheet" data-system="assimilacao" style={{ "--infection": data.assimilationLevel / 10 } as React.CSSProperties}>
+    <div className="system-surface edition-sheet assim-sheet" data-edition="assimilacao" data-system="assimilacao" style={{ "--infection": data.assimilationLevel / 10 } as React.CSSProperties}>
       <SheetCockpitLayout
         backHref={`/c/${campaign.id}/characters`}
         saveStatusText={saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}

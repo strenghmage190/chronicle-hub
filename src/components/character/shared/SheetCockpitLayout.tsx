@@ -55,7 +55,7 @@ export function SheetCockpitLayout({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 pb-24 sm:px-5 lg:pb-6">
+    <div className="sheet-cockpit mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 pb-24 sm:px-5 lg:pb-6">
       {/* Topbar única de 48px */}
       <header className="no-print flex min-h-[48px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/90 px-3 py-1.5 backdrop-blur-md">
         <div className="flex items-center gap-3">

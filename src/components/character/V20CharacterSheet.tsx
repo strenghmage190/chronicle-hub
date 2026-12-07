@@ -311,7 +311,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-24 sm:px-6">
+    <div data-edition="vtm_v20" className="system-surface edition-sheet mx-auto max-w-6xl space-y-5 px-4 py-5 pb-24 sm:px-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}

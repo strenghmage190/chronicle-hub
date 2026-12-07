@@ -10,6 +10,8 @@ import {
 } from "@/lib/compendium/vampireSheetCatalog";
 import { purchaseBloodNode } from "@/lib/firebase/characters";
 import { bloodPurchase, type BloodNode } from "@/lib/v5/bloodTree";
+import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
+import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { V5_DISCIPLINES } from "@/lib/v5/constants";
 import type { CharacterData } from "@/lib/v5/types";
 import { useSheetCompendium } from "./useSheetCompendium";
@@ -28,11 +30,12 @@ interface Edge {
 function Constellation({
   nodes,
   edges,
-  select,
+  select, selected,
 }: {
   nodes: Node[];
   edges: Edge[];
   select: (id: string) => void;
+  selected: string;
 }) {
   const [zoom, setZoom] = useState(0.8);
   const pan = useRef<{
@@ -150,6 +153,7 @@ function Constellation({
               <button
                 key={n.id}
                 type="button"
+                aria-pressed={n.id===selected}
                 className={n.className}
                 style={{
                   position: "absolute",
@@ -157,10 +161,11 @@ function Constellation({
                   top: n.position.y,
                   width: 146,
                   minHeight: 52,
-                  borderRadius: 24,
+
                 }}
                 onClick={() => select(n.id)}
               >
+                {n.className==="blood-sun" && <WodSymbol src={getDisciplineSymbolSrc(n.data.label)} className="blood-star-emblem"/>}
                 {n.data.label}
               </button>
             ))}
@@ -316,7 +321,7 @@ export function BloodTree({
       subtitle={`${character.name} · ${character.xpCurrent} XP disponíveis`}
       maxWidthClass="max-w-6xl"
     >
-      <div className="blood-ritual">
+      <div className="blood-ritual blood-observatory">
         <label>
           Disciplina
           <select
@@ -337,6 +342,7 @@ export function BloodTree({
             key={branch}
             nodes={nodes}
             edges={edges}
+            selected={selected}
             select={(id) => {
               if (id.startsWith("level-")) {
                 setSelected(

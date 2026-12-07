@@ -1559,7 +1559,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   );
 
   return (
-    <div data-system="ordem" className="arcana-dossier" style={{"--exposure": Math.max(ordem.nex / 99, 1 - ordem.sanCurrent / Math.max(1, ordem.sanMax))} as React.CSSProperties}>
+    <div data-edition="ordem_paranormal" data-system="ordem" className="system-surface edition-sheet arcana-dossier" style={{"--exposure": Math.max(ordem.nex / 99, 1 - ordem.sanCurrent / Math.max(1, ordem.sanMax))} as React.CSSProperties}>
     <SheetCockpitLayout
       backHref={`/c/${campaign.id}/characters`}
       backLabel="Fichas"

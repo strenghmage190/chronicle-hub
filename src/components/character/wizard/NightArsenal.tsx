@@ -58,6 +58,7 @@ export function NightArsenal({
   choose: (kit: keyof typeof kits) => void;
 }) {
   const [tab, setTab] = useState<keyof typeof equipment>("Armas brancas");
+  const [activeSlot, setActiveSlot] = useState(0);
   const empty = slots.findIndex((s) => !s.trim());
   const risk = slots.reduce(
     (sum, item) =>
@@ -72,7 +73,7 @@ export function NightArsenal({
   );
   return (
     <section className="blood-ritual">
-      <h3>Arsenal das sombras</h3>
+      <h3>Maleta de equipamento</h3>
       <p>
         {slots.filter((s) => s.trim()).length}/11 espaços · Risco à Máscara{" "}
         {risk === 0 ? "discreto" : risk < 4 ? "visível" : "alto"}
@@ -89,19 +90,33 @@ export function NightArsenal({
           </button>
         ))}
       </div>
-      <div className="blood-pillars">
-        {slots.map((v, i) => (
-          <label key={i}>
-            Espaço {i + 1}
-            <input
-              value={v}
-              placeholder="Vazio"
-              onChange={(e) =>
-                change(slots.map((old, n) => (n === i ? e.target.value : old)))
-              }
-            />
-          </label>
-        ))}
+      <div className="studio-case">
+        <div className="studio-slots" aria-label="Espaços da maleta">
+          {slots.map((item, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={activeSlot === i}
+              title={item || "Vazio"}
+              aria-label={`Espaço ${i + 1} · ${item || "Vazio"}`}
+              onClick={() => setActiveSlot(i)}
+            >
+              <span>{String(i + 1).padStart(2, "0")}</span>
+              <b aria-hidden>{item ? "◆" : "◇"}</b>
+            </button>
+          ))}
+        </div>
+        <label htmlFor="arsenal-item">Espaço {activeSlot + 1}</label>
+        <input
+          id="arsenal-item"
+          value={slots[activeSlot]}
+          placeholder="Vazio"
+          onChange={(e) =>
+            change(
+              slots.map((old, i) => (i === activeSlot ? e.target.value : old)),
+            )
+          }
+        />
       </div>
       <div className="blood-chips">
         {(Object.keys(equipment) as (keyof typeof equipment)[]).map((k) => (
@@ -121,9 +136,10 @@ export function NightArsenal({
             type="button"
             key={v}
             disabled={empty < 0}
-            onClick={() =>
-              change(slots.map((old, i) => (i === empty ? v : old)))
-            }
+            onClick={() => {
+              change(slots.map((old, i) => (i === empty ? v : old)));
+              setActiveSlot(empty);
+            }}
           >
             + {v}
           </button>

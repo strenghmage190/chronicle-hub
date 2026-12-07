@@ -1137,7 +1137,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   return (
-    <div data-system="vtm" className="print:max-w-none print:p-0">
+    <div data-edition="vtm_v5" data-system="vtm" className="system-surface edition-sheet print:max-w-none print:p-0">
       <div className="print:hidden">
         <SheetCockpitLayout
           backHref={`/c/${campaign.id}/characters`}

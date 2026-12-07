@@ -93,6 +93,12 @@ function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+const bloodArchetypes:Record<string,string> = {
+  "O Predador":"Strength", "O Mártir":"The_Hanged_Man", "O Monarca":"The_Emperor",
+  "O Monstro":"The_Devil", "O Fantasma":"The_Moon", "O Hedonista":"The_Lovers",
+};
+const cardArt=(archetype:string)=>"/images/beyonders/tarot/major-arcana/"+bloodArchetypes[archetype]+".webp";
+
 const V5_STEPS: readonly WizardStepDef[] = [
   { id: "identidade", label: "O último suspiro mortal" },
   { id: "cla", label: "O altar dos clãs" },
@@ -870,12 +876,11 @@ export function VampireWizardSteps({
   const vampireLivePreview = (
     <div className="space-y-3 text-xs">
       {!isV20 && <div className="blood-ritual">
-        <div className="blood-portrait">{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<ClanCrestBadge clanName={clan}/>{crest && <span>{crest}</span>}<strong>{name || clan}</strong></div>
+        <div className="blood-portrait">{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<ClanCrestBadge clanName={clan}/>{crest && <span className="studio-mini-arcana"><img src={cardArt(crest)} alt={crest}/></span>}<strong>{name || clan}</strong>{concept && <small>{concept}</small>}</div>
         <p>{generation}ª · {age} · Potência {clamp(bloodPotency + (isThinBloodV5 ? 0 : v5Predator?.bloodPotencyDelta ?? 0),0,10)}</p>
         <p>Fome 1/5 · 0 Manchas</p>
-        {mode==="guided" && <nav aria-label="Atos do Abraço" className="blood-chips">{V5_STEPS.map((entry,i)=><button type="button" key={entry.id} title={entry.label} aria-current={step===i?"step":undefined} onClick={()=>setStep(i)}>{roman[i]} {activeValidation.stepErrors[entry.id]?.length || (i===0 && !name.trim()) ? "○":"✓"}</button>)}</nav>}
       </div>}
-      <div className="flex items-center gap-3">
+      {isV20 && <div className="studio-identity flex items-center gap-3">
         {avatarUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
@@ -897,7 +902,7 @@ export function VampireWizardSteps({
             <p className="truncate text-[11px] text-[var(--text-muted)]">{concept.trim()}</p>
           ) : null}
         </div>
-      </div>
+      </div>}
 
       <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/35 p-2 text-center">
         <div>
@@ -1153,8 +1158,8 @@ export function VampireWizardSteps({
                 </div>
               </div>
             </div>
-            <div className="blood-ritual"><h4>Idade no sangue</h4><div className="blood-chips">{["Sangue-Ralo","Neófito","Ancilla"].map((value,i)=><button key={value} type="button"  aria-pressed={age===value} onClick={()=>{if(i===0)handleSelectV5Clan("Sangue-Ralo");else if(isThinBloodV5)handleSelectV5Clan("Brujah");setAge(value);setGeneration([14,13,11][i]);setBloodPotency([0,1,2][i]);}}>{value} · {[0,15,35][i]} XP</button>)}</div>
-              <label>Brasão da efígie<select value={crest} onChange={e=>setCrest(e.target.value)}><option value="">Do clã escolhido</option>{["O Predador","O Mártir","O Monarca","O Monstro","O Fantasma","O Hedonista"].map(v=><option key={v}>{v}</option>)}</select></label></div>
+            <div className="blood-ritual"><h4>Idade no sangue</h4><div className="studio-age-options">{["Sangue-Ralo","Neófito","Ancilla"].map((value,i)=><button key={value} type="button"  aria-pressed={age===value} onClick={()=>{if(i===0)handleSelectV5Clan("Sangue-Ralo");else if(isThinBloodV5)handleSelectV5Clan("Brujah");setAge(value);setGeneration([14,13,11][i]);setBloodPotency([0,1,2][i]);}}><strong>{value}</strong><small>{["14ª–16ª geração","12ª–13ª geração","10ª–11ª geração"][i]} · {[0,15,35][i]} XP</small></button>)}</div>
+              <fieldset><legend>Carta de arquétipo da noite</legend><div className="studio-arcana">{Object.keys(bloodArchetypes).map(v=><button type="button" key={v} aria-pressed={v===crest} onClick={()=>setCrest(crest===v?"":v)}><img src={cardArt(v)} alt="" loading="lazy"/><span>{v}</span></button>)}</div></fieldset></div>
             <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Retrato" showPreview />
           </div>
         ) : step === 1 ? (
