@@ -256,6 +256,11 @@
 .tarot-line { display: flex; align-items: center; gap: .3rem; list-style: none; }
 .tarot-line::-webkit-details-marker { display: none; }
 details[open] > summary .feed-chevron { rotate: 90deg; }
+.feed-filters .btn-ghost-glass[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-muted);
+}
 .session-type .woven-face[data-tone="C"] { --tint: #ff7893; }
 .session-type .woven-face[data-tone="A"] { --tint: #d3a2ff; }
 

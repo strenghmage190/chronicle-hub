@@ -34,7 +34,7 @@
 .power-disclosure { background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:.55rem; }
 .power-disclosure summary,.plot-heading { display:flex;align-items:center;gap:.5rem; }
 .power-disclosure summary {padding:.7rem;cursor:pointer;list-style:none;}
-.power-disclosure summary::-webkit-details-marker,.tarot-line::-webkit-details-marker{display:none}
+.power-disclosure summary::-webkit-details-marker{display:none}
 .power-disclosure summary strong {flex:1;font-family:var(--font-cinzel),serif}
 .power-disclosure small {display:inline-flex;align-items:center;gap:.25rem;background:#34273f;color:#e0c7fa;padding:.16rem .45rem;border-radius:1rem}
 .power-disclosure [data-tone=reaction]{background:#1e3543;color:#b5e6fa}
@@ -52,8 +52,6 @@
 .crystal-meter i { flex:1;background:#4b4236;transform:skewX(-12deg); }
 .crystal-meter i[data-filled=true]{background:linear-gradient(90deg,#ad863e,#dfc07c)}
 .shield-missions footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.tarot-line {list-style:none;display:flex;align-items:center;gap:.3rem}
-details[open] > .tarot-line svg {transform:rotate(180deg)}
 @media(max-width:620px){.abyss-context{grid-template-columns:1fr;gap:.4rem}}
 [data-loom=true] {border-color:#756041; color-scheme:dark}
 [data-loom=true] > header {background:linear-gradient(100deg,#221c25ee,#16141beb),url('/images/themes/victorian-occult.jpg') center/cover;border-color:#655338}
