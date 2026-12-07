@@ -10,6 +10,7 @@ export interface SheetPower {
   section: string;
   sectionEn?: string;
   titleEn?: string;
+  qualifier?: string;
   source?: string;
   originalName?: string;
   id: string;
@@ -73,8 +74,8 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
       const curated = official && family === "Disciplinas" ? curatedPowers.find(p =>
         p.name === name && p.discipline === discipline && p.level === level) : undefined;
       powers.push({
-        ...entry, name, originalName: item.nome, titleEn, family, discipline, level,
-        section: supplemental ? discipline : parsed.section, sectionEn: parsed.titleEn,
+        ...entry, name, originalName: item.nome, titleEn, qualifier: title.qualifier, family, discipline, level,
+        section: supplemental ? discipline : parsed.section, sectionEn: family === "Rituais" && parsed.category.startsWith("Cerimônias") ? undefined : parsed.titleEn,
         source: item.livro_fonte,
         cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", "),
         dicePool: item.rolagem.formulaDados || (item.rolagem.exigeTeste ?

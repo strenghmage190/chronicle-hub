@@ -45,7 +45,7 @@ export function VampirePowersIndex({
       if (discipline && normalize(p.discipline) !== normalize(discipline)) continue;
       if (level !== null && p.level !== level) continue;
       if (withinInitialDiscipline && respectLimit && maxDisciplineLevel && p.level !== null && p.level > maxDisciplineLevel) continue;
-      if (q && !normalize([p.name, p.titleEn, p.family, p.discipline, p.section, p.sectionEn, p.summary, p.amalgam, p.source].join(" ")).includes(q)) continue;
+      if (q && !normalize([p.name, p.titleEn, p.family, p.discipline, p.section, p.sectionEn, p.qualifier, p.summary, p.amalgam, p.source].join(" ")).includes(q)) continue;
       const key = JSON.stringify([p.family, p.section]);
       const items = groups.get(key);
       if (items) items.push(p);
@@ -54,6 +54,8 @@ export function VampirePowersIndex({
     return [...groups.values()].sort((a,b) => families.indexOf(a[0].family) - families.indexOf(b[0].family)
       || a[0].section.localeCompare(b[0].section, "pt-BR"));
   }, [powers, family, discipline, level, withinInitialDiscipline, respectLimit, maxDisciplineLevel, q]);
+
+  const count = sections.reduce((n, items) => n + items.length, 0);
 
   function selectFamily(value: FamilyFilter) {
     setFamily(value);
@@ -93,43 +95,54 @@ export function VampirePowersIndex({
         Até o nível {maxDisciplineLevel} da ficha
       </label>}
     </fieldset>
-    <div className={styles.count} role="status">{sections.reduce((n, items) => n + items.length, 0)} entradas</div>
+    <div className={styles.count} role="status">{count} entradas</div>
     {!sections.length && <div className={styles.empty}>
       <p>Nenhum poder encontrado com esses filtros.</p>
       <button type="button" onClick={() => { selectFamily("Todas"); clearSearch(); }}>Limpar filtros e busca</button>
     </div>}
     {sections.map(items => {
-      const first = items[0];
-      const expand = !!q || !!discipline || sections.length === 1;
-      const translation = items.find(p => p.sectionEn)?.sectionEn;
-      const commonSource = items.every(p => p.source === first.source) ? first.source : undefined;
-      return <details key={JSON.stringify([first.family, first.section, expand])} open={expand} className={styles.section}>
-        <summary><span><small>{first.family}</small><strong>{first.section}</strong>
-          {translation && <em>{translation}</em>}</span>
-          <span className={styles.sectionMeta}>{commonSource && <span className={styles.sourceBadge}>{commonSource}</span>}{items.length}<ChevronDown size={15} aria-hidden="true" /></span>
-        </summary>
-        {items.map(p => {
-          const alreadyOwned = [p.name, p.originalName].some(n => !!n && owned.has(n.toLowerCase().trim()));
-          const rank = p.level;
-          return <article key={p.id}>
-            <div className={styles.itemHeading}><h3>{p.name}</h3><span>{rank === null ? "Regra" : `Nível ${rank}`}</span></div>
-            {p.titleEn && <em>{p.titleEn}</em>}
-            <div className={styles.source}>{[p.isHomebrew ? "Homebrew" : "", p.source].filter(Boolean).join(" · ")}</div>
-            <MarkdownContent content={p.summary} className={styles.description} />
-            {(p.cost || p.dicePool || p.amalgam) && <dl className={styles.mechanics}>
-              {p.cost && <div><dt>Custo</dt><dd>{p.cost}</dd></div>}
-              {p.dicePool && <div><dt>Parada</dt><dd>{p.dicePool}</dd></div>}
-              {p.amalgam && <div><dt>Amálgama</dt><dd>{p.amalgam}</dd></div>}
-            </dl>}
-            {rank !== null && (alreadyOwned ? <span className={styles.owned}><Check size={15} /> Já na ficha</span> :
-              canEdit && !p.private && onAddPower && <button className={styles.add} type="button"
-                onClick={() => onAddPower({ discipline: p.discipline, level: rank, name: p.name,
-                  cost: p.cost || "", dicePool: p.dicePool || "", description: p.summary })}>
-                <Plus size={15} /> Adicionar à ficha
-              </button>)}
-          </article>;
-        })}
-      </details>;
+      const expand = !!discipline || sections.length === 1 || (!!q && count <= 24);
+      return <PowerSection key={JSON.stringify([items[0].family, items[0].section, expand])}
+        items={items} initiallyOpen={expand} owned={owned} canEdit={canEdit} onAddPower={onAddPower} />;
     })}
   </div>;
+}
+
+interface PowerSectionProps extends Pick<Props, "owned" | "canEdit" | "onAddPower"> {
+  items: SheetPower[];
+  initiallyOpen: boolean;
+}
+
+function PowerSection({ items, initiallyOpen, owned, canEdit, onAddPower }: PowerSectionProps) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const first = items[0];
+  const translation = items.find(p => p.sectionEn)?.sectionEn;
+  const commonSource = items.every(p => p.source === first.source) ? first.source : undefined;
+  return <details open={open} onToggle={e => setOpen(e.currentTarget.open)} className={styles.section}>
+    <summary><span><small>{first.family}</small><strong>{first.section}</strong>
+      {translation && <em>{translation}</em>}</span>
+      <span className={styles.sectionMeta}>{commonSource && <span className={styles.sourceBadge}>{commonSource}</span>}{items.length}<ChevronDown size={15} aria-hidden="true" /></span>
+    </summary>
+    {open && items.map(p => {
+      const alreadyOwned = [p.name, p.originalName].some(n => !!n && owned.has(n.toLowerCase().trim()));
+      const rank = p.level;
+      return <article key={p.id}>
+        <div className={styles.itemHeading}><h3>{p.name}</h3><span>{rank === null ? "Regra" : `Nível ${rank}`}</span></div>
+        {p.titleEn && <em>{p.titleEn}</em>}
+        <div className={styles.source}>{[p.qualifier, p.isHomebrew ? "Homebrew" : "", p.source].filter(Boolean).join(" · ")}</div>
+        <MarkdownContent content={p.summary} className={styles.description} />
+        {(p.cost || p.dicePool || p.amalgam) && <dl className={styles.mechanics}>
+          {p.cost && <div><dt>Custo</dt><dd>{p.cost}</dd></div>}
+          {p.dicePool && <div><dt>Parada</dt><dd>{p.dicePool}</dd></div>}
+          {p.amalgam && <div><dt>Amálgama</dt><dd>{p.amalgam}</dd></div>}
+        </dl>}
+        {rank !== null && (alreadyOwned ? <span className={styles.owned}><Check size={15} /> Já na ficha</span> :
+          canEdit && !p.private && onAddPower && <button className={styles.add} type="button"
+            onClick={() => onAddPower({ discipline: p.discipline, level: rank, name: p.name,
+              cost: p.cost || "", dicePool: p.dicePool || "", description: p.summary })}>
+            <Plus size={15} /> Adicionar à ficha
+          </button>)}
+      </article>;
+    })}
+  </details>;
 }

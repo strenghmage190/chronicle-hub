@@ -39,3 +39,16 @@ it("mantém os rituais específicos do V20 e a progressão do homebrew", () => {
   expect(powers).toHaveLength(1);
   expect(powers[0]).toMatchObject({ family: "Rituais", discipline: "Necromancia", level: 6 });
 });
+
+it("reconhece traduções invertidas nos suplementos e o ritual de Rea dentro do capítulo de Oblívio", () => {
+  const { powers } = vampireSheetCatalog("vtm_v5", getOfficialCompendiumItems("vtm_v5"));
+  expect(powers.find(p => p.name === "Despertar o Jardim")).toMatchObject({
+    titleEn: "Coax the Garden", family: "Rituais", section: "Rituais Bahari", level: 1,
+  });
+  expect(powers.find(p => p.name === "Abrandar o Medo")).toMatchObject({
+    titleEn: "Dampen the Fear", section: "Rituais da Igreja de Caim", level: 1,
+  });
+  expect(powers.find(p => p.name === "Invisível no Subterrâneo")).toMatchObject({
+    titleEn: "Unseen Underground", qualifier: "Ritual de Rea", family: "Rituais", discipline: "Feitiçaria de Sangue", level: 1,
+  });
+});
