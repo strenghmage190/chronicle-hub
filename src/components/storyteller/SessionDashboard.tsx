@@ -1,5 +1,6 @@
 "use client";
 
+import { InvestigationBoard } from "@/components/session/InvestigationBoard";
 import { SessionRollFeed } from "./SessionRollFeed";
 import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { AwardPreview, BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
@@ -456,7 +457,7 @@ export function SessionDashboard() {
   const tableTabs = (
           <ShieldTabs
             label="Mesa"
-            tabs={["Mesa & jogadores", "Combate & iniciativa", "Notas do escudo"]}
+            tabs={["Mesa & jogadores", "Combate & iniciativa", ...(campaignSystem==="ordem_paranormal"?["Investigação"]:[]), "Notas do escudo"]}
             active={tableTab}
             select={tab => { setTableTab(tab); setCombatPane(tab === "Combate & iniciativa" ? "Ordem de Conflito" : "Inspetor"); }}
           />
@@ -589,6 +590,7 @@ export function SessionDashboard() {
               npcs={npcs} renderSheet={renderCombatResources}
             />}
           </div>
+          {campaignSystem==="ordem_paranormal" && tableTab==="Investigação" && <InvestigationBoard/>}
           <div hidden={tableTab !== "Notas do escudo"}>
             {occult && <BeyondersMissions key={campaign.id} campaignId={campaign.id} />}
             <SecretNotesPanel

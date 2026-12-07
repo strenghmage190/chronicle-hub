@@ -1,6 +1,7 @@
 "use client";
 
 import { RpgPanel } from "@/components/rpg";
+import { InvestigationBoard } from "@/components/session/InvestigationBoard";
 import { GroupMembers } from "./GroupMembers";
 
 import { Minus, Plus, Trash2 } from "lucide-react";
@@ -35,6 +36,7 @@ export function TeamGroupSheet({
 
   return (
     <div className="space-y-6">
+      {system==="ordem_paranormal" && <details className="scene-tool"><summary>Investigação da campanha</summary><InvestigationBoard/></details>}
       <div className="grid gap-6 lg:grid-cols-3">
         <RpgPanel className="space-y-4 p-5 lg:col-span-2">
           <div className="flex flex-col gap-4 sm:flex-row">
