@@ -68,6 +68,7 @@ import {
   type AssimilacaoMutationItem,
   type AssimilacaoSheetData,
 } from "@/lib/systems/assimilacao";
+import { MutationCard } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "@/components/dice/AssimilacaoPoolSelector";
 import { HealthBands, TugOfWar } from "./shared/AssimilationTrackers";
@@ -1209,27 +1210,13 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               Nenhuma Assimilação manifestada ainda.
             </p>
           ) : (
-            <div className="grid gap-3">
+            <div className="arcana-grid">
               {data.mutations.map((m) => (
-                <div
-                  key={m.id}
-                  className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3 space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold">
-                        {m.cardCode}
-                      </span>
-                      <span className="text-xs font-bold text-[var(--text-primary)]">
-                        {m.name}
-                      </span>
-                      <span className="text-[10px] uppercase text-[var(--text-muted)]">
-                        ({m.category})
-                      </span>
-                    </div>
+                <MutationCard key={m.id} mutation={m} actions={<>
                     {canEdit ? (
                       <button
                         type="button"
+                        aria-label={`Remover ${m.name}`}
                         onClick={() =>
                           patchData((p) => ({
                             ...p,
@@ -1241,19 +1228,10 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     ) : null}
-                  </div>
-                  <details className="assim-rule">
-                    <summary>Efeito de {m.name}</summary>
-                    <p><AssimilationRuleText text={m.description} /></p>
-                  </details>
-                  <p className="hidden print:block"><AssimilationRuleText text={m.description} /></p>
-                  <div className="flex items-center justify-between pt-1 text-[11px]">
-                    <span className="text-[var(--text-muted)]">
-                      Nível: <strong className="text-amber-300">{"✦".repeat(m.rank)}</strong>
-                    </span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-[var(--text-muted)]">Pressões:</span>
                       <input
+                        aria-label={`Pressões de ${m.name}`}
                         type="number"
                         min={0}
                         max={10}
@@ -1275,8 +1253,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         className="font-mono-num w-12 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-center text-xs text-rose-300"
                       />
                     </div>
-                  </div>
-                </div>
+                </>}/>
               ))}
             </div>
           )}
@@ -1619,7 +1596,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   );
 
   return (
-    <div className="assim-sheet">
+    <div className="assim-sheet" data-system="assimilacao" style={{ "--infection": data.assimilationLevel / 10 } as React.CSSProperties}>
       <SheetCockpitLayout
         backHref={`/c/${campaign.id}/characters`}
         saveStatusText={saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}

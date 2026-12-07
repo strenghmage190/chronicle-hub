@@ -1,5 +1,6 @@
 "use client";
 
+import { MutationCard } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -31,13 +32,6 @@ const MUTATION_CATEGORY_LABELS: Record<AssimilacaoMutationCategory, string> = {
   adaptativa: "Adaptativas ♦",
   inoportuna: "Inoportunas ♠",
   singular: "Singulares ♣",
-};
-
-const MUTATION_CATEGORY_TONE: Record<AssimilacaoMutationCategory, string> = {
-  evolutiva: "border-[var(--assim-moss,#74804c)]/40 bg-[var(--assim-moss,#74804c)]/40 text-[var(--text-secondary)]",
-  adaptativa: "border-amber-500/40 bg-amber-950/40 text-amber-300",
-  inoportuna: "border-rose-500/40 bg-rose-950/40 text-rose-300",
-  singular: "border-cyan-500/40 bg-cyan-950/40 text-cyan-300",
 };
 
 export function AssimilacaoCompendiumDrawer({
@@ -236,7 +230,7 @@ export function AssimilacaoCompendiumDrawer({
           )}
         </div>
 
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+        <div className={cn("flex-1 overflow-y-auto p-4", activeTab === "traits" ? "space-y-2.5" : "arcana-grid content-start")}>
           {activeTab === "traits" ? (
             filteredTraits.map((trait) => {
               const owned = ownedTraits.has(trait.name.trim().toLowerCase());
@@ -300,46 +294,7 @@ export function AssimilacaoCompendiumDrawer({
             filteredMutations.map((mut) => {
               const owned = ownedMutations.has(mut.name.trim().toLowerCase());
               return (
-                <div
-                  key={mut.id}
-                  className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-primary)]">
-                          {mut.cardCode}
-                        </span>
-                        <span className="text-xs font-bold text-[var(--text-primary)]">
-                          {mut.name}
-                        </span>
-                        <span
-                          className={cn(
-                            "rounded-md border px-1.5 py-0.5 text-[10px] font-semibold",
-                            MUTATION_CATEGORY_TONE[mut.category]
-                          )}
-                        >
-                          {MUTATION_CATEGORY_LABELS[mut.category]}
-                        </span>
-                        {mut.isHomebrew ? (
-                          <span className="rounded-md border border-amber-500/40 bg-amber-950/50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
-                            Homebrew
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                        <AssimilationRuleText text={mut.description} />
-                      </p>
-                      {mut.levelOne ? (
-                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                          <span className="font-semibold text-[var(--text-secondary)]">
-                            Nível 1 (✦):
-                          </span>{" "}
-                          {mut.levelOne}
-                        </p>
-                      ) : null}
-                    </div>
-                    {canEdit && mut.visible ? (
+                <MutationCard key={mut.id} mutation={mut} homebrew={mut.isHomebrew} actions={canEdit && mut.visible ? (
                       <button
                         type="button"
                         disabled={owned}
@@ -361,9 +316,7 @@ export function AssimilacaoCompendiumDrawer({
                           </>
                         )}
                       </button>
-                    ) : null}
-                  </div>
-                </div>
+                    ) : null} />
               );
             })
           )}
