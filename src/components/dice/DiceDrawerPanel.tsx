@@ -5,6 +5,7 @@ import { RollFeed } from "@/components/storyteller/SessionRollFeed";
 import { BeyondersDicePanel } from "./BeyondersDicePanel";
 import { TarotOracle } from "@/components/dice/TarotOracle";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
+import { V20_ABILITIES } from "@/lib/systems/v20";
 import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import dynamic from "next/dynamic";
@@ -244,6 +245,15 @@ function StandardDiceDrawer({
   const [attributeKey, setAttributeKey] = useState("");
   const [skillKey, setSkillKey] = useState("");
   const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);
+  const v20Ability = system === "vtm_v20" && !rollRequest?.detail.npcRoll
+    ? V20_ABILITIES.find((ability) => ability.key === skillKey)
+    : undefined;
+  const v20AbilityValue = options?.skills.find((ability) => ability.key === skillKey)?.value;
+  const v20UntrainedSkill = v20Ability?.category === "skills" && v20AbilityValue === 0;
+  const v20UntrainedKnowledge = v20Ability?.category === "knowledges" && v20AbilityValue === 0;
+  const v20NeedsAttribute = Boolean(v20Ability && (!attributeKey || v20AbilityValue == null));
+  const v20EffectiveDifficulty = Math.min(10, v20Diff + (v20UntrainedSkill ? 1 : 0));
+
 
   function chooseTraits(attribute: string, skill: string) {
     if (!options) return;
@@ -258,7 +268,8 @@ function StandardDiceDrawer({
       setV5Pool(Math.max(1, sum));
     } else if (system === "vtm_v20") {
       setV20Label(label);
-      setV20Pool(Math.max(1, sum));
+      setV20Pool(sum);
+      setV20Specialty(false);
     } else if (system === "ordem_paranormal") {
       setOrdemLabel(label);
       setOrdemAttr(a?.value ?? 1);
@@ -375,6 +386,10 @@ function StandardDiceDrawer({
     if (detail.v5Hunger !== undefined) setV5Hunger(Math.max(0, Math.min(5, detail.v5Hunger)));
     if (detail.v20Pool !== undefined) setV20Pool(Math.max(1, detail.v20Pool));
     if (detail.v20Diff !== undefined) setV20Diff(Math.max(2, Math.min(10, detail.v20Diff)));
+    else if (system === "vtm_v20" && detail.skillKey) {
+      setV20Diff(6);
+      setV20Specialty(false);
+    }
     if (detail.ordemAttr !== undefined) setOrdemAttr(Math.max(0, detail.ordemAttr));
     if (detail.ordemBonus !== undefined) setOrdemBonus(detail.ordemBonus);
     setOrdemElement(detail.ordemElement);
@@ -586,11 +601,11 @@ function StandardDiceDrawer({
   };
 
   const handleRollV20 = async () => {
-    if (!user) return;
+    if (!user || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1) return;
     setRolling(true);
     try {
-      const res = rollV20Pool(v20Pool, v20Diff, v20Specialty);
-      const label = v20Label.trim() || `Parada ${v20Pool}d10 (Dif ${v20Diff})`;
+      const res = rollV20Pool(v20Pool, v20EffectiveDifficulty, v20Specialty);
+      const label = v20Label.trim() || `Parada ${v20Pool}d10 (Dif ${v20EffectiveDifficulty})`;
       setTrayResult({ kind: "v20", label, res });
       setRollAnimKey((k) => k + 1);
       setMobileTab("tray");
@@ -1034,7 +1049,7 @@ function StandardDiceDrawer({
                   </div>
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
                     <label className="text-[10px] text-[var(--text-muted)] uppercase">
-                      Dificuldade (2–10)
+                      Dificuldade base (2–10)
                     </label>
                     <input
                       type="number"
@@ -1057,13 +1072,20 @@ function StandardDiceDrawer({
                   />
                   Especialização ativa (10 conta 2 sucessos)
                 </label>
+                {v20NeedsAttribute ? (
+                  <p className="text-xs text-[var(--text-secondary)]">Selecione o atributo do teste.</p>
+                ) : v20UntrainedKnowledge ? (
+                  <p className="text-xs text-amber-300">Este Conhecimento exige pelo menos 1 ponto. Para uma exceção autorizada pelo Narrador, limpe a Habilidade e prepare a parada manualmente.</p>
+                ) : v20UntrainedSkill ? (
+                  <p className="text-xs text-amber-300">Perícia sem pontos. A dificuldade aumenta em 1.</p>
+                ) : null}
                 <button
                   type="button"
-                  disabled={rolling}
+                  disabled={rolling || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1}
                   onClick={handleRollV20}
                   className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
                 >
-                  Rolar {v20Pool}d10 (Dif {v20Diff})
+                  Rolar {v20Pool}d10 (Dif {v20EffectiveDifficulty})
                 </button>
               </div>
             ) : system === "ordem_paranormal" ? (

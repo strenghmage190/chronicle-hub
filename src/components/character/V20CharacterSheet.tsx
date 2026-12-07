@@ -862,10 +862,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                             label: ab.label,
                             characterId,
                             skillKey: ab.key,
-                            v20Pool: Math.max(1, v20.abilities[ab.key] ?? 1),
                           })
                         }
-                        title={`Rolar ${ab.label} no rolador V20`}
+                        title={`Preparar teste de ${ab.label}`}
                         className="no-print shrink-0 rounded p-1 text-[var(--text-muted)] transition hover:bg-white/5 hover:text-[var(--accent-muted)]"
                       >
                         <Dices className="h-3.5 w-3.5" />

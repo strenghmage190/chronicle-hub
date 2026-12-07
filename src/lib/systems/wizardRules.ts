@@ -161,7 +161,13 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
     );
   }
 
+  const distinctSpecialties = new Set<string>();
   for (const spec of input.specialties) {
+    const key = `${spec.skill}:${spec.label.trim().toLocaleLowerCase("pt-BR")}`;
+    if (distinctSpecialties.has(key)) {
+      addStepError(stepErrors, errors, "pericias", `A especialidade "${spec.label}" está repetida.`);
+    }
+    distinctSpecialties.add(key);
     if ((input.skills[spec.skill] ?? 0) < 1) {
       const label = SKILLS.find((s) => s.key === spec.skill)?.label ?? spec.skill;
       addStepError(
@@ -191,12 +197,12 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
 
   const validSpecsCount = input.specialties.filter((s) => s.label.trim().length > 0).length;
   const minTotalSpecialties = 1 + requiredFreeSpecialties.length;
-  if (validSpecsCount < minTotalSpecialties) {
+  if (validSpecsCount !== minTotalSpecialties) {
     addStepError(
       stepErrors,
       errors,
       "pericias",
-      `Especialidades: informe ao menos ${minTotalSpecialties} (1 livre + ${requiredFreeSpecialties.length} de perícias gratuitas).`
+      `Especialidades: informe exatamente ${minTotalSpecialties} (1 livre + ${requiredFreeSpecialties.length} de perícias gratuitas).`
     );
   }
 
@@ -379,6 +385,8 @@ export interface ValidateV20CreationInput {
   attributes: Record<V20AttributeKey, number>;
   abPrio: { talents: 0 | 1 | 2; skills: 0 | 1 | 2; knowledges: 0 | 1 | 2 };
   abilities: Record<string, number>;
+  bonusAttributes?: Partial<Record<V20AttributeKey, number>>;
+  bonusAbilities?: Partial<Record<string, number>>;
   disciplines: Discipline[];
   virtues: { conscience: number; selfControl: number; courage: number };
   backgrounds: V20NamedTrait[];
@@ -393,6 +401,7 @@ export interface V20ValidationResult extends WizardValidationResult {
   meritsTotal: number;
   flawsTotal: number;
   maxMeritsAllowed: number;
+  freebieTraitCost: number;
 }
 
 export function validateV20Creation(input: ValidateV20CreationInput): V20ValidationResult {
@@ -411,6 +420,18 @@ export function validateV20Creation(input: ValidateV20CreationInput): V20Validat
   }
   if (isNosferatu && input.attributes.appearance !== 0) {
     addStepError(stepErrors, errors, "atributos", "Nosferatu possuem Aparência 0.");
+  }
+  let freebieTraitCost = 0;
+  for (const { key, label } of V20_ATTRIBUTES) {
+    const base = input.attributes[key] ?? 1;
+    const bonus = input.bonusAttributes?.[key] ?? 0;
+    const locked = isNosferatu && key === "appearance";
+    if ((!locked && (!Number.isInteger(base) || base < 1 || base > 5)) ||
+        (!Number.isInteger(bonus) || bonus < 0 || base + bonus > 5 || (locked && bonus !== 0))) {
+      addStepError(stepErrors, errors, "atributos", `${label} deve respeitar os limites da criação V20.`);
+    } else {
+      freebieTraitCost += bonus * 5;
+    }
   }
   const sumAttrCat = (cat: "physical" | "social" | "mental") =>
     V20_ATTRIBUTES.filter((a) => a.category === cat).reduce((acc, a) => {
@@ -440,14 +461,16 @@ export function validateV20Creation(input: ValidateV20CreationInput): V20Validat
       "As prioridades de Habilidades (13/9/5) não podem se repetir."
     );
   }
-  for (const ab of V20_ABILITIES) {
-    if ((input.abilities[ab.key] ?? 0) > 3) {
-      addStepError(
-        stepErrors,
-        errors,
-        "habilidades",
-        `Habilidade "${ab.label}" não pode exceder 3● na criação (antes de Pontos de Bônus).`
-      );
+  for (const { key, label } of V20_ABILITIES) {
+    const base = input.abilities[key] ?? 0;
+    const bonus = input.bonusAbilities?.[key] ?? 0;
+    if (!Number.isInteger(base) || base < 0 || base > 3) {
+      addStepError(stepErrors, errors, "habilidades", `Habilidade "${label}" deve ficar entre 0 e 3● antes dos Pontos de Bônus.`);
+    }
+    if (!Number.isInteger(bonus) || bonus < 0 || base + bonus > 5) {
+      addStepError(stepErrors, errors, "habilidades", `Habilidade "${label}" pode chegar a 5● com Pontos de Bônus.`);
+    } else {
+      freebieTraitCost += bonus * 2;
     }
   }
   const sumAbCat = (cat: "talents" | "skills" | "knowledges") =>
@@ -529,12 +552,12 @@ export function validateV20Creation(input: ValidateV20CreationInput): V20Validat
   }
   const meritsTotal = input.merits.reduce((sum, m) => sum + m.rating, 0);
   const maxMeritsAllowed = 15 + Math.min(7, flawsTotal);
-  if (meritsTotal > maxMeritsAllowed) {
+  if (meritsTotal + freebieTraitCost > maxMeritsAllowed) {
     addStepError(
       stepErrors,
       errors,
       "vantagens",
-      `Qualidades (${meritsTotal} pts) excedem o orçamento de Pontos de Bônus (${maxMeritsAllowed} pts = 15 + ${Math.min(7, flawsTotal)} de Defeitos).`
+      `Atributos, Habilidades e Qualidades somam ${meritsTotal + freebieTraitCost} Pontos de Bônus. Disponíveis: ${maxMeritsAllowed}.`
     );
   }
 
@@ -548,6 +571,7 @@ export function validateV20Creation(input: ValidateV20CreationInput): V20Validat
     meritsTotal,
     flawsTotal,
     maxMeritsAllowed,
+    freebieTraitCost,
   };
 }
 
@@ -569,7 +593,7 @@ export function getOrdemAttrRules(
   const bonus = [20, 50, 80, 95].filter((t) => nex >= t).length;
   return {
     budget: 4 + bonus,
-    maxAttr: nex >= 20 ? 5 : 3,
+    maxAttr: Math.min(5, 3 + bonus),
   };
 }
 
@@ -709,14 +733,27 @@ export function validateOrdemCreation(
       "Regra padrão permite zerar no máximo 1 atributo para ganhar +1 ponto."
     );
   }
+  const increasesSpentAboveStartingCap = ORDEM_ATTRIBUTES.reduce(
+    (sum, attribute) => sum + Math.max(0, (input.attributes[attribute.key] ?? 1) - 3),
+    0
+  );
+  const availableIncreases = input.classe === "Sobrevivente" || input.nex === 0 ? 0 : attrBudget - 4;
+  if (increasesSpentAboveStartingCap > availableIncreases) {
+    addStepError(
+      stepErrors,
+      errors,
+      "atributos",
+      `O NEX ${input.nex}% libera ${availableIncreases} aumento(s). Os pontos acima de 3 exigem ${increasesSpentAboveStartingCap}.`
+    );
+  }
   for (const a of ORDEM_ATTRIBUTES) {
     const val = input.attributes[a.key] ?? 1;
-    if (val < 0 || val > maxAttr) {
+    if (!Number.isInteger(val) || val < 0 || val > maxAttr) {
       addStepError(
         stepErrors,
         errors,
         "atributos",
-        `${a.label} (${val}) excede o teto de ${maxAttr} para NEX ${input.nex}%.`
+        `${a.label} (${val}) deve ficar entre 0 e ${maxAttr} para NEX ${input.nex}%.`
       );
     }
   }
@@ -755,7 +792,7 @@ export function validateOrdemCreation(
     }
   }
 
-  const nonOriginTrainedCount = input.selectedSkills.filter(
+  const nonOriginTrainedCount = [...skillSet].filter(
     (sk) => !input.originSkills.includes(sk)
   ).length;
   if (nonOriginTrainedCount !== skillRules.totalNonOriginTarget) {
@@ -814,11 +851,19 @@ export const ASSIMILACAO_APTITUDE_BUDGET = 7;
 export const ASSIMILACAO_APTITUDE_MAX_CREATION = 2;
 export const ASSIMILACAO_STARTING_XP = 7;
 
+export type AssimilacaoAptitudeKey = AssimilacaoKnowledgeKey | AssimilacaoPracticeKey;
+
+export function getAssimilacaoAptitudeXp(base: number, extraDots: number): number {
+  // Sum sequential purchase costs: 2 × (base + 1), 2 × (base + 2), ...
+  return extraDots * (2 * base + extraDots + 1);
+}
+
 export interface ValidateAssimilacaoCreationInput {
   instincts: Record<AssimilacaoInstinctKey, number>;
   knowledges: Record<AssimilacaoKnowledgeKey, number>;
   practices: Record<AssimilacaoPracticeKey, number>;
   selectedTraits: AssimilacaoTraitItem[];
+  aptitudeUpgrades?: Partial<Record<AssimilacaoAptitudeKey, number>>;
   determinationLevel: number;
   hasAdvancedStage: boolean;
 }
@@ -827,6 +872,7 @@ export interface AssimilacaoValidationResult extends WizardValidationResult {
   instinctSpent: number;
   aptitudeSpent: number;
   traitsCostTotal: number;
+  aptitudeXp: number;
   xpRemaining: number;
   expectedDetermination: number;
 }
@@ -884,39 +930,29 @@ export function validateAssimilacaoCreation(
         : `Conhecimentos & Práticas: excedeu ${aptitudeSpent - ASSIMILACAO_APTITUDE_BUDGET} pt(s) dos ${ASSIMILACAO_APTITUDE_BUDGET} iniciais.`
     );
   }
-  for (const k of ASSIMILACAO_KNOWLEDGES) {
-    const val = input.knowledges[k.key] ?? 0;
-    if (val > ASSIMILACAO_APTITUDE_MAX_CREATION) {
-      addStepError(
-        stepErrors,
-        errors,
-        "aptidoes",
-        `${k.label} (${val}◆) excede o máximo inicial de ${ASSIMILACAO_APTITUDE_MAX_CREATION}◆.`
-      );
+  const aptitudes = [
+    ...ASSIMILACAO_KNOWLEDGES.map((aptitude) => ({ ...aptitude, base: input.knowledges[aptitude.key] })),
+    ...ASSIMILACAO_PRACTICES.map((aptitude) => ({ ...aptitude, base: input.practices[aptitude.key] })),
+  ];
+  let aptitudeXp = 0;
+  for (const { key, label, base = 0 } of aptitudes) {
+    if (!Number.isInteger(base) || base < 0 || base > ASSIMILACAO_APTITUDE_MAX_CREATION) {
+      addStepError(stepErrors, errors, "aptidoes", `${label} deve receber de 0 a 2 pontos iniciais.`);
     }
-  }
-  for (const p of ASSIMILACAO_PRACTICES) {
-    const val = input.practices[p.key] ?? 0;
-    if (val > ASSIMILACAO_APTITUDE_MAX_CREATION) {
-      addStepError(
-        stepErrors,
-        errors,
-        "aptidoes",
-        `${p.label} (${val}◆) excede o máximo inicial de ${ASSIMILACAO_APTITUDE_MAX_CREATION}◆.`
-      );
+    const extraDots = input.aptitudeUpgrades?.[key] ?? 0;
+    if (!Number.isInteger(extraDots) || extraDots < 0 || extraDots + base > 5) {
+      addStepError(stepErrors, errors, "aptidoes", `A melhoria de ${label} deve respeitar o máximo de 5 pontos.`);
+    } else {
+      aptitudeXp += getAssimilacaoAptitudeXp(base, extraDots);
     }
   }
 
-  // Características (XP)
   const traitsCostTotal = input.selectedTraits.reduce((sum, t) => sum + Math.max(0, t.cost || 0), 0);
-  const xpRemaining = ASSIMILACAO_STARTING_XP - traitsCostTotal;
-  if (traitsCostTotal > ASSIMILACAO_STARTING_XP) {
-    addStepError(
-      stepErrors,
-      errors,
-      "propositos",
-      `Características somam ${traitsCostTotal} XP, acima do orçamento inicial de ${ASSIMILACAO_STARTING_XP} XP.`
-    );
+  const xpRemaining = ASSIMILACAO_STARTING_XP - traitsCostTotal - aptitudeXp;
+  if (aptitudeXp > ASSIMILACAO_STARTING_XP) {
+    addStepError(stepErrors, errors, "aptidoes", `As melhorias de Aptidões custam ${aptitudeXp} XP. Você começa com 7 XP.`);
+  } else if (xpRemaining < 0) {
+    addStepError(stepErrors, errors, "propositos", `Características e melhorias de Aptidões custam ${traitsCostTotal + aptitudeXp} XP. Você começa com 7 XP.`);
   }
 
   // Cabo de Guerra
@@ -937,6 +973,7 @@ export function validateAssimilacaoCreation(
     instinctSpent,
     aptitudeSpent,
     traitsCostTotal,
+    aptitudeXp,
     xpRemaining,
     expectedDetermination,
   };
