@@ -74,7 +74,7 @@ export function ArenaCombatantCard({
     absorption,
     c.isEnemy ? enemySequence(c.enemySnapshot) : (stats?.sequence ?? 9),
   );
-  const shownSequence = c.isEnemy ? c.enemySnapshot.recommendedSequence : stats?.sequence;
+  const shownSequence = c.isEnemy ? String(c.enemySnapshot.recommendedSequence ?? "").trim() : stats?.sequence;
   const sequence = c.isEnemy ? enemySequence(c.enemySnapshot) : (stats?.sequence ?? 9);
   const defense = c.isEnemy ? c.enemySnapshot.defense : guard?.pool;
   const soak = c.isEnemy ? c.enemySnapshot.absorption : agent?.character.absorption;
@@ -179,7 +179,6 @@ export function ArenaCombatantCard({
                 </button>
               </div>)}
           </div>
-          {c.conditions.length > 0 && <p>{c.conditions.join(", ")}</p>}
           <fieldset disabled={busy || readOnly} className="shield-action-grid">
             {!c.isEnemy && (
               <>
@@ -245,6 +244,7 @@ export function ArenaCombatantCard({
             )}
             <h4 className="w-full">Ações do mestre</h4>
             <button type="button" className="btn-ghost-glass shield-damage-trigger"
+              title={c.isEnemy ? "Aplicar dano com absorção" : "Dano / Cura com absorção"}
               disabled={!c.isEnemy && !agent}
               onClick={() => {
                 setAmount(1);
@@ -278,7 +278,21 @@ export function ArenaCombatantCard({
               <Check size={15} /> {c.actedThisPhase ? "Já agiu" : "Marcar ação"}
             </button>
           </fieldset>
-          <fieldset disabled={readOnly}><ArenaTraits c={c} agent={agent as unknown as AgentData | undefined} tab={tab} /></fieldset>
+          {!c.isEnemy && <fieldset disabled={readOnly}>
+            <ArenaTraits c={c} agent={agent as unknown as AgentData | undefined} tab={tab} />
+          </fieldset>}
+          {c.conditions.length > 0 && (
+            <section className="ws-inspector-note">
+              <h4>Condições</h4>
+              <p>{c.conditions.join(", ")}</p>
+            </section>
+          )}
+          {c.isEnemy && c.enemySnapshot.notes?.trim() && (
+            <section className="ws-inspector-note">
+              <h4>Tática de combate</h4>
+              <p className="whitespace-pre-wrap wrap-anywhere">{c.enemySnapshot.notes}</p>
+            </section>
+          )}
         </>
       )}
       {modal === "sheet" && c.isEnemy && (

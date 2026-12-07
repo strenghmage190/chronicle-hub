@@ -10,7 +10,7 @@ type Density = keyof typeof densities;
 type Side = "roster" | "echo";
 type Prefs = { layout: Layout; density: Density; roster: number; echo: number; collapsed: boolean;
   objectives: boolean; library: boolean };
-const initial: Prefs = { layout:"cris", density:"normal", roster:0, echo:0, collapsed:false,
+const initial: Prefs = { layout:"standard", density:"normal", roster:0, echo:0, collapsed:false,
   objectives:true, library:true };
 const key = "chronicle:beyonders:combat-workspace:v1";
 const clamp = (n:number, min:number, max:number) => Math.min(max,Math.max(min,n));
@@ -30,7 +30,7 @@ function restore(): Prefs {
 }
 export function ShieldWorkspace({
   toolbar, roster, inspector, echo, add, objectives, objectiveCount, primaryProgress,
-  combatantCount, publicAction, pane, echoRequest,
+  combatantCount, openPublic, openLibrary, pane, echoRequest,
 }: {
   toolbar(organize: ReactNode): ReactNode;
   roster: ReactNode;
@@ -41,7 +41,8 @@ export function ShieldWorkspace({
   objectiveCount: number;
   primaryProgress?: { name: string; total: string };
   combatantCount: number;
-  publicAction: ReactNode;
+  openPublic(): void;
+  openLibrary(): void;
   pane: string;
   echoRequest: number;
 }) {
@@ -103,26 +104,29 @@ export function ShieldWorkspace({
       <section className="ws-roster">
         <header>
           <h2 className="font-display">Ordem de Conflito</h2>
-          <div className="ws-header-actions">{publicAction}{add(prefs.library)}</div>
+          <span className="ws-header-count font-mono-num" title="Combatentes">{combatantCount}</span>
+          {add(prefs.library)}
         </header>
-        {prefs.objectives && (
-          <nav className="ws-segments ws-roster-tabs" aria-label="Ordem de Conflito">
-            <button className="btn-ghost-glass" aria-pressed={!objectivesActive} onClick={() => setShowObjectives(false)}>
-              Iniciativa <span className="font-mono-num">({combatantCount})</span>
-            </button>
-            <button className="btn-ghost-glass" aria-pressed={objectivesActive} onClick={() => setShowObjectives(true)}>
-              Objetivos <span className="font-mono-num">({objectiveCount})</span>
-            </button>
-          </nav>
-        )}
-        <div className="ws-body" hidden={objectivesActive}>{roster}</div>
+        <div className="ws-body ws-roster-scroll" hidden={objectivesActive}>{roster}</div>
         {objectivesActive && <div className="ws-body">{objectives}</div>}
         {!objectivesActive && prefs.objectives && primaryProgress && (
-          <button className="btn-ghost-glass ws-primary-progress" title={primaryProgress.name} onClick={() => setShowObjectives(true)}>
+          <button type="button" className="btn-ghost-glass ws-primary-progress" title={primaryProgress.name} onClick={() => setShowObjectives(true)}>
             <span className="truncate">{primaryProgress.name}</span>
             <span className="font-mono-num">{primaryProgress.total}</span>
           </button>
         )}
+        <nav className="ws-roster-footer" aria-label="Ferramentas da Ordem de Conflito">
+          {prefs.objectives && (
+            <button type="button" className="btn-ghost-glass" title="Objetivos de Conflito" aria-pressed={objectivesActive}
+              onClick={() => setShowObjectives(!objectivesActive)}>
+              Objetivos <span className="font-mono-num">({objectiveCount})</span>
+            </button>
+          )}
+          {prefs.library && <button type="button" className="btn-ghost-glass" title="Biblioteca de ameaças e NPCs"
+            aria-haspopup="dialog" onClick={openLibrary}>Biblioteca</button>}
+          <button type="button" className="btn-ghost-glass" title="Iniciativa pública dos jogadores"
+            aria-label="Visão dos jogadores" aria-haspopup="dialog" onClick={openPublic}>Visão pública</button>
+        </nav>
       </section>
       {separator("roster")}
       <section className="ws-inspector"><div className="ws-body">{inspector}</div></section>

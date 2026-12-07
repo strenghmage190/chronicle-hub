@@ -22,7 +22,7 @@ export function TarotSpread({ cards }: { cards: TarotDraw[] }) {
         const card = BEYONDERS_TAROT_DECK.find((item) => item.id === id);
         if (!card) return null;
         return (
-          <figure key={id} className="tarot-reveal min-w-0 flex-1 text-center">
+          <figure key={`${id}:${i}`} className="tarot-reveal min-w-0 flex-1 text-center">
             <img
               src={card.src}
               alt={card.name}

@@ -54,11 +54,18 @@ export function CombatRoster({
             <span className="arena-initial">{r.name.slice(0, 1)}</span>
           )}
           <span className="min-w-0">
-            <strong title={r.name} className={`block truncate ${renderPanels ? "font-sans" : "font-display tracking-wide"}`}>{r.name}</strong>
-            <small className={r.enemy ? "text-rose-300" : "text-amber-200"}>
-              {r.enemy ? "Inimigo" : "Aliado"}
-              {r.active && " · Em turno"}
-            </small>
+            <strong title={r.name} className={renderPanels ? "ws-roster-name font-sans" : "block truncate font-display tracking-wide"}>{r.name}</strong>
+            {renderPanels ? (
+              <span className="ws-roster-status">
+                <small className={r.enemy ? "text-rose-300" : "text-[var(--text-secondary)]"}>{r.enemy ? "Inimigo" : "Aliado"}</small>
+                {r.active && <small className="ws-active-turn">Em turno</small>}
+              </span>
+            ) : (
+              <small className={r.enemy ? "text-rose-300" : "text-amber-200"}>
+                {r.enemy ? "Inimigo" : "Aliado"}
+                {r.active && " · Em turno"}
+              </small>
+            )}
             <span className="arena-summary font-mono-num">{r.summary}</span>
           </span>
         </button>
@@ -105,7 +112,7 @@ export function CombatRoster({
   const rosterPanel = (
       <section aria-label="Combatentes" className="min-w-0">
         {onInspect && !renderPanels && <h3 className="font-display">Ordem de Conflito</h3>}
-        <div className={renderPanels ? "ws-sort" : "arena-switch"}>
+        <div className={renderPanels ? "ws-segments ws-sort" : "arena-switch"}>
           {["Por iniciativa", renderPanels ? "Grupos" : "Jogadores / Inimigos"].map((label, index) => (
             <button
               type="button"

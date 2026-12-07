@@ -216,6 +216,7 @@ export function RollFeed({
             corruption: storedTotals?.corruption ?? storedTotals?.corrupcao ?? (legacy ? Number(legacy[2]) : undefined),
             performance: storedTotals?.performance ?? storedTotals?.atuacao ?? (legacy ? Number(legacy[3]) : undefined),
           };
+          const noNarrativeResults = totals.successes === 0 && totals.corruption === 0 && totals.performance === 0;
           const absorbed = r.system === "beyonders" && !r.isSecret && creditedRollIds?.has(r.id)
             ? rollCorruption({ id: r.id, details: r.details ?? {} })
             : 0;
@@ -260,12 +261,12 @@ export function RollFeed({
                 {r.isSecret && <span className="rounded bg-violet-950 px-2 text-xs text-violet-200">Secreta</span>}
               </div>
               {cards.length > 0 && <div className="flex flex-wrap gap-2">
-                {cards.map((draw) => {
+                {cards.map((draw, position) => {
                   const card = BEYONDERS_TAROT_DECK.find((c) => c.id === draw.id);
                   return (
                     card && (
                       <button
-                        key={card.id}
+                        key={`${card.id}:${position}`}
                         onClick={() => setPreview(draw)}
                         title={card.name}
                         aria-label={card.name + (draw.reversed ? " · Invertida" : "")}
@@ -294,7 +295,9 @@ export function RollFeed({
               {narrative ? (
                 <>
                   <div className="flex flex-wrap gap-1">
-                    {(
+                    {noNarrativeResults ? (
+                      <span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-zinc-400">Sem resultados</span>
+                    ) : (
                       [
                         ["successes", "Sucessos", "S", "border-amber-400/40 bg-amber-950/60 text-amber-200"],
                         ["corruption", "Corrupção", "C", "border-rose-400/60 bg-rose-950/70 text-rose-200"],

@@ -482,7 +482,7 @@ export function SessionDashboard() {
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
-            shortLabels={compactCombat ? ["Feed", "Tarô", "Cola"] : undefined}
+            shortLabels={compactCombat ? ["Rolagens", "Tarô", "Cola"] : undefined}
             segmented={compactCombat}
             tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}
             active={sideTab}
