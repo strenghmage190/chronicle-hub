@@ -1,6 +1,26 @@
 import type { ReactNode } from "react";
 import { ATTRIBUTE_CATEGORY_LABELS } from "@/lib/v5/constants";
-import { categories, PriorityPillars, type Category } from "./BloodRitual";
+import { categories, type Category } from "./BloodRitual";
+
+import { TotemEmblem } from "../../../../packages/beyonders-sheet/components/characterCreation/TotemEmblem";
+
+export function completeOrder(order: Category[]) {
+  return [
+    ...order,
+    ...categories.filter((category) => !order.includes(category)),
+  ];
+}
+const ranks = ["I · Primária", "II · Secundária", "III · Terciária"];
+const attrEmblems = {
+  physical: "body",
+  social: "masks",
+  mental: "ether",
+} as const;
+const skillEmblems = {
+  physical: "steel",
+  social: "court",
+  mental: "archive",
+} as const;
 
 export const pillarSlots = {
   attributes: [
@@ -94,105 +114,177 @@ export function BloodAllocation<K extends string>({
         {skill ? "Distribuição livre entre colunas" : "Alocação livre V5"}
       </label>
       {!free && (
-        <PriorityPillars
-          order={order}
-          onChange={(o) => {
-            setOrder(o);
-            change(arrange(traits, o, slots));
-          }}
-          sealed={sealed}
-          onSeal={(cat) => {
-            if (sealed.includes(cat)) {
-              setSealed(sealed.filter((c) => c !== cat));
-              return;
-            }
-            const group = traits.filter((t) => t.category === cat);
-            if (!match(group, slots[order.indexOf(cat)])) {
-              const suggestion = arrange(traits, order, slots);
-              const next = { ...values };
-              for (const t of group) next[t.key] = suggestion[t.key];
-              change(next);
-            }
-            setSealed([...sealed, cat]);
-          }}
-        />
+        <div className="v5-priorities">
+          <div className="v5-priority-heading">
+            <h3 aria-live="polite">
+              {order.length === 3
+                ? "Prioridades escolhidas"
+                : order.length
+                  ? "Escolha a prioridade secundária"
+                  : "Escolha a prioridade primária"}
+            </h3>
+            {order.length > 0 && (
+              <button
+                type="button"
+                className="codex-filter"
+                disabled={sealed.length > 0}
+                onClick={() => setOrder([])}
+              >
+                Reordenar
+              </button>
+            )}
+          </div>
+          <div className="v5-priority-cards">
+            {categories.map((cat) => {
+              const rank = order.indexOf(cat);
+              return (
+                <button
+                  type="button"
+                  key={cat}
+                  data-rank={rank}
+                  disabled={rank >= 0}
+                  onClick={() => {
+                    if (!order.length) return setOrder([cat]);
+                    const next = completeOrder([order[0], cat]);
+                    setOrder(next);
+                    change(arrange(traits, next, slots));
+                  }}
+                >
+                  <TotemEmblem
+                    emblem={(skill ? skillEmblems : attrEmblems)[cat]}
+                  />
+                  <strong>{ATTRIBUTE_CATEGORY_LABELS[cat]}</strong>
+                  <small>
+                    {rank >= 0
+                      ? ranks[rank]
+                      : traits
+                          .filter((t) => t.category === cat)
+                          .slice(0, 3)
+                          .map((t) => t.label)
+                          .join(" · ")}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
-      <div className="blood-chips">
-        <button
-          type="button"
-          disabled={sealed.length > 0}
-          onClick={() => change(arrange(traits, order, slots))}
-        >
-          Aplicar distribuição
-        </button>
-        {[4, 3, 2, 1]
-          .filter((n) => slots.flat().includes(n))
-          .map((n) => (
-            <span key={n}>
-              Nível {n} ·{" "}
-              {slots.flat().filter((k) => k === n).length -
-                traits.filter((t) => values[t.key] === n).length}{" "}
-              restantes
-            </span>
-          ))}
-      </div>
-      <div className="blood-pillars">
-        {categories.map((cat) => {
-          const group = traits.filter((t) => t.category === cat);
-          const quota = free ? slots.flat() : slots[order.indexOf(cat)];
-          return (
-            <fieldset key={cat}>
-              <legend>{ATTRIBUTE_CATEGORY_LABELS[cat]}</legend>
-              {!free && <p>{quota.join(" · ")}</p>}
-              {group.map((t) => (
-                <div key={t.key}>
-                  <label>
-                    {t.label}
-                    <select
-                      disabled={sealed.includes(cat)}
-                      value={values[t.key]}
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        const next: Record<K, number> = {
-                          ...values,
-                          [t.key]: n,
-                        };
-                        const pool = free ? traits : group;
-                        const other = pool.find(
-                          (a) => a.key !== t.key && values[a.key] === n,
-                        );
-                        if (
-                          !(free && house) &&
-                          n &&
-                          other &&
-                          pool.filter((a) => values[a.key] === n).length >=
-                            quota.filter((v) => v === n).length
-                        )
-                          next[other.key] = values[t.key];
-                        change(next);
+      {(free || order.length === 3) && (
+        <>
+          <div className="blood-chips">
+            <button
+              type="button"
+              disabled={sealed.length > 0}
+              onClick={() =>
+                change(arrange(traits, completeOrder(order), slots))
+              }
+            >
+              Aplicar distribuição
+            </button>
+            {[4, 3, 2, 1]
+              .filter((n) => slots.flat().includes(n))
+              .map((n) => (
+                <span key={n}>
+                  Nível {n} ·{" "}
+                  {slots.flat().filter((k) => k === n).length -
+                    traits.filter((t) => values[t.key] === n).length}{" "}
+                  restantes
+                </span>
+              ))}
+          </div>
+          <div className="blood-pillars">
+            {(free ? categories : order).map((cat) => {
+              const group = traits.filter((t) => t.category === cat);
+              const quota = free ? slots.flat() : slots[order.indexOf(cat)];
+              return (
+                <fieldset key={cat}>
+                  <legend>{ATTRIBUTE_CATEGORY_LABELS[cat]}</legend>
+                  {!free && <p>{quota.join(" · ")}</p>}
+                  {group.map((t) => (
+                    <div key={t.key}>
+                      <div className="v5-rating">
+                        <span>
+                          {t.label} <b>{values[t.key]}</b>
+                        </span>
+                        <div role="group" aria-label={t.label}>
+                          {[1, 2, 3, 4, 5].map((level) => {
+                            const n =
+                              skill && level === values[t.key] ? 0 : level;
+                            const allowed =
+                              n === 0 || (house && free) || quota.includes(n);
+                            return (
+                              <button
+                                type="button"
+                                key={level}
+                                disabled={sealed.includes(cat) || !allowed}
+                                aria-label={t.label + " · " + n}
+                                title={
+                                  n + " · " + (names[n] ?? "Extraordinário")
+                                }
+                                aria-pressed={level <= values[t.key]}
+                                onClick={() => {
+                                  const next: Record<K, number> = {
+                                    ...values,
+                                    [t.key]: n,
+                                  };
+                                  const pool = free ? traits : group;
+                                  const other = pool.find(
+                                    (a) =>
+                                      a.key !== t.key && values[a.key] === n,
+                                  );
+                                  if (
+                                    !(free && house) &&
+                                    n &&
+                                    other &&
+                                    pool.filter((a) => values[a.key] === n)
+                                      .length >=
+                                      quota.filter((v) => v === n).length
+                                  )
+                                    next[other.key] = values[t.key];
+                                  change(next);
+                                }}
+                              >
+                                <svg viewBox="0 0 20 24" aria-hidden="true">
+                                  <path d="m10 1 8 11-8 11-8-11Z" />
+                                  <path
+                                    d="m10 2-3 10 3 10m-7-10h14"
+                                    fill="none"
+                                  />
+                                </svg>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      {extra?.(t.key)}
+                    </div>
+                  ))}
+                  {!free && (
+                    <button
+                      type="button"
+                      className="codex-filter"
+                      aria-pressed={sealed.includes(cat)}
+                      onClick={() => {
+                        if (sealed.includes(cat))
+                          return setSealed(sealed.filter((c) => c !== cat));
+                        if (!match(group, quota)) {
+                          const next = { ...values };
+                          const assigned = arrange(traits, order, slots);
+                          for (const t of group) next[t.key] = assigned[t.key];
+                          change(next);
+                        }
+                        setSealed([...sealed, cat]);
                       }}
                     >
-                      {[0, 1, 2, 3, 4, 5]
-                        .filter(
-                          (n) =>
-                            values[t.key] === n ||
-                            (house && free && (skill || n > 0)) ||
-                            (n === 0 ? skill : quota.includes(n)),
-                        )
-                        .map((n) => (
-                          <option key={n} value={n}>
-                            {n} · {names[n] ?? "Extraordinário"}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  {extra?.(t.key)}
-                </div>
-              ))}
-            </fieldset>
-          );
-        })}
-      </div>
+                      {sealed.includes(cat) ? "Reabrir pilar" : "Selar pilar"}
+                    </button>
+                  )}
+                </fieldset>
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ATTRIBUTE_CATEGORY_LABELS, V5_DISCIPLINES } from "@/lib/v5/constants";
+import { V5_DISCIPLINES } from "@/lib/v5/constants";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import type { Touchstone } from "@/lib/v5/types";
@@ -129,69 +129,6 @@ export function ClanAltar({
         ✦ Consagrar este Sangue
       </button>
     </section>
-  );
-}
-
-export function PriorityPillars({
-  order,
-  onChange,
-  sealed,
-  onSeal,
-}: {
-  order: Category[];
-  onChange: (value: Category[]) => void;
-  sealed: Category[];
-  onSeal: (category: Category) => void;
-}) {
-  function swap(index: number, category: Category) {
-    if (sealed.length || !order.includes(category)) return;
-    const next = [...order];
-    const other = order.indexOf(category);
-    [next[index], next[other]] = [next[other], next[index]];
-    onChange(next);
-  }
-  return (
-    <div className="blood-ritual">
-      <div className="blood-pillars">
-        {order.map((category, index) => (
-          <div
-            key={index}
-            draggable={!sealed.length}
-            onDragStart={(e) => e.dataTransfer.setData("text/plain", category)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) =>
-              swap(index, e.dataTransfer.getData("text/plain") as Category)
-            }
-          >
-            <small>
-              {roman[index]} · {["Primária", "Secundária", "Terciária"][index]}
-            </small>
-            <select
-              aria-label={"Reordenar prioridades · " + roman[index]}
-              disabled={!!sealed.length}
-              value={category}
-              onChange={(e) => swap(index, e.target.value as Category)}
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {ATTRIBUTE_CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="codex-filter"
-              aria-pressed={sealed.includes(category)}
-              onClick={() => onSeal(category)}
-            >
-              {sealed.includes(category)
-                ? "✓ Pilar selado · reabrir"
-                : "Selar pilar"}
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
