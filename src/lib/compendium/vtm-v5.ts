@@ -252,6 +252,7 @@ export const V5_PREDATOR_COMPENDIUM: V5PredatorEntry[] = [
       { name: "Antipatia / Presa Excluída (Forasteiros)", type: "flaw", dots: 1, description: "Dificuldade com alvos fora da subcultura." },
     ],
   },
+  {name:"Extorsionário",summary:"Cobra proteção em sangue.",disciplineOptions:["Dominação","Potência"],specialtyOptions:[{skill:"intimidation",label:"Coerção"},{skill:"larceny",label:"Segurança"}],humanityDelta:0,grantsAdvantages:[{name:"Inimigo",type:"flaw",dots:2,description:"Uma vítima ou a polícia segue sua pista."}]},
   {
     name: "Sereia (Siren)",
     summary: "Seduz vítimas em encontros íntimos de uma noite para beber durante o êxtase.",

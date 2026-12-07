@@ -173,6 +173,7 @@ export const PREDATOR_TYPES = [
   "Sandman",
   "Rainha da Cena (Scene Queen)",
   "Sereia (Siren)",
+  "Extorsionário",
   "Outro",
 ] as const;
 

@@ -6,15 +6,9 @@ import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import type { Touchstone } from "@/lib/v5/types";
 import "./blood-ritual.css";
 
-export const roman = ["I", "II", "III", "IV", "V", "VI", "VII"];
+export const roman = ["I", "II", "III", "IV", "V", "VI", "VII","VIII"];
 export const categories = ["physical", "social", "mental"] as const;
 export type Category = (typeof categories)[number];
-export const kits = {
-  Investigador: ["Lanterna", "Gravador", "Caderno de campo"],
-  Ocultista: ["Giz", "Velas", "Caderno de sigilos"],
-  Socialite: ["Traje de gala", "Cartões de visita", "Celular"],
-};
-
 interface Clan {
   name: string;
   summary: string;
@@ -24,15 +18,18 @@ interface Clan {
 }
 export function ClanAltar({
   clans,
-  selected,
+  selected, initial,
   onEmbrace,
 }: {
   clans: Clan[];
-  selected: string;
-  onEmbrace: (name: string) => void;
+  selected: string; initial:string[];
+  onEmbrace: (name: string, choices:string[]) => void;
 }) {
   const [candidate, setCandidate] = useState(selected);
   const clan = clans.find((item) => item.name === candidate) ?? clans[0];
+  const [pair,setPair]=useState<string[]>(initial);
+  const available=clan?.disciplines.filter(d=>d!=="Livre")??[];
+  const choices=pair.length===2 && pair.every(d=>available.includes(d))?pair:available.slice(0,2);
   if (!clan) return null;
   return (
     <section className="blood-ritual">
@@ -49,6 +46,7 @@ export function ClanAltar({
               <span key={d}>◇ {d}</span>
             ))}
           </div>
+          {choices.length===2 && <div className="blood-pillars">{[2,1].map((n,i)=><label key={n}>Disciplina de {n} ●<select value={choices[i]} onChange={e=>{const next=[...choices];const other=choices.indexOf(e.target.value);if(other>=0)next[other]=choices[i];next[i]=e.target.value;setPair(next);}}>{available.map(d=><option key={d}>{d}</option>)}</select></label>)}</div>}
           <h4>Compulsão</h4>
           <p>{clan.compulsion}</p>
           <div className="blood-price">
@@ -78,9 +76,9 @@ export function ClanAltar({
       <button
         type="button"
         className="blood-seal"
-        onClick={() => onEmbrace(clan.name)}
+        onClick={() => onEmbrace(clan.name,choices)}
       >
-        ✦ Abraçar este Sangue
+        ✦ Consagrar este Sangue
       </button>
     </section>
   );

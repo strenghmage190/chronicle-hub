@@ -159,7 +159,7 @@ describe("wizardRules", () => {
       const res = validateV5Creation(base);
       expect(res.isValid).toBe(false);
       expect(res.stepErrors.pericias?.length).toBeGreaterThan(0);
-      expect(res.stepErrors.disciplinas?.length).toBeGreaterThan(0);
+      expect(res.stepErrors.cla?.length).toBeGreaterThan(0);
       expect(res.stepErrors.vantagens?.length).toBeGreaterThan(0);
     });
 

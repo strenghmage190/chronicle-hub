@@ -211,7 +211,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
       addStepError(
         stepErrors,
         errors,
-        "disciplinas",
+        "cla",
         "Disciplinas base do Clã devem ser exatamente 2● em uma e 1● em outra (antes do +1 do Predador)."
       );
     }
@@ -225,7 +225,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
           addStepError(
             stepErrors,
             errors,
-            "disciplinas",
+            "cla",
             `Disciplina "${d.name}" não é de afinidade do clã ${input.clan} (apenas via Tipo de Predador).`
           );
         }
@@ -264,7 +264,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
         addStepError(
           stepErrors,
           errors,
-          "disciplinas",
+          "cla",
           `${entry.name} (${entry.level}●) deve ter exatamente ${entry.level} poder(es) selecionado(s) (atual: ${entry.powers.length}).`
         );
       }
@@ -273,7 +273,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
           addStepError(
             stepErrors,
             errors,
-            "disciplinas",
+            "cla",
             `Poder "${pow.name}" (Nív. ${pow.level}) excede o nível de ${entry.name} (${entry.level}●).`
           );
         }
@@ -327,13 +327,13 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
 
   const validTouchstones = input.touchstones.filter((t) => t.name.trim().length > 0);
   if (!input.touchstones[0]?.name.trim() || input.touchstones.some(t=>(t.name.trim() || t.conviction.trim()) && (!t.name.trim() || !t.conviction.trim()))) {
-    addStepError(stepErrors,errors,"vantagens","Preencha o primeiro pilar e associe cada mortal a uma convicção.");
+    addStepError(stepErrors,errors,"humanidade","Preencha o primeiro pilar e associe cada mortal a uma convicção.");
   }
   if (validTouchstones.length < 1 || validTouchstones.length > 3) {
     addStepError(
       stepErrors,
       errors,
-      "vantagens",
+      "humanidade",
       `Informe entre 1 e 3 Pilares & Convicções (atual: ${validTouchstones.length}).`
     );
   }
