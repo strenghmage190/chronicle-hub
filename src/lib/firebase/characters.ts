@@ -534,7 +534,8 @@ export async function adjustOrdemResource(
   campaignId: string,
   characterId: string,
   field: OrdemResourceField,
-  delta: number
+  delta: number,
+  requireFullCost = false
 ): Promise<void> {
   const db = requireFirebaseDb();
   const charRef = doc(db, "campaigns", campaignId, "characters", characterId);
@@ -544,6 +545,9 @@ export async function adjustOrdemResource(
     if (!snap.exists()) throw new Error("Ficha não encontrada.");
     const current = snap.data() as CharacterData;
     const ordemData = normalizeOrdemData(current.systemData);
+    if (requireFullCost && field === "pe" && ordemData.peCurrent + delta < 0) {
+      throw new Error("PE insuficientes para esse custo.");
+    }
     const nextOrdem = applyOrdemResourceDelta(ordemData, field, delta);
     transaction.update(charRef, {
       systemData: nextOrdem as unknown as Record<string, unknown>,

@@ -171,6 +171,7 @@ function StandardDiceDrawer({
   const [ordemBonus, setOrdemBonus] = useState(5);
   const [ordemElement, setOrdemElement] = useState<OrdemElement | undefined>(undefined);
   const [ordemPeCost, setOrdemPeCost] = useState<number>(0);
+  const payingRequest = useRef<number | undefined>(undefined);
   const [ordemPeSpent, setOrdemPeSpent] = useState(false);
 
   // Assimilação controls
@@ -1116,7 +1117,7 @@ function StandardDiceDrawer({
                   Rolar {ordemAttr <= 0 ? "2d20 (menor)" : `${ordemAttr}d20 (maior)`} +{" "}
                   {ordemBonus}
                 </button>
-                {ordemElement && ordemElement !== "Nenhum" ? (
+                {(ordemElement && ordemElement !== "Nenhum") || ordemPeCost > 0 ? (
                   <div
                     className={cn(
                       "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2",
@@ -1125,9 +1126,9 @@ function StandardDiceDrawer({
                     )}
                   >
                     <div className="flex items-center gap-2">
-                      <OrdemElementSymbol element={ordemElement} size="md" />
+                      {ordemElement && <OrdemElementSymbol element={ordemElement} size="md" />}
                       <div className="text-xs">
-                        <p className="font-semibold text-zinc-100">{ordemElement}</p>
+                        <p className="font-semibold text-zinc-100">{ordemElement || ordemLabel}</p>
                         {ordemPeCost > 0 ? (
                           <p className="text-[11px] text-amber-300">Custo: {ordemPeCost} PE</p>
                         ) : null}
@@ -1139,20 +1140,27 @@ function StandardDiceDrawer({
                         disabled={ordemPeSpent}
                         onClick={async () => {
                           const targetCharId = characterId ?? activeCharacter?.id;
-                          if (!targetCharId) return;
+                          const request = appliedRequest.current;
+                          if (!targetCharId || (request !== undefined && payingRequest.current === request)) return;
+                          payingRequest.current = request;
+                          setOrdemPeSpent(true);
                           try {
                             await adjustOrdemResource(
                               campaign.id,
                               targetCharId,
                               "pe",
-                              -ordemPeCost
+                              -ordemPeCost,
+                              true
                             );
-                            setOrdemPeSpent(true);
                             pushToast({
                               title: `-${ordemPeCost} PE gasto (${ordemLabel})`,
                               variant: "success",
                             });
                           } catch (err) {
+                            if (appliedRequest.current === request) {
+                              payingRequest.current = undefined;
+                              setOrdemPeSpent(false);
+                            }
                             pushToast({
                               title: "Erro ao gastar PE",
                               description: formatFirebaseError(err),

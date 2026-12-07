@@ -373,3 +373,15 @@ export function applyOrdemResourceDelta(
       };
   }
 }
+
+export function ritualPeOptions(baseCost: number, description: string) {
+  const options = [{ name: "Normal", cost: baseCost }];
+  for (const [name, pattern] of [
+    ["Discente", /discente\b[\s*:–—(-]*(\+?)\s*(\d+)\s*PE\b/i],
+    ["Verdadeira", /verdadeir[oa]\b[\s*:–—(-]*(\+?)\s*(\d+)\s*PE\b/i],
+  ] as const) {
+    const match = description.match(pattern);
+    if (match) options.push({ name, cost: Number(match[2]) + (match[1] ? baseCost : 0) });
+  }
+  return options;
+}
