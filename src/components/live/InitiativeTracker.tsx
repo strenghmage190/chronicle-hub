@@ -1,6 +1,10 @@
 "use client";
 
 import "./encounter.css";
+import { SceneJournal } from "./SceneJournal";
+import { ConditionDuration } from "./ConditionDuration";
+import type { SceneRecord } from "@/lib/firebase/sceneJournal";
+import { nextDeadline, markDue } from "@/lib/systems/conditionTurns";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { CombatRoster } from "./CombatRoster";
 import { InitiativeInspector } from "./InitiativeInspector";
@@ -135,6 +139,7 @@ export function InitiativeTracker({
   };
   const [state, setState] = useState<CampaignInitiativeState>(DEFAULT_INITIATIVE_STATE);
   const latest = useRef(DEFAULT_INITIATIVE_STATE);
+  const [journal,setJournal] = useState<SceneRecord | null>(null);
   const [customName, setCustomName] = useState("");
   const [importing, setImporting] = useState(false);
   const [customInit, setCustomInit] = useState(10);
@@ -304,7 +309,7 @@ export function InitiativeTracker({
     const ordered = sorted(entries);
     const current = state.entries[state.turnIndex]?.id;
     const index = ordered.findIndex(e => e.id === current);
-    void persist({...state,entries:ordered,turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
+    void persist({...state,entries:ordered.map(e=>e.deadlines?.some(d=>!ordered.some(x=>x.id===d.anchor)) ? {...e,deadlines:e.deadlines.map(d=>ordered.some(x=>x.id===d.anchor)?d:{...d,due:true})} : e),turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
   };
   const sortEntries = () => replaceEntries(state.entries);
   const stepTurn = (delta: number) => {
@@ -312,7 +317,8 @@ export function InitiativeTracker({
     if (!entries.length) return;
     const next = entries.findIndex(e => e.id === state.entries[state.turnIndex]?.id) + delta;
     const round = Math.max(1,state.round + (next < 0 ? -1 : next >= entries.length ? 1 : 0));
-    void persist({...state,entries,round,turnIndex:(next+entries.length)%entries.length});
+    const turnIndex = (next+entries.length)%entries.length;
+    void persist({...state,entries:delta>0 ? entries.map(e=>markDue(e,round,entries[turnIndex].id)) : entries,round,turnIndex});
   };
 
   const toggleCondition = (entryId: string, cond: string) => {
@@ -321,6 +327,7 @@ export function InitiativeTracker({
       const has = e.conditions.includes(cond);
       return {
         ...e,
+        deadlines: (e.deadlines ?? []).filter(d => d.label !== cond),
         conditions: has ? e.conditions.filter((c) => c !== cond) : [...e.conditions, cond],
       };
     });
@@ -333,6 +340,7 @@ export function InitiativeTracker({
   const live = state.active && current;
   return (
     <section className="encounter" data-system={system} aria-label="Gerenciamento de combate">
+      {journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)} />}
       <header className="encounter-scene">
         <div className="encounter-scene-line">
           <span>{getSystemMeta(system).shortName}</span>
@@ -415,11 +423,16 @@ export function InitiativeTracker({
           </div>
 
           {state.entries.length > 0 && <button type="button" className="btn-danger encounter-end"
-            onClick={() => void persist({ active:false, sceneName:"Cena em Andamento", round:1, turnIndex:0, entries:[] })}>
+            onClick={() => setJournal({title:state.sceneName,round:state.round,names:state.entries.map(e=>e.name),revision:state.updatedAt})}>
             Encerrar cena
           </button>}
         </div>
       </details>
+      {state.entries.flatMap(e=>(e.deadlines??[]).filter(d=>d.due).map(d=><div className="scene-tool scene-actions" role="status" key={e.id+d.label}>
+        <strong>{e.name} · {d.label}</strong><span>Revisar duração</span>
+        <button className="btn-ghost-glass" onClick={()=>toggleCondition(e.id,d.label)}>Encerrar condição</button>
+        <button className="btn-ghost-glass" onClick={()=>void persist({...state,entries:state.entries.map(row=>row.id===e.id?{...row,deadlines:row.deadlines?.filter(x=>x.label!==d.label)}:row)})}>Manter sem prazo</button>
+      </div>))}
       {state.entries.length > 0 ? (
         <div className="encounter-body">
           <CombatRoster renderPanels={(roster, inspector) => (
@@ -440,6 +453,9 @@ export function InitiativeTracker({
             {id => {
               const entry = state.entries.find(e => e.id === id)!;
               return <InitiativeInspector key={id} entry={entry} char={findLinkedCharacter(entry)} portrait={npcs.find(n => n.id === entry.npcId)?.avatarUrl} system={system} campaignId={campaignId}
+                duration={<ConditionDuration labels={entry.conditions} deadlines={entry.deadlines} anchors={order.map(e=>({id:e.id,name:e.name}))}
+                  change={(label,anchor)=>void persist({...state,entries:state.entries.map(e=>e.id!==id?e:{...e,deadlines:[
+                    ...(e.deadlines??[]).filter(d=>d.label!==label), ...(anchor ? [nextDeadline(label,anchor,state.round,order.map(e=>e.id),current?.id??"")]:[])]})})}/>}
                 renderSheet={renderSheet} conditions={quickConditions} toggle={label => toggleCondition(id,label)}/>;
             }}
           </CombatRoster>

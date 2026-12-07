@@ -497,6 +497,7 @@ export interface CampaignSpotlight {
 }
 
 export interface InitiativeEntry {
+  deadlines?: import("@/lib/systems/conditionTurns").ConditionDeadline[];
   id: string;
   name: string;
   initiative: number;

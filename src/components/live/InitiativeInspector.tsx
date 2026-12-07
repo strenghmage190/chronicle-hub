@@ -22,7 +22,7 @@ export function InitiativeInspector({
   campaignId,
   renderSheet,
   conditions,
-  toggle,
+  duration, toggle,
 }: {
   entry: InitiativeEntry;
   char?: CharacterData;
@@ -31,6 +31,7 @@ export function InitiativeInspector({
   campaignId: string;
   renderSheet?: (c: CharacterData) => ReactNode;
   conditions: string[];
+  duration?:ReactNode;
   toggle(label: string): void;
 }) {
   const [tab, select] = useState("Combate");
@@ -123,6 +124,7 @@ export function InitiativeInspector({
                 </button>
               ))}
             </div>
+            {duration}
           </details>
         </>
       )}

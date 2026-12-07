@@ -1,4 +1,6 @@
 "use client";
+import { SceneJournal } from "@/components/live/SceneJournal";
+import type { SceneRecord } from "@/lib/firebase/sceneJournal";
 import { ShieldWorkspace } from "./ShieldWorkspace";
 import { CombatRoster } from "@/components/live/CombatRoster";
 import { getOsotArt } from "@/lib/systems/beyondersAssets";
@@ -74,6 +76,7 @@ export default function BeyondersCombatArena({
   const [creatures, setCreatures] = useState<Enemy[]>([]),
     [decrees, setDecrees] = useState<BeyondersPendingChallenge[]>([]);
   const [modal, setModal] = useState<"new" | "delete" | "bestiary" | "stress" | "add" | "public" | null>(null);
+  const [journal,setJournal] = useState<SceneRecord | null>(null);
   const [starter, setStarter] = useState<Side>("beyonders"),
     [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -237,7 +240,7 @@ export default function BeyondersCombatArena({
     ].filter(([, target]) => target > 0).map(([current, target]) => `${current}/${target}`).join(" · "),
   };
   return (
-    <><section className="lotm-arena-scope lotm-arena-stage font-sans grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
+    <>{journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)}/>}<section className="lotm-arena-scope lotm-arena-stage font-sans grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
       {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}{fullscreenButton}</header>}
       {!session && chaos}
       {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{[["Inspetor", "Inspetor"], ["Eco da Névoa", "Feed"]].map(([key, label], i) => (
@@ -359,7 +362,7 @@ export default function BeyondersCombatArena({
                         </button>
                         <button
                           disabled={busy}
-                          onClick={() => run(() => update((s) => ({ ...s, status: "finished" })))}
+                          onClick={() => setJournal({arenaId:session.id,title:session.name,round:session.round,names:session.combatants.map(c=>c.name),revision:session.updatedAt})}
                         >
                           <Flag size={15} /> Encerrar
                         </button>
