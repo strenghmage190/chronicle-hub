@@ -1,14 +1,14 @@
 "use client";
 
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
-import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
+import { Check, Dna, Plus, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
   type AssimilacaoMutationCatalogEntry,
   type AssimilacaoTraitCatalogEntry,
 } from "@/lib/compendium/assimilacao";
 import type { AssimilacaoMutationCategory } from "@/lib/systems/assimilacao";
+import { SheetCatalogPanel } from "./SheetCatalogPanel";
 import { useSheetCompendium } from "./useSheetCompendium";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,6 @@ const MUTATION_CATEGORY_TONE: Record<AssimilacaoMutationCategory, string> = {
 export function AssimilacaoCompendiumDrawer({
   open,
   onClose,
-  campaignId,
   mode,
   ownedTraitNames,
   ownedMutationNames,
@@ -55,16 +54,13 @@ export function AssimilacaoCompendiumDrawer({
   const [search, setSearch] = useState("");
   const [costFilter, setCostFilter] = useState<number | "all">("all");
   const [catFilter, setCatFilter] = useState<"all" | AssimilacaoMutationCategory>("all");
-  const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
-
   useEffect(() => {
-    if (!open || !campaignId) {
-      setHomebrewItems([]);
-      return;
-    }
-    const unsub = subscribeHomebrewItems(campaignId, setHomebrewItems);
-    return () => unsub();
-  }, [open, campaignId]);
+    if (!open) return;
+    setTab(mode);
+    setSearch("");
+    setCostFilter("all");
+    setCatFilter("all");
+  }, [open, mode]);
 
   const catalog = useSheetCompendium("assimilacao", open);
   const traits = useMemo(() => catalog.filter(i => i.categoria === "Característica").map(i => ({
@@ -120,31 +116,17 @@ export function AssimilacaoCompendiumDrawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-      <div className="flex h-full w-full max-w-xl flex-col border-l border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-[var(--accent)]" />
-            <h2 className="text-sm font-bold text-[var(--text-primary)]">
-              Compêndio — Assimilação RPG
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-base)] hover:text-[var(--text-primary)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
+    <SheetCatalogPanel system="assimilacao" title="Compêndio de Assimilação"
+      subtitle="Assimilação RPG" search={search} onSearch={setSearch} onClose={onClose}
+      placeholder={activeTab === "traits" ? "Buscar característica ou requisito" : "Buscar assimilação, carta ou efeito"}>
         <div className="space-y-3 border-b border-[var(--border)] px-4 py-3">
           <div className="flex gap-2">
             <button
               type="button"
+              aria-pressed={tab === "traits"}
               onClick={() => setTab("traits")}
               className={cn(
-                "flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                "min-h-11 flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition",
                 activeTab === "traits"
                   ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                   : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
@@ -155,9 +137,10 @@ export function AssimilacaoCompendiumDrawer({
             </button>
             <button
               type="button"
+              aria-pressed={tab === "mutations"}
               onClick={() => setTab("mutations")}
               className={cn(
-                "flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                "min-h-11 flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition",
                 activeTab === "mutations"
                   ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                   : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
@@ -168,30 +151,16 @@ export function AssimilacaoCompendiumDrawer({
             </button>
           </div>
 
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                activeTab === "traits"
-                  ? "Buscar característica ou requisito..."
-                  : "Buscar assimilação, carta (ex: AF, 6G) ou efeito..."
-              }
-              className="min-h-[38px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] pr-3 pl-9 text-xs text-[var(--text-primary)]"
-            />
-          </div>
-
           {activeTab === "traits" ? (
             <div className="flex flex-wrap gap-1.5">
-              {(["all", 1, 2, 3, 4, 5] as const).map((c) => (
+              {(["all", ...Array.from(new Set(traits.map(trait => trait.cost))).sort((a, b) => a - b)] as const).map((c) => (
                 <button
                   key={String(c)}
                   type="button"
+                  aria-pressed={costFilter === c}
                   onClick={() => setCostFilter(c)}
                   className={cn(
-                    "rounded-lg border px-2.5 py-1 text-[11px] font-medium",
+                    "min-h-11 rounded-lg border px-2.5 py-1 text-xs font-medium",
                     costFilter === c
                       ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
                       : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
@@ -205,9 +174,10 @@ export function AssimilacaoCompendiumDrawer({
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={() => setCatFilter("all")}
+                aria-pressed={catFilter === "all"}
+                  onClick={() => setCatFilter("all")}
                 className={cn(
-                  "rounded-lg border px-2.5 py-1 text-[11px] font-medium",
+                  "min-h-11 rounded-lg border px-2.5 py-1 text-xs font-medium",
                   catFilter === "all"
                     ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
                     : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
@@ -220,9 +190,10 @@ export function AssimilacaoCompendiumDrawer({
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setCatFilter(cat)}
+                    aria-pressed={catFilter === cat}
+                  onClick={() => setCatFilter(cat)}
                     className={cn(
-                      "rounded-lg border px-2.5 py-1 text-[11px] font-medium",
+                      "min-h-11 rounded-lg border px-2.5 py-1 text-xs font-medium",
                       catFilter === cat
                         ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
                         : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
@@ -236,7 +207,10 @@ export function AssimilacaoCompendiumDrawer({
           )}
         </div>
 
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+        <div className="space-y-2.5 p-4 [overflow-wrap:anywhere]">
+          {(activeTab === "traits" ? filteredTraits : filteredMutations).length === 0 && (
+            <p className="py-8 text-center text-sm">Nenhum resultado para os filtros selecionados.</p>
+          )}
           {activeTab === "traits" ? (
             filteredTraits.map((trait) => {
               const owned = ownedTraits.has(trait.name.trim().toLowerCase());
@@ -265,9 +239,10 @@ export function AssimilacaoCompendiumDrawer({
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <details className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                        <summary className="cursor-pointer py-1">Descrição</summary>
                         <AssimilationRuleText text={trait.description} />
-                      </p>
+                      </details>
                     </div>
                     {canEdit && trait.visible ? (
                       <button
@@ -275,7 +250,7 @@ export function AssimilacaoCompendiumDrawer({
                         disabled={owned}
                         onClick={() => onAddTrait(trait)}
                         className={cn(
-                          "inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
+                          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                           owned
                             ? "border border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]"
                             : "btn-accent"
@@ -327,9 +302,10 @@ export function AssimilacaoCompendiumDrawer({
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <details className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                        <summary className="cursor-pointer py-1">Descrição</summary>
                         <AssimilationRuleText text={mut.description} />
-                      </p>
+                      </details>
                       {mut.levelOne ? (
                         <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                           <span className="font-semibold text-[var(--text-secondary)]">
@@ -345,7 +321,7 @@ export function AssimilacaoCompendiumDrawer({
                         disabled={owned}
                         onClick={() => onAddMutation(mut)}
                         className={cn(
-                          "inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
+                          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition",
                           owned
                             ? "border border-[var(--assim-moss,#74804c)]/30 bg-[var(--assim-moss,#74804c)]/30 text-[var(--text-secondary)]"
                             : "btn-accent"
@@ -368,7 +344,6 @@ export function AssimilacaoCompendiumDrawer({
             })
           )}
         </div>
-      </div>
-    </div>
+    </SheetCatalogPanel>
   );
 }

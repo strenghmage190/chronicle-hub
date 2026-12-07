@@ -1,8 +1,9 @@
 "use client";
 
-import { BookOpen, Check, Flame, Plus, Search, Sparkles, X } from "lucide-react";
+import { Check, Flame, Plus, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_ORDEM_COLLECTION, OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
+import { SheetCatalogPanel } from "./SheetCatalogPanel";
 import { useSheetCompendium } from "./useSheetCompendium";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { ORDEM_ELEMENTS, type OrdemElement } from "@/lib/systems/ordem";
@@ -78,6 +79,7 @@ export function OrdemCompendiumDrawer({
   const [search, setSearch] = useState("");
   const [collection, setCollection] = useState(DEFAULT_ORDEM_COLLECTION);
   const [limit, setLimit] = useState(60);
+  const [circle, setCircle] = useState("");
   const [elementFilter, setElementFilter] = useState<"Todos" | OrdemElement>("Todos");
   const mergedItems = useSheetCompendium("ordem_paranormal", open);
 
@@ -85,6 +87,10 @@ export function OrdemCompendiumDrawer({
     if (!open) return;
     setTab(initialTab);
     setSearch("");
+    setCircle("");
+    setElementFilter("Todos");
+    setLimit(60);
+    setCollection(DEFAULT_ORDEM_COLLECTION);
   }, [open, initialTab]);
 
   const ownedRituals = useMemo(
@@ -107,6 +113,7 @@ export function OrdemCompendiumDrawer({
       if (tab === "abilities" && item.id.startsWith("of-ordem_paranormal-foundry-")
         && !/poder|habilidade|classe|trilha|origem/.test(cat)) return false;
       if (elementFilter !== "Todos" && inferOrdemElement(item) !== elementFilter) return false;
+      if (tab === "rituals" && circle && item.nivelOuCirculo.match(/\d+/)?.[0] !== circle) return false;
       if (!q) return true;
       return (
         item.nome.toLowerCase().includes(q) ||
@@ -115,52 +122,22 @@ export function OrdemCompendiumDrawer({
         item.descricao.toLowerCase().includes(q)
       );
     });
-  }, [elementFilter, mergedItems, collection, search, tab]);
+  }, [circle, elementFilter, mergedItems, collection, search, tab]);
 
   if (!open) return null;
 
   return (
-    <div
-      className="no-print fixed inset-0 z-50 flex items-end justify-end bg-black/75 backdrop-blur-sm md:items-stretch"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Compêndio de Ordem Paranormal"
-        className="flex h-[88vh] w-full flex-col overflow-hidden rounded-t-3xl border border-[#2a2a2e] bg-[#141416] shadow-2xl md:h-full md:max-w-xl md:rounded-none md:border-y-0 md:border-r-0 md:border-l"
-      >
-        <header className="flex items-center justify-between gap-3 border-b border-[#2a2a2e] bg-[#0d0d0d] px-4 py-3.5 sm:px-5">
-          <div className="flex items-center gap-2.5">
-            <BookOpen className="h-5 w-5 text-cyan-400" />
-            <div>
-              <h2 className="font-display text-base font-semibold text-zinc-100">
-                Compêndio — Ordem Paranormal
-              </h2>
-              <p className="text-[11px] text-zinc-400">
-                Rituais, Poderes, Origens, Classes e Homebrew da mesa
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-100"
-            aria-label="Fechar compêndio"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </header>
-
+    <SheetCatalogPanel system="ordem_paranormal" title="Compêndio de Ordem Paranormal"
+      subtitle="Ordem Paranormal" search={search} onSearch={setSearch}
+      placeholder="Buscar ritual, poder, classe ou origem" onClose={onClose}>
         <div className="space-y-3 border-b border-[#2a2a2e] bg-[#0d0d0d]/70 p-4">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              aria-pressed={tab === "rituals"}
               onClick={() => setTab("rituals")}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition",
                 tab === "rituals"
                   ? "border-cyan-500 bg-cyan-950/60 text-cyan-100"
                   : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
@@ -170,9 +147,10 @@ export function OrdemCompendiumDrawer({
             </button>
             <button
               type="button"
+              aria-pressed={tab === "abilities"}
               onClick={() => setTab("abilities")}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition",
                 tab === "abilities"
                   ? "border-amber-500 bg-amber-950/50 text-amber-100"
                   : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
@@ -182,22 +160,21 @@ export function OrdemCompendiumDrawer({
             </button>
           </div>
 
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar ritual, poder, classe ou origem..."
-              className="min-h-[40px] w-full rounded-xl border border-[#2a2a2e] bg-[#141416] py-2 pr-3 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
           <OrdemCollectionFilter items={mergedItems} value={collection} onChange={value => {
             setCollection(value);
             setLimit(60);
           }}/>
-          <div className="flex flex-wrap gap-1.5">
+          {tab === "rituals" && (
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Círculo
+              <select value={circle} onChange={event => setCircle(event.target.value)}
+                className="min-h-11 rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-zinc-100">
+                <option value="">Todos os círculos</option>
+                {[1, 2, 3, 4].map(value => <option key={value} value={value}>{value}º círculo</option>)}
+              </select>
+            </label>
+          )}
+          <div role="group" aria-label="Elemento" className="flex flex-wrap gap-1.5">
             {(["Todos", "Sangue", "Morte", "Conhecimento", "Energia", "Medo"] as const).map((el) => {
               const tone = el === "Todos" ? null : getOrdemElementTone(el);
               const active = elementFilter === el;
@@ -205,9 +182,10 @@ export function OrdemCompendiumDrawer({
                 <button
                   key={el}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setElementFilter(el)}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition",
+                    "inline-flex items-center gap-1 min-h-11 rounded-lg border px-2 py-1 text-xs font-medium transition",
                     active
                       ? tone?.badge ?? "border-cyan-500 bg-cyan-950/50 text-cyan-100"
                       : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
@@ -221,9 +199,9 @@ export function OrdemCompendiumDrawer({
           </div>
         </div>
 
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+        <div className="space-y-2.5 p-4 [overflow-wrap:anywhere]">
           {filteredItems.length === 0 ? (
-            <p className="py-10 text-center text-xs text-zinc-500">
+            <p className="py-10 text-center text-sm text-zinc-300">
               Nenhum item encontrado com esses filtros.
             </p>
           ) : (
@@ -294,26 +272,24 @@ export function OrdemCompendiumDrawer({
                             });
                           }
                         }}
-                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-cyan-700 px-3 text-xs font-semibold text-white transition hover:bg-cyan-600"
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-cyan-700 px-3 text-xs font-semibold text-white transition hover:bg-cyan-600"
                       >
                         <Plus className="h-3.5 w-3.5" /> Adicionar
                       </button>
                     ) : null}
                   </div>
 
-                  {tab === "rituals" ? (
-                    <details className="text-xs leading-relaxed text-zinc-300">
-                      <summary className="cursor-pointer py-1">Descrição do ritual</summary>
+                  <details className="text-xs leading-relaxed text-zinc-300">
+                      <summary className="cursor-pointer py-1">{tab === "rituals" ? "Descrição do ritual" : "Descrição da habilidade"}</summary>
                       <p className="mt-1 whitespace-pre-line">{item.descricao}</p>
                     </details>
-                  ) : <p className="line-clamp-4 text-xs leading-relaxed text-zinc-300">{item.descricao}</p>}
+
                 </article>
               );
             })
           )}
           {filteredItems.length > limit && <button className="codex-filter w-full" onClick={() => setLimit(limit + 60)}>Mostrar mais</button>}
         </div>
-      </aside>
-    </div>
+    </SheetCatalogPanel>
   );
 }
