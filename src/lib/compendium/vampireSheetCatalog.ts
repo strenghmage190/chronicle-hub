@@ -12,6 +12,8 @@ interface SheetPower {
   cost?: string;
   dicePool?: string;
   amalgam?: string;
+  prerequisite?: string;
+  aliases?: readonly string[];
   private?: boolean;
   isHomebrew?: boolean;
 }
@@ -48,16 +50,17 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
       let discipline = item.subcategoria || item.categoria;
       let name = item.nome;
       let levelText = item.nivelOuCirculo;
-      if (official && system === "vtm_v5" && item.categoria === "Disciplina") {
-        const level = discipline.match(/Nível\s+(\d+)/i);
-        if (!level) continue; // Chapter headings and general rules.
+      if (official && system === "vtm_v5") {
+        // V5 Discipline powers come from the same catalog as the creation wizard.
+        if (item.categoria === "Disciplina") continue;
+        const level = levelText.match(/Nível\s+([1-5])/i);
+        if (!level) continue;
         levelText = level[1];
         discipline = discipline.split(/\s*[(—]/)[0].trim();
         name = name.split(" (*")[0];
       } else if (official && system === "vtm_v20") {
         name = name.replace(/^.+? \d+: /, "");
       }
-      if (official && curatedPowers.some(p => p.name === name && p.discipline === discipline)) continue;
       powers.push({ ...entry, name, discipline, level: Number(levelText.match(/\d+/)?.[0] ?? 1),
         cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", "),
         dicePool: item.rolagem.formulaDados || (item.rolagem.exigeTeste ?

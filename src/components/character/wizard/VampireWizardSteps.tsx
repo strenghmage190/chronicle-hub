@@ -18,6 +18,7 @@ import {
 } from "@/lib/compendium/vtm-v20";
 import {
   getV5PowersByDiscipline,
+  getV5PowerRequirementIssues,
   V5_ADVANTAGES_CATALOG,
   V5_CLAN_COMPENDIUM,
   V5_FREE_SPECIALTY_SKILLS,
@@ -415,6 +416,30 @@ export function VampireWizardSteps({
       ? (v5Predator?.disciplineOptions[predatorDiscIdx] ?? v5Predator?.disciplineOptions[0] ?? null)
       : null;
 
+  const predatorOnlyDiscipline = chosenPredatorDiscipline &&
+    !v5Disciplines.some((discipline) => discipline.name === chosenPredatorDiscipline)
+    ? { id: `predator-${chosenPredatorDiscipline}`, name: chosenPredatorDiscipline, level: 0, powers: [] }
+    : null;
+  const visibleV5Disciplines = [
+    ...v5Disciplines.filter((discipline) =>
+      !discipline.id.startsWith("predator-") || discipline.name === chosenPredatorDiscipline
+    ),
+    ...(predatorOnlyDiscipline ? [predatorOnlyDiscipline] : []),
+  ];
+  const effectiveV5Disciplines = visibleV5Disciplines.map((discipline) => ({
+    ...discipline,
+    level: Math.min(5, discipline.level + Number(discipline.name === chosenPredatorDiscipline)),
+  }));
+
+  const availableV5Disciplines = V5_DISCIPLINES.filter((discipline) => {
+    if (!strict) return true;
+    if (discipline === "Alquimia Sangue-Ralo") return isThinBloodV5;
+    return isThinBloodV5 || clan === "Caitiff" || v5ClanInfo?.disciplines.includes("Livre") ||
+      v5ClanInfo?.disciplines.includes(discipline);
+  });
+  const disciplineToAdd = availableV5Disciplines.find((discipline) => discipline === v5CustomDisc) ??
+    availableV5Disciplines[0];
+
   const v5CreationValidation = useMemo(
     () =>
       validateV5Creation({
@@ -606,13 +631,13 @@ export function VampireWizardSteps({
   };
 
   const toggleV5Power = (
-    discId: string,
-    power: { name: string; level: number; cost: string; dicePool: string; summary: string; amalgam?: string },
+    discipline: Discipline,
+    power: { name: string; level: number; cost: string; dicePool: string; summary: string; amalgam?: string; prerequisite?: string },
     effectiveLevel: number
   ) => {
     setV5Disciplines((prev) =>
-      prev.map((d) => {
-        if (d.id !== discId) return d;
+      (prev.some((entry) => entry.id === discipline.id) ? prev : [...prev, discipline]).map((d) => {
+        if (d.id !== discipline.id) return d;
         const exists = d.powers.some((p) => p.name === power.name);
         if (exists) {
           return { ...d, powers: d.powers.filter((p) => p.name !== power.name) };
@@ -633,11 +658,13 @@ export function VampireWizardSteps({
               id: makeId(),
               name: power.name,
               level: power.level,
-              cost: power.cost,
-              dicePool: power.dicePool,
-              description: power.amalgam
-                ? `[Amálgama: ${power.amalgam}] ${power.summary}`
-                : power.summary,
+              cost: power.cost.slice(0, 120),
+              dicePool: power.dicePool.slice(0, 120),
+              description: [
+                power.amalgam ? `Amálgama: ${power.amalgam}.` : "",
+                power.prerequisite ? `Pré-requisito: ${power.prerequisite}.` : "",
+                power.summary,
+              ].filter(Boolean).join(" ").slice(0, 2000),
             },
           ],
         };
@@ -735,10 +762,6 @@ export function VampireWizardSteps({
         const chosenPredSpec = applyPredator
           ? (v5Predator.specialtyOptions[predatorSpecIdx] ?? v5Predator.specialtyOptions[0])
           : undefined;
-        const chosenPredDisc = applyPredator
-          ? (v5Predator.disciplineOptions[predatorDiscIdx] ?? v5Predator.disciplineOptions[0])
-          : undefined;
-
         const finalSpecialties: Specialty[] = [...v5Specialties];
         if (
           chosenPredSpec &&
@@ -753,28 +776,7 @@ export function VampireWizardSteps({
           });
         }
 
-        const finalDisciplines: Discipline[] = v5Disciplines.map((d) => ({
-          ...d,
-          powers: [...d.powers],
-        }));
-        if (chosenPredDisc) {
-          const idx = finalDisciplines.findIndex(
-            (d) => d.name.toLowerCase() === chosenPredDisc.toLowerCase()
-          );
-          if (idx >= 0) {
-            finalDisciplines[idx] = {
-              ...finalDisciplines[idx],
-              level: Math.min(5, finalDisciplines[idx].level + 1),
-            };
-          } else {
-            finalDisciplines.push({
-              id: makeId(),
-              name: chosenPredDisc,
-              level: 1,
-              powers: [],
-            });
-          }
-        }
+        const finalDisciplines = effectiveV5Disciplines.filter((discipline) => discipline.level > 0);
 
         const predatorGrantedAdvs: Advantage[] = applyPredator
           ? v5Predator.grantsAdvantages.map((g) => ({
@@ -1557,7 +1559,7 @@ export function VampireWizardSteps({
           <div className="space-y-4">
             {isThinBloodV5 && strict ? (
               <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">
-                Sangue-Ralo não inicia com Disciplinas de Clã (pode usar Alquimia Sangue-Ralo ou Méritos).
+                Escolha uma Disciplina comum se tiver Afinidade por Disciplina, ou uma fórmula se tiver Alquimista Sangue-Ralo. Registre essas Qualidades na etapa Vantagens.
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-black/35 px-4 py-2.5 text-xs">
@@ -1570,29 +1572,29 @@ export function VampireWizardSteps({
             )}
             <div className="flex flex-wrap items-center gap-2">
               <select
-                value={v5CustomDisc}
+                value={disciplineToAdd ?? ""}
                 onChange={(e) => setV5CustomDisc(e.target.value)}
                 className="input-dark rounded-xl px-3 py-2 text-xs"
               >
-                {V5_DISCIPLINES.filter((d) => {
-                  if (!strict || isThinBloodV5 || clan === "Caitiff" || v5ClanInfo?.disciplines.includes("Livre")) {
-                    return true;
-                  }
-                  return v5ClanInfo?.disciplines.some((cd) => cd.toLowerCase() === d.toLowerCase());
-                }).map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
+                {availableV5Disciplines.map((discipline) => (
+                  <option key={discipline} value={discipline}>{discipline}</option>
                 ))}
               </select>
               <button
                 type="button"
+                disabled={!disciplineToAdd}
                 onClick={() => {
-                  if (v5Disciplines.some((d) => d.name === v5CustomDisc)) return;
-                  setV5Disciplines((prev) => [
-                    ...prev,
-                    { id: makeId(), name: v5CustomDisc, level: 1, powers: [] },
-                  ]);
+                  if (!disciplineToAdd) return;
+                  setV5Disciplines((previous) => {
+                    const existing = previous.find((discipline) => discipline.name === disciplineToAdd);
+                    if (!existing) {
+                      return [...previous, { id: makeId(), name: disciplineToAdd, level: 1, powers: [] }];
+                    }
+                    if (existing.level > 0) return previous;
+                    return previous.map((discipline) => discipline.id === existing.id
+                      ? { ...discipline, id: makeId(), level: 1 }
+                      : discipline);
+                  });
                 }}
                 className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs"
               >
@@ -1600,7 +1602,8 @@ export function VampireWizardSteps({
               </button>
             </div>
 
-            {v5Disciplines.map((disc) => {
+            {visibleV5Disciplines.map((disc) => {
+              const predatorOnly = disc.id.startsWith("predator-");
               const hasPredBonus =
                 Boolean(chosenPredatorDiscipline) &&
                 disc.name.toLowerCase() === chosenPredatorDiscipline?.toLowerCase();
@@ -1633,10 +1636,10 @@ export function VampireWizardSteps({
                         Poderes: {disc.powers.length} / {effectiveLevel}
                       </span>
                     </div>
-                    <DotRating
+                    {predatorOnly ? null : <DotRating
                       value={disc.level}
                       min={0}
-                      max={strict ? 2 : 5}
+                      max={strict ? (isThinBloodV5 ? 1 : 2) : 5}
                       onChange={(lvl) => {
                         const nextEff = hasPredBonus ? Math.min(5, lvl + 1) : lvl;
                         setV5Disciplines((prev) =>
@@ -1653,18 +1656,20 @@ export function VampireWizardSteps({
                           )
                         );
                       }}
-                    />
+                    />}
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {officialPowers.map((pow) => {
                       const active = disc.powers.some((p) => p.name === pow.name);
+                      const issues = getV5PowerRequirementIssues(pow, effectiveV5Disciplines);
                       return (
                         <button
                           key={pow.name}
                           type="button"
-                          onClick={() => toggleV5Power(disc.id, pow, effectiveLevel)}
+                          disabled={strict && !active && (effectiveLevel === 0 || issues.length > 0)}
+                          onClick={() => toggleV5Power(disc, pow, effectiveLevel)}
                           className={cn(
-                            "rounded-xl border p-3 text-left text-xs transition",
+                            "rounded-xl border p-3 text-left text-xs transition disabled:opacity-50",
                             active
                               ? "border-amber-400 bg-amber-500/15 text-amber-100"
                               : "border-white/10 bg-black/35 text-[var(--text-secondary)] hover:border-white/25"
@@ -1684,9 +1689,13 @@ export function VampireWizardSteps({
                             </p>
                           ) : null}
                           <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                            {pow.amalgam ? `[Amálgama: ${pow.amalgam}] ` : ""}
                             {pow.summary}
                           </p>
+                          {pow.amalgam || pow.prerequisite ? (
+                            <p className="mt-1 text-[11px] text-amber-300">
+                              {[pow.amalgam && `Amálgama: ${pow.amalgam}`, pow.prerequisite && `Pré-requisito: ${pow.prerequisite}`].filter(Boolean).join(" · ")}
+                            </p>
+                          ) : null}
                         </button>
                       );
                     })}
@@ -1700,7 +1709,7 @@ export function VampireWizardSteps({
                           key={item.id}
                           type="button"
                           onClick={() =>
-                            toggleV5Power(disc.id, {
+                            toggleV5Power(disc, {
                               name: item.nome,
                               level: Number.parseInt(item.nivelOuCirculo || "1", 10) || 1,
                               cost: costText,
@@ -1944,6 +1953,7 @@ export function VampireWizardSteps({
                 ]
                   .filter((entry) => {
                     if (advCategory !== "all" && entry.type !== advCategory) return false;
+                    if (strict && "thinBloodOnly" in entry && entry.thinBloodOnly && !isThinBloodV5) return false;
                     const q = advSearch.trim().toLowerCase();
                     if (!q) return true;
                     return (

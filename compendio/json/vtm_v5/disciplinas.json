@@ -3,8 +3,8 @@
     "id": "potencia-do-sangue",
     "nome": "Potência do Sangue",
     "categoria": "Regras Gerais de Disciplinas",
-    "descricao": "Adicione metade da Potência do Sangue (arred. para baixo) às paradas para usar ou resistir a Disciplinas.",
-    "sistema": "Adicione metade da Potência do Sangue (arred. para baixo) às paradas para usar ou resistir a Disciplinas.",
+    "descricao": "Use o bônus para poderes indicado na tabela de Potência do Sangue nas paradas para usar ou resistir a Disciplinas. Aplique o bônus uma vez por teste.",
+    "sistema": "Use o bônus para poderes indicado na tabela de Potência do Sangue nas paradas para usar ou resistir a Disciplinas. Aplique o bônus uma vez por teste.",
     "livro_fonte": "V5 Core Rulebook",
     "pagina": "244"
   },

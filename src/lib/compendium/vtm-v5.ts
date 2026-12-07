@@ -1,7 +1,9 @@
 import { ATTRIBUTES, PREDATOR_TYPES, SKILLS, V5_CLANS, V5_DISCIPLINES, type ClanDef } from "@/lib/v5/constants";
+import disciplineEntries from "../../../compendio/json/vtm_v5/disciplinas.json";
 import type {
   AdvantageType,
   AttributesMap,
+  Discipline,
   SkillKey,
   SkillsMap,
 } from "@/lib/v5/types";
@@ -276,104 +278,117 @@ export interface V5DisciplinePowerEntry {
   cost: string;
   dicePool: string;
   amalgam?: string;
+  prerequisite?: string;
+  aliases?: readonly string[];
   summary: string;
 }
 
-export const V5_DISCIPLINE_POWERS: V5DisciplinePowerEntry[] = [
-  // Animalismo
-  { id: "ani-1-vinculo", discipline: "Animalismo", level: 1, name: "Vínculo Familiar", cost: "Grátis", dicePool: "Carisma + Empatia c/ Animais", summary: "Cria laço duradouro com um animal companheiro." },
-  { id: "ani-1-sentir", discipline: "Animalismo", level: 1, name: "Sentir a Besta", cost: "Grátis", dicePool: "Raciocínio + Empatia c/ Animais", summary: "Percebe hostilidade, Fome e natureza sobrenatural." },
-  { id: "ani-2-sussurros", discipline: "Animalismo", level: 2, name: "Sussurros Selvagens", cost: "1 Teste de Sangue", dicePool: "Manipulação + Empatia c/ Animais", summary: "Comunica-se e dá comandos simples a animais." },
-  { id: "ani-3-aplacar", discipline: "Animalismo", level: 3, name: "Aplacar a Besta", cost: "1 Teste de Sangue", dicePool: "Carisma + Empatia c/ Animais", summary: "Acalma emoções intensas ou encerra Frenesi em um alvo." },
-  { id: "ani-4-comunhao", discipline: "Animalismo", level: 4, name: "Comunhão de Espíritos", cost: "1 Teste de Sangue", dicePool: "Manipulação + Empatia c/ Animais", summary: "Possui os sentidos e o corpo de um animal." },
-  { id: "ani-5-enxame", discipline: "Animalismo", level: 5, name: "Domínio Animal", cost: "2 Testes de Sangue", dicePool: "Carisma + Empatia c/ Animais", summary: "Convoca e comanda bandos ou enxames na área." },
+// The book catalog includes base powers and the supplements already used by the compendium.
+const POWER_CORRECTIONS: Record<string, Partial<V5DisciplinePowerEntry>> = {
+  "diretiva-submersa-submerged-directive": { prerequisite: "Hipnotismo" },
+  "beijo-persistente-lingering-kiss": {
+    summary: "A vítima da alimentação ganha um bônus temporário em um Atributo Social e pode sofrer abstinência quando o efeito termina.",
+  },
+  "nivel-2-valeren": { level: 3 },
+  "nivel-2-obeah": { name: "Panaceia (Obeah)", cost: "1 Checagem de Sangue", summary: "Acalma o alvo e ajuda a recuperar Força de Vontade. Curar outro alvo na mesma noite também tem custo em Força de Vontade." },
+  "nivel-5-aliviar-a-alma-bestial-unburdening-the-bestial-soul": { prerequisite: "Panaceia (Obeah)" },
+  "onde-a-mortalha-afina-where-the-shroud-thins": {
+    dicePool: "Inteligência + Oblívio",
+    summary: "Avalia a densidade da Mortalha para estimar a dificuldade das Cerimônias no local.",
+  },
+  "centelha-de-furia-spark-of-rage": {
+    dicePool: "",
+    summary: "Aumenta a agressividade de uma multidão; pode provocar frenesi de fúria em vampiros.",
+  },
+  "amedrontar-daunt": { dicePool: "", cost: "Gratuito" },
+};
 
-  // Auspícios
-  { id: "aus-1-sentidos", discipline: "Auspícios", level: 1, name: "Sentidos Aguçados", cost: "Grátis", dicePool: "Raciocínio + Perseverança", summary: "Amplia visão, audição e olfato muito além do humano." },
-  { id: "aus-1-sentir-invisivel", discipline: "Auspícios", level: 1, name: "Sentir o Invisível", cost: "Grátis", dicePool: "Raciocínio + Auspícios", summary: "Detecta presenças ocultas, fantasmas e Ofuscação." },
-  { id: "aus-2-premonicao", discipline: "Auspícios", level: 2, name: "Premonição", cost: "Grátis ou 1 Teste de Sangue", dicePool: "Perseverança + Auspícios", summary: "Recebe vislumbres repentinos de perigo ou pistas." },
-  { id: "aus-3-ler-alma", discipline: "Auspícios", level: 3, name: "Ler a Alma", cost: "1 Teste de Sangue", dicePool: "Inteligência + Auspícios", summary: "Lê a aura emocional e natureza sobrenatural de um alvo." },
-  { id: "aus-3-tocar-espirito", discipline: "Auspícios", level: 3, name: "Tocar o Espírito", cost: "1 Teste de Sangue", dicePool: "Inteligência + Auspícios", summary: "Extrai impressões psíquicas de objetos e locais." },
-  { id: "aus-4-telepatia", discipline: "Auspícios", level: 4, name: "Telepatia", cost: "1 Teste de Sangue", dicePool: "Perseverança + Auspícios", summary: "Lê pensamentos superficiais ou projeta mensagens mentais." },
-  { id: "aus-5-clarividencia", discipline: "Auspícios", level: 5, name: "Clarividência", cost: "1 Teste de Sangue", dicePool: "Inteligência + Auspícios", summary: "Observa à distância qualquer lugar familiar." },
+const LEGACY_POWER_NAMES: Record<string, string[]> = {
+  "vincular-famulo-bond-famulus": ["Vínculo Familiar"],
+  "sussurros-ferais-feral-whispers": ["Sussurros Selvagens"],
+  "subsumir-o-espirito-subsume-the-spirit": ["Comunhão de Espíritos"],
+  "sentir-o-oculto-sense-the-unseen": ["Sentir o Invisível"],
+  "toque-do-espirito-spirit-s-touch": ["Tocar o Espírito"],
+  "vitae-corrosiva-corrosive-vitae": ["Toque Corrosivo"],
+  "gosto-pelo-sangue-a-taste-for-blood": ["Um Gosto pelo Sangue"],
+  "velocidade-fleetness": ["Agilidade"],
+  "piscar-blink": ["Piscar de Olhos"],
+  "mira-infalivel-unerring-aim": ["Saque Infalível"],
+  "hipnotismo-mesmerize": ["Mesmerizar"],
+  "a-mente-esquecida-the-forgetful-mind": ["Mente Esquecida"],
+  "tenacidade-toughness": ["Resistência"],
+  "desafiar-perdicao-defy-bane": ["Desafiar a Perdição"],
+  "manto-das-sombras-cloak-of-shadows": ["Manto de Sombras"],
+  "mascara-das-mil-faces-mask-of-a-thousand-faces": ["Máscara de Mil Faces"],
+  "visao-do-oblivio-oblivion-s-sight": ["Olhos da Sombra"],
+  "bracos-de-ahriman-arms-of-ahriman": ["Braços do Abismo"],
+  "passo-das-sombras-shadow-step": ["Passo nas Sombras"],
+  "salto-imponente-soaring-leap": ["Salto Poderoso"],
+  "punho-de-caine-fist-of-caine": ["Punho de Caim"],
+  "abalo-sismico-earthshock": ["Impacto Sísmico"],
+  "convocar-summon": ["Convocação"],
+  "armas-ferais-feral-weapons": ["Armas Selvagens"],
+  "mudar-de-forma-shapechange": ["Mudança de Forma"],
+};
 
-  // Feitiçaria de Sangue
-  { id: "fsg-1-corrosivo", discipline: "Feitiçaria de Sangue", level: 1, name: "Toque Corrosivo", cost: "1 Teste de Sangue", dicePool: "Perseverança + Feitiçaria", summary: "Torna o próprio sangue ácido para corroer objetos." },
-  { id: "fsg-1-gosto", discipline: "Feitiçaria de Sangue", level: 1, name: "Um Gosto pelo Sangue", cost: "Grátis", dicePool: "Perseverança + Feitiçaria", summary: "Identifica geração, clã e ressonância por uma gota." },
-  { id: "fsg-2-extinguir", discipline: "Feitiçaria de Sangue", level: 2, name: "Extinguir Vitae", cost: "1 Teste de Sangue", dicePool: "Inteligência + Feitiçaria", summary: "Aumenta a Fome de outro vampiro à distância." },
-  { id: "fsg-3-potencia", discipline: "Feitiçaria de Sangue", level: 3, name: "Sangue de Potência", cost: "1 Teste de Sangue", dicePool: "Perseverança + Feitiçaria", summary: "Eleva temporariamente a Potência do Sangue." },
-  { id: "fsg-4-roubo", discipline: "Feitiçaria de Sangue", level: 4, name: "Roubo de Vitae", cost: "1 Teste de Sangue", dicePool: "Raciocínio + Feitiçaria", summary: "Suga sangue de vítimas mortais à distância." },
-  { id: "fsg-5-caldeirao", discipline: "Feitiçaria de Sangue", level: 5, name: "Caldeirão de Sangue", cost: "1 Teste de Sangue", dicePool: "Perseverança + Feitiçaria", summary: "Ferve o sangue nas veias da vítima com dano massivo." },
+function powerField(description: string, label: string): string {
+  const marked = description.match(new RegExp(String.raw`\*\*(?:${label}):\*\*\s*([\s\S]*?)(?=\s*\||\s*-\s*\*\*|$)`, "i"))?.[1];
+  const plain = description.match(new RegExp(String.raw`(?:^|[.]\s+)(?:${label}):\s*(.*?)(?=\.\s+(?:[A-ZÀ-Ú]|$)|$)`, "i"))?.[1];
+  return (marked ?? plain ?? "").replace(/[*_]/g, "").trim();
+}
 
-  // Rapidez
-  { id: "rap-1-graca", discipline: "Rapidez", level: 1, name: "Graça Felina", cost: "Grátis", dicePool: "Passivo", summary: "Equilíbrio perfeito em beiradas, cordas e superfícies estreitas." },
-  { id: "rap-1-reflexos", discipline: "Rapidez", level: 1, name: "Reflexos Rápidos", cost: "Grátis", dicePool: "Passivo", summary: "Reações instantâneas e ações menores extras sem penalidade." },
-  { id: "rap-2-agilidade", discipline: "Rapidez", level: 2, name: "Agilidade", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Soma o nível de Rapidez a testes de Atletismo e esquiva." },
-  { id: "rap-3-pisar-vento", discipline: "Rapidez", level: 3, name: "Piscar de Olhos", cost: "1 Teste de Sangue", dicePool: "Destreza + Atletismo", summary: "Cruza até 50 metros em um instante para alcançar alvos." },
-  { id: "rap-4-tiro-relampago", discipline: "Rapidez", level: 4, name: "Saque Infalível", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Embainha e ataca com velocidade impossível de rastrear." },
-  { id: "rap-5-golpe-relampago", discipline: "Rapidez", level: 5, name: "Golpe Relâmpago", cost: "1 Teste de Sangue", dicePool: "Ataque sem reação", summary: "Desfere ataque tão rápido que impede defesa ou esquiva." },
+const bookPowers: V5DisciplinePowerEntry[] = disciplineEntries.flatMap((entry) => {
+  const discipline = V5_DISCIPLINES.find((name) => entry.categoria.includes(`${name} (*`));
+  const level = Number(`${entry.categoria} ${entry.nome}`.match(/Nível ([1-5])\b/)?.[1]);
+  if (!discipline || !level || entry.id === "nivel-2-beijo-persistente-lingering-kiss-errata") return [];
 
-  // Dominação
-  { id: "dom-1-nublar", discipline: "Dominação", level: 1, name: "Nublar Memória", cost: "Grátis", dicePool: "Carisma + Dominação", summary: "Apaga os últimos minutos da memória de um mortal." },
-  { id: "dom-1-compelir", discipline: "Dominação", level: 1, name: "Compelir", cost: "Grátis", dicePool: "Carisma + Dominação", summary: "Impõe um comando simples e imediato por contato visual." },
-  { id: "dom-2-mesmerizar", discipline: "Dominação", level: 2, name: "Mesmerizar", cost: "1 Teste de Sangue", dicePool: "Manipulação + Dominação", summary: "Implanta comandos complexos ou condicionados na mente." },
-  { id: "dom-3-mente-esquecida", discipline: "Dominação", level: 3, name: "Mente Esquecida", cost: "1 Teste de Sangue", dicePool: "Manipulação + Dominação", summary: "Reescreve ou apaga memórias inteiras de uma vítima." },
-  { id: "dom-4-decreto", discipline: "Dominação", level: 4, name: "Racionalizar", cost: "Grátis (passivo)", dicePool: "Passivo", summary: "Vítimas inventam desculpas lógicas para obedecer." },
-  { id: "dom-5-manipulacao-massas", discipline: "Dominação", level: 5, name: "Manipulação em Massa", cost: "1 Teste de Sangue", dicePool: "Manipulação + Dominação", summary: "Aplica Dominação a um grupo inteiro de uma só vez." },
+  const name = entry.nome.replace(/^Nível [1-5] — /, "").split(" (*")[0].replace(/\*/g, "").trim();
+  const amalgam = `${entry.nome} ${entry.descricao}`.match(/Amálgama:(?:\*\*)?\s*([\p{L} ]+ [1-5])/u)?.[1];
+  const prerequisite = powerField(entry.descricao, "Pré-requisito").replace(/\.$/, "");
+  return [{
+    id: entry.id,
+    discipline,
+    level,
+    name,
+    cost: powerField(entry.descricao, "Custo"),
+    dicePool: powerField(entry.descricao, "Parada(?: de Dados)?")
+      .replace(/Determinação/g, "Perseverança").replace(/Lábia/g, "Subterfúgio"),
+    aliases: [
+      ...(LEGACY_POWER_NAMES[entry.id] ?? []),
+      ...(entry.nome.match(/\(\*([^*]+)\*\)/)?.slice(1) ?? []),
+    ],
+    amalgam,
+    prerequisite: prerequisite || undefined,
+    summary: powerField(entry.descricao, "Sistema") || entry.descricao.replace(/^\*\([^)]*\)\* ?/, "").split(/ (?:Custo|Parada|Duração):/)[0],
+    ...POWER_CORRECTIONS[entry.id],
+  }];
+});
 
-  // Fortitude
-  { id: "for-1-resiliencia", discipline: "Fortitude", level: 1, name: "Resiliência", cost: "Grátis", dicePool: "Passivo", summary: "Soma o nível de Fortitude à Vitalidade máxima." },
-  { id: "for-1-mente-inabalavel", discipline: "Fortitude", level: 1, name: "Mente Inabalável", cost: "Grátis", dicePool: "Passivo", summary: "Soma Fortitude para resistir a poderes mentais e coerção." },
-  { id: "for-2-resistencia", discipline: "Fortitude", level: 2, name: "Resistência", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Reduz dano Superficial sofrido pelo nível de Fortitude." },
-  { id: "for-3-desafiar-bane", discipline: "Fortitude", level: 3, name: "Desafiar a Perdição", cost: "1 Teste de Sangue", dicePool: "Raciocínio + Sobrevivência", summary: "Converte temporariamente dano Agravado em Superficial." },
-  { id: "for-4-pele-marmore", discipline: "Fortitude", level: 4, name: "Armadura do Desespero", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Pele endurece como pedra e quebra armas comuns." },
-  { id: "for-5-prowess", discipline: "Fortitude", level: 5, name: "Proeza da Carne", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Torna-se praticamente imune a danos físicos por um turno." },
-
-  // Ofuscação
-  { id: "ofu-1-manto", discipline: "Ofuscação", level: 1, name: "Manto de Sombras", cost: "Grátis", dicePool: "Passivo", summary: "Fica invisível enquanto permanecer imóvel na penumbra." },
-  { id: "ofu-1-silencio", discipline: "Ofuscação", level: 1, name: "Silêncio da Morte", cost: "Grátis", dicePool: "Passivo", summary: "Anula passos e ruídos corporais ao se mover." },
-  { id: "ofu-2-passagem", discipline: "Ofuscação", level: 2, name: "Passagem Invisível", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Permite caminhar e agir fora da percepção alheia." },
-  { id: "ofu-3-fantasma", discipline: "Ofuscação", level: 3, name: "Fantasma na Máquina", cost: "Passivo", dicePool: "Passivo", summary: "Ofuscação passa a enganar câmeras e gravações." },
-  { id: "ofu-3-mil-faces", discipline: "Ofuscação", level: 3, name: "Máscara de Mil Faces", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Projeta a aparência de um estranho comum." },
-  { id: "ofu-4-desaparecer", discipline: "Ofuscação", level: 4, name: "Desaparecer", cost: "1 Teste de Sangue", dicePool: "Raciocínio + Ofuscação", summary: "Some mesmo diante de observadores atentos." },
-  { id: "ofu-5-impostor", discipline: "Ofuscação", level: 5, name: "Disfarce do Impostor", cost: "1 Teste de Sangue", dicePool: "Raciocínio + Ofuscação", summary: "Assume com precisão a voz e aparência de alguém real." },
-
-  // Oblívio
-  { id: "obl-1-olhos", discipline: "Oblívio", level: 1, name: "Olhos da Sombra", cost: "Grátis", dicePool: "Passivo", summary: "Enxerga perfeitamente na escuridão absoluta e vê espectros." },
-  { id: "obl-2-mortalha", discipline: "Oblívio", level: 2, name: "Mortalha da Noite", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Projeta trevas densas que cegam e sufocam mortais." },
-  { id: "obl-3-bracos", discipline: "Oblívio", level: 3, name: "Braços do Abismo", cost: "1 Teste de Sangue", dicePool: "Perseverança + Oblívio", summary: "Conjura tentáculos de sombra capazes de agarrar e golpear." },
-  { id: "obl-4-passo-estigio", discipline: "Oblívio", level: 4, name: "Mortalha Estígia", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Silencia e apaga fontes de luz ao redor." },
-  { id: "obl-5-passo-sombra", discipline: "Oblívio", level: 5, name: "Passo nas Sombras", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Teleporta-se de uma sombra para outra à vista." },
-
-  // Potência
-  { id: "pot-1-salto", discipline: "Potência", level: 1, name: "Salto Poderoso", cost: "Grátis", dicePool: "Passivo", summary: "Salta distâncias e alturas sobre-humanas." },
-  { id: "pot-1-letal", discipline: "Potência", level: 1, name: "Corpo Letal", cost: "Grátis", dicePool: "Passivo", summary: "Ataques desarmados causam dano Agravado a mortais." },
-  { id: "pot-2-proeza", discipline: "Potência", level: 2, name: "Proeza", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Soma o nível de Potência a dano corpo a corpo e feitos de Força." },
-  { id: "pot-3-agarrao", discipline: "Potência", level: 3, name: "Agarrão Brutal", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Imobiliza e esmaga alvos com força imparável." },
-  { id: "pot-4-furia-terra", discipline: "Potência", level: 4, name: "Punho de Caim", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Mãos causam dano Agravado até contra outros vampiros." },
-  { id: "pot-5-terremoto", discipline: "Potência", level: 5, name: "Impacto Sísmico", cost: "2 Testes de Sangue", dicePool: "Força + Potência", summary: "Golpeia o chão gerando onda de choque que derruba inimigos." },
-
-  // Presença
-  { id: "pre-1-fascinio", discipline: "Presença", level: 1, name: "Fascínio", cost: "Grátis", dicePool: "Passivo", summary: "Soma Presença a testes sociais de atração e charme." },
-  { id: "pre-1-amedrontar", discipline: "Presença", level: 1, name: "Amedrontar", cost: "Grátis", dicePool: "Força + Intimidação / Presença", summary: "Irradia ameaça sobrenatural capaz de paralisar mortais." },
-  { id: "pre-2-beijo", discipline: "Presença", level: 2, name: "Beijo Persistente", cost: "Grátis", dicePool: "Passivo", summary: "Vítimas mordidas desenvolvem dependência emocional." },
-  { id: "pre-3-olhar", discipline: "Presença", level: 3, name: "Olhar Aterrorizante", cost: "1 Teste de Sangue", dicePool: "Carisma + Presença", summary: "Induz pânico e fuga imediata pelo olhar." },
-  { id: "pre-4-convocacao", discipline: "Presença", level: 4, name: "Convocação", cost: "1 Teste de Sangue", dicePool: "Manipulação + Presença", summary: "Atrai alguém conhecido até sua presença à distância." },
-  { id: "pre-5-majestade", discipline: "Presença", level: 5, name: "Majestade", cost: "2 Testes de Sangue", dicePool: "Carisma + Presença", summary: "Torna quase impossível atacar ou contrariar o vampiro." },
-
-  // Metamorfose
-  { id: "met-1-olhos", discipline: "Metamorfose", level: 1, name: "Olhos da Besta", cost: "Grátis", dicePool: "Passivo", summary: "Brilho carmesim que enxerga na escuridão total." },
-  { id: "met-1-peso", discipline: "Metamorfose", level: 1, name: "Peso da Pena", cost: "Grátis", dicePool: "Passivo", summary: "Altera massa corporal para cair sem dano." },
-  { id: "met-2-armas", discipline: "Metamorfose", level: 2, name: "Armas Selvagens", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Manifesta garras que causam dano letal e bônus de combate." },
-  { id: "met-3-fusao", discipline: "Metamorfose", level: 3, name: "Fusão com a Terra", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Afunda no solo natural para dormir protegido do sol." },
-  { id: "met-4-forma", discipline: "Metamorfose", level: 4, name: "Mudança de Forma", cost: "1 Teste de Sangue", dicePool: "Passivo", summary: "Transforma-se em lobo ou outro predador." },
-  { id: "met-5-nevoa", discipline: "Metamorfose", level: 5, name: "Forma de Névoa", cost: "1 a 3 Testes de Sangue", dicePool: "Passivo", summary: "Dissolve o corpo em bruma impenetrável a ataques físicos." },
-
-  // Alquimia Sangue-Ralo
-  { id: "alq-1-neblina", discipline: "Alquimia Sangue-Ralo", level: 1, name: "Falsa Vida", cost: "Destilação", dicePool: "Raciocínio + Alquimia", summary: "Permite respirar, aquecer a pele e comer como mortal." },
-  { id: "alq-2-envelopar", discipline: "Alquimia Sangue-Ralo", level: 2, name: "Envolver em Névoa", cost: "Destilação", dicePool: "Destreza + Alquimia", summary: "Cria cortina de neblina alquímica densa." },
-  { id: "alq-3-falso-sol", discipline: "Alquimia Sangue-Ralo", level: 3, name: "Desfigurar / Falsificar Disciplina", cost: "Destilação", dicePool: "Inteligência + Alquimia", summary: "Reproduz temporariamente um poder de Disciplina nível 2." },
+// References: Paradox VTM Wiki / Animalism, Auspex, Dominate, Oblivion and Thin-blood Alchemy.
+const additionalPowers: V5DisciplinePowerEntry[] = [
+  { id: "ani-mensageiro-animal", discipline: "Animalismo", level: 2, name: "Mensageiro Animal", cost: "1 Checagem de Sangue por noite", dicePool: "", amalgam: "Auspícios 1", summary: "Envia o fâmulo para entregar uma mensagem." },
+  { id: "aus-revelar-temperamento", discipline: "Auspícios", level: 2, name: "Revelar Temperamento", cost: "1 Checagem de Sangue", dicePool: "Inteligência + Auspícios", summary: "Identifica a Ressonância do alvo ou de sua alimentação recente." },
+  { id: "dom-devocao-servil", discipline: "Dominação", level: 1, name: "Devoção Servil", cost: "Gratuito", dicePool: "", amalgam: "Fortitude 1", summary: "Protege os servos sujeitos ao Vínculo de Sangue da Dominação de outros vampiros." },
+  { id: "obl-escuridao-interior", discipline: "Oblívio", level: 5, name: "A Escuridão Interior", cost: "2 Checagens de Sangue", dicePool: "Manipulação + Oblívio", summary: "Invoca uma entidade sombria que persegue e tenta destruir o hospedeiro." },
+  { id: "alq-alcance-distante", discipline: "Alquimia Sangue-Ralo", level: 1, name: "Alcance Distante", cost: "1 Checagem de Sangue", dicePool: "Perseverança + Alquimia", summary: "Atrai ou empurra objetos ou pessoas à distância." },
+  { id: "alq-bruma", discipline: "Alquimia Sangue-Ralo", level: 1, name: "Bruma", aliases: ["Névoa"], cost: "1 Checagem de Sangue", dicePool: "", summary: "Produz uma névoa que dificulta enxergar o alquimista." },
+  { id: "alq-2-envelopar", discipline: "Alquimia Sangue-Ralo", level: 2, name: "Envolver em Névoa", aliases: ["Envolver"], cost: "1 Checagem de Sangue", dicePool: "Raciocínio + Alquimia", summary: "Gera uma névoa densa ao redor de um alvo." },
+  { id: "alq-defracionar", discipline: "Alquimia Sangue-Ralo", level: 3, name: "Desfracionar", aliases: ["Defracionar"], cost: "Gratuito", dicePool: "", summary: "Processa sangue armazenado para que possa saciar a Fome de outros vampiros." },
+  { id: "alq-hieros-gamos", discipline: "Alquimia Sangue-Ralo", level: 3, name: "Profane Hieros Gamos", cost: "1 Checagem de Sangue ou 1 dano Agravado para mortais", dicePool: "", summary: "Altera a forma humana do alvo para corresponder à sua forma desejada." },
+  { id: "alq-impulso-aereo", discipline: "Alquimia Sangue-Ralo", level: 4, name: "Impulso Aéreo", cost: "1 Checagem de Sangue", dicePool: "Força + Alquimia", summary: "Permite ao alquimista se deslocar pelo ar." },
+  { id: "alq-despertar-adormecido", discipline: "Alquimia Sangue-Ralo", level: 5, name: "Despertar o Adormecido", cost: "1 Checagem de Sangue", dicePool: "", summary: "Ajuda a trazer um vampiro de volta do torpor." },
+  ...([2, 3, 4, 5].map((level): V5DisciplinePowerEntry => ({
+    id: `alq-imitar-${level}`,
+    discipline: "Alquimia Sangue-Ralo",
+    level,
+    name: `Imitar Disciplina (poder de nível ${level - 1})`,
+    cost: "Custo do poder imitado",
+    dicePool: "Parada do poder imitado",
+    summary: "Reproduz um poder específico de uma Disciplina que foi usado na destilação da fórmula.",
+  }))),
 ];
+
+export const V5_DISCIPLINE_POWERS = [...bookPowers, ...additionalPowers].sort((a, b) => a.level - b.level);
 
 export function getV5PowersByDiscipline(
   discipline: string,
@@ -387,12 +402,39 @@ export function getV5PowersByDiscipline(
   );
 }
 
+export function getV5PowerRequirementIssues(
+  power: Pick<V5DisciplinePowerEntry, "discipline" | "amalgam" | "prerequisite">,
+  disciplines: readonly Pick<Discipline, "name" | "level" | "powers">[],
+): string[] {
+  const issues: string[] = [];
+  const amalgam = power.amalgam?.match(/^(.+) ([1-5])$/);
+  if (amalgam) {
+    const supporting = disciplines.find((discipline) => discipline.name === amalgam[1]);
+    if ((supporting?.level ?? 0) < Number(amalgam[2])) {
+      issues.push(`Amálgama: exige ${amalgam[1]} ${amalgam[2]}●`);
+    }
+  }
+  if (power.prerequisite) {
+    const catalogPower = getV5PowersByDiscipline(power.discipline).find((entry) => entry.name === power.prerequisite);
+    const names = [power.prerequisite, ...(catalogPower?.aliases ?? [])];
+    const discipline = disciplines.find((entry) => entry.name === power.discipline && entry.level > 0);
+    if (!discipline?.powers.some((entry) => names.includes(entry.name))) {
+      issues.push(`Pré-requisito: exige ${power.prerequisite}`);
+    }
+  }
+  return issues;
+}
+
+export const V5_THIN_BLOOD_ALCHEMIST = "Alquimista Sangue-Ralo";
+export const V5_DISCIPLINE_AFFINITY = "Afinidade por Disciplina";
+
 export interface V5AdvantageCatalogEntry {
   id: string;
   name: string;
   type: AdvantageType;
   minDots: number;
   maxDots: number;
+  thinBloodOnly?: boolean;
   summary: string;
 }
 
@@ -416,6 +458,8 @@ export const V5_ADVANTAGES_CATALOG: V5AdvantageCatalogEntry[] = [
   { id: "mer-linguista", name: "Linguista", type: "merit", minDots: 1, maxDots: 5, summary: "Fluência em idiomas adicionais." },
   { id: "mer-voz", name: "Voz Encantadora", type: "merit", minDots: 2, maxDots: 2, summary: "+2 dados em Performance, Persuasão ou Liderança usando a voz." },
   { id: "mer-tolerancia", name: "Tolerância a Sangue (Elo)", type: "merit", minDots: 3, maxDots: 3, summary: "Resiste mais facilmente a Laços de Sangue." },
+  { id: "mer-thin-blood-alchemist", name: V5_THIN_BLOOD_ALCHEMIST, type: "merit", minDots: 1, maxDots: 1, thinBloodOnly: true, summary: "Inicia com Alquimia Sangue-Ralo 1 e uma fórmula de nível 1." },
+  { id: "mer-discipline-affinity", name: V5_DISCIPLINE_AFFINITY, type: "merit", minDots: 1, maxDots: 1, thinBloodOnly: true, summary: "Inicia com 1 ponto em uma Disciplina comum e pode aprender outros poderes dela com XP." },
   // Defeitos
   { id: "flw-inimigo", name: "Inimigo", type: "flaw", minDots: 1, maxDots: 2, summary: "Alguém ativo tenta prejudicar seus planos." },
   { id: "flw-infamia", name: "Infâmia", type: "flaw", minDots: 1, maxDots: 5, summary: "Má reputação conhecida entre mortais ou Membros." },

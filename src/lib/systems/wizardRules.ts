@@ -1,5 +1,9 @@
 import {
   V5_FREE_SPECIALTY_SKILLS,
+  V5_THIN_BLOOD_ALCHEMIST,
+  V5_DISCIPLINE_AFFINITY,
+  getV5PowersByDiscipline,
+  getV5PowerRequirementIssues,
   validateV5AttributeSpread,
   validateV5SkillSpread,
   type V5SkillSpreadId,
@@ -207,7 +211,45 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   }
 
   // Disciplinas
-  if (!isThinBlood) {
+  const hasMerit = (name: string) => input.advantages.some((advantage) =>
+    advantage.type === "merit" && advantage.dots === 1 && advantage.name.split(" (*")[0] === name
+  );
+  const alchemyMerit = hasMerit(V5_THIN_BLOOD_ALCHEMIST);
+  const affinityMerit = hasMerit(V5_DISCIPLINE_AFFINITY);
+  if (isThinBlood) {
+    const active = input.disciplines.filter((discipline) => discipline.level > 0);
+    const alchemy = active.filter((discipline) => discipline.name === "Alquimia Sangue-Ralo");
+    const affinity = active.filter((discipline) => discipline.name !== "Alquimia Sangue-Ralo");
+    for (const [disciplines, meritSelected, meritName] of [
+      [alchemy, alchemyMerit, V5_THIN_BLOOD_ALCHEMIST],
+      [affinity, affinityMerit, V5_DISCIPLINE_AFFINITY],
+    ] as const) {
+      if (meritSelected && disciplines.length === 0) {
+        addStepError(stepErrors, errors, "disciplinas", `Escolha a Disciplina de ${meritName} e um poder de nível 1.`);
+      }
+      if (!meritSelected && disciplines.length > 0) {
+        addStepError(stepErrors, errors, "vantagens", `A Disciplina inicial exige a Qualidade ${meritName}.`);
+      }
+      if (disciplines.length > 1 || disciplines.some((discipline) =>
+        discipline.level !== 1 || discipline.powers.length !== 1 || discipline.powers[0]?.level !== 1
+      )) {
+        addStepError(stepErrors, errors, "disciplinas", `${meritName} concede 1 Disciplina com 1 ponto e 1 poder ou fórmula de nível 1.`);
+      }
+    }
+    for (const discipline of active) {
+      const catalog = getV5PowersByDiscipline(discipline.name);
+      for (const power of discipline.powers) {
+        const known = catalog.find((entry) => entry.name === power.name);
+        if (!known) continue;
+        for (const issue of getV5PowerRequirementIssues(known, active)) {
+          addStepError(stepErrors, errors, "disciplinas", `${power.name}: ${issue}.`);
+        }
+      }
+    }
+  } else {
+    if (alchemyMerit || affinityMerit) {
+      addStepError(stepErrors, errors, "vantagens", "Alquimista Sangue-Ralo e Afinidade por Disciplina são Qualidades de Sangue-Ralo.");
+    }
     const activeBaseDiscs = input.disciplines.filter((d) => d.level > 0);
     const baseLevels = activeBaseDiscs.map((d) => d.level).sort((a, b) => b - a);
     const isExact2And1 =
@@ -263,8 +305,12 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
       }
     }
 
-    for (const entry of effectiveMap.values()) {
+    const effectiveDisciplines = [...effectiveMap.values()];
+    for (const entry of effectiveDisciplines) {
       if (entry.level <= 0) continue;
+      if (entry.name === "Alquimia Sangue-Ralo") {
+        addStepError(stepErrors, errors, "disciplinas", "Alquimia Sangue-Ralo é exclusiva de Sangues-Ralos.");
+      }
       if (entry.powers.length !== entry.level) {
         addStepError(
           stepErrors,
@@ -273,14 +319,23 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
           `${entry.name} (${entry.level}●) deve ter exatamente ${entry.level} poder(es) selecionado(s) (atual: ${entry.powers.length}).`
         );
       }
-      for (const pow of entry.powers) {
-        if (pow.level > entry.level) {
+      const sortedPowers = [...entry.powers].sort((first, second) => first.level - second.level);
+      const catalog = getV5PowersByDiscipline(entry.name);
+      for (const [index, power] of sortedPowers.entries()) {
+        if (power.level > index + 1) {
           addStepError(
             stepErrors,
             errors,
             "disciplinas",
-            `Poder "${pow.name}" (Nív. ${pow.level}) excede o nível de ${entry.name} (${entry.level}●).`
+            `O ${index + 1}º poder de ${entry.name} deve ter nível ${index + 1} ou inferior. ${power.name} é de nível ${power.level}.`
           );
+        }
+        const known = catalog.find((candidate) =>
+          candidate.name === power.name || candidate.aliases?.includes(power.name)
+        );
+        if (!known) continue;
+        for (const issue of getV5PowerRequirementIssues(known, effectiveDisciplines)) {
+          addStepError(stepErrors, errors, "disciplinas", `${power.name}: ${issue}.`);
         }
       }
     }

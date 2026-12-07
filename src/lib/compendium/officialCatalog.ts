@@ -15,6 +15,7 @@ import {
 } from "@/lib/compendium/schema";
 
 import v5ClasJson from "../../../compendio/json/vtm_v5/clas.json";
+import { V5_DISCIPLINE_POWERS } from "./vtm-v5";
 import v5DisciplinasJson from "../../../compendio/json/vtm_v5/disciplinas.json";
 import v5RituaisJson from "../../../compendio/json/vtm_v5/rituais.json";
 import v5VantagensJson from "../../../compendio/json/vtm_v5/vantagens.json";
@@ -83,6 +84,56 @@ function mapRawEntry(
     usosPorCenaOuDescanso: "",
     modificadores: [],
   });
+}
+
+function buildV5DisciplineItems(): CompendiumItem[] {
+  const sources = new Map(v5DisciplinasJson.map((entry) => [entry.id, entry]));
+  const generalRules = v5DisciplinasJson
+    .filter((entry) => !/Nível [1-5]\b/.test(`${entry.categoria} ${entry.nome}`))
+    .map((entry) => mapRawEntry(entry, "vtm_v5", "Disciplina"));
+  return [
+    ...generalRules,
+    ...V5_DISCIPLINE_POWERS.map((power): CompendiumItem => {
+      const source = sources.get(power.id);
+      const requirements = [
+        power.amalgam && `Amálgama: ${power.amalgam}`,
+        power.prerequisite && `Pré-requisito: ${power.prerequisite}`,
+      ].filter(Boolean).join(" · ");
+      const level = `Nível ${power.level}`;
+      const raw = source ?? {
+        id: power.id,
+        nome: power.name,
+        categoria: `${power.discipline} — ${level}`,
+        descricao: [power.summary, power.cost && `Custo: ${power.cost}.`, power.dicePool && `Parada: ${power.dicePool}.`].filter(Boolean).join(" "),
+        sistema: "",
+        livro_fonte: "Paradox VTM Wiki",
+        pagina: "",
+      };
+      return {
+        ...mapRawEntry(raw, "vtm_v5", "Disciplina", [power.discipline, ...(power.aliases ?? [])]),
+        nome: power.name,
+        subcategoria: power.discipline,
+        nivelOuCirculo: level,
+        prerequisitos: requirements,
+      };
+    }),
+  ];
+}
+
+function buildV5RitualItem(raw: RawCompendiumJsonEntry): CompendiumItem {
+  const item = mapRawEntry(raw, "vtm_v5", "Ritual / Cerimônia");
+  const titleLevel = raw.nome.match(/^Nível ([1-5]) — (.+)$/);
+  const isUnderground = raw.id === "nivel-1-unseen-underground-invisivel-no-subterraneo-ritual-de-rea";
+  const level = isUnderground ? "2" : titleLevel?.[1] ?? raw.categoria.match(/Nível ([1-5])/i)?.[1];
+  if (!level) return item;
+  return {
+    ...item,
+    nome: titleLevel?.[2] ?? item.nome,
+    nivelOuCirculo: `Nível ${level}`,
+    subcategoria: !isUnderground && raw.categoria.startsWith("Cerimônias de Oblívio")
+      ? "Cerimônias de Oblívio"
+      : "Rituais de Feitiçaria de Sangue",
+  };
 }
 
 function buildV20OfficialItems(): CompendiumItem[] {
@@ -186,12 +237,10 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
   if (system === "vtm_v5") {
     result = [
       ...(v5ClasJson as RawCompendiumJsonEntry[]).map((e) => mapRawEntry(e, "vtm_v5", "Clã")),
-      ...(v5DisciplinasJson as RawCompendiumJsonEntry[]).map((e) =>
-        mapRawEntry(e, "vtm_v5", "Disciplina")
-      ),
-      ...(v5RituaisJson as RawCompendiumJsonEntry[]).map((e) =>
-        mapRawEntry(e, "vtm_v5", "Ritual / Cerimônia")
-      ),
+      ...buildV5DisciplineItems(),
+      ...v5RituaisJson
+        .filter((entry) => !entry.categoria.startsWith("Alquimia Sangue-Ralo") || !entry.nome.startsWith("Nível "))
+        .map(buildV5RitualItem),
       ...(v5VantagensJson as RawCompendiumJsonEntry[]).map((e) =>
         mapRawEntry(e, "vtm_v5", "Antecedente / Loresheet")
       ),
