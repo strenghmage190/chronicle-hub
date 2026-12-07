@@ -157,7 +157,7 @@ export function CompendiumDrawer({
     <SheetCatalogPanel title={title}
       subtitle={system === "vtm_v5" ? "Vampiro: A Máscara V5" : "Vampiro: A Máscara V20"}
       system={system} onClose={onClose} search={search} onSearch={setSearch}
-      placeholder="Buscar por nome, efeito ou palavra-chave..."
+      placeholder="Buscar nome ou efeito"
       footer={canEdit && onCreateCustom && mode !== "clan_predator" ? (
         <button type="button" onClick={() => { onClose(); onCreateCustom(); }}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border)] text-sm font-semibold">

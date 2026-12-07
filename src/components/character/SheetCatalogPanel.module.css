@@ -12,6 +12,7 @@
   border-inline-start: 1px solid var(--border-strong);
   background: radial-gradient(ellipse at top right, var(--accent-soft), transparent 48%), var(--bg-base);
   color: var(--text-primary);
+  font-family: var(--font-inter, system-ui), sans-serif;
   box-shadow: -1rem 0 4rem #0006;
   overflow: hidden;
 }
@@ -20,6 +21,8 @@
 .panel::backdrop { background: rgb(0 0 0 / 68%); backdrop-filter: blur(3px); }
 .panel[data-system="vtm_v5"] {
   --catalog-highlight: #ffacb7;
+  --font-display: var(--font-cinzel, Georgia), serif;
+  --accent: #c81d32;
   --accent-soft: rgb(153 17 34 / 20%);
   background-color: #0f0a0c;
 }
