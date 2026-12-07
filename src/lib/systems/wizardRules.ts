@@ -73,6 +73,7 @@ export interface ValidateV5CreationInput {
   disciplines: Discipline[];
   advantages: Advantage[];
   touchstones: Touchstone[];
+  ancilla?: boolean;
 }
 
 export interface V5ValidationResult extends WizardValidationResult {
@@ -306,20 +307,20 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
       );
     }
   } else {
-    if (advDots !== 7) {
+    if (advDots !== (input.ancilla ? 9 : 7)) {
       addStepError(
         stepErrors,
         errors,
         "vantagens",
-        `Vantagens/Antecedentes devem somar exatamente 7● (atual: ${advDots}●).`
+        `Vantagens/Antecedentes devem somar exatamente ${input.ancilla ? 9 : 7}● (atual: ${advDots}●).`
       );
     }
-    if (flawDots !== 2) {
+    if (flawDots !== (input.ancilla ? 4 : 2)) {
       addStepError(
         stepErrors,
         errors,
         "vantagens",
-        `Defeitos devem somar exatamente 2● na criação (atual: ${flawDots}●).`
+        `Defeitos devem somar exatamente ${input.ancilla ? 4 : 2}● na criação (atual: ${flawDots}●).`
       );
     }
   }

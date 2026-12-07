@@ -99,6 +99,7 @@ export const InventoryItemSchema = z.object({
 export type InventoryItem = z.infer<typeof InventoryItemSchema>;
 
 export const TouchstoneSchema = z.object({
+  bond: z.string().max(80).optional(),
   id: z.string(),
   name: z.string().min(1).max(120),
   conviction: z.string().max(300),

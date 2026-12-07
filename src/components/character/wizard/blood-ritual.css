@@ -1,0 +1,14 @@
+[data-system=vtm],.blood-ritual{--ritual-ink:#e8cb91;--ritual-ground:#200c11;--ritual-danger:#b65063}
+[data-system=assimilacao]{--ritual-ink:#bacb86;--ritual-ground:#101d16;--ritual-danger:#c77d61}
+[data-system=ordem]{--ritual-ink:#87cfdf;--ritual-ground:#09141c;--ritual-danger:#c292dd}
+.blood-ritual{color:#eee2d7;display:grid;gap:1rem;font-size:.875rem}
+.blood-ritual h3,.blood-portrait strong{font:600 2rem/1.12 var(--font-cormorant),Georgia,serif;color:var(--ritual-ink)}
+.blood-ritual h4,.blood-ritual legend{font-weight:650;color:var(--ritual-ink);margin:.55rem 0}
+.blood-altar{display:grid;grid-template-columns:minmax(8rem,1fr) 1.55fr;gap:1rem;align-items:center}
+.blood-portrait{display:grid;place-items:center;align-content:center;gap:1rem;text-align:center;min-height:15rem;background:radial-gradient(ellipse at 45% 24%,#67363d70,transparent 64%),linear-gradient(155deg,#281219,#090607);color:#d8b575;border:1px solid #85613e;border-radius:48% 48% .35rem .35rem;box-shadow:inset 0 0 0 5px #160b0d,inset 0 0 0 6px #98744855}
+.blood-portrait :is(img,span){width:6rem;height:6rem;object-fit:contain}.blood-portrait img[src]:not([aria-hidden]){border-radius:45% 45% 4px 4px;object-fit:cover}
+.blood-dock,.blood-chips,.blood-tension{display:flex;align-items:center;gap:.5rem}.blood-dock{overflow-x:auto;padding:.4rem}.blood-dock button{flex:none;display:grid;place-items:center;width:2.9rem;height:2.9rem;border:1px solid #674749;border-radius:50%;background:#190d13;color:#c8b391}.blood-dock button[aria-pressed=true]{border-color:#f4c879;box-shadow:0 0 12px #c588434a}.blood-dock :is(img,span){width:1.8rem;height:1.8rem}.blood-seal{padding:.7rem 1rem;background:#723043;color:#fff4d7;border:1px solid #ac805c;border-radius:.4rem}
+.blood-pillars,.blood-trades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.7rem}.blood-pillars>*,.blood-price,.blood-gift{padding:.75rem;border:1px solid #76614366;border-radius:.4rem;background:#1c1217}.blood-price{border-inline-start:3px solid #ac4c61}.blood-gift{border-inline-start:3px solid #80a18d}
+.blood-chips{flex-wrap:wrap;margin-block:.5rem}.blood-chips :is(span,button){font-size:.75rem;padding:.28rem .5rem;border:1px solid #8e765955;border-radius:.3rem}.blood-ritual :is(select,input,textarea){display:block;width:100%;padding:.45rem;background:#120d12;color:#f4e6d5;border:1px solid #8e765955;border-radius:.3rem}.blood-ritual textarea{min-height:4rem}.blood-ritual label{display:grid;gap:.25rem}.blood-tension{justify-content:space-between}.blood-ritual meter{width:100%;accent-color:gold}
+.blood-ritual :focus-visible{outline:2px solid #efc879;outline-offset:2px}
+@media(max-width:540px){.blood-altar{grid-template-columns:1fr}.blood-portrait{min-height:10rem}}
