@@ -1,5 +1,6 @@
 "use client";
 
+import { ActingReview } from "@/components/session/ActingReview";
 import { Fragment, useEffect, useState } from "react";
 import { Award, ChevronRight, Trash2 } from "lucide-react";
 import { narrativeFaceSymbols } from "../../../packages/beyonders-sheet/utils/narrativeDice";
@@ -91,6 +92,7 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
     [secret, setSecret] = useState<DiceLogEntry[]>([]);
   const [error, setError] = useState("");
   const { campaign, member } = useCampaign();
+  const [acting,setActing]=useState<DiceLogEntry|null>(null);
   const isBeyonders = campaign.system === "beyonders";
   const [credits, setCredits] = useState<{ campaignId: string; rollIds: Set<string> }>();
   useEffect(() => {
@@ -122,14 +124,15 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
     }
   }
   return (
-    <RollFeed
+    <>{isBeyonders && <ActingReview campaign={campaignId} characters={characters} source={acting} open={()=>setActing(null)} close={()=>setActing(null)}/>}<RollFeed
+      onMark={isBeyonders?setActing:undefined}
       project={project}
       characters={characters}
       title="Rolagens da Mesa em Tempo Real"
       entries={[...shared, ...secret]}
       error={error}
       creditedRollIds={isBeyonders && credits?.campaignId === campaignId ? credits.rollIds : undefined}
-    />
+    /></>
   );
 }
 
@@ -143,13 +146,14 @@ export function RollFeed({
   limit = 30,
   modal = false,
   secretFilter = false,
-  creditedRollIds,
+  creditedRollIds, onMark,
 }: {
   limit?: number;
   onDelete?: (entry: DiceLogEntry) => void;
   modal?: boolean;
   secretFilter?: boolean;
   creditedRollIds?: ReadonlySet<string>;
+  onMark?(entry:DiceLogEntry):void;
   characters?: CharacterData[];
   title: string;
   entries: DiceLogEntry[];
@@ -368,6 +372,7 @@ export function RollFeed({
                 </button>
               )}
               </Entry>
+              {onMark && <button type="button" className="btn-ghost-glass rounded px-2 py-1 text-xs" onClick={()=>onMark(r)}>Marcar atuação</button>}
             </li>
           );
         })}

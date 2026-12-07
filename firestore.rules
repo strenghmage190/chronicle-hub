@@ -2167,6 +2167,19 @@ service cloud.firestore {
           && d.roundStarter in ['beyonders','narrador'] && d.combatants is list && d.combatants.size() <= 80
           && d.objectives is list && d.objectives.size() <= 60 && d.updatedAt == request.time;
       }
+      match /actingMarks/{markId} {
+        allow read: if isStoryteller(campaignId) && beyArenaCampaign();
+        allow create: if isStoryteller(campaignId) && beyArenaCampaign()
+          && request.resource.data.keys().hasOnly(['characterId','characterName','principle','moment','roll','status','points','createdAt','updatedAt'])
+          && boundedText(request.resource.data.characterId,128) && boundedText(request.resource.data.characterName,160)
+          && boundedText(request.resource.data.principle,160) && boundedText(request.resource.data.moment,2000)
+          && boundedText(request.resource.data.roll,128) && request.resource.data.status == 'pending' && request.resource.data.points == 0
+          && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+        allow update: if isStoryteller(campaignId) && beyArenaCampaign() && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','points','updatedAt'])
+          && request.resource.data.status == 'reviewed' && isValidIntRange(request.resource.data.points,0,50)
+          && request.resource.data.updatedAt == request.time;
+      }
       match /combatSessions/{sessionId} {
         allow read, delete: if isStoryteller(campaignId) && beyArenaCampaign();
         allow create, update: if isStoryteller(campaignId) && beyArenaCampaign() && request.resource.data.id == sessionId
