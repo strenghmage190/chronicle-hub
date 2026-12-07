@@ -541,3 +541,21 @@
   .v5-priority-cards button { min-height: 8rem; }
   .v5-priority-cards small { font-size: .7rem; }
 }
+
+.v5-domain { display: grid; grid-template-columns: 3fr 2fr; gap: .7rem; }
+.v5-domain fieldset { min-width: 0; border: 1px solid var(--border); padding: .65rem .75rem; background: var(--bg-surface); }
+.v5-domain legend { padding-inline: .35rem; color: var(--accent); }
+.v5-domain svg { width: 1rem; height: 1rem; flex: none; vertical-align: middle; }
+.v5-domain legend svg { display: inline; margin-right: .2rem; }
+.v5-domain-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .3rem; }
+.v5-domain-options button, .v5-domain summary { display: flex; align-items: center; gap: .45rem; padding: .45rem; line-height: 1.15; text-align: left; }
+.v5-domain-options button { border: 1px solid var(--border); background: var(--bg-base); }
+.v5-domain-options button[aria-pressed=true] { border-color: var(--accent); background: var(--bg-surface-elevated); }
+.v5-domain-options svg, .v5-domain-status svg, .v5-domain summary svg { color: var(--accent); }
+.v5-domain-options small, .v5-domain summary svg:last-child { margin-left: auto; }
+.v5-domain-status, .v5-domain-faction { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .5rem; }
+.v5-domain-status button { padding: .2rem; }
+.v5-domain-faction select { min-width: 0; flex: 1; }
+.v5-domain summary { cursor: pointer; }
+.v5-domain :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media(max-width: 740px) { .v5-domain { grid-template-columns: 1fr; } }

@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, CircleHelp, Crown, EyeOff, Feather, Gavel, Handshake, HeartPulse, HeartCrack, Zap, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
+import { Check, CircleHelp, Crown, EyeOff, Feather, Gavel, Handshake, HeartPulse, HeartCrack, Zap, Minus, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
 import { MortalConceptPicker } from "./MortalConceptPicker";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
@@ -1579,19 +1580,17 @@ export function VampireWizardSteps({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-black/35 px-4 py-2.5 text-xs">
               <span className="text-amber-200">
                 {isThinBloodV5
-                  ? `Méritos Sangue-Ralo: ${v5CreationValidation.advDots}● (1–3●) · Defeitos: ${v5CreationValidation.flawDots}● (igual aos Méritos)`
-                  : `Vantagens/Antecedentes: ${v5CreationValidation.advDots} / ${ancilla?9:7}● · Defeitos: ${v5CreationValidation.flawDots} / ${ancilla?4:2}●`}
-              </span>
-              <span className="text-[11px] text-[var(--text-muted)]">
-                Pilares: {v5Touchstones.filter((t) => t.name.trim()).length} (1–3)
+                  ? `Méritos Sangue-Ralo: ${v5CreationValidation.advDots} pontos (1–3) · Defeitos: ${v5CreationValidation.flawDots} pontos (igual aos Méritos)`
+                  : `Vantagens/Antecedentes: ${v5CreationValidation.advDots} / ${ancilla?9:7} · Defeitos: ${v5CreationValidation.flawDots} / ${ancilla?4:2}`}
               </span>
             </div>
-
-            <section className="blood-ritual"><h3>Afiliação</h3><div className="blood-chips">{["Camarilla","Anarquistas","Autarkis","Cultos / Sabá"].map(v=><button key={v} type="button" aria-pressed={sect===v} onClick={()=>setSect(v)}>{v}</button>)}</div>
-<label>Facção ou culto<select value={faction} onChange={e=>setFaction(e.target.value)}>{["","Igreja de Caim","Culto de Mithras","Bahari","Ministério de Set","Arcontes"].map(v=><option key={v} value={v}>{v||"Sem afiliação"}</option>)}</select></label>
-<label>Status na cidade<select value={status} onChange={e=>setStatus(Number(e.target.value))}>{["Neófito reconhecido","Membro respeitado","Harpia / Xerife","Primógeno / Barão","Círculo interno / Príncipe"].map((v,i)=><option key={v} value={i+1}>{i+1} · {v}</option>)}</select></label>
-<h4>Refúgio</h4><div className="blood-chips">{[0,1,2,3].map(n=><button key={n} type="button" aria-pressed={(v5Advantages.find(a=>a.name==="Refúgio")?.dots??0)===n} onClick={()=>setV5Advantages(prev=>[...prev.filter(a=>a.name!=="Refúgio"),...(n?[{id:"haven",type:"background" as const,name:"Refúgio",dots:n,description:"Abrigo diurno"}]:[])])}>{n?n+" ●":"Sem refúgio"}</button>)}</div>
-{v5Advantages.some(a=>a.name==="Refúgio") && <div className="blood-chips">{["Cela","Biblioteca","Sistema de segurança","Laboratório","Posto médico","Passagem secreta"].map(m=><button key={m} type="button" aria-pressed={modules.includes(m)} onClick={()=>setModules(old=>old.includes(m)?old.filter(v=>v!==m):[...old,m])}>{m}</button>)}</div>}</section>
+            <DomainPanel sect={sect} setSect={setSect} faction={faction} setFaction={setFaction}
+              status={status} setStatus={setStatus} modules={modules}
+              toggleModule={name => setModules(old => old.includes(name) ? old.filter(m => m !== name) : [...old, name])}
+              haven={v5Advantages.find(a => a.name === "Refúgio")?.dots ?? 0}
+              setHaven={dots => setV5Advantages(old => [...old.filter(a => a.name !== "Refúgio"),
+                ...(dots ? [{id: "haven", type: "background" as const, name: "Refúgio", dots, description: "Abrigo diurno"}] : [])])}
+            />
             {/* Added advantages */}
             {v5Advantages.length > 0 ? (
               <div className="space-y-2 rounded-xl border border-amber-500/25 bg-black/35 p-3">
@@ -1617,7 +1616,7 @@ export function VampireWizardSteps({
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button type="button" aria-label={"Reduzir "+adv.name} disabled={adv.dots<=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots-1}:a))}>−</button>
+                        <button type="button" aria-label={"Reduzir "+adv.name} disabled={adv.dots<=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots-1}:a))}><Minus size={14} aria-hidden="true" /></button>
                         <DotRating
                           value={adv.dots}
                           min={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1}
@@ -1628,7 +1627,7 @@ export function VampireWizardSteps({
                             )
                           }
                         />
-                        <button type="button" aria-label={"Aumentar "+adv.name} disabled={adv.dots>=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots+1}:a))}>+</button>
+                        <button type="button" aria-label={"Aumentar "+adv.name} disabled={adv.dots>=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots+1}:a))}><Plus size={14} aria-hidden="true" /></button>
                         <button
                           type="button"
                           onClick={() =>
@@ -1731,6 +1730,7 @@ export function VampireWizardSteps({
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
                   <input
                     type="text"
+                    style={{ paddingLeft: "2.5rem" }}
                     value={advSearch}
                     onChange={(e) => setAdvSearch(e.target.value)}
                     placeholder="Buscar vantagem, antecedente, defeito..."
@@ -1812,7 +1812,7 @@ export function VampireWizardSteps({
                                 : "border-white/15 bg-white/5 text-[var(--text-secondary)]"
                             )}
                           >
-                            {entry.origem === "homebrew" ? "Homebrew" : `${entry.minDots}–${entry.maxDots}●`}
+                            {entry.origem === "homebrew" ? "Homebrew" : `${entry.minDots}–${entry.maxDots} pontos`}
                           </span>
                         </div>
                         <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
@@ -1842,7 +1842,7 @@ export function VampireWizardSteps({
               </div>
             </div>
 
-            <button className="blood-seal" type="button" onClick={()=>setStep(6)}>✦ Firmar juramento de sangue</button>
+            <button className="blood-seal" type="button" onClick={()=>setStep(6)}><Check className="inline-block size-4" aria-hidden="true" /> Firmar juramento de sangue</button>
           </div>
         ) : step===6 ? (
           <NightArsenal slots={inventorySlots} change={setInventorySlots} kit={kit} choose={k=>{setKit(k);setInventorySlots(old=>[...kits[k],...old.slice(kits[k].length)]);}}/>

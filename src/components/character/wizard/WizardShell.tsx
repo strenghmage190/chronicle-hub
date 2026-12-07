@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
@@ -232,7 +232,7 @@ export function WizardShell({
                     >
                       <span>
                         {i < stepIndex && !stepErrors?.[step.id]?.length
-                          ? "✓"
+                          ? <Check size={14} aria-label="Concluído" />
                           : (numerals[i] ?? i + 1)}
                       </span>
                       {step.label}
