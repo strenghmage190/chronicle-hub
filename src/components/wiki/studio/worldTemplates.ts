@@ -119,7 +119,7 @@ export function templatesFor(system: CampaignSystem, kind: Kind): WorldTemplate[
   if (system === "beyonders" && kind === "npc") return [
     template("Beyonder hostil", "Um rival que já ingeriu a poção.", Swords, "Beyonder", [f("affiliation","Caminho"), f("roleTitle","Sequência"), f("motivations","Objetivo")], {relationship:"hostile"}),
     template("Cultista / Seita secreta", "Um fiel ligado a uma organização oculta.", Eye, "Cultista", [factionLink, f("motivations","Doutrina e ritos")]),
-    template("Criatura do Mundo Espiritual", "Uma entidade além do véu.", Ghost, "Criatura espiritual", [f("appearance","Manifestação"), f("quickStats","Poderes")]),
+    template("Criatura do Mundo Espiritual", "Uma entidade além do véu.", Ghost, "Criatura espiritual", [f("appearance","Manifestação")]),
     template("Contato / Informante", "Uma fonte de rumores e pistas.", Handshake, "Informante", contact, {relationship:"ally"}), blank
   ];
   return [...catalog[system === "beyonders" ? "generic" : system][kind], blank];
