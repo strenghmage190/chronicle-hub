@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ATTRIBUTE_CATEGORY_LABELS } from "@/lib/v5/constants";
 import { categories, type Category } from "./BloodRitual";
 
-import { TotemEmblem } from "../../../../packages/beyonders-sheet/components/characterCreation/TotemEmblem";
+import { V5PillarEmblem } from "./V5PillarEmblem";
 
 export function completeOrder(order: Category[]) {
   return [
@@ -11,17 +11,6 @@ export function completeOrder(order: Category[]) {
   ];
 }
 const ranks = ["I · Primária", "II · Secundária", "III · Terciária"];
-const attrEmblems = {
-  physical: "body",
-  social: "masks",
-  mental: "ether",
-} as const;
-const skillEmblems = {
-  physical: "steel",
-  social: "court",
-  mental: "archive",
-} as const;
-
 export const pillarSlots = {
   attributes: [
     [4, 3, 2],
@@ -150,9 +139,7 @@ export function BloodAllocation<K extends string>({
                     change(arrange(traits, next, slots));
                   }}
                 >
-                  <TotemEmblem
-                    emblem={(skill ? skillEmblems : attrEmblems)[cat]}
-                  />
+                  <V5PillarEmblem category={cat} skill={skill} />
                   <strong>{ATTRIBUTE_CATEGORY_LABELS[cat]}</strong>
                   <small>
                     {rank >= 0
@@ -244,12 +231,9 @@ export function BloodAllocation<K extends string>({
                                   change(next);
                                 }}
                               >
-                                <svg viewBox="0 0 20 24" aria-hidden="true">
-                                  <path d="m10 1 8 11-8 11-8-11Z" />
-                                  <path
-                                    d="m10 2-3 10 3 10m-7-10h14"
-                                    fill="none"
-                                  />
+                                <svg viewBox="0 0 20 26" aria-hidden="true">
+                                  <path d="M10 2C8 8 2 13 2 17a8 8 0 0 0 16 0C18 13 12 7 10 2Z" />
+                                  <path className="v5-drop-glint" d="M5.5 16.5q-.7 3.5 2.8 4.7" />
                                 </svg>
                               </button>
                             );

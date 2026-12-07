@@ -525,13 +525,18 @@
 .v5-priority-cards button:disabled { opacity: 1; }
 .v5-priority-cards button:enabled:hover { border-color: var(--metal); }
 .v5-priority-cards svg { width: clamp(2.7rem,6vw,5rem); }
+.v5-sigil-blood { fill: #db5266; }
+.v5-sigil-line, .v5-sigil-cut { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.v5-sigil-cut { stroke: #38212a; }
 .v5-priority-cards strong { font: 600 1.25rem var(--edition-heading); }
 .v5-priority-cards small { line-height: 1.25; }
 .v5-rating > span { display: flex; justify-content: space-between; }
 .v5-rating b { color: var(--accent); }
 .v5-rating button { width: 19%; max-width: 2.4rem; min-height: 2.4rem; color: #bd987e; }
 .v5-rating svg { width: 1.1rem; margin: auto; fill: transparent; stroke: currentColor; }
-.v5-rating button[aria-pressed="true"] svg { fill: #8f263c; stroke: #edb69b; }
+.v5-rating button[aria-pressed="true"] svg { fill: #b72e46; stroke: #ff9da7; }
+.v5-rating .v5-drop-glint { fill: none; stroke: transparent; stroke-width: 1.6; stroke-linecap: round; }
+.v5-rating button[aria-pressed="true"] .v5-drop-glint { stroke: #ffcad0; }
 .v5-rating button:disabled:not([aria-pressed="true"]) { opacity: .3; }
 .v5-rating button:focus-visible, .v5-priority-cards button:focus-visible { outline: 2px solid var(--accent); }
 @media(max-width: 550px) {
