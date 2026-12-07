@@ -240,7 +240,7 @@ export default function BeyondersCombatArena({
     ].filter(([, target]) => target > 0).map(([current, target]) => `${current}/${target}`).join(" · "),
   };
   return (
-    <>{journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)}/>}<section className="lotm-arena-scope lotm-arena-stage font-sans grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
+    <>{journal && <SceneJournal characters={pcs} campaignId={campaignId} scene={journal} close={()=>setJournal(null)}/>}<section className="lotm-arena-scope lotm-arena-stage font-sans grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
       {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}{fullscreenButton}</header>}
       {!session && chaos}
       {!session && <nav className="shield-mobile-nav" aria-label="Painéis do combate">{[["Inspetor", "Inspetor"], ["Eco da Névoa", "Feed"]].map(([key, label], i) => (

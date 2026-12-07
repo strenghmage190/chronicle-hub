@@ -124,7 +124,7 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
     }
   }
   return (
-    <>{isBeyonders && <ActingReview campaign={campaignId} characters={characters} source={acting} open={()=>setActing(null)} close={()=>setActing(null)}/>}<RollFeed
+    <>{isBeyonders && <ActingReview campaign={campaignId} characters={characters} source={acting} close={()=>setActing(null)}/>}<RollFeed
       onMark={isBeyonders?setActing:undefined}
       project={project}
       characters={characters}
