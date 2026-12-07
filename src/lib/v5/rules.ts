@@ -168,6 +168,10 @@ export function getBloodPotencyInfo(bp: number): BloodPotencyLevel {
   return BLOOD_POTENCY_TABLE[idx];
 }
 
+export function getV5SkillPool(attribute: number | undefined, skill: number): number | undefined {
+  return attribute === undefined ? undefined : Math.max(1, attribute + skill);
+}
+
 export function createDefaultAttributes(): AttributesMap {
   return ATTRIBUTES.reduce((acc, attr) => {
     acc[attr.key] = 2;

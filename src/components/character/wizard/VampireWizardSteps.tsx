@@ -721,8 +721,6 @@ export function VampireWizardSteps({
             initialCharacter: {
               avatarUrl: avatarUrl || null,
               bloodPotency: quickBp,
-              healthMax: calcDerivedHealthMax(v5Attrs.stamina),
-              willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
             },
           });
           pushToast({ title: "Ficha criada!", variant: "success" });

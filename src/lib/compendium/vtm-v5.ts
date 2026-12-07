@@ -145,7 +145,7 @@ export const V5_PREDATOR_COMPENDIUM: V5PredatorEntry[] = [
     name: "Bolsista (Bagger)",
     summary: "Sobrevive de bolsas de sangue roubadas, compradas ou desviadas de hospitais.",
     specialtyOptions: [
-      { skill: "larceny", label: "Furto (Arrombamento)" },
+      { skill: "larceny", label: "Ladroagem (Arrombamento)" },
       { skill: "streetwise", label: "Manha (Mercado Negro)" },
     ],
     disciplineOptions: ["Feitiçaria de Sangue", "Ofuscação"],
@@ -352,7 +352,8 @@ const bookPowers: V5DisciplinePowerEntry[] = disciplineEntries.flatMap((entry) =
     name,
     cost: powerField(entry.descricao, "Custo"),
     dicePool: powerField(entry.descricao, "Parada(?: de Dados)?")
-      .replace(/Determinação/g, "Perseverança").replace(/Lábia/g, "Subterfúgio"),
+      .replace(/Perseverança/g, "Determinação").replace(/Prontidão/g, "Percepção")
+      .replace(/Acadêmicos/g, "Erudição").replace(/Lábia/g, "Subterfúgio"),
     aliases: [
       ...(LEGACY_POWER_NAMES[entry.id] ?? []),
       ...(entry.nome.match(/\(\*([^*]+)\*\)/)?.slice(1) ?? []),
@@ -370,7 +371,7 @@ const additionalPowers: V5DisciplinePowerEntry[] = [
   { id: "aus-revelar-temperamento", discipline: "Auspícios", level: 2, name: "Revelar Temperamento", cost: "1 Checagem de Sangue", dicePool: "Inteligência + Auspícios", summary: "Identifica a Ressonância do alvo ou de sua alimentação recente." },
   { id: "dom-devocao-servil", discipline: "Dominação", level: 1, name: "Devoção Servil", cost: "Gratuito", dicePool: "", amalgam: "Fortitude 1", summary: "Protege os servos sujeitos ao Vínculo de Sangue da Dominação de outros vampiros." },
   { id: "obl-escuridao-interior", discipline: "Oblívio", level: 5, name: "A Escuridão Interior", cost: "2 Checagens de Sangue", dicePool: "Manipulação + Oblívio", summary: "Invoca uma entidade sombria que persegue e tenta destruir o hospedeiro." },
-  { id: "alq-alcance-distante", discipline: "Alquimia Sangue-Ralo", level: 1, name: "Alcance Distante", cost: "1 Checagem de Sangue", dicePool: "Perseverança + Alquimia", summary: "Atrai ou empurra objetos ou pessoas à distância." },
+  { id: "alq-alcance-distante", discipline: "Alquimia Sangue-Ralo", level: 1, name: "Alcance Distante", cost: "1 Checagem de Sangue", dicePool: "Determinação + Alquimia", summary: "Atrai ou empurra objetos ou pessoas à distância." },
   { id: "alq-bruma", discipline: "Alquimia Sangue-Ralo", level: 1, name: "Bruma", aliases: ["Névoa"], cost: "1 Checagem de Sangue", dicePool: "", summary: "Produz uma névoa que dificulta enxergar o alquimista." },
   { id: "alq-2-envelopar", discipline: "Alquimia Sangue-Ralo", level: 2, name: "Envolver em Névoa", aliases: ["Envolver"], cost: "1 Checagem de Sangue", dicePool: "Raciocínio + Alquimia", summary: "Gera uma névoa densa ao redor de um alvo." },
   { id: "alq-defracionar", discipline: "Alquimia Sangue-Ralo", level: 3, name: "Desfracionar", aliases: ["Defracionar"], cost: "Gratuito", dicePool: "", summary: "Processa sangue armazenado para que possa saciar a Fome de outros vampiros." },

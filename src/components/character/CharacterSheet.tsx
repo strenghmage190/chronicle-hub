@@ -73,6 +73,7 @@ import {
   calcDerivedHealthMax,
   calcDerivedWillpowerMax,
   getBloodPotencyInfo,
+  getV5SkillPool,
 } from "@/lib/v5/rules";
 import type {
   AdvantageType,
@@ -85,36 +86,6 @@ import type {
 } from "@/lib/v5/types";
 
 type SheetTab = "disciplines" | "advantages" | "clan_predator" | "inventory" | "secrets";
-
-const DEFAULT_ATTR_FOR_V5_SKILL: Record<string, { key: AttributeKey; short: string }> = {
-  athletics: { key: "dexterity", short: "DES" },
-  brawl: { key: "strength", short: "FOR" },
-  craft: { key: "dexterity", short: "DES" },
-  drive: { key: "dexterity", short: "DES" },
-  firearms: { key: "composure", short: "AUT" },
-  larceny: { key: "dexterity", short: "DES" },
-  melee: { key: "strength", short: "FOR" },
-  stealth: { key: "dexterity", short: "DES" },
-  survival: { key: "wits", short: "RAC" },
-  animalKen: { key: "charisma", short: "CAR" },
-  etiquette: { key: "charisma", short: "CAR" },
-  insight: { key: "wits", short: "RAC" },
-  intimidation: { key: "strength", short: "FOR" },
-  leadership: { key: "charisma", short: "CAR" },
-  performance: { key: "charisma", short: "CAR" },
-  persuasion: { key: "charisma", short: "CAR" },
-  streetwise: { key: "wits", short: "RAC" },
-  subterfuge: { key: "manipulation", short: "MAN" },
-  academics: { key: "intelligence", short: "INT" },
-  awareness: { key: "wits", short: "RAC" },
-  finance: { key: "intelligence", short: "INT" },
-  investigation: { key: "intelligence", short: "INT" },
-  medicine: { key: "intelligence", short: "INT" },
-  occult: { key: "intelligence", short: "INT" },
-  politics: { key: "intelligence", short: "INT" },
-  science: { key: "intelligence", short: "INT" },
-  technology: { key: "intelligence", short: "INT" },
-};
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -134,6 +105,8 @@ function estimateV5PoolFromFormula(
   disciplineRating: number
 ): number {
   const parts = formula
+    .split(/\s+(?:vs\.?|contra)\s+/i, 1)[0]
+    .replace(/\([^)]*\)/g, "")
     .split("+")
     .map((p) => normalizeToken(p))
     .filter(Boolean);
@@ -141,12 +114,12 @@ function estimateV5PoolFromFormula(
 
   let total = 0;
   for (const part of parts) {
-    const attr = ATTRIBUTES.find((a) => normalizeToken(a.label) === part);
+    const attr = ATTRIBUTES.find((a) => [a.label, ...(a.aliases ?? [])].some((label) => normalizeToken(label) === part));
     if (attr) {
       total += character.attributes[attr.key] ?? 1;
       continue;
     }
-    const skill = SKILLS.find((s) => normalizeToken(s.label) === part);
+    const skill = SKILLS.find((s) => [s.label, ...(s.aliases ?? [])].some((label) => normalizeToken(label) === part));
     if (skill) {
       total += character.skills[skill.key] ?? 0;
       continue;
@@ -444,6 +417,23 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const selectedAttrDef = selectedAttr
     ? ATTRIBUTES.find((a) => a.key === selectedAttr)
     : null;
+
+  const prepareSkillRoll = (skill: (typeof SKILLS)[number]) => {
+    const attribute = selectedAttrDef
+      ? (character.attributes[selectedAttrDef.key] ?? 1)
+      : undefined;
+    requestDiceRoll({
+      label: selectedAttrDef ? `${selectedAttrDef.label} + ${skill.label}` : skill.label,
+      characterId: character.id,
+      characterName: character.name,
+      attributeKey: selectedAttrDef?.key,
+      skillKey: skill.key,
+      v5Pool: getV5SkillPool(attribute, character.skills[skill.key] ?? 0),
+      v5Hunger: character.hunger,
+      v5BloodPotency: character.bloodPotency,
+      v5WillpowerAvailable: willpowerAvailable,
+    });
+  };
 
   const openGlobalDice = () =>
     requestDiceRoll({
@@ -757,7 +747,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               {selectedAttrDef.label} ativo ×
             </button>
           ) : (
-            <span className="text-[10px] text-[var(--text-muted)]">Clique p/ parada</span>
+            <span className="text-[10px] text-[var(--text-muted)]">Selecione para testar</span>
           )}
         </div>
         {(["physical", "social", "mental"] as const).map((cat) => (
@@ -767,10 +757,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             </p>
             {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => {
               const isSelected = selectedAttr === attr.key;
+              const value = character.attributes[attr.key] ?? 1;
               return (
                 <div key={attr.key} className="flex items-center justify-between gap-2">
                   <button
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() =>
                       setSelectedAttr((prev) => (prev === attr.key ? null : attr.key))
                     }
@@ -783,8 +775,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   >
                     {attr.label}
                   </button>
+                  <span className="font-mono-num w-3 text-right text-xs font-semibold text-[var(--text-primary)]">
+                    {value}
+                  </span>
                   <DotRating
-                    value={character.attributes[attr.key] ?? 1}
+                    value={value}
                     min={1}
                     max={5}
                     disabled={!effectiveCanEdit}
@@ -994,26 +989,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             ))}
           </div>
 
+          <p className="text-[11px] text-[var(--text-muted)]">
+            {selectedAttrDef
+              ? `Atributo selecionado: ${selectedAttrDef.label}. Escolha a perícia do teste.`
+              : "Escolha a perícia e selecione o atributo do teste no rolador."}
+          </p>
+
           <div className="space-y-1">
             {SKILLS.filter(
               (s) => skillCatFilter === "all" || s.category === skillCatFilter
             ).map((skill) => {
               const skillVal = character.skills[skill.key] ?? 0;
-              const defAttr = DEFAULT_ATTR_FOR_V5_SKILL[skill.key] ?? {
-                key: "dexterity" as AttributeKey,
-                short: "DES",
-              };
-              const activeAttrKey = selectedAttrDef ? selectedAttrDef.key : defAttr.key;
-              const activeAttrLabel = selectedAttrDef
-                ? selectedAttrDef.label
-                : ATTRIBUTES.find((a) => a.key === defAttr.key)?.label ?? defAttr.short;
-              const attrShort = selectedAttrDef
-                ? selectedAttrDef.label.slice(0, 3).toUpperCase()
-                : defAttr.short;
-              const totalPool = Math.max(
-                1,
-                (character.attributes[activeAttrKey] ?? 1) + skillVal
-              );
 
               return (
                 <div
@@ -1022,27 +1008,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      requestDiceRoll({
-                        label: `${activeAttrLabel} + ${skill.label}`,
-                        characterId: character.id,
-                        characterName: character.name,
-                        attributeKey: activeAttrKey,
-                        skillKey: skill.key,
-                        v5Pool: totalPool,
-                        v5Hunger: character.hunger,
-                        v5BloodPotency: character.bloodPotency,
-                        v5WillpowerAvailable: willpowerAvailable,
-                      })
-                    }
+                    onClick={() => prepareSkillRoll(skill)}
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                    title={`Rolar ${activeAttrLabel} + ${skill.label} (${totalPool}d10)`}
+                    title={selectedAttrDef ? `Preparar ${selectedAttrDef.label} + ${skill.label}` : `Preparar teste de ${skill.label}`}
                   >
                     <span className="truncate text-xs text-[var(--text-secondary)]">
                       {skill.label}
-                    </span>
-                    <span className="shrink-0 rounded bg-white/5 px-1 py-0.5 text-[9px] font-semibold text-[var(--text-muted)]">
-                      {attrShort}
                     </span>
                   </button>
 
@@ -1085,21 +1056,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       <>
                         <button
                           type="button"
-                          onClick={() =>
-                            requestDiceRoll({
-                              label: `${activeAttrLabel} + ${skill.label}`,
-                              characterId: character.id,
-                              characterName: character.name,
-                              attributeKey: activeAttrKey,
-                              skillKey: skill.key,
-                              v5Pool: totalPool,
-                              v5Hunger: character.hunger,
-                              v5BloodPotency: character.bloodPotency,
-                              v5WillpowerAvailable: willpowerAvailable,
-                            })
-                          }
+                          onClick={() => prepareSkillRoll(skill)}
                           className="flex h-6 w-6 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
-                          aria-label={`Rolar ${skill.label}`}
+                          aria-label={`Preparar teste de ${skill.label}`}
                         >
                           <Dices className="h-3.5 w-3.5" />
                         </button>
@@ -1752,9 +1711,7 @@ function AttributesAndSkillsTab({
                   : 0;
                 const specBonus =
                   selectedAttrDef && includeSpecialtyBonus && specs.length > 0 ? 1 : 0;
-                const combinedPool = selectedAttrDef
-                  ? Math.max(1, attrVal + skillVal + specBonus)
-                  : Math.max(1, skillVal);
+                const combinedPool = getV5SkillPool(selectedAttrDef ? attrVal : undefined, skillVal + specBonus);
                 const rollLabel = selectedAttrDef
                   ? `${selectedAttrDef.label} + ${skill.label}${specBonus ? ` (${specs[0].label})` : ""}`
                   : skill.label;
@@ -1782,7 +1739,7 @@ function AttributesAndSkillsTab({
                             ),
                           })
                         }
-                        title={`Rolar ${rollLabel} (${combinedPool}d10)`}
+                        title={`Preparar ${rollLabel}`}
                         className="inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-left text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                       >
                         <Dices className="no-print h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />

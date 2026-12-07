@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { V20_CLANS, V20_DISCIPLINES } from "@/lib/systems/v20";
-import { SKILLS, V5_CLANS, V5_DISCIPLINES } from "@/lib/v5/constants";
+import { ATTRIBUTES, SKILLS, V5_CLANS, V5_DISCIPLINES } from "@/lib/v5/constants";
 import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { createDefaultAttributes, createDefaultSkills } from "@/lib/v5/rules";
 import {
@@ -27,6 +27,13 @@ import {
 
 describe("V5 Compendium & Creation Validators", () => {
   it("matches the 27 V5 skills and the audited Discipline levels", () => {
+    expect(ATTRIBUTES).toContainEqual(expect.objectContaining({ key: "resolve", label: "Determinação" }));
+    expect(SKILLS).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: "larceny", label: "Ladroagem" }),
+      expect.objectContaining({ key: "academics", label: "Erudição" }),
+      expect.objectContaining({ key: "awareness", label: "Percepção" }),
+      expect.objectContaining({ key: "science", label: "Ciência" }),
+    ]));
     expect(SKILLS).toHaveLength(27);
     expect(SKILLS.filter((skill) => skill.category === "physical")).toHaveLength(9);
     expect(SKILLS.filter((skill) => skill.category === "social")).toHaveLength(9);
@@ -35,7 +42,7 @@ describe("V5 Compendium & Creation Validators", () => {
     const keys = V5_DISCIPLINE_POWERS.map((power) => `${power.discipline}/${power.name}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(V5_DISCIPLINE_POWERS).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: "Telepatia", level: 5, dicePool: expect.stringContaining("Perseverança + Auspícios") }),
+      expect.objectContaining({ name: "Telepatia", level: 5, dicePool: expect.stringContaining("Determinação + Auspícios") }),
       expect.objectContaining({ name: "Toque do Espírito", level: 4 }),
       expect.objectContaining({ name: "Mudar de Forma", level: 3 }),
       expect.objectContaining({ name: "Braços de Ahriman", level: 2, amalgam: "Potência 2" }),

@@ -67,7 +67,7 @@ import {
 } from "@/lib/firebase/dice";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
-import { getBloodPotencyInfo } from "@/lib/v5/rules";
+import { getBloodPotencyInfo, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
 const BeyondersDiceTray = dynamic(() => import("./BeyondersDiceTray"));
@@ -255,6 +255,8 @@ function StandardDiceDrawer({
   const v20EffectiveDifficulty = Math.min(10, v20Diff + (v20UntrainedSkill ? 1 : 0));
 
 
+  const v5NeedsAttribute = system === "vtm_v5" && Boolean(skillKey && !attributeKey);
+
   function chooseTraits(attribute: string, skill: string) {
     if (!options) return;
     setAttributeKey(attribute);
@@ -265,7 +267,8 @@ function StandardDiceDrawer({
     const sum = (a?.value ?? 0) + (b?.value ?? 0);
     if (system === "vtm_v5") {
       setV5Label(label);
-      setV5Pool(Math.max(1, sum));
+      const pool = getV5SkillPool(a?.value ?? undefined, b?.value ?? 0);
+      if (pool !== undefined) setV5Pool(pool);
     } else if (system === "vtm_v20") {
       setV20Label(label);
       setV20Pool(sum);
@@ -412,7 +415,7 @@ function StandardDiceDrawer({
     setWillpowerMode(false);
     setSelectedNormalIndices([]);
 
-    if (detail.autoRoll && system === "vtm_v5" && lastAutoRollSeqRef.current !== seq) {
+    if (detail.autoRoll && system === "vtm_v5" && (!detail.skillKey || detail.attributeKey) && lastAutoRollSeqRef.current !== seq) {
       lastAutoRollSeqRef.current = seq;
       void executeV5Roll({
         pool: detail.v5Pool ?? v5Pool,
@@ -942,7 +945,8 @@ function StandardDiceDrawer({
                       type="number"
                       min={1}
                       max={25}
-                      value={v5Pool}
+                      disabled={v5NeedsAttribute}
+                      value={v5NeedsAttribute ? "" : v5Pool}
                       onChange={(e) => setV5Pool(Math.max(1, Number(e.target.value) || 1))}
                       className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)] focus:outline-none"
                     />
@@ -1008,11 +1012,13 @@ function StandardDiceDrawer({
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    disabled={rolling}
+                    disabled={rolling || v5NeedsAttribute}
                     onClick={() => void executeV5Roll()}
                     className="btn-accent min-h-[44px] flex-1 rounded-xl px-4 text-xs font-bold"
                   >
-                    Rolar {effectiveV5Pool}d10 ({Math.min(effectiveV5Pool, v5Hunger)} Fome)
+                    {v5NeedsAttribute ? "Selecione o atributo do teste" : (
+                      <>Rolar {effectiveV5Pool}d10 ({Math.min(effectiveV5Pool, v5Hunger)} Fome)</>
+                    )}
                   </button>
                   <button
                     type="button"

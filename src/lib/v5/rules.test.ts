@@ -7,10 +7,18 @@ import {
   createDefaultCharacterPayload,
   generateInviteCode,
   getBloodPotencyInfo,
+  getV5SkillPool,
   isTrackerImpaired,
 } from "./rules";
 
 describe("V5 Derived Stats & Trackers", () => {
+  it("requires a contextual attribute and rolls its value alone when the skill is untrained", () => {
+    expect(getV5SkillPool(undefined, 3)).toBeUndefined();
+    expect(getV5SkillPool(2, 3)).toBe(5);
+    expect(getV5SkillPool(4, 3)).toBe(7);
+    expect(getV5SkillPool(2, 0)).toBe(2);
+  });
+
   it("calculates derived Health and Willpower max accurately", () => {
     expect(calcDerivedHealthMax(2)).toBe(5);
     expect(calcDerivedHealthMax(4)).toBe(7);

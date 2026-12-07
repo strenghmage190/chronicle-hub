@@ -3,12 +3,14 @@ import type { AttributeKey, SkillKey } from "./types";
 export interface AttributeDef {
   key: AttributeKey;
   label: string;
+  aliases?: readonly string[];
   category: "physical" | "social" | "mental";
 }
 
 export interface SkillDef {
   key: SkillKey;
   label: string;
+  aliases?: readonly string[];
   category: "physical" | "social" | "mental";
 }
 
@@ -37,7 +39,7 @@ export const ATTRIBUTES: AttributeDef[] = [
   { key: "composure", label: "Autocontrole", category: "social" },
   { key: "intelligence", label: "Inteligência", category: "mental" },
   { key: "wits", label: "Raciocínio", category: "mental" },
-  { key: "resolve", label: "Perseverança", category: "mental" },
+  { key: "resolve", label: "Determinação", aliases: ["Perseverança"], category: "mental" },
 ];
 
 export const ATTRIBUTE_CATEGORY_LABELS = {
@@ -54,7 +56,7 @@ export const SKILLS: SkillDef[] = [
   { key: "drive", label: "Condução", category: "physical" },
   { key: "firearms", label: "Armas de Fogo", category: "physical" },
   { key: "melee", label: "Armas Brancas", category: "physical" },
-  { key: "larceny", label: "Furto", category: "physical" },
+  { key: "larceny", label: "Ladroagem", aliases: ["Furto"], category: "physical" },
   { key: "stealth", label: "Furtividade", category: "physical" },
   { key: "survival", label: "Sobrevivência", category: "physical" },
   // Sociais
@@ -68,14 +70,14 @@ export const SKILLS: SkillDef[] = [
   { key: "streetwise", label: "Manha", category: "social" },
   { key: "subterfuge", label: "Subterfúgio", category: "social" },
   // Mentais
-  { key: "academics", label: "Acadêmicos", category: "mental" },
-  { key: "awareness", label: "Prontidão", category: "mental" },
+  { key: "academics", label: "Erudição", aliases: ["Acadêmicos"], category: "mental" },
+  { key: "awareness", label: "Percepção", aliases: ["Prontidão"], category: "mental" },
   { key: "finance", label: "Finanças", category: "mental" },
   { key: "investigation", label: "Investigação", category: "mental" },
   { key: "medicine", label: "Medicina", category: "mental" },
   { key: "occult", label: "Ocultismo", category: "mental" },
   { key: "politics", label: "Política", category: "mental" },
-  { key: "science", label: "Ciências", category: "mental" },
+  { key: "science", label: "Ciência", aliases: ["Ciências"], category: "mental" },
   { key: "technology", label: "Tecnologia", category: "mental" },
 ];
 
