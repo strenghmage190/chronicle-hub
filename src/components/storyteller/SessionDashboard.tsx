@@ -1,6 +1,8 @@
 "use client";
 
 import { InvestigationBoard } from "@/components/session/InvestigationBoard";
+import { MasqueradeTension } from "./MasqueradeTension";
+import { forceRouseCheck } from "@/lib/firebase/dice";
 import { SessionRollFeed } from "./SessionRollFeed";
 import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { AwardPreview, BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
@@ -485,7 +487,7 @@ export function SessionDashboard() {
               Oráculo de Tarô
             </button>
           )}
-          {(occult || campaignSystem === "assimilacao") && (
+          {(occult || campaignSystem === "assimilacao" || campaignSystem === "vtm_v5") && (
             <button onClick={() => setSceneSpotlightOpen(true)}>
               <ShieldSealIcon kind="scene" />
               Projetar cenário
@@ -539,7 +541,7 @@ export function SessionDashboard() {
         >
           <div>
             <p className="text-xs font-semibold tracking-wide text-[var(--accent-muted)]">{sysMeta.shortName}</p>
-            <h1 className="font-display text-3xl sm:text-4xl">Escudo do Mestre</h1>
+            <h1 className="font-display text-3xl sm:text-4xl">{campaignSystem==="vtm_v5"?"A Noite do Narrador":"Escudo do Mestre"}</h1>
             <p className="mt-1 text-sm text-zinc-200">
               {occult && "O Trono Acima da Névoa Cinza · "}
               {members.length} participantes · {characters.length} fichas · {npcs.length} NPCs
@@ -555,6 +557,7 @@ export function SessionDashboard() {
         </div>
         {masterActions}
       </header>}
+      {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id}/>}
       {forgeOpen && (
         <EnemyForgeWizard
           seed={typeof forgeOpen === "object" ? forgeOpen : undefined}
@@ -697,6 +700,8 @@ export function SessionDashboard() {
                     return (
                       <V5MiniSheet
                         key={char.id}
+                        onProject={()=>setSceneSpotlightOpen(true)}
+                        onRouse={async()=>{try{await forceRouseCheck(campaign.id,char.id,member.uid);pushToast({title:"Teste de sangue registrado",variant:"success"});}catch(err){pushToast({title:"Falha ao testar o sangue",description:formatFirebaseError(err),variant:"error"});}}}
                         char={char}
                         campaignId={campaign.id}
                         damageMode={getMode(char.id)}
