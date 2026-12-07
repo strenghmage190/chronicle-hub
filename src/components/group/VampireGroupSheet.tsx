@@ -5,7 +5,7 @@ import { GroupEmblem } from "@/components/rpg/GroupEmblems";
 import { GroupMembers } from "./GroupMembers";
 
 import { Plus, ScrollText, Trash2 } from "lucide-react";
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { DotRating } from "@/components/ui/DotRating";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -20,11 +20,11 @@ import {
   type GroupSheetData,
   type VampireCoterieMeritFlaw,
 } from "@/lib/systems/groupSheet";
-import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import type { Campaign, CharacterData, NpcComposite } from "@/lib/v5/types";
 
 interface VampireGroupSheetProps {
   campaign: Campaign;
+  npcs:NpcComposite[];
   sheet: GroupSheetData;
   draft: GroupSheetData;
   setDraft: Dispatch<SetStateAction<GroupSheetData>>;
@@ -37,7 +37,7 @@ interface VampireGroupSheetProps {
 }
 
 export function VampireGroupSheet({
-  campaign,
+  campaign, npcs,
   sheet,
   draft,
   setDraft,
@@ -49,8 +49,6 @@ export function VampireGroupSheet({
   onSaveFields,
 }: VampireGroupSheetProps) {
   const { pushToast } = useToast();
-  const [npcs,setNpcs]=useState<NpcComposite[]>([]);
-  useEffect(()=>editMode?subscribeCampaignNpcs(campaign.id,isStoryteller,setNpcs,()=>{}):undefined,[campaign.id,editMode,isStoryteller]);
   const namedNpc=(name:string)=>{const matches=npcs.filter(n=>n.name===name.trim());return matches.length===1?matches[0].id:undefined;};
   const [newTenet, setNewTenet] = useState("");
   const [savingTenets, setSavingTenets] = useState(false);

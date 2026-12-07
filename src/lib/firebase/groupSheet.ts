@@ -141,11 +141,16 @@ export async function saveGroupSheetSection(
   userId: string,
   fields: Record<string, unknown>,
   system: CampaignSystem,
-  sheetId = "main"
+  sheetId = "main",
+  expectedBoons?:GroupSheetData["vampire"]["boons"]
 ): Promise<void> {
   const ref = groupSheetDocRef(campaignId, sheetId);
   await runTransaction(requireFirebaseDb(), async tx => {
     const snap = await tx.get(ref);
+    if (fields["vampire.boons"] && expectedBoons) {
+      const current=normalizeGroupSheet(snap.data(),campaignId,system,sheetId).vampire.boons;
+      if (JSON.stringify(current)!==JSON.stringify(expectedBoons)) throw Error("Os favores mudaram em outra tela. Reabra a edição para conferir as cobranças.");
+    }
     const audit = {updatedBy: userId, updatedAt: serverTimestamp()};
     if (snap.exists()) {
       tx.update(ref, {...fields, ...audit});

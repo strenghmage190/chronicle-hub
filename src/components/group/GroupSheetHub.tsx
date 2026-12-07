@@ -75,6 +75,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   const [loadError, setLoadError] = useState("");
   const [retry, setRetry] = useState(0);
   const [editMode, setEditMode] = useState(false);
+  const initialBoons = useRef(sheet.vampire.boons);
   const initialDomain = useRef(sheet.vampire.domain);
   const [focusImage, setFocusImage] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
@@ -257,7 +258,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
     if (!user || !canEdit) return;
     setSaving(true);
     try {
-      await saveGroupSheetSection(campaign.id, user.uid, fields, system, sheetId);
+      await saveGroupSheetSection(campaign.id, user.uid, fields, system, sheetId, sheet.vampire.boons);
       pushToast({ title: "Ficha coletiva salva", variant: "success" });
     } catch (err) {
       pushToast({
@@ -292,7 +293,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
         payload["vampire.coteriePointsTotal"] = draft.vampire.coteriePointsTotal;
         payload["vampire.backgrounds"] = draft.vampire.backgrounds;
         payload["vampire.meritsAndFlaws"] = draft.vampire.meritsAndFlaws;
-        payload["vampire.boons"] = draft.vampire.boons;
+        if(JSON.stringify(initialBoons.current)!==JSON.stringify(draft.vampire.boons)) payload["vampire.boons"] = draft.vampire.boons;
       } else if (system === "assimilacao") {
         payload["assimilacao.residentNpcIds"] = draft.assimilacao.residentNpcIds;
         payload["assimilacao.threats"] = draft.assimilacao.threats;
@@ -304,7 +305,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
         payload["team.contactsAndLeads"] = draft.team.contactsAndLeads;
       }
 
-      await saveGroupSheetSection(campaign.id, user.uid, payload, system, sheetId);
+      await saveGroupSheetSection(campaign.id, user.uid, payload, system, sheetId, initialBoons.current);
       setEditMode(false);
       pushToast({ title: "Alterações salvas", variant: "success" });
     } catch (err) {
@@ -320,7 +321,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
   function startEditing(image: boolean) {
     membersEdited.current = false;
-    initialDomain.current = sheet.vampire.domain;
+    initialDomain.current = sheet.vampire.domain; initialBoons.current = sheet.vampire.boons;
     setFocusImage(image);
     setImageUploading(false);
     setDraft(sheet);
@@ -497,7 +498,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
       {/* System-specific Body */}
       {(system === "vtm_v5" || system === "vtm_v20") && (
-        <VampireGroupSheet
+        <VampireGroupSheet npcs={npcs}
           campaign={campaign}
           sheet={activeSheet}
           draft={draft}
