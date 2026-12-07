@@ -153,10 +153,12 @@ export async function forceRouseCheck(campaignId:string,characterId:string,uid:s
   });
 }
 
-export async function confirmV5Judgment(campaignId:string,secret:boolean,input:PublicRoll,sheetId?:string,effect?:"hunger"|"stains"|"remorsePass"|"remorseFail"){
+export async function confirmV5Judgment(campaignId:string,secret:boolean,input:PublicRoll,sheetId?:string,effect?:"hunger"|"stains"|"remorsePass"|"remorseFail", rollId?:string){
   const db=requireFirebaseDb();
-  const log=doc(collection(db,"campaigns",campaignId,secret?"secretDiceLogs":"diceLogs"));
+  const logs=collection(db,"campaigns",campaignId,secret?"secretDiceLogs":"diceLogs");
+  const log=rollId?doc(logs,rollId):doc(logs);
   await runTransaction(db,async tx=>{
+    if(rollId && (await tx.get(log)).exists())return;
     if(effect && sheetId){
       const ref=doc(db,"campaigns",campaignId,"characters",sheetId);
       const snap=await tx.get(ref);
@@ -195,7 +197,7 @@ export async function triggerNightThreat(campaignId:string,uid:string,index:numb
   if(sheet&&!data)throw Error("A ficha saiu da crônica.");
   if(rouse&&!rouse.passed&&sheet)tx.update(sheet,{hunger:Math.min(5,(data?.hunger??0)+1),updatedAt:serverTimestamp()});
   const title=threat.name+(data?" · "+data.name:"");
-  tx.set(tension,{points:points-threat.cost,last:title,updatedAt:serverTimestamp()});
+  tx.set(tension,{points:points-threat.cost,last:title.slice(0,80),updatedAt:serverTimestamp()});
   tx.set(log,publicRollData(campaignId,{rollerUid:uid,rollerName:"Narrador",system:"vtm_v5",rollType:rouse?"v5_rouse":"v5_threat",label:title,summary:rouse?.summary??(targeted&&threat.target==="compulsion"?"Compulsão de "+data?.clan:title),details:{cost:threat.cost,...(sheet&&{characterId:targetId}),...(rouse&&{die:rouse.die,passed:rouse.passed})},outcome:rouse?(rouse.passed?"success":"failure"):"event"}));
  });
 }

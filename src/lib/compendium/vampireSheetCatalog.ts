@@ -12,6 +12,7 @@ interface SheetPower {
   subtitle?: string;
   cost?: string;
   dicePool?: string;
+  duration?: string;
   amalgam?: string;
   private?: boolean;
   isHomebrew?: boolean;
@@ -72,11 +73,11 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
       let name = item.nome;
       let levelText = item.nivelOuCirculo;
       if (official && system === "vtm_v5" && item.categoria === "Disciplina") {
-        const level = discipline.match(/Nível\s+(\d+)/i);
+        const level = discipline.match(/Nível\s+(\d+)/i) ?? name.match(/^Nível\s+(\d+)/i);
         if (!level) continue; // Chapter headings and general rules.
         levelText = level[1];
-        discipline = discipline.split(/\s*[(—]/)[0].trim();
-        name = editorialTitle(name).title;
+        discipline = discipline.replace(/^.*Companion\s*—\s*/i,"").split(/\s*[(—]/)[0].trim();
+        name = editorialTitle(name).title.replace(/^Nível\s+\d+\s*—\s*/i,"");
       } else if (official && system === "vtm_v20") {
         name = name.replace(/^.+? \d+: /, "");
       }
@@ -84,10 +85,11 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
       if (system === "vtm_v5" && !levelText) levelText = discipline.match(/Nível\s+(\d+)/i)?.[1] ?? "";
       const fields = powerFields(system === "vtm_v5" ? item.descricao : "");
       powers.push({ ...entry, name, subtitle: editorialTitle(item.nome).subtitle, discipline, level: Number(levelText.match(/\d+/)?.[0] ?? 1),
+        duration: fields.get("Duração"),
         amalgam: fields.get("Amálgama"),
         cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", ") || fields.get("Custo"),
         dicePool: item.rolagem.formulaDados || (item.rolagem.exigeTeste ?
-          [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") : fields.get("Parada de Dados") ?? "") });
+          [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") : fields.get("Parada de Dados") ?? fields.get("Parada") ?? "") });
     } else {
       let type: AdvantageType;
       if (item.categoria === "Qualidade") type = "merit";

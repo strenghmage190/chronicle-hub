@@ -17,7 +17,7 @@ import {
   spendRerollWillpower,
 } from "./characters";
 import { createCampaign } from "./campaigns";
-import { forceRouseCheck } from "./dice";
+import { confirmV5Judgment, forceRouseCheck, triggerNightThreat } from "./dice";
 
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({
@@ -87,6 +87,32 @@ it.skipIf(!host)(
     );
     const ref = doc(db, "campaigns", id, "liveState", "masquerade");
     await setDoc(ref, { points: 2, last: "", updatedAt: serverTimestamp() });
+    const attempts = await Promise.allSettled([
+      triggerNightThreat(id, master.uid, 1, sheetId),
+      triggerNightThreat(id, master.uid, 1, sheetId),
+    ]);
+    expect(attempts.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await getDoc(ref)).get("points")).toBe(0);
+    expect(
+      (await getDocs(collection(db, "campaigns", id, "diceLogs"))).size,
+    ).toBe(2);
+    const input = {
+      rollerUid: master.uid,
+      rollerName: "Narrador",
+      system: "vtm_v5" as const,
+      rollType: "v5_pool",
+      label: "Julgamento",
+      summary: "Triunfo brutal",
+      details: {},
+      outcome: "messy_critical",
+    };
+    await Promise.all([1,2].map(()=>confirmV5Judgment(id, false, input, sheetId, "stains","destino-teste")));
+    expect((await getDoc(sheet)).get("stains")).toBe(1);
+    await confirmV5Judgment(id, true, input, sheetId, "remorseFail");
+    expect((await getDoc(sheet)).data()).toMatchObject({
+      humanity: 6,
+      stains: 0,
+    });
     await expect(
       setDoc(ref, { points: 11, last: "", updatedAt: serverTimestamp() }),
     ).rejects.toThrow();

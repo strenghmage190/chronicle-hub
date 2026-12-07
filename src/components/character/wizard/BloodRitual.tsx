@@ -1,14 +1,32 @@
 "use client";
 import { useState } from "react";
-import { ATTRIBUTE_CATEGORY_LABELS } from "@/lib/v5/constants";
+import { ATTRIBUTE_CATEGORY_LABELS, V5_DISCIPLINES } from "@/lib/v5/constants";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import type { Touchstone } from "@/lib/v5/types";
 import "./blood-ritual.css";
 
-export const roman = ["I", "II", "III", "IV", "V", "VI", "VII","VIII"];
+export const roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 export const categories = ["physical", "social", "mental"] as const;
 export type Category = (typeof categories)[number];
+const epithets: Record<string, string> = {
+  Brujah: "Rebeldes",
+  Gangrel: "Ferais",
+  Malkavian: "Oráculos",
+  Nosferatu: "Horrores",
+  Toreador: "Divas",
+  Tremere: "Usurpadores",
+  Ventrue: "Sangue Azul",
+  Caitiff: "Sem Clã",
+  "Sangue-Ralo": "Filhos do Crepúsculo",
+  Lasombra: "Magisters",
+  Hecata: "Clã da Morte",
+  Ministério: "Serpentes",
+  "Banu Haqim": "Juízes",
+  Ravnos: "Temerários",
+  Salubri: "Ciclopes",
+  Tzimisce: "Dragões",
+};
 interface Clan {
   name: string;
   summary: string;
@@ -18,18 +36,25 @@ interface Clan {
 }
 export function ClanAltar({
   clans,
-  selected, initial,
+  selected,
+  initial,
   onEmbrace,
 }: {
   clans: Clan[];
-  selected: string; initial:string[];
-  onEmbrace: (name: string, choices:string[]) => void;
+  selected: string;
+  initial: string[];
+  onEmbrace: (name: string, choices: string[]) => void;
 }) {
   const [candidate, setCandidate] = useState(selected);
   const clan = clans.find((item) => item.name === candidate) ?? clans[0];
-  const [pair,setPair]=useState<string[]>(initial);
-  const available=clan?.disciplines.filter(d=>d!=="Livre")??[];
-  const choices=pair.length===2 && pair.every(d=>available.includes(d))?pair:available.slice(0,2);
+  const [pair, setPair] = useState<string[]>(initial);
+  const available = clan?.disciplines.includes("Livre")
+    ? V5_DISCIPLINES.filter((d) => d !== "Alquimia Sangue-Ralo")
+    : (clan?.disciplines ?? []);
+  const choices =
+    pair.length === 2 && pair.every((d) => available.includes(d))
+      ? pair
+      : available.slice(0, 2);
   if (!clan) return null;
   return (
     <section className="blood-ritual">
@@ -40,13 +65,36 @@ export function ClanAltar({
         </div>
         <div>
           <h3>{clan.name}</h3>
+          <small>{epithets[clan.name]}</small>
           <p>{clan.summary}</p>
           <div className="blood-chips">
             {clan.disciplines.map((d) => (
               <span key={d}>◇ {d}</span>
             ))}
           </div>
-          {choices.length===2 && <div className="blood-pillars">{[2,1].map((n,i)=><label key={n}>Disciplina de {n} ●<select value={choices[i]} onChange={e=>{const next=[...choices];const other=choices.indexOf(e.target.value);if(other>=0)next[other]=choices[i];next[i]=e.target.value;setPair(next);}}>{available.map(d=><option key={d}>{d}</option>)}</select></label>)}</div>}
+          {choices.length === 2 && (
+            <div className="blood-pillars">
+              {[2, 1].map((n, i) => (
+                <label key={n}>
+                  Disciplina de {n} ●
+                  <select
+                    value={choices[i]}
+                    onChange={(e) => {
+                      const next = [...choices];
+                      const other = choices.indexOf(e.target.value);
+                      if (other >= 0) next[other] = choices[i];
+                      next[i] = e.target.value;
+                      setPair(next);
+                    }}
+                  >
+                    {available.map((d) => (
+                      <option key={d}>{d}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
           <h4>Compulsão</h4>
           <p>{clan.compulsion}</p>
           <div className="blood-price">
@@ -76,7 +124,7 @@ export function ClanAltar({
       <button
         type="button"
         className="blood-seal"
-        onClick={() => onEmbrace(clan.name,choices)}
+        onClick={() => onEmbrace(clan.name, choices)}
       >
         ✦ Consagrar este Sangue
       </button>
@@ -92,11 +140,11 @@ export function PriorityPillars({
 }: {
   order: Category[];
   onChange: (value: Category[]) => void;
-  sealed: boolean;
-  onSeal: () => void;
+  sealed: Category[];
+  onSeal: (category: Category) => void;
 }) {
   function swap(index: number, category: Category) {
-    if (sealed || !order.includes(category)) return;
+    if (sealed.length || !order.includes(category)) return;
     const next = [...order];
     const other = order.indexOf(category);
     [next[index], next[other]] = [next[other], next[index]];
@@ -106,9 +154,9 @@ export function PriorityPillars({
     <div className="blood-ritual">
       <div className="blood-pillars">
         {order.map((category, index) => (
-          <label
+          <div
             key={index}
-            draggable={!sealed}
+            draggable={!sealed.length}
             onDragStart={(e) => e.dataTransfer.setData("text/plain", category)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) =>
@@ -119,7 +167,8 @@ export function PriorityPillars({
               {roman[index]} · {["Primária", "Secundária", "Terciária"][index]}
             </small>
             <select
-              disabled={sealed}
+              aria-label={"Reordenar prioridades · " + roman[index]}
+              disabled={!!sealed.length}
               value={category}
               onChange={(e) => swap(index, e.target.value as Category)}
             >
@@ -129,17 +178,19 @@ export function PriorityPillars({
                 </option>
               ))}
             </select>
-          </label>
+            <button
+              type="button"
+              className="codex-filter"
+              aria-pressed={sealed.includes(category)}
+              onClick={() => onSeal(category)}
+            >
+              {sealed.includes(category)
+                ? "✓ Pilar selado · reabrir"
+                : "Selar pilar"}
+            </button>
+          </div>
         ))}
       </div>
-      <button
-        type="button"
-        className="codex-filter"
-        aria-pressed={sealed}
-        onClick={onSeal}
-      >
-        {sealed ? "Pilar selado · reabrir" : "Selar prioridades"}
-      </button>
     </div>
   );
 }

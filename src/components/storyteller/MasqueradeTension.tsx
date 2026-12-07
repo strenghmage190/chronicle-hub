@@ -9,12 +9,20 @@ import {
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { Modal } from "@/components/ui/Modal";
-import { nightThreats,triggerNightThreat } from "@/lib/firebase/dice";
-export function MasqueradeTension({ campaignId,uid,characters }: { campaignId: string;uid:string;characters:{id:string;name:string}[] }) {
-  const [points,setPoints]=useState(0);
-  const [last,setLast]=useState("");
-  const [open,setOpen]=useState(false);
-  const [target,setTarget]=useState("");
+import { nightThreats, triggerNightThreat } from "@/lib/firebase/dice";
+export function MasqueradeTension({
+  campaignId,
+  uid,
+  characters,
+}: {
+  campaignId: string;
+  uid: string;
+  characters: { id: string; name: string }[];
+}) {
+  const [points, setPoints] = useState(0);
+  const [last, setLast] = useState("");
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(
@@ -80,11 +88,59 @@ export function MasqueradeTension({ campaignId,uid,characters }: { campaignId: s
         >
           +
         </button>
-        <button type="button" className="codex-filter" onClick={()=>{setError("");setOpen(true);}}>Ameaça da noite</button>
-        <Modal open={open} onClose={()=>setOpen(false)} title="Quebra de Máscara" subtitle={points+" pontos de tensão"}>
-          <label>Ficha afetada<select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Escolher membro</option>{characters.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <div className="grid gap-2">{nightThreats.map((t,i)=><button type="button" className="codex-entry" key={t.name} disabled={busy||points<t.cost||("target" in t&&!target)} onClick={async()=>{setBusy(true);setError("");try{await triggerNightThreat(campaignId,uid,i,target);setOpen(false);}catch(e){setError(formatFirebaseError(e));}finally{setBusy(false);}}}>{t.name}<strong>{t.cost} tensão</strong></button>)}</div>
-          {error&&<p role="alert">{error}</p>}
+        <button
+          type="button"
+          className="codex-filter"
+          onClick={() => {
+            setError("");
+            setOpen(true);
+          }}
+        >
+          Ameaça da noite
+        </button>
+        <Modal
+          open={open}
+          onClose={() => setOpen(false)}
+          title="Quebra de Máscara"
+          subtitle={points + " pontos de tensão"}
+        >
+          <label>
+            Ficha afetada
+            <select value={target} onChange={(e) => setTarget(e.target.value)}>
+              <option value="">Escolher membro</option>
+              {characters.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid gap-2">
+            {nightThreats.map((t, i) => (
+              <button
+                type="button"
+                className="codex-entry"
+                key={t.name}
+                disabled={busy || points < t.cost || ("target" in t && !target)}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await triggerNightThreat(campaignId, uid, i, target);
+                    setOpen(false);
+                  } catch (e) {
+                    setError(formatFirebaseError(e));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {t.name}
+                <strong>{t.cost} tensão</strong>
+              </button>
+            ))}
+          </div>
+          {error && <p role="alert">{error}</p>}
         </Modal>
       </div>
       {last && <p className="mt-2 text-sm">Última complicação · {last}</p>}

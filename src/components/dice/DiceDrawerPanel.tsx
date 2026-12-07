@@ -108,7 +108,7 @@ const GENERAL_COMPULSIONS = [
 ];
 
 type TrayResult =
-  | { kind: "v5"; label: string; res: V5RollResult; mode:string; bloodSurge: boolean; rerolled: boolean; confirmed:boolean; secret:boolean; owner:string; sheetId?:string }
+  | { kind: "v5"; label: string; res: V5RollResult; rollId:string; mode:string; bloodSurge: boolean; rerolled: boolean; confirmed:boolean; secret:boolean; owner:string; sheetId?:string }
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
@@ -237,7 +237,7 @@ function StandardDiceDrawer({
   const lastAutoRollSeqRef = useRef<number>(0);
 
   useEffect(() => {
-    if (rollRequest?.detail.npcRoll || !activeCharacter || activeCharacter.campaignId !== campaign.id) return;
+    if (rollRequest?.detail.npcRoll || rollRequest?.detail.characterId && rollRequest.detail.characterId!==activeCharacter?.id || !activeCharacter || activeCharacter.campaignId !== campaign.id) return;
     setCharacterId(activeCharacter.id);
     setCharacterName(activeCharacter.name);
     if (activeCharacter.v5Hunger !== undefined) {
@@ -249,13 +249,19 @@ function StandardDiceDrawer({
     if (activeCharacter.v5WillpowerFree !== undefined) {
       setWillpowerAvailable(Math.max(0, activeCharacter.v5WillpowerFree));
     }
-  }, [activeCharacter, campaign.id, rollRequest?.detail.npcRoll]);
+  }, [activeCharacter, campaign.id, rollRequest?.detail.npcRoll, rollRequest?.detail.characterId]);
 
   const system = rollRequest?.detail.npcRoll && rollRequest.detail.formulaMode ? "generic" : campaign.system ?? "vtm_v5";
   const [attributeKey, setAttributeKey] = useState("");
   const [skillKey, setSkillKey] = useState("");
   const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);
 
+  useEffect(()=>{
+    if(system!=="vtm_v5" || !currentSheet)return;
+    setV5Hunger(currentSheet.hunger);
+    setBloodPotency(currentSheet.bloodPotency);
+    setWillpowerAvailable(Math.max(0,currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated));
+  },[system,currentSheet?.id,currentSheet?.hunger,currentSheet?.bloodPotency,currentSheet?.willpowerMax,currentSheet?.willpowerSuperficial,currentSheet?.willpowerAggravated]);
   function chooseTraits(attribute: string, skill: string) {
     if (!options) return;
     setAttributeKey(attribute);
@@ -369,7 +375,7 @@ function StandardDiceDrawer({
           kind: "v5",
           label: surge ? `${labelText} (+${bloodSurgeBonus} Surto)` : labelText,
           res,
-          mode, bloodSurge: surge,
+          rollId:crypto.randomUUID(), mode, bloodSurge: surge,
           rerolled: false, confirmed:false, secret:isStoryteller && secretRoll, owner:opts?.owner ?? rollerName, sheetId:opts?.sheetId ?? characterId ?? sheetId,
         });
         setRollAnimKey((k) => k + 1);
@@ -504,12 +510,12 @@ function StandardDiceDrawer({
   };
 
   const handleApplyRouseHunger = async () => {
-    if (!characterId || trayResult?.kind !== "rouse" || trayResult.passed || trayResult.hungerApplied) {
+    if (bloodBusy.current || !(characterId??sheetId) || trayResult?.kind !== "rouse" || trayResult.passed || trayResult.hungerApplied) {
       return;
     }
-    setRolling(true);
+    bloodBusy.current=true;setRolling(true);
     try {
-      await adjustCharacterTracker(campaign.id, characterId, "hunger", 1);
+      await adjustCharacterTracker(campaign.id, (characterId??sheetId)!, "hunger", 1);
       const nextHunger = Math.min(5, v5Hunger + 1);
       setV5Hunger(nextHunger);
       setTrayResult({ ...trayResult, hungerApplied: true });
@@ -525,7 +531,7 @@ function StandardDiceDrawer({
         variant: "error",
       });
     } finally {
-      setRolling(false);
+      bloodBusy.current=false;setRolling(false);
     }
   };
 
@@ -612,7 +618,7 @@ function StandardDiceDrawer({
       const {res,label,rerolled,owner,secret}=trayResult;
       await confirmV5Judgment(campaign.id,secret,{rollerUid:user.uid,rollerName:owner,system:"vtm_v5",rollType:"v5_pool",label,
         summary:res.summary,details:{normalDice:res.normalDice,hungerDice:res.hungerDice,successes:res.successes,difficulty:res.difficulty,
-          rerolledWithWillpower:rerolled,bloodSurge:trayResult.bloodSurge,compulsion:compulsionModal?.title,tributo:tribute,modo:trayResult.mode},outcome:res.outcome},trayResult.sheetId,trayResult.mode==="Remorso"?(res.successes?"remorsePass":"remorseFail"):tribute);
+          rerolledWithWillpower:rerolled,bloodSurge:trayResult.bloodSurge,compulsion:compulsionModal?.title,tributo:tribute,modo:trayResult.mode},outcome:res.outcome},trayResult.sheetId,trayResult.mode==="Remorso"?(res.successes?"remorsePass":"remorseFail"):tribute,trayResult.rollId);
       setTrayResult(current=>current===trayResult?{...trayResult,confirmed:true}:current);
     }catch(error){pushToast({title:"Falha ao confirmar destino",description:formatFirebaseError(error),variant:"error"});}
     finally{bloodBusy.current=false;setRolling(false);}
@@ -923,7 +929,7 @@ function StandardDiceDrawer({
             )}
             {system === "vtm_v5" ? (
               <><div className="blood-chips">{["Tecelão do Sangue","Oráculo de ressonância"].map((name,i)=><button key={name} type="button" aria-pressed={oracle===!!i} onClick={()=>setOracle(!!i)}>{name}</button>)}</div>
-              {oracle && <ResonanceOracle campaignId={campaign.id} uid={member.uid} canProject={isStoryteller}/>}
+              {<div hidden={!oracle}><ResonanceOracle campaignId={campaign.id} uid={member.uid} canProject={isStoryteller}/></div>}
               <div hidden={oracle || trayResult?.kind==="v5" && !trayResult.confirmed} className="space-y-3">
                 <h3 className="font-display text-lg">I · Construir a parada</h3>
                 <div className="blood-chips">{["Padrão","Despertar o Sangue","Frenesi","Remorso"].map(m=><button type="button" key={m} aria-pressed={v5Mode===m} onClick={()=>setV5Mode(m)}>{m}</button>)}</div>
@@ -1387,7 +1393,7 @@ function StandardDiceDrawer({
             )}
 
             {/* Visual Dice Tray Stage */}
-            {system !== "beyonders" && <div
+            {system !== "beyonders" && !(system==="vtm_v5"&&oracle) && <div
               className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
               style={{
                 backgroundImage: "url('/images/dice/tray-texture.png')",
@@ -1466,7 +1472,7 @@ function StandardDiceDrawer({
                           kind="v5-hunger"
                           animate
                           delayMs={(trayResult.res.normalDice.length + idx) * 45}
-                          selectable={willpowerMode}
+                          selectable={false}
                         />
                       ))}
                     </div>
@@ -1563,7 +1569,7 @@ function StandardDiceDrawer({
                     >
                       {trayResult.summary}
                     </p>
-                    {!trayResult.passed && characterId ? (
+                    {!trayResult.passed && (characterId??sheetId) ? (
                       <button
                         type="button"
                         disabled={rolling || trayResult.hungerApplied}

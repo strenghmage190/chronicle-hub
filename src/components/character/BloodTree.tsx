@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./wizard/blood-ritual.css";
 import { Modal } from "@/components/ui/Modal";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
@@ -41,8 +41,21 @@ function Constellation({
     left: number;
     top: number;
   } | null>(null);
-  const width = Math.max(...nodes.map((n) => n.position.x)) + 170;
-  const height = Math.max(...nodes.map((n) => n.position.y)) + 90;
+  const width =
+    Math.max(nodes[0].position.x * 2, ...nodes.map((n) => n.position.x)) + 170;
+  const height =
+    Math.max(nodes[0].position.y * 2, ...nodes.map((n) => n.position.y)) + 90;
+  const viewport = useRef<HTMLDivElement>(null);
+  const root = nodes[0].position;
+  const radius = nodes.find((n) => n.id === "level-1")!.position.y;
+  const spacing = root.y - radius;
+  useEffect(() => {
+    const el = viewport.current;
+    if (el) {
+      el.scrollLeft = (root.x + 73) * zoom - el.clientWidth / 2;
+      el.scrollTop = (root.y + 26) * zoom - el.clientHeight / 2;
+    }
+  }, [root.x, root.y, zoom]);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   return (
     <section>
@@ -59,6 +72,7 @@ function Constellation({
         ))}
       </div>
       <div
+        ref={viewport}
         className="blood-sky"
         tabIndex={0}
         aria-label="Constelação de disciplinas"
@@ -107,6 +121,17 @@ function Constellation({
             }}
           >
             <svg width={width} height={height} aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <circle
+                  key={n}
+                  cx={root.x + 73}
+                  cy={root.y + 26}
+                  r={n * spacing}
+                  fill="none"
+                  stroke="#733947"
+                  strokeDasharray="4 5"
+                />
+              ))}
               {edges.map((e) => {
                 const a = byId.get(e.source)!.position,
                   b = byId.get(e.target)!.position;
@@ -115,7 +140,8 @@ function Constellation({
                     key={e.id}
                     d={`M${a.x + 75} ${a.y + 30} C${a.x + 200} ${a.y + 30},${b.x - 50} ${b.y + 30},${b.x + 60} ${b.y + 30}`}
                     fill="none"
-                    stroke="#925063"
+                    stroke={e.source.startsWith("sun:") ? "#dda96a" : "#925063"}
+                    strokeWidth={e.source.startsWith("sun:") ? 3 : 1}
                   />
                 );
               })}
@@ -204,53 +230,80 @@ export function BloodTree({
     ]),
   );
   const { nodes, edges } = useMemo(() => {
+    const visible = powers.filter((p) => p.discipline === branch);
+    const groups = [1, 2, 3, 4, 5].map((level) =>
+      visible.filter((p) => p.level === level),
+    );
+    const spacing = Math.max(
+      155,
+      ...groups.map((g, i) => ((g.length + 1) * 170) / (2 * Math.PI * (i + 1))),
+    );
+    const center = Math.ceil(5 * spacing) + 110;
     const nodes: Node[] = [
       {
         id: "root",
-        position: { x: 0, y: 150 },
+        position: { x: center, y: center },
         data: { label: branch },
         className: "blood-sun",
       },
     ];
     const edges: Edge[] = [];
-    for (let level = 1; level <= 5; level++) {
-      const parent = "level-" + level;
+    const otherSuns = options.filter(
+      (name) =>
+        name !== branch &&
+        (character.disciplines.some((d) => d.name === name) ||
+          visible.some((p) =>
+            p.amalgam?.toLowerCase().includes(name.toLowerCase()),
+          )),
+    );
+    otherSuns.forEach((name, i) =>
+      nodes.push({
+        id: "sun:" + name,
+        position: { x: 60 + i * 174, y: 10 },
+        data: { label: name },
+        className: "blood-sun",
+      }),
+    );
+    groups.forEach((group, i) => {
+      const level = i + 1,
+        r = level * spacing,
+        parent = "level-" + level;
       nodes.push({
         id: parent,
-        position: { x: 220, y: (level - 1) * 90 },
-        data: { label: `Nível ${level}` },
+        position: { x: center, y: center - r },
+        data: { label: "Nível " + level },
       });
       edges.push({ id: parent, source: "root", target: parent });
-    }
-    const visible = powers.filter((p) => p.discipline === branch);
-    let row = 0;
-    for (const level of [1, 2, 3, 4, 5]) {
-      visible
-        .filter((p) => p.level === level)
-        .forEach((power, index) => {
-          nodes.push({
-            id: power.id,
-            position: {
-              x: 465 + (index % 3) * 195,
-              y: row + Math.floor(index / 3) * 85,
-            },
-            data: { label: power.name },
-            className: character.disciplines.some((d) =>
-              d.powers.some((p) => p.name === power.name),
-            )
-              ? "blood-owned"
-              : "",
-          });
-          edges.push({
-            id: "edge-" + power.id,
-            source: "level-" + level,
-            target: power.id,
-          });
+      group.forEach((power, j) => {
+        const angle =
+          (2 * Math.PI * (j + 1)) / (group.length + 1) - Math.PI / 2;
+        nodes.push({
+          id: power.id,
+          position: {
+            x: center + r * Math.cos(angle),
+            y: center + r * Math.sin(angle),
+          },
+          data: { label: power.name },
+          className: character.disciplines.some((d) =>
+            d.powers.some((p) => p.name === power.name),
+          )
+            ? "blood-owned"
+            : "",
         });
-      row +=
-        Math.ceil(visible.filter((p) => p.level === level).length / 3) * 85 +
-        30;
-    }
+        edges.push({
+          id: "edge-" + power.id,
+          source: parent,
+          target: power.id,
+        });
+        for (const name of otherSuns)
+          if (power.amalgam?.toLowerCase().includes(name.toLowerCase()))
+            edges.push({
+              id: name + power.id,
+              source: "sun:" + name,
+              target: power.id,
+            });
+      });
+    });
     return { nodes, edges };
   }, [branch, powers, character.disciplines]);
   const choice = powers.find((p) => p.id === selected);
@@ -285,7 +338,18 @@ export function BloodTree({
             nodes={nodes}
             edges={edges}
             select={(id) => {
-              setSelected(id);
+              if (id.startsWith("level-")) {
+                setSelected(
+                  powers.find(
+                    (p) =>
+                      p.discipline === branch &&
+                      p.level === Number(id.slice(6)),
+                  )?.id ?? "",
+                );
+              } else if (id.startsWith("sun:")) {
+                setBranch(id.slice(4));
+                setSelected("");
+              } else setSelected(id);
               setMessage("");
             }}
           />
@@ -296,7 +360,9 @@ export function BloodTree({
                   {choice.ritual ? "Ritual" : "Poder"} · Nível {choice.level}
                 </small>
                 <h3>{choice.name}</h3>
-                <p>{choice.cost}</p>
+                <p>Custo · {choice.cost || "Consultar descrição"}</p>
+                {choice.dicePool && <p>Parada · {choice.dicePool}</p>}
+                {choice.duration && <p>Duração · {choice.duration}</p>}
                 <p>{choice.amalgam}</p>
                 <MarkdownContent content={choice.description} />
                 {canEdit && (

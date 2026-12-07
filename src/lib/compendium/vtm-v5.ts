@@ -444,6 +444,8 @@ export const V5_GENERATION_PRESETS: V5GenerationPreset[] = [
   { generation: 11, label: "11ª Geração — Ancilla", bloodPotency: 2, note: "Ancilla mais antigo (+BP 2)." },
   { generation: 10, label: "10ª Geração — Ancilla", bloodPotency: 2, note: "Sangue denso de Ancilla (BP 2)." },
   { generation: 14, label: "14ª Geração — Sangue-Ralo", bloodPotency: 0, note: "Geração crepuscular (BP 0)." },
+  { generation: 15, label: "15ª Geração — Sangue-Ralo", bloodPotency: 0, note: "Geração crepuscular (BP 0)." },
+  { generation: 16, label: "16ª Geração — Sangue-Ralo", bloodPotency: 0, note: "Geração crepuscular (BP 0)." },
 ];
 
 export type V5SkillSpreadId = "jack_of_all_trades" | "balanced" | "specialist";

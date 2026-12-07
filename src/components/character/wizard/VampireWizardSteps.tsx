@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { DotRating } from "@/components/ui/DotRating";
@@ -71,7 +71,8 @@ import type {
 } from "@/lib/v5/types";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { BloodAllocation, arrange, pillarSlots } from "./BloodAllocation";
-import { NightArsenal, kits } from "./NightArsenal";
+import { chronicleLore } from "@/lib/v5/chronicleLore";
+import { NightArsenal, kits, equipment } from "./NightArsenal";
 import { ClanAltar, HumanitySanctuary, categories, roman, type Category } from "./BloodRitual";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
@@ -238,8 +239,9 @@ export function VampireWizardSteps({
   const [tenets,setTenets]=useState(["","",""]);
   const [attributeOrder,setAttributeOrder]=useState<Category[]>([...categories]);
   const [skillOrder,setSkillOrder]=useState<Category[]>([...categories]);
-  const [attributesSealed,setAttributesSealed]=useState(false);
-  const [skillsSealed,setSkillsSealed]=useState(false);
+  const powerPanel=useRef<HTMLDetailsElement>(null);
+  const [attributesSealed,setAttributesSealed]=useState<Category[]>([]);
+  const [skillsSealed,setSkillsSealed]=useState<Category[]>([]);
   const ancilla=age==="Ancilla" && clan!=="Sangue-Ralo";
   const startingXp=ancilla?35:age==="Neófito"?15:0;
   const [freeAttrs,setFreeAttrs]=useState(false);
@@ -544,6 +546,24 @@ export function VampireWizardSteps({
     }
   };
 
+  function embraceClan(nextClan:string,choices:string[]) {
+    if(nextClan!==clan) handleSelectV5Clan(nextClan);
+    if(choices.length===2){
+      const selected=choices.map((name,index)=>{
+        const previous=v5Disciplines.find(d=>d.name===name);
+        const level=2-index;
+        const effectiveLevel=level+Number(chosenPredatorDiscipline===name);
+        return {id:previous?.id??makeId(),name,level,powers:(previous?.powers??[]).filter(p=>p.level<=effectiveLevel).slice(0,effectiveLevel)};
+      });
+      if(chosenPredatorDiscipline && !choices.includes(chosenPredatorDiscipline)){
+        const existing=v5Disciplines.find(d=>d.name===chosenPredatorDiscipline);
+        selected.push({id:"predator:"+chosenPredatorDiscipline,name:chosenPredatorDiscipline,level:0,powers:(existing?.powers??[]).filter(p=>p.level===1).slice(0,1)});
+      }
+      setV5Disciplines(selected);
+    }
+    if(powerPanel.current){powerPanel.current.open=true;powerPanel.current.scrollIntoView({block:"nearest"});}
+  }
+
   const handleSelectV20Clan = (nextClan: string) => {
     setClan(nextClan);
     if (nextClan === "Nosferatu") {
@@ -743,7 +763,7 @@ export function VampireWizardSteps({
               description: `${g.description} (Predador: ${v5Predator.name})`,
             }))
           : [];
-        const finalAdvantages = [...predatorGrantedAdvs, ...v5Advantages].slice(0, 100);
+        const finalAdvantages = [...predatorGrantedAdvs, ...v5Advantages.map(a=>chronicleLore[a.name]?{...a,description:chronicleLore[a.name][a.dots-1]}:a)].slice(0, 100);
         const finalHumanity = clamp(7 - Number(ancilla) + (applyPredator ? v5Predator.humanityDelta : 0), 0, 10);
         const finalBp = clamp(
           bloodPotency + (applyPredator ? (v5Predator.bloodPotencyDelta ?? 0) : 0),
@@ -776,7 +796,7 @@ export function VampireWizardSteps({
             touchstones: v5Touchstones.filter(t=>t.name.trim()),
             xpCurrent: startingXp, xpTotal: startingXp, hunger: 1,
             systemData: {age, faction, havenModules:v5Advantages.some(a=>a.name==="Refúgio")?modules:[], sect, status, crest:crest || clan, tenets:tenets.filter(Boolean), attributeOrder, skillOrder},
-            inventory: inventorySlots.map(item=>item.trim()).filter(Boolean).map(name=>({id:makeId(),name,category:kit || "Equipamento",quantity:1,notes:""})),
+            inventory: inventorySlots.map(item=>item.trim()).filter(Boolean).map(name=>({id:makeId(),name,category:Object.entries(equipment).find(([,items])=>items.includes(name))?.[0] || "Equipamento",quantity:1,notes:""})),
             healthMax: calcDerivedHealthMax(v5Attrs.stamina),
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
           },
@@ -1138,7 +1158,7 @@ export function VampireWizardSteps({
             <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Retrato" showPreview />
           </div>
         ) : step === 1 ? (
-          <>          <ClanAltar clans={v5ClanOptions} selected={clan} initial={v5Disciplines.filter(d=>d.level>0).sort((a,b)=>b.level-a.level).map(d=>d.name)} onEmbrace={(name,choices)=>{if(name!==clan)handleSelectV5Clan(name);if(choices.length===2)setV5Disciplines(choices.map((d,i)=>{const existing=v5Disciplines.find(item=>item.name===d);return {id:existing?.id??makeId(),name:d,level:2-i,powers:(existing?.powers??[]).filter(p=>p.level<=2-i).slice(0,2-i)};}));setStep(2);}}/><details className="blood-ritual"><summary>Poderes iniciais e disciplinas</summary>
+          <>          <ClanAltar clans={v5ClanOptions} selected={clan} initial={v5Disciplines.filter(d=>d.level>0).sort((a,b)=>b.level-a.level).map(d=>d.name)} onEmbrace={embraceClan}/><details ref={powerPanel} className="blood-ritual"><summary>Poderes iniciais e disciplinas</summary>
             {isThinBloodV5 && strict ? (
               <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">
                 Sangue-Ralo não inicia com Disciplinas de Clã (pode usar Alquimia Sangue-Ralo ou Méritos).
@@ -1295,12 +1315,12 @@ export function VampireWizardSteps({
             })}</details></>
         ) : step === 3 ? (
           <div className="space-y-4">
-            <BloodAllocation traits={ATTRIBUTES} order={attributeOrder} setOrder={setAttributeOrder} slots={pillarSlots.attributes} values={v5Attrs} change={setV5Attrs} free={freeAttrs} setFree={setFreeAttrs} sealed={attributesSealed} setSealed={setAttributesSealed}/>
+            <BloodAllocation house={allowHouseRules} traits={ATTRIBUTES} order={attributeOrder} setOrder={setAttributeOrder} slots={pillarSlots.attributes} values={v5Attrs} change={setV5Attrs} free={freeAttrs} setFree={setFreeAttrs} sealed={attributesSealed} setSealed={setAttributesSealed}/>
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
-            <div className="blood-pillars">{V5_SKILL_SPREADS.map(sp=><button className="codex-entry" key={sp.id} type="button" disabled={skillsSealed} aria-pressed={skillSpread===sp.id} onClick={()=>{setSkillSpread(sp.id);changeSkills(arrange(SKILLS,skillOrder,pillarSlots[sp.id]));}}><strong>{sp.label}</strong><small>{sp.description}</small></button>)}</div>
-            <BloodAllocation traits={SKILLS} skill order={skillOrder} setOrder={setSkillOrder} slots={pillarSlots[skillSpread]} values={v5Skills} change={changeSkills} free={freeSkills} setFree={setFreeSkills} sealed={skillsSealed} setSealed={setSkillsSealed} extra={key=>{
+            <div className="blood-pillars">{V5_SKILL_SPREADS.map(sp=><button className="codex-entry" key={sp.id} type="button" disabled={skillsSealed.length>0} aria-pressed={skillSpread===sp.id} onClick={()=>{setSkillSpread(sp.id);changeSkills(arrange(SKILLS,skillOrder,pillarSlots[sp.id]));}}><strong>{sp.label}</strong><small>{sp.description}</small></button>)}</div>
+            <BloodAllocation house={allowHouseRules} traits={SKILLS} skill order={skillOrder} setOrder={setSkillOrder} slots={pillarSlots[skillSpread]} values={v5Skills} change={changeSkills} free={freeSkills} setFree={setFreeSkills} sealed={skillsSealed} setSealed={setSkillsSealed} extra={key=>{
               if(!v5Skills[key]||!V5_FREE_SPECIALTY_SKILLS.includes(key))return null;
               const id="obrigatoria-"+key;
               const update=(label:string)=>setV5Specialties(old=>[...old.filter(s=>s.id!==id),...(label?[{id,skill:key,label}]:[])]);
@@ -1365,7 +1385,7 @@ export function VampireWizardSteps({
                   type="text"
                   value={newSpecName}
                   onChange={(e) => setNewSpecName(e.target.value)}
-                  placeholder="Especialidade..."
+                  aria-label="Especialidade livre" placeholder="Especialidade livre..."
                   className="input-dark flex-1 rounded-lg px-2.5 py-1.5 text-xs"
                 />
                 <button
@@ -1559,7 +1579,7 @@ export function VampireWizardSteps({
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs"
                     >
                       <div className="min-w-0 flex-1">
-                        <span className="font-semibold text-amber-100">{adv.name}</span>
+                        <span className="font-semibold text-amber-100">{adv.name}</span>{chronicleLore[adv.name] && <p>{chronicleLore[adv.name][adv.dots-1]}</p>}
                         <span className="ml-2 text-[10px] uppercase text-[var(--text-muted)]">
                           {adv.type === "background"
                             ? "Antecedente"
@@ -1571,16 +1591,18 @@ export function VampireWizardSteps({
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
+                        <button type="button" aria-label={"Reduzir "+adv.name} disabled={adv.dots<=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots-1}:a))}>−</button>
                         <DotRating
                           value={adv.dots}
-                          min={1}
-                          max={5}
+                          min={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1}
+                          max={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5}
                           onChange={(dots) =>
                             setV5Advantages((prev) =>
                               prev.map((a) => (a.id === adv.id ? { ...a, dots } : a))
                             )
                           }
                         />
+                        <button type="button" aria-label={"Aumentar "+adv.name} disabled={adv.dots>=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots+1}:a))}>+</button>
                         <button
                           type="button"
                           onClick={() =>
@@ -1733,6 +1755,7 @@ export function VampireWizardSteps({
                     summary: item.descricao || "Item homebrew da campanha.",
                     origem: "homebrew" as const,
                   })),
+                  ...["Sobrevivente da Convenção de Praga","Rede SchreckNET"].map(name=>({id:name,name,type:"loresheet" as const,minDots:1,maxDots:5,summary:"Folha da crônica · "+chronicleLore[name][0],origem:"homebrew" as const})),
                   ...V5_ADVANTAGES_CATALOG.map((adv) => ({
                     ...adv,
                     origem: "oficial" as const,
