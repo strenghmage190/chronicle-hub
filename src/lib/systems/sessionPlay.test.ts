@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nextDeadline, markDue } from "./conditionTurns";
 import { snapshotEncounter, instantiateEncounter } from "./encounterTemplates";
-import { prepareInitiative } from "./sceneInitiative";
+import { prepareInitiative, resolveOrdemTies } from "./sceneInitiative";
 import { createDefaultCharacterPayload } from "@/lib/v5/rules";
 import { emptyCargo, reconcileCargo } from "./expedition";
 import type { InitiativeEntry } from "@/lib/v5/types";
@@ -66,6 +66,19 @@ describe("condições e preparação de cenas", () => {
       ["n", 3],
     ]);
     expect(prepareInitiative([pc, npc], [c], "assimilacao", "narrator")[0].id).toBe("n");
+  });
+  it("desempata Ordem sem deslocar NPCs e mantém o resultado da primeira rolagem", () => {
+    const b = { ...pc, id: "b", characterId: "2" };
+    const rolls = [0, 0, 0.99, 0.99];
+    const rows = [{ ...npc, id: "first", initiative: 20 }, pc, npc, b];
+    const result = resolveOrdemTies(rows, [character, { ...character, id: "2" }], () => rolls.shift() ?? 0);
+    expect(result.map((r) => r.id)).toEqual(["first", "b", "n", "p"]);
+    expect(result.map((r) => r.initiative)).toEqual([20, 3, 3, 3]);
+  });
+  it("aplica a opção fixa e o d10 da V20 e preserva valores manuais no genérico", () => {
+    expect(prepareInitiative([pc], [character], "vtm_v20", "sheet")[0].initiative).toBe(10);
+    expect(prepareInitiative([pc], [character], "vtm_v20", "roll", () => 0)[0].initiative).toBe(5);
+    expect(prepareInitiative([pc], [character], "generic", "sheet")[0].initiative).toBe(pc.initiative);
   });
   it("conserva o estoque durante a ida e o retorno e recusa consumo impossível", () => {
     const stock = { ...emptyCargo(), water: 9 },

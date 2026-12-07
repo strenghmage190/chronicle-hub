@@ -73,17 +73,30 @@ export function prepareInitiative(
     .map((x) => x.entry);
 }
 
-/** A segunda rolagem ordena apenas os envolvidos, sem ultrapassar outro total. */
+/** Preserva as posições manuais de NPCs e a prioridade dos outros totais. */
 export function resolveOrdemTies(rows: InitiativeEntry[], characters: CharacterData[], rng = Math.random) {
-  return rows
-    .map((row) => {
-      const tied = rows.filter((r) => r.initiative === row.initiative);
-      const character = characters.find((c) => c.id === row.characterId);
-      if (tied.length < 2 || !character || !tied.every((r) => characters.some((c) => c.id === r.characterId)))
-        return { row, tie: 0 };
-      const sheet = normalizeOrdemData(character.systemData);
-      return { row, tie: rollOrdemCheck(sheet.attributes.agi, sheet.skills.Iniciativa, rng).total };
-    })
-    .sort((a, b) => b.row.initiative - a.row.initiative || b.tie - a.tie)
-    .map((x) => x.row);
+  const sheets = new Map(characters.map((c) => [c.id, c]));
+  const groups = new Map<number, number[]>();
+  rows.forEach((row, index) => {
+    if (!row.characterId || !sheets.has(row.characterId)) return;
+    const group = groups.get(row.initiative) ?? [];
+    group.push(index);
+    groups.set(row.initiative, group);
+  });
+  const result = [...rows];
+  for (const positions of groups.values()) {
+    if (positions.length < 2) continue;
+    const scores = positions
+      .map((index) => {
+        const row = rows[index],
+          c = sheets.get(row.characterId!)!;
+        const sheet = normalizeOrdemData(c.systemData);
+        return { row, score: rollOrdemCheck(sheet.attributes.agi, sheet.skills.Iniciativa, rng).total };
+      })
+      .sort((a, b) => b.score - a.score);
+    positions.forEach((index, i) => {
+      result[index] = scores[i].row;
+    });
+  }
+  return result;
 }

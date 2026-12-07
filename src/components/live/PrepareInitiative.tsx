@@ -56,10 +56,9 @@ export function PrepareInitiative({
           </button>
         )}
         {system === "ordem_paranormal" &&
-          rows.some(
-            (r, i) =>
-              i > 0 && rows[i - 1].initiative === r.initiative && r.characterId && rows[i - 1].characterId,
-          ) && (
+          rows
+            .filter((r) => characters.some((c) => c.id === r.characterId))
+            .some((r, i, pcs) => i > 0 && pcs[i - 1].initiative === r.initiative) && (
             <button className="btn-ghost-glass" onClick={() => setRows(resolveOrdemTies(rows, characters))}>
               Rolar desempate entre fichas
             </button>
