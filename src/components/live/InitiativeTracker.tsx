@@ -1,6 +1,7 @@
 "use client";
 
 import "./encounter.css";
+import { PrepareInitiative } from "./PrepareInitiative";
 import { SceneJournal } from "./SceneJournal";
 import { ConditionDuration } from "./ConditionDuration";
 import type { SceneRecord } from "@/lib/firebase/sceneJournal";
@@ -139,6 +140,7 @@ export function InitiativeTracker({
   };
   const [state, setState] = useState<CampaignInitiativeState>(DEFAULT_INITIATIVE_STATE);
   const latest = useRef(DEFAULT_INITIATIVE_STATE);
+  const [prep,setPrep] = useState<{entries:InitiativeEntry[]; source:CampaignInitiativeState} | null>(null);
   const [journal,setJournal] = useState<SceneRecord | null>(null);
   const [customName, setCustomName] = useState("");
   const [importing, setImporting] = useState(false);
@@ -232,6 +234,11 @@ export function InitiativeTracker({
         conditions: [],
         notes: "",
       }));
+    if(system!=="beyonders"){
+      const entries=[...state.entries,...additions];
+      if(entries.length) setPrep({entries,source:state});
+      return;
+    }
     if (additions.length === 0) return;
     setImporting(true);
     try {
@@ -340,6 +347,9 @@ export function InitiativeTracker({
   const live = state.active && current;
   return (
     <section className="encounter" data-system={system} aria-label="Gerenciamento de combate">
+      {prep && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
+        save={async entries=>{const source=prep.source;const previous=source.active?source.entries[source.turnIndex]?.id:undefined;
+          await saveInitiativeState(campaignId,{...source,entries,turnIndex:Math.max(0,entries.findIndex(e=>e.id===previous))},source);}}/>}
       {journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)} />}
       <header className="encounter-scene">
         <div className="encounter-scene-line">
@@ -379,7 +389,7 @@ export function InitiativeTracker({
               disabled={importing}
               className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
             >
-              <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Importar PCs"}
+              <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Preparar iniciativa e importar PCs"}
             </button>
             <button
               type="button"
