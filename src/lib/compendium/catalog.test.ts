@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getOfficialCompendiumItems } from "./officialCatalog";
 import { filterCompendiumItems, mergeCompendiumItems } from "./merge";
+import { ordemElement } from "./ordemElement";
 import { cloneItemAsHomebrew } from "./schema";
 
 describe("Unified Official + Homebrew Catalog", () => {
@@ -86,4 +87,13 @@ it("mostra os aprimoramentos nos rituais do acervo anterior e dos suplementos", 
   const longinus = items.find(item => item.nome === "Longinus" && item.livro_fonte === "OTA · Ordem x Termina");
   expect(longinus?.descricao).toContain("Discente: 14 PE no total, rolagem 20d8+20");
   expect(longinus?.descricao).toContain("Verdadeiro: 18 PE no total, rolagem 25d8+25");
+});
+
+it("distingue origens, poderes de origem e o elemento declarado do poder", () => {
+  const items = getOfficialCompendiumItems("ordem_paranormal");
+  expect(items.find(item => item.id === "of-ordem_paranormal-academico")?.categoria).toBe("Origem");
+  expect(items.some(item => item.nome === "110%" && item.categoria === "Poder de origem")).toBe(true);
+  const energy = items.filter(item => item.categoria === "Poder Paranormal" && ordemElement(item) === "Energia");
+  expect(energy.some(item => item.id === "of-ordem_paranormal-afortunado")).toBe(true);
+  expect(ordemElement({ ...energy[0], subcategoria: "", tags: [], descricao: "Perde sangue e sente medo." })).toBe("Nenhum");
 });

@@ -10,6 +10,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { CatalogFilter } from "@/components/compendium/CatalogFilter";
 import { useEffect, useMemo, useState } from "react";
 import {
   V5_CLAN_COMPENDIUM,
@@ -86,6 +87,7 @@ export function CompendiumDrawer({
   const [disciplineFilter, setDisciplineFilter] = useState<string>("all");
   const [levelFilter, setLevelFilter] = useState<number | "all">("all");
   const [respectMaxLevel, setRespectMaxLevel] = useState(true);
+  const [dots, setDots] = useState("");
   const [advFilter, setAdvFilter] = useState<"all" | AdvantageType>("all");
   const [clanTab, setClanTab] = useState<"clans" | "predators">("clans");
   useEffect(() => {
@@ -97,6 +99,7 @@ export function CompendiumDrawer({
       setLevelFilter("all");
     } else if (mode === "advantages") {
       setAdvFilter("all");
+      setDots("");
     }
   }, [open, mode, initialDiscipline, maxDisciplineLevel]);
 
@@ -143,11 +146,12 @@ export function CompendiumDrawer({
   const filteredAdvantages = useMemo(() => {
     const q = search.trim().toLowerCase();
     return advantages.filter((item) => {
+      if (dots && (Number(dots) < item.minDots || Number(dots) > item.maxDots)) return false;
       if (advFilter !== "all" && item.type !== advFilter) return false;
       if (!q) return true;
       return item.name.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q);
     });
-  }, [advFilter, search, advantages]);
+  }, [advFilter, dots, search, advantages]);
 
   const filteredClans = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -290,7 +294,7 @@ export function CompendiumDrawer({
                   >
                     Todos Níveis
                   </button>
-                  {[1, 2, 3, 4, 5].map((lv) => (
+                  {[...new Set(powers.map(power => power.level))].sort((a, b) => a - b).map((lv) => (
                     <button
                       key={lv}
                       type="button"
@@ -321,6 +325,7 @@ export function CompendiumDrawer({
             </div>
           ) : mode === "advantages" ? (
             <div className="flex flex-wrap gap-1.5">
+              <CatalogFilter label="Pontos" values={["1", "2", "3", "4", "5"]} value={dots} onChange={setDots}/>
               {(["all", "background", "merit", "flaw", ...(system === "vtm_v5" ? ["loresheet"] : [])] as const).map(
                 (t) => (
                   <button

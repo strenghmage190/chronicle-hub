@@ -213,7 +213,7 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
         mapRawEntry(
           e,
           "ordem_paranormal",
-          e.categoria.includes("Origem") ? "Origem" : "Poder Paranormal"
+          /origem|origens/i.test(e.categoria) ? "Origem" : "Poder Paranormal"
         )
       ),
       ...ordemRituaisJson.map((entry) => {

@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_ORDEM_COLLECTION, OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
 import { useSheetCompendium } from "./useSheetCompendium";
 import type { CompendiumItem } from "@/lib/compendium/schema";
-import { ORDEM_ELEMENTS, type OrdemElement } from "@/lib/systems/ordem";
+import { CatalogFilter } from "@/components/compendium/CatalogFilter";
+import { ordemElement } from "@/lib/compendium/ordemElement";
+import type { OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { cn } from "@/lib/utils";
 
@@ -40,18 +42,6 @@ interface OrdemCompendiumDrawerProps {
   onAddAbility: (ability: OrdemCompendiumAbilitySelection) => void;
 }
 
-function inferOrdemElement(item: CompendiumItem): OrdemElement {
-  const explicit = ORDEM_ELEMENTS.find(element => element.toLowerCase() === item.subcategoria.toLowerCase());
-  if (explicit) return explicit;
-  const haystack = `${item.nome} ${item.subcategoria} ${item.tags.join(" ")} ${item.descricao}`.toLowerCase();
-  if (haystack.includes("conhecimento")) return "Conhecimento";
-  if (haystack.includes("energia")) return "Energia";
-  if (haystack.includes("morte")) return "Morte";
-  if (haystack.includes("sangue")) return "Sangue";
-  if (haystack.includes("medo")) return "Medo";
-  return "Nenhum";
-}
-
 function parseCircle(item: CompendiumItem): number {
   const m = item.nivelOuCirculo.match(/\d+/);
   if (m) return Math.max(1, Math.min(4, Number(m[0])));
@@ -77,6 +67,7 @@ export function OrdemCompendiumDrawer({
   const [tab, setTab] = useState<OrdemCompendiumTab>(initialTab);
   const [search, setSearch] = useState("");
   const [collection, setCollection] = useState(DEFAULT_ORDEM_COLLECTION);
+  const [kind, setKind] = useState("");
   const [limit, setLimit] = useState(60);
   const [elementFilter, setElementFilter] = useState<"Todos" | OrdemElement>("Todos");
   const mergedItems = useSheetCompendium("ordem_paranormal", open);
@@ -84,6 +75,9 @@ export function OrdemCompendiumDrawer({
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
+    setKind("");
+    setElementFilter("Todos");
+    setLimit(60);
     setSearch("");
   }, [open, initialTab]);
 
@@ -96,8 +90,7 @@ export function OrdemCompendiumDrawer({
     [ownedAbilityNames]
   );
 
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
+  const tabItems = useMemo(() => {
     return mergedItems.filter((item) => {
       if (collection !== "Todas as coleções" && ordemCollection(item) !== collection) return false;
       const cat = item.categoria.toLowerCase();
@@ -106,16 +99,29 @@ export function OrdemCompendiumDrawer({
       if (tab === "abilities" && (isRitual || cat.includes("regra"))) return false;
       if (tab === "abilities" && item.id.startsWith("of-ordem_paranormal-foundry-")
         && !/poder|habilidade|classe|trilha|origem/.test(cat)) return false;
-      if (elementFilter !== "Todos" && inferOrdemElement(item) !== elementFilter) return false;
-      if (!q) return true;
-      return (
-        item.nome.toLowerCase().includes(q) ||
-        item.categoria.toLowerCase().includes(q) ||
-        item.subcategoria.toLowerCase().includes(q) ||
-        item.descricao.toLowerCase().includes(q)
-      );
+      return true;
     });
-  }, [elementFilter, mergedItems, collection, search, tab]);
+  }, [mergedItems, tab, collection]);
+
+  const kindOf = (item: CompendiumItem) => tab === "rituals" ? item.nivelOuCirculo : item.categoria;
+  const q = search.trim().toLowerCase();
+  const filteredItems = tabItems.filter(item => {
+    if (kind && kindOf(item) !== kind) return false;
+    if (elementFilter !== "Todos" && ordemElement(item) !== elementFilter) return false;
+    if (!q) return true;
+    return (
+      item.nome.toLowerCase().includes(q) ||
+      item.categoria.toLowerCase().includes(q) ||
+      item.subcategoria.toLowerCase().includes(q) ||
+      item.descricao.toLowerCase().includes(q)
+    );
+  });
+
+  function changeTab(next: OrdemCompendiumTab) {
+    setTab(next);
+    setKind("");
+    setLimit(60);
+  }
 
   if (!open) return null;
 
@@ -158,7 +164,7 @@ export function OrdemCompendiumDrawer({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setTab("rituals")}
+              onClick={() => changeTab("rituals")}
               className={cn(
                 "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition",
                 tab === "rituals"
@@ -170,7 +176,7 @@ export function OrdemCompendiumDrawer({
             </button>
             <button
               type="button"
-              onClick={() => setTab("abilities")}
+              onClick={() => changeTab("abilities")}
               className={cn(
                 "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition",
                 tab === "abilities"
@@ -193,10 +199,14 @@ export function OrdemCompendiumDrawer({
             />
           </div>
 
-          <OrdemCollectionFilter items={mergedItems} value={collection} onChange={value => {
-            setCollection(value);
-            setLimit(60);
-          }}/>
+          <div className="grid grid-cols-2 gap-2">
+            <OrdemCollectionFilter items={mergedItems} value={collection} onChange={value => {
+              setCollection(value);
+              setKind("");
+              setLimit(60);
+            }}/>
+            <CatalogFilter label={tab === "rituals" ? "Círculo" : "Tipo"} values={tabItems.map(kindOf)} value={kind} onChange={value => { setKind(value); setLimit(60); }}/>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {(["Todos", "Sangue", "Morte", "Conhecimento", "Energia", "Medo"] as const).map((el) => {
               const tone = el === "Todos" ? null : getOrdemElementTone(el);
@@ -205,7 +215,8 @@ export function OrdemCompendiumDrawer({
                 <button
                   key={el}
                   type="button"
-                  onClick={() => setElementFilter(el)}
+                  aria-pressed={active}
+                  onClick={() => { setElementFilter(el); setLimit(60); }}
                   className={cn(
                     "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition",
                     active
@@ -231,7 +242,7 @@ export function OrdemCompendiumDrawer({
               const key = item.nome.trim().toLowerCase();
               const alreadyOwned =
                 tab === "rituals" ? ownedRituals.has(key) : ownedAbilities.has(key);
-              const element = inferOrdemElement(item);
+              const element = ordemElement(item);
 
               return (
                 <article

@@ -2,6 +2,7 @@
 
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { BookOpen, Check, Dna, Plus, Search, Sparkles, X } from "lucide-react";
+import { CatalogFilter } from "@/components/compendium/CatalogFilter";
 import { useEffect, useMemo, useState } from "react";
 import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import {
@@ -53,6 +54,7 @@ export function AssimilacaoCompendiumDrawer({
 }: AssimilacaoCompendiumDrawerProps) {
   const [tab, setTab] = useState<AssimilacaoCompendiumMode>(mode);
   const [search, setSearch] = useState("");
+  const [requirement, setRequirement] = useState("");
   const [costFilter, setCostFilter] = useState<number | "all">("all");
   const [catFilter, setCatFilter] = useState<"all" | AssimilacaoMutationCategory>("all");
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
@@ -93,6 +95,7 @@ export function AssimilacaoCompendiumDrawer({
   const filteredTraits = useMemo(() => {
     const q = search.trim().toLowerCase();
     return traits.filter((t) => {
+      if (requirement && t.requirement !== requirement) return false;
       if (costFilter !== "all" && t.cost !== costFilter) return false;
       if (!q) return true;
       return (
@@ -101,7 +104,7 @@ export function AssimilacaoCompendiumDrawer({
         t.description.toLowerCase().includes(q)
       );
     });
-  }, [costFilter, search, traits]);
+  }, [costFilter, requirement, search, traits]);
 
   const filteredMutations = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -185,7 +188,8 @@ export function AssimilacaoCompendiumDrawer({
 
           {activeTab === "traits" ? (
             <div className="flex flex-wrap gap-1.5">
-              {(["all", 1, 2, 3, 4, 5] as const).map((c) => (
+              <CatalogFilter label="Pré-requisito" values={traits.map(t => t.requirement)} value={requirement} onChange={setRequirement}/>
+              {(["all" as const, ...[...new Set(traits.map(t => t.cost))].sort((a, b) => a - b)]).map((c) => (
                 <button
                   key={String(c)}
                   type="button"

@@ -31,6 +31,8 @@ import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { CatalogFilter } from "./CatalogFilter";
+import { ordemElement } from "@/lib/compendium/ordemElement";
 import { OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
 import { filterCompendiumItems, mergeCompendiumItems, type OriginFilter } from "@/lib/compendium/merge";
 import { executeCompendiumItemRoll, type CompendiumItemRollReport } from "@/lib/compendium/rollItem";
@@ -79,6 +81,8 @@ function CampaignCompendium() {
   const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
   const [categoryFilter, setCategoryFilter] = useState("Todas");
   const [collection, setCollection] = useState("Todas as coleções");
+  const [detail, setDetail] = useState("");
+  const [level, setLevel] = useState("");
   const [visibleCount, setVisibleCount] = useState(120);
   const [search, setSearch] = useState("");
   const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
@@ -129,7 +133,7 @@ function CampaignCompendium() {
     return ["Todas", ...Array.from(new Set([...presetCats, ...dynamicCats]))];
   }, [campaignSystem, mergedItems]);
 
-  const filteredItems = useMemo(
+  const categoryItems = useMemo(
     () =>
       filterCompendiumItems(mergedItems, {
         origin: originFilter,
@@ -138,6 +142,21 @@ function CampaignCompendium() {
       }),
     [mergedItems, originFilter, categoryFilter, search]
   );
+
+  const ordem = campaignSystem === "ordem_paranormal";
+  const detailOf = (item: CompendiumItem) => {
+    if (!ordem) return item.subcategoria;
+    const element = ordemElement(item);
+    return element === "Nenhum" ? "" : element;
+  };
+  const filteredItems = categoryItems.filter(item =>
+    (!detail || detailOf(item) === detail) && (!level || item.nivelOuCirculo === level));
+
+  function resetDetails() {
+    setDetail("");
+    setLevel("");
+    setVisibleCount(120);
+  }
 
   const canModifyHomebrew = (item: CompendiumItem): boolean => {
     if (item.origem !== "homebrew") return false;
@@ -325,8 +344,7 @@ function CampaignCompendium() {
     }
   };
 
-  const ordem = campaignSystem === "ordem_paranormal";
-  const activeFilters = Number(categoryFilter !== "Todas") +
+  const activeFilters = Number(Boolean(detail)) + Number(Boolean(level)) + Number(categoryFilter !== "Todas") +
     Number(ordem ? collection !== "Todas as coleções" : originFilter !== "todos");
   const assim = campaignSystem === "assimilacao";
   const vampire = campaignSystem.startsWith("vtm_");
@@ -456,20 +474,24 @@ function CampaignCompendium() {
             <div id="acervo-filtros" hidden={!filtersOpen}>
               {filtersOpen && <div className="compendium-filter-fields grid grid-cols-2 gap-2">
                 {ordem ? <OrdemCollectionFilter items={allItems} value={collection} onChange={value => {
-                  setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null); setVisibleCount(120);
+                  resetDetails(); setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null); setVisibleCount(120);
                 }}/> : <label>Origem
-                  <select value={originFilter} onChange={e => setOriginFilter(e.target.value as OriginFilter)}>
+                  <select value={originFilter} onChange={e => { resetDetails(); setOriginFilter(e.target.value as OriginFilter); }}>
                     <option value="todos">Todos</option>
                     <option value="oficial">Oficial</option>
                     <option value="homebrew">Homebrew</option>
                   </select>
                 </label>}
                 <label>Categoria
-                  <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+                  <select value={categoryFilter} onChange={e => { resetDetails(); setCategoryFilter(e.target.value); }}>
                     {categories.filter(cat => cat === "Todas" || categoryCounts.has(cat) || cat === categoryFilter).map(cat =>
                       <option key={cat} value={cat}>{cat} ({cat === "Todas" ? [...categoryCounts.values()].reduce((a,b) => a+b, 0) : categoryCounts.get(cat) ?? 0})</option>)}
                   </select>
                 </label>
+                <CatalogFilter label={ordem ? "Elemento" : "Subcategoria"} values={categoryItems.map(detailOf)} value={detail}
+                  onChange={value => { setDetail(value); setVisibleCount(120); }}/>
+                <CatalogFilter label={ordem ? "Círculo / nível" : assim ? "Custo / nível" : "Nível / pontos"} values={categoryItems.map(item => item.nivelOuCirculo)} value={level}
+                  onChange={value => { setLevel(value); setVisibleCount(120); }}/>
               </div>}
             </div>
           </div>
@@ -512,7 +534,7 @@ function CampaignCompendium() {
             <BookOpen size={40} className="text-[var(--accent-muted)]"/>
             <h2 className="font-display text-3xl">{title}</h2><OrnamentDivider/>
             <div className="grid gap-2 sm:grid-cols-2">{[...categoryCounts].slice(0,8).map(([cat,count]) =>
-              <button className="codex-entry" key={cat} onClick={() => {setCategoryFilter(cat); const first = mergedItems.find(i => i.categoria === cat && filterCompendiumItems([i],{origin:originFilter,search}).length); if(first) readItem(first);}}>
+              <button className="codex-entry" key={cat} onClick={() => {resetDetails(); setCategoryFilter(cat); const first = mergedItems.find(i => i.categoria === cat && filterCompendiumItems([i],{origin:originFilter,search}).length); if(first) readItem(first);}}>
                 <CompendiumEmblem system={campaignSystem} item={{categoria:cat}}/><span>{cat}<small className="block">{count} entradas</small></span>
               </button>)}</div>
             {!categoryCounts.size && <button className="codex-filter" onClick={handleNewHomebrew}><Plus size={14}/>Novo Homebrew</button>}
