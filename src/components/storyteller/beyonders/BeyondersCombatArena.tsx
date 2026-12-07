@@ -386,6 +386,10 @@ export default function BeyondersCombatArena({
               </nav>
             </>}
             pane={pane} roster={<>
+              {session.combatants.flatMap(c=>(c.deadlines??[]).filter(d=>d.due).map(d=><div className="ws-inspector-note" role="status" key={c.internalId+d.label}>
+                <strong>Revisar {d.label} · {c.name}</strong><div className="scene-actions">{["Encerrar condição","Manter sem prazo"].map((label,i)=><button key={label}
+                  disabled={busy || session.status!=="active"} onClick={()=>run(()=>change(s=>({...s,combatants:s.combatants.map(row=>row.internalId===c.internalId?{...row,
+                    conditions:i?row.conditions:row.conditions.filter(x=>x!==d.label),deadlines:(row.deadlines??[]).filter(x=>x.label!==d.label)}:row)})))}>{label}</button>)}</div></div>))}
               {phaseActors.length > 0 && <div className="ws-phase-progress">
                 <label>Agiram nesta fase <strong>{acted} / {phaseActors.length}</strong>
                   <progress value={acted} max={phaseActors.length} /></label>

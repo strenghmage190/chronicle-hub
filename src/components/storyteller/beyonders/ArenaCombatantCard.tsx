@@ -9,6 +9,8 @@ import { Shield, Dices, Droplet, Check, Skull, Hourglass, ExternalLink } from "l
 import { getPathwaySymbolSrc, getOsotArt, getPathwayTarotCard } from "@/lib/systems/beyondersAssets";
 import { Modal } from "@/components/ui/Modal";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { ConditionDuration } from "@/components/live/ConditionDuration";
+import { nextDeadline } from "@/lib/systems/conditionTurns";
 import Link from "next/link";
 import { InspectorTabs, ResourceBar } from "@/components/live/CombatRoster";
 import { ArenaTraits } from "./ArenaTraits";
@@ -282,12 +284,16 @@ export function ArenaCombatantCard({
           {!c.isEnemy && <fieldset disabled={readOnly}>
             <ArenaTraits c={c} agent={agent as unknown as AgentData | undefined} tab={tab} />
           </fieldset>}
-          {c.conditions.length > 0 && (
-            <section className="ws-inspector-note">
-              <h4>Condições</h4>
-              <p>{c.conditions.join(", ")}</p>
-            </section>
-          )}
+          <details className="ws-inspector-note"><summary>Condições{c.conditions.length ? " · "+c.conditions.join(", ") : ""}</summary>
+            <fieldset disabled={readOnly || busy} className="scene-form">
+              <form className="scene-actions" onSubmit={e=>{e.preventDefault();const form=e.currentTarget,label=String(new FormData(form).get("condition")).trim();
+                if(label)run(()=>mutate(row=>({...row,conditions:[...new Set([...row.conditions,label])]})),()=>form.reset());}}>
+                <label>Nova condição<input name="condition" maxLength={70} required/></label><button>Aplicar</button></form>
+              <ConditionDuration labels={c.conditions} deadlines={c.deadlines} anchors={[{id:"beyonders",name:"Beyonders"},{id:"narrador",name:"Narrador"}]}
+                change={(label,anchor)=>run(()=>change(s=>({...s,combatants:s.combatants.map(row=>row.internalId!==c.internalId?row:{
+                  ...row,deadlines:[...(row.deadlines??[]).filter(d=>d.label!==label),...(anchor?[s.activePhase==="idle"?{label,anchor,round:1}:nextDeadline(label,anchor,s.round,[s.roundStarter,s.roundStarter==="narrador"?"beyonders":"narrador"],s.activePhase)]:[])]})})))} />
+              {c.conditions.map(label=><button key={label} onClick={()=>run(()=>mutate(row=>({...row,conditions:row.conditions.filter(x=>x!==label),deadlines:(row.deadlines??[]).filter(d=>d.label!==label)})))}>Encerrar {label}</button>)}
+            </fieldset></details>
           {c.isEnemy && c.enemySnapshot.notes?.trim() && (
             <section className="ws-inspector-note">
               <h4>Tática de combate</h4>

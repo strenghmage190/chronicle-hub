@@ -1,3 +1,4 @@
+import { markDue, type ConditionDeadline } from "./conditionTurns";
 import {
   calcAbsorptionReduction,
   type GuardStance,
@@ -16,6 +17,7 @@ export type BeyondersCombatant = {
   guardValue: number;
   guardStance: GuardStance;
   conditions: string[];
+  deadlines?:ConditionDeadline[];
   actedThisPhase: boolean;
 } & (
   | { isEnemy: false; characterId: string }
@@ -94,6 +96,7 @@ export function startCollectiveConflict(
     ...session,
     activePhase: initiator,
     roundStarter: initiator,
+    combatants:session.combatants.map(c=>markDue(c,1,initiator)),
     round: 1,
   };
 }
@@ -108,14 +111,14 @@ export function advanceCollectivePhase(
     ...session,
     activePhase: next,
     round: session.round + Number(finished),
-    combatants: finished
+    combatants: (finished
       ? session.combatants.map((c) => ({
           ...c,
           previousRound: { round: session.round, acted: c.actedThisPhase, guard: c.guardValue },
           actedThisPhase: false,
           guardValue: 0,
         }))
-      : session.combatants,
+      : session.combatants).map(c=>markDue(c,session.round+Number(finished),next)),
   };
 }
 export function previousCollectivePhase(session: BeyondersCombatSession): BeyondersCombatSession {
