@@ -1,0 +1,43 @@
+import {describe,expect,it} from "vitest";
+import {nextDeadline,markDue} from "./conditionTurns";
+import {snapshotEncounter,instantiateEncounter} from "./encounterTemplates";
+import {prepareInitiative} from "./sceneInitiative";
+import {createDefaultCharacterPayload} from "@/lib/v5/rules";
+import {emptyCargo,reconcileCargo} from "./expedition";
+import type {InitiativeEntry} from "@/lib/v5/types";
+
+const pc:InitiativeEntry={id:"p",name:"Alba",characterId:"1",kind:"pc",conditions:["Ferida"],initiative:3,notes:""};
+const npc:InitiativeEntry={...pc,id:"n",kind:"npc",characterId:undefined};
+const character={...createDefaultCharacterPayload({campaignId:"c",userId:"u",name:"Alba",playerName:"Ana"}),id:"1"};
+describe("condições e preparação de cenas",()=>{
+  it("avisa no próximo turno escolhido e mantém o lembrete até a decisão",()=>{
+    const deadline=nextDeadline("Ferida","p",3,["p","n"],"p");
+    const e={...pc,deadlines:[deadline]};
+    expect(deadline.round).toBe(4);
+    expect(markDue(e,3,"n")).toBe(e);
+    expect(markDue(e,4,"p").deadlines[0].due).toBe(true);
+    expect(nextDeadline("Ferida","n",3,["p","n"],"p").round).toBe(3);
+  });
+  it("remapeia âncoras e isola reservas e condições de cada cópia",()=>{
+    const entries=snapshotEncounter([{...pc,deadlines:[{label:"Ferida",anchor:"n",round:4}],sceneResources:[{id:"pv",label:"Vida",current:3,max:5}]},npc],[],3);
+    const t={id:"t",name:"Torre",entries};
+    const copy=instantiateEncounter(t);const other=instantiateEncounter(t);
+    expect(copy[0].deadlines?.[0]).toMatchObject({round:2,anchor:copy[1].id});
+    copy[0].sceneResources![0].current=0;copy[0].conditions.pop();
+    expect(other[0].sceneResources![0].current).toBe(3);expect(entries[0].conditions).toEqual(["Ferida"]);
+    expect(other[0].id).not.toBe(copy[0].id);
+  });
+  it("usa iniciativa fixa de V5 e o lado iniciador em Assimilação",()=>{
+    const c={...character,attributes:{...character.attributes,composure:2},skills:{...character.skills,awareness:1}};
+    const rows=prepareInitiative([npc,pc],[c],"vtm_v5","sheet",()=>{throw Error("V5 não rola")});
+    expect(rows.map(e=>[e.id,e.initiative])).toEqual([["p",3],["n",3]]);
+    expect(prepareInitiative([pc,npc],[c],"assimilacao","narrator")[0].id).toBe("n");
+  });
+  it("conserva o estoque durante a ida e o retorno e recusa consumo impossível",()=>{
+    const stock={...emptyCargo(),water:9},load={...emptyCargo(),water:6};
+    const away=reconcileCargo(stock,load);
+    expect(away.water).toBe(3);
+    expect(reconcileCargo(away,load,{consumed:{...emptyCargo(),water:4},found:{...emptyCargo(),plants:3}})).toMatchObject({water:5,plants:3});
+    expect(()=>reconcileCargo(away,load,{consumed:{...load,water:7},found:emptyCargo()})).toThrow();
+  });
+});
