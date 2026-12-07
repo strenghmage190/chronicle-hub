@@ -26,6 +26,7 @@ import {
   V5_GENERATION_PRESETS,
   V5_PREDATOR_COMPENDIUM,
   V5_SKILL_SPREADS,
+  V5_ATTRIBUTE_TARGETS,
   type V5DisciplinePowerEntry,
   type V5SkillSpreadId,
 } from "@/lib/compendium/vtm-v5";
@@ -72,10 +73,10 @@ import type {
   Touchstone,
 } from "@/lib/v5/types";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
-import { completeOrder, BloodAllocation, arrange, pillarSlots } from "./BloodAllocation";
+import { BloodAllocation } from "./BloodAllocation";
 import { chronicleLore } from "@/lib/v5/chronicleLore";
 import { NightArsenal, kits, equipment } from "./NightArsenal";
-import { ClanAltar, HumanitySanctuary, roman, type Category } from "./BloodRitual";
+import { ClanAltar, HumanitySanctuary, roman } from "./BloodRitual";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
@@ -110,8 +111,8 @@ const V5_STEPS: readonly WizardStepDef[] = [
   { id: "identidade", label: "O último suspiro mortal" },
   { id: "cla", label: "O altar dos clãs" },
   { id: "predador", label: "A caçada" },
-  { id: "atributos", label: "Os pilares do sangue" },
-  { id: "pericias", label: "As artes da noite" },
+  { id: "atributos", label: "Atributos" },
+  { id: "pericias", label: "Perícias" },
   { id: "vantagens", label: "Seita, status e refúgio" },
   { id: "arsenal", label: "O arsenal das sombras" },
   { id: "humanidade", label: "O santuário da humanidade" },
@@ -253,15 +254,9 @@ export function VampireWizardSteps({
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(11).fill(""));
   const [kit,setKit]=useState<keyof typeof kits | "">("");
   const [tenets,setTenets]=useState(["","",""]);
-  const [attributeOrder,setAttributeOrder]=useState<Category[]>([]);
-  const [skillOrder,setSkillOrder]=useState<Category[]>([]);
   const powerPanel=useRef<HTMLDetailsElement>(null);
-  const [attributesSealed,setAttributesSealed]=useState<Category[]>([]);
-  const [skillsSealed,setSkillsSealed]=useState<Category[]>([]);
   const ancilla=age==="Ancilla" && clan!=="Sangue-Ralo";
   const startingXp=ancilla?35:age==="Neófito"?15:0;
-  const [freeAttrs,setFreeAttrs]=useState(false);
-  const [freeSkills,setFreeSkills]=useState(false);
   function changeSkills(values:SkillsMap) {
     setV5Skills(values);
     setV5Specialties(old=>old.filter(sp=>values[sp.skill]>0));
@@ -813,7 +808,7 @@ export function VampireWizardSteps({
             advantages: finalAdvantages,
             touchstones: v5Touchstones.filter(t=>t.name.trim()),
             xpCurrent: startingXp, xpTotal: startingXp, hunger: 1,
-            systemData: {...embraceData, age, faction, havenModules:v5Advantages.some(a=>a.name==="Refúgio")?modules:[], sect, status, crest:clan, tenets:tenets.filter(Boolean), attributeOrder: completeOrder(attributeOrder), skillOrder: completeOrder(skillOrder)},
+            systemData: {...embraceData, age, faction, havenModules:v5Advantages.some(a=>a.name==="Refúgio")?modules:[], sect, status, crest:clan, tenets:tenets.filter(Boolean)},
             inventory: inventorySlots.map(item=>item.trim()).filter(Boolean).map(name=>({id:makeId(),name,category:Object.entries(equipment).find(([,items])=>items.includes(name))?.[0] || "Equipamento",quantity:1,notes:""})),
             healthMax: calcDerivedHealthMax(v5Attrs.stamina),
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
@@ -1346,12 +1341,12 @@ export function VampireWizardSteps({
             })}</details></>
         ) : step === 3 ? (
           <div className="space-y-4">
-            <BloodAllocation house={allowHouseRules} traits={ATTRIBUTES} order={attributeOrder} setOrder={setAttributeOrder} slots={pillarSlots.attributes} values={v5Attrs} change={setV5Attrs} free={freeAttrs} setFree={setFreeAttrs} sealed={attributesSealed} setSealed={setAttributesSealed}/>
+            <BloodAllocation house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={setV5Attrs}/>
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
-            <div className="blood-pillars">{V5_SKILL_SPREADS.map(sp=><button className="codex-entry" key={sp.id} type="button" disabled={skillsSealed.length>0} aria-pressed={skillSpread===sp.id} onClick={()=>{setSkillSpread(sp.id);changeSkills(arrange(SKILLS,completeOrder(skillOrder),pillarSlots[sp.id]));}}><strong>{sp.label}</strong><small>{sp.description}</small></button>)}</div>
-            <BloodAllocation house={allowHouseRules} traits={SKILLS} skill order={skillOrder} setOrder={setSkillOrder} slots={pillarSlots[skillSpread]} values={v5Skills} change={changeSkills} free={freeSkills} setFree={setFreeSkills} sealed={skillsSealed} setSealed={setSkillsSealed} extra={key=>{
+            <div className="blood-pillars">{V5_SKILL_SPREADS.map(sp=><button className="codex-entry" key={sp.id} type="button" aria-pressed={skillSpread===sp.id} onClick={()=>setSkillSpread(sp.id)}><strong>{sp.label}</strong><small>{sp.description}</small></button>)}</div>
+            <BloodAllocation house={allowHouseRules} traits={SKILLS} skill targets={V5_SKILL_SPREADS.find(sp => sp.id === skillSpread)!.targets} values={v5Skills} change={changeSkills} extra={key=>{
               if(!v5Skills[key]||!V5_FREE_SPECIALTY_SKILLS.includes(key))return null;
               const id="obrigatoria-"+key;
               const update=(label:string)=>setV5Specialties(old=>[...old.filter(s=>s.id!==id),...(label?[{id,skill:key,label}]:[])]);

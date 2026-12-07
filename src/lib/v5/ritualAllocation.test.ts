@@ -1,28 +1,26 @@
 import { describe, it, expect } from "vitest";
-import {
-  arrange,
-  pillarSlots,
-} from "@/components/character/wizard/BloodAllocation";
+import { suggestSpread } from "@/components/character/wizard/BloodAllocation";
+import { createDefaultAttributes, createDefaultSkills } from "./rules";
 import { ATTRIBUTES, SKILLS } from "./constants";
 import {
+  V5_SKILL_SPREADS,
+  V5_ATTRIBUTE_TARGETS,
   validateV5AttributeSpread,
   validateV5SkillSpread,
 } from "../compendium/vtm-v5";
 import { getOfficialCompendiumItems } from "../compendium/officialCatalog";
 import { vampireSheetCatalog } from "../compendium/vampireSheetCatalog";
 describe("Ritual do Abraço", () => {
-  it("preserva as cotas oficiais ao priorizar sociais e mentais", () => {
-    const order = ["social", "mental", "physical"] as const;
-    expect(
-      validateV5AttributeSpread(
-        arrange(ATTRIBUTES, [...order], pillarSlots.attributes),
-      ).isComplete,
-    ).toBe(true);
-    for (const id of ["specialist", "balanced", "jack_of_all_trades"] as const)
-      expect(
-        validateV5SkillSpread(arrange(SKILLS, [...order], pillarSlots[id]), id)
-          .isComplete,
-      ).toBe(true);
+  it("aceita três atributos físicos em nível 3 e o melhor atributo nos mentais", () => {
+    const attrs = { ...createDefaultAttributes(), strength: 3, dexterity: 3, stamina: 3, intelligence: 4, charisma: 1, manipulation: 2, composure: 2, wits: 2, resolve: 2 };
+    expect(suggestSpread(ATTRIBUTES, V5_ATTRIBUTE_TARGETS, attrs)).toEqual(attrs);
+    expect(validateV5AttributeSpread(attrs).isComplete).toBe(true);
+  });
+  it("sugere as três distribuições oficiais sem cota por categoria", () => {
+    for (const spread of V5_SKILL_SPREADS) {
+      const skills = suggestSpread(SKILLS, spread.targets, createDefaultSkills());
+      expect(validateV5SkillSpread(skills, spread.id).isComplete).toBe(true);
+    }
   });
   it("liga Vicissitude ao núcleo de Dominação e à Metamorfose", () => {
     const powers = vampireSheetCatalog(

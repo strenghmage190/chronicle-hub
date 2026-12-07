@@ -492,10 +492,12 @@ export interface V5SpreadValidation<TLevel extends number> {
   isComplete: boolean;
 }
 
+export const V5_ATTRIBUTE_TARGETS = { 4: 1, 3: 3, 2: 4, 1: 1 } as const;
+
 export function validateV5AttributeSpread(
   attrs: AttributesMap
 ): V5SpreadValidation<1 | 2 | 3 | 4> {
-  const targets: Record<1 | 2 | 3 | 4, number> = { 4: 1, 3: 3, 2: 4, 1: 1 };
+  const targets = V5_ATTRIBUTE_TARGETS;
   const counts: Record<1 | 2 | 3 | 4, number> = { 4: 0, 3: 0, 2: 0, 1: 0 };
   let hasInvalid = false;
 

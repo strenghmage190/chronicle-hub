@@ -509,8 +509,6 @@
   }
 }
 
-.v5-priority-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .65rem; }
-.v5-priority-heading h3 { font-size: 1.3rem; }
 .v5-priority-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; }
 .v5-priority-cards button {
   --metal: #d9b887;
@@ -519,10 +517,9 @@
   border: 1px solid #705551; border-radius: .5rem;
   background: radial-gradient(ellipse at 50% 30%, #43252e, #190f16 76%);
 }
-.v5-priority-cards button[data-rank="0"] { --metal: #ffcd72; border-color: var(--metal); }
-.v5-priority-cards button[data-rank="1"] { --metal: #c6cddd; border-color: var(--metal); }
-.v5-priority-cards button[data-rank="2"] { --metal: #d29a79; border-color: var(--metal); }
-.v5-priority-cards button:disabled { opacity: 1; }
+.v5-priority-cards button[aria-pressed="true"] { --metal: #ffcd83; border-color: var(--metal); }
+.v5-trait-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,14rem),1fr)); gap: .75rem; }
+.v5-trait-list > div { padding: .75rem; border: 1px solid var(--border); background: var(--bg-surface); }
 .v5-priority-cards button:enabled:hover { border-color: var(--metal); }
 .v5-priority-cards svg { width: clamp(2.7rem,6vw,5rem); }
 .v5-sigil-blood { fill: #db5266; }
