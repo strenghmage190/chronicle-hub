@@ -352,3 +352,14 @@ export function adjustAssimilacaoReserveType(
     };
   });
 }
+
+export async function settleSceneBoon(campaign:string,sheetId:string,uid:string,boonId:string,scene:string,price:string) {
+  const ref=groupSheetDocRef(campaign,sheetId);
+  await runTransaction(requireFirebaseDb(),async tx=>{
+    const snap=await tx.get(ref);
+    const boons=(snap.get("vampire.boons")??[]) as GroupSheetData["vampire"]["boons"];
+    if(!boons.some(b=>b.id===boonId && b.status==="active")) throw Error("Este favor já foi quitado ou removido.");
+    tx.update(ref,{"vampire.boons":boons.map(b=>b.id===boonId?{...b,status:"settled",settlement:{scene,price}}:b),
+      updatedAt:serverTimestamp(),updatedBy:uid});
+  });
+}

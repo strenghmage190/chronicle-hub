@@ -462,7 +462,7 @@ export function InitiativeTracker({
             remove={id => replaceEntries(state.entries.filter(e => e.id !== id))}>
             {id => {
               const entry = state.entries.find(e => e.id === id)!;
-              return <InitiativeInspector key={id} entry={entry} char={findLinkedCharacter(entry)} portrait={npcs.find(n => n.id === entry.npcId)?.avatarUrl} system={system} campaignId={campaignId}
+              return <InitiativeInspector sceneName={state.sceneName} key={id} entry={entry} char={findLinkedCharacter(entry)} portrait={npcs.find(n => n.id === entry.npcId)?.avatarUrl} system={system} campaignId={campaignId}
                 duration={<ConditionDuration labels={entry.conditions} deadlines={entry.deadlines} anchors={order.map(e=>({id:e.id,name:e.name}))}
                   change={(label,anchor)=>void persist({...state,entries:state.entries.map(e=>e.id!==id?e:{...e,deadlines:[
                     ...(e.deadlines??[]).filter(d=>d.label!==label), ...(anchor ? [nextDeadline(label,anchor,state.round,order.map(e=>e.id),current?.id??"")]:[])]})})}/>}

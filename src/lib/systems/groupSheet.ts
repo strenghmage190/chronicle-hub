@@ -4,6 +4,9 @@ export type BoonType = "trivial" | "minor" | "major" | "blood";
 export type BoonStatus = "active" | "settled";
 
 export interface GroupBoon {
+  debtorNpcId?:string;
+  creditorNpcId?:string;
+  settlement?:{scene:string;price:string};
   id: string;
   debtor: string;
   creditor: string;
@@ -721,6 +724,9 @@ export function normalizeGroupSheet(
       boons: Array.isArray(rawVampire.boons)
         ? rawVampire.boons.map((boon) => ({
             id: String(boon.id ?? ""),
+            ...(boon.debtorNpcId && {debtorNpcId:boon.debtorNpcId}),
+            ...(boon.creditorNpcId && {creditorNpcId:boon.creditorNpcId}),
+            ...(boon.settlement && {settlement:boon.settlement}),
             debtor: String(boon.debtor ?? ""),
             creditor: String(boon.creditor ?? ""),
             type: boon.type ?? "minor",

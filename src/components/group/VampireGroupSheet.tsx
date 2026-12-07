@@ -5,7 +5,7 @@ import { GroupEmblem } from "@/components/rpg/GroupEmblems";
 import { GroupMembers } from "./GroupMembers";
 
 import { Plus, ScrollText, Trash2 } from "lucide-react";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { DotRating } from "@/components/ui/DotRating";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -20,7 +20,8 @@ import {
   type GroupSheetData,
   type VampireCoterieMeritFlaw,
 } from "@/lib/systems/groupSheet";
-import type { Campaign, CharacterData } from "@/lib/v5/types";
+import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
+import type { Campaign, CharacterData, NpcComposite } from "@/lib/v5/types";
 
 interface VampireGroupSheetProps {
   campaign: Campaign;
@@ -48,6 +49,9 @@ export function VampireGroupSheet({
   onSaveFields,
 }: VampireGroupSheetProps) {
   const { pushToast } = useToast();
+  const [npcs,setNpcs]=useState<NpcComposite[]>([]);
+  useEffect(()=>editMode?subscribeCampaignNpcs(campaign.id,isStoryteller,setNpcs,()=>{}):undefined,[campaign.id,editMode,isStoryteller]);
+  const namedNpc=(name:string)=>{const matches=npcs.filter(n=>n.name===name.trim());return matches.length===1?matches[0].id:undefined;};
   const [newTenet, setNewTenet] = useState("");
   const [savingTenets, setSavingTenets] = useState(false);
 
@@ -140,6 +144,8 @@ export function VampireGroupSheet({
     if (!canEdit || !newDebtor.trim() || !newCreditor.trim()) return;
     const nextBoon = {
       id: `boon-${Date.now().toString(36)}`,
+      ...(namedNpc(newDebtor) && {debtorNpcId:namedNpc(newDebtor)}),
+      ...(namedNpc(newCreditor) && {creditorNpcId:namedNpc(newCreditor)}),
       debtor: newDebtor.trim(),
       creditor: newCreditor.trim(),
       type: newBoonType,
@@ -700,6 +706,7 @@ export function VampireGroupSheet({
                       {BOON_TYPE_LABELS[boon.type]}
                     </span>
                   </p>
+                  {boon.settlement && <p>Cobrança · {boon.settlement.scene} · {boon.settlement.price}</p>}
                   {boon.reason && (
                     <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                       {boon.reason}
@@ -738,16 +745,17 @@ export function VampireGroupSheet({
 
         {editMode && canEdit && (
           <div className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-3 sm:grid-cols-5">
+            <datalist id="coterie-npcs">{npcs.map(n=><option value={n.name} key={n.id}/>)}</datalist>
             <input
               value={newDebtor}
               onChange={(e) => setNewDebtor(e.target.value)}
-              placeholder="Devedor"
+              list="coterie-npcs" placeholder="Devedor"
               className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             />
             <input
               value={newCreditor}
               onChange={(e) => setNewCreditor(e.target.value)}
-              placeholder="Credor"
+              list="coterie-npcs" placeholder="Credor"
               className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
             />
             <select

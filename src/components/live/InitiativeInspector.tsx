@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
+import { SceneFavors } from "@/components/session/SceneFavors";
 import { InspectorTabs } from "./CombatRoster";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { sheetRollOptions } from "@/lib/dice/sheetOptions";
@@ -22,7 +23,7 @@ export function InitiativeInspector({
   campaignId,
   renderSheet,
   conditions,
-  duration, toggle,
+  sceneName, duration, toggle,
 }: {
   entry: InitiativeEntry;
   char?: CharacterData;
@@ -31,6 +32,7 @@ export function InitiativeInspector({
   campaignId: string;
   renderSheet?: (c: CharacterData) => ReactNode;
   conditions: string[];
+  sceneName:string;
   duration?:ReactNode;
   toggle(label: string): void;
 }) {
@@ -94,6 +96,7 @@ export function InitiativeInspector({
       {tab === "Combate" && (
         <>
           {char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>}
+          {entry.npcId && system.startsWith("vtm") && <SceneFavors campaign={campaignId} system={system} npcId={entry.npcId} name={entry.name} scene={sceneName}/>}
           {entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
           <button
             className="btn-accent rounded-lg px-3 py-2 text-xs"
