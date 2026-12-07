@@ -17,6 +17,7 @@ import { subscribeCached } from "./liveStore";
 export async function createTimelineEvent(
   campaignId: string,
   input: {
+    evidenceObject?:string;
     era: string;
     orderIndex: number;
     inGameDate: string;
@@ -32,6 +33,7 @@ export async function createTimelineEvent(
   const db = requireFirebaseDb();
   const ref = await addDoc(collection(db, "campaigns", campaignId, "timelineEvents"), {
     campaignId,
+    ...(input.evidenceObject && {evidenceObject:input.evidenceObject.trim().slice(0,160)}),
     era: (input.era.trim() || "Era Atual").slice(0, 100),
     orderIndex: Math.max(0, Math.min(100000, Math.trunc(input.orderIndex))),
     inGameDate: input.inGameDate.trim().slice(0, 120),
@@ -54,6 +56,7 @@ export async function updateTimelineEvent(
   patch: Partial<
     Pick<
       TimelineEvent,
+      | "evidenceObject"
       | "era"
       | "orderIndex"
       | "inGameDate"

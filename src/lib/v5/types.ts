@@ -449,6 +449,7 @@ export type TimelineEventType =
   | "lore";
 
 export interface TimelineEvent {
+  evidenceObject?:string;
   id: string;
   campaignId: string;
   era: string;

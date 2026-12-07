@@ -1132,7 +1132,8 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
+      return hasOnlyAllowedFields(data, fields.concat(['evidenceObject'])) &&
+        (!('evidenceObject' in data) || isValidString(data.evidenceObject,0,160)) &&
         hasRequiredFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
