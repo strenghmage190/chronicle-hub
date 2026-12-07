@@ -308,6 +308,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   }
 
   const bpInfo = getBloodPotencyInfo(character.bloodPotency);
+  const embrace = character.systemData?.embrace;
+  const embraceMemory = character.systemData?.embraceMemory;
   const clanDef = V5_CLANS.find((c) => c.name === character.clan);
   const clanCompendium = V5_CLAN_COMPENDIUM.find((c) => c.name === character.clan);
   const effectiveCanEdit = canEdit && editMode;
@@ -467,6 +469,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             <p className="truncate text-xs text-[var(--text-secondary)]">
               {character.clan} · {character.predatorType || "Sem Predador"}
             </p>
+            {typeof embrace === "string" && embrace && (
+              typeof embraceMemory === "string" && embraceMemory ? (
+                <details className="mt-1 text-xs text-[var(--text-secondary)]">
+                  <summary className="cursor-pointer">Abraço · {embrace}</summary>
+                  <p className="mt-1 whitespace-pre-wrap break-words">{embraceMemory}</p>
+                </details>
+              ) : <p className="mt-1 text-xs text-[var(--text-secondary)]">Abraço · {embrace}</p>
+            )}
             <div className="mt-1.5 flex flex-wrap gap-1">
               <button
                 type="button"

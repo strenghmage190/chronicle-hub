@@ -94,6 +94,17 @@ function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+const embraceScenes = [
+  ["Um pacto", "Você pediu o Abraço. O que prometeu em troca?"],
+  ["A última chance", "Você estava morrendo. Quem decidiu que aquela não seria sua última noite?"],
+  ["Uma traição", "Alguém em quem você confiava tirou sua vida mortal. Por quê?"],
+  ["Uma sucessão", "Seu senhor passou anos preparando você. Que lugar espera que você ocupe?"],
+  ["Uma punição", "Seu senhor queria que você vivesse com uma consequência. Qual?"],
+  ["Por impulso", "Seu senhor ofereceu o próprio sangue num instante de arrependimento. O que aconteceu entre vocês?"],
+  ["Sem testemunhas", "Você despertou com fome e sem seu senhor por perto. Qual foi a primeira pista?"],
+  ["Outra história", "Como foi sua última noite entre os vivos?"],
+];
+
 const V5_STEPS: readonly WizardStepDef[] = [
   { id: "identidade", label: "O último suspiro mortal" },
   { id: "cla", label: "O altar dos clãs" },
@@ -183,6 +194,9 @@ export function VampireWizardSteps({
   const [playerName, setPlayerName] = useState(defaultPlayerName);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [concept, setConcept] = useState("");
+  const [embrace, setEmbrace] = useState("");
+  const [embraceMemory, setEmbraceMemory] = useState("");
+  const embraceData = embrace ? { embrace, embraceMemory: embraceMemory.trim() } : {};
   const [sire, setSire] = useState("");
   const [clan, setClan] = useState("Brujah");
   const [generation, setGeneration] = useState(13);
@@ -671,6 +685,7 @@ export function VampireWizardSteps({
             system,
             initialCharacter: {
               avatarUrl: avatarUrl || null,
+              systemData: embraceData,
               bloodPotency: quickBp,
               healthMax: calcDerivedHealthMax(v5Attrs.stamina),
               willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
@@ -795,7 +810,7 @@ export function VampireWizardSteps({
             advantages: finalAdvantages,
             touchstones: v5Touchstones.filter(t=>t.name.trim()),
             xpCurrent: startingXp, xpTotal: startingXp, hunger: 1,
-            systemData: {age, faction, havenModules:v5Advantages.some(a=>a.name==="Refúgio")?modules:[], sect, status, crest:clan, tenets:tenets.filter(Boolean), attributeOrder, skillOrder},
+            systemData: {...embraceData, age, faction, havenModules:v5Advantages.some(a=>a.name==="Refúgio")?modules:[], sect, status, crest:clan, tenets:tenets.filter(Boolean), attributeOrder, skillOrder},
             inventory: inventorySlots.map(item=>item.trim()).filter(Boolean).map(name=>({id:makeId(),name,category:Object.entries(equipment).find(([,items])=>items.includes(name))?.[0] || "Equipamento",quantity:1,notes:""})),
             healthMax: calcDerivedHealthMax(v5Attrs.stamina),
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
@@ -867,11 +882,34 @@ export function VampireWizardSteps({
     }
   };
 
+  const embracePicker = (
+    <fieldset className="blood-ritual">
+      <legend>Como aconteceu seu Abraço?</legend>
+      <label className="grid gap-1">
+        A noite da transformação
+        <select className="input-dark rounded-xl px-3 py-2" value={embrace}
+          onChange={(event) => setEmbrace(event.target.value)}>
+          <option value="">Decidir depois</option>
+          {embraceScenes.map(([title]) => <option key={title}>{title}</option>)}
+        </select>
+      </label>
+      {embrace && (
+        <label className="grid gap-1">
+          {embraceScenes.find(([title]) => title === embrace)?.[1]}
+          <textarea className="input-dark rounded-xl px-3 py-2" rows={2} maxLength={1800}
+            placeholder="Conte o que seu personagem lembra (opcional)"
+            value={embraceMemory} onChange={(event) => setEmbraceMemory(event.target.value)} />
+        </label>
+      )}
+    </fieldset>
+  );
+
   const vampireLivePreview = (
     <div className="space-y-3 text-xs">
       {!isV20 && <div className="blood-ritual">
         <div className="blood-portrait">{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<ClanCrestBadge clanName={clan}/><strong>{name || clan}</strong>{concept && <small>{concept}</small>}</div>
         <p>{generation}ª · {age} · Potência {clamp(bloodPotency + (isThinBloodV5 ? 0 : v5Predator?.bloodPotencyDelta ?? 0),0,10)}</p>
+        {embrace && <p>Abraço · {embrace}</p>}
         <p>Fome 1/5 · 0 Manchas</p>
       </div>}
       {isV20 && <div className="studio-identity flex items-center gap-3">
@@ -1045,6 +1083,8 @@ export function VampireWizardSteps({
             </div>
           </div>
 
+          {!isV20 && embracePicker}
+
           <div className="rounded-xl border border-amber-500/25 bg-red-950/20 p-3 text-xs">
             <p className="font-semibold text-amber-200">
               {isV20 ? "Fraqueza do Clã:" : "Perdição & Compulsão:"} {clan}
@@ -1058,6 +1098,7 @@ export function VampireWizardSteps({
         // ================= V5 GUIDED STEPS =================
         step === 0 ? (
           <div className="space-y-4">
+            {embracePicker}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-[var(--text-secondary)]">
