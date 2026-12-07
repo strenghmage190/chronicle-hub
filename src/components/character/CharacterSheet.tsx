@@ -309,6 +309,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   const bpInfo = getBloodPotencyInfo(character.bloodPotency);
   const embrace = character.systemData?.embrace;
+  const sireClan = typeof character.systemData?.sireClan === "string" ? character.systemData.sireClan : "";
   const embraceMemory = character.systemData?.embraceMemory;
   const clanDef = V5_CLANS.find((c) => c.name === character.clan);
   const clanCompendium = V5_CLAN_COMPENDIUM.find((c) => c.name === character.clan);
@@ -469,6 +470,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             <p className="truncate text-xs text-[var(--text-secondary)]">
               {character.clan} · {character.predatorType || "Sem Predador"}
             </p>
+            {(character.sire || sireClan) && <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Senhor · {character.sire || "Desconhecido"}{sireClan && " · " + sireClan}
+            </p>}
             {typeof embrace === "string" && embrace && (
               typeof embraceMemory === "string" && embraceMemory ? (
                 <details className="mt-1 text-xs text-[var(--text-secondary)]">
@@ -1184,7 +1188,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               </p>
               <p className="mt-1 text-[11px] text-zinc-600">
                 Jogador: {character.playerName || "—"} · Conceito: {character.concept || "—"} ·
-                Senhor: {character.sire || "—"}
+                Senhor: {character.sire || "—"}{sireClan && " · " + sireClan}
               </p>
               <p className="text-[11px] text-zinc-600">
                 Ambição: {character.ambition || "—"} · Desejo: {character.desire || "—"}

@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
+import { Check, CircleHelp, Crown, EyeOff, Feather, Gavel, Handshake, HeartPulse, HeartCrack, Zap, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { EmbraceLineage } from "./EmbraceLineage";
 import { MortalConceptPicker } from "./MortalConceptPicker";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
@@ -95,14 +96,14 @@ function makeId(): string {
 }
 
 const embraceScenes = [
-  ["Um pacto", "Você pediu o Abraço. O que prometeu em troca?"],
-  ["A última chance", "Você estava morrendo. Quem decidiu que aquela não seria sua última noite?"],
-  ["Uma traição", "Alguém em quem você confiava tirou sua vida mortal. Por quê?"],
-  ["Uma sucessão", "Seu senhor passou anos preparando você. Que lugar espera que você ocupe?"],
-  ["Uma punição", "Seu senhor queria que você vivesse com uma consequência. Qual?"],
-  ["Por impulso", "Seu senhor ofereceu o próprio sangue num instante de arrependimento. O que aconteceu entre vocês?"],
-  ["Sem testemunhas", "Você despertou com fome e sem seu senhor por perto. Qual foi a primeira pista?"],
-  ["Outra história", "Como foi sua última noite entre os vivos?"],
+  { title: "Um pacto", prompt: "Você pediu o Abraço. O que prometeu em troca?", icon: Handshake },
+  { title: "A última chance", prompt: "Você estava morrendo. Quem decidiu que aquela não seria sua última noite?", icon: HeartPulse },
+  { title: "Uma traição", prompt: "Alguém em quem você confiava tirou sua vida mortal. Por quê?", icon: HeartCrack },
+  { title: "Uma sucessão", prompt: "Seu senhor passou anos preparando você. Que lugar espera que você ocupe?", icon: Crown },
+  { title: "Uma punição", prompt: "Seu senhor queria que você vivesse com uma consequência. Qual?", icon: Gavel },
+  { title: "Por impulso", prompt: "Seu senhor ofereceu o próprio sangue num instante de arrependimento. O que aconteceu entre vocês?", icon: Zap },
+  { title: "Sem testemunhas", prompt: "Você despertou com fome e sem seu senhor por perto. Qual foi a primeira pista?", icon: EyeOff },
+  { title: "Outra história", prompt: "Como foi sua última noite entre os vivos?", icon: Feather },
 ];
 
 const V5_STEPS: readonly WizardStepDef[] = [
@@ -196,7 +197,8 @@ export function VampireWizardSteps({
   const [concept, setConcept] = useState("");
   const [embrace, setEmbrace] = useState("");
   const [embraceMemory, setEmbraceMemory] = useState("");
-  const embraceData = embrace ? { embrace, embraceMemory: embraceMemory.trim() } : {};
+  const [sireClan, setSireClan] = useState("");
+  const embraceData = { ...(embrace && { embrace, embraceMemory: embraceMemory.trim() }), ...(sireClan && { sireClan }) };
   const [sire, setSire] = useState("");
   const [clan, setClan] = useState("Brujah");
   const [generation, setGeneration] = useState(13);
@@ -686,6 +688,7 @@ export function VampireWizardSteps({
             initialCharacter: {
               avatarUrl: avatarUrl || null,
               systemData: embraceData,
+              sire: sire.trim(),
               bloodPotency: quickBp,
               healthMax: calcDerivedHealthMax(v5Attrs.stamina),
               willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
@@ -885,22 +888,29 @@ export function VampireWizardSteps({
   const embracePicker = (
     <fieldset className="blood-ritual">
       <legend>Como aconteceu seu Abraço?</legend>
-      <label className="grid gap-1">
-        A noite da transformação
-        <select className="input-dark rounded-xl px-3 py-2" value={embrace}
-          onChange={(event) => setEmbrace(event.target.value)}>
-          <option value="">Decidir depois</option>
-          {embraceScenes.map(([title]) => <option key={title}>{title}</option>)}
-        </select>
-      </label>
+      <div className="mortal-lives">
+        {embraceScenes.map(({ title, icon: Icon }) => (
+          <button key={title} type="button" aria-pressed={embrace === title} onClick={() => setEmbrace(title)}>
+            <Icon size={20} aria-hidden="true" />{title}
+          </button>
+        ))}
+        <button type="button" aria-pressed={!embrace} onClick={() => setEmbrace("")}>
+          <CircleHelp size={20} aria-hidden="true" />Decidir depois
+        </button>
+      </div>
       {embrace && (
         <label className="grid gap-1">
-          {embraceScenes.find(([title]) => title === embrace)?.[1]}
+          {embraceScenes.find(scene => scene.title === embrace)?.prompt}
           <textarea className="input-dark rounded-xl px-3 py-2" rows={2} maxLength={1800}
             placeholder="Conte o que seu personagem lembra (opcional)"
             value={embraceMemory} onChange={(event) => setEmbraceMemory(event.target.value)} />
         </label>
       )}
+      <EmbraceLineage campaignId={campaign.id} clans={v5ClanOptions} sire={sire} sireClan={sireClan}
+        onName={setSire} onClan={next => {
+          setSireClan(next);
+          if (next && next !== clan) handleSelectV5Clan(next);
+        }} />
     </fieldset>
   );
 
@@ -909,6 +919,7 @@ export function VampireWizardSteps({
       {!isV20 && <div className="blood-ritual">
         <div className="blood-portrait">{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<ClanCrestBadge clanName={clan}/><strong>{name || clan}</strong>{concept && <small>{concept}</small>}</div>
         <p>{generation}ª · {age} · Potência {clamp(bloodPotency + (isThinBloodV5 ? 0 : v5Predator?.bloodPotencyDelta ?? 0),0,10)}</p>
+        {(sire || sireClan) && <p>Senhor · {sire || "Desconhecido"}{sireClan && " · " + sireClan}</p>}
         {embrace && <p>Abraço · {embrace}</p>}
         <p>Fome 1/5 · 0 Manchas</p>
       </div>}
@@ -1124,17 +1135,7 @@ export function VampireWizardSteps({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Senhor (Sire)
-                </label>
-                <input
-                  type="text"
-                  value={sire}
-                  onChange={(e) => setSire(e.target.value)}
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-[var(--text-secondary)]">
                   Geração
