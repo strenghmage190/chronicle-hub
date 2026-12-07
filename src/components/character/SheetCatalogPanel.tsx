@@ -47,6 +47,12 @@ export function SheetCatalogPanel({
       className={styles.panel}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event) => {
+        if (event.key === "Escape" && event.target instanceof HTMLInputElement && event.target.type === "search") {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+          return;
+        }
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();
           event.stopPropagation();
