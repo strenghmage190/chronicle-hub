@@ -23,6 +23,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { Expeditions } from "@/components/session/Expeditions";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import {
   adjustAssimilacaoReserveType,
@@ -565,6 +566,7 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
         />
       )}
 
+      {system === "assimilacao" && <Expeditions key={sheetId} sheet={activeSheet} characters={members} canEdit={canEdit} />}
       {system === "assimilacao" && <GroupMembers characters={members} campaignId={campaign.id} system={system} />}
 
       {/* Storyteller Secret Notes */}

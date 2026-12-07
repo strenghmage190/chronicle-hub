@@ -171,3 +171,5 @@
 .scene-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem; }
 .scene-list { display:grid; gap:.5rem; }
 .scene-list > article { border-inline-start:2px solid var(--accent-muted); background:var(--bg-base); padding:.55rem .7rem; overflow-wrap:anywhere; }
+.scene-cargo { display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); gap:.5rem; }
+.scene-form th,.scene-form td { padding:.25rem; text-align:start; }
