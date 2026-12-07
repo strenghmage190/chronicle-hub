@@ -225,6 +225,8 @@ export default function BeyondersCombatArena({
     session?.status === "active" && !busy ? enemy => run(() => addEnemy(enemy)) : undefined,
     () => setModal(null),
   );
+  const phaseActors = session?.combatants.filter(c => session.activePhase === (c.isEnemy ? "narrador" : "beyonders")) ?? [];
+  const acted = phaseActors.filter(c => c.actedThisPhase).length;
   const primary = session?.objectives.find(o => o.type === "principal" && !o.completed);
   const primaryProgress = primary && {
     name: primary.name,
@@ -380,7 +382,13 @@ export default function BeyondersCombatArena({
                 ))}
               </nav>
             </>}
-            pane={pane} roster={roster} inspector={inspector} echo={echoPanel} echoRequest={echoRequest}
+            pane={pane} roster={<>
+              {phaseActors.length > 0 && <div className="ws-phase-progress">
+                <label>Agiram nesta fase <strong>{acted} / {phaseActors.length}</strong>
+                  <progress value={acted} max={phaseActors.length} /></label>
+              </div>}
+              {roster}
+            </>} inspector={inspector} echo={echoPanel} echoRequest={echoRequest}
             combatantCount={session.combatants.length}
             objectiveCount={session.objectives.length}
             primaryProgress={primaryProgress}

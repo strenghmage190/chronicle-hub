@@ -149,12 +149,12 @@ export function CombatRoster({
   return renderPanels ? renderPanels(rosterPanel, inspectorPanel) : <div className="arena-layout">{rosterPanel}{inspectorPanel}</div>;
 }
 
-export function InspectorTabs({ tab, select }: { tab: string; select(tab: string): void }) {
+export function InspectorTabs({ tab, select, attributeLabel = "Atributos", powerLabel = "Poderes / Rituais" }: { tab: string; select(tab: string): void; attributeLabel?: string; powerLabel?: string }) {
   return (
     <nav aria-label="Ficha de combate" className="arena-switch ws-segments">
       {["Combate", "Atributos", "Poderes / Rituais"].map((label) => (
         <button type="button" className="btn-ghost-glass" key={label} aria-pressed={label === tab} onClick={() => select(label)}>
-          {label}
+          {label === "Atributos" ? attributeLabel : label === "Poderes / Rituais" ? powerLabel : label}
         </button>
       ))}
     </nav>

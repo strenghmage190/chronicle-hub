@@ -12,6 +12,8 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { EnemyForgeWizard, type ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
 import { BeyondersMissions } from "./BeyondersMissions";
+import { HungerTracker } from "@/components/ui/HungerTracker";
+import { V20HealthTrack } from "@/components/character/shared/V20HealthTrack";
 import { ResourceBar } from "@/components/live/CombatRoster";
 import { InitiativeTracker } from "@/components/live/InitiativeTracker";
 import { SystemRulesShield } from "@/components/storyteller/SystemRulesShield";
@@ -45,6 +47,8 @@ import {
   subscribeCampaignCharacters,
 } from "@/lib/firebase/characters";
 import {
+  ASSIMILACAO_HEALTH_LEVELS,
+  getHealthPerLevel,
   getTotalHealthMax,
   applyAssimilacaoMutationPressure,
   applyAssimilacaoResourceDelta,
@@ -55,6 +59,7 @@ import {
   applyV20HealthDelta,
   applyV20ResourceDelta,
   cycleV20HealthBox,
+  getV20WoundPenalty,
   normalizeV20Data,
   type V20HealthDamage,
   type V20ResourceField,
@@ -95,7 +100,8 @@ export function SessionDashboard() {
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
-  const compactCombat = occult && tableTab === "Combate & iniciativa";
+  const combatOpen = tableTab === "Combate & iniciativa";
+  const compactCombat = occult && combatOpen;
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
     if (!fullscreen) return;
@@ -394,7 +400,8 @@ export function SessionDashboard() {
     switch (char.system ?? campaignSystem) {
       case "ordem_paranormal": {
         const o = normalizeOrdemData(char.systemData);
-        return <>{bar("PV",o.pvCurrent,o.pvMax,hp,d => handleAdjustOrdem(id,"pv",d))}
+        return <><div className="encounter-defense"><Shield size={20} /><span>Defesa</span><strong>{o.defense}</strong></div>
+          {bar("PV",o.pvCurrent,o.pvMax,hp,d => handleAdjustOrdem(id,"pv",d))}
           {bar("SAN",o.sanCurrent,o.sanMax,will,d => handleAdjustOrdem(id,"san",d))}
           {bar("PE",o.peCurrent,o.peMax,energy,d => handleAdjustOrdem(id,"pe",d))}</>;
       }
@@ -409,26 +416,41 @@ export function SessionDashboard() {
           }));
         };
         return <>{track("Vitalidade","health",hp)}{track("Vontade","willpower",will)}
-          {bar("Fome",char.hunger,5,energy,d => handleAdjustV5(id,"hunger",d))}</>;
+          <div className="encounter-hunger"><span>Fome <strong>{char.hunger}/5</strong></span>
+            <HungerTracker value={char.hunger} onChange={next => handleAdjustV5(id,"hunger",next-char.hunger)} /></div></>;
       }
       case "vtm_v20": {
         const v = normalizeV20Data(char.systemData,char.generation);
-        return <>{bar("Vitalidade",v.healthBoxes.filter(b=>b==="none").length,7,hp,d => adjustSystem(id,current => {
+        const penalty = getV20WoundPenalty(v.healthBoxes);
+        return <>{bar("Vitalidade",v.healthBoxes.filter(box => box === "none").length,7,hp,d => adjustSystem(id,current => {
           let data = normalizeV20Data(current.systemData,current.generation);
-          for (let i=0;i<Math.abs(d);i++) data=applyV20HealthDelta(data,"bashing",d>0?-1:1);
+          for (let i=0; i<Math.abs(d); i++) data = applyV20HealthDelta(data,"bashing",d>0 ? -1 : 1);
           return data;
         }))}
+        <details className="encounter-wounds">
+          <summary>Ferimentos <strong>{penalty === null ? "Incapacitado" : penalty < 0 ? `Penalidade ${penalty}` : "Sem penalidade"}</strong></summary>
+          <div><V20HealthTrack boxes={v.healthBoxes} canEdit onCycle={index => handleCycleV20Health(id,index)} /></div>
+        </details>
           {bar("Vontade",v.willpowerTemp,v.willpowerPerm,will,d => handleAdjustV20(id,"willpowerTemp",d))}
           {bar("Sangue",v.bloodPoolCurrent,v.bloodPoolMax,energy,d => handleAdjustV20(id,"blood",d))}</>;
       }
       case "assimilacao": {
         const a = normalizeAssimilacaoData(char.systemData);
         const max = getTotalHealthMax(a.instincts.potencia,a.instincts.resolucao);
-        return <>{bar("Saúde",max-a.healthDamage,max,hp,d => handleAdjustAssimilacao(id,"healthDamage",-d))}
+        const bandIndex = Math.min(ASSIMILACAO_HEALTH_LEVELS.length - 1, Math.floor(a.healthDamage / getHealthPerLevel(a.instincts.potencia,a.instincts.resolucao)));
+        const band = ASSIMILACAO_HEALTH_LEVELS[bandIndex];
+        return <><div className="encounter-health-band">
+          <strong>{band.label}</strong><div aria-hidden="true">{ASSIMILACAO_HEALTH_LEVELS.map((level,index) =>
+            <i key={level.level} data-current={index === bandIndex} />)}</div><small>{band.penalty}</small></div>
+          {bar("Saúde",max-a.healthDamage,max,hp,d => handleAdjustAssimilacao(id,"healthDamage",-d))}
           {bar("Determinação",a.determinationPoints,a.determinationLevel,will,d => handleAdjustAssimilacao(id,"determinationPoints",d))}
           {bar("Assimilação",a.assimilationPoints,a.assimilationLevel,energy,d => handleAdjustAssimilacao(id,"assimilationPoints",d))}</>;
       }
-      default: return normalizeGenericData(char.systemData).resources.map(r => bar(r.label,r.current,r.max,r.color,d => handleAdjustGeneric(id,r.id,d)));
+      default: {
+        const { resources } = normalizeGenericData(char.systemData);
+        return resources.length ? resources.map(r => <ResourceBar key={r.id} label={r.label} current={r.current} max={r.max}
+          color={r.color} adjust={d => handleAdjustGeneric(id,r.id,d)} />) : <p className="text-sm text-[var(--text-secondary)]">A ficha ainda não tem reservas cadastradas.</p>;
+      }
     }
   }
   const tableTabs = (
@@ -502,7 +524,7 @@ export function SessionDashboard() {
         </aside>);
   return (
     <div data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
-      {compactCombat ? <header className="combat-topbar">
+      {combatOpen ? <header className="combat-topbar">
         <strong title={campaign.name}>{campaign.name}</strong>{tableTabs}
         <details className="combat-actions"><summary className="btn-ghost-glass"><Zap size={15} /> Ações</summary>
           <div onClick={e => { if ((e.target as Element).closest("button")) e.currentTarget.closest("details")!.open = false; }}>{masterActions}</div>
@@ -546,7 +568,7 @@ export function SessionDashboard() {
       )}
       <div data-pane={combatPane} className={occult && tableTab === "Combate & iniciativa" ? "shield-combat grid items-start gap-4" : occult ? "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]" : "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_clamp(290px,24vw,380px)]"}>
         <section className="min-w-0 space-y-3">
-          {!compactCombat && tableTabs}
+          {!combatOpen && tableTabs}
           {occult && isStoryteller && <>
             {tableTab !== "Combate & iniciativa" && <BeyondersChaosOrb key={"orb-" + campaign.id} campaignId={campaign.id} uid={member.uid} />}
             {tableTab === "Combate & iniciativa" && <BeyondersCombatArena key={"arena-" + campaign.id} campaignId={campaign.id} characters={snapshots} fullscreen={fullscreen} toggleFullscreen={() => setFullscreen(value => !value)} echoRequest={echoRequest} echoPanel={echoPanel} publicInitiative={

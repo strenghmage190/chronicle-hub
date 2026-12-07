@@ -88,6 +88,7 @@ export function ArenaCombatantCard({
   return (
     <article className="lotm-combatant-card" data-kind={c.isEnemy ? "threat" : "character"}>
       <header className="flex items-center gap-3">
+        <img className="ws-scene-portrait" src={portrait} alt="" />
         <span className="relative shrink-0">
           <span className="ws-portrait"><img src={portrait} alt="" className="size-12 object-cover" /></span>
           {emblem && (

@@ -58,6 +58,7 @@ export function V20HealthTrack({
               type="button"
               disabled={!canEdit}
               onClick={() => onCycle(lvl.index)}
+              aria-label={`${lvl.label} · ${meta.title}`}
               title={meta.title}
               className={cn(
                 "font-mono-num flex h-6 w-6 items-center justify-center rounded border text-xs font-bold transition",

@@ -44,6 +44,9 @@ export function InitiativeInspector({
   );
   const ordem = char && system === "ordem_paranormal" && normalizeOrdemData(char.systemData);
   const assim = char && system === "assimilacao" && normalizeAssimilacaoData(char.systemData);
+  const identity = ordem ? `${ordem.classe} · NEX ${ordem.nex}%` : assim ? assim.geracao
+    : char && system === "generic" ? normalizeGenericData(char.systemData).archetype
+    : char?.clan || block?.archetype;
   const attrs = assim
     ? Object.entries(assim.instincts).map(([key, value]) => ({ key, label: key, display: String(value) }))
     : char
@@ -62,7 +65,7 @@ export function InitiativeInspector({
   const symbol =
     char && system.startsWith("vtm") ? getClanSymbolSrc(char.clan) : getOrdemElementSymbolSrc(block?.element);
   return (
-    <article className="surface-glass space-y-3 rounded-xl p-3">
+    <article className="encounter-inspector space-y-3">
       <header className="flex items-center gap-3">
         {avatar ? (
           <img src={avatar} alt="" className="size-[72px] rounded-lg object-cover" />
@@ -71,11 +74,9 @@ export function InitiativeInspector({
             {entry.name[0]}
           </span>
         )}
-        <div>
+        <div className="min-w-0">
           <h3 className="font-display text-lg tracking-wide">{entry.name}</h3>
-          <p className="text-xs text-[var(--text-secondary)]">
-            {ordem ? `${ordem.classe} · NEX ${ordem.nex}%` : char?.clan || block?.archetype}
-          </p>
+          {identity && identity !== "—" && <p className="text-xs text-[var(--text-secondary)]">{identity}</p>}
           {char && (
             <Link
               className="text-xs text-[var(--accent-muted)]"
@@ -87,10 +88,11 @@ export function InitiativeInspector({
         </div>
         {symbol && <img src={symbol} alt="" className="ml-auto size-7 object-contain" />}
       </header>
-      <InspectorTabs tab={tab} select={select} />
+      <InspectorTabs tab={tab} select={select} attributeLabel={assim ? "Instintos" : "Atributos"}
+        powerLabel={system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />
       {tab === "Combate" && (
         <>
-          {char && renderSheet?.(char)}
+          {char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>}
           {entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
           <button
             className="btn-accent rounded-lg px-3 py-2 text-xs"

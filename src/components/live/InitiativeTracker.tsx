@@ -1,5 +1,7 @@
 "use client";
 
+import "./encounter.css";
+import { getSystemMeta } from "@/lib/systems/catalog";
 import { CombatRoster } from "./CombatRoster";
 import { InitiativeInspector } from "./InitiativeInspector";
 import {
@@ -57,8 +59,7 @@ const QUICK_CONDITIONS_BY_SYSTEM: Record<CampaignSystem, string[]> = {
   generic: ["Ferido", "Sangrando", "Atordoado", "Vulnerável", "Caído", "Incapacitado"],
 };
 
-function getCharacterLiveBadge(char: CharacterData): string | null {
-  const sys = char.system ?? "vtm_v5";
+function getCharacterLiveBadge(char: CharacterData, sys: CampaignSystem): string | null {
   if (sys === "vtm_v5") {
     const vit = Math.max(0, char.healthMax - char.healthSuperficial - char.healthAggravated);
     return `Vit ${vit}/${char.healthMax} · FdV ${Math.max(0,char.willpowerMax-char.willpowerAggravated-char.willpowerSuperficial)} · Fome ${char.hunger}`;
@@ -76,7 +77,7 @@ function getCharacterLiveBadge(char: CharacterData): string | null {
     const assim = normalizeAssimilacaoData(char.systemData);
     const total = getTotalHealthMax(assim.instincts.potencia, assim.instincts.resolucao);
     const cur = Math.max(0, total - assim.healthDamage);
-    return `Saúde ${cur}/${total} · Det ${assim.determinationPoints} · Assim ${assim.assimilationLevel}`;
+    return `Saúde ${cur}/${total} · Det ${assim.determinationPoints} · Assim ${assim.assimilationPoints}`;
   }
   const gen = normalizeGenericData(char.systemData);
   const first = gen.resources[0];
@@ -94,7 +95,7 @@ function InitiativeBadge({ character, campaignId, system, className }: {
     return <BeyondersSheetBadge campaignId={campaignId} characterId={character.id}
       ownerId={character.userId} field="vitality" className={className} />;
   }
-  const label = getCharacterLiveBadge(character);
+  const label = getCharacterLiveBadge(character, character.system ?? system);
   return label ? <span className={className}>{label}</span> : null;
 }
 
@@ -326,145 +327,114 @@ export function InitiativeTracker({
     void persist({ ...state, entries });
   };
 
+  const current = state.entries[state.turnIndex];
+  const order = sorted(state.entries);
+  const next = order.length > 1 && order[(order.findIndex(entry => entry.id === current?.id) + 1) % order.length];
+  const live = state.active && current;
   return (
-    <RpgPanel className="space-y-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <Swords className="h-5 w-5 text-[var(--accent-muted)]" />
-          <div>
-            <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
-              Rastreador de Iniciativa & Cena
-            </h3>
-            <p className="text-xs text-[var(--text-muted)]">
-              Sincronizado em tempo real para os jogadores quando ativo.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void persist({ ...state, active: !state.active })}
-            className={cn(
-              "rounded-xl border px-3 py-1.5 text-xs font-semibold transition",
-              state.active
-                ? "border-emerald-500/60 bg-emerald-950/50 text-emerald-200"
-                : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
-            )}
-          >
-            {state.active ? "Cena Ao Vivo (Ativa)" : "Ativar Cena na Mesa"}
+    <section className="encounter" data-system={system} aria-label="Gerenciamento de combate">
+      <header className="encounter-scene">
+        <div className="encounter-scene-line">
+          <span>{getSystemMeta(system).shortName}</span>
+          <button className="btn-ghost-glass encounter-broadcast" type="button" aria-pressed={state.active}
+            title="Alternar a visibilidade da iniciativa para os jogadores"
+            onClick={() => void persist({ ...state, active: !state.active })}>
+            {state.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>
-          {state.entries.length > 0 ? (
+        </div>
+        <h2>{state.sceneName || "Cena em andamento"}</h2>
+        <div className="encounter-turn">
+          <div className="encounter-round"><small>Rodada</small><strong className="font-mono-num">{state.round}</strong></div>
+          <div className="encounter-actor" aria-live="polite">
+            <small>{live ? "Em turno" : current ? "Iniciativa preparada" : "Ordem de iniciativa"}</small>
+            <strong>{current?.name || "Aguardando combatentes"}</strong>
+            {next && <span>A seguir · {next.name}</span>}
+          </div>
+          {current && <div className="encounter-step">
+            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
+            <button type="button" className="btn-accent" onClick={() => stepTurn(1)}>Próximo turno <ChevronRight size={16}/></button>
+          </div>}
+        </div>
+      </header>
+      <details className="encounter-tools" key={state.entries.length ? "populated" : "empty"} open={!state.entries.length}>
+        <summary>Preparar cena <span>Participantes e iniciativa</span></summary>
+        <div className="encounter-setup">
+          <label>Nome da cena
+            <input type="text" className="input-dark" value={state.sceneName}
+              onChange={e => setState(s => ({...s, sceneName:e.target.value}))}
+              onBlur={() => void persist(state)} placeholder="Emboscada no porto" />
+          </label>
+          <div className="my-2 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() =>
-                void persist({
-                  active: false,
-                  sceneName: "Cena em Andamento",
-                  round: 1,
-                  turnIndex: 0,
-                  entries: [],
-                })
-              }
-              className="rounded-xl border border-rose-500/35 bg-rose-950/35 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-950/60"
+              onClick={() => void importPcs()}
+              disabled={importing}
+              className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
             >
-              Encerrar Cena
+              <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Importar PCs"}
             </button>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          value={state.sceneName}
-          onChange={(e) => setState((s) => ({ ...s, sceneName: e.target.value }))}
-          onBlur={() => void persist(state)}
-          placeholder="Nome da cena (ex.: Emboscada no Porto)"
-          className="input-dark min-w-[200px] flex-1 rounded-xl px-3 py-1.5 text-xs"
-        />
-      </div>
-      <details className="rounded-lg border border-[var(--border)] p-2">
-        <summary className="cursor-pointer text-sm font-semibold text-[var(--accent-muted)]">+ Adicionar</summary>
-        <div className="my-2 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => void importPcs()}
-          disabled={importing}
-          className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
-        >
-          <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Importar PCs"}
-        </button>
-        <button
-          type="button"
-          onClick={importVisibleNpcs}
-          className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
-        >
-          <Users className="h-3.5 w-3.5" /> Importar NPCs
-        </button>
-        <button
-          type="button"
-          onClick={sortEntries}
-          className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
-        >
-          <ArrowDownWideNarrow className="h-3.5 w-3.5" /> Ordenar
-        </button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          value={customName}
-          onChange={(e) => setCustomName(e.target.value)}
-          placeholder="Adicionar combatente / perigo..."
-          className="input-dark min-w-[180px] flex-1 rounded-xl px-3 py-1.5 text-xs"
-        />
-        <input
-          type="number"
-          value={customInit}
-          onChange={(e) => setCustomInit(Number(e.target.value) || 0)}
-          className="input-dark font-mono-num w-20 rounded-xl px-2.5 py-1.5 text-center text-xs"
-          title="Valor de iniciativa"
-        />
-        <button
-          type="button"
-          onClick={addCustom}
-          className="btn-accent inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold"
-        >
-          <Plus className="h-3.5 w-3.5" /> Adicionar
-        </button>
-      </div>
-
-      </details>
-      {state.entries.length > 0 ? (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 px-3 py-2 text-xs">
-            <span className="font-mono-num font-semibold text-[var(--accent-muted)]">
-              Rodada {state.round}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => stepTurn(-1)}
-                className="btn-ghost-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" /> Anterior
-              </button>
-              <button
-                type="button"
-                onClick={() => stepTurn(1)}
-                className="btn-accent inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold"
-              >
-                Próximo Turno <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={importVisibleNpcs}
+              className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
+            >
+              <Users className="h-3.5 w-3.5" /> Importar NPCs
+            </button>
+            <button
+              type="button"
+              onClick={sortEntries}
+              className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
+            >
+              <ArrowDownWideNarrow className="h-3.5 w-3.5" /> Ordenar
+            </button>
           </div>
 
-          <CombatRoster rows={state.entries.map((entry, idx) => {
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              aria-label="Nome do combatente ou perigo" placeholder="Nome do combatente ou perigo"
+              className="input-dark min-w-[180px] flex-1 rounded-xl px-3 py-1.5 text-xs"
+            />
+            <input
+              type="number"
+              value={customInit}
+              onChange={(e) => setCustomInit(Number(e.target.value) || 0)}
+              className="input-dark font-mono-num w-20 rounded-xl px-2.5 py-1.5 text-center text-xs"
+              title="Valor de iniciativa"
+            />
+            <button
+              type="button"
+              disabled={!customName.trim()}
+              onClick={addCustom}
+              className="btn-accent inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" /> Adicionar
+            </button>
+          </div>
+
+          {state.entries.length > 0 && <button type="button" className="btn-danger encounter-end"
+            onClick={() => void persist({ active:false, sceneName:"Cena em Andamento", round:1, turnIndex:0, entries:[] })}>
+            Encerrar cena
+          </button>}
+        </div>
+      </details>
+      {state.entries.length > 0 ? (
+        <div className="encounter-body">
+          <CombatRoster renderPanels={(roster, inspector) => (
+            <div className="encounter-columns">
+              <section className="encounter-order"><h3>Ordem de iniciativa <span className="font-mono-num">{state.entries.length}</span></h3>{roster}</section>
+              {inspector}
+            </div>
+          )} rows={state.entries.map((entry, idx) => {
             const char = findLinkedCharacter(entry);
             return {id: entry.id, name: entry.name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
               portrait: char?.avatarUrl ?? npcs.find(n => n.id === entry.npcId)?.avatarUrl,
-              summary: <InitiativeBadge character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>};
+              summary: <>
+                <InitiativeBadge character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>
+                {entry.conditions.length > 0 && <span className="encounter-row-conditions">{entry.conditions.join(" · ")}</span>}
+              </>};
           })} editInitiative={(id,value) => replaceEntries(state.entries.map(e => e.id === id ? {...e,initiative:value} : e))}
             remove={id => replaceEntries(state.entries.filter(e => e.id !== id))}>
             {id => {
@@ -475,6 +445,6 @@ export function InitiativeTracker({
           </CombatRoster>
         </div>
       ) : null}
-    </RpgPanel>
+    </section>
   );
 }
