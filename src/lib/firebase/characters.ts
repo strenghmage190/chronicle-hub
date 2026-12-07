@@ -1,3 +1,4 @@
+import { acquireBloodNode, type BloodNode } from "@/lib/v5/bloodTree";
 import type { ShieldResource, ShieldAgent } from "@/lib/systems/beyondersShield";
 import { beyonderProfile, initialBeyondersSheet } from "@/lib/systems/beyonders";
 import {
@@ -756,5 +757,15 @@ export async function adjustBeyondersResources(campaignId: string, ids: string[]
       tx.update(snap.ref, shieldResourcePatch(agent, field, delta));
     }
     return snaps.length;
+  });
+}
+
+export async function purchaseBloodNode(campaignId:string, characterId:string, node:BloodNode) {
+  const db=requireFirebaseDb();
+  const ref=doc(db,"campaigns",campaignId,"characters",characterId);
+  await runTransaction(db,async tx=>{
+    const snapshot=await tx.get(ref);
+    if (!snapshot.exists()) throw Error("Ficha indisponível.");
+    tx.update(ref,{...acquireBloodNode(snapshot.data() as CharacterData,node),updatedAt:serverTimestamp()});
   });
 }

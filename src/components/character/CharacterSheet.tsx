@@ -31,6 +31,7 @@ import {
   CompendiumDrawer,
   type CompendiumMode,
 } from "@/components/character/CompendiumDrawer";
+import { BloodTree } from "./BloodTree";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
@@ -156,6 +157,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     initialDiscipline?: string;
     maxLevel?: number;
   }>({ open: false, mode: "powers" });
+  const [treeOpen,setTreeOpen]=useState(false);
   const [bpModalOpen, setBpModalOpen] = useState(false);
 
   // Realtime visual feedback animations
@@ -787,6 +789,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           disciplines={character.disciplines}
           canEdit={effectiveCanEdit}
           onChange={(disciplines) => queuePatch({ disciplines }, true)}
+          onOpenTree={()=>setTreeOpen(true)}
           onOpenCompendium={(disciplineName, level) =>
             setCompendium({
               open: true,
@@ -1343,6 +1346,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       </div>
 
       {/* Navigable Compendium Drawer */}
+      {treeOpen && <BloodTree character={character} canEdit={canEdit} onClose={()=>setTreeOpen(false)}/>}
       <CompendiumDrawer
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
@@ -1812,12 +1816,14 @@ function DisciplinesTab({
   disciplines,
   canEdit,
   onChange,
+  onOpenTree,
   onOpenCompendium,
 }: {
   character: CharacterData;
   disciplines: Discipline[];
   canEdit: boolean;
   onChange: (next: Discipline[]) => void;
+  onOpenTree:()=>void;
   onOpenCompendium: (disciplineName?: string, level?: number) => void;
 }) {
   const [newDiscipline, setNewDiscipline] = useState<string>(V5_DISCIPLINES[0]);
@@ -1883,6 +1889,7 @@ function DisciplinesTab({
           <BookOpen className="h-4 w-4 text-[var(--accent)]" />
           Compêndio de Poderes
         </button>
+        <button type="button" className="codex-filter" onClick={onOpenTree}>✦ Abrir Árvore de Sangue</button>
 
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
