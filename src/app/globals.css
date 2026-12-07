@@ -1766,7 +1766,7 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 .shield-kpis dt { font-size:.75rem; color:var(--text-secondary); }
 .shield-kpis dd { font:600 1rem var(--font-jetbrains),monospace; font-variant-numeric:tabular-nums; }
  .shield-combat .shield-damage-trigger { border-color:var(--color-rose-400); color:var(--color-rose-200); }
-.shield-combat .lotm-combatant-card header img:first-child { max-width:3rem; max-height:3rem; }
+.shield-combat .lotm-combatant-card header .ws-portrait img { max-width:3rem; max-height:3rem; }
 .shield-combat .arena-inspector .lotm-combatant-card { padding:.65rem; }
 div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-block:.65rem; }
 .shield-mobile-nav button { letter-spacing:normal; text-transform:none; padding-inline:.25rem; }
