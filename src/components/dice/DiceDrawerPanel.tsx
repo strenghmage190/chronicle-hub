@@ -220,6 +220,7 @@ function StandardDiceDrawer({
   const [trayResult, setTrayResult] = useState<TrayResult | null>(null);
   const [rollAnimKey, setRollAnimKey] = useState(0);
   const bloodBusy=useRef(false);
+  const [planWillpower, setPlanWillpower] = useState(false);
   const [willpowerMode, setWillpowerMode] = useState(false);
   const [selectedNormalIndices, setSelectedNormalIndices] = useState<number[]>([]);
   const [compulsionModal, setCompulsionModal] = useState<{
@@ -348,6 +349,7 @@ function StandardDiceDrawer({
       setCompulsionModal(null);
       try {
         const res = rollV5Pool(effectivePool, hunger, diff);
+        setWillpowerMode(!opts && planWillpower && willpowerAvailable > 0 && res.normalDice.length > 0);
         setTrayResult({
           kind: "v5",
           label: surge ? `${labelText} (+${bloodSurgeBonus} Surto)` : labelText,
@@ -368,7 +370,7 @@ function StandardDiceDrawer({
         setRolling(false);
       }
     },
-    [characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
+    [planWillpower,willpowerAvailable,characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
   );
 
   useEffect(() => {
@@ -376,6 +378,7 @@ function StandardDiceDrawer({
     const { detail, seq } = rollRequest;
     if (appliedRequest.current === seq) return;
     appliedRequest.current = seq;
+    if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false); }
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
     if (system === "assimilacao") {
@@ -551,6 +554,7 @@ function StandardDiceDrawer({
       await spendRerollWillpower(campaign.id, trayResult.sheetId);
       setWillpowerAvailable((w) => Math.max(0, w - 1));
 
+      setCompulsionModal(null);
       const rerolled = rerollV5WithWillpower({
         normalDice: trayResult.res.normalDice,
         hungerDice: trayResult.res.hungerDice,
@@ -976,6 +980,7 @@ function StandardDiceDrawer({
                       </strong>
                     </span>
                   </label>
+                  <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={planWillpower} disabled={willpowerAvailable <= 0 || !(characterId ?? sheetId)} onChange={e=>setPlanWillpower(e.target.checked)} />Preparar Força de Vontade</label>
                   {v5BloodSurge ? (
                     <button
                       type="button"
@@ -1411,7 +1416,7 @@ function StandardDiceDrawer({
                         <div className="text-xs leading-tight">
                           <p className="font-bold">
                             {trayResult.res.outcome === "messy_critical"
-                              ? "Crítico Bagunçado!"
+                              ? "Triunfo Brutal!"
                               : trayResult.res.outcome === "bestial_failure"
                                 ? "Falha Bestial!"
                                 : trayResult.res.outcome === "critical"

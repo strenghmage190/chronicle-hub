@@ -238,6 +238,7 @@ export function VampireWizardSteps({
   const [age,setAge]=useState("Criança da Noite");
   const [sect,setSect]=useState("Camarilla");
   const [status,setStatus]=useState(1);
+  const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(11).fill(""));
   const [kit,setKit]=useState<keyof typeof kits | "">("");
   const [crest,setCrest]=useState("");
   const [tenets,setTenets]=useState(["","",""]);
@@ -389,6 +390,17 @@ export function VampireWizardSteps({
       ? (v5Predator?.disciplineOptions[predatorDiscIdx] ?? v5Predator?.disciplineOptions[0] ?? null)
       : null;
 
+  useEffect(()=>{
+    if(isV20) return;
+    setV5Disciplines(previous=>{
+      const list=previous.filter(d=>!d.id.startsWith("predator:") || d.name===chosenPredatorDiscipline || d.level>0);
+      if(chosenPredatorDiscipline && !list.some(d=>d.name===chosenPredatorDiscipline)){
+        return [...list,{id:"predator:"+chosenPredatorDiscipline,name:chosenPredatorDiscipline,level:0,powers:[]}];
+      }
+      return list.length===previous.length?previous:list;
+    });
+  },[isV20,chosenPredatorDiscipline,clan]);
+
   const v5CreationValidation = useMemo(
     () =>
       validateV5Creation({
@@ -521,6 +533,7 @@ export function VampireWizardSteps({
   const handleSelectV5Clan = (nextClan: string) => {
     setClan(nextClan);
     if (nextClan === "Sangue-Ralo") {
+      if(age==="Ancilla")setAge("Criança da Noite");
       setGeneration(14);
       setBloodPotency(0);
       setV5Disciplines([]);
@@ -532,6 +545,7 @@ export function VampireWizardSteps({
     }
     const info = v5ClanOptions.find((c) => c.name === nextClan);
     if (info && info.disciplines[0] !== "Livre") {
+      setV5CustomDisc(info.disciplines[0]);
       const next: Discipline[] = [];
       if (info.disciplines[0]) next.push({ id: makeId(), name: info.disciplines[0], level: 2, powers: [] });
       if (info.disciplines[1]) next.push({ id: makeId(), name: info.disciplines[1], level: 1, powers: [] });
@@ -625,7 +639,7 @@ export function VampireWizardSteps({
   };
 
   const handleSubmit = async () => {
-    if (!name.trim() || saving) return;
+    if (!name.trim() || saving || (strict && !activeValidation.isValid)) return;
 
     setSaving(true);
     try {
@@ -771,7 +785,7 @@ export function VampireWizardSteps({
             touchstones: v5Touchstones.filter(t=>t.name.trim()),
             xpCurrent: startingXp, xpTotal: startingXp, hunger: 1,
             systemData: {age, sect, status, crest:crest || clan, tenets:tenets.filter(Boolean), attributeOrder, skillOrder},
-            inventory: kit ? kits[kit].map(item=>({id:makeId(),name:item,category:kit,quantity:1,notes:""})) : [],
+            inventory: inventorySlots.map(item=>item.trim()).filter(Boolean).map(name=>({id:makeId(),name,category:kit || "Equipamento",quantity:1,notes:""})),
             healthMax: calcDerivedHealthMax(v5Attrs.stamina),
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
           },
@@ -1090,6 +1104,7 @@ export function VampireWizardSteps({
                   onChange={(e) => {
                     const g = Number(e.target.value);
                     setGeneration(g);
+                    if(g<=11)setAge("Ancilla"); else if(age==="Ancilla")setAge("Neófito");
                     const preset = V5_GENERATION_PRESETS.find((p) => p.generation === g);
                     if (preset) setBloodPotency(preset.bloodPotency);
                   }}
@@ -1127,7 +1142,7 @@ export function VampireWizardSteps({
                 </div>
               </div>
             </div>
-            <div className="blood-ritual"><h4>Idade no sangue</h4><div className="blood-chips">{["Criança da Noite","Neófito","Ancilla"].map((value,i)=><button key={value} type="button" aria-pressed={age===value} onClick={()=>{setAge(value);if(!isThinBloodV5){setGeneration([13,12,11][i]);setBloodPotency(i===2?2:1);}}}>{value} · {[0,15,35][i]} XP</button>)}</div>
+            <div className="blood-ritual"><h4>Idade no sangue</h4><div className="blood-chips">{["Criança da Noite","Neófito","Ancilla"].map((value,i)=><button key={value} type="button" disabled={isThinBloodV5 && value==="Ancilla"} aria-pressed={age===value} onClick={()=>{setAge(value);if(!isThinBloodV5){setGeneration([13,12,11][i]);setBloodPotency(i===2?2:1);}}}>{value} · {[0,15,35][i]} XP</button>)}</div>
               <label>Brasão da efígie<select value={crest} onChange={e=>setCrest(e.target.value)}><option value="">Do clã escolhido</option>{v5ClanOptions.map(c=><option key={c.name}>{c.name}</option>)}</select></label></div>
             <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Retrato" showPreview />
           </div>
@@ -1473,7 +1488,7 @@ export function VampireWizardSteps({
               </button>
             </div>
 
-            <div className="blood-ritual"><h4>Maleta de equipamento</h4><div className="blood-chips">{(Object.keys(kits) as (keyof typeof kits)[]).map(k=><button key={k} type="button" aria-pressed={kit===k} onClick={()=>setKit(k===kit?"":k)}>{k}</button>)}</div><div className="blood-pillars">{[0,1,2].map(i=><span key={i}>{roman[i]} · {kit?kits[kit][i]:"Slot vazio"}</span>)}</div></div>
+            <div className="blood-ritual"><h4>Maleta de equipamento</h4><div className="blood-chips">{(Object.keys(kits) as (keyof typeof kits)[]).map(k=><button key={k} type="button" aria-pressed={kit===k} onClick={()=>{setKit(k);setInventorySlots(slots=>[...kits[k],...slots.slice(kits[k].length)]);}}>{k}</button>)}</div><div className="blood-pillars">{inventorySlots.map((name,i)=><label key={i}>Espaço {i+1}<input className="input-base w-full" value={name} placeholder="Vazio" onChange={e=>setInventorySlots(slots=>slots.map((item,index)=>index===i?e.target.value:item))}/></label>)}</div></div>
             {v5Disciplines.map((disc) => {
               const hasPredBonus =
                 Boolean(chosenPredatorDiscipline) &&

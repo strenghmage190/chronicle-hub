@@ -326,6 +326,9 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   }
 
   const validTouchstones = input.touchstones.filter((t) => t.name.trim().length > 0);
+  if (!input.touchstones[0]?.name.trim() || input.touchstones.some(t=>(t.name.trim() || t.conviction.trim()) && (!t.name.trim() || !t.conviction.trim()))) {
+    addStepError(stepErrors,errors,"vantagens","Preencha o primeiro pilar e associe cada mortal a uma convicção.");
+  }
   if (validTouchstones.length < 1 || validTouchstones.length > 3) {
     addStepError(
       stepErrors,

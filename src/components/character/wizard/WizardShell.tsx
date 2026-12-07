@@ -177,6 +177,7 @@ export function WizardShell({
 
   return (
     <div
+      data-system={system==="vtm_v5"?"vtm":system==="ordem_paranormal"?"ordem":system}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -348,7 +349,7 @@ export function WizardShell({
                   )}
                 >
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-black/40 text-[10px] font-bold">
-                    {idx + 1}
+                    {system==="vtm_v5"?["I","II","III","IV","V","VI","VII"][idx]:idx+1}
                   </span>
                   <span className="whitespace-nowrap">{step.label}</span>
                   {hasStepError ? (
