@@ -60,10 +60,10 @@ export const ASSIMILACAO_HEALTH_LEVELS: {
   label: string;
   penalty: string;
 }[] = [
-  { level: 6, label: "Nível 6 — Saudável", penalty: "Sem penalidade; recupera em repouso completo." },
-  { level: 5, label: "Nível 5 — Escoriação", penalty: "Sem penalidade; recupera em repouso completo." },
-  { level: 4, label: "Nível 4 — Laceração", penalty: "−1 Sucesso em testes. Recuperação após uma semana." },
-  { level: 3, label: "Nível 3 — Ferimentos", penalty: "−1 Sucesso em testes. Recuperação após uma semana." },
+  { level: 6, label: "Nível 6 — Saudável", penalty: "Sem penalidade. Recuperação após 8 horas de repouso com alimentação, hidratação e segurança." },
+  { level: 5, label: "Nível 5 — Escoriação", penalty: "Sem penalidade. Recuperação após 8 horas de repouso com alimentação, hidratação e segurança." },
+  { level: 4, label: "Nível 4 — Laceração", penalty: "−1 Sucesso em testes. Recuperação após uma semana com alimentação, hidratação e segurança." },
+  { level: 3, label: "Nível 3 — Ferimentos", penalty: "−1 Sucesso em testes. Recuperação após uma semana com alimentação, hidratação e segurança." },
   {
     level: 2,
     label: "Nível 2 — Debilitação",
@@ -215,6 +215,14 @@ export function getHealthPerLevel(potencia: number, resolucao: number): number {
 
 export function getTotalHealthMax(potencia: number, resolucao: number): number {
   return 6 * getHealthPerLevel(potencia, resolucao);
+}
+
+export function getNaturalRecoveryAmount(data: AssimilacaoSheetData, period: "rest" | "week"): number {
+  const { potencia, resolucao } = data.instincts;
+  const perLevel = getHealthPerLevel(potencia, resolucao);
+  const lostLevels = Math.floor(data.healthDamage / perLevel);
+  const eligible = period === "rest" ? lostLevels < 2 : lostLevels >= 2 && lostLevels < 4;
+  return eligible ? Math.min(data.healthDamage, potencia + 1) : 0;
 }
 
 export function clampTugOfWar(determinationLevel: number): {

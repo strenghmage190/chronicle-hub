@@ -59,6 +59,7 @@ import {
   formatMutationDescription,
   getAccumulatedMutationPressures,
   getHealthPerLevel,
+  getNaturalRecoveryAmount,
   getTotalHealthMax,
   getTotalPendingDraws,
   normalizeAssimilacaoData,
@@ -244,6 +245,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     Math.floor(data.healthDamage / healthPerLevel)
   );
   const activeHealthLevel = ASSIMILACAO_HEALTH_LEVELS[currentHealthLevelIndex];
+  const restRecovery = getNaturalRecoveryAmount(data, "rest");
+  const weeklyRecovery = getNaturalRecoveryAmount(data, "week");
   const accumulatedPressures = getAccumulatedMutationPressures(data.mutations);
   const pendingDraws = data.pendingAssimilationDraws ?? createEmptyPendingDraws();
   const totalPendingDraws = getTotalPendingDraws(pendingDraws);
@@ -790,7 +793,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               Saúde ({remainingHealth}/{totalHealthMax} pts · {healthPerLevel}/nível)
             </h2>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               disabled={!canEdit || data.healthDamage >= totalHealthMax}
@@ -819,13 +822,15 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             </button>
             <button
               type="button"
-              disabled={!canEdit || (data.healthDamage <= 0 && totalPendingDraws === 0)}
-              title={`Repouso completo: recupera Potência + 1 (${data.instincts.potencia + 1}) pts${totalPendingDraws > 0 ? ` · ${totalPendingDraws} carta(s) pendente(s)` : ""}`}
+              disabled={!canEdit || (restRecovery === 0 && totalPendingDraws === 0)}
+              title={restRecovery > 0
+                ? `Após 8 horas de repouso em boas condições, recupera ${restRecovery} ponto(s) de saúde.`
+                : "O repouso permite acessar as cartas pendentes."}
               onClick={() => {
-                if (data.healthDamage > 0) {
+                if (restRecovery > 0) {
                   patchData((p) => ({
                     ...p,
-                    healthDamage: Math.max(0, p.healthDamage - (p.instincts.potencia + 1)),
+                    healthDamage: p.healthDamage - getNaturalRecoveryAmount(p, "rest"),
                   }));
                 }
                 if (totalPendingDraws > 0) {
@@ -844,8 +849,22 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
               )}
             >
-              Repouso{totalPendingDraws > 0 ? ` (+${totalPendingDraws})` : ""}
+              Repouso de 8 h{totalPendingDraws > 0 ? ` (+${totalPendingDraws})` : ""}
             </button>
+            {weeklyRecovery > 0 && (
+              <button
+                type="button"
+                disabled={!canEdit}
+                title={`Após uma semana em boas condições, recupera ${weeklyRecovery} ponto(s) de saúde.`}
+                onClick={() => patchData((p) => ({
+                  ...p,
+                  healthDamage: p.healthDamage - getNaturalRecoveryAmount(p, "week"),
+                }))}
+                className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-[11px] text-[var(--text-secondary)] disabled:opacity-40"
+              >
+                Concluir semana de recuperação
+              </button>
+            )}
           </div>
         </div>
 

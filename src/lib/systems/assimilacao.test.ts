@@ -17,6 +17,7 @@ import {
   drawAssimilacaoCard,
   formatMutationDescription,
   getHealthPerLevel,
+  getNaturalRecoveryAmount,
   getTotalHealthMax,
   getTotalPendingDraws,
   normalizeAssimilacaoData,
@@ -25,6 +26,18 @@ import {
 import { CAMPAIGN_SYSTEMS } from "@/lib/systems/catalog";
 
 describe("Assimilação RPG system & dice", () => {
+  it.each([
+    // Potência 2 e Resolução 1 dão quatro pontos por nível e três por recuperação.
+    [0, 0, 0], [1, 1, 0], [4, 3, 0], [7, 3, 0],
+    [8, 0, 3], [12, 0, 3], [15, 0, 3],
+    [16, 0, 0], [20, 0, 0], [24, 0, 0],
+  ])("applies the recovery period for %i damage", (healthDamage, rest, week) => {
+    const base = createDefaultAssimilacaoData();
+    const data = { ...base, healthDamage, instincts: { ...base.instincts, potencia: 2, resolucao: 1 } };
+    expect(getNaturalRecoveryAmount(data, "rest")).toBe(rest);
+    expect(getNaturalRecoveryAmount(data, "week")).toBe(week);
+  });
+
   it("registers assimilacao in CAMPAIGN_SYSTEMS", () => {
     expect(CAMPAIGN_SYSTEMS.some((s) => s.id === "assimilacao")).toBe(true);
   });
