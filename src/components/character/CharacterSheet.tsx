@@ -86,20 +86,20 @@ import type {
 
 type SheetTab = "disciplines" | "advantages" | "clan_predator" | "inventory" | "secrets";
 
-const DEFAULT_ATTR_FOR_V5_SKILL: Record<string, { key: AttributeKey; short: string }> = {
+const DEFAULT_ATTR_FOR_V5_SKILL: Record<SkillKey, { key: AttributeKey; short: string }> = {
   athletics: { key: "dexterity", short: "DES" },
   brawl: { key: "strength", short: "FOR" },
-  craft: { key: "dexterity", short: "DES" },
+  craft: { key: "intelligence", short: "INT" },
   drive: { key: "dexterity", short: "DES" },
   firearms: { key: "composure", short: "AUT" },
   larceny: { key: "dexterity", short: "DES" },
   melee: { key: "strength", short: "FOR" },
   stealth: { key: "dexterity", short: "DES" },
   survival: { key: "wits", short: "RAC" },
-  animalKen: { key: "charisma", short: "CAR" },
+  animal_ken: { key: "charisma", short: "CAR" },
   etiquette: { key: "charisma", short: "CAR" },
   insight: { key: "wits", short: "RAC" },
-  intimidation: { key: "strength", short: "FOR" },
+  intimidation: { key: "charisma", short: "CAR" },
   leadership: { key: "charisma", short: "CAR" },
   performance: { key: "charisma", short: "CAR" },
   persuasion: { key: "charisma", short: "CAR" },
@@ -771,6 +771,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 <div key={attr.key} className="flex items-center justify-between gap-2">
                   <button
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() =>
                       setSelectedAttr((prev) => (prev === attr.key ? null : attr.key))
                     }
@@ -994,26 +995,34 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             ))}
           </div>
 
+          <p className="text-xs text-[var(--text-secondary)]" aria-live="polite">
+            {selectedAttrDef
+              ? `Atributo escolhido: ${selectedAttrDef.label}. Clique na perícia para preparar a parada ou no dado para rolar.`
+              : "A sigla indica o atributo sugerido. Clique no dado para rolar ou selecione outro atributo para combinar."}
+          </p>
           <div className="space-y-1">
             {SKILLS.filter(
               (s) => skillCatFilter === "all" || s.category === skillCatFilter
             ).map((skill) => {
               const skillVal = character.skills[skill.key] ?? 0;
-              const defAttr = DEFAULT_ATTR_FOR_V5_SKILL[skill.key] ?? {
-                key: "dexterity" as AttributeKey,
-                short: "DES",
-              };
-              const activeAttrKey = selectedAttrDef ? selectedAttrDef.key : defAttr.key;
-              const activeAttrLabel = selectedAttrDef
-                ? selectedAttrDef.label
-                : ATTRIBUTES.find((a) => a.key === defAttr.key)?.label ?? defAttr.short;
-              const attrShort = selectedAttrDef
-                ? selectedAttrDef.label.slice(0, 3).toUpperCase()
-                : defAttr.short;
-              const totalPool = Math.max(
-                1,
-                (character.attributes[activeAttrKey] ?? 1) + skillVal
-              );
+              const suggested = DEFAULT_ATTR_FOR_V5_SKILL[skill.key];
+              const activeAttrKey = selectedAttrDef?.key ?? suggested.key;
+              const activeAttrLabel = ATTRIBUTES.find((attr) => attr.key === activeAttrKey)!.label;
+              const attrShort = selectedAttrDef ? activeAttrLabel.slice(0, 3).toUpperCase() : suggested.short;
+              const totalPool = Math.max(1, (character.attributes[activeAttrKey] ?? 1) + skillVal);
+              const rollLabel = `${activeAttrLabel} + ${skill.label}`;
+              const roll = (autoRoll: boolean) => requestDiceRoll({
+                label: rollLabel,
+                characterId: character.id,
+                characterName: character.name,
+                attributeKey: activeAttrKey,
+                skillKey: skill.key,
+                v5Pool: totalPool,
+                v5Hunger: character.hunger,
+                v5BloodPotency: character.bloodPotency,
+                v5WillpowerAvailable: willpowerAvailable,
+                autoRoll,
+              });
 
               return (
                 <div
@@ -1022,21 +1031,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      requestDiceRoll({
-                        label: `${activeAttrLabel} + ${skill.label}`,
-                        characterId: character.id,
-                        characterName: character.name,
-                        attributeKey: activeAttrKey,
-                        skillKey: skill.key,
-                        v5Pool: totalPool,
-                        v5Hunger: character.hunger,
-                        v5BloodPotency: character.bloodPotency,
-                        v5WillpowerAvailable: willpowerAvailable,
-                      })
-                    }
+                    onClick={() => roll(false)}
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                    title={`Rolar ${activeAttrLabel} + ${skill.label} (${totalPool}d10)`}
+                    title={`Preparar ${rollLabel} (${totalPool}d10)`}
                   >
                     <span className="truncate text-xs text-[var(--text-secondary)]">
                       {skill.label}
@@ -1085,21 +1082,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       <>
                         <button
                           type="button"
-                          onClick={() =>
-                            requestDiceRoll({
-                              label: `${activeAttrLabel} + ${skill.label}`,
-                              characterId: character.id,
-                              characterName: character.name,
-                              attributeKey: activeAttrKey,
-                              skillKey: skill.key,
-                              v5Pool: totalPool,
-                              v5Hunger: character.hunger,
-                              v5BloodPotency: character.bloodPotency,
-                              v5WillpowerAvailable: willpowerAvailable,
-                            })
-                          }
-                          className="flex h-6 w-6 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
-                          aria-label={`Rolar ${skill.label}`}
+                          onClick={() => roll(true)}
+                          className="flex h-9 w-9 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
+                          aria-label={`Rolar ${rollLabel} (${totalPool}d10)`}
+                          title={`Rolar agora · ${rollLabel} (${totalPool}d10)`}
                         >
                           <Dices className="h-3.5 w-3.5" />
                         </button>
