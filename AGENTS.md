@@ -28,3 +28,7 @@
 ## Git e Controle de Versão
 - **Sempre crie uma branch:** Antes de iniciar qualquer mudança no código, crie e mude para uma nova branch a partir da `main` (ex: `git checkout -b feat/nome-da-mudanca` ou `fix/nome-do-bug`). Nunca trabalhe diretamente na `main`.
 - **Commit a cada atualização:** Toda atualização ou etapa concluída deve ser commitada com mensagem clara e descritiva (`git add ... && git commit -m "..."`).
+
+## Interface e CSS
+Para qualquer tarefa de UI/CSS, siga `DESIGN.md` e [.agents/skills/chronicle-craft/SKILL.md](.agents/skills/chronicle-craft/SKILL.md). Crie a branch a partir da `main` antes de editar.
+Rode `npx vitest run src/lib/designGuard.test.ts` e, se alterar lógica ou atualização de dados, rode também o teste Vitest do módulo afetado.
