@@ -497,6 +497,7 @@ export interface CampaignSpotlight {
 }
 
 export interface InitiativeEntry {
+  sceneResources?: import("@/lib/systems/encounterTemplates").SceneReserve[];
   deadlines?: import("@/lib/systems/conditionTurns").ConditionDeadline[];
   id: string;
   name: string;

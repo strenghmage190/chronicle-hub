@@ -23,7 +23,7 @@ export function InitiativeInspector({
   campaignId,
   renderSheet,
   conditions,
-  sceneName, duration, toggle,
+  sceneReserves, sceneName, duration, toggle,
 }: {
   entry: InitiativeEntry;
   char?: CharacterData;
@@ -33,6 +33,7 @@ export function InitiativeInspector({
   renderSheet?: (c: CharacterData) => ReactNode;
   conditions: string[];
   sceneName:string;
+  sceneReserves?:ReactNode;
   duration?:ReactNode;
   toggle(label: string): void;
 }) {
@@ -95,7 +96,7 @@ export function InitiativeInspector({
         powerLabel={system.startsWith("vtm") ? "Disciplinas" : system === "assimilacao" ? "Mutações" : system === "generic" ? "Habilidades" : "Poderes / Rituais"} />
       {tab === "Combate" && (
         <>
-          {char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>}
+          {sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>)}
           {entry.npcId && system.startsWith("vtm") && <SceneFavors campaign={campaignId} system={system} npcId={entry.npcId} name={entry.name} scene={sceneName}/>}
           {entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
           <button

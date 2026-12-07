@@ -2167,6 +2167,13 @@ service cloud.firestore {
           && d.roundStarter in ['beyonders','narrador'] && d.combatants is list && d.combatants.size() <= 80
           && d.objectives is list && d.objectives.size() <= 60 && d.updatedAt == request.time;
       }
+      match /encounterTemplates/{templateId} {
+        allow read: if isStoryteller(campaignId);
+        allow create: if isStoryteller(campaignId) && request.resource.data.keys().hasOnly(['name','entries','createdAt'])
+          && boundedText(request.resource.data.name,120) && request.resource.data.entries is list
+          && request.resource.data.entries.size() > 0 && request.resource.data.entries.size() <= 60
+          && request.resource.data.createdAt == request.time;
+      }
       match /actingMarks/{markId} {
         allow read: if isStoryteller(campaignId) && beyArenaCampaign();
         allow create: if isStoryteller(campaignId) && beyArenaCampaign()

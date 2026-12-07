@@ -1,6 +1,9 @@
 "use client";
 
 import "./encounter.css";
+import { EncounterTemplates } from "./EncounterTemplates";
+import { ResourceBar } from "./CombatRoster";
+import { safeUuid } from "@/lib/utils";
 import { PrepareInitiative } from "./PrepareInitiative";
 import { SceneJournal } from "./SceneJournal";
 import { ConditionDuration } from "./ConditionDuration";
@@ -438,6 +441,7 @@ export function InitiativeTracker({
           </button>}
         </div>
       </details>
+      {system==="generic" && <EncounterTemplates campaign={campaignId} state={state} characters={characters}/>}
       {state.entries.flatMap(e=>(e.deadlines??[]).filter(d=>d.due).map(d=><div className="scene-tool scene-actions" role="status" key={e.id+d.label}>
         <strong>{e.name} · {d.label}</strong><span>Revisar duração</span>
         <button className="btn-ghost-glass" onClick={()=>toggleCondition(e.id,d.label)}>Encerrar condição</button>
@@ -462,7 +466,16 @@ export function InitiativeTracker({
             remove={id => replaceEntries(state.entries.filter(e => e.id !== id))}>
             {id => {
               const entry = state.entries.find(e => e.id === id)!;
+              const reserves=entry.sceneResources;
+              const changeReserves=(items:NonNullable<InitiativeEntry["sceneResources"]>)=>persist({...state,entries:state.entries.map(e=>e.id===id?{...e,sceneResources:items}:e)});
               return <InitiativeInspector sceneName={state.sceneName} key={id} entry={entry} char={findLinkedCharacter(entry)} portrait={npcs.find(n => n.id === entry.npcId)?.avatarUrl} system={system} campaignId={campaignId}
+                sceneReserves={system==="generic" && (reserves || !findLinkedCharacter(entry)) ? <div className="scene-form">
+                  {(reserves??[]).map(r=><ResourceBar key={r.id} label={r.label} current={r.current} max={r.max} color="var(--accent)"
+                    adjust={d=>void changeReserves((reserves??[]).map(item=>item.id===r.id?{...item,current:Math.max(0,Math.min(item.max,item.current+d))}:item))}/>)}
+                  <details><summary>Adicionar reserva da cena</summary><form className="scene-form" onSubmit={ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);
+                    const label=String(f.get("label")).trim(), max=Number(f.get("max"));if(label && max>0)void changeReserves([...(reserves??[]),{id:safeUuid(),label,current:max,max}]);}}>
+                    <label>Reserva<input name="label" required maxLength={64}/></label><label>Capacidade<input name="max" type="number" min={1} max={999} required defaultValue={10}/></label><button>Adicionar</button></form></details>
+                </div>:undefined}
                 duration={<ConditionDuration labels={entry.conditions} deadlines={entry.deadlines} anchors={order.map(e=>({id:e.id,name:e.name}))}
                   change={(label,anchor)=>void persist({...state,entries:state.entries.map(e=>e.id!==id?e:{...e,deadlines:[
                     ...(e.deadlines??[]).filter(d=>d.label!==label), ...(anchor ? [nextDeadline(label,anchor,state.round,order.map(e=>e.id),current?.id??"")]:[])]})})}/>}

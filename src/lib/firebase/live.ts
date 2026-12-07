@@ -109,6 +109,7 @@ export async function saveInitiativeState(
     ...(e.characterId ? { characterId: e.characterId.slice(0, 128) } : {}),
     ...(e.npcId ? { npcId: e.npcId.slice(0, 128) } : {}),
     conditions: Array.isArray(e.conditions) ? e.conditions.slice(0, 12) : [],
+    ...(e.sceneResources && {sceneResources:e.sceneResources}),
     ...(e.deadlines?.length && {deadlines:e.deadlines.filter(d=>e.conditions.includes(d.label)).slice(0,12)}),
     notes: (e.notes ?? "").trim().slice(0, 200),
   }));
