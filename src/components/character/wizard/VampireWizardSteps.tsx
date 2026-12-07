@@ -2,6 +2,7 @@
 
 import { Check, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MortalConceptPicker } from "./MortalConceptPicker";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { DotRating } from "@/components/ui/DotRating";
@@ -92,15 +93,6 @@ interface VampireWizardStepsProps {
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
-
-const mortalLives = [
-  { image: "socorrista", concept: "Socorrista do plantão noturno" },
-  { image: "seguranca", concept: "Segurança de boate" },
-  { image: "reporter", concept: "Repórter policial" },
-  { image: "assessor", concept: "Assessor de gabinete" },
-  { image: "dj", concept: "DJ da cena underground" },
-  { image: "taxista", concept: "Taxista da madrugada" },
-];
 
 const V5_STEPS: readonly WizardStepDef[] = [
   { id: "identidade", label: "O último suspiro mortal" },
@@ -1090,18 +1082,7 @@ export function VampireWizardSteps({
                   className="input-dark w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Conceito
-                </label>
-                <input
-                  type="text"
-                  value={concept}
-                  onChange={(e) => setConcept(e.target.value)}
-                  placeholder="Ex.: Jornalista Investigativo"
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-[var(--text-secondary)]">
                   Senhor (Sire)
@@ -1161,23 +1142,7 @@ export function VampireWizardSteps({
               </div>
             </div>
             <div className="blood-ritual"><h4>Idade no sangue</h4><div className="studio-age-options">{["Sangue-Ralo","Neófito","Ancilla"].map((value,i)=><button key={value} type="button"  aria-pressed={age===value} onClick={()=>{if(i===0)handleSelectV5Clan("Sangue-Ralo");else if(isThinBloodV5)handleSelectV5Clan("Brujah");setAge(value);setGeneration([14,13,11][i]);setBloodPotency([0,1,2][i]);}}><strong>{value}</strong><small>{["14ª–16ª geração","12ª–13ª geração","10ª–11ª geração"][i]} · {[0,15,35][i]} XP</small></button>)}</div>
-              <fieldset>
-                <legend>Quem você era antes do Abraço?</legend>
-                <p className="mortal-hint">Escolha um ponto de partida ou escreva seu próprio conceito.</p>
-                <div className="mortal-lives">
-                  {mortalLives.map((life) => (
-                    <button
-                      key={life.image}
-                      type="button"
-                      aria-pressed={concept === life.concept}
-                      onClick={() => setConcept(life.concept)}
-                    >
-                      <img src={`/images/wod/mortais/${life.image}.webp`} alt="" />
-                      <span>{life.concept}</span>
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
+              <MortalConceptPicker value={concept} onChange={setConcept} />
             </div>
             <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Retrato" showPreview />
           </div>

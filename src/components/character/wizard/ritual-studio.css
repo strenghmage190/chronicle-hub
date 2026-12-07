@@ -418,66 +418,51 @@
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
-.mortal-hint {
-  margin: .2rem 0 .8rem;
+.mortal-picker label {
+  display: grid;
+  gap: .35rem;
   color: var(--text-secondary);
-  font-size: .88rem;
+  margin: .6rem 0 1rem;
 }
+.mortal-picker input { width: 100%; padding: .65rem .8rem; }
+.mortal-picker details { border-top: 1px solid var(--border); }
+.mortal-picker summary {
+  padding: .65rem .2rem;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+.mortal-picker summary small { color: var(--text-secondary); }
 .mortal-lives {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .55rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .35rem;
+  padding-bottom: .8rem;
 }
 .mortal-lives button {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 6.5rem;
-  aspect-ratio: 1.85;
-  background: #161116;
-  color: #fff6ef;
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  min-height: 2.8rem;
+  padding: .45rem .7rem;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
   text-align: left;
-  border-bottom: 3px solid #67565c;
+  line-height: 1.2;
 }
-.mortal-lives img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 36%;
-  z-index: -2;
-}
-.mortal-lives button::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(transparent 30%, rgb(8 4 8 / 92%) 100%);
-}
-.mortal-lives span {
-  position: absolute;
-  inset: auto .65rem .45rem;
-  font: 600 1rem/1.1 var(--edition-heading);
-  text-shadow: 0 1px 3px black;
-}
-.mortal-lives button:is(:hover, :focus-visible, [aria-pressed="true"]) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.mortal-lives svg { flex: none; color: var(--accent); }
+.mortal-lives button:hover { border-color: var(--accent); }
+.mortal-lives button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--bg-surface-elevated);
 }
 .mortal-lives button[aria-pressed="true"]::after {
   content: "✓";
-  position: absolute;
-  top: .35rem;
-  right: .35rem;
-  background: #661d30;
-  color: white;
-  padding: .1rem .4rem;
+  margin-left: auto;
+  color: var(--accent);
 }
+.mortal-picker :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) {
-  .mortal-lives {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .studio-age-options {
     gap: 0.3rem;
   }
