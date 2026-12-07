@@ -11,6 +11,8 @@ import { createCharacter } from "@/lib/firebase/characters";
 import {
   calcOrdemMaxLoad,
   createDefaultOrdemData,
+  getOrdemExposureSteps,
+  getOrdemStartingTrainingBonus,
   ORDEM_ATTRIBUTES,
   ORDEM_CLASSES,
   ORDEM_ELEMENTS,
@@ -59,7 +61,7 @@ const STEPS: readonly WizardStepDef[] = [
 
 interface OrigemInfo {
   name: string;
-  skills: [OrdemSkillName, OrdemSkillName];
+  skills: OrdemSkillName[];
   powerName: string;
   powerDesc: string;
   origem: "oficial" | "homebrew";
@@ -67,7 +69,7 @@ interface OrigemInfo {
 
 const OFFICIAL_ORIGEM_DETAILS: Record<
   string,
-  { skills: [OrdemSkillName, OrdemSkillName]; powerName: string; powerDesc: string }
+  { skills: OrdemSkillName[]; powerName: string; powerDesc: string }
 > = {
   Acadêmico: {
     skills: ["Ciências", "Investigação"],
@@ -80,9 +82,9 @@ const OFFICIAL_ORIGEM_DETAILS: Record<
     powerDesc: "Adiciona seu Intelecto ao total de PV curados por habilidades e itens.",
   },
   Amnésico: {
-    skills: ["Intuição", "Vontade"],
+    skills: [],
     powerName: "Vislumbres do Passado",
-    powerDesc: "Uma vez por sessão, pode testar Intelecto (DT 10) para lembrar de pistas úteis.",
+    powerDesc: "Uma vez por sessão, teste Intelecto (DT 10) para reconhecer alguém ou algum lugar do seu passado. Se passar, ganha 1d4 PE temporários e pode receber uma pista do mestre.",
   },
   Artista: {
     skills: ["Artes", "Enganação"],
@@ -247,7 +249,7 @@ function calcOrdemStats(
       peLimit: 1,
     };
   }
-  const steps = Math.max(1, Math.floor(nex / 5));
+  const steps = getOrdemExposureSteps(nex);
   const extraSteps = Math.max(0, steps - 1);
   if (classe === "Combatente") {
     return {
@@ -271,14 +273,6 @@ function calcOrdemStats(
     peMax: Math.max(1, 3 + pre + extraSteps * (3 + pre)),
     peLimit: steps,
   };
-}
-
-function getBaseSkillAllowance(classe: OrdemClass, intAttr: number): number {
-  const intBonus = Math.max(0, intAttr);
-  if (classe === "Combatente") return 1 + intBonus;
-  if (classe === "Especialista") return 7 + intBonus;
-  if (classe === "Ocultista") return 3 + intBonus;
-  return 2 + intBonus;
 }
 
 export function OrdemWizardSteps({
@@ -313,7 +307,10 @@ export function OrdemWizardSteps({
     vig: 1,
   });
 
+  const [amnesiacSkills, setAmnesiacSkills] = useState<OrdemSkillName[]>([]);
   const [manualSkills, setManualSkills] = useState<OrdemSkillName[]>([]);
+  const [veteranSkills, setVeteranSkills] = useState<OrdemSkillName[]>([]);
+  const [rank70Skills, setRank70Skills] = useState<OrdemSkillName[]>([]);
   const [selectedRituals, setSelectedRituals] = useState<OrdemRitual[]>([]);
   const [ritualElementFilter, setRitualElementFilter] = useState<string>("Todos");
   const [ritualSearch, setRitualSearch] = useState("");
@@ -396,7 +393,11 @@ export function OrdemWizardSteps({
   );
   const maxLoad = calcOrdemMaxLoad(attributes.for);
 
-  const originSkills = useMemo(() => currentOrigem?.skills ?? [], [currentOrigem]);
+  const chooseAmnesiacSkills = currentOrigem?.name === "Amnésico" && currentOrigem.origem === "oficial";
+  const originSkills = useMemo(
+    () => chooseAmnesiacSkills ? amnesiacSkills : currentOrigem?.skills ?? [],
+    [amnesiacSkills, chooseAmnesiacSkills, currentOrigem]
+  );
   const skillRules = useMemo(
     () => getOrdemSkillRules(classe, attributes.int),
     [classe, attributes.int]
@@ -434,6 +435,16 @@ export function OrdemWizardSteps({
   const { attrRemaining, zeroedCount, nonOriginTrainedCount: extraTrainedCount, skillTarget: classSkillTarget } =
     validation;
 
+  const qualifiedVeterans = nex >= 35 ? veteranSkills.filter((skill) => selectedSkills.includes(skill)) : [];
+  const qualifiedRank70 = nex >= 70 ? rank70Skills.filter((skill) => selectedSkills.includes(skill)) : [];
+  const rankTarget = (classe === "Combatente" ? 2 : classe === "Especialista" ? 5 : 3) + attributes.int;
+  const incompleteRanks = strict && (
+    (nex >= 35 && qualifiedVeterans.length !== rankTarget) ||
+    (nex >= 70 && qualifiedRank70.length !== rankTarget)
+  );
+
+  const needsOriginSkills = chooseAmnesiacSkills && amnesiacSkills.length !== 2;
+
   const handleSelectOrigem = (nextOrigemName: string) => {
     setOrigem(nextOrigemName);
   };
@@ -452,13 +463,14 @@ export function OrdemWizardSteps({
         setTrilha("");
       }
     }
-    if (strict && nextNex < 20) {
+    if (strict) {
+      const { maxAttr } = getOrdemAttrRules(nextNex === 0 ? "Sobrevivente" : "Especialista", nextNex);
       setAttributes((prev) => ({
-        agi: Math.min(3, prev.agi),
-        for: Math.min(3, prev.for),
-        int: Math.min(3, prev.int),
-        pre: Math.min(3, prev.pre),
-        vig: Math.min(3, prev.vig),
+        agi: Math.min(maxAttr, prev.agi),
+        for: Math.min(maxAttr, prev.for),
+        int: Math.min(maxAttr, prev.int),
+        pre: Math.min(maxAttr, prev.pre),
+        vig: Math.min(maxAttr, prev.vig),
       }));
     }
   };
@@ -483,12 +495,14 @@ export function OrdemWizardSteps({
       return;
     }
 
+    if (needsOriginSkills || incompleteRanks) return;
+
     setSubmitting(true);
     try {
       const defaults = createDefaultOrdemData();
       const skillsMap: Record<string, OrdemTrainingBonus> = { ...defaults.skills };
       for (const sk of selectedSkills) {
-        skillsMap[sk] = 5;
+        skillsMap[sk] = getOrdemStartingTrainingBonus(nex, qualifiedVeterans.includes(sk), qualifiedRank70.includes(sk));
       }
 
       const abilities: OrdemAbility[] = [];
@@ -552,6 +566,37 @@ export function OrdemWizardSteps({
 
   const elementWatermark =
     ritualElementFilter !== "Todos" ? getOrdemElementSymbolSrc(ritualElementFilter) : null;
+
+  const amnesiacSkillFields = chooseAmnesiacSkills ? (
+    <fieldset className="space-y-1.5">
+      <legend className="text-xs font-medium">Perícias da origem Amnésico (escolha do mestre)</legend>
+      <div className="grid grid-cols-2 gap-2">
+        {[0, 1].map((index) => (
+          <select
+            key={index}
+            aria-label={`Perícia da origem ${index + 1}`}
+            className="input-dark min-w-0 rounded-xl px-3 py-2 text-xs"
+            value={amnesiacSkills[index] ?? ""}
+            disabled={index === 1 && !amnesiacSkills[0]}
+            onChange={(event) => {
+              const skill = event.target.value as OrdemSkillName;
+              setAmnesiacSkills((previous) => {
+                const next = [...previous];
+                if (skill) next[index] = skill;
+                else next.splice(index, 1);
+                return next.filter(Boolean);
+              });
+            }}
+          >
+            <option value="">Escolha uma perícia</option>
+            {ORDEM_SKILLS.filter((skill) => skill !== amnesiacSkills[1 - index]).map((skill) => (
+              <option key={skill} value={skill}>{skill}</option>
+            ))}
+          </select>
+        ))}
+      </div>
+    </fieldset>
+  ) : null;
 
   const ordemLivePreview = (
     <div className="space-y-3 text-xs">
@@ -628,12 +673,23 @@ export function OrdemWizardSteps({
       steps={STEPS}
       stepIndex={stepIndex}
       onStepChange={setStepIndex}
-      ruleErrors={mode === "guided" ? validation.errors : []}
-      stepErrors={mode === "guided" ? validation.stepErrors : undefined}
+      ruleErrors={mode === "guided" ? [
+        ...validation.errors,
+        ...(needsOriginSkills ? ["Escolha as duas perícias da origem Amnésico."] : []),
+        ...(incompleteRanks ? ["Complete as escolhas de grau de treinamento do seu NEX."] : []),
+      ] : []}
+      stepErrors={mode === "guided" ? {
+        ...validation.stepErrors,
+        ...(needsOriginSkills ? { dossie: ["Escolha as duas perícias da origem Amnésico."] } : {}),
+        ...(incompleteRanks ? { treinamento: [
+          ...(validation.stepErrors.treinamento ?? []),
+          "Complete as escolhas de grau de treinamento do seu NEX.",
+        ] } : {}),
+      } : undefined}
       isStoryteller={isStoryteller}
       allowHouseRules={allowHouseRules}
       onToggleHouseRules={setAllowHouseRules}
-      canSubmit={Boolean(name.trim()) && (mode === "quick" || allowHouseRules || validation.isValid)}
+      canSubmit={Boolean(name.trim()) && !needsOriginSkills && !incompleteRanks && (mode === "quick" || allowHouseRules || validation.isValid)}
       submitting={submitting}
       submitLabel="Arquivar Dossiê"
       onSubmit={handleSubmit}
@@ -698,6 +754,7 @@ export function OrdemWizardSteps({
                 ))}
               </select>
             </div>
+            {amnesiacSkillFields}
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 NEX inicial (%)
@@ -823,6 +880,7 @@ export function OrdemWizardSteps({
                 ))}
               </select>
             </div>
+            {amnesiacSkillFields}
           </div>
 
           {currentOrigem ? (
@@ -1006,6 +1064,10 @@ export function OrdemWizardSteps({
                     disabled={locked || atLimit}
                     onClick={() => {
                       if (locked) return;
+                      if (isSelected) {
+                        setVeteranSkills((previous) => previous.filter((skill) => skill !== sk));
+                        setRank70Skills((previous) => previous.filter((skill) => skill !== sk));
+                      }
                       setManualSkills((prev) => {
                         if (prev.includes(sk)) return prev.filter((item) => item !== sk);
                         if (strict && extraTrainedCount >= classSkillTarget) return prev;
@@ -1030,6 +1092,47 @@ export function OrdemWizardSteps({
               })}
             </div>
           </div>
+
+          {nex >= 35 ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <fieldset className="space-y-1 rounded-xl border border-white/10 p-2.5">
+                <legend className="text-xs font-semibold">Aumento em NEX 35% (+10) · {qualifiedVeterans.length}/{rankTarget}</legend>
+                {selectedSkills.map((skill) => (
+                  <label className="flex items-center gap-2 text-xs" key={skill}>
+                    <input
+                      type="checkbox"
+                      checked={qualifiedVeterans.includes(skill)}
+                      disabled={strict && qualifiedVeterans.length >= rankTarget && !qualifiedVeterans.includes(skill)}
+                      onChange={(event) => {
+                        setVeteranSkills(event.target.checked
+                          ? [...qualifiedVeterans, skill]
+                          : qualifiedVeterans.filter((value) => value !== skill));
+                      }}
+                    />
+                    {skill}
+                  </label>
+                ))}
+              </fieldset>
+              {nex >= 70 ? (
+                <fieldset className="space-y-1 rounded-xl border border-white/10 p-2.5">
+                  <legend className="text-xs font-semibold">Aumento em NEX 70% · {qualifiedRank70.length}/{rankTarget}</legend>
+                  {selectedSkills.map((skill) => (
+                    <label className="flex items-center gap-2 text-xs" key={skill}>
+                      <input
+                        type="checkbox"
+                        checked={qualifiedRank70.includes(skill)}
+                        disabled={strict && qualifiedRank70.length >= rankTarget && !qualifiedRank70.includes(skill)}
+                        onChange={(event) => setRank70Skills(event.target.checked
+                          ? [...qualifiedRank70, skill]
+                          : qualifiedRank70.filter((value) => value !== skill))}
+                      />
+                      {skill} ({qualifiedVeterans.includes(skill) ? "+10 → +15" : "+5 → +10"})
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* Rituals section */}
           <div className="space-y-2.5">

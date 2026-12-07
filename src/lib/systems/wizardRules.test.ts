@@ -19,7 +19,7 @@ import type {
   AssimilacaoKnowledgeKey,
   AssimilacaoPracticeKey,
 } from "./assimilacao";
-import type { OrdemAttributeKey } from "./ordem";
+import { getOrdemExposureSteps, getOrdemStartingTrainingBonus, type OrdemAttributeKey } from "./ordem";
 
 function makeValidV5Input() {
   const attrs = {
@@ -163,6 +163,16 @@ describe("wizardRules", () => {
       expect(res.stepErrors.vantagens?.length).toBeGreaterThan(0);
     });
 
+    it("requires exactly the free starting specialties without duplicates", () => {
+      const base = makeValidV5Input();
+      const extra = { id: "extra", skill: "brawl" as const, label: "Contra-ataque" };
+      expect(validateV5Creation({ ...base, specialties: [...base.specialties, extra] }).stepErrors.pericias).toBeDefined();
+      const duplicate = { ...base.specialties[0], id: "duplicate", label: " HISTÓRIA " };
+      expect(validateV5Creation({ ...base, specialties: [base.specialties[0], duplicate] }).stepErrors.pericias).toEqual([
+        expect.stringContaining("repetida"),
+      ]);
+    });
+
     it("enforces Sangue-Ralo rules (gen 14-16, BP 0, 1-3 merits balanced by flaws)", () => {
       const base = makeValidV5Input();
       base.clan = "Sangue-Ralo";
@@ -182,6 +192,21 @@ describe("wizardRules", () => {
   });
 
   describe("V20", () => {
+    it("shares the V20 freebie budget across attributes, abilities and merits", () => {
+      const base = makeValidV20Input();
+      const bonus = { bonusAttributes: { stamina: 1 }, bonusAbilities: { alertness: 2 } };
+      const result = validateV20Creation({ ...base, ...bonus });
+      expect(result.freebieTraitCost).toBe(9);
+      expect(result.isValid).toBe(true);
+      const overBudget = validateV20Creation({
+        ...base,
+        ...bonus,
+        merits: [{ id: "m", name: "Qualidade", rating: 7 }],
+      });
+      expect(overBudget.stepErrors.vantagens).toBeDefined();
+      expect(validateV20Creation({ ...base, bonusAbilities: { alertness: 3 } }).stepErrors.habilidades).toBeDefined();
+    });
+
     it("accepts a valid V20 character", () => {
       const res = validateV20Creation(makeValidV20Input());
       expect(res.isValid).toBe(true);
@@ -213,12 +238,34 @@ describe("wizardRules", () => {
     it("computes NEX-based attribute budget and ritual allowance", () => {
       expect(getOrdemAttrRules("Sobrevivente", 0)).toEqual({ budget: 3, maxAttr: 3 });
       expect(getOrdemAttrRules("Especialista", 5)).toEqual({ budget: 4, maxAttr: 3 });
-      expect(getOrdemAttrRules("Combatente", 20)).toEqual({ budget: 5, maxAttr: 5 });
+      expect(getOrdemAttrRules("Combatente", 20)).toEqual({ budget: 5, maxAttr: 4 });
       expect(getOrdemAttrRules("Ocultista", 50)).toEqual({ budget: 6, maxAttr: 5 });
       expect(getOrdemRitualAllowance("Ocultista", 5)).toEqual({ min: 3, max: 3 });
       expect(getOrdemRitualAllowance("Combatente", 15)).toEqual({ min: 0, max: 0 });
       expect(getOrdemSkillRules("Ocultista", 2).totalNonOriginTarget).toBe(7);
       expect(getOrdemSkillRules("Combatente", 1).totalNonOriginTarget).toBe(4);
+    });
+
+    it("rejects spending a single exposure increase on two attributes above 3", () => {
+      const result = validateOrdemCreation({
+        nex: 20,
+        classe: "Especialista",
+        trilha: "Médico de Campo",
+        attributes: { agi: 4, for: 4, int: 1, pre: 1, vig: 0 },
+        originSkills: [],
+        selectedSkills: [],
+        selectedRituals: [],
+      });
+      expect(result.stepErrors.atributos).toEqual([expect.stringContaining("exigem 2")]);
+    });
+
+    it("uses 20 exposure levels at NEX 99 and increases only selected skill ranks", () => {
+      expect(getOrdemExposureSteps(95)).toBe(19);
+      expect(getOrdemExposureSteps(99)).toBe(20);
+      expect(getOrdemStartingTrainingBonus(5, true, true)).toBe(5);
+      expect(getOrdemStartingTrainingBonus(35, true, true)).toBe(10);
+      expect(getOrdemStartingTrainingBonus(70, false, true)).toBe(10);
+      expect(getOrdemStartingTrainingBonus(70, true, true)).toBe(15);
     });
 
     it("validates Ocultista and rejects trilha below NEX 10%", () => {
@@ -302,6 +349,23 @@ describe("wizardRules", () => {
           hasAdvancedStage: true,
         }).isValid
       ).toBe(true);
+    });
+
+    it("purchases Aptitude improvements sequentially using the starting XP", () => {
+      const base = {
+        instincts: baseInstincts,
+        knowledges: baseKnowledges,
+        practices: basePractices,
+        selectedTraits: [],
+        determinationLevel: 9,
+        hasAdvancedStage: false,
+      };
+      const withImprovement = validateAssimilacaoCreation({ ...base, aptitudeUpgrades: { biologia: 1 } });
+      expect(withImprovement).toMatchObject({ isValid: true, aptitudeSpent: 7, aptitudeXp: 6, xpRemaining: 1 });
+      expect(validateAssimilacaoCreation({ ...base, aptitudeUpgrades: { biologia: 1, medicina: 1 } }).stepErrors.aptidoes).toBeDefined();
+      expect(validateAssimilacaoCreation({ ...base, aptitudeUpgrades: { manufaturas: 2 } })).toMatchObject({
+        isValid: true, aptitudeXp: 6, xpRemaining: 1,
+      });
     });
 
     it("rejects XP overflow and aptitude > 2", () => {
