@@ -1,9 +1,10 @@
 import {collection,doc,onSnapshot,runTransaction,serverTimestamp,setDoc} from "firebase/firestore";
-import {requireFirebaseDb} from "./config";
+import {getFirebaseDb,requireFirebaseDb} from "./config";
 import {shieldResourcePatch,type ShieldAgent} from "@/lib/systems/beyondersShield";
 export type ActingMark={id:string;characterId:string;characterName:string;principle:string;moment:string;roll:string;status:"pending"|"reviewed";points:number};
 const marks=(campaign:string)=>collection(requireFirebaseDb(),"campaigns",campaign,"actingMarks");
 export function watchMarks(campaign:string,next:(items:ActingMark[])=>void,fail:(e:Error)=>void){
+  if(!getFirebaseDb()){next([]);return ()=>{};}
   return onSnapshot(marks(campaign),s=>next(s.docs.map(d=>({...d.data(),id:d.id}) as ActingMark)),fail);
 }
 export async function markActing(campaign:string,id:string,input:Pick<ActingMark,"characterId"|"characterName"|"principle"|"moment"|"roll">){

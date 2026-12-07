@@ -1,9 +1,10 @@
 import {collection,doc,onSnapshot,runTransaction,serverTimestamp} from "firebase/firestore";
-import {requireFirebaseDb} from "./config";
+import {getFirebaseDb,requireFirebaseDb} from "./config";
 import {normalizeGroupSheet,type RefugioReserveBreakdown} from "@/lib/systems/groupSheet";
 import {reconcileCargo,type Expedition} from "@/lib/systems/expedition";
 const group=(campaign:string,sheet:string)=>doc(requireFirebaseDb(),"campaigns",campaign,"groupSheets",sheet);
 export function watchExpeditions(campaign:string,sheet:string,next:(rows:Expedition[])=>void,fail:(e:Error)=>void){
+  if(!getFirebaseDb()){next([]);return ()=>{};}
   return onSnapshot(collection(group(campaign,sheet),"expeditions"),s=>next(s.docs.map(d=>({...d.data(),id:d.id}) as Expedition)),fail);
 }
 export async function recordExpedition(campaign:string,sheet:string,uid:string,entry:Expedition,report?:{consumed:RefugioReserveBreakdown;found:RefugioReserveBreakdown;wounds:string}){

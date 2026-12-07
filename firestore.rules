@@ -2456,6 +2456,11 @@ service cloud.firestore {
 
       // 25. Shared Group Sheet (Coterie / Refúgio / Base)
       match /groupSheets/{sheetId}/expeditions/{tripId} {
+        function validCargo(v) {
+          return v is map && v.keys().hasOnly(['water','plants','animals','wood','minerals','biomass'])
+            && isValidIntRange(v.water,0,999) && isValidIntRange(v.plants,0,999) && isValidIntRange(v.animals,0,999)
+            && isValidIntRange(v.wood,0,999) && isValidIntRange(v.minerals,0,999) && isValidIntRange(v.biomass,0,999);
+        }
         function canManageTrip() {
           return isStoryteller(campaignId) || (isCampaignMember(campaignId) &&
             getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/groupSheets/$(sheetId)).data.allowPlayerEdit == true);
@@ -2464,10 +2469,10 @@ service cloud.firestore {
         allow create: if canManageTrip() && request.resource.data.keys().hasOnly(['title','party','carried','status','updatedAt'])
           && boundedText(request.resource.data.title,120) && request.resource.data.party is list
           && request.resource.data.party.size() > 0 && request.resource.data.party.size() <= 100
-          && request.resource.data.carried is map && request.resource.data.status == 'away' && request.resource.data.updatedAt == request.time;
+          && validCargo(request.resource.data.carried) && request.resource.data.status == 'away' && request.resource.data.updatedAt == request.time;
         allow update: if canManageTrip() && resource.data.status == 'away' && request.resource.data.status == 'returned'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','consumed','found','wounds','updatedAt'])
-          && request.resource.data.consumed is map && request.resource.data.found is map
+          && validCargo(request.resource.data.consumed) && validCargo(request.resource.data.found)
           && boundedText(request.resource.data.wounds,2000) && request.resource.data.updatedAt == request.time;
       }
       match /groupSheets/{sheetId} {
