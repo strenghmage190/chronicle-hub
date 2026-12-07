@@ -3,7 +3,8 @@
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { RollFeed } from "@/components/storyteller/SessionRollFeed";
 import { BeyondersDicePanel } from "./BeyondersDicePanel";
-import { TarotOracle } from "@/components/dice/TarotOracle";
+import { ResonanceOracle } from "./ResonanceOracle";
+import "../character/wizard/blood-ritual.css";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
@@ -62,6 +63,7 @@ import {
 import {
   deleteDiceLog,
   deleteSecretDiceLog,
+  confirmV5Judgment,
   logDiceRoll,
   logSecretDiceRoll,
   subscribeSecretDiceLogs,
@@ -106,7 +108,7 @@ const GENERAL_COMPULSIONS = [
 ];
 
 type TrayResult =
-  | { kind: "v5"; label: string; res: V5RollResult; bloodSurge: boolean; rerolled: boolean; confirmed:boolean; secret:boolean; owner:string; sheetId?:string }
+  | { kind: "v5"; label: string; res: V5RollResult; mode:string; bloodSurge: boolean; rerolled: boolean; confirmed:boolean; secret:boolean; owner:string; sheetId?:string }
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
   | { kind: "ordem"; label: string; res: OrdemRollResult }
@@ -157,6 +159,10 @@ function StandardDiceDrawer({
   // V5 controls
   const [v5Label, setV5Label] = useState("Teste de Atributo + Perícia");
   const [v5Pool, setV5Pool] = useState(5);
+  const [v5Mode,setV5Mode]=useState("Padrão");
+  const [oracle,setOracle]=useState(false);
+  const [specialty,setSpecialty]=useState(false);
+  const [tribute,setTribute]=useState<"hunger"|"stains"|undefined>();
   const [v5Hunger, setV5Hunger] = useState(1);
   const [v5Diff, setV5Diff] = useState(2);
   const [v5BloodSurge, setV5BloodSurge] = useState(false);
@@ -333,28 +339,37 @@ function StandardDiceDrawer({
     }
   }, [user, saveRoll, pushToast]);
 
+  const resistancePool=v5Mode==="Remorso"?Math.max(1,10-(currentSheet?.humanity??7)-(currentSheet?.stains??0)):Math.max(1,(currentSheet?currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated:willpowerAvailable)+Math.floor((currentSheet?.humanity??7)/3));
   const executeV5Roll = useCallback(
     async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean; owner?:string; sheetId?:string }) => {
       if (!user) return;
-      const basePool = opts?.pool ?? v5Pool;
-      const hunger = opts?.hunger ?? v5Hunger;
-      const diff = opts?.diff ?? v5Diff;
-      const labelText = (opts?.label ?? v5Label).trim() || `Parada ${basePool}d10`;
-      const surge = opts?.surge ?? v5BloodSurge;
-      const effectivePool = basePool + (surge ? bloodSurgeBonus : 0);
+      const mode=opts?"Padrão":v5Mode;
+      const resistance=mode==="Frenesi"||mode==="Remorso";
+      const basePool = resistance?resistancePool:opts?.pool ?? v5Pool;
+      let hunger = resistance?0:opts?.hunger ?? v5Hunger;
+      const diff = mode==="Remorso"?1:opts?.diff ?? v5Diff;
+      const labelText = resistance?mode:(opts?.label ?? v5Label).trim() || `Parada ${basePool}d10`;
+      const surge = !resistance && (opts?.surge ?? v5BloodSurge);
+      const effectivePool = basePool + (surge ? bloodSurgeBonus : 0)+Number(!opts&&!resistance&&specialty);
 
       setRolling(true);
       setWillpowerMode(false);
       setSelectedNormalIndices([]);
       setCompulsionModal(null);
       try {
+        setTribute(undefined);
+        if(surge){
+          const rouse=rollV5RouseCheck();
+          await confirmV5Judgment(campaign.id,isStoryteller&&secretRoll,{rollerUid:user.uid,rollerName:opts?.owner??rollerName,system:"vtm_v5",rollType:"v5_rouse",label:"Despertar do Surto",summary:rouse.summary,details:{die:rouse.die,passed:rouse.passed},outcome:rouse.passed?"success":"failure"},opts?.sheetId??characterId??sheetId,rouse.passed?undefined:"hunger");
+          if(!rouse.passed){hunger=Math.min(5,hunger+1);setV5Hunger(hunger);}
+        }
         const res = rollV5Pool(effectivePool, hunger, diff);
-        setWillpowerMode(!opts && planWillpower && willpowerAvailable > 0 && res.normalDice.length > 0);
+        setWillpowerMode(!opts && !resistance && planWillpower && willpowerAvailable > 0 && res.normalDice.length > 0);
         setTrayResult({
           kind: "v5",
           label: surge ? `${labelText} (+${bloodSurgeBonus} Surto)` : labelText,
           res,
-          bloodSurge: surge,
+          mode, bloodSurge: surge,
           rerolled: false, confirmed:false, secret:isStoryteller && secretRoll, owner:opts?.owner ?? rollerName, sheetId:opts?.sheetId ?? characterId ?? sheetId,
         });
         setRollAnimKey((k) => k + 1);
@@ -370,7 +385,7 @@ function StandardDiceDrawer({
         setRolling(false);
       }
     },
-    [planWillpower,willpowerAvailable,characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
+    [v5Mode,resistancePool,specialty,campaign.id,planWillpower,willpowerAvailable,characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
   );
 
   useEffect(() => {
@@ -378,7 +393,7 @@ function StandardDiceDrawer({
     const { detail, seq } = rollRequest;
     if (appliedRequest.current === seq) return;
     appliedRequest.current = seq;
-    if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false); }
+    if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false);setSpecialty(false);setOracle(false);setV5Mode("Padrão"); }
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
     if (system === "assimilacao") {
@@ -554,7 +569,7 @@ function StandardDiceDrawer({
       await spendRerollWillpower(campaign.id, trayResult.sheetId);
       setWillpowerAvailable((w) => Math.max(0, w - 1));
 
-      setCompulsionModal(null);
+      setCompulsionModal(null);setTribute(undefined);
       const rerolled = rerollV5WithWillpower({
         normalDice: trayResult.res.normalDice,
         hungerDice: trayResult.res.hungerDice,
@@ -595,10 +610,9 @@ function StandardDiceDrawer({
     bloodBusy.current=true; setRolling(true);
     try {
       const {res,label,rerolled,owner,secret}=trayResult;
-      const log=secret?logSecretDiceRoll:logDiceRoll;
-      await log(campaign.id,{rollerUid:user.uid,rollerName:owner,system:"vtm_v5",rollType:"v5_pool",label,
+      await confirmV5Judgment(campaign.id,secret,{rollerUid:user.uid,rollerName:owner,system:"vtm_v5",rollType:"v5_pool",label,
         summary:res.summary,details:{normalDice:res.normalDice,hungerDice:res.hungerDice,successes:res.successes,difficulty:res.difficulty,
-          rerolledWithWillpower:rerolled,bloodSurge:trayResult.bloodSurge,compulsion:compulsionModal?.title},outcome:res.outcome});
+          rerolledWithWillpower:rerolled,bloodSurge:trayResult.bloodSurge,compulsion:compulsionModal?.title,tributo:tribute,modo:trayResult.mode},outcome:res.outcome},trayResult.sheetId,trayResult.mode==="Remorso"?(res.successes?"remorsePass":"remorseFail"):tribute);
       setTrayResult(current=>current===trayResult?{...trayResult,confirmed:true}:current);
     }catch(error){pushToast({title:"Falha ao confirmar destino",description:formatFirebaseError(error),variant:"error"});}
     finally{bloodBusy.current=false;setRolling(false);}
@@ -613,7 +627,8 @@ function StandardDiceDrawer({
       ...GENERAL_COMPULSIONS.map((g) => ({ title: `Compulsão: ${g.name}`, desc: g.desc })),
       ...clanPool,
     ];
-    const picked = all[Math.floor(Math.random() * all.length)];
+    const picked = clanPool.find(c=>c.title===`Compulsão (${currentSheet?.clan})`)??all[Math.floor(Math.random() * all.length)];
+    setTribute(undefined);
     setCompulsionModal(picked);
   };
 
@@ -791,7 +806,7 @@ function StandardDiceDrawer({
     }
   };
 
-  const effectiveV5Pool = v5Pool + (v5BloodSurge ? bloodSurgeBonus : 0);
+  const effectiveV5Pool = Math.min(30,v5Pool + Number(specialty) + (v5BloodSurge ? bloodSurgeBonus : 0));
 
   return (
     <div
@@ -907,8 +922,12 @@ function StandardDiceDrawer({
               </div>
             )}
             {system === "vtm_v5" ? (
-              <div hidden={trayResult?.kind==="v5" && !trayResult.confirmed} className="space-y-3">
+              <><div className="blood-chips">{["Tecelão do Sangue","Oráculo de ressonância"].map((name,i)=><button key={name} type="button" aria-pressed={oracle===!!i} onClick={()=>setOracle(!!i)}>{name}</button>)}</div>
+              {oracle && <ResonanceOracle campaignId={campaign.id} uid={member.uid} canProject={isStoryteller}/>}
+              <div hidden={oracle || trayResult?.kind==="v5" && !trayResult.confirmed} className="space-y-3">
                 <h3 className="font-display text-lg">I · Construir a parada</h3>
+                <div className="blood-chips">{["Padrão","Despertar o Sangue","Frenesi","Remorso"].map(m=><button type="button" key={m} aria-pressed={v5Mode===m} onClick={()=>setV5Mode(m)}>{m}</button>)}</div>
+                {v5Mode!=="Padrão"?<div className="space-y-2">{v5Mode==="Frenesi"&&<label>Dificuldade <input type="number" min={1} max={15} value={v5Diff} onChange={e=>setV5Diff(Math.max(1,Math.min(15,Number(e.target.value))))}/></label>}<button type="button" className="blood-seal" disabled={rolling||(v5Mode==="Remorso"&&(!currentSheet||currentSheet.stains<1))||(v5Mode==="Frenesi"&&!currentSheet)} onClick={()=>v5Mode==="Despertar o Sangue"?void handleRouseCheck():void executeV5Roll()}>{v5Mode==="Despertar o Sangue"?"Testar o sangue · 1d10":v5Mode+" · "+resistancePool+"d10 normais"}</button>{v5Mode==="Remorso"&&!currentSheet?.stains&&<p>O teste exige uma ficha com Manchas.</p>}</div>:<>
                 {options && <div className="grid grid-cols-2 gap-2">{([["Atributos",options.attrs],["Perícias",options.skills]] as const).map(([label,traits],i)=>
                   <fieldset key={label} className="max-h-44 overflow-auto rounded-lg border border-white/15 p-2"><legend>{label}</legend>
                     {traits.map(t=><button type="button" key={t.key} className="codex-filter mb-1 w-full justify-between" aria-pressed={t.key===(i?skillKey:attributeKey)}
@@ -981,16 +1000,8 @@ function StandardDiceDrawer({
                     </span>
                   </label>
                   <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={planWillpower} disabled={willpowerAvailable <= 0 || !(characterId ?? sheetId)} onChange={e=>setPlanWillpower(e.target.checked)} />Preparar Força de Vontade</label>
-                  {v5BloodSurge ? (
-                    <button
-                      type="button"
-                      disabled={rolling}
-                      onClick={handleRouseCheck}
-                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-red-800/60 bg-red-950/60 px-2.5 text-[11px] font-semibold text-red-200 hover:bg-red-900/70"
-                    >
-                      <Droplet className="h-3 w-3" /> Rolar Sangue do Surto
-                    </button>
-                  ) : null}
+                  <label><input type="checkbox" checked={specialty} onChange={e=>setSpecialty(e.target.checked)}/> Especialidade aplicável (+1 dado)</label>
+
                 </div>
 
                 <div className="flex gap-2">
@@ -1000,7 +1011,7 @@ function StandardDiceDrawer({
                     onClick={() => void executeV5Roll()}
                     className="btn-accent min-h-[44px] flex-1 rounded-xl px-4 text-xs font-bold"
                   >
-                    Rolar {effectiveV5Pool}d10 ({Math.min(effectiveV5Pool, v5Hunger)} Fome)
+                    Rolar {Math.max(0,effectiveV5Pool-v5Hunger)} normais + {Math.min(effectiveV5Pool, v5Hunger)} de Fome
                   </button>
                   <button
                     type="button"
@@ -1011,7 +1022,7 @@ function StandardDiceDrawer({
                     <Droplet className="h-4 w-4" /> Sangue
                   </button>
                 </div>
-              </div>
+              </>}</div></>
             ) : system === "vtm_v20" ? (
               <div className="space-y-3">
                 <input
@@ -1433,6 +1444,7 @@ function StandardDiceDrawer({
                       </div>
                     </div>
 
+                    <div className="blood-chips"><span>{trayResult.res.successes} sucessos</span><span>Besta · {trayResult.res.outcome==="messy_critical"?"Triunfo brutal":trayResult.res.outcome==="bestial_failure"?"Falha bestial":"Calma"}</span><span>Margem · {trayResult.res.successes-trayResult.res.difficulty}</span></div>
                     {/* Dice Grid */}
                     <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2.5 py-2">
                       {trayResult.res.normalDice.map((val, idx) => (
@@ -1465,7 +1477,7 @@ function StandardDiceDrawer({
                         <button
                           type="button"
                           disabled={
-                            rolling ||
+                            rolling || trayResult.mode!=="Padrão" ||
                             trayResult.res.normalDice.length === 0 ||
                             trayResult.rerolled || trayResult.confirmed || !trayResult.sheetId ||
                             willpowerAvailable <= 0
@@ -1517,6 +1529,7 @@ function StandardDiceDrawer({
 
                       {(trayResult.res.outcome === "messy_critical" ||
                         trayResult.res.outcome === "bestial_failure") && (
+                        <div><p>A Besta exige seu tributo.</p>{trayResult.sheetId && <div className="blood-chips">{(["hunger","stains"] as const).map(v=><button type="button" key={v} disabled={trayResult.confirmed} aria-pressed={tribute===v} onClick={()=>{setTribute(tribute===v?undefined:v);setCompulsionModal(null);}}>{v==="hunger"?"+1 Fome":"+1 Mancha"}</button>)}</div>}
                         <button
                           type="button"
                           disabled={trayResult.confirmed || !!compulsionModal}
@@ -1525,7 +1538,7 @@ function StandardDiceDrawer({
                         >
                           <ShieldAlert className="h-3.5 w-3.5" />
                           Aceitar compulsão
-                        </button>
+                        </button></div>
                       )}
                     </div>
 

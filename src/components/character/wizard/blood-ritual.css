@@ -214,3 +214,5 @@
     min-height: 12rem;
   }
 }
+.blood-oracle{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.75rem;margin-block:1rem}.blood-oracle article{border:1px solid #875968;border-radius:4rem 4rem .5rem .5rem;background:#21121c;overflow:hidden;padding-bottom:1rem}.blood-oracle article img{width:100%;height:8rem;object-fit:cover}.blood-oracle article :is(small,p,h4){display:block;margin:.4rem .65rem}.blood-oracle article small{color:#e2bd88}
+@media(prefers-reduced-motion:no-preference){.blood-oracle article{animation:blood-reveal .45s ease both}.blood-oracle article:nth-child(2){animation-delay:.1s}.blood-oracle article:nth-child(3){animation-delay:.2s}@keyframes blood-reveal{from{transform:perspective(500px) rotateY(70deg);opacity:0}to{transform:none;opacity:1}}}

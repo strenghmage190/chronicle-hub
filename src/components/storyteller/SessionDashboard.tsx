@@ -557,7 +557,7 @@ export function SessionDashboard() {
         </div>
         {masterActions}
       </header>}
-      {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id}/>}
+      {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
       {forgeOpen && (
         <EnemyForgeWizard
           seed={typeof forgeOpen === "object" ? forgeOpen : undefined}

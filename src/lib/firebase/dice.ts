@@ -152,3 +152,50 @@ export async function forceRouseCheck(campaignId:string,characterId:string,uid:s
     tx.set(log,publicRollData(campaignId,{rollerUid:uid,rollerName:current.name,system:"vtm_v5",rollType:"v5_rouse",label:"Despertar o Sangue · Narrador",summary:result.summary,details:{die:result.die,passed:result.passed,characterId},outcome:result.passed?"success":"failure"}));
   });
 }
+
+export async function confirmV5Judgment(campaignId:string,secret:boolean,input:PublicRoll,sheetId?:string,effect?:"hunger"|"stains"|"remorsePass"|"remorseFail"){
+  const db=requireFirebaseDb();
+  const log=doc(collection(db,"campaigns",campaignId,secret?"secretDiceLogs":"diceLogs"));
+  await runTransaction(db,async tx=>{
+    if(effect && sheetId){
+      const ref=doc(db,"campaigns",campaignId,"characters",sheetId);
+      const snap=await tx.get(ref);
+      if(!snap.exists())throw Error("Ficha indisponível.");
+      const data=snap.data();
+      if(effect==="hunger"||effect==="stains")tx.update(ref,{[effect]:Math.min(effect==="hunger"?5:10,(data[effect]??0)+1),updatedAt:serverTimestamp()});
+      else if(data.stains>0)tx.update(ref,{stains:0,humanity:Math.max(0,data.humanity-Number(effect==="remorseFail")),updatedAt:serverTimestamp()});
+    }
+    tx.set(log,publicRollData(campaignId,input));
+  });
+}
+
+export const nightThreats=[
+ {name:"Câmera de vigilância / celular gravando",cost:1},
+ {name:"Rouse Check forçado",cost:2,target:"rouse"},
+ {name:"Patrulha policial",cost:2},
+ {name:"Despertar compulsão de clã",cost:3,target:"compulsion"},
+ {name:"Harpia do Elísio",cost:4},
+ {name:"Provocação de frenesi",cost:5,target:"frenzy"},
+ {name:"Incursão da Segunda Inquisição",cost:8}
+] as const;
+export async function triggerNightThreat(campaignId:string,uid:string,index:number,targetId:string){
+ const threat=nightThreats[index];
+ if(!threat)throw Error("Ameaça desconhecida.");
+ const db=requireFirebaseDb();
+ const tension=doc(db,"campaigns",campaignId,"liveState","masquerade");
+ const log=doc(collection(db,"campaigns",campaignId,"diceLogs"));
+ const targeted="target" in threat;
+ if(targeted&&!targetId)throw Error("Escolha a ficha afetada.");
+ const sheet=targeted?doc(db,"campaigns",campaignId,"characters",targetId):null;
+ const rouse=targeted&&threat.target==="rouse"?rollV5RouseCheck():null;
+ await runTransaction(db,async tx=>{
+  const points=(await tx.get(tension)).data()?.points??0;
+  if(points<threat.cost)throw Error("Tensão insuficiente.");
+  const data=sheet?(await tx.get(sheet)).data():undefined;
+  if(sheet&&!data)throw Error("A ficha saiu da crônica.");
+  if(rouse&&!rouse.passed&&sheet)tx.update(sheet,{hunger:Math.min(5,(data?.hunger??0)+1),updatedAt:serverTimestamp()});
+  const title=threat.name+(data?" · "+data.name:"");
+  tx.set(tension,{points:points-threat.cost,last:title,updatedAt:serverTimestamp()});
+  tx.set(log,publicRollData(campaignId,{rollerUid:uid,rollerName:"Narrador",system:"vtm_v5",rollType:rouse?"v5_rouse":"v5_threat",label:title,summary:rouse?.summary??(targeted&&threat.target==="compulsion"?"Compulsão de "+data?.clan:title),details:{cost:threat.cost,...(sheet&&{characterId:targetId}),...(rouse&&{die:rouse.die,passed:rouse.passed})},outcome:rouse?(rouse.passed?"success":"failure"):"event"}));
+ });
+}
