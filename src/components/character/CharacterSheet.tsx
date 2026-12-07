@@ -86,34 +86,34 @@ import type {
 
 type SheetTab = "disciplines" | "advantages" | "clan_predator" | "inventory" | "secrets";
 
-const DEFAULT_ATTR_FOR_V5_SKILL: Record<SkillKey, { key: AttributeKey; short: string }> = {
-  athletics: { key: "dexterity", short: "DES" },
-  brawl: { key: "strength", short: "FOR" },
-  craft: { key: "intelligence", short: "INT" },
-  drive: { key: "dexterity", short: "DES" },
-  firearms: { key: "composure", short: "AUT" },
-  larceny: { key: "dexterity", short: "DES" },
-  melee: { key: "strength", short: "FOR" },
-  stealth: { key: "dexterity", short: "DES" },
-  survival: { key: "wits", short: "RAC" },
-  animal_ken: { key: "charisma", short: "CAR" },
-  etiquette: { key: "charisma", short: "CAR" },
-  insight: { key: "wits", short: "RAC" },
-  intimidation: { key: "charisma", short: "CAR" },
-  leadership: { key: "charisma", short: "CAR" },
-  performance: { key: "charisma", short: "CAR" },
-  persuasion: { key: "charisma", short: "CAR" },
-  streetwise: { key: "wits", short: "RAC" },
-  subterfuge: { key: "manipulation", short: "MAN" },
-  academics: { key: "intelligence", short: "INT" },
-  awareness: { key: "wits", short: "RAC" },
-  finance: { key: "intelligence", short: "INT" },
-  investigation: { key: "intelligence", short: "INT" },
-  medicine: { key: "intelligence", short: "INT" },
-  occult: { key: "intelligence", short: "INT" },
-  politics: { key: "intelligence", short: "INT" },
-  science: { key: "intelligence", short: "INT" },
-  technology: { key: "intelligence", short: "INT" },
+const DEFAULT_ATTR_FOR_V5_SKILL: Record<SkillKey, AttributeKey> = {
+  athletics: "dexterity",
+  brawl: "strength",
+  craft: "intelligence",
+  drive: "dexterity",
+  firearms: "composure",
+  larceny: "dexterity",
+  melee: "strength",
+  stealth: "dexterity",
+  survival: "wits",
+  animal_ken: "charisma",
+  etiquette: "charisma",
+  insight: "wits",
+  intimidation: "charisma",
+  leadership: "charisma",
+  performance: "charisma",
+  persuasion: "charisma",
+  streetwise: "charisma",
+  subterfuge: "manipulation",
+  academics: "intelligence",
+  awareness: "wits",
+  finance: "intelligence",
+  investigation: "intelligence",
+  medicine: "intelligence",
+  occult: "intelligence",
+  politics: "intelligence",
+  science: "intelligence",
+  technology: "intelligence",
 };
 
 function makeId(): string {
@@ -998,17 +998,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           <p className="text-xs text-[var(--text-secondary)]" aria-live="polite">
             {selectedAttrDef
               ? `Atributo escolhido: ${selectedAttrDef.label}. Clique na perícia para preparar a parada ou no dado para rolar.`
-              : "A sigla indica o atributo sugerido. Clique no dado para rolar ou selecione outro atributo para combinar."}
+              : "Clique na perícia para escolher o atributo no rolador. O dado rola com o atributo sugerido."}
           </p>
           <div className="space-y-1">
             {SKILLS.filter(
               (s) => skillCatFilter === "all" || s.category === skillCatFilter
             ).map((skill) => {
               const skillVal = character.skills[skill.key] ?? 0;
-              const suggested = DEFAULT_ATTR_FOR_V5_SKILL[skill.key];
-              const activeAttrKey = selectedAttrDef?.key ?? suggested.key;
+              const activeAttrKey = selectedAttrDef?.key ?? DEFAULT_ATTR_FOR_V5_SKILL[skill.key];
               const activeAttrLabel = ATTRIBUTES.find((attr) => attr.key === activeAttrKey)!.label;
-              const attrShort = selectedAttrDef ? activeAttrLabel.slice(0, 3).toUpperCase() : suggested.short;
               const totalPool = Math.max(1, (character.attributes[activeAttrKey] ?? 1) + skillVal);
               const rollLabel = `${activeAttrLabel} + ${skill.label}`;
               const roll = (autoRoll: boolean) => requestDiceRoll({
@@ -1037,9 +1035,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   >
                     <span className="truncate text-xs text-[var(--text-secondary)]">
                       {skill.label}
-                    </span>
-                    <span className="shrink-0 rounded bg-white/5 px-1 py-0.5 text-[9px] font-semibold text-[var(--text-muted)]">
-                      {attrShort}
                     </span>
                   </button>
 
