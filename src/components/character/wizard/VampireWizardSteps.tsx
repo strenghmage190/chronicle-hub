@@ -74,11 +74,11 @@ import type {
   Touchstone,
 } from "@/lib/v5/types";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
-import { BloodAllocation } from "./BloodAllocation";
+import { BloodAllocation, fitSkillSpread } from "./BloodAllocation";
 import { havenId, havenOptions, loreClans, loreId, setHavenPurchase, toggleLore } from "@/lib/v5/domainPurchases";
 import { chronicleLore } from "@/lib/v5/chronicleLore";
 import { NightArsenal, kits, equipment } from "./NightArsenal";
-import { ClanAltar, HumanitySanctuary, roman } from "./BloodRitual";
+import { ClanAltar, HumanitySanctuary, roman, type Category } from "./BloodRitual";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
@@ -210,18 +210,11 @@ export function VampireWizardSteps({
   const [bloodPotency, setBloodPotency] = useState(1);
   const [ambition, setAmbition] = useState("");
   const [desire, setDesire] = useState("");
-  const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() => ({
-    ...createDefaultAttributes(),
-    strength: 3,
-    dexterity: 2,
-    stamina: 2,
-    charisma: 3,
-    manipulation: 2,
-    composure: 2,
-    intelligence: 2,
-    wits: 2,
-    resolve: 2,
-  }));
+  const [attributeOrder, setAttributeOrder] = useState<Category[]>([]);
+  const [skillOrder, setSkillOrder] = useState<Category[]>([]);
+  const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() =>
+    Object.fromEntries(ATTRIBUTES.map(attr => [attr.key, 0])) as AttributesMap
+  );
   const [skillSpread, setSkillSpread] = useState<V5SkillSpreadId>("balanced");
   const [v5Skills, setV5Skills] = useState<SkillsMap>(() => createDefaultSkills());
   const [v5Specialties, setV5Specialties] = useState<Specialty[]>([]);
@@ -678,11 +671,13 @@ export function VampireWizardSteps({
 
   const handleSubmit = async () => {
     if (!name.trim() || saving || (strict && !activeValidation.isValid)) return;
+    if (!isV20 && mode === "guided" && Object.values(v5Attrs).some(n => n < 1)) return;
 
     setSaving(true);
     try {
       if (mode === "quick") {
         if (!isV20) {
+          const quickAttrs = createDefaultAttributes();
           const quickGen = isThinBloodV5 ? 14 : generation > 13 ? 13 : generation;
           const quickBp = isThinBloodV5
             ? 0
@@ -701,8 +696,8 @@ export function VampireWizardSteps({
               systemData: embraceData,
               sire: sire.trim(),
               bloodPotency: quickBp,
-              healthMax: calcDerivedHealthMax(v5Attrs.stamina),
-              willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
+              healthMax: calcDerivedHealthMax(quickAttrs.stamina),
+              willpowerMax: calcDerivedWillpowerMax(quickAttrs.composure, quickAttrs.resolve),
             },
           });
           pushToast({ title: "Ficha criada!", variant: "success" });
@@ -1027,7 +1022,7 @@ export function VampireWizardSteps({
       isStoryteller={isStoryteller}
       allowHouseRules={allowHouseRules}
       onToggleHouseRules={setAllowHouseRules}
-      canSubmit={Boolean(name.trim()) && (mode === "quick" || allowHouseRules || activeValidation.isValid)}
+      canSubmit={Boolean(name.trim()) && (isV20 || mode === "quick" || Object.values(v5Attrs).every(n => n >= 1)) && (mode === "quick" || allowHouseRules || activeValidation.isValid)}
       submitting={saving}
       submitLabel="Concluir Abraço"
       onSubmit={handleSubmit}
@@ -1348,12 +1343,12 @@ export function VampireWizardSteps({
             })}</details></>
         ) : step === 3 ? (
           <div className="space-y-4">
-            <BloodAllocation house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={setV5Attrs}/>
+            <BloodAllocation house={allowHouseRules} order={attributeOrder} setOrder={setAttributeOrder} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={setV5Attrs}/>
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
-            <div className="blood-pillars">{V5_SKILL_SPREADS.map(sp=><button className="codex-entry" key={sp.id} type="button" aria-pressed={skillSpread===sp.id} onClick={()=>setSkillSpread(sp.id)}><strong>{sp.label}</strong><small>{sp.description}</small></button>)}</div>
-            <BloodAllocation house={allowHouseRules} traits={SKILLS} skill targets={V5_SKILL_SPREADS.find(sp => sp.id === skillSpread)!.targets} values={v5Skills} change={changeSkills} extra={key=>{
+            <div className="blood-pillars">{V5_SKILL_SPREADS.map(sp=><button className="codex-entry" key={sp.id} type="button" aria-pressed={skillSpread===sp.id} onClick={()=>{if (sp.id === skillSpread) return; setSkillSpread(sp.id); if (!allowHouseRules) changeSkills(fitSkillSpread(SKILLS, sp.targets, v5Skills));}}><strong>{sp.label}</strong><small>{sp.description}</small></button>)}</div>
+            <BloodAllocation house={allowHouseRules} order={skillOrder} setOrder={setSkillOrder} traits={SKILLS} skill targets={V5_SKILL_SPREADS.find(sp => sp.id === skillSpread)!.targets} values={v5Skills} change={changeSkills} extra={key=>{
               if(!v5Skills[key]||!V5_FREE_SPECIALTY_SKILLS.includes(key))return null;
               const id="obrigatoria-"+key;
               const update=(label:string)=>setV5Specialties(old=>[...old.filter(s=>s.id!==id),...(label?[{id,skill:key,label}]:[])]);

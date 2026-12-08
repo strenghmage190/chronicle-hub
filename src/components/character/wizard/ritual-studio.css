@@ -518,8 +518,10 @@
   background: radial-gradient(ellipse at 50% 30%, #43252e, #190f16 76%);
 }
 .v5-priority-cards button[aria-pressed="true"] { --metal: #ffcd83; border-color: var(--metal); }
-.v5-trait-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,14rem),1fr)); gap: .75rem; }
-.v5-trait-list > div { padding: .75rem; border: 1px solid var(--border); background: var(--bg-surface); }
+.v5-distribution { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; }
+.v5-distribution fieldset { min-width: 0; }
+@media (max-width: 740px) { .v5-distribution { grid-template-columns: 1fr; } .v5-distribution fieldset[data-active="false"] { display: none; } }
+.v5-distribution .v5-rating { padding: .75rem; border: 1px solid var(--border); background: var(--bg-surface); }
 .v5-priority-cards button:enabled:hover { border-color: var(--metal); }
 .v5-priority-cards svg { width: clamp(2.7rem,6vw,5rem); }
 .v5-sigil-blood { fill: #db5266; }

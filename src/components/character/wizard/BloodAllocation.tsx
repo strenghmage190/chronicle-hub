@@ -13,43 +13,77 @@ export function suggestSpread<K extends string>(traits: readonly Trait<K>[], tar
   return Object.fromEntries(sorted.map((trait, index) => [trait.key, ratings[index] ?? 0])) as Record<K, number>;
 }
 
-export function BloodAllocation<K extends string>({ traits, targets, values, change, skill = false, house, extra }: {
+export function fitSkillSpread<K extends string>(traits: readonly Trait<K>[], targets: Targets, values: Record<K, number>) {
+  const available = { ...targets };
+  const next = { ...values };
+  for (const { key } of traits) {
+    const level = values[key] as keyof Targets;
+    if (available[level] > 0) available[level]--;
+    else next[key] = 0;
+  }
+  return next;
+}
+
+export function BloodAllocation<K extends string>({ traits, targets, values, change, order, setOrder, skill = false, house, extra }: {
   traits: readonly Trait<K>[];
   targets: Targets;
   values: Record<K, number>;
   change: (values: Record<K, number>) => void;
+  order: Category[];
+  setOrder: (next: Category[]) => void;
   skill?: boolean;
   house: boolean;
   extra?: (key: K) => ReactNode;
 }) {
-  const [category, setCategory] = useState<Category>("physical");
+  const [activeCategory, setActiveCategory] = useState<Category | null>(null);
+  const ready = order.length === categories.length;
+  const category = activeCategory ?? order[0];
+  const counts = (level: number) => traits.filter(t => values[t.key] === level).length;
+  function selectCard(cat: Category) {
+    if (ready) return setActiveCategory(cat);
+    if (!order.length) return setOrder([cat]);
+    if (order[0] === cat) return;
+    setOrder([order[0], cat, ...categories.filter(c => c !== cat && c !== order[0])]);
+    setActiveCategory(order[0]);
+  }
   return (
     <section className="blood-ritual">
-      <p>Distribua os níveis entre {skill ? "as perícias" : "os nove atributos"}. A contagem vale para as três categorias juntas.</p>
+      <div className="flex items-center justify-between gap-2">
+        <h3 aria-live="polite">{ready ? "Distribua os níveis" : order.length ? "Escolha a carta secundária" : "Escolha a carta primária"}</h3>
+        {order.length > 0 && <button className="codex-filter" type="button" onClick={() => { setOrder([]); setActiveCategory(null); }}>Reordenar</button>}
+      </div>
+      <div className="v5-priority-cards" aria-label="Ordem das categorias" role="group">
+        {(ready ? order : categories).map(cat => {
+          const rank = order.indexOf(cat);
+          return <button type="button" key={cat} data-rank={rank}
+            disabled={!ready && rank === 0} aria-pressed={ready ? cat === category : rank === 0}
+            onClick={() => selectCard(cat)}>
+            <V5PillarEmblem category={cat} skill={skill} />
+            <strong>{ATTRIBUTE_CATEGORY_LABELS[cat]}</strong>
+            {rank >= 0 && <small>{["I · Primária", "II · Secundária", "III · Terciária"][rank]}</small>}
+          </button>;
+        })}
+      </div>
+      {ready && <>
+      <p>Os limites são compartilhados pelas três categorias. Para liberar um nível, clique na última gota preenchida.</p>
       <div className="blood-chips" aria-live="polite">
         {levels.filter(level => targets[level] || traits.some(t => values[t.key] === level)).map(level => (
           <span key={level}>Nível {level} · {traits.filter(t => values[t.key] === level).length} de {targets[level]}</span>
         ))}
         <button type="button" onClick={() => change(suggestSpread(traits, targets, values))}>Sugerir distribuição</button>
       </div>
-      <div className="v5-priority-cards" aria-label="Categorias" role="group">
-        {categories.map(cat => (
-          <button type="button" key={cat} aria-pressed={cat === category} onClick={() => setCategory(cat)}>
-            <V5PillarEmblem category={cat} skill={skill} />
-            <strong>{ATTRIBUTE_CATEGORY_LABELS[cat]}</strong>
-          </button>
-        ))}
-      </div>
-      <div className="v5-trait-list">
-        {traits.filter(t => t.category === category).map(t => (
+      <div className="v5-distribution">
+        {order.map(group => <fieldset key={group} data-active={category === group}>
+          <legend>{ATTRIBUTE_CATEGORY_LABELS[group]}</legend>
+        {traits.filter(t => t.category === group).map(t => (
           <div className="v5-rating" key={t.key}>
             <span>{t.label} <b>{values[t.key]}</b></span>
             <div role="group" aria-label={t.label}>
               {[1, 2, 3, 4, 5].map(level => {
-                const next = skill && level === values[t.key] ? 0 : level;
+                const next = level === values[t.key] ? 0 : level;
                 return (
                   <button key={level} type="button"
-                    disabled={!house && next !== 0 && !targets[next as keyof Targets]}
+                    disabled={!house && next !== 0 && counts(next) >= (targets[next as keyof Targets] ?? 0)}
                     aria-label={t.label + " · " + next} aria-pressed={level <= values[t.key]}
                     onClick={() => change({ ...values, [t.key]: next })}>
                     <svg viewBox="0 0 20 26" aria-hidden="true">
@@ -63,7 +97,9 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
             {extra?.(t.key)}
           </div>
         ))}
+        </fieldset>)}
       </div>
+      </>}
     </section>
   );
 }
