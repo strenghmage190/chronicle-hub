@@ -1,5 +1,7 @@
+import { havenId, havenLevels, havenOptions } from "@/lib/v5/domainPurchases";
+import type { Advantage } from "@/lib/v5/types";
 import {
-  BookOpen, BrickWall, Building2, Castle, ChevronDown, Church, Diamond, DoorOpen,
+  BookOpen, Ghost, TriangleAlert, Gem, Eye, BrickWall, Building2, Castle, ChevronDown, Church, Diamond, DoorOpen,
   Flag, FlaskConical, Flame, House, KeyRound, Landmark, LockKeyhole, ShieldCheck,
   Stethoscope, Tent, UserRound, Warehouse,
 } from "lucide-react";
@@ -11,10 +13,12 @@ const sects = [
   { name: "Cultos / Sabá", icon: Flag },
 ];
 const havens = [
-  { name: "Sem refúgio", icon: Tent }, { name: "Esconderijo", icon: House },
+  { name: "Sem pontos", icon: Tent }, { name: "Esconderijo", icon: House },
   { name: "Refúgio amplo", icon: Warehouse }, { name: "Fortaleza", icon: Castle },
 ];
 const additions = [
+  { name: "Guardas", icon: ShieldCheck }, { name: "Luxo", icon: Gem },
+  { name: "Assombrado", icon: Ghost }, { name: "Comprometido", icon: TriangleAlert }, { name: "Sinistro", icon: Eye },
   { name: "Cela", icon: BrickWall }, { name: "Biblioteca", icon: BookOpen },
   { name: "Sistema de segurança", icon: ShieldCheck }, { name: "Laboratório", icon: FlaskConical },
   { name: "Posto médico", icon: Stethoscope }, { name: "Passagem secreta", icon: DoorOpen },
@@ -25,10 +29,10 @@ interface Props {
   faction: string; setFaction: (name: string) => void;
   status: number; setStatus: (level: number) => void;
   haven: number; setHaven: (level: number) => void;
-  modules: string[]; toggleModule: (name: string) => void;
+  purchases: Advantage[]; setModule: (name: string, dots: number) => void;
 }
 
-export function DomainPanel({ sect, setSect, faction, setFaction, status, setStatus, haven, setHaven, modules, toggleModule }: Props) {
+export function DomainPanel({ sect, setSect, faction, setFaction, status, setStatus, haven, setHaven, purchases, setModule }: Props) {
   return <div className="v5-domain">
     <fieldset><legend><Building2 /> Afiliação e status</legend>
       <div className="v5-domain-options">
@@ -58,8 +62,19 @@ export function DomainPanel({ sect, setSect, faction, setFaction, status, setSta
         </button>)}
       </div>
       {haven > 0 && <details><summary><LockKeyhole /> Instalações do refúgio <ChevronDown /></summary>
-        <div className="v5-domain-options">{additions.map(({name, icon: Icon}) => <button type="button" key={name}
-          aria-pressed={modules.includes(name)} onClick={() => toggleModule(name)}><Icon />{name}</button>)}</div>
+        <p className="text-xs">Reduzir o refúgio ajusta as instalações ao novo porte e devolve os pontos.</p>
+        {havenOptions.map(option => {
+          const levels = havenLevels(option, haven);
+          const Icon = additions.find(a => a.name === option.name)!.icon;
+          return <label key={option.name} className="v5-domain-faction"><Icon /><span>{option.name}</span>
+            <select disabled={!levels.length} aria-label={option.name}
+              value={purchases.find(a => a.id === havenId(option.name))?.dots ?? 0}
+              onChange={e => setModule(option.name, Number(e.target.value))}>
+              <option value={0}>{levels.length ? "Não adquirido" : "Requer Refúgio " + option.minHaven}</option>
+              {levels.map(n => <option key={n} value={n}>{n} {option.flaw ? "em Defeitos" : "em Vantagens"}</option>)}
+            </select>
+          </label>;
+        })}
       </details>}
     </fieldset>
   </div>;

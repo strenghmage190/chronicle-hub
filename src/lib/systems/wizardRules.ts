@@ -1,3 +1,4 @@
+import { loreClans } from "../v5/domainPurchases";
 import {
   V5_FREE_SPECIALTY_SKILLS,
   validateV5AttributeSpread,
@@ -282,6 +283,13 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   }
 
   // Vantagens & Defeitos + Pilares
+  const sheets = new Set(input.advantages.filter(a => a.type === "loresheet").map(a => a.name));
+  if (sheets.size > 1) addStepError(stepErrors, errors, "vantagens", "Escolha benefícios de uma única loresheet.");
+  for (const name of sheets) {
+    if (loreClans[name] && loreClans[name] !== input.clan) {
+      addStepError(stepErrors, errors, "vantagens", name + " requer o clã " + loreClans[name] + ".");
+    }
+  }
   let advDots = 0;
   let flawDots = 0;
   for (const adv of input.advantages) {

@@ -1,5 +1,8 @@
 // Benefits are independent purchases. The two chronicle sheets are original table material.
 export const chronicleLore: Record<string, string[]> = {
+  "Descendente de Hardestadt": [
+    "Voz de Hardestadt", "Liderança suprema", "Pilar dos Ventrue", "Ligação com os fundadores", "Herdeiro de Hardestadt",
+  ],
   "Descendente de Helena": [
     "Invoque a linhagem para obter reconhecimento social.",
     "Seu talento artístico é reconhecido entre os Toreador.",

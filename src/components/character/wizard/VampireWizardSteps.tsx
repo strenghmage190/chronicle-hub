@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleHelp, Crown, EyeOff, Feather, Gavel, Handshake, HeartPulse, HeartCrack, Zap, Minus, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
+import { Diamond, Droplet, Check, CircleHelp, Crown, EyeOff, Feather, Gavel, Handshake, HeartPulse, HeartCrack, Zap, Minus, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
@@ -75,6 +75,7 @@ import type {
 } from "@/lib/v5/types";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { BloodAllocation } from "./BloodAllocation";
+import { havenId, havenOptions, loreClans, loreId, setHavenPurchase, toggleLore } from "@/lib/v5/domainPurchases";
 import { chronicleLore } from "@/lib/v5/chronicleLore";
 import { NightArsenal, kits, equipment } from "./NightArsenal";
 import { ClanAltar, HumanitySanctuary, roman } from "./BloodRitual";
@@ -249,7 +250,7 @@ export function VampireWizardSteps({
   const [v5Touchstones,setV5Touchstones] = useState<Touchstone[]>(()=>roman.slice(0,3).map(id=>({id,name:"",conviction:"",bond:"Família"})));
   const [age,setAge]=useState("Neófito");
   const [faction,setFaction]=useState("");
-  const [modules,setModules]=useState<string[]>([]);
+
   const [sect,setSect]=useState("Camarilla");
   const [status,setStatus]=useState(1);
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(11).fill(""));
@@ -389,6 +390,20 @@ export function VampireWizardSteps({
 
   const v5Predator=selectedPredator.name==="Extorsionário" ? {...selectedPredator,grantsAdvantages:[...selectedPredator.grantsAdvantages,...[["Contatos",contacts],["Recursos",3-contacts]].map(([name,dots])=>({name:String(name),dots:Number(dots),type:"background" as const,description:"Rede da predação"})).filter(a=>a.dots>0)]}:selectedPredator;
   const isThinBloodV5 = !isV20 && clan === "Sangue-Ralo";
+  const inheritedAdvantages: Advantage[] = isThinBloodV5 ? [] : v5Predator.grantsAdvantages.map((g, i) => ({
+    ...g, id: "predator:" + v5Predator.name + ":" + i,
+    description: g.description + " (Predador: " + v5Predator.name + ")",
+  }));
+  const havenDots = v5Advantages.find(a => a.name === "Refúgio")?.dots ?? 0;
+  function changeHaven(name: string, dots: number) {
+    setV5Advantages(old => setHavenPurchase(old, name, dots));
+  }
+  function loreRestriction(sheet: string) {
+    if (allowHouseRules) return "";
+    if (loreClans[sheet] && loreClans[sheet] !== clan) return "Requer clã " + loreClans[sheet];
+    if (v5Advantages.some(a => a.type === "loresheet" && a.name !== sheet)) return "Outra folha já escolhida";
+    return "";
+  }
   const chosenPredatorDiscipline =
     !isV20 && !isThinBloodV5
       ? (v5Predator?.disciplineOptions[predatorDiscIdx] ?? v5Predator?.disciplineOptions[0] ?? null)
@@ -768,16 +783,7 @@ export function VampireWizardSteps({
           }
         }
 
-        const predatorGrantedAdvs: Advantage[] = applyPredator
-          ? v5Predator.grantsAdvantages.map((g) => ({
-              id: makeId(),
-              name: g.name,
-              type: g.type,
-              dots: clamp(g.dots, 1, 5),
-              description: `${g.description} (Predador: ${v5Predator.name})`,
-            }))
-          : [];
-        const finalAdvantages = [...predatorGrantedAdvs, ...v5Advantages.map(a=>chronicleLore[a.name]?{...a,description:chronicleLore[a.name][a.dots-1]}:a)].slice(0, 100);
+        const finalAdvantages = [...inheritedAdvantages, ...v5Advantages];
         const finalHumanity = clamp(7 - Number(ancilla) + (applyPredator ? v5Predator.humanityDelta : 0), 0, 10);
         const finalBp = clamp(
           bloodPotency + (applyPredator ? (v5Predator.bloodPotencyDelta ?? 0) : 0),
@@ -809,7 +815,7 @@ export function VampireWizardSteps({
             advantages: finalAdvantages,
             touchstones: v5Touchstones.filter(t=>t.name.trim()),
             xpCurrent: startingXp, xpTotal: startingXp, hunger: 1,
-            systemData: {...embraceData, age, faction, havenModules:v5Advantages.some(a=>a.name==="Refúgio")?modules:[], sect, status, crest:clan, tenets:tenets.filter(Boolean)},
+            systemData: {...embraceData, age, faction, havenModules:havenOptions.filter(o => v5Advantages.some(a => a.id === havenId(o.name))).map(o => o.name), sect, status, crest:clan, tenets:tenets.filter(Boolean)},
             inventory: inventorySlots.map(item=>item.trim()).filter(Boolean).map(name=>({id:makeId(),name,category:Object.entries(equipment).find(([,items])=>items.includes(name))?.[0] || "Equipamento",quantity:1,notes:""})),
             healthMax: calcDerivedHealthMax(v5Attrs.stamina),
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
@@ -1584,18 +1590,21 @@ export function VampireWizardSteps({
                   : `Vantagens/Antecedentes: ${v5CreationValidation.advDots} / ${ancilla?9:7} · Defeitos: ${v5CreationValidation.flawDots} / ${ancilla?4:2}`}
               </span>
             </div>
+            {!isThinBloodV5 && <section className="rounded-xl border border-amber-500/25 p-3 text-xs">
+              <h4><Droplet size={15} className="inline" /> Herança do predador · {v5Predator.name}</h4>
+              <p>Recebida no Ato III. Custo no orçamento pessoal: 0.</p>
+              <ul>{inheritedAdvantages.map(a => <li key={a.id}>{a.type === "flaw" ? "Defeito" : "Vantagem"} · {a.name} · {a.dots}</li>)}</ul>
+              {!inheritedAdvantages.length && <p>Sem Vantagens ou Defeitos concedidos.</p>}
+            </section>}
             <DomainPanel sect={sect} setSect={setSect} faction={faction} setFaction={setFaction}
-              status={status} setStatus={setStatus} modules={modules}
-              toggleModule={name => setModules(old => old.includes(name) ? old.filter(m => m !== name) : [...old, name])}
-              haven={v5Advantages.find(a => a.name === "Refúgio")?.dots ?? 0}
-              setHaven={dots => setV5Advantages(old => [...old.filter(a => a.name !== "Refúgio"),
-                ...(dots ? [{id: "haven", type: "background" as const, name: "Refúgio", dots, description: "Abrigo diurno"}] : [])])}
+              status={status} setStatus={setStatus} purchases={v5Advantages}
+              setModule={changeHaven} haven={havenDots} setHaven={dots => changeHaven("Refúgio", dots)}
             />
             {/* Added advantages */}
             {v5Advantages.length > 0 ? (
               <div className="space-y-2 rounded-xl border border-amber-500/25 bg-black/35 p-3">
                 <span className="text-xs font-semibold text-amber-200">
-                  Selecionadas ({v5Advantages.length})
+                  Compras pessoais ({v5Advantages.length})
                 </span>
                 <div className="space-y-1.5">
                   {v5Advantages.map((adv) => (
@@ -1604,7 +1613,7 @@ export function VampireWizardSteps({
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs"
                     >
                       <div className="min-w-0 flex-1">
-                        <span className="font-semibold text-amber-100">{adv.name}</span>{chronicleLore[adv.name] && <p>{chronicleLore[adv.name][adv.dots-1]}</p>}
+                        <span className="font-semibold text-amber-100">{adv.name}</span>{adv.type === "loresheet" && <p>{adv.description}</p>}
                         <span className="ml-2 text-[10px] uppercase text-[var(--text-muted)]">
                           {adv.type === "background"
                             ? "Antecedente"
@@ -1616,7 +1625,9 @@ export function VampireWizardSteps({
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button type="button" aria-label={"Reduzir "+adv.name} disabled={adv.dots<=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots-1}:a))}><Minus size={14} aria-hidden="true" /></button>
+                        {adv.type === "loresheet" || adv.name === "Refúgio" || adv.id.startsWith("haven:") ? (
+                          <span>{adv.dots} {adv.dots === 1 ? "ponto" : "pontos"}</span>
+                        ) : <>                        <button type="button" aria-label={"Reduzir "+adv.name} disabled={adv.dots<=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots-1}:a))}><Minus size={14} aria-hidden="true" /></button>
                         <DotRating
                           value={adv.dots}
                           min={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1}
@@ -1628,10 +1639,11 @@ export function VampireWizardSteps({
                           }
                         />
                         <button type="button" aria-label={"Aumentar "+adv.name} disabled={adv.dots>=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots+1}:a))}><Plus size={14} aria-hidden="true" /></button>
+                        </>}
                         <button
                           type="button"
                           onClick={() =>
-                            setV5Advantages((prev) => prev.filter((a) => a.id !== adv.id))
+                            adv.name === "Refúgio" ? changeHaven("Refúgio", 0) : setV5Advantages((prev) => prev.filter((a) => a.id !== adv.id))
                           }
                           className="p-1 text-zinc-400 hover:text-red-400"
                           aria-label={`Remover ${adv.name}`}
@@ -1703,6 +1715,18 @@ export function VampireWizardSteps({
                       type="button"
                       onClick={() => {
                         if (!customAdvName.trim()) return;
+                        if (customAdvType === "loresheet") {
+                          const name = customAdvName.trim();
+                          if (loreRestriction(name) || v5Advantages.some(a => a.id === loreId(name, customAdvDots))) return;
+                          setV5Advantages(old => toggleLore(old, name, customAdvDots, customAdvDesc.trim() || "Benefício da crônica"));
+                          setCustomAdvOpen(false);
+                          return;
+                        }
+                        if (customAdvName.trim() === "Refúgio") {
+                          changeHaven("Refúgio", customAdvDots);
+                          setCustomAdvOpen(false);
+                          return;
+                        }
                         setV5Advantages((prev) => [
                           ...prev,
                           {
@@ -1819,10 +1843,24 @@ export function VampireWizardSteps({
                           {entry.summary}
                         </p>
                       </div>
+                      {entry.type === "loresheet" ? <div className="grid gap-1">
+                        {loreRestriction(entry.name) && <small>{loreRestriction(entry.name)}</small>}
+                        {Array.from({length: 5}, (_, i) => i + 1).map(n => {
+                          const selected = v5Advantages.some(a => a.id === loreId(entry.name, n));
+                          const description = chronicleLore[entry.name]?.[n-1] || entry.summary;
+                          return <button type="button" key={n} aria-pressed={selected}
+                            disabled={!selected && Boolean(loreRestriction(entry.name))}
+                            className="flex items-center gap-2 rounded border border-white/20 px-2 py-1 text-left aria-pressed:border-amber-400 disabled:opacity-50"
+                            onClick={() => setV5Advantages(old => toggleLore(old, entry.name, n, description))}>
+                            {selected ? <Check size={14}/> : <Diamond size={14}/>} <span>{n} {n === 1 ? "ponto" : "pontos"} · {description}</span>
+                          </button>;
+                        })}
+                      </div> : (
                       <button
                         type="button"
+                        disabled={entry.name === "Sem Refúgio" && (havenDots > 0 || v5Advantages.some(a => a.name === entry.name))}
                         onClick={() =>
-                          setV5Advantages((prev) => [
+                          entry.name === "Refúgio" ? changeHaven("Refúgio", Math.max(1,havenDots)) : setV5Advantages((prev) => [
                             ...prev,
                             {
                               id: makeId(),
@@ -1837,6 +1875,7 @@ export function VampireWizardSteps({
                       >
                         <Plus className="h-3.5 w-3.5" /> Adicionar
                       </button>
+                      )}
                     </div>
                   ))}
               </div>
