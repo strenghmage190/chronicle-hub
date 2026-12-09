@@ -2,138 +2,631 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Link2, Plus, RotateCcw, X, Sparkles } from "lucide-react";
-import { threads, newNode, radial, placeFree, type BloodWeb, type WebNode, type Thread } from "@/lib/v5/bloodWeb";
+import {
+  threads,
+  newNode,
+  radial,
+  placeFree,
+  type BloodWeb,
+  type WebNode,
+  type Thread,
+} from "@/lib/v5/bloodWeb";
 import { ClanSigil, clanStyle } from "./BloodRitual";
 import "./blood-web.css";
 
 const types = Object.keys(threads) as Thread[];
-const prompts: Record<Thread,[string[],string[]]> = {
-  blood:[["Leonor de Sá","Baltasar Moura","Amália Vasques"],["Me abandonou após o Abraço","Me protege em segredo no Elísio","Exige obediência absoluta"]],
-  enemy:[["A Vigia","Corvo","Inspetora Vidal"],["Descobriu meu refúgio","Caça minha linhagem","Guardou provas da quebra da Máscara"]],
-  boon:[["Beatriz Alencar","Augusto Leme","Constança Reis"],["Cobrou um favor pela minha caça","Conhece uma dívida antiga","Disputa um lugar na corte"]],
-  network:[["Cida do Porto","Marcos Valério","Nina Reis"],["Vigia meu refúgio de dia","Controla os túneis do metrô","Me vende registros da polícia"]],
-  secret:[["Irmã Íris","Dália","O Arquivista"],["Ocultou um nome no arquivo","Reconheceu o símbolo do culto","Guarda uma carta selada"]],
-  coterie:[["Helena Prado","Raul Meireles","Lia Sales"],["Me conheceu em vida","Arriscou a vida por mim","Sabe quem eu costumava ser"]],
+const prompts: Record<Thread, [string[], string[]]> = {
+  blood: [
+    ["Leonor de Sá", "Baltasar Moura", "Amália Vasques"],
+    ["Me abandonou após o Abraço", "Me protege em segredo no Elísio", "Exige obediência absoluta"],
+  ],
+  enemy: [
+    ["A Vigia", "Corvo", "Inspetora Vidal"],
+    ["Descobriu meu refúgio", "Caça minha linhagem", "Guardou provas da quebra da Máscara"],
+  ],
+  boon: [
+    ["Beatriz Alencar", "Augusto Leme", "Constança Reis"],
+    ["Cobrou um favor pela minha caça", "Conhece uma dívida antiga", "Disputa um lugar na corte"],
+  ],
+  network: [
+    ["Cida do Porto", "Marcos Valério", "Nina Reis"],
+    ["Vigia meu refúgio de dia", "Controla os túneis do metrô", "Me vende registros da polícia"],
+  ],
+  secret: [
+    ["Irmã Íris", "Dália", "O Arquivista"],
+    ["Ocultou um nome no arquivo", "Reconheceu o símbolo do culto", "Guarda uma carta selada"],
+  ],
+  coterie: [
+    ["Helena Prado", "Raul Meireles", "Lia Sales"],
+    ["Me conheceu em vida", "Arriscou a vida por mim", "Sabe quem eu costumava ser"],
+  ],
 };
-const freeRoles: Record<string,Thread> = {"Rival":"enemy","Dívida de favor":"boon","Amor perdido":"secret","Coterie":"coterie"};
-const crossTypes: Record<string,Thread> = {Rivalidade:"enemy",Subordinado:"boon","Laço de sangue":"blood","Sabe um segredo":"secret",Protegido:"coterie"};
-type Point = {x:number;y:number};
-type Spring = Point & {vx:number;vy:number};
-interface Props { web:BloodWeb; change?:(web:BloodWeb)=>void; name:string; clan:string; avatar?:string|null }
-export function BloodWebBoard({web,change,name,clan,avatar}:Props) {
-  const [active,select]=useState(""), [hover,setHover]=useState(""), [filter,setFilter]=useState<Thread|null>(null);
-  const dossier=useRef<HTMLElement>(null);
-  useEffect(()=>{dossier.current?.scrollTo({top:0});},[active]);
-  const [link,setLink]=useState(""), [relation,setRelation]=useState("Rivalidade"), [page,setPage]=useState(0);
-  const [drag,setDrag]=useState<({id:string}&Point)|null>(null);
-  const press=useRef<{id:string;start:Point;origin:Point;last:Point;moved:boolean}|null>(null);
-  const stage=useRef<HTMLDivElement>(null), [size,setSize]=useState({w:720,h:430});
-  const springs=useRef(new Map<string,Spring>()), frame=useRef(0), [,paint]=useState(0);
-  useLayoutEffect(()=>{
-    const element=stage.current!;
-    const resize=()=>setSize({w:element.clientWidth,h:element.clientHeight});
-    resize();const observer=new ResizeObserver(resize);observer.observe(element);return ()=>observer.disconnect();
-  },[]);
-  useEffect(()=>()=>cancelAnimationFrame(frame.current),[]);
-  function impulse(id:string,dx:number,dy:number,vy=0) {
+function secretPrompts(node: WebNode) {
+  if (node.sourceLabel.startsWith("Rebanho"))
+    return [
+      "Confunde a caça com um rito de iniciação",
+      "Está viciado no meu Beijo",
+      "Quer trazer alguém da família",
+    ];
+  if (node.sourceLabel.startsWith("Mawla"))
+    return ["Me ensina segredos proibidos", "É um ancião disfarçado", "Exige um favor em troca do ensino"];
+  if (node.sourceLabel.startsWith("Carniçal"))
+    return ["Protege meu refúgio de dia", "Começou a demonstrar ciúmes", "Escondeu a última dose de vitae"];
+  return prompts[node.wireType][1];
+}
+const freeRoles: Record<string, Thread> = {
+  Rival: "enemy",
+  "Dívida de favor": "boon",
+  "Amor perdido": "secret",
+  Coterie: "coterie",
+};
+const crossTypes: Record<string, Thread> = {
+  Rivalidade: "enemy",
+  Subordinado: "boon",
+  "Laço de sangue": "blood",
+  "Sabe um segredo": "secret",
+  Protegido: "coterie",
+};
+type Point = { x: number; y: number };
+type Spring = Point & { vx: number; vy: number };
+interface Props {
+  web: BloodWeb;
+  change?: (web: BloodWeb) => void;
+  name: string;
+  clan: string;
+  avatar?: string | null;
+}
+export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
+  const [active, select] = useState(""),
+    [hover, setHover] = useState(""),
+    [pinnedFilter, setFilter] = useState<Thread | null>(null);
+  const [previewFilter, preview] = useState<Thread | null>(null);
+  const filter = previewFilter ?? pinnedFilter;
+  const dossier = useRef<HTMLElement>(null);
+  useEffect(() => {
+    dossier.current?.scrollTo({ top: 0 });
+  }, [active]);
+  const [link, setLink] = useState(""),
+    [relation, setRelation] = useState("Rivalidade"),
+    [page, setPage] = useState(0);
+  const [crossLabel, setCrossLabel] = useState("Rivalidade");
+  const [drag, setDrag] = useState<({ id: string } & Point) | null>(null);
+  const press = useRef<{ id: string; start: Point; origin: Point; last: Point; moved: boolean } | null>(null);
+  const stage = useRef<HTMLDivElement>(null),
+    [size, setSize] = useState({ w: 720, h: 430 });
+  const springs = useRef(new Map<string, Spring>()),
+    frame = useRef(0),
+    [, paint] = useState(0);
+  useLayoutEffect(() => {
+    const element = stage.current!;
+    const resize = () => setSize({ w: element.clientWidth, h: element.clientHeight });
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  function impulse(id: string, dx: number, dy: number, vy = 0) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const pool=springs.current, s=pool.get(id) || {x:0,y:0,vx:0,vy:0};
-    s.x+=dx;s.y+=dy;s.vy+=vy;pool.set(id,s);
+    const pool = springs.current,
+      s = pool.get(id) || { x: 0, y: 0, vx: 0, vy: 0 };
+    s.x += dx;
+    s.y += dy;
+    s.vy += vy;
+    pool.set(id, s);
     if (frame.current) return;
     function tick() {
-      for (const [key,v] of pool) {
-        v.vx=(v.vx-v.x*.14)*.82; v.vy=(v.vy-v.y*.14)*.82;
-        v.x+=v.vx;v.y+=v.vy;
-        if (Math.max(Math.abs(v.x),Math.abs(v.y),Math.abs(v.vx),Math.abs(v.vy))<.05) pool.delete(key);
+      for (const [key, v] of pool) {
+        v.vx = (v.vx - v.x * 0.14) * 0.82;
+        v.vy = (v.vy - v.y * 0.14) * 0.82;
+        v.x += v.vx;
+        v.y += v.vy;
+        if (Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.vx), Math.abs(v.vy)) < 0.05) pool.delete(key);
       }
-      paint(n=>n+1);frame.current=pool.size ? requestAnimationFrame(tick) : 0;
+      paint((n) => n + 1);
+      frame.current = pool.size ? requestAnimationFrame(tick) : 0;
     }
-    frame.current=requestAnimationFrame(tick);
+    frame.current = requestAnimationFrame(tick);
   }
-  const pageIndex=Math.min(page,Math.max(0,Math.ceil(web.nodes.length/8)-1));
-  const visible=web.nodes.slice(pageIndex*8,pageIndex*8+8);
-  const node=web.nodes.find(n=>n.id===active), focus=hover || active;
-  const neighbors=new Set([focus,...web.crossEdges.filter(e=>e.fromId===focus||e.toId===focus).flatMap(e=>[e.fromId,e.toId])]);
-  const patch=(id:string,fields:Partial<WebNode>)=>change?.({...web,nodes:web.nodes.map(n=>n.id===id?{...n,...fields}:n)});
-  function pick(id:string) {
-    if (link && link!==id && !web.crossEdges.some(e=>[e.fromId,e.toId].includes(link)&&[e.fromId,e.toId].includes(id))) {
-      change?.({...web,crossEdges:[...web.crossEdges,{id:crypto.randomUUID(),fromId:link,toId:id,label:relation,wireType:crossTypes[relation]}]});
+  const pageIndex = Math.min(page, Math.max(0, Math.ceil(web.nodes.length / 8) - 1));
+  const visible = web.nodes.slice(pageIndex * 8, pageIndex * 8 + 8);
+  const node = web.nodes.find((n) => n.id === active),
+    focus = hover || active;
+  const neighbors = new Set([
+    focus,
+    ...web.crossEdges
+      .filter((e) => e.fromId === focus || e.toId === focus)
+      .flatMap((e) => [e.fromId, e.toId]),
+  ]);
+  const patch = (id: string, fields: Partial<WebNode>) =>
+    change?.({
+      ...web,
+      nodes: web.nodes.map((n) =>
+        n.id === id ? { ...n, ...fields, isPlaceholderName: !(fields.name ?? n.name).trim() } : n,
+      ),
+    });
+  function pick(id: string) {
+    if (
+      link &&
+      link !== id &&
+      !web.crossEdges.some((e) => [e.fromId, e.toId].includes(link) && [e.fromId, e.toId].includes(id))
+    ) {
+      change?.({
+        ...web,
+        crossEdges: [
+          ...web.crossEdges,
+          {
+            id: crypto.randomUUID(),
+            fromId: link,
+            toId: id,
+            label: crossLabel.trim(),
+            wireType: crossTypes[relation],
+          },
+        ],
+      });
     }
-    setLink("");select(id);setPage(Math.floor(web.nodes.findIndex(n=>n.id===id)/8));
+    setLink("");
+    select(id);
+    setPage(Math.floor(web.nodes.findIndex((n) => n.id === id) / 8));
   }
-  function bounded(x:number,y:number):Point {
-    const dx=(x-50)*size.w/100, dy=(y-48)*size.h/100;
-    const radius=Math.min(135,size.w*.24,size.h*.29), distance=Math.hypot(dx,dy);
-    if(distance<radius){ const angle=distance?Math.atan2(dy,dx):0; x=50+100*radius*Math.cos(angle)/size.w;y=48+100*radius*Math.sin(angle)/size.h; }
-    const inset=Math.max(10,Math.min(24,7900/size.w));
-    return {x:Math.max(inset,Math.min(100-inset,x)),y:Math.max(16,Math.min(84,y))};
+  function bounded(x: number, y: number): Point {
+    const dx = ((x - 50) * size.w) / 100,
+      dy = ((y - 48) * size.h) / 100;
+    const radius = Math.min(135, size.w * 0.24, size.h * 0.29),
+      distance = Math.hypot(dx, dy);
+    if (distance < radius) {
+      const angle = distance ? Math.atan2(dy, dx) : 0;
+      x = 50 + (100 * radius * Math.cos(angle)) / size.w;
+      y = 48 + (100 * radius * Math.sin(angle)) / size.h;
+    }
+    const inset = Math.max(10, Math.min(24, 7900 / size.w));
+    return { x: Math.max(inset, Math.min(100 - inset, x)), y: Math.max(16, Math.min(84, y)) };
   }
-  function move(e:PointerEvent<HTMLButtonElement>) {
-    const p=press.current;if(!p || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const dx=e.clientX-p.start.x,dy=e.clientY-p.start.y;
-    if(!p.moved && Math.hypot(dx,dy)<=5)return;
-    p.moved=true;impulse(p.id,(p.last.x-e.clientX)*.45,(p.last.y-e.clientY)*.45);
-    p.last={x:e.clientX,y:e.clientY};
-    setDrag({id:p.id,...bounded(p.origin.x+dx*100/size.w,p.origin.y+dy*100/size.h)});
+  function move(e: PointerEvent<HTMLButtonElement>) {
+    const p = press.current;
+    if (!p || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const dx = e.clientX - p.start.x,
+      dy = e.clientY - p.start.y;
+    if (!p.moved && Math.hypot(dx, dy) <= 5) return;
+    p.moved = true;
+    impulse(p.id, (p.last.x - e.clientX) * 0.45, (p.last.y - e.clientY) * 0.45);
+    p.last = { x: e.clientX, y: e.clientY };
+    setDrag({ id: p.id, ...bounded(p.origin.x + (dx * 100) / size.w, p.origin.y + (dy * 100) / size.h) });
   }
-  const center={x:size.w*.5,y:size.h*.48};
-  const pin=(n:WebNode)=>{const p=drag?.id===n.id?drag:n;return {x:p.x*size.w/100,y:p.y*size.h/100};};
-  function wire(id:string,a:Point,b:Point,type:Thread,label:string,from:string,to:string,cross=false) {
-    const spring=springs.current.get(to),other=springs.current.get(from);
-    const cx=(a.x+b.x)/2+(spring?.x||0)+(other?.x||0);
-    const cy=(a.y+b.y)/2+Math.max(14,68-Math.hypot(a.x-b.x,a.y-b.y)*.11)*(cross?.75:1)+(spring?.y||0)+(other?.y||0);
-    const path='M '+a.x+' '+a.y+' Q '+cx+' '+cy+' '+b.x+' '+b.y;
-    const lit=!!focus&&(focus===to||focus===from);
-    return <g key={id} opacity={(filter&&filter!==type)||(focus&&!lit)?0.32:1} onPointerEnter={()=>impulse(to,0,0,2.2)}>
-      <path d={path} className="bw-shadow" strokeWidth={4}/>
-      <path d={path} fill="none" stroke={threads[type][1]} strokeWidth={cross?1.6:2.5} strokeDasharray={type==="enemy"?"7 4":type==="secret"?"3 5":undefined}/>
-      {lit&&<path d={path} className="bw-pulse"/>}
-      <text x={(a.x+2*cx+b.x)/4} y={(a.y+2*cy+b.y)/4} textAnchor="middle">{label}</text></g>;
+  const center = { x: size.w * 0.5, y: size.h * 0.48 };
+  const pin = (n: WebNode) => {
+    const p = drag?.id === n.id ? drag : n;
+    return { x: (p.x * size.w) / 100, y: (p.y * size.h) / 100 };
+  };
+  function wire(
+    id: string,
+    a: Point,
+    b: Point,
+    type: Thread,
+    label: string,
+    from: string,
+    to: string,
+    cross = false,
+  ) {
+    const spring = springs.current.get(to),
+      other = springs.current.get(from);
+    const cx = (a.x + b.x) / 2 + (spring?.x || 0) + (other?.x || 0);
+    const cy =
+      (a.y + b.y) / 2 +
+      Math.max(14, 68 - Math.hypot(a.x - b.x, a.y - b.y) * 0.11) * (cross ? 0.75 : 1) +
+      (spring?.y || 0) +
+      (other?.y || 0);
+    const path = "M " + a.x + " " + a.y + " Q " + cx + " " + cy + " " + b.x + " " + b.y;
+    const middle = { x: (a.x + 2 * cx + b.x) / 4, y: (a.y + 2 * cy + b.y) / 4 };
+    const tagWidth = label.length * 5.5 + 8;
+    const lit = !!focus && (focus === to || focus === from);
+    return (
+      <g
+        key={id}
+        opacity={(filter && filter !== type) || (focus && !lit) ? 0.32 : 1}
+        onPointerEnter={() => impulse(to, 0, 0, 2.2)}
+      >
+        <path d={path} className="bw-shadow" strokeWidth={4} />
+        <path
+          d={path}
+          fill="none"
+          stroke={threads[type][1]}
+          strokeWidth={cross ? 1.6 : 2.5}
+          strokeDasharray={type === "enemy" ? "7 4" : type === "secret" ? "3 5" : undefined}
+        />
+        {lit && <path d={path} className="bw-pulse" />}
+        {label && (
+          <g transform={`translate(${middle.x} ${middle.y})`} pointerEvents="none">
+            <rect
+              x={-tagWidth / 2}
+              y={-7}
+              width={tagWidth}
+              height={14}
+              rx={2}
+              fill="#151016"
+              stroke={threads[type][1]}
+              strokeOpacity=".55"
+            />
+            <text y={3} textAnchor="middle">
+              {label}
+            </text>
+          </g>
+        )}
+      </g>
+    );
   }
-  const pending=web.nodes.filter(n=>!n.name.trim()).length;
-  return <section className="bw" style={clanStyle(clan)} aria-label="Teia de sangue">
-    <header><div className="bw-legend" aria-label="Filtrar fios">{types.map(t=><button type="button" key={t} aria-pressed={filter===t}
-      onFocus={()=>setFilter(t)} onBlur={()=>setFilter(null)} onPointerEnter={()=>setFilter(t)} onPointerLeave={()=>setFilter(null)}
-      onClick={()=>setFilter(filter===t?null:t)}><i style={{background:threads[t][1]}}/>{threads[t][0]}</button>)}</div>
-    {change&&<div><button type="button" disabled={web.nodes.length>=8} onClick={()=>{
-      const n=placeFree(newNode("custom:"+crypto.randomUUID(),"Livre","Rival","enemy"),web.nodes,web.nodes.length+1);
-      change({...web,nodes:[...web.nodes,n]});select(n.id);setLink("");
-    }}><Plus/> Novo vínculo</button><button type="button" onClick={()=>change({...web,nodes:web.nodes.map((n,i)=>({...n,...radial(i%8,Math.min(8,web.nodes.length-8*Math.floor(i/8)))}))})}><RotateCcw/> Reorganizar teia</button></div>}</header>
-    <div className="bw-layout"><div className="bw-map" ref={stage}>
-      {["ELÍSIO · CENTRO","DISTRITO FINANCEIRO","SUBSOLO & TÚNEIS","ZONA PORTUÁRIA"].map((d,i)=><small className={"bw-district d"+i} key={d}>{d}</small>)}
-      <svg className="bw-wires" aria-hidden="true">{visible.map(n=>wire(n.id,center,pin(n),n.wireType,n.wireLabel,"",n.id))}
-        {web.crossEdges.map(e=>{const a=visible.find(n=>n.id===e.fromId),b=visible.find(n=>n.id===e.toId);return a&&b&&wire(e.id,pin(a),pin(b),e.wireType,e.label,a.id,b.id,true);})}</svg>
-      <div className="bw-center">{avatar?<img alt="" src={avatar}/>:<ClanSigil name={clan}/>}<strong>{name||"Sem nome"}</strong><small>{clan}</small></div>
-      {visible.map((n,i)=>{const p=pin(n);return <button key={n.id} type="button" className="bw-card" data-kind={n.kind} data-placeholder={!n.name.trim()}
-        data-dim={!!((focus&&!neighbors.has(n.id))||(filter&&filter!==n.wireType))} aria-pressed={active===n.id} aria-label={n.name||n.wireLabel}
-        style={{left:p.x,top:p.y,"--pin":threads[n.wireType][1],"--tilt":i%2?"1.5deg":"-2deg"} as CSSProperties}
-        onPointerEnter={()=>{setHover(n.id);impulse(n.id,0,0,2.2);}} onPointerLeave={()=>setHover("")}
-        onPointerDown={e=>{if(!change||e.button!==0||window.matchMedia("(max-width:767px)").matches)return;
-          e.currentTarget.setPointerCapture(e.pointerId);press.current={id:n.id,start:{x:e.clientX,y:e.clientY},last:{x:e.clientX,y:e.clientY},origin:n,moved:false};}}
-        onPointerMove={move} onPointerCancel={()=>{press.current=null;setDrag(null);}}
-        onPointerUp={e=>{const p=press.current;if(p?.moved){const pos=bounded(p.origin.x+(e.clientX-p.start.x)*100/size.w,p.origin.y+(e.clientY-p.start.y)*100/size.h);patch(n.id,pos);impulse(n.id,0,0,4.5);}setDrag(null);}}
-        onClick={e=>{if(e.detail===0||!press.current?.moved)pick(n.id);press.current=null;}}
-        onKeyDown={e=>{const delta:Record<string,Point>={ArrowLeft:{x:-2,y:0},ArrowRight:{x:2,y:0},ArrowUp:{x:0,y:-2},ArrowDown:{x:0,y:2}};
-          if(change&&delta[e.key]){e.preventDefault();patch(n.id,bounded(n.x+delta[e.key].x,n.y+delta[e.key].y));}}}>
-        <i/><small>{n.originLabel} · {({kindred:"Membro",mortal:"Mortal",threat:"Ameaça"})[n.kind]}</small><strong>{n.name||"Nomear vínculo"}</strong><span>{n.wireLabel}</span></button>;})}
-    </div><aside ref={dossier}>
-      {web.nodes.length>8&&<div className="bw-choices">{Array.from({length:Math.ceil(web.nodes.length/8)},(_,i)=><button type="button" key={i} aria-pressed={pageIndex===i} onClick={()=>setPage(i)}>Mapa {i+1}</button>)}</div>}
-      {node?<><div className="bw-heading"><small>{node.originLabel}</small><button type="button" aria-label="Fechar dossiê" onClick={()=>{select("");setLink("");}}><X/></button></div>
-        <h3>Mini-dossiê</h3>{node.note&&<p>{node.note}</p>}
-        <fieldset disabled={!change}><legend className="sr-only">Editar vínculo</legend>
-        {change && node.sourceKey.startsWith("custom:") && <div className="bw-choices">{Object.entries(freeRoles).map(([role,type])=><button key={role} type="button" aria-pressed={node.wireLabel===role}
-          onClick={()=>patch(node.id,{wireLabel:role,wireType:type,kind:type==="boon"?"kindred":type==="enemy"?"threat":"mortal"})}>{role}</button>)}</div>}
-        <label>Nome do vínculo<input value={node.name} onChange={e=>patch(node.id,{name:e.target.value})}/></label>
-        {change&&<button type="button" onClick={()=>{const options=prompts[node.wireType][0].filter(n=>n!==node.name);patch(node.id,{name:options[Math.floor(Math.random()*options.length)]});}}><Sparkles/> Sugerir nome</button>}
-        <div className="bw-choices">{types.map(t=><button type="button" aria-pressed={node.wireType===t} key={t} onClick={()=>patch(node.id,{wireType:t})}><i style={{background:threads[t][1]}}/>{threads[t][0]}</button>)}</div>
-        <label>Etiqueta no fio<input maxLength={24} value={node.wireLabel} onChange={e=>patch(node.id,{wireLabel:e.target.value})}/></label>
-        <label>Segredo ou gancho<textarea value={node.secret} onChange={e=>patch(node.id,{secret:e.target.value})}/></label>
-        {change&&<div className="bw-prompts">{prompts[node.wireType][1].map(s=><button key={s} type="button" onClick={()=>patch(node.id,{secret:s})}>{s}</button>)}</div>}</fieldset>
-        {web.crossEdges.filter(e=>e.fromId===node.id||e.toId===node.id).map(e=>{const other=web.nodes.find(n=>n.id===(e.fromId===node.id?e.toId:e.fromId));return <p key={e.id}>{e.label} · {other?.name||other?.wireLabel} {change&&<button type="button" aria-label="Desfazer ligação" onClick={()=>change({...web,crossEdges:web.crossEdges.filter(edge=>edge.id!==e.id)})}><X/></button>}</p>;})}
-        {change&&<><button type="button" disabled={web.nodes.length<2} aria-pressed={!!link} onClick={()=>setLink(link?"":node.id)}><Link2/> Conectar a outro vínculo</button>
-        {link&&<><p>Escolha a relação e o outro cartão.</p><div className="bw-choices">{Object.keys(crossTypes).map(r=><button type="button" key={r} aria-pressed={relation===r} onClick={()=>setRelation(r)}>{r}</button>)}</div></>}
-        {node.sourceKey.startsWith("custom:")&&<button type="button" onClick={()=>{change({nodes:web.nodes.filter(n=>n.id!==node.id),crossEdges:web.crossEdges.filter(e=>e.fromId!==node.id&&e.toId!==node.id)});select("");setLink("");}}>Remover vínculo</button>}</>}
-      </>:<><h3>Vínculos da noite</h3><p>{pending ? pending+" sem nome · podem ser definidos em jogo." : "Todos os vínculos estão nomeados."}</p></>}
-      <nav className={node&&!link?"bw-list mobile-only":"bw-list"} aria-label="Lista de vínculos">{web.nodes.map(n=><button key={n.id} type="button" onClick={()=>pick(n.id)}><i style={{background:threads[n.wireType][1]}}/>{n.name||n.wireLabel}</button>)}</nav>
-    </aside></div></section>;
+  const pending = web.nodes.filter((n) => !n.name.trim()).length;
+  return (
+    <section className="bw" style={clanStyle(clan)} aria-label="Teia de sangue">
+      <header>
+        <div className="bw-legend" aria-label="Filtrar fios">
+          {types.map((t) => (
+            <button
+              type="button"
+              key={t}
+              aria-pressed={pinnedFilter === t}
+              onPointerEnter={() => preview(t)}
+              onPointerLeave={() => preview(null)}
+              onClick={() => {
+                setFilter(pinnedFilter === t ? null : t);
+                preview(null);
+              }}
+            >
+              <i style={{ background: threads[t][1] }} />
+              {threads[t][0]}
+            </button>
+          ))}
+        </div>
+        {change && (
+          <div>
+            <button
+              type="button"
+              disabled={web.nodes.length >= 8}
+              onClick={() => {
+                const n = placeFree(
+                  newNode("custom:" + crypto.randomUUID(), "Livre", "Rival", "enemy"),
+                  web.nodes,
+                  web.nodes.length + 1,
+                );
+                change({ ...web, nodes: [...web.nodes, n] });
+                select(n.id);
+                setLink("");
+              }}
+            >
+              <Plus /> Novo vínculo
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                change({
+                  ...web,
+                  nodes: web.nodes.map((n, i) => ({
+                    ...n,
+                    ...radial(i % 8, Math.min(8, web.nodes.length - 8 * Math.floor(i / 8))),
+                  })),
+                })
+              }
+            >
+              <RotateCcw /> Reorganizar teia
+            </button>
+          </div>
+        )}
+      </header>
+      <div className="bw-layout">
+        <div className="bw-map" ref={stage}>
+          {["ELÍSIO · CENTRO", "DISTRITO FINANCEIRO", "SUBSOLO & TÚNEIS", "ZONA PORTUÁRIA"].map((d, i) => (
+            <small className={"bw-district d" + i} key={d}>
+              {d}
+            </small>
+          ))}
+          <svg className="bw-wires" aria-hidden="true">
+            {visible.map((n) => wire(n.id, center, pin(n), n.wireType, n.wireLabel, "", n.id))}
+            {web.crossEdges.map((e) => {
+              const a = visible.find((n) => n.id === e.fromId),
+                b = visible.find((n) => n.id === e.toId);
+              return a && b && wire(e.id, pin(a), pin(b), e.wireType, e.label, a.id, b.id, true);
+            })}
+          </svg>
+          <div className="bw-center">
+            {avatar ? <img alt="" src={avatar} /> : <ClanSigil name={clan} />}
+            <strong>{name || "Sem nome"}</strong>
+            <small>{clan}</small>
+          </div>
+          {visible.map((n) => {
+            const p = pin(n);
+            return (
+              <button
+                key={n.id}
+                type="button"
+                className="bw-card"
+                data-kind={n.kind}
+                data-placeholder={!n.name.trim()}
+                data-dim={!!((focus && !neighbors.has(n.id)) || (filter && filter !== n.wireType))}
+                aria-pressed={active === n.id}
+                aria-label={n.name || n.wireLabel}
+                style={
+                  {
+                    left: p.x,
+                    top: p.y,
+                    "--pin": threads[n.wireType][1],
+                    "--tilt": (n.tilt ?? 0) + "deg",
+                  } as CSSProperties
+                }
+                onPointerEnter={() => {
+                  setHover(n.id);
+                  impulse(n.id, 0, 0, 2.2);
+                }}
+                onPointerLeave={() => setHover("")}
+                onPointerDown={(e) => {
+                  if (
+                    !change ||
+                    e.button !== 0 ||
+                    (stage.current?.parentElement?.clientWidth ?? 0) <= 670 ||
+                    window.matchMedia("(max-width:767px)").matches
+                  )
+                    return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  press.current = {
+                    id: n.id,
+                    start: { x: e.clientX, y: e.clientY },
+                    last: { x: e.clientX, y: e.clientY },
+                    origin: n,
+                    moved: false,
+                  };
+                }}
+                onPointerMove={move}
+                onPointerCancel={() => {
+                  press.current = null;
+                  setDrag(null);
+                }}
+                onPointerUp={(e) => {
+                  const p = press.current;
+                  if (p?.moved) {
+                    const pos = bounded(
+                      p.origin.x + ((e.clientX - p.start.x) * 100) / size.w,
+                      p.origin.y + ((e.clientY - p.start.y) * 100) / size.h,
+                    );
+                    patch(n.id, pos);
+                    impulse(n.id, 0, 0, 4.5);
+                  }
+                  setDrag(null);
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0 || !press.current?.moved) pick(n.id);
+                  press.current = null;
+                }}
+                onKeyDown={(e) => {
+                  const delta: Record<string, Point> = {
+                    ArrowLeft: { x: -2, y: 0 },
+                    ArrowRight: { x: 2, y: 0 },
+                    ArrowUp: { x: 0, y: -2 },
+                    ArrowDown: { x: 0, y: 2 },
+                  };
+                  if (change && delta[e.key]) {
+                    e.preventDefault();
+                    patch(n.id, bounded(n.x + delta[e.key].x, n.y + delta[e.key].y));
+                  }
+                }}
+              >
+                <i />
+                <small>
+                  {n.originLabel} · {{ kindred: "Membro", mortal: "Mortal", threat: "Ameaça" }[n.kind]}
+                </small>
+                <strong>{n.name || "Nomear vínculo"}</strong>
+                <span>{n.wireLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+        <aside ref={dossier}>
+          {web.nodes.length > 8 && (
+            <div className="bw-choices">
+              {Array.from({ length: Math.ceil(web.nodes.length / 8) }, (_, i) => (
+                <button type="button" key={i} aria-pressed={pageIndex === i} onClick={() => setPage(i)}>
+                  Mapa {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          {node ? (
+            <>
+              <div className="bw-heading">
+                <small>{node.originLabel}</small>
+                <button
+                  type="button"
+                  aria-label="Fechar dossiê"
+                  onClick={() => {
+                    select("");
+                    setLink("");
+                  }}
+                >
+                  <X />
+                </button>
+              </div>
+              <h3>Mini-dossiê</h3>
+              {node.note && <p>{node.note}</p>}
+              <fieldset disabled={!change}>
+                <legend className="sr-only">Editar vínculo</legend>
+                {change && node.sourceKey.startsWith("custom:") && (
+                  <div className="bw-choices">
+                    {Object.entries(freeRoles).map(([role, type]) => (
+                      <button
+                        key={role}
+                        type="button"
+                        aria-pressed={node.wireLabel === role}
+                        onClick={() =>
+                          patch(node.id, {
+                            wireLabel: role,
+                            wireType: type,
+                            kind: type === "boon" ? "kindred" : type === "enemy" ? "threat" : "mortal",
+                          })
+                        }
+                      >
+                        {role}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <label>
+                  Nome do vínculo
+                  <input
+                    maxLength={120}
+                    value={node.name}
+                    onChange={(e) => patch(node.id, { name: e.target.value })}
+                  />
+                </label>
+                {change && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const options = prompts[node.wireType][0].filter((n) => n !== node.name);
+                      patch(node.id, { name: options[Math.floor(Math.random() * options.length)] });
+                    }}
+                  >
+                    <Sparkles /> Sugerir nome
+                  </button>
+                )}
+                <div className="bw-choices">
+                  {types.map((t) => (
+                    <button
+                      type="button"
+                      aria-pressed={node.wireType === t}
+                      key={t}
+                      onClick={() => patch(node.id, { wireType: t })}
+                    >
+                      <i style={{ background: threads[t][1] }} />
+                      {threads[t][0]}
+                    </button>
+                  ))}
+                </div>
+                <label>
+                  Etiqueta no fio
+                  <input
+                    maxLength={24}
+                    value={node.wireLabel}
+                    onChange={(e) => patch(node.id, { wireLabel: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Segredo ou gancho
+                  <textarea
+                    maxLength={1200}
+                    value={node.secret}
+                    onChange={(e) => patch(node.id, { secret: e.target.value })}
+                  />
+                </label>
+                {change && (
+                  <div className="bw-prompts">
+                    {secretPrompts(node).map((s) => (
+                      <button key={s} type="button" onClick={() => patch(node.id, { secret: s })}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+              {web.crossEdges
+                .filter((e) => e.fromId === node.id || e.toId === node.id)
+                .map((e) => {
+                  const other = web.nodes.find((n) => n.id === (e.fromId === node.id ? e.toId : e.fromId));
+                  return (
+                    <p key={e.id}>
+                      {e.label} · {other?.name || other?.wireLabel}{" "}
+                      {change && (
+                        <button
+                          type="button"
+                          aria-label="Desfazer ligação"
+                          onClick={() =>
+                            change({ ...web, crossEdges: web.crossEdges.filter((edge) => edge.id !== e.id) })
+                          }
+                        >
+                          <X />
+                        </button>
+                      )}
+                    </p>
+                  );
+                })}
+              {change && (
+                <>
+                  <button
+                    type="button"
+                    disabled={web.nodes.length < 2}
+                    aria-pressed={!!link}
+                    onClick={() => {
+                      setLink(link ? "" : node.id);
+                      setHover("");
+                    }}
+                  >
+                    <Link2 /> Conectar a outro vínculo
+                  </button>
+                  {link && (
+                    <>
+                      <p>Escolha a relação e o outro cartão.</p>
+                      <div className="bw-choices">
+                        {Object.keys(crossTypes).map((r) => (
+                          <button
+                            type="button"
+                            key={r}
+                            aria-pressed={relation === r}
+                            onClick={() => {
+                              setRelation(r);
+                              setCrossLabel(r);
+                            }}
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                      <label>
+                        Etiqueta da ligação
+                        <input
+                          maxLength={24}
+                          value={crossLabel}
+                          onChange={(e) => setCrossLabel(e.target.value)}
+                        />
+                      </label>
+                    </>
+                  )}
+                  {node.sourceKey.startsWith("custom:") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        change({
+                          nodes: web.nodes.filter((n) => n.id !== node.id),
+                          crossEdges: web.crossEdges.filter(
+                            (e) => e.fromId !== node.id && e.toId !== node.id,
+                          ),
+                        });
+                        select("");
+                        setLink("");
+                      }}
+                    >
+                      Remover vínculo
+                    </button>
+                  )}
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <h3>Vínculos da noite</h3>
+              <p>
+                {pending
+                  ? pending + " sem nome · podem ser definidos em jogo."
+                  : "Todos os vínculos estão nomeados."}
+              </p>
+            </>
+          )}
+          <nav className={node && !link ? "bw-list mobile-only" : "bw-list"} aria-label="Lista de vínculos">
+            {web.nodes.map((n) => (
+              <button key={n.id} type="button" onClick={() => pick(n.id)}>
+                <i style={{ background: threads[n.wireType][1] }} />
+                {n.name || n.wireLabel}
+              </button>
+            ))}
+          </nav>
+        </aside>
+      </div>
+    </section>
+  );
 }

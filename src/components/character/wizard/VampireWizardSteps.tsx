@@ -268,6 +268,7 @@ export function VampireWizardSteps({
 
   const [sect, setSect] = useState<Sect>("Camarilla");
   const [status, setStatus] = useState(1);
+  const [sealedSect,setSealedSect]=useState("");
   const [portalPhase, setPortalPhase] = useState<PortalPhase>("closed");
   useEffect(() => {
     if (step !== 5 && portalPhase === "open") setPortalPhase("table");
@@ -419,10 +420,12 @@ export function VampireWizardSteps({
     description: g.description + " (Predador: " + v5Predator.name + ")",
   }));
   const havenDots = v5Advantages.find(a => a.name === "Refúgio")?.dots ?? 0;
-  const webSources = sources(sire,sireClan,portalPhase === "sealed" ? sect : "",[...inheritedAdvantages,...v5Advantages],v5Touchstones);
+  if (portalPhase === "sealed" && sealedSect !== sect) setSealedSect(sect);
+  const webSources = sources(sire,sireClan,sealedSect,[...inheritedAdvantages,...v5Advantages],v5Touchstones);
   const sourceVersion = JSON.stringify(webSources);
   const [lastSources,setLastSources] = useState("");
   const bloodWeb = syncWeb(savedWeb, webSources);
+  const unnamedLinks = bloodWeb.nodes.filter(n => !n.name.trim()).length;
   if (lastSources !== sourceVersion) {
     setLastSources(sourceVersion);
     setSavedWeb(bloodWeb);
@@ -840,7 +843,7 @@ export function VampireWizardSteps({
             advantages: finalAdvantages,
             touchstones: v5Touchstones.filter(t=>t.name.trim()),
             xpCurrent: startingXp, xpTotal: startingXp, hunger: 1,
-            systemData: {...embraceData, bloodWeb, havenSite:havenDots ? havenSite : "", ...(isThinBloodV5 && {thinBloodTraits}), age, faction, havenModules:havenOptions.filter(o => v5Advantages.some(a => a.id === havenId(o.name))).map(o => o.name), sect, status, crest:clan, tenets:tenets.filter(Boolean)},
+            systemData: {...embraceData, bloodWeb, havenSite:havenDots ? havenSite : "", ...(isThinBloodV5 && {thinBloodTraits}), age, faction, sealedSect, havenModules:havenOptions.filter(o => v5Advantages.some(a => a.id === havenId(o.name))).map(o => o.name), sect, status, crest:clan, tenets:tenets.filter(Boolean)},
             inventory: inventorySlots.flatMap((name,i)=>name ? [{id:makeId(),name,category:essentials[i][0],quantity:1,notes:""}] : []),
             healthMax: calcDerivedHealthMax(v5Attrs.stamina),
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
@@ -943,7 +946,7 @@ export function VampireWizardSteps({
       {!isV20 && <div className="blood-ritual">
         <div className="blood-portrait" data-clan={clan} style={clanStyle(clan)}>{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<span key={clan} className={clan ? "vitae-wax" : "vitae-empty"} style={clanStyle(clan)}><ClanSigil name={clan}/></span><strong>{name || clan || "Sem nome"}</strong>{concept && <small>{concept}</small>}</div>
         <p>{generation}ª · {age} · Potência {clamp(bloodPotency + (isThinBloodV5 ? 0 : v5Predator?.bloodPotencyDelta ?? 0),0,10)}</p>
-        {step===6 && bloodWeb.nodes.some(n=>!n.name.trim()) && <p>{bloodWeb.nodes.filter(n=>!n.name.trim()).length} vínculo(s) sem nome na teia</p>}
+        {step===6 && unnamedLinks>0 && <p>{unnamedLinks} {unnamedLinks===1?"vínculo":"vínculos"} sem nome na teia</p>}
         {(sire || sireClan) && <p>Senhor · {sire || "Desconhecido"}{sireClan && " · " + sireClan}</p>}
         {embrace && <p>Abraço · {embrace}</p>}
         <p>Fome 1/5 · 0 Manchas</p>
