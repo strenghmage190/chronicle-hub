@@ -156,6 +156,14 @@ function makeValidV20Input() {
 
 describe("wizardRules", () => {
   describe("V5", () => {
+    it("atribui a pendência do poder bônus ao predador depois de preencher os poderes do clã", () => {
+      const input = makeValidV5Input();
+      input.disciplines[0].powers.pop();
+      const { stepErrors } = validateV5Creation(input);
+      expect(stepErrors.cla).toBeUndefined();
+      expect(stepErrors.predador).toHaveLength(1);
+    });
+
     it("accepts a valid V5 character", () => {
       const res = validateV5Creation(makeValidV5Input());
       expect(res.isValid).toBe(true);
