@@ -1,5 +1,6 @@
-import { Flame, Link2Off, Sword, Paperclip } from "lucide-react";
+import { Link2Off, Sword, Paperclip } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ClanSigil } from "./BloodRitual";
 import "./night-portals.css";
 
 const cults: Record<string, string> = {
@@ -15,6 +16,12 @@ function Ankh() {
   return <svg viewBox="0 0 40 48" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M20 22C2 10 16 0 20 4c8-4 18 8 0 18zm0 0v22M8 25h24"/></svg>;
 }
 
+function StreetAnkh() {
+  return <svg aria-hidden="true" viewBox="0 0 44 48" fill="none" stroke="currentColor" strokeWidth="3">
+    <path d="M20 19C2 4 35-4 24 15l-4 4-9 27m9-27 13 23M5 29l33-8M8 35l29-17"/>
+  </svg>;
+}
+
 const portals = {
   Camarilla: {
     name: "Camarilla", title: "Convite do Elísio", call: "A corte solicita sua presença.", art: "elisio", stamp: "Elísio", Icon: Ankh,
@@ -24,7 +31,7 @@ const portals = {
     cults: ["", "Culto de Mithras", "Arcontes"],
   },
   Anarquistas: {
-    name: "Movimento Anarquista", title: "Manifesto de Rua", call: "O bairro decide com quem conta.", art: "manifesto", stamp: "Sem senhores", Icon: Flame,
+    name: "Movimento Anarquista", title: "Manifesto de Rua", call: "O bairro decide com quem conta.", art: "manifesto", stamp: "Sem senhores", Icon: StreetAnkh,
     laws: ["Defende o bairro.", "Mantém os mortais alheios.", "Decide com os teus."],
     gift: "Uma rede de camaradas e passagem pelo Baronato.", price: "Quando a rua chama, esperam tua presença.",
     ranks: ["Sangue-Livre", "Camarada", "Emissário", "Líder de bando", "Barão"],
@@ -38,7 +45,7 @@ const portals = {
     cults: ["", "Bahari", "Culto de Mithras", "Ministério de Set"],
   },
   Sabá: {
-    name: "Sabá / Cultos", title: "Pergaminho de Juramento", call: "O bando aguarda tua palavra.", art: "pergaminho", stamp: "Proibido", Icon: Sword,
+    name: "Sabá / Cultos", title: "Pergaminho de Juramento", call: "O bando aguarda tua palavra.", art: "pergaminho", stamp: "Heresia · Rito proibido", Icon: Sword,
     laws: ["Honra o bando.", "Atende aos ritos.", "Combate os Antediluvianos."],
     gift: "A proteção do bando e acesso aos ritos.", price: "O juramento exige sangue e lealdade.",
     ranks: ["Recruta", "Membro do bando", "Sacerdote", "Ductus", "Bispo"],
@@ -55,13 +62,37 @@ function Seal({ sect }: { sect: Sect }) {
   return <span className="pact-emblem" aria-hidden="true"><Icon/></span>;
 }
 
+function Lineage({ clan, sect }: { clan: string; sect: Sect }) {
+  const lineage = clan || "Linhagem Indefinida";
+  return <span className="pact-lineage" aria-label={lineage} title={lineage}>
+    {sect === "Autarkis" && <Paperclip className="file-clip" aria-hidden="true"/>}
+    {sect === "Sabá" && <svg className="ritual-ring" aria-hidden="true" viewBox="0 0 60 60" fill="none" stroke="currentColor">
+      <circle cx="30" cy="30" r="28"/><circle cx="30" cy="30" r="21"/>
+      <path d="m30 3 23 40H7zm0 54L7 17h46z"/>
+    </svg>}
+    {sect === "Anarquistas" && <StreetAnkh/>}
+    <ClanSigil name={clan}/>
+    {sect === "Autarkis" && <span><small>Subject clan</small>{lineage}</span>}
+  </span>;
+}
+
+function PaperArt({ sect }: { sect: Sect }) {
+  return <span className="pact-art" aria-hidden="true">
+    {sect === "Camarilla" && <><Ankh/>{[0,1,2,3].map(i=><svg className="deco-corner" key={i} viewBox="0 0 50 50" fill="none" stroke="currentColor">
+      <path d="M2 48V2h46M9 37V9h28M4 24l20-20M14 14h9l-9 9z"/>
+    </svg>)}</>}
+    {sect === "Sabá" && <Sword/>}
+    {sect === "Anarquistas" && <><i/><i/></>}
+  </span>;
+}
+
 type Props = {
-  characterName: string; sect: Sect; status: number; faction: string; phase: PortalPhase;
+  clan: string; characterName: string; sect: Sect; status: number; faction: string; phase: PortalPhase;
   choose: (sect: Sect) => void; setStatus: (rank: number) => void;
   setFaction: (faction: string) => void; setPhase: (phase: PortalPhase) => void;
 };
 
-export function NightPortals({ characterName, sect, status, faction, phase, choose, setStatus, setFaction, setPhase }: Props) {
+export function NightPortals({ clan, characterName, sect, status, faction, phase, choose, setStatus, setFaction, setPhase }: Props) {
   const doc = portals[sect];
   const [opening, setOpening] = useState(false);
   const [signing, setSigning] = useState(false);
@@ -98,7 +129,7 @@ export function NightPortals({ characterName, sect, status, faction, phase, choo
         return <button type="button" key={key} ref={key===sect && !reading ? focus : undefined}
           className="pact-paper pact-cover" data-paper={paper.art} data-held={reading && key===sect}
           onClick={() => choose(key)}>
-          {paper.art==="arquivo" && <Paperclip className="pact-clip" aria-hidden="true"/>}
+          <PaperArt sect={key}/><Lineage clan={clan} sect={key}/>
           <Seal sect={key}/><small>{paper.name}</small><strong>{paper.title}</strong><i>{paper.call}</i>
           <span className="pact-imprint">{paper.stamp}</span>
         </button>;
@@ -110,8 +141,14 @@ export function NightPortals({ characterName, sect, status, faction, phase, choo
       <span className="pact-threshold"><strong>O Limiar da Corte</strong><i>Quatro pactos aguardam sobre a mesa.</i><b>✦ Abrir a Porta</b></span>
     </button>}
     {reading && <article className="pact-paper pact-letter" data-paper={doc.art}>
-      <header><Seal sect={sect}/><div><small>{doc.name}</small><h3>{doc.title}</h3></div>
+      <PaperArt sect={sect}/>
+      {sect==="Autarkis" && <span className="file-index">Arquivo Nº V5-AUT // Sem jurisdição</span>}
+      <header>
+        {sect==="Camarilla" ? <Ankh/> : <Lineage clan={clan} sect={sect}/>}
+        <div><small>{doc.name}</small><h3>{doc.title}</h3></div>
         <button ref={focus} type="button" disabled={signing} onClick={()=>setPhase("table")}>← Devolver à mesa</button></header>
+      {sect==="Camarilla" ? <p className="court-salute">Por decreto da Corte, convoca-se {characterName.trim() || "o portador deste convite"} · {clan ? "sangue de "+clan : "Linhagem Indefinida"}.</p>
+        : <div className="pact-notations"><span className="pact-imprint">{doc.stamp}</span>{sect==="Autarkis" && <span className="file-redaction">[REDIGIDO]</span>}</div>}
       <div className="pact-columns">
         <div><h4>Doutrina e leis</h4><ul>{doc.laws.map(law=><li key={law}>{law}</li>)}</ul>
           <p><b>Concede</b> · {doc.gift}</p><p><b>Exige</b> · {doc.price}</p>
@@ -120,10 +157,12 @@ export function NightPortals({ characterName, sect, status, faction, phase, choo
           <p aria-live="polite">{cults[faction]}</p></div>
         <div><h4>Seu cargo na noite</h4><div className="pact-ranks">{doc.ranks.map((rank,i)=>
           <button key={rank} type="button" disabled={signing} aria-pressed={status===i+1} onClick={()=>setStatus(i+1)}>
-            <b>{i+1}♦</b><span>{rank}</span><small>{i ? i+" pt" : "Gratuito"}</small>
+            <b>{sect==="Autarkis" ? "NÍVEL 0"+(i+1) : (i+1)+"♦"}</b><span>{rank}</span><small>{i ? i+" pt" : "Gratuito"}</small>
           </button>)}</div></div>
       </div>
-      <footer><div><small>Assinado por</small><i>{characterName.trim() || "________________"}</i></div>
+      <footer>{sect==="Camarilla" && <Lineage clan={clan} sect={sect}/>}
+        <div><small>{sect==="Sabá" ? "Selado em Vitae por" : "Assinado por"}</small>
+          <i>{characterName.trim() || "________________"}{sect==="Sabá" && " · "+(clan ? "Linhagem "+clan : "Linhagem Indefinida")}</i></div>
         <button type="button" disabled={signing} className="pact-sign" onClick={()=>setSigning(true)}>✦ Assinar e Selar Pacto</button>
         {signing && <span className="pact-wax"><Seal sect={sect}/></span>}</footer>
     </article>}

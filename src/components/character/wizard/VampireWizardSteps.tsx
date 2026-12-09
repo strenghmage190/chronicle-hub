@@ -1343,7 +1343,7 @@ export function VampireWizardSteps({
           </section>
         ) : step === 5 ? (
           <div className="space-y-4">
-            <NightPortals characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
+            <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
               setPhase={setPortalPhase} setStatus={setStatus} setFaction={setFaction}
               choose={next => {
                 if (next !== sect) {

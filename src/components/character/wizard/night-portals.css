@@ -19,7 +19,6 @@
 .pact-paper[data-paper=manifesto] .pact-imprint,.pact-paper[data-paper=pergaminho] .pact-imprint { border:2px solid; padding:2px 5px; transform:rotate(-6deg); }
 .pact-paper[data-paper=arquivo] { --tilt:-1.2deg; --mark:#bfcfd2; --ink:#edf0ec; border-top:6px solid #747e80; background:repeating-linear-gradient(0deg,transparent 0 20px,#c8d5df10 20px 21px),linear-gradient(125deg,#414a4b,#252a30); }
 .pact-paper[data-paper=arquivo]::before { content:""; position:absolute; left:0; top:-12px; width:34%; height:10px; border-radius:4px 7px 0 0; background:#747e80; }
-.pact-clip { position:absolute; right:9px; top:6px; width:22px; color:#e1dfda; }
 .pact-paper[data-paper=pergaminho] { --tilt:1.8deg; --mark:#f6a896; background:radial-gradient(ellipse at 95% 90%,#521c17 0 3%,transparent 15%),repeating-linear-gradient(12deg,#100a0717 0 1px,transparent 1px 4px),radial-gradient(ellipse,#64432d,#492e20 70%,#1c1511); box-shadow:inset 0 0 16px 4px #23130e,0 8px 14px #000b; border:1px solid #3e2419; border-radius:2% 1% 3% 1%; }
 .pact-emblem { width:38px; height:38px; flex:none; display:grid; place-items:center; color:var(--mark,#ecd298); }
 .pact-emblem svg { width:70%; height:70%; }
@@ -78,4 +77,82 @@
 @media(prefers-reduced-motion:reduce) {
  .pact-stage * { animation:none!important; transition:none!important; }
  .pact-stage .pact-leaves i,.pact-cover:is(:hover,:focus-visible) { transform:none!important; }
+}
+
+/* The printed artwork stays at paper scale while the photographic stock crops. */
+.pact-paper { isolation:isolate; }
+.pact-paper[data-paper=elisio] { background:#120e10 url('/images/v5/papers/camarilla-paper.webp') center/cover; }
+.pact-paper[data-paper=manifesto] { --ink:#1a1410; --mark:#811520; background:#d8c8a8 url('/images/v5/papers/anarch-paper.webp') center/cover; }
+.pact-paper[data-paper=arquivo] { background:repeating-linear-gradient(0deg,transparent 0 19px,#cbd7e314 20px),linear-gradient(#18222e66,#18222e66),url('/images/v5/papers/autarkis-paper.webp') center/cover; }
+.pact-paper[data-paper=pergaminho] { background:linear-gradient(#21130aca,#21130abf),url('/images/v5/papers/sabbat-paper.webp') center/cover; }
+.pact-art { overflow:hidden; position:absolute; inset:0; z-index:-1; pointer-events:none; color:var(--mark); }
+.pact-art>svg:first-child:not(.deco-corner) { position:absolute; top:11%; left:25%; width:50%; height:78%; opacity:.055; }
+[data-paper=pergaminho] .pact-art>svg { transform:rotate(-45deg); opacity:.08!important; }
+.deco-corner { position:absolute; width:30px; height:30px; }
+.deco-corner:nth-of-type(2) { left:3px;top:3px; }
+.deco-corner:nth-of-type(3) { right:3px;top:3px;transform:rotate(90deg); }
+.deco-corner:nth-of-type(4) { bottom:3px;right:3px;transform:rotate(180deg); }
+.deco-corner:last-child { bottom:3px;left:3px;transform:rotate(270deg); }
+.pact-lineage { display:inline-flex; align-items:center; justify-content:center; position:relative; flex:none; }
+.pact-lineage .vitae-sigil { display:block; width:27px; height:27px; }
+.pact-cover .pact-lineage { position:absolute; top:12px; left:12px; }
+[data-paper=elisio] .pact-lineage { width:40px; height:38px; border-radius:46% 53% 45% 50%; border:3px double #a55442; background:radial-gradient(ellipse at 30% 20%,#9c4039,#601b1c 68%,#3b1116); color:#f3c980; box-shadow:1px 3px 3px #0007; }
+[data-paper=elisio] .pact-lineage .vitae-sigil { width:23px;height:23px; }
+.pact-letter[data-paper=elisio] header { justify-content:center; text-align:center; color:#e9cd90; gap:8px; }
+.pact-letter[data-paper=elisio] header>svg { width:30px;height:36px; }
+.pact-letter[data-paper=elisio] header button { position:absolute; right:20px;top:16px; }
+.pact-letter[data-paper=elisio] h3 { font-family:var(--font-cinzel,Georgia),serif; font-variant:small-caps; }
+.court-salute { text-align:center; font:italic 19px/1.2 var(--font-cormorant,Georgia),serif; margin:6px 0 2px; }
+.pact-letter[data-paper=elisio] .pact-columns { text-align:center; grid-template-columns:1fr; }
+[data-paper=elisio] .pact-columns ul { display:flex; justify-content:center; flex-wrap:wrap; list-style:none; gap:0 1em; padding:0; }
+[data-paper=elisio] .pact-cults { justify-content:center; }
+[data-paper=elisio] .pact-ranks { grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; }
+[data-paper=elisio] .pact-ranks button { flex-direction:column; text-align:center; gap:1px; border:0; border-inline-end:1px solid #9c814966; color:#e4c888; background:transparent; box-shadow:none; }
+[data-paper=elisio] .pact-ranks b { border:1px solid transparent; border-radius:50%; padding:1px 7px; }
+[data-paper=elisio] .pact-ranks [aria-pressed=true] b { border-color:#dfc581; box-shadow:0 0 8px #d9b35e55; }
+[data-paper=elisio] .pact-ranks small { margin:0; }
+.pact-letter footer .pact-lineage+div { margin-right:auto; }
+.pact-paper[data-paper=manifesto]::before { display:none; }
+[data-paper=manifesto] .pact-art i { position:absolute; top:4px; width:38px;height:10px; background:#eee0b0a8; border-inline:1px dashed #a79468; }
+[data-paper=manifesto] .pact-art i:first-child { left:9%;transform:rotate(-10deg); }
+[data-paper=manifesto] .pact-art i+i { right:9%;transform:rotate(11deg); }
+[data-paper=manifesto] .pact-lineage { transform:rotate(9deg); color:#801920; gap:2px; }
+[data-paper=manifesto] .pact-lineage>svg:first-child { width:23px;height:27px; }
+.pact-cover[data-paper=manifesto] .pact-lineage { left:auto;right:9px;top:17px; }
+.pact-letter[data-paper=manifesto] header .pact-lineage { order:2; }
+.pact-letter[data-paper=manifesto] h3 { text-transform:uppercase; font:900 clamp(20px,4cqw,36px)/1 var(--font-cinzel,Georgia),serif; transform:rotate(-2deg); }
+.pact-notations { display:flex; align-items:center; justify-content:space-between; margin:6px 0 0; }
+.pact-notations .pact-imprint { margin:0; }
+[data-paper=manifesto] .pact-ranks button { border:0;border-bottom:1px dashed #4f342b; }
+[data-paper=manifesto] .pact-ranks [aria-pressed=true] { box-shadow:inset 5px 0 #8f131b; background:repeating-linear-gradient(-6deg,#9c293322 0 2px,transparent 2px 4px); text-decoration:underline #811520 2px; }
+[data-paper=arquivo] { font-family:var(--font-jetbrains,monospace),monospace; }
+[data-paper=arquivo] .pact-lineage { background:#c4d0d1; color:#202a32; padding:4px 6px; gap:5px; transform:rotate(-3deg); font:600 11px/1.15 var(--font-jetbrains,monospace),monospace; }
+[data-paper=arquivo] .pact-lineage small { display:block; font-size:8px; letter-spacing:.09em; text-transform:uppercase; }
+.file-clip { position:absolute; left:1px;top:-8px; width:17px;height:22px; color:#84959e;filter:drop-shadow(1px 1px 0 #283038); }
+.file-index { display:inline-block; background:#b3bfc1; color:#1a2733; font:bold 10px monospace; padding:3px 8px; text-transform:uppercase; margin-bottom:7px; }
+.file-redaction { background:#0c1014; padding:2px 9px; color:#c0c8cb; font:11px monospace; letter-spacing:.12em; }
+[data-paper=arquivo] .pact-columns { grid-template-columns:1fr 1.35fr; }
+[data-paper=arquivo] .pact-columns>div:first-child { order:2; }
+[data-paper=arquivo] .pact-ranks button { border:0; border-bottom:1px solid #819195; gap:4px; }
+[data-paper=arquivo] .pact-ranks button::before { content:'□'; }
+[data-paper=arquivo] .pact-ranks button[aria-pressed=true]::before { content:'☒'; }
+[data-paper=arquivo] .pact-ranks b { font:10px monospace; white-space:nowrap; }
+[data-paper=arquivo] .pact-ranks span,[data-paper=arquivo] .pact-imprint { text-transform:uppercase; }
+[data-paper=arquivo] .pact-imprint { border:2px solid; padding:2px 6px; }
+[data-paper=pergaminho] .pact-lineage { width:46px;height:46px;color:#f1ad96; }
+.ritual-ring { position:absolute;inset:0;width:100%;height:100%; }
+.pact-letter[data-paper=pergaminho] { font:italic 16px/1.17 var(--font-cormorant,Georgia),serif; }
+[data-paper=pergaminho] :is(h3,h4) { font-family:var(--font-cinzel,Georgia),serif; }
+[data-paper=pergaminho] .pact-ranks button { border:0;border-bottom:1px solid #ae8064; font:italic 17px/1 var(--font-cormorant,Georgia),serif; }
+[data-paper=pergaminho] footer i { color:#f1aca1; }
+.pact-cover[data-paper=arquivo] .pact-lineage { top:8px;left:5px; }
+@container (max-width:620px) {
+ .pact-letter[data-paper=elisio] header button { position:static; margin:0; }
+ .pact-letter[data-paper=elisio] header { flex-wrap:wrap; }
+ [data-paper=elisio] .pact-ranks { grid-template-columns:repeat(auto-fit,minmax(74px,1fr)); }
+ [data-paper=arquivo] .pact-columns { grid-template-columns:1fr; }
+ .pact-cover { padding-top:56px; }
+ .pact-cover .pact-lineage { top:5px;left:6px; }
+ .pact-columns { gap:4px; }
+ .pact-columns>* { min-width:0; }
 }
