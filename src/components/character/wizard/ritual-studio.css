@@ -628,3 +628,15 @@
 .lore-purchases { display:grid; gap:.35rem }
 .lore-purchases small { color:#e4bd8e }
 @media(max-width:640px){ .domain-register .v5-domain-options { grid-template-columns:1fr 1fr } .domain-seals { gap:.1rem } .domain-seals strong { font-size:.8rem } }
+
+.ritual-studio[data-scene] :is(.studio-bar,.studio-footer,.studio-card,.studio-heading) { display:none; }
+.ritual-studio[data-scene] .studio-body { display:block; width:100%; max-width:none; }
+.ritual-studio[data-scene] .studio-main { display:block; height:100%; padding:0; }
+.studio-scene-menu { position:absolute; z-index:4; top:max(.65rem,env(safe-area-inset-top)); right:max(.75rem,env(safe-area-inset-right)); display:flex; align-items:center; gap:.45rem; padding:.48rem .8rem; border:1px solid #aa9166; border-radius:4px; background:#191413ed; color:#efe2ca; font-size:.8rem; }
+.studio-scene-menu:focus-visible { outline:2px solid #ffdc98; }
+.ritual-studio[data-scene] .studio-heading { display:none; }
+.studio-scene-action { position:absolute; z-index:4; bottom:max(.75rem,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); white-space:nowrap; }
+.ritual-studio[data-scene="cla"] .vitae-page { min-height:100dvh; }
+.ritual-studio[data-scene="cla"] .clan-stage { min-height:100dvh; padding-block:3.4rem 4.2rem; border:0; }
+.ritual-studio[data-scene="cla"] .clan-window { width:clamp(175px,min(38dvh,52vw),370px); }
+.ritual-studio[data-scene="cla"] .clan-lore { width:min(100%,65rem); margin-inline:auto; }
