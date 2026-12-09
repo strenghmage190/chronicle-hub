@@ -1,6 +1,6 @@
 "use client";
 
-import { Minimize2, Maximize2, ListChecks, CircleDashed, Check, X } from "lucide-react";
+import { Minimize2, Maximize2, ListChecks, Check, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
@@ -263,14 +263,14 @@ export function WizardShell({
                       type="button"
                       disabled={submitting}
                       aria-current={stepIndex === i ? "step" : undefined}
+                      aria-label={system === "vtm_v5" && visited.includes(i) ? step.label + (stepErrors?.[step.id]?.length ? ", pendente" : ", concluído") : undefined}
                       title={stepErrors?.[step.id]?.[0] ?? step.label}
                       onClick={() => navigate(i)}
                     >
                       <span>
-                        {(system==="vtm_v5" ? visited.includes(i) || i===stepIndex : i < stepIndex) && !stepErrors?.[step.id]?.length
+                        {system === "vtm_v5" ? (numerals[i] ?? i + 1) : i < stepIndex && !stepErrors?.[step.id]?.length
                           ? <Check size={14} aria-label="Concluído" />
-                           : system==="vtm_v5" && visited.includes(i) && stepIndex!==i
-                            ? <CircleDashed size={14} aria-label="Pendente"/> : (numerals[i] ?? i + 1)}
+                           : (numerals[i] ?? i + 1)}
                       </span>
                       {step.label}
                     </button>

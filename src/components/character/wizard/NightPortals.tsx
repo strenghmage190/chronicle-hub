@@ -113,7 +113,7 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
         setSigning(false);
         setPhase("sealed");
       }
-    }, reduced ? 0 : opening ? 600 : 420);
+    }, reduced ? 0 : opening ? 600 : 820);
     return () => window.clearTimeout(timer);
   }, [opening, signing, setPhase]);
 
@@ -140,7 +140,7 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
       <span className="pact-leaves" aria-hidden="true"><i/><i/></span>
       <span className="pact-threshold"><strong>O Limiar da Corte</strong><i>Quatro pactos aguardam sobre a mesa.</i><b>✦ Abrir a Porta</b></span>
     </button>}
-    {reading && <article className="pact-paper pact-letter" data-paper={doc.art}>
+    {reading && <article className="pact-paper pact-letter" data-signing={signing || undefined} data-paper={doc.art}>
       <PaperArt sect={sect}/>
       {sect==="Autarkis" && <span className="file-index">Arquivo Nº V5-AUT // Sem jurisdição</span>}
       <header>

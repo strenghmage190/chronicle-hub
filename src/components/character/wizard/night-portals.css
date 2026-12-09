@@ -167,3 +167,11 @@
  .ritual-studio[data-scene="vantagens"] .pact-room:not([data-reading=true]) { min-height:100dvh; }
  .ritual-studio[data-scene="vantagens"] .pact-cover { min-height:11rem; }
 }
+
+@media (prefers-reduced-motion:no-preference) {
+  .pact-letter[data-signing] footer i { animation:pact-ink 450ms ease-in-out both; }
+  .pact-letter[data-signing] .pact-wax { animation:pact-stamp 240ms 450ms both; }
+  .pact-letter[data-signing] { animation:pact-fold 140ms 680ms ease-in both; transform-origin:top center; }
+}
+@keyframes pact-ink { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+@keyframes pact-fold { to { opacity:0; transform:translateY(-16px) scale(.95); } }
