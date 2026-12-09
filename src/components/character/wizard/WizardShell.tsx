@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleDashed, Check, X } from "lucide-react";
+import { ListChecks, CircleDashed, Check, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
@@ -91,6 +91,7 @@ export function WizardShell({
   livePreview,
   children,
 }: WizardShellProps) {
+  const [issuesOpen,setIssuesOpen]=useState(false);
   const [visited,setVisited] = useState<number[]>([0]);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -198,17 +199,17 @@ export function WizardShell({
             )}
             {livePreview}
             {guided && issues.length > 0 && (
-              <details className="studio-issues">
-                <summary>
+              <div className="studio-issues">
+                <button type="button" className="ritual-disclose" aria-expanded={issuesOpen} onClick={()=>setIssuesOpen(!issuesOpen)}><ListChecks size={16}/>
                   {issues.length}{" "}
                   {issues.length === 1 ? "pendência" : "pendências"} de criação
-                </summary>
-                <ul>
+                </button>
+                {issuesOpen && <ul>
                   {issues.map((message, i) => (
                     <li key={i}>{message}</li>
                   ))}
-                </ul>
-              </details>
+                </ul>}
+              </div>
             )}
             {guided && isStoryteller && onToggleHouseRules && (
               <label className="studio-house">

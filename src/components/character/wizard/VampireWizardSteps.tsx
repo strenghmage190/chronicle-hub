@@ -2,7 +2,7 @@
 
 import { Diamond, Droplet, Check, CircleHelp, Crown, EyeOff, Feather, Gavel, Handshake, HeartPulse, HeartCrack, Zap, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PowerSlot, type SlotPower } from "./PowerSlot";
+import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
 import { MortalConceptPicker } from "./MortalConceptPicker";
@@ -220,7 +220,7 @@ export function VampireWizardSteps({
   const [newSpecSkill, setNewSpecSkill] = useState<SkillKey>("academics");
   const [newSpecName, setNewSpecName] = useState("");
 
-  const firstDiscipline = useRef<HTMLSelectElement>(null);
+  const firstDiscipline = useRef<HTMLButtonElement>(null);
   const [clanCandidate, setClanCandidate] = useState(clan);
   const [predatorName, setPredatorName] = useState("");
   const [predatorSpecIdx,setPredatorSpecIdx] = useState(-1);
@@ -238,6 +238,7 @@ export function VampireWizardSteps({
   const [customAdvDots, setCustomAdvDots] = useState(1);
   const [customAdvDesc, setCustomAdvDesc] = useState("");
   const [v5Touchstones,setV5Touchstones] = useState<Touchstone[]>(()=>roman.slice(0,3).map(id=>({id,name:"",conviction:"",bond:"Família"})));
+  const [adjustGeneration,setAdjustGeneration]=useState(false);
   const [age,setAge]=useState("Neófito");
   const [faction,setFaction]=useState("");
 
@@ -312,7 +313,7 @@ export function VampireWizardSteps({
     setMode(initialMode);
     setStep(0);
     setPlayerName(defaultPlayerName);
-    setGeneration(13);
+    setGeneration(13); setAge("Neófito"); setAdjustGeneration(false);
     setBloodPotency(1);
     const initialClan=isV20 || initialMode==="quick" ? "Brujah" : "";
     setClan(initialClan); setClanCandidate(initialClan); setV5Disciplines([]);
@@ -1143,34 +1144,20 @@ export function VampireWizardSteps({
                 </div>
               </div>
             </div>
+            <fieldset className="age-register"><legend>Idade no sangue</legend>
+              <div className="age-cards">{["Sangue-Ralo","Neófito","Ancilla"].map((item,i)=>{
+                const Icon=[Droplet,HeartPulse,Crown][i];
+                return <button type="button" key={item} aria-pressed={age===item} onClick={()=>{
+                  const g=[14,13,11][i];
+                  setAge(item); setGeneration(g); setBloodPotency([0,1,2][i]); setAdjustGeneration(false);
+                  if(clan && (item==="Sangue-Ralo")!==isThinBloodV5) setClanCandidate(item==="Sangue-Ralo"?"Sangue-Ralo":"");
+                }}><Icon/><span>{item}</span><small>{["14ª–16ª","12ª–13ª","10ª–11ª"][i]} geração</small></button>;
+              })}</div>
+              <button type="button" className="ritual-disclose" aria-expanded={adjustGeneration} onClick={()=>setAdjustGeneration(!adjustGeneration)}>Ajustar geração · {generation}ª</button>
+              {adjustGeneration && <div className="ritual-picks">{(age==="Sangue-Ralo"?[14,15,16]:age==="Ancilla"?[10,11]:[12,13]).map(g=>
+                <button key={g} type="button" aria-pressed={generation===g} onClick={()=>{setGeneration(g);setAdjustGeneration(false);}}>{g}ª geração</button>)}</div>}
+            </fieldset>
             <MortalConceptPicker value={concept} onChange={setConcept}/>
-            <details className="vitae-fold"><summary>Idade no sangue e geração · {generation}ª</summary>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Geração
-                </label>
-                <select
-                  aria-label="Geração" value={generation}
-                  onChange={(e) => {
-                    const g = Number(e.target.value);
-                    setGeneration(g);
-                    setAge(g>=14?"Sangue-Ralo":g<=11?"Ancilla":"Neófito");
-                    const preset = V5_GENERATION_PRESETS.find((p) => p.generation === g);
-                    if (preset) setBloodPotency(preset.bloodPotency);
-                  }}
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                >
-                  {V5_GENERATION_PRESETS.filter((p) => {
-                    if (!strict) return true;
-                    return !clan || (isThinBloodV5 ? p.generation >= 14 : p.generation <= 13);
-                  }).map((p) => (
-                    <option key={p.generation} value={p.generation}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            <p>{age} · {startingXp} XP</p></details>
             {embracePicker}
             <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Retrato" showPreview />
           </div>
@@ -1181,27 +1168,29 @@ export function VampireWizardSteps({
               <p role="status">Ao consagrar, serão removidas as disciplinas incompatíveis e seus poderes: {v5Disciplines.filter(d=>!clanDiscOptions(clanCandidate).includes(d.name)).map(d=>d.name).join(", ")}.</p>}
             {clanCandidate==="Sangue-Ralo" && clan!==clanCandidate && predatorName && <p role="status">Consagrar Sangue-Ralo remove a predação {predatorName} e os benefícios da caça.</p>}
             {clan && clanCandidate===clan && (isThinBloodV5 ? <p>Sangue-Ralo começa sem disciplinas de clã.</p> :
-              <section className="vitae-slots"><h3>Disciplinas de {clan}</h3>{[2,1].map(level=>{
-                const disc=v5Disciplines.find(d=>d.level===level);
-                return <fieldset key={level}><legend>{level} {level===1?"ponto":"pontos"} de clã</legend>
-                  <select ref={level===2 ? firstDiscipline : undefined} aria-label={"Disciplina de "+level+" pontos"} value={disc?.name??""} onChange={e=>{
-                    const chosen=e.target.value;
-                    const atOtherLevel=v5Disciplines.find(d=>d.name===chosen);
-                    const next=v5Disciplines.filter(d=>d!==disc && d!==atOtherLevel);
-                    if(chosen) next.push({id:atOtherLevel?.id??makeId(),name:chosen,level,powers:(atOtherLevel?.powers??[]).filter(p=>p.level<=level).slice(0,level)});
-                    if(disc && atOtherLevel) next.push({...disc,level:atOtherLevel.level,powers:disc.powers.filter(p=>p.level<=atOtherLevel.level).slice(0,atOtherLevel.level)});
-                    updateDisciplines(next);
-                  }}><option value="">Escolher disciplina</option>{clanDiscOptions(clan).map(n=>
-                    <option key={n}>{n}</option>)}</select>
-                  {disc && Array.from({length:level},(_,i)=><PowerSlot key={i} label={"Poder "+(i+1)} value={disc.powers[i]}
-                    disabled={i>disc.powers.length} options={powersFor(disc.name,i+1,disc.powers.filter((_,j)=>j!==i))}
-                    onChange={power=>{
-                      const powers=power ? [...disc.powers] : disc.powers.slice(0,i);
-                      if(power) powers[i]=power;
+              <section className="discipline-register"><div className="register-heading"><h3>Disciplinas de {clan}</h3>
+                {v5Disciplines.length>0 && <button type="button" className="ritual-disclose" onClick={()=>updateDisciplines([])}>Refazer</button>}</div>
+                <p aria-live="polite">{!v5Disciplines.some(d=>d.level===2)?"Escolha a disciplina de dois pontos.":!v5Disciplines.some(d=>d.level===1)?"Escolha outra disciplina para um ponto.":"Escolha os três poderes iniciais."}</p>
+                <div className="discipline-deck">{clanDiscOptions(clan).map((name,i)=>{
+                  const assigned=v5Disciplines.find(d=>d.name===name);
+                  return <button type="button" key={name} ref={i===0?firstDiscipline:undefined} aria-pressed={!!assigned}
+                    disabled={!assigned && v5Disciplines.length===2} onClick={()=>{
+                      if(assigned) return;
+                      const level=v5Disciplines.some(d=>d.level===2)?1:2;
+                      updateDisciplines([...v5Disciplines,{id:makeId(),name,level,powers:[]}]);
+                    }}><DisciplineFace name={name}/>{assigned && <b>{assigned.level} {assigned.level===1?"ponto":"pontos"}</b>}</button>;
+                })}</div>
+                <div className="power-tray">{[2,1].flatMap(level=>Array.from({length:level},(_,i)=>{
+                  const disc=v5Disciplines.find(d=>d.level===level);
+                  return <PowerSlot key={level+"-"+i+"-"+(disc?.name??"")} label={(disc?.name??("Disciplina de "+level))+" · poder "+(i+1)}
+                    value={disc?.powers[i]} disabled={!disc || i>disc.powers.length}
+                    options={disc?powersFor(disc.name,i+1,disc.powers.filter((_,j)=>j!==i)):[]} onChange={power=>{
+                      if(!disc || !power) return;
+                      const powers=[...disc.powers]; powers[i]=power;
                       updateDisciplines(v5Disciplines.map(d=>d===disc?{...d,powers}:d));
-                    }}/>)}
-                </fieldset>;
-              })}</section>)}
+                    }}/>;
+                }))}</div>
+              </section>)}
           </div>
         ) : step === 3 ? (
           <div className="space-y-4">
@@ -1312,19 +1301,23 @@ export function VampireWizardSteps({
                   <button className="vitae-hunt-choice" type="button" aria-expanded={active} onClick={()=>{
                     if(!active) setHunt(pred.name===predatorName ? {name:predatorName,disc:predatorDiscIdx,spec:predatorSpecIdx,contacts,power:predatorPower} :
                       {name:pred.name,disc:-1,spec:-1,power:undefined,contacts:2});
-                  }}><PredatorEmblem name={pred.name}/><span>{pred.name}</span>{predatorName===pred.name && <Check size={16}/>}</button>
-                  {active && <article className="vitae-hunt-detail"><h3>{pred.name}</h3><p>{pred.summary}</p>
-                    <h4>Herança da caça</h4>{pred.grantsAdvantages.map(g=><details key={g.name}><summary>{g.name} · {g.dots} {g.type==="flaw"?"em defeitos":"pontos"}</summary><p>{g.description}</p></details>)}
-                    {pred.humanityDelta!==0 && <p>Humanidade {pred.humanityDelta>0?"+":""}{pred.humanityDelta}</p>}
-                    {!!pred.bloodPotencyDelta && <p>Potência do Sangue +{pred.bloodPotencyDelta}</p>}
-                    {pred.name==="Extorsionário" && <label>Rede da predação<select value={hunt.contacts} onChange={e=>setHunt({...hunt,contacts:Number(e.target.value)})}>
-                      {[0,1,2,3].map(n=><option key={n} value={n}>{n} Contatos · {3-n} Recursos</option>)}</select></label>}
-                    <h4>Escolhas do predador</h4>
-                    <label>Especialidade<select value={hunt.spec} onChange={e=>setHunt({...hunt,spec:Number(e.target.value)})}><option value={-1}>Escolher especialidade</option>
-                      {pred.specialtyOptions.map((sp,i)=><option key={i} value={i}>{SKILLS.find(k=>k.key===sp.skill)?.label} · {sp.label}</option>)}</select></label>
-                    <label>Disciplina adicional<select value={hunt.disc} onChange={e=>setHunt({...hunt,disc:Number(e.target.value),power:undefined})}>
-                      <option value={-1}>Escolher disciplina</option>{pred.disciplineOptions.map((d,i)=><option key={d} value={i}>{d}</option>)}</select></label>
-                    {huntDiscipline && <PowerSlot label={"Poder da caça · "+huntDiscipline} options={huntPowers} value={hunt.power} onChange={power=>setHunt({...hunt,power})}/>}
+                  }}><PredatorEmblem name={pred.name}/><strong>{pred.name==="Sandman"?"João Pestana":pred.name.split(" (")[0]}</strong><span>{pred.summary}</span>
+                    <small>{pred.humanityDelta ? "Humanidade "+(pred.humanityDelta>0?"+":"")+pred.humanityDelta :
+                      pred.grantsAdvantages[0]?.name ?? "Disciplina +1"}</small>{predatorName===pred.name && <Check size={16}/>}</button>
+                  {active && <article className="vitae-hunt-detail"><h3>{pred.name}</h3>
+                    <section><h4>Você recebe</h4><ul className="hunt-grants">{pred.grantsAdvantages.map(g=><li key={g.name} data-flaw={g.type==="flaw"}>
+                      <b>{g.type==="flaw"?"Defeito":"Vantagem"} · {g.dots}</b> {g.name}<p>{g.description}</p></li>)}
+                      {pred.humanityDelta!==0 && <li>Humanidade {pred.humanityDelta>0?"+":""}{pred.humanityDelta}</li>}
+                      {!!pred.bloodPotencyDelta && <li>Potência do Sangue +{pred.bloodPotencyDelta}</li>}</ul></section>
+                    <section><h4>Você escolhe</h4>
+                    {pred.name==="Extorsionário" && <fieldset><legend>Distribua três pontos</legend><div className="ritual-picks">
+                      {[0,1,2,3].map(n=><button type="button" key={n} aria-pressed={hunt.contacts===n} onClick={()=>setHunt({...hunt,contacts:n})}>{n} Contatos · {3-n} Recursos</button>)}</div></fieldset>}
+                    <fieldset><legend>Especialidade</legend><div className="ritual-picks">{pred.specialtyOptions.map((sp,i)=>{
+                      const skill=SKILLS.find(k=>k.key===sp.skill)?.label;
+                      return <button type="button" key={i} aria-pressed={hunt.spec===i} onClick={()=>setHunt({...hunt,spec:i})}>{skill && !sp.label.toLocaleLowerCase().startsWith(skill.toLocaleLowerCase())?skill+" · ":""}{sp.label}</button>;
+                    })}</div></fieldset>
+                    <fieldset><legend>Disciplina · +1 ponto</legend><div className="ritual-picks">{pred.disciplineOptions.map((d,i)=><button key={d} type="button" aria-pressed={hunt.disc===i} onClick={()=>{if(hunt.disc!==i)setHunt({...hunt,disc:i,power:undefined});}}><DisciplineFace compact name={d}/></button>)}</div></fieldset>
+                    {huntDiscipline && <PowerSlot key={huntDiscipline} label={"Poder da caça · "+huntDiscipline} options={huntPowers} value={hunt.power} onChange={power=>setHunt({...hunt,power})}/>}</section>
                   </article>}
                 </div>;
               })}</div>}

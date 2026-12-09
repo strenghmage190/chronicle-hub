@@ -24,6 +24,7 @@ interface Props {
 }
 
 export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onClan }: Props) {
+  const [open,setOpen]=useState(false);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   useEffect(() => subscribeCampaignNpcs(campaignId, false, setNpcs), [campaignId]);
 
@@ -40,8 +41,10 @@ export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onCl
           <input className="input-dark" maxLength={120} value={sire} onChange={event => choose(event.target.value)}
             placeholder="Escreva um nome ou escolha abaixo" />
         </label>
-        {npcs.length > 0 && <details>
-          <summary>Personagens conhecidos da crônica</summary>
+        {sireClan && <span className="lineage-badge"><Fingerprint size={15}/>{sireClan}</span>}
+        <button type="button" className="ritual-disclose" aria-expanded={open} onClick={()=>setOpen(!open)}><BookMarked/>Sugestões de senhores</button>
+        {open && <>{npcs.length > 0 && <section>
+          <h4>Personagens conhecidos da crônica</h4>
           <div className="mortal-lives">
             {npcs.map(npc => (
               <button key={npc.id} type="button" aria-pressed={sire === npc.name}
@@ -50,9 +53,7 @@ export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onCl
               </button>
             ))}
           </div>
-        </details>}
-        <details>
-          <summary>Sugestões de senhores</summary>
+        </section>}
           <div className="mortal-lives">
             {suggestions.map(({ name, role, clan, icon: Icon }) => (
               <button key={name} type="button" aria-pressed={sire === name} onClick={() => choose(name, clan)}>
@@ -61,12 +62,9 @@ export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onCl
               </button>
             ))}
           </div>
-        </details>
+        </>}
       </fieldset>
-      <details><summary>Clã do senhor · {sireClan || "Desconhecido"}</summary>
-        <label>Clã conhecido<select value={sireClan} onChange={e=>onClan(e.target.value)}>
-          <option value="">Desconhecido</option>{clans.map(c=><option key={c.name}>{c.name}</option>)}
-        </select></label></details>
+
     </div>
   );
 }

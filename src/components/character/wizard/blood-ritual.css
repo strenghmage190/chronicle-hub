@@ -383,3 +383,60 @@
 [data-edition="vtm_v5"] .studio-checklist li { position:relative; border-inline-start:1px solid #47363b }
 [data-edition="vtm_v5"] .studio-checklist li[data-complete] { border-inline-start-color:#b95765 }
 .vitae-glass { background-image:linear-gradient(115deg,transparent 35%,#ffffff0d 47%,transparent 56%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h100v100H0z' opacity='.045' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at bottom,color-mix(in srgb,var(--clan-accent) 32%,#120d12),#100b10 80%) }
+
+/* The three opening acts share engraved choices and illuminated manuscript panels. */
+.ritual-disclose,.lineage-badge,.ritual-picks { display:inline-flex; align-items:center; flex-wrap:wrap; gap:.45rem }
+.ritual-disclose { padding:.5rem .15rem; color:#e4bc90; text-decoration:underline; text-underline-offset:.25em }
+.ritual-disclose svg,.ritual-picks svg { width:1.05rem; height:1.05rem }
+.lineage-badge,.hunt-grants b { background:#3a2532; border-radius:1rem; padding:.2rem .65rem; color:#ebc4a4 }
+.age-register,.discipline-register { padding:1rem; border-inline-start:3px solid #a54d61; background:linear-gradient(100deg,#301923ed,#140f15ee); }
+.age-cards,.discipline-deck,.power-tray { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem }
+.age-cards button,.discipline-deck button { display:grid; align-content:center; justify-items:start; gap:.25rem; min-width:0; padding:.8rem; background:linear-gradient(120deg,#32212c,#18131a); border:1px solid #755054; color:#f1dfcd; text-align:left }
+.age-cards button svg,.discipline-deck button svg { width:1.85rem; height:1.85rem; stroke:#d2ac87; stroke-width:1.35 }
+.age-cards button span,.discipline-deck button strong { font:600 1.1rem Georgia,serif }
+.age-cards small,.discipline-deck small,.power-socket small { font-size:.78rem; line-height:1.35 }
+.age-cards button[aria-pressed=true],.discipline-deck button[aria-pressed=true],.ritual-picks button[aria-pressed=true],.power-candidates button[aria-pressed=true] { background:#45232f; border-color:#e3b783; box-shadow:inset 0 -2px #bf895f }
+.discipline-deck button:disabled,.power-socket:disabled { opacity:.55 }
+.register-heading { display:flex; justify-content:space-between; align-items:center }
+.discipline-deck,.power-tray { margin-top:.75rem }
+.power-socket,.power-candidates button,.ritual-picks button { display:flex; align-items:center; gap:.45rem; padding:.5rem .65rem; text-align:left; background:#201820; border:1px solid #75555a }
+.power-socket { width:100%; min-height:3.4rem; border-style:dashed }
+.power-socket svg { width:1rem; flex:none; color:#d4a779 }
+.power-socket span,.power-candidates,.power-candidates button { display:grid; gap:.25rem }
+.power-candidates button small { color:#e3bf8c }
+.power-candidates button span { font-size:.83rem; line-height:1.45 }
+.vitae-categories { flex-wrap:nowrap; overflow-x:auto }
+.vitae-categories button { display:flex; align-items:center; gap:.4rem; flex:none }
+.vitae-dossier { position:relative; grid-template-columns:minmax(9rem,30%) minmax(0,1fr); padding:clamp(.8rem,2vw,1.65rem); background:linear-gradient(118deg,color-mix(in srgb,var(--clan-accent) 19%,#100d12),#171117 56%); clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px) }
+.vitae-dossier .vitae-glass { position:relative; aspect-ratio:4/5; display:grid; place-items:center }
+.vitral-rose { position:absolute; width:97%; height:97%; stroke:var(--clan-accent); stroke-width:1.35; opacity:.8 }
+.vitae-dossier .vitae-glass .vitae-sigil { width:39%; height:39% }
+.vitae-page .vitae-dossier h3 { font:500 clamp(2.1rem,4vw,4.4rem)/1 Georgia,serif; margin:.3rem 0 .6rem }
+.vitral-rules { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin:.8rem 0 }
+.vitral-rules section { border-left:2px solid #ae5669; padding-left:.6rem }
+.vitral-rules section+section { border-color:#bc945b }
+.vitral-rules h4 { margin:0; color:#ffa8b6 }
+.vitral-rules section+section h4,.vitral-disciplines b { color:#ebc396 }
+.vitral-disciplines b { display:block }
+.vitae-hunts .vitae-hunt-choice { display:grid; align-content:start; justify-items:start; gap:.4rem; padding:1rem; background:linear-gradient(150deg,#30202a,#151015); border-top:2px solid #865361 }
+.vitae-hunt-choice strong { font:600 1.2rem Georgia,serif }
+.vitae-hunt-choice span { font-size:.84rem; line-height:1.45 }
+.vitae-hunt-choice small { align-self:end; padding:.1rem .45rem; background:#422530; color:#f3c9b3 }
+.vitae-hunt-detail { grid-template-columns:1fr 1.15fr; padding:1rem; gap:1rem; align-items:start }
+.vitae-hunt-detail h3 { grid-column:1/-1 }
+.vitae-hunt-detail fieldset { margin:.6rem 0 }
+.hunt-grants { display:grid; gap:.55rem }
+.hunt-grants b { display:inline-block; font-size:.75rem }
+.hunt-grants [data-flaw=true] b { background:#542531; color:#ffabb4 }
+.ritual-studio[data-edition="vtm_v5"] .studio-next { border-radius:0; clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); background:linear-gradient(115deg,#e8c797,#c99763); color:#241219 }
+.ritual-studio[data-edition="vtm_v5"] .studio-body { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.81' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h140v140H0z' opacity='.035' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 48% 0%,color-mix(in srgb,var(--clan-accent) 9%,transparent),transparent 60%) }
+@media(max-width:700px) {
+  .vitral-rules,.vitae-hunt-detail,.power-tray { grid-template-columns:1fr }
+  .vitae-dossier { display:block }
+  .vitae-dossier .vitae-glass { float:right; width:5.8rem; margin-left:.7rem }
+  .vitral-rules { clear:both; padding-top:.6rem }
+  .age-cards button,.discipline-deck button { padding:.5rem }
+  .discipline-deck { grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr)) }
+}
+.vitae-categories button[aria-selected=true] { color:#f1d2a5; background:#422330 }
+.power-tray { align-items:start }

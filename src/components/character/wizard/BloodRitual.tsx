@@ -71,11 +71,14 @@ export function ClanAltar({clans, candidate, selected, onInspect}: {
         panel.style.setProperty("--glint",x*100+"%");
       }} onPointerLeave={event=>{
         for(const key of ["--tilt-x","--tilt-y","--glint"]) event.currentTarget.style.removeProperty(key);
-      }}><ClanSigil name={clan.name}/></div>
+      }}><svg className="vitral-rose" viewBox="-100 -100 200 200" fill="none" aria-hidden="true">
+          <circle r="96"/><circle r="90"/><circle r="48"/>{Array.from({length:12},(_,i)=><g key={i} transform={"rotate("+i*30+")"}>
+            <path d="M0 -88 Q-26 -68 0 -50 Q26 -68 0 -88Z"/><path d="M0 -90 0 -96 M-12 -48 -21 -87"/></g>)}
+        </svg><ClanSigil name={clan.name}/></div>
       <div><small>{epithets[clan.name]}</small><h3>{clan.name}</h3><p>{clan.summary}</p>
-      <details><summary>Perdição, compulsão e disciplinas</summary>
-        <h4>Perdição</h4><p>{clan.bane}</p><h4>Compulsão</h4><p>{clan.compulsion}</p>
-        <p>{clan.disciplines.join(" · ")}</p></details></div>
+      <div className="vitral-rules">
+        <section><h4>Perdição</h4><p>{clan.bane}</p></section><section><h4>Compulsão</h4><p>{clan.compulsion}</p></section></div>
+        <div className="vitral-disciplines"><b>Disciplinas</b> {clan.disciplines.join(" · ")}</div></div>
     </article> : <p>Escolha um símbolo para conhecer o clã.</p>}
   </section>;
 }
