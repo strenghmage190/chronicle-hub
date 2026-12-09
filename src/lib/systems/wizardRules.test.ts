@@ -94,6 +94,17 @@ function makeValidV5Input() {
   };
 }
 
+it("cobra apenas os níveis de status acima do primeiro no orçamento político", () => {
+  const input = makeValidV5Input();
+  expect(validateV5Creation({ ...input, politicalStatus: 1 }).advDots).toBe(7);
+  input.advantages = input.advantages.filter(a => a.name !== "Aliados");
+  const sealed = validateV5Creation({ ...input, politicalStatus: 5, pactSealed: true });
+  expect(sealed.advDots).toBe(7);
+  expect(sealed.stepErrors.vantagens).toBeUndefined();
+  expect(validateV5Creation({ ...input, politicalStatus: 5, pactSealed: false }).stepErrors.vantagens)
+    .toContain("Firme o pacto com a seita escolhida.");
+});
+
 function makeValidV20Input() {
   const attributes: Record<V20AttributeKey, number> = {
     strength: 3,

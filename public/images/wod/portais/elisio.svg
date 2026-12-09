@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 400" preserveAspectRatio="none">
+<defs><linearGradient id="surface" x2="1" y2=".7" gradientUnits="objectBoundingBox"><stop stop-color="#10151b"/><stop offset=".45" stop-color="#343337"/><stop offset=".52" stop-color="#10151b"/><stop offset="1" stop-color="#343337"/></linearGradient>
+<pattern id="grain" width="73" height="57" patternUnits="userSpaceOnUse"><path d="M-8 51l30-22 17-3 37-39M18 32l11-15 8-4" stroke="#dabda5" opacity=".12" fill="none"/></pattern></defs>
+<rect width="240" height="400" fill="url(#surface)"/><g fill="none" stroke="#d4af37"><rect width="240" height="400" fill="url(#grain)" stroke="none"/><path d="M7 400V8h226v392M14 400V17h212v383M24 375V65l38-38h116l38 38v310l-28-29H52z" stroke-width="2"/><path d="M30 78l42-42h96l42 42v255l-26-18H56l-26 18zM8 19l112 118L232 19M8 33l112 117L232 33M8 48l112 116L232 48M8 390l112-150 112 150M8 369l112-138 112 138"/><path d="M67 188l53-59 53 59-53 59z" fill="#19191b"/></g>
+<g transform="translate(120 188)" fill="none" stroke="#d4af37" stroke-width="4" stroke-linejoin="round"><path d="M0-4c-32-15-17-42 0-36 18-6 31 22 0 36zM0-5v46M-24 3h48"/></g>
+<path d="M119 0v400" stroke="#08070a" stroke-width="2"/><path d="M121 0v400" stroke="#d4af37" opacity=".35"/></svg>

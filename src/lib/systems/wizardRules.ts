@@ -75,6 +75,8 @@ export interface ValidateV5CreationInput {
   advantages: Advantage[];
   touchstones: Touchstone[];
   ancilla?: boolean;
+  politicalStatus?: number;
+  pactSealed?: boolean;
   thinBloodTraits?: { merit:string[]; flaw:string[] };
 }
 
@@ -291,7 +293,10 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
       addStepError(stepErrors, errors, "vantagens", name + " requer o clã " + loreClans[name] + ".");
     }
   }
-  let advDots = 0;
+  if (input.pactSealed === false) {
+    addStepError(stepErrors, errors, "vantagens", "Firme o pacto com a seita escolhida.");
+  }
+  let advDots = (input.politicalStatus ?? 1) - 1;
   let flawDots = 0;
   for (const adv of input.advantages) {
     if (adv.type === "flaw") flawDots += adv.dots;
