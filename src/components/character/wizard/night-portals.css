@@ -1,59 +1,81 @@
-.night-portals { container-type: inline-size; color: #ede8e1; }
-.night-portals h3 { font: 1.65rem/1.2 var(--font-cormorant, Georgia), serif; margin: 0 0 1rem; }
-.night-portals :focus-visible, .pact-dots button:focus-visible { outline: 2px solid #fff1ca; outline-offset: 2px; }
-.portal-gallery { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(5px,1vw,14px); }
-.portal-gallery button { background:#100f12; border:1px solid #3d3534; text-align:center; padding-bottom:12px; }
-.portal-gallery strong,.portal-gallery small { display:block; padding:0 4px; }
-.portal-gallery strong,.portal-treaty strong { font:600 1.07rem/1.2 var(--font-cormorant, Georgia),serif; }
-.portal-gallery small,.portal-treaty p,.portal-dossiers small { font-size:.75rem; color:#c5bdb8; }
-.portal-front,.portal-hall { position:relative; overflow:hidden; isolation:isolate; perspective:1400px; }
-.portal-front { display:block; aspect-ratio:3/5; margin-bottom:12px; background:radial-gradient(ellipse,var(--accent),#120f11 66%); }
-.portal-leaves { position:absolute; inset:0; pointer-events:none; display:flex; perspective:1400px; z-index:2; }
-.portal-leaves i { width:50%; height:100%; background-image:var(--door); background-size:200% 100%; transform-origin:left center; transition:transform .65s cubic-bezier(.22,1,.36,1); }
-.portal-leaves i+i { background-position:right; transform-origin:right center; }
-.portal-gallery button:is(:hover,:focus-visible) i:first-child { transform:rotateY(12deg); }
-.portal-gallery button:is(:hover,:focus-visible) i+i { transform:rotateY(-12deg); }
-.portal-front::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent 47%,#fff3d9 50%,transparent 53%); opacity:0; transition:opacity .35s; }
-.portal-gallery button:is(:hover,:focus-visible) .portal-front::before { opacity:.9; }
-.portal-gallery [data-door="sombras"] .portal-front::before { inset:40% 0 0; background:radial-gradient(ellipse at 45% 80%,#d1dfdf 0%,transparent 55%); }
-.portal-gallery [data-door="cripta"] .portal-front::before { background:radial-gradient(ellipse at 50% 85%,#ffbd65,transparent 55%); }
-.portal-gallery :is([data-door="estado-livre"],[data-door="cripta"]):is(:hover,:focus-visible) .portal-front::before { animation:portal-pulse 1.6s ease-in-out infinite alternate; }
-@keyframes portal-pulse { from { opacity:.3; } to { opacity:1; } }
-.portal-keys,.portal-cults,.pact-dots { display:flex; gap:6px; flex-wrap:wrap; }
-.portal-keys { margin-bottom:10px; animation:portal-keys-in .28s ease-out both; }
-@keyframes portal-keys-in { from { opacity:0; transform:translateY(8px); } }
-.portal-keys button,.portal-cults button,.portal-treaty button,.pact-dots button { padding:6px 9px; font-size:.78rem; border:1px solid #554b50; background:#181519; }
-.portal-keys button { display:flex; gap:5px; align-items:center; }
-.portal-keys svg { width:16px; color:var(--accent); }
-.night-portals button[aria-pressed=true],.pact-dots button[aria-pressed=true] { border-color:var(--accent,#d4af37); background:#363033; color:#fff4db; }
-.portal-hall { padding:26px 7% 18px; text-align:center; border:1px solid #52434a; background:repeating-linear-gradient(90deg,transparent 0 12%,#0003 13% 14%),radial-gradient(ellipse at top,color-mix(in srgb,var(--accent) 35%,#211920),#100e12 80%); }
-.portal-hall::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:repeating-radial-gradient(ellipse at 50% 112%,transparent 0 14%,#05040788 14.5% 15.4%,#cfb49e25 15.5% 15.9%,transparent 16.5% 24%); }
-.portal-hall .portal-leaves i { animation:unbar-left .65s ease both; }
-.portal-hall .portal-leaves i+i { animation-name:unbar-right; }
-@keyframes unbar-left { to { transform:rotateY(82deg); } }
-@keyframes unbar-right { to { transform:rotateY(-82deg); } }
-.portal-dossiers { display:grid; grid-template-columns:1fr 1.12fr 1fr; gap:10px; text-align:left; }
-.portal-dossiers article { min-width:0; padding:14px; border:1px solid #605457; background:#151217f5; box-shadow:0 8px 20px #0006; animation:pact-rise .45s .8s both; }
-.portal-dossiers article:nth-child(2) { border-top:2px solid var(--accent); animation-delay:.88s; }
-.portal-dossiers article:nth-child(3) { animation-delay:.96s; }
-@keyframes pact-rise { from { opacity:0; transform:translateY(28px) scale(.94); } to { opacity:1; transform:none; } }
-.portal-dossiers h4 { font:600 1.13rem/1.2 var(--font-cormorant, Georgia),serif; margin-bottom:8px; }
-.portal-dossiers h5 { color:#e8d8c3; margin-top:12px; font-size:.78rem; font-weight:650; }
-.portal-dossiers p,.portal-dossiers li { color:#cfc8c7; font-size:.8rem; line-height:1.5; }
-.portal-dossiers ul { padding-left:1rem; list-style:disc; }
-.portal-ranks { display:grid; gap:4px; margin:10px 0; }
-.portal-ranks button { display:flex; align-items:center; gap:8px; text-align:left; font-size:.8rem; border:1px solid #4f444a; padding:5px; }
-.portal-ranks b { color:#f3dbbf; white-space:nowrap; }
-.portal-cults { margin:10px 0; }
-.portal-confirm { margin:16px auto 0; padding:10px 22px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); background:#e7d9c1; color:#211a1d; font-weight:650; }
-.portal-confirm:focus-visible { background:white; text-decoration:underline; }
-.portal-treaty { display:flex; align-items:center; flex-wrap:wrap; gap:12px; border-block:1px solid var(--accent); padding:14px; background:#19151a; animation:pact-rise .25s both; }
-.portal-treaty svg { animation:pact-stamp .35s ease-out both; color:var(--accent); width:34px; height:34px; border:1px solid; padding:6px; border-radius:50%; }
-@keyframes pact-stamp { from { opacity:0; transform:scale(1.45) rotate(-12deg); } 75% { transform:scale(.94); } }
-.portal-treaty button { margin-left:auto; }
-@container (max-width:650px) { .portal-dossiers { grid-template-columns:1fr; } .portal-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (prefers-reduced-motion:reduce) {
-  .night-portals *, .night-portals *::before { animation:none!important; transition:none!important; transform:none!important; }
-  .portal-hall .portal-leaves { opacity:0; animation:portal-fade .12s linear!important; }
-  @keyframes portal-fade { from {opacity:1;} to {opacity:0;} }
+.pact-stage { isolation:isolate; display:grid; align-items:center; position:relative; overflow:clip; container-type:inline-size; min-height:clamp(290px,54svh,530px); background:#22150f; border:1px solid #6c5341; }
+.pact-stage button:focus-visible,.pact-treaty button:focus-visible,.pact-dots button:focus-visible { outline:3px solid #f7ca71; outline-offset:-3px; }
+.pact-room { position:absolute; inset:0; display:grid; align-items:center; background:linear-gradient(#160d0a11,#160d0a22),url('/images/v5/factions/nocturnal-table.webp') center/cover; }
+.pact-room[data-reading=true] { filter:blur(4px) brightness(.4); }
+.pact-invitations { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2%; padding:5% 4%; }
+.pact-paper { --ink:#efe5d3; --mark:#cfa85d; color:var(--ink); position:relative; background-color:#191517; background-image:repeating-linear-gradient(99deg,#fff1 0,transparent .5px,transparent 3px),linear-gradient(135deg,#30252a,#120f10 65%); box-shadow:0 9px 15px #0009; }
+.pact-cover { --tilt:-1.8deg; min-width:0; min-height:clamp(180px,24vw,266px); padding:18px 10px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:9px; transform:rotate(var(--tilt)); transition:transform .22s; }
+.pact-cover:is(:hover,:focus-visible) { z-index:1; transform:translateY(-10px) rotate(0) scale(1.04); }
+.pact-cover[data-held=true] { visibility:hidden; }
+.pact-paper[data-paper=elisio] { border:4px double #b29659; }
+.pact-cover strong,.pact-letter h3 { font:600 clamp(20px,2.65cqw,32px)/1.02 var(--font-cormorant,Georgia),serif; }
+.pact-cover i { font:italic 14px/1.2 Georgia,serif; }
+.pact-paper small { font-size:11px; line-height:1.25; }
+.pact-paper[data-paper=elisio] small {font-family:var(--font-cinzel,Georgia),serif;}
+.pact-cover>small,.pact-letter header small { text-transform:uppercase; letter-spacing:.09em; }
+.pact-imprint { margin-top:6px; color:var(--mark); border-block:1px solid currentColor; font:bold 11px/1.4 monospace; letter-spacing:.08em; text-transform:uppercase; }
+.pact-paper[data-paper=manifesto] { --tilt:1.4deg; --ink:#291b13; --mark:#80281e; background:repeating-linear-gradient(2deg,#805b3312 0 1px,transparent 1px 3px),linear-gradient(113deg,#b59c73,#ddc59f 57%,#bfa57e); font-family:var(--font-jetbrains,ui-monospace),monospace; clip-path:polygon(0 1%,12% 0,20% 1.3%,34% .4%,44% 1%,62% 0,72% 1%,90% 0,100% 1%,100% 99%,86% 100%,64% 99%,38% 100%,21% 99%,0 100%); }
+.pact-paper[data-paper=manifesto]::before { content:""; position:absolute; top:3px; right:12%; width:33px; height:10px; background:#e6d6aab3; transform:rotate(9deg); }
+.pact-paper[data-paper=manifesto] .pact-imprint,.pact-paper[data-paper=pergaminho] .pact-imprint { border:2px solid; padding:2px 5px; transform:rotate(-6deg); }
+.pact-paper[data-paper=arquivo] { --tilt:-1.2deg; --mark:#bfcfd2; --ink:#edf0ec; border-top:6px solid #747e80; background:repeating-linear-gradient(0deg,transparent 0 20px,#c8d5df10 20px 21px),linear-gradient(125deg,#414a4b,#252a30); }
+.pact-paper[data-paper=arquivo]::before { content:""; position:absolute; left:0; top:-12px; width:34%; height:10px; border-radius:4px 7px 0 0; background:#747e80; }
+.pact-clip { position:absolute; right:9px; top:6px; width:22px; color:#e1dfda; }
+.pact-paper[data-paper=pergaminho] { --tilt:1.8deg; --mark:#f6a896; background:radial-gradient(ellipse at 95% 90%,#521c17 0 3%,transparent 15%),repeating-linear-gradient(12deg,#100a0717 0 1px,transparent 1px 4px),radial-gradient(ellipse,#64432d,#492e20 70%,#1c1511); box-shadow:inset 0 0 16px 4px #23130e,0 8px 14px #000b; border:1px solid #3e2419; border-radius:2% 1% 3% 1%; }
+.pact-emblem { width:38px; height:38px; flex:none; display:grid; place-items:center; color:var(--mark,#ecd298); }
+.pact-emblem svg { width:70%; height:70%; }
+[data-paper=elisio] .pact-emblem,.pact-treaty>.pact-emblem,.pact-wax .pact-emblem { border-radius:47% 53% 44% 50%; border:3px double #9c4c43; background:radial-gradient(circle at 36% 29%,#b34b43,#661f24 60%,#351015); box-shadow:1px 3px 4px #0008,inset 1px 1px 2px #dd8060; color:#f1b58b; }
+.pact-door { position:absolute; z-index:2; inset:0; width:100%; display:grid; place-items:end center; padding:0 10px 6%; isolation:isolate; background:#6e471a; }
+.pact-leaves { position:absolute; inset:0; display:flex; perspective:1400px; z-index:-1; }
+.pact-leaves i { width:50%; height:100%; background:url('/images/v5/factions/elysium-door.webp') left center/200% 100%; transform-origin:left center; transition:transform .35s; backface-visibility:hidden; }
+.pact-leaves i+i { background-position:right center; transform-origin:right center; }
+.pact-door:is(:hover,:focus-visible) i:first-child { transform:rotateY(-10deg); }
+.pact-door:is(:hover,:focus-visible) .pact-leaves i+i { transform:rotateY(10deg); }
+.pact-threshold { display:grid; justify-items:center; gap:4px; padding:8px 28px; color:#fff0d5; text-shadow:0 2px 5px #000; background:radial-gradient(ellipse,#100805ee 28%,transparent 75%); }
+.pact-threshold strong { font:600 clamp(30px,5cqw,51px)/1.05 var(--font-cormorant,Georgia),serif; }
+.pact-threshold b,.pact-sign { margin-top:8px; padding:8px 18px; background:#edd7ab; color:#2c1911; text-shadow:none; font:bold 14px/1.2 Georgia,serif; clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px); }
+.pact-door[data-opening=true] { pointer-events:none; background:transparent; animation:pact-cross .6s ease-in both; }
+.pact-door[data-opening=true] .pact-leaves i { animation:pact-left .6s ease-in both; }
+.pact-door[data-opening=true] .pact-leaves i+i { animation-name:pact-right; }
+.pact-door[data-opening=true] .pact-threshold { opacity:0; }
+@keyframes pact-cross { to { transform:scale(1.25); opacity:0; } }
+@keyframes pact-left { to { transform:rotateY(-115deg); } }
+@keyframes pact-right { to { transform:rotateY(115deg); } }
+.pact-letter { margin:12px auto; width:94%; max-width:900px; padding:12px clamp(14px,2.6cqw,27px); font-size:13px; line-height:1.35; animation:pact-lift .46s cubic-bezier(.22,1,.36,1) both; }
+@keyframes pact-lift { from { opacity:0; transform:perspective(1200px) rotateX(18deg) translateY(24px) scale(.88); } }
+.pact-letter header,.pact-letter footer,.pact-treaty { display:flex; align-items:center; gap:12px; }
+.pact-letter header { padding-bottom:8px; border-bottom:1px solid var(--mark); }
+.pact-letter header button,.pact-treaty button { margin-left:auto; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.pact-columns { display:grid; grid-template-columns:1.32fr 1fr; gap:4%; }
+.pact-columns h4 { color:inherit; margin:9px 0 4px; font:600 18px/1.15 Georgia,serif; }
+.pact-columns h4 small { font:italic 12px Georgia,serif; }
+.pact-columns ul { padding-left:17px; list-style:disc; margin:0 0 5px; }
+.pact-columns p { margin:3px 0; }
+.pact-cults,.pact-dots { display:flex; flex-wrap:wrap; gap:4px; }
+.pact-cults button,.pact-ranks button { border:1px solid color-mix(in srgb,currentColor 46%,transparent); padding:3px 6px; font-size:12px; }
+.pact-ranks { display:grid; gap:4px; }
+.pact-ranks button { display:flex; align-items:center; text-align:left; gap:8px; padding:6px 8px; }
+.pact-ranks small { margin-left:auto; }
+.pact-letter button[aria-pressed=true] { border-color:currentColor; background:color-mix(in srgb,var(--mark) 22%,transparent); box-shadow:inset 2px 0 currentColor; }
+.pact-letter footer { position:relative; border-top:1px solid var(--mark); justify-content:space-between; margin-top:10px; padding-top:6px; }
+.pact-letter footer i { display:block; font:italic 19px Georgia,serif; overflow-wrap:anywhere; }
+.pact-sign { margin:0; flex:none; background:var(--ink); color:#211812; }
+[data-paper=manifesto] .pact-sign { color:#e9d6af; }
+.pact-wax { position:absolute; right:2%; animation:pact-stamp .42s both; }
+@keyframes pact-stamp { from { opacity:0; transform:scale(1.7) rotate(-18deg); } 55% { transform:scale(.91); } }
+.pact-treaty { background:#1a1515; border-block:1px solid #93744e; padding:10px 16px; color:#f0e0cd; }
+.pact-treaty p { font-size:13px; }
+.pact-dots button { padding:5px 9px; border:1px solid #70625a; }
+.pact-dots button[aria-pressed=true] { color:#ffe6aa; border-color:currentColor; }
+@container (max-width:620px) {
+ .pact-invitations { grid-template-columns:1fr 1fr; gap:12px; padding:18px; }
+ .pact-cover { min-height:150px; gap:4px; padding:10px; }
+ .pact-cover i { font-size:12px; }
+ .pact-room:not([data-reading=true]) { position:relative; }
+ .pact-emblem { width:28px;height:28px; }
+ .pact-columns { grid-template-columns:1fr; }
+ .pact-letter header,.pact-letter footer { flex-wrap:wrap; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .pact-stage * { animation-duration:.001s!important; transition:none!important; }
+ .pact-stage .pact-leaves i,.pact-cover:is(:hover,:focus-visible) { transform:none!important; }
 }
