@@ -1,11 +1,9 @@
 "use client";
 
-import { BookMarked, Crown, Feather, Fingerprint, Flame, Mic, Shield, UserRound } from "lucide-react";
+import { BookMarked, Crown, Feather, Fingerprint, Flame, Mic, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
-import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import type { NpcComposite } from "@/lib/v5/types";
-import { WodSymbol } from "@/components/rpg/WodSymbol";
 
 const suggestions = [
   { name: "Beatriz Ferro", role: "Líder de um sindicato", clan: "Brujah", icon: Flame },
@@ -39,10 +37,10 @@ export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onCl
       <fieldset className="mortal-picker">
         <legend>Quem lhe deu o Abraço?</legend>
         <label>Nome do seu senhor
-          <input className="input-dark" maxLength={120} value={sire} onChange={event => onName(event.target.value)}
+          <input className="input-dark" maxLength={120} value={sire} onChange={event => choose(event.target.value)}
             placeholder="Escreva um nome ou escolha abaixo" />
         </label>
-        {npcs.length > 0 && <details open>
+        {npcs.length > 0 && <details>
           <summary>Personagens conhecidos da crônica</summary>
           <div className="mortal-lives">
             {npcs.map(npc => (
@@ -53,7 +51,7 @@ export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onCl
             ))}
           </div>
         </details>}
-        <details open={!npcs.length}>
+        <details>
           <summary>Sugestões de senhores</summary>
           <div className="mortal-lives">
             {suggestions.map(({ name, role, clan, icon: Icon }) => (
@@ -65,23 +63,10 @@ export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onCl
           </div>
         </details>
       </fieldset>
-      <fieldset className="mortal-picker">
-        <legend>Clã do senhor</legend>
-        <p className="mb-2">Ao escolher, você também define o clã inicial da sua ficha.</p>
-        <div className="mortal-lives">
-          <button type="button" aria-pressed={!sireClan} onClick={() => onClan("")}>
-            <UserRound aria-hidden="true" size={20} />Desconhecido
-          </button>
-          {clans.map(({ name }) => {
-            const src = getClanSymbolSrc(name);
-            const vector = src?.startsWith("/images/wod/clans/") && !src.includes("-classic") ? src.replace(".webp", ".svg") : null;
-            return <button type="button" key={name} aria-pressed={sireClan === name} onClick={() => onClan(name)}>
-              {vector ? <WodSymbol src={vector} className="size-6 text-[var(--accent)]" /> : <Shield size={22} aria-hidden="true" />}
-              {name}
-            </button>;
-          })}
-        </div>
-      </fieldset>
+      <details><summary>Clã do senhor · {sireClan || "Desconhecido"}</summary>
+        <label>Clã conhecido<select value={sireClan} onChange={e=>onClan(e.target.value)}>
+          <option value="">Desconhecido</option>{clans.map(c=><option key={c.name}>{c.name}</option>)}
+        </select></label></details>
     </div>
   );
 }

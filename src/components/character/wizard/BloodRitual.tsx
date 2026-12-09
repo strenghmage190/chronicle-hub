@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
-import { V5_DISCIPLINES } from "@/lib/v5/constants";
+import type { CSSProperties } from "react";
+import { Fingerprint, Stamp } from "lucide-react";
+
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import type { Touchstone } from "@/lib/v5/types";
@@ -34,102 +35,49 @@ interface Clan {
   bane: string;
   compulsion: string;
 }
-export function ClanAltar({
-  clans,
-  selected,
-  initial,
-  onEmbrace,
-}: {
-  clans: Clan[];
-  selected: string;
-  initial: string[];
-  onEmbrace: (name: string, choices: string[]) => void;
+const accents: Record<string,string> = {
+  Brujah: "#e15065", Lasombra: "#8989df", Toreador: "#dc86a7", Nosferatu: "#82ad75",
+  Tremere: "#b472bf", "Banu Haqim": "#bc526e", Ventrue: "#d5af65", Hecata: "#76bfc4",
+  Malkavian: "#b394d1", Gangrel: "#d5995e", Ravnos: "#c27b59", Salubri: "#78b69f",
+  Tzimisce: "#a5414f", Ministério: "#a5aa60", Caitiff: "#a5a8af", "Sangue-Ralo": "#d7aaa9",
+};
+export function clanStyle(name: string) {
+  return {"--clan-accent": accents[name] ?? "#ba9b75"} as CSSProperties;
+}
+export function ClanSigil({name}: {name: string}) {
+  const src = getClanSymbolSrc(name);
+  return src?.startsWith("/images/wod/clans/") && !src.includes("-classic")
+    ? <WodSymbol src={src.replace(".webp",".svg")} className="vitae-sigil" />
+    : <Fingerprint aria-hidden="true" className="vitae-sigil" />;
+}
+export function ClanAltar({clans, candidate, selected, onInspect}: {
+  clans: Clan[]; candidate: string; selected: string; onInspect: (name:string)=>void;
 }) {
-  const [candidate, setCandidate] = useState(selected);
-  const clan = clans.find((item) => item.name === candidate) ?? clans[0];
-  const [pair, setPair] = useState<string[]>(initial);
-  const available = clan?.disciplines.includes("Livre")
-    ? V5_DISCIPLINES.filter((d) => d !== "Alquimia Sangue-Ralo")
-    : (clan?.disciplines ?? []);
-  const choices =
-    pair.length === 2 && pair.every((d) => available.includes(d))
-      ? pair
-      : available.slice(0, 2);
-  if (!clan) return null;
-  return (
-    <section className="blood-ritual">
-      <div className="blood-altar">
-        <div className="blood-portrait">
-          <WodSymbol src={getClanSymbolSrc(clan.name)} />
-          <strong>{clan.name}</strong>
-        </div>
-        <div>
-          <h3>{clan.name}</h3>
-          <small>{epithets[clan.name]}</small>
-          <p>{clan.summary}</p>
-          <div className="blood-chips">
-            {clan.disciplines.map((d) => (
-              <span key={d}>◇ {d}</span>
-            ))}
-          </div>
-          {choices.length === 2 && (
-            <div className="blood-pillars">
-              {[2, 1].map((n, i) => (
-                <label key={n}>
-                  Disciplina de {n} ●
-                  <select
-                    value={choices[i]}
-                    onChange={(e) => {
-                      const next = [...choices];
-                      const other = choices.indexOf(e.target.value);
-                      if (other >= 0) next[other] = choices[i];
-                      next[i] = e.target.value;
-                      setPair(next);
-                    }}
-                  >
-                    {available.map((d) => (
-                      <option key={d}>{d}</option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-            </div>
-          )}
-          <h4>Compulsão</h4>
-          <p>{clan.compulsion}</p>
-          <div className="blood-price">
-            <h4>Perdição</h4>
-            <p>{clan.bane}</p>
-          </div>
-        </div>
-      </div>
-      <div className="blood-dock" aria-label="Clãs">
-        {clans.map((c) => (
-          <button
-            key={c.name}
-            type="button"
-            aria-label={c.name}
-            title={c.name}
-            aria-pressed={clan.name === c.name}
-            onClick={() => setCandidate(c.name)}
-          >
-            {getClanSymbolSrc(c.name) ? (
-              <WodSymbol src={getClanSymbolSrc(c.name)} />
-            ) : (
-              c.name.slice(0, 2)
-            )}
-          </button>
-        ))}
-      </div>
-      <button
-        type="button"
-        className="blood-seal"
-        onClick={() => onEmbrace(clan.name, choices)}
-      >
-        ✦ Consagrar este Sangue
-      </button>
-    </section>
-  );
+  const clan = clans.find(c=>c.name===candidate);
+  return <section className="vitae-altar" style={clanStyle(candidate)}>
+    <div className="vitae-medals" role="group" aria-label="Inspecionar clã">
+      {clans.map(c=><button key={c.name} type="button" style={clanStyle(c.name)}
+        aria-pressed={candidate===c.name} onClick={()=>onInspect(c.name)}>
+        <ClanSigil name={c.name}/><span>{c.name}</span>{selected===c.name && <Stamp className="vitae-mark" aria-label="Consagrado"/>}
+      </button>)}
+    </div>
+    {clan ? <article key={clan.name} className="vitae-dossier">
+      <div className="vitae-glass" onPointerMove={event=>{
+        if(event.pointerType!=="mouse" || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+        const panel=event.currentTarget, box=panel.getBoundingClientRect();
+        const x=(event.clientX-box.left)/box.width, y=(event.clientY-box.top)/box.height;
+        panel.style.setProperty("--tilt-x",(2.5-y*5)+"deg");
+        panel.style.setProperty("--tilt-y",(x*6-3)+"deg");
+        panel.style.setProperty("--glint",x*100+"%");
+      }} onPointerLeave={event=>{
+        for(const key of ["--tilt-x","--tilt-y","--glint"]) event.currentTarget.style.removeProperty(key);
+      }}><ClanSigil name={clan.name}/></div>
+      <div><small>{epithets[clan.name]}</small><h3>{clan.name}</h3><p>{clan.summary}</p>
+      <details><summary>Perdição, compulsão e disciplinas</summary>
+        <h4>Perdição</h4><p>{clan.bane}</p><h4>Compulsão</h4><p>{clan.compulsion}</p>
+        <p>{clan.disciplines.join(" · ")}</p></details></div>
+    </article> : <p>Escolha um símbolo para conhecer o clã.</p>}
+  </section>;
 }
 
 const vows = [

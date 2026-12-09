@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import {
   Ambulance,
   Banknote,
@@ -92,27 +93,16 @@ export function MortalConceptPicker({ value, onChange }: {
   value: string;
   onChange: (value: string) => void;
 }) {
-  return (
-    <fieldset className="mortal-picker">
-      <legend>Quem você era antes do Abraço?</legend>
-      <label>
-        Seu conceito
-        <input className="input-dark" value={value} onChange={event => onChange(event.target.value)}
-          placeholder="Escreva livremente ou escolha uma sugestão abaixo" />
-      </label>
-      {groups.map(({ title, lives }, index) => (
-        <details key={title} open={index === 0}>
-          <summary>{title} <small>({lives.length})</small></summary>
-          <div className="mortal-lives">
-            {lives.map(({ label, icon: Icon }) => (
-              <button key={label} type="button" aria-pressed={value === label} onClick={() => onChange(label)}>
-                <Icon size={21} strokeWidth={1.5} aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-        </details>
-      ))}
-    </fieldset>
-  );
+  const [category,setCategory] = useState(0);
+  const drawer = useRef<HTMLDetailsElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  return <fieldset className="mortal-picker"><legend>Quem você era antes do Abraço?</legend>
+    <label>Conceito mortal<input ref={input} className="input-dark" value={value} onChange={e=>onChange(e.target.value)} placeholder="Como você ganhava a vida?"/></label>
+    <details ref={drawer}><summary>Buscar inspiração</summary>
+    <div className="vitae-categories" role="group" aria-label="Categorias de conceitos">
+      {groups.map((g,i)=><button key={g.title} type="button" aria-pressed={category===i} onClick={()=>setCategory(i)}>{g.title}</button>)}
+    </div><div className="mortal-lives">{groups[category].lives.map(({label,icon:Icon})=>
+      <button key={label} type="button" aria-pressed={value===label} onClick={()=>{
+        onChange(label); if(drawer.current) drawer.current.open=false; input.current?.focus();
+      }}><Icon aria-hidden="true" size={21}/>{label}</button>)}</div></details></fieldset>;
 }

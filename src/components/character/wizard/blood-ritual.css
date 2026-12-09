@@ -304,3 +304,82 @@
 .blood-star-emblem {width:2rem;height:2rem;object-fit:contain}
 .blood-sky button[aria-pressed=true]{outline:2px solid #f5d99c;outline-offset:3px}
 .blood-observatory .blood-atlas aside{align-self:stretch;padding:1rem;border:1px solid #76505c;border-top:2px solid #c5a06c;border-radius:.35rem;background:#21131b}
+
+/* Vitral, lacre e papel do dossiê do Abraço. */
+[data-edition="vtm_v5"] .vitae-page { display:grid; gap:1.2rem; color:#ecdfd5 }
+.vitae-altar { background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--clan-accent) 13%,transparent),transparent 72%); padding:.65rem 0 }
+.vitae-medals { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(6.3rem,100%),1fr)); gap:.45rem }
+.vitae-medals button { position:relative; display:grid; gap:.25rem; justify-items:center; align-content:center; min-height:5.2rem; padding:.5rem .2rem; color:var(--clan-accent); background:radial-gradient(ellipse at top,color-mix(in srgb,var(--clan-accent) 20%,#191118),#100c11 83%); border:1px solid color-mix(in srgb,var(--clan-accent) 45%,#211921); border-radius:.18rem .18rem 38% 38% / .18rem .18rem 14% 14%; transition:transform .16s ease }
+.vitae-medals button span:last-of-type { font:600 .82rem Georgia,serif; color:#f1e3d6 }
+.vitae-medals button[aria-pressed=true] { border-color:var(--clan-accent); box-shadow:inset 0 2px var(--clan-accent) }
+.vitae-sigil { width:2rem; height:2rem; color:inherit }
+.vitae-mark { position:absolute; right:.35rem; top:.35rem; width:.8rem; height:.8rem }
+.vitae-dossier { display:grid; grid-template-columns:clamp(5.2rem,15vw,10rem) 1fr; align-items:center; gap:1.2rem; margin-top:1.2rem; padding:1rem; background:#140f14ed; border-block:1px solid #654b44 }
+.vitae-glass { display:grid; place-items:center; aspect-ratio:3/4; border-radius:50% 50% 2px 2px; border:3px double var(--clan-accent); color:var(--clan-accent); background:linear-gradient(115deg,transparent 35%,#ffffff0d 47%,transparent 56%),radial-gradient(ellipse at bottom,color-mix(in srgb,var(--clan-accent) 32%,#120d12),#100b10 80%) }
+.vitae-glass .vitae-sigil { width:60%; height:60% }
+.vitae-dossier h3,.vitae-page h3 { font:1.6rem/1.2 Georgia,serif; color:#efddc7 }
+.vitae-page h4,.vitae-dossier small,.vitae-fold summary { color:#d9b987 }
+.vitae-page p,.vitae-page details { font-size:.9rem; line-height:1.5 }
+.vitae-page h4 { margin-top:.8rem }
+.vitae-page summary,.vitae-fold summary { cursor:pointer; padding-block:.4rem }
+.vitae-slots,.vitae-hunt-detail { display:grid; gap:.65rem }
+.vitae-slots { grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr)) }
+.vitae-slots h3 { grid-column:1/-1 }
+.vitae-slots fieldset,.vitae-hunt-detail,.vitae-fold { min-width:0; padding:.9rem; background:#160f16eb; border:1px solid #56423d }
+.vitae-page label,.vitae-slot { display:grid; gap:.3rem; margin-block:.4rem }
+.vitae-page select,.vitae-fold select { width:100%; min-height:2.6rem; color:#f4e9de; background:#100d11; border:1px solid #68504a; padding:.4rem }
+.vitae-hunts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; grid-auto-flow:row dense }
+.vitae-hunt { display:contents }
+.vitae-hunt-choice { display:flex; align-items:center; gap:.5rem; min-width:0; padding:.8rem; background:#1c141a; border:1px solid #493439; text-align:left }
+.vitae-hunt-choice[aria-expanded=true] { border-color:#ca9b69; background:#33202a }
+.vitae-hunt-choice svg { width:1.6rem;height:1.6rem; flex-shrink:0 }
+.vitae-hunt-detail { grid-column:1/-1; border-inline-start:3px solid #b05462 }
+.vitae-categories { display:flex; flex-wrap:wrap; gap:.35rem; margin:.6rem 0 }
+.vitae-categories button { padding:.35rem .55rem; border-bottom:1px solid #715151 }
+.vitae-categories button[aria-pressed=true] { color:#f1d2a5; background:#422330 }
+.vitae-wax,.vitae-empty { position:relative; display:inline-grid; place-items:center; width:3.5rem; height:3.5rem; color:#e4c097 }
+.vitae-wax { border-radius:48% 53% 45% 51%; background:radial-gradient(ellipse at 32% 24%,#883e4c,#511d2c 62%,#2b1018); border:3px double #ab6567 }
+.vitae-page :focus-visible,.vitae-categories :focus-visible { outline:2px solid #edd2ab; outline-offset:2px }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .vitae-medals button:hover { transform:translateY(-2px); border-color:var(--clan-accent) }
+  .vitae-dossier:hover .vitae-glass { transform:perspective(900px) rotateY(-4deg); transition:transform .25s ease }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .vitae-wax { animation:vitae-imprint .32s ease-out }
+  @keyframes vitae-imprint { from {transform:scale(1.28);opacity:.2} to {transform:scale(1);opacity:1} }
+}
+@media (max-width:620px) {
+  .vitae-hunts { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .vitae-medals { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .vitae-medals button { min-height:4.4rem }
+  .vitae-dossier { gap:.7rem; padding:.65rem }
+}
+.vitae-invitations button:nth-child(1) { --ink:#cfac6d }
+.vitae-invitations button:nth-child(2) { --ink:#cf6374 }
+.vitae-invitations button:nth-child(3) { --ink:#afb7bf }
+.vitae-invitations button:nth-child(4) { --ink:#ac5469 }
+.v5-domain .vitae-invitations button { border-top:2px solid var(--ink); color:var(--ink); background:linear-gradient(157deg,#221a21 48%,#3a2931 49%,#161116 51%) }
+.vitae-politics { position:relative; isolation:isolate; overflow:hidden; padding:.8rem 1rem; background:#1c131a; margin:.55rem 0 }
+.vitae-politics>svg { position:absolute; right:1rem; top:0; z-index:-1; height:100%; width:6rem; opacity:.09 }
+.vitae-politics h3 { font:1.3rem Georgia,serif; color:#e5c38d }
+.vitae-politics summary { cursor:pointer; color:#d2b197 }
+.blood-portrait[data-clan] { background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--clan-accent) 18%,transparent),transparent 70%),#140d12 }
+.studio-card .blood-portrait .vitae-wax .vitae-sigil { width:58%; height:58% }
+@media (hover:hover) {
+  .v5-rating button:not(:disabled):hover svg,.v5-rating button:has(~button:not(:disabled):hover) svg { filter:drop-shadow(0 0 3px #b54660); color:#ec9ba7 }
+}
+@property --clan-accent { syntax:"<color>"; inherits:true; initial-value:#ba9b75 }
+.ritual-studio[data-edition="vtm_v5"] .studio-body { background:radial-gradient(ellipse at 48% 0%,color-mix(in srgb,var(--clan-accent) 9%,transparent),transparent 60%) }
+.studio-card-content .blood-portrait > .vitae-wax,.studio-card-content .blood-portrait > .vitae-empty { width:3.65rem; height:3.65rem }
+@media (prefers-reduced-motion:no-preference) {
+  .ritual-studio[data-edition="vtm_v5"] { transition:--clan-accent .7s ease }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .vitae-dossier:hover .vitae-glass { transform:perspective(900px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)); transition:transform .12s ease-out }
+  .vitae-glass { position:relative; overflow:hidden }
+  .vitae-glass::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at var(--glint,50%) 24%,#fff2,transparent 45%); opacity:0; transition:opacity .2s ease }
+  .vitae-glass:hover::after { opacity:1 }
+}
+[data-edition="vtm_v5"] .studio-checklist li { position:relative; border-inline-start:1px solid #47363b }
+[data-edition="vtm_v5"] .studio-checklist li[data-complete] { border-inline-start-color:#b95765 }
+.vitae-glass { background-image:linear-gradient(115deg,transparent 35%,#ffffff0d 47%,transparent 56%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h100v100H0z' opacity='.045' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at bottom,color-mix(in srgb,var(--clan-accent) 32%,#120d12),#100b10 80%) }

@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CircleDashed, Check, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
 import "./ritual-studio.css";
@@ -34,6 +34,8 @@ interface WizardShellProps {
   submitting?: boolean;
   submitLabel?: string;
   secondaryAction?: ReactNode;
+  atmosphere?: CSSProperties;
+  nextAction?: {label:string; disabled:boolean; run:()=>void};
   onSubmit: () => void;
   backdropUrl?: string | null;
   watermarkSrc?: string | null;
@@ -79,6 +81,8 @@ export function WizardShell({
   canSubmit = true,
   submitting = false,
   secondaryAction,
+  nextAction,
+  atmosphere,
   submitLabel = "Finalizar Ficha",
   onSubmit,
   backdropUrl,
@@ -87,6 +91,7 @@ export function WizardShell({
   livePreview,
   children,
 }: WizardShellProps) {
+  const [visited,setVisited] = useState<number[]>([0]);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const cardId = useId();
@@ -101,7 +106,9 @@ export function WizardShell({
   }, [open, onClose, submitting]);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
-  }, [stepIndex, mode]);
+    if (system==="vtm_v5") setVisited(v=>v.includes(stepIndex)?v:[...v,stepIndex]);
+  }, [stepIndex, mode, system]);
+  useEffect(()=>{if(!open) setVisited([0]);},[open]);
   if (!open) return null;
   const [systemName, cardTitle, background] =
     profiles[system === "beyonders" ? "generic" : system];
@@ -118,6 +125,7 @@ export function WizardShell({
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      style={atmosphere}
       data-edition={system}
       className="ritual-studio beyonders-ritual system-surface"
       data-preview-open={mobilePreviewOpen}
@@ -222,7 +230,8 @@ export function WizardShell({
             >
               <ol>
                 {steps.map((step, i) => (
-                  <li key={step.id}>
+                  <li key={step.id} data-visited={system==="vtm_v5" && visited.includes(i) || undefined}
+                    data-complete={system==="vtm_v5" && visited.includes(i) && !stepErrors?.[step.id]?.length || undefined}>
                     <button
                       type="button"
                       disabled={submitting}
@@ -231,9 +240,10 @@ export function WizardShell({
                       onClick={() => navigate(i)}
                     >
                       <span>
-                        {i < stepIndex && !stepErrors?.[step.id]?.length
+                        {(system==="vtm_v5" ? visited.includes(i) || i===stepIndex : i < stepIndex) && !stepErrors?.[step.id]?.length
                           ? <Check size={14} aria-label="Concluído" />
-                          : (numerals[i] ?? i + 1)}
+                           : system==="vtm_v5" && visited.includes(i) && stepIndex!==i
+                            ? <CircleDashed size={14} aria-label="Pendente"/> : (numerals[i] ?? i + 1)}
                       </span>
                       {step.label}
                     </button>
@@ -270,15 +280,15 @@ export function WizardShell({
             <button
               className="studio-next"
               type="button"
-              disabled={submitting || ((!guided || last) && !canSubmit)}
+              disabled={submitting || nextAction?.disabled || ((!guided || last) && !canSubmit)}
               onClick={() =>
-                guided && !last ? navigate(stepIndex + 1) : onSubmit()
+                nextAction ? nextAction.run() : guided && !last ? navigate(stepIndex + 1) : onSubmit()
               }
             >
               {submitting
                 ? "Criando…"
                 : guided && !last
-                  ? "Próximo ato"
+                  ? nextAction?.label ?? "Próximo ato"
                   : submitLabel}
             </button>
           </div>

@@ -7,10 +7,10 @@ import {
 } from "lucide-react";
 
 const sects = [
-  { name: "Camarilla", icon: Landmark },
-  { name: "Anarquistas", icon: Flame },
-  { name: "Autarkis", icon: UserRound },
-  { name: "Cultos / Sabá", icon: Flag },
+  { name: "Camarilla", icon: Landmark, title:"A Torre de Marfim", dogma:"Preserve a Máscara e respeite as Tradições.", leverage:"Uma apresentação no Elísio abre portas na corte.", risk:"Favores criam dívidas. A corte cobra discrição." },
+  { name: "Anarquistas", icon: Flame, title:"Movimento Anarquista", dogma:"O domínio se conquista entre os seus.", leverage:"Uma aliança local pode garantir abrigo ou passagem.", risk:"Cada baronia tem suas próprias disputas." },
+  { name: "Autarkis", icon: UserRound, title:"Sem senhores", dogma:"Conserve a independência diante das seitas.", leverage:"Você pode negociar com lados rivais.", risk:"Nenhuma corte tem obrigação de protegê-lo." },
+  { name: "Cultos / Sabá", icon: Flag, title:"Fé e lealdade", dogma:"Escolha a doutrina do grupo com o Narrador.", leverage:"Ritos e contatos dependem do culto escolhido.", risk:"Revelar sua fé pode atrair a atenção de uma seita rival." },
 ];
 const havens = [
   { name: "Sem pontos", icon: Tent }, { name: "Esconderijo", icon: House },
@@ -33,13 +33,16 @@ interface Props {
 }
 
 export function DomainPanel({ sect, setSect, faction, setFaction, status, setStatus, haven, setHaven, purchases, setModule }: Props) {
+  const political = sects.find(s=>s.name===sect);
   return <div className="v5-domain">
     <fieldset><legend><Building2 /> Afiliação e status</legend>
-      <div className="v5-domain-options">
+      <div className="v5-domain-options vitae-invitations">
         {sects.map(({ name, icon: Icon }) => <button type="button" key={name} aria-pressed={sect === name} onClick={() => setSect(name)}>
           <Icon />{name}
         </button>)}
       </div>
+      {political && <article className="vitae-politics"><political.icon aria-hidden="true"/><h3>{political.title}</h3>
+        <p>{political.dogma}</p><details><summary>Influência e riscos</summary><p>{political.leverage}</p><p>{political.risk}</p></details></article>}
       <div className="v5-domain-status" role="group" aria-label="Status na cidade">
         <span>Status na cidade</span>
         {[1,2,3,4,5].map(n => <button key={n} type="button" title={'Status ' + n} aria-label={'Status ' + n}
