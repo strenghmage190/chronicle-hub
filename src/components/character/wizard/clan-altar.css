@@ -278,15 +278,6 @@
 }
 
 /* Durante a consulta o vitral é o próprio palco do ritual. */
-.ritual-studio:has(.cathedral[data-browsing=true]) {
-  .studio-bar, .studio-heading, .studio-card, .studio-mobile-card { display:none; }
-  .studio-body { max-width:none; grid-template-columns:minmax(0,1fr); }
-  .studio-main { padding:0; }
-  .studio-footer { position:absolute; inset:auto 0 0; background:transparent; border:0; pointer-events:none; }
-  .studio-footer-inner { max-width:none; }
-  .studio-actions { pointer-events:auto; }
-  .studio-back { background:#130f16ef; }
-}
 .cathedral[data-browsing=true] .clan-stage {
   grid-template-rows:auto minmax(min-content,1fr) auto;
   padding:clamp(.6rem,2vw,1.5rem) clamp(.75rem,4vw,4rem) calc(4.5rem + env(safe-area-inset-bottom));
