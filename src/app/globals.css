@@ -1390,6 +1390,8 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   font-size: .75rem;
   font-weight: 500;
 }
+.compendium-filter-fields input:not([type="checkbox"]),
+.compendium-filter-fields textarea,
 .compendium-filter-fields select {
   width: 100%;
   min-width: 0;

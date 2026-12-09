@@ -301,6 +301,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         </Link>
 
         <div className="no-print flex flex-wrap items-center gap-2.5">
+          <Link className="codex-filter" href={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}>Armas</Link>
           {isStoryteller && members.length > 0 ? (
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
               <span className="text-zinc-500">Dono:</span>

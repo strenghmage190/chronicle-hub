@@ -9,6 +9,7 @@ export type CockpitMobilePane = "vitals" | "center" | "skills";
 
 interface SheetCockpitLayoutProps {
   backHref: string;
+  weaponsHref?: string;
   backLabel?: string;
   saveStatusText?: string;
   canEdit?: boolean;
@@ -31,6 +32,7 @@ interface SheetCockpitLayoutProps {
 
 export function SheetCockpitLayout({
   backHref,
+  weaponsHref,
   backLabel = "Fichas",
   saveStatusText = "Salvo",
   canEdit = false,
@@ -101,6 +103,7 @@ export function SheetCockpitLayout({
             </button>
           ) : null}
 
+          {weaponsHref && <Link className="codex-filter" href={weaponsHref}>Armas</Link>}
           {onOpenCompendium ? (
             <button
               type="button"

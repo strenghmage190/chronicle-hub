@@ -98,6 +98,12 @@ export const CompendiumItemSchema = z.object({
   efeitoNivelUm: z.string().optional(),
   isVisibleToPlayers: z.boolean().optional(),
   clonedFromId: z.string().optional(),
+  arma: z.object({
+    danoBase: z.number().int().min(0).max(50),
+    tipoDano: z.string().min(1),
+    somaForca: z.boolean(),
+    formula: z.string().refine(value => /^[0-9dD+\s-]+$/.test(value) && validateDiceFormula(value).valid, "Use dados e valores fixos, como 1d6+2."),
+  }).optional(),
   // Aba 2: Teste e Rolagem
   rolagem: RollConfigSchema.default({
     exigeTeste: false,
@@ -233,6 +239,7 @@ export const SYSTEM_PRESETS: Record<CampaignSystem, SystemPreset> = {
       "Assimilação Singular",
       "Característica",
       "Equipamento / Artefato",
+      "Arma",
       "Ameaça / Conflito",
     ],
     attributes: ["Influência", "Percepção", "Potência", "Reação", "Resolução", "Sagacidade"],
