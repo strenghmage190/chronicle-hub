@@ -170,14 +170,13 @@ describe("wizardRules", () => {
       base.bloodPotency = 0;
       base.predatorDiscipline = null;
       base.disciplines = [];
-      base.advantages = [
-        { id: "a1", type: "merit", name: "Bebedor Diurno", dots: 2, description: "" },
-        { id: "a2", type: "flaw", name: "Estigma", dots: 2, description: "" },
-      ];
-      expect(validateV5Creation(base).isValid).toBe(true);
+      const thinBloodTraits = { merit:["Bebedor Diurno"], flaw:["Estigma"] };
+      expect(validateV5Creation(base).isValid).toBe(false);
+      expect(validateV5Creation({...base, thinBloodTraits}).isValid).toBe(true);
+      expect(validateV5Creation({...base, thinBloodTraits, advantages:[]}).isValid).toBe(false);
 
       base.generation = 13;
-      expect(validateV5Creation(base).isValid).toBe(false);
+      expect(validateV5Creation({...base, thinBloodTraits}).isValid).toBe(false);
     });
   });
 

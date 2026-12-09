@@ -75,6 +75,7 @@ export interface ValidateV5CreationInput {
   advantages: Advantage[];
   touchstones: Touchstone[];
   ancilla?: boolean;
+  thinBloodTraits?: { merit:string[]; flaw:string[] };
 }
 
 export interface V5ValidationResult extends WizardValidationResult {
@@ -298,39 +299,27 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   }
 
   if (isThinBlood) {
-    if (advDots < 1 || advDots > 3) {
-      addStepError(
-        stepErrors,
-        errors,
-        "vantagens",
-        `Sangue-Ralo deve escolher entre 1● e 3● de Méritos de Sangue-Ralo (atual: ${advDots}●).`
-      );
+    const merits = new Set(input.thinBloodTraits?.merit).size;
+    const flaws = new Set(input.thinBloodTraits?.flaw).size;
+    if (merits < 1 || merits > 3 || merits !== flaws) {
+      addStepError(stepErrors, errors, "vantagens", "Escolha de um a três méritos de Sangue-Ralo e igual número de defeitos de Sangue-Ralo.");
     }
-    if (flawDots !== advDots) {
-      addStepError(
-        stepErrors,
-        errors,
-        "vantagens",
-        `Sangue-Ralo deve equilibrar Méritos (${advDots}●) com igual total de Defeitos (${flawDots}●).`
-      );
-    }
-  } else {
-    if (advDots !== (input.ancilla ? 9 : 7)) {
-      addStepError(
-        stepErrors,
-        errors,
-        "vantagens",
-        `Vantagens/Antecedentes devem somar exatamente ${input.ancilla ? 9 : 7}● (atual: ${advDots}●).`
-      );
-    }
-    if (flawDots !== (input.ancilla ? 4 : 2)) {
-      addStepError(
-        stepErrors,
-        errors,
-        "vantagens",
-        `Defeitos devem somar exatamente ${input.ancilla ? 4 : 2}● na criação (atual: ${flawDots}●).`
-      );
-    }
+  }
+  if (advDots !== (input.ancilla ? 9 : 7)) {
+    addStepError(
+      stepErrors,
+      errors,
+      "vantagens",
+      `Vantagens/Antecedentes devem somar exatamente ${input.ancilla ? 9 : 7}● (atual: ${advDots}●).`
+    );
+  }
+  if (flawDots !== (input.ancilla ? 4 : 2)) {
+    addStepError(
+      stepErrors,
+      errors,
+      "vantagens",
+      `Defeitos devem somar exatamente ${input.ancilla ? 4 : 2}● na criação (atual: ${flawDots}●).`
+    );
   }
 
   const validTouchstones = input.touchstones.filter((t) => t.name.trim().length > 0);

@@ -1,22 +1,30 @@
 import { havenId, havenLevels, havenOptions } from "@/lib/v5/domainPurchases";
 import type { Advantage } from "@/lib/v5/types";
 import {
-  BookOpen, Ghost, TriangleAlert, Gem, Eye, BrickWall, Building2, Castle, ChevronDown, Church, Diamond, DoorOpen,
-  Flag, FlaskConical, Flame, House, KeyRound, Landmark, LockKeyhole, ShieldCheck,
-  Stethoscope, Tent, UserRound, Warehouse,
+  BookOpen, Ghost, TriangleAlert, Gem, Eye, BrickWall, Building2, Castle, Church, Diamond, DoorOpen,
+  Link2Off, MapPin, Sword, FlaskConical, Flame, House, KeyRound, Landmark, LockKeyhole, ShieldCheck,
+  Stethoscope, Tent, Warehouse,
 } from "lucide-react";
 
 const sects = [
   { name: "Camarilla", icon: Landmark, title:"A Torre de Marfim", dogma:"Preserve a Máscara e respeite as Tradições.", leverage:"Uma apresentação no Elísio abre portas na corte.", risk:"Favores criam dívidas. A corte cobra discrição." },
   { name: "Anarquistas", icon: Flame, title:"Movimento Anarquista", dogma:"O domínio se conquista entre os seus.", leverage:"Uma aliança local pode garantir abrigo ou passagem.", risk:"Cada baronia tem suas próprias disputas." },
-  { name: "Autarkis", icon: UserRound, title:"Sem senhores", dogma:"Conserve a independência diante das seitas.", leverage:"Você pode negociar com lados rivais.", risk:"Nenhuma corte tem obrigação de protegê-lo." },
-  { name: "Cultos / Sabá", icon: Flag, title:"Fé e lealdade", dogma:"Escolha a doutrina do grupo com o Narrador.", leverage:"Ritos e contatos dependem do culto escolhido.", risk:"Revelar sua fé pode atrair a atenção de uma seita rival." },
+  { name: "Autarkis", icon: Link2Off, title:"Sem senhores", dogma:"Conserve a independência diante das seitas.", leverage:"Você pode negociar com lados rivais.", risk:"Nenhuma corte tem obrigação de protegê-lo." },
+  { name: "Sabá", icon: Sword, title:"A Espada de Caim", dogma:"O bando combate os Antediluvianos na Guerra da Gehenna.", leverage:"Os ritos e juramentos unem os integrantes do bando.", risk:"A guerra exige lealdade e atrai caçadores. Combine a participação com o Narrador." },
+];
+const factions = [
+  { name:"Igreja de Caim", detail:"A congregação vê Caim como figura sagrada. Seus sacerdotes oferecem comunhão e esperam devoção dos fiéis." },
+  { name:"Culto de Mithras", detail:"Os iniciados reverenciam Mithras. Segredos e favores circulam conforme o grau de iniciação." },
+  { name:"Bahari", detail:"Os seguidores de Lilith buscam revelação na dor e no cultivo de seus jardins. A relação com os devotos de Caim pode ser hostil." },
+  { name:"Ministério de Set", detail:"Os devotos de Set prometem libertação dos tabus. Um favor do templo pode se transformar numa dívida de fé." },
+  { name:"Arcontes", detail:"Os arcontes agem a serviço de um Justicar da Camarilla. O cargo depende de nomeação na crônica." },
 ];
 const havens = [
   { name: "Sem pontos", icon: Tent }, { name: "Esconderijo", icon: House },
   { name: "Refúgio amplo", icon: Warehouse }, { name: "Fortaleza", icon: Castle },
 ];
 const additions = [
+  { name: "Localização", icon: MapPin }, { name: "Arsenal oculto", icon: LockKeyhole }, { name: "Proteção mística", icon: ShieldCheck },
   { name: "Guardas", icon: ShieldCheck }, { name: "Luxo", icon: Gem },
   { name: "Assombrado", icon: Ghost }, { name: "Comprometido", icon: TriangleAlert }, { name: "Sinistro", icon: Eye },
   { name: "Cela", icon: BrickWall }, { name: "Biblioteca", icon: BookOpen },
@@ -34,51 +42,48 @@ interface Props {
 
 export function DomainPanel({ sect, setSect, faction, setFaction, status, setStatus, haven, setHaven, purchases, setModule }: Props) {
   const political = sects.find(s=>s.name===sect);
-  return <div className="v5-domain">
-    <fieldset><legend><Building2 /> Afiliação e status</legend>
-      <div className="v5-domain-options vitae-invitations">
-        {sects.map(({ name, icon: Icon }) => <button type="button" key={name} aria-pressed={sect === name} onClick={() => setSect(name)}>
-          <Icon />{name}
-        </button>)}
+  const installations = purchases.filter(a => a.id.startsWith("haven:"));
+  const extras = installations.filter(a=>a.type!=="flaw").reduce((sum,a)=>sum+a.dots,0);
+  const flaws = installations.filter(a=>a.type==="flaw").reduce((sum,a)=>sum+a.dots,0);
+  return <div className="v5-domain domain-register">
+    <fieldset><legend><Building2 /> Política do domínio</legend>
+      <div className="domain-seals">
+        {sects.map(({name,icon:Icon})=><button type="button" key={name} aria-pressed={sect===name} onClick={()=>setSect(name)}>
+          <span className="domain-seal"><svg aria-hidden="true" viewBox="0 0 80 80"><path d="M40 2 51 5 61 9 69 17 74 27 78 39 75 50 71 61 62 69 51 75 39 78 28 74 17 70 9 62 5 51 2 40 5 28 10 17 19 9 29 5Z"/><circle cx="40" cy="40" r="30"/><circle cx="40" cy="40" r="26"/></svg><Icon aria-hidden="true"/></span>
+          <strong>{name}</strong></button>)}
       </div>
       {political && <article className="vitae-politics"><political.icon aria-hidden="true"/><h3>{political.title}</h3>
-        <p>{political.dogma}</p><details><summary>Influência e riscos</summary><p>{political.leverage}</p><p>{political.risk}</p></details></article>}
+        <p>{political.dogma}</p><dl><dt>Influência</dt><dd>{political.leverage}</dd><dt>Risco</dt><dd>{political.risk}</dd></dl></article>}
       <div className="v5-domain-status" role="group" aria-label="Status na cidade">
         <span>Status na cidade</span>
-        {[1,2,3,4,5].map(n => <button key={n} type="button" title={'Status ' + n} aria-label={'Status ' + n}
-          aria-pressed={status === n} onClick={() => setStatus(n)}>
-          <Diamond fill={status >= n ? "currentColor" : "none"} />
-        </button>)}
-        <output>{status}</output>
+        {[1,2,3,4,5].map(n=><button type="button" key={n} aria-label={"Status "+n} aria-pressed={status===n} onClick={()=>setStatus(status===n?0:n)}>
+          <Diamond fill={status>=n?"currentColor":"none"}/></button>)}
+        <output>{status} em Antecedentes</output>
       </div>
-      <label className="v5-domain-faction"><Church /><span>Facção ou culto</span>
-        <select value={faction} onChange={e => setFaction(e.target.value)}>
-          {["","Igreja de Caim","Culto de Mithras","Bahari","Ministério de Set","Arcontes"].map(name =>
-            <option key={name} value={name}>{name || "Nenhum (opcional)"}</option>)}
-        </select>
-      </label>
+      <h4><Church/> Facção ou culto</h4>
+      <div className="ritual-picks">{factions.map(f=><button type="button" key={f.name} aria-pressed={faction===f.name}
+        onClick={()=>setFaction(faction===f.name?"":f.name)}>{f.name}</button>)}</div>
+      {faction && <p className="domain-faction-note">{factions.find(f=>f.name===faction)?.detail}</p>}
     </fieldset>
     <fieldset><legend><KeyRound /> Refúgio</legend>
       <div className="v5-domain-options">
-        {havens.map(({ name, icon: Icon }, n) => <button type="button" key={name} aria-pressed={haven === n} onClick={() => setHaven(n)}>
-          <Icon /><span>{name}</span><small>{n}</small>
-        </button>)}
+        {havens.map(({name,icon:Icon},n)=><button key={name} type="button" aria-pressed={haven===n} onClick={()=>setHaven(n)}>
+          <Icon/><span>{name}</span><small>{n} pt</small></button>)}
       </div>
-      {haven > 0 && <details><summary><LockKeyhole /> Instalações do refúgio <ChevronDown /></summary>
-        <p className="text-xs">Reduzir o refúgio ajusta as instalações ao novo porte e devolve os pontos.</p>
-        {havenOptions.map(option => {
-          const levels = havenLevels(option, haven);
-          const Icon = additions.find(a => a.name === option.name)!.icon;
-          return <label key={option.name} className="v5-domain-faction"><Icon /><span>{option.name}</span>
-            <select disabled={!levels.length} aria-label={option.name}
-              value={purchases.find(a => a.id === havenId(option.name))?.dots ?? 0}
-              onChange={e => setModule(option.name, Number(e.target.value))}>
-              <option value={0}>{levels.length ? "Não adquirido" : "Requer Refúgio " + option.minHaven}</option>
-              {levels.map(n => <option key={n} value={n}>{n} {option.flaw ? "em Defeitos" : "em Vantagens"}</option>)}
-            </select>
-          </label>;
-        })}
-      </details>}
+      <p className="domain-cost" aria-live="polite">Base {haven} + instalações {extras} = <b>{haven+extras} em Vantagens</b>. Defeitos do refúgio: {flaws}.</p>
+      {haven===0 ? <p>Escolha uma base para adquirir instalações. O defeito Sem Refúgio é uma escolha separada no catálogo.</p> :
+        <><p>Ao reduzir a base, instalações incompatíveis devolvem seus pontos.</p>
+        {havenOptions.map(option=>{
+          const levels=havenLevels(option,haven);
+          const Icon=additions.find(a=>a.name===option.name)!.icon;
+          const paid=purchases.find(a=>a.id===havenId(option.name))?.dots??0;
+          return <div key={option.name} className="haven-module"><div><Icon/><strong>{option.name}</strong>
+            <small>{option.flaw?"Defeito":"Instalação"}</small></div>
+            {levels.length ? <div role="group" aria-label={option.name} className="module-prices">{[0,...levels].map(n=>
+              <button type="button" key={n} aria-label={option.name+" · "+n+" pontos"} aria-pressed={paid===n}
+                onClick={()=>setModule(option.name,n)}>{n===0?"Nenhum":n+" pt"}</button>)}</div> :
+              <small>Requer base de {option.minHaven} pontos</small>}</div>;
+        })}</>}
     </fieldset>
   </div>;
 }

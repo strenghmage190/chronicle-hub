@@ -1,6 +1,9 @@
 import type { Advantage } from "./types";
 
 export const havenOptions = [
+  { name: "Localização", minHaven: 1, max: 1 },
+  { name: "Arsenal oculto", minHaven: 1, max: 5 },
+  { name: "Proteção mística", minHaven: 1, max: 5 },
   { name: "Cela", minHaven: 2, max: 5 },
   { name: "Biblioteca", minHaven: 1, max: 5 },
   { name: "Sistema de segurança", minHaven: 1, max: 5 },
@@ -9,14 +12,14 @@ export const havenOptions = [
   { name: "Passagem secreta", minHaven: 1, max: 5 },
   { name: "Guardas", minHaven: 1, max: 5 },
   { name: "Luxo", minHaven: 1, max: 1 },
-  { name: "Assombrado", minHaven: 1, max: 1, flaw: true },
+  { name: "Assombrado", minHaven: 1, max: 5, flaw: true },
   { name: "Comprometido", minHaven: 1, max: 2, flaw: true },
   { name: "Sinistro", minHaven: 1, max: 1, flaw: true },
 ];
 export const havenId = (name: string) => "haven:" + name;
 export function havenLevels(option: typeof havenOptions[number], base: number) {
   if (base < option.minHaven) return [];
-  if (option.flaw) return [option.max];
+  if (option.name === "Comprometido") return [2];
   const max = option.name === "Biblioteca" && base === 1 ? 1 : option.max;
   return Array.from({ length: max }, (_, i) => i + 1);
 }
