@@ -405,6 +405,7 @@ export const V5_ADVANTAGES_CATALOG: V5AdvantageCatalogEntry[] = [
   { id: "bg-rebanho", name: "Rebanho", type: "background", minDots: 1, maxDots: 5, summary: "Grupo de mortais de onde se alimentar com segurança." },
   { id: "bg-influencia", name: "Influência", type: "background", minDots: 1, maxDots: 5, summary: "Peso político, policial, financeiro ou midiático na cidade." },
   { id: "bg-mascara", name: "Máscara", type: "background", minDots: 1, maxDots: 2, summary: "Documentos, histórico financeiro e identidade falsa crível." },
+  { id: "bg-mawla", name: "Mawla", type: "background", minDots: 1, maxDots: 5, summary: "Um mentor entre os Membros oferece orientação e proteção." },
   { id: "bg-lacaio", name: "Lacaio", type: "background", minDots: 1, maxDots: 5, summary: "Servo dedicado (mortal ou ghoul) leal ao vampiro." },
   { id: "bg-recursos", name: "Recursos", type: "background", minDots: 1, maxDots: 5, summary: "Renda, patrimônio e liquidez para compras e subornos." },
   { id: "bg-refugio", name: "Refúgio", type: "background", minDots: 1, maxDots: 3, summary: "Abrigo seguro para dormir durante o dia." },
