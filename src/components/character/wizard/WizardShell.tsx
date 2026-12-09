@@ -99,7 +99,7 @@ export function WizardShell({
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && !submitting)
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]") && !submitting)
         onClose();
     };
     window.addEventListener("keydown", close);

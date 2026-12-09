@@ -1,9 +1,9 @@
 "use client";
-import { useId, type CSSProperties, type ReactNode } from "react";
-import { Fingerprint, Stamp } from "lucide-react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fingerprint, Grid2X2, X } from "lucide-react";
 
 import { WodSymbol } from "@/components/rpg/WodSymbol";
-import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
+import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import type { Touchstone } from "@/lib/v5/types";
 import "./blood-ritual.css";
 import "./clan-altar.css";
@@ -100,27 +100,74 @@ export function ClanSigil({name}: {name: string}) {
     ? <WodSymbol src={src.replace(".webp",".svg")} className="vitae-sigil" />
     : <Fingerprint aria-hidden="true" className="vitae-sigil" />;
 }
-export function ClanAltar({clans, candidate, selected, onInspect,children}: {
-  clans: Clan[]; candidate: string; selected: string; onInspect: (name:string)=>void; children?:ReactNode;
+const fragments = [
+  "0 0,48% 0,44% 42%,0 34%", "48% 0,100% 0,100% 27%,44% 42%",
+  "0 34%,44% 42%,31% 100%,0 100%", "44% 42%,100% 27%,100% 65%,68% 100%",
+  "44% 42%,68% 100%,31% 100%", "100% 65%,100% 100%,68% 100%",
+];
+
+export function ClanAltar({clans, candidate, browsing, onReopen, onInspect, children}: {
+  clans: Clan[]; candidate: string; browsing: boolean; onReopen: ()=>void;
+  onInspect: (name:string)=>void; children?:ReactNode;
 }) {
-  const clan = clans.find(c=>c.name===candidate);
-  return <section className="vitae-altar" style={clanStyle(candidate)}>
-    <div className="vitae-medals" role="group" aria-label="Inspecionar clã">
-      {clans.map(c=><button key={c.name} type="button" style={clanStyle(c.name)}
-        aria-pressed={candidate===c.name} onClick={()=>onInspect(c.name)}>
-        <ClanSigil name={c.name}/><span>{c.name}</span>{selected===c.name && <Stamp className="vitae-mark" aria-label="Consagrado"/>}
-      </button>)}
-    </div>
-    {clan ? <article className="blood-ritual clan-stage" data-lead-pattern={glassTheme(candidate)[2]} data-glass-condition={glassTheme(candidate)[3]}>
-      <Leadwork key={candidate} pattern={glassTheme(candidate)[2]}/>
-      <div className="glass-weather" aria-hidden="true"/>
-      <div className="clan-window"><RoseWindow angle={clans.indexOf(clan)*12}/><div className="clan-emblem"><ClanSigil name={candidate}/></div></div>
-      <header className="clan-name"><h3>{clan.name}</h3><em>{epithets[candidate]}</em><p>{clan.summary}</p></header>
-      <div className="clan-lore"><section><h4>Compulsão</h4><p>{clan.compulsion}</p></section>
-      <section><h4>Perdição</h4><p>{clan.bane}</p></section></div>
-      {selected!==candidate && <p className="glass-list">{clan.disciplines.join(" · ")}</p>}
+  const dialog = useRef<HTMLDialogElement>(null);
+  const stage = useRef<HTMLElement>(null);
+  const [travel, setTravel] = useState<{previous:string; direction:number; key:number} | null>(null);
+  const index = Math.max(0, clans.findIndex(c=>c.name===candidate));
+  const clan = clans[index];
+  const neighbor = (direction:number) => clans[(index + direction + clans.length) % clans.length];
+  function inspect(name:string, direction:number) {
+    dialog.current?.close();
+    if (name === candidate) return;
+    setTravel(last=>({previous:candidate, direction, key:(last?.key ?? 0)+1}));
+    onInspect(name);
+  }
+
+  useEffect(()=>{
+    if (!browsing || !clan) return;
+    function walk(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+        !(event.target instanceof Element) || event.target.closest("input,textarea,select,[contenteditable=true],dialog,.studio-card") ||
+        dialog.current?.open || !stage.current?.getClientRects().length) return;
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      const direction = event.key === "ArrowRight" ? 1 : -1;
+      inspect(neighbor(direction).name, direction);
+    }
+    document.addEventListener("keydown",walk);
+    return ()=>document.removeEventListener("keydown",walk);
+  });
+  if (!clan) return null;
+  const theme = glassTheme(clan.name);
+  return <section ref={stage} className="vitae-altar cathedral" style={clanStyle(clan.name)} data-browsing={browsing}>
+    <article className="blood-ritual clan-stage" data-lead-pattern={theme[2]} data-glass-condition={theme[3]}>
+      <Leadwork pattern={theme[2]}/><div className="glass-weather" aria-hidden="true"/>
+      {browsing ? <>
+        <div className="cathedral-nav"><div className="cathedral-medals" role="group" aria-label="Inspecionar clã">
+          {clans.map((c,i)=><button type="button" key={c.name} aria-label={c.name} title={c.name}
+            aria-pressed={candidate===c.name} onClick={()=>inspect(c.name,i>index?1:-1)}><ClanSigil name={c.name}/></button>)}
+        </div><button type="button" aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}><Grid2X2 size={14}/> Todos</button></div>
+        <dialog ref={dialog} className="cathedral-directory" aria-label="Todos os clãs">
+          <header><h3>Clãs</h3><button type="button" aria-label="Fechar" onClick={()=>dialog.current?.close()}><X/></button></header>
+          <div>{clans.map((c,i)=><button type="button" key={c.name} aria-pressed={c.name===candidate}
+            onClick={()=>inspect(c.name,i>index?1:-1)}><ClanSigil name={c.name}/>{c.name}</button>)}</div>
+        </dialog>
+        <div className="cathedral-scene" key={clan.name} style={{"--direction":travel?.direction ?? 1} as CSSProperties}>
+          <div className="clan-window"><RoseWindow angle={index*12}/><div className="clan-emblem"><ClanSigil name={candidate}/></div></div>
+          <header className="clan-name"><h3 aria-live="polite">{clan.name}</h3><em>{epithets[candidate]}</em><p>{clan.summary}</p></header>
+        </div>
+        {[-1,1].map(direction=><button className="cathedral-arrow" data-direction={direction} key={direction} type="button"
+          aria-label={(direction<0?"Anterior: ":"Próximo: ")+neighbor(direction).name} onClick={()=>inspect(neighbor(direction).name,direction)}>
+          {direction<0?"‹":"›"}<span><ClanSigil name={neighbor(direction).name}/>{neighbor(direction).name}</span></button>)}
+        <div className="clan-lore"><section><h4>Compulsão</h4><p>{clan.compulsion}</p></section>
+          <section><h4>Perdição</h4><p>{clan.bane}</p></section></div>
+        <p className="glass-list">{clan.disciplines.map(d=><span key={d}><WodSymbol src={getDisciplineSymbolSrc(d)}/>{d}</span>)}</p>
+        {travel && <div key={travel.key} aria-hidden="true" className="cathedral-fragments" style={{"--previous":glassTheme(travel.previous)[0],"--direction":travel.direction} as CSSProperties}>
+          {fragments.map((polygon,i)=><i key={polygon} style={{clipPath:"polygon("+polygon+")","--dy":(i%2?1:-1)*(35+i*12)+"px","--spin":(i-2)*8+"deg"} as CSSProperties}/>)}</div>}
+      </> : <header className="cathedral-sealed"><ClanSigil name={candidate}/><div><small>Clã consagrado</small><h3>{clan.name}</h3></div>
+        <button type="button" onClick={onReopen}>Trocar clã</button></header>}
       {children}
-    </article> : <p>Escolha um símbolo para conhecer o clã.</p>}
+    </article>
   </section>;
 }
 

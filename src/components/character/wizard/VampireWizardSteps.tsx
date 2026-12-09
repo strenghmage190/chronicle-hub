@@ -221,7 +221,8 @@ export function VampireWizardSteps({
   const [newSpecName, setNewSpecName] = useState("");
 
   const firstDiscipline = useRef<HTMLButtonElement>(null);
-  const [clanCandidate, setClanCandidate] = useState(clan);
+  const [clanCandidate, setClanCandidate] = useState(clan || "Brujah");
+  const [browseClan, setBrowseClan] = useState(true);
   const [predatorName, setPredatorName] = useState("");
   const [predatorSpecIdx,setPredatorSpecIdx] = useState(-1);
   const [predatorDiscIdx,setPredatorDiscIdx] = useState(-1);
@@ -323,7 +324,7 @@ export function VampireWizardSteps({
     setGeneration(13); setAge("Neófito"); setAdjustGeneration(false);
     setBloodPotency(1);
     const initialClan=isV20 || initialMode==="quick" ? "Brujah" : "";
-    setClan(initialClan); setClanCandidate(initialClan); setV5Disciplines([]);
+    setClan(initialClan); setClanCandidate(initialClan || "Brujah"); setBrowseClan(true); setV5Disciplines([]);
     setPredatorName(""); setPredatorPower(undefined);
     setHunt({name:"",spec:-1,disc:-1,power:undefined,contacts:2});
   }, [open, initialMode, defaultPlayerName,isV20]);
@@ -610,6 +611,7 @@ export function VampireWizardSteps({
     if (!valid(hunt.power,huntDiscipline)) setHunt({...hunt,power:undefined});
   }
   function confirmClan() {
+    setBrowseClan(false);
     handleSelectV5Clan(clanCandidate);
     window.requestAnimationFrame(()=>firstDiscipline.current?.focus());
     updateDisciplines(v5Disciplines.filter(d=>clanDiscOptions(clanCandidate).includes(d.name)));
@@ -1005,7 +1007,7 @@ export function VampireWizardSteps({
       }
       mode={mode}
       onModeChange={next=>{if(next==="quick" && !clan) {handleSelectV5Clan("Brujah");setClanCandidate("Brujah");} setMode(next);}}
-      nextAction={!isV20 && mode==="guided" ? step===1 && (!clan || clanCandidate!==clan) ?
+      nextAction={!isV20 && mode==="guided" ? step===1 && (browseClan || !clan || clanCandidate!==clan) ?
         {label:"Consagrar este sangue", disabled:!clanCandidate, run:confirmClan} :
         step===1 && !isThinBloodV5 && remainingPowers>0 && strict ?
         {label:"Falta"+(remainingPowers===1?" 1 poder":"m "+remainingPowers+" poderes"),disabled:true,run:()=>{}} :
@@ -1157,7 +1159,7 @@ export function VampireWizardSteps({
                 return <button type="button" key={item} aria-pressed={age===item} onClick={()=>{
                   const g=[14,13,11][i];
                   setAge(item); setGeneration(g); setBloodPotency([0,1,2][i]); setAdjustGeneration(false);
-                  if(clan && (item==="Sangue-Ralo")!==isThinBloodV5) setClanCandidate(item==="Sangue-Ralo"?"Sangue-Ralo":"");
+                  if(clan && (item==="Sangue-Ralo")!==isThinBloodV5) setClanCandidate(item==="Sangue-Ralo"?"Sangue-Ralo":"Brujah");
                 }}><Icon/><span>{item}</span><small>{["14ª–16ª","12ª–13ª","10ª–11ª"][i]} geração</small></button>;
               })}</div>
               <button type="button" className="ritual-disclose" aria-expanded={adjustGeneration} onClick={()=>setAdjustGeneration(!adjustGeneration)}>Ajustar geração · {generation}ª</button>
@@ -1170,11 +1172,11 @@ export function VampireWizardSteps({
           </div>
         ) : step === 1 ? (
           <div className="vitae-page">
-            <ClanAltar clans={v5ClanOptions} selected={clan} candidate={clanCandidate} onInspect={setClanCandidate}>
+            <ClanAltar clans={v5ClanOptions} candidate={clanCandidate} browsing={browseClan || clanCandidate!==clan} onReopen={()=>setBrowseClan(true)} onInspect={setClanCandidate}>
             {clanCandidate!==clan && v5Disciplines.some(d=>!clanDiscOptions(clanCandidate).includes(d.name)) &&
               <p role="status">Ao consagrar, serão removidas as disciplinas incompatíveis e seus poderes: {v5Disciplines.filter(d=>!clanDiscOptions(clanCandidate).includes(d.name)).map(d=>d.name).join(", ")}.</p>}
             {clanCandidate==="Sangue-Ralo" && clan!==clanCandidate && predatorName && <p role="status">Consagrar Sangue-Ralo remove a predação {predatorName} e os benefícios da caça.</p>}
-            {clan && clanCandidate===clan && (isThinBloodV5 ? <p>Sangue-Ralo começa sem disciplinas de clã.</p> :
+            {!browseClan && clan && clanCandidate===clan && (isThinBloodV5 ? <p>Sangue-Ralo começa sem disciplinas de clã.</p> :
               <section className="clan-disciplines"><div className="register-heading"><h4>Disciplinas do clã</h4>
                 {v5Disciplines.length>0 && <button type="button" className="ritual-disclose" onClick={()=>updateDisciplines([])}>Refazer</button>}</div>
                 <p aria-live="polite">{!v5Disciplines.some(d=>d.level===2)?"Escolha a disciplina principal (2 pontos).":!v5Disciplines.some(d=>d.level===1)?"Agora escolha a disciplina secundária (1 ponto).":"Disciplinas definidas · Escolha os poderes dentro de cada janela (ou clique em uma janela para trocar)."}</p>
@@ -1187,7 +1189,7 @@ export function VampireWizardSteps({
                       updateDisciplines([...v5Disciplines.filter(d=>d.level!==level),{id:makeId(),name,level,powers:[]}]);
                     }}><DisciplineFace compact name={name}/><span className="glass-dots">{[1,2].map(n=><Diamond key={n} size={13} fill={(disc?.level??0)>=n?"currentColor":"none"}/>)}</span>
                       <small>{disc?.level===2?"Principal · 2 pontos":disc?"Secundária · 1 ponto":"Escolher disciplina"}</small></button>
-                    {disc && Array.from({length:disc.level},(_,j)=><PowerSlot key={j} label={"Poder "+(j+1)} value={disc.powers[j]} disabled={j>disc.powers.length}
+                    {disc && Array.from({length:disc.level},(_,j)=><PowerSlot key={j} modalTitle={name+" · Poder "+(j+1)} label={"Poder "+(j+1)} value={disc.powers[j]} disabled={j>disc.powers.length}
                       options={powersFor(name,j+1,disc.powers.filter((_,k)=>k!==j))} onChange={power=>{
                         if(!power)return;
                         const powers=[...disc.powers]; powers[j]=power;
