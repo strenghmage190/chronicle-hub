@@ -1,0 +1,202 @@
+@property --clan-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #db493d;
+}
+@property --clan-secondary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #692a13;
+}
+
+.clan-stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: clamp(.85rem, 3vw, 2rem);
+  gap: .75rem;
+  border: 5px double #655754;
+  background:
+    radial-gradient(ellipse at 50% 12rem, #fff3dc 0, transparent 8rem),
+    radial-gradient(ellipse at 50% 14rem, transparent 12%, #09070be8 82%),
+    repeating-conic-gradient(from 15deg at 50% 14rem, transparent 0deg 15deg, #09071144 17deg 30deg),
+    linear-gradient(125deg, var(--clan-secondary), var(--clan-accent) 43%, var(--clan-secondary) 75%);
+  transition: --clan-accent 650ms ease, --clan-secondary 650ms ease;
+}
+.clan-stage::before, .clan-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.clan-stage::before {
+  --seam: transparent 0 36px, #fff3 37px, #09070c 38px 41px, #fff2 42px;
+  background: linear-gradient(to bottom, transparent 13rem, #07050bda 27rem, #07050bf8 41rem), repeating-linear-gradient(54deg,var(--seam)), repeating-linear-gradient(-54deg,var(--seam));
+  box-shadow: inset 0 0 2.5rem #09070c;
+}
+.clan-stage::after {
+  opacity: .22;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.06 .17' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23888' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+}
+.clan-stage .blood-dock {
+  min-width: 0;
+  background: #100c11eb;
+  border-block: 2px solid #080609;
+  justify-content: safe center;
+}
+.clan-stage .blood-dock button { width: 2.55rem; height: 2.55rem; }
+.clan-stage button:focus-visible { outline: 2px solid #fff2cc; outline-offset: -3px; }
+.clan-window { overflow: clip; position: relative; display: grid; place-items: center; }
+.clan-rose, .clan-emblem { grid-area: 1 / 1; }
+.clan-rose { width: min(100%, 24rem); filter: drop-shadow(0 6px 6px #05030899); transition: transform 650ms cubic-bezier(.22,1,.36,1); }
+.clan-emblem {
+  width: min(34%,8.9rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(1.5px 1.5px 0 #0a0710) drop-shadow(-1.5px -1.5px 0 #100a10);
+  animation: clan-kindling 650ms ease-out;
+}
+.clan-emblem svg { width: 100%; height: 100%; }
+.clan-glint {
+  width: 100%; height: 100%;
+  background: radial-gradient(ellipse at var(--moon-x,50%) var(--moon-y,40%), #fffbee 0%, #fff1c9 8%, var(--clan-accent) 30%, var(--clan-secondary) 60%, #ffe2af 95%);
+}
+@keyframes clan-kindling { from { opacity: .25; filter: brightness(2.5) drop-shadow(0 0 12px white); } }
+.clan-pane {
+  min-width: 0;
+  background: rgba(10,7,10,.88);
+  backdrop-filter: blur(12px) saturate(140%);
+  padding: clamp(.85rem,2vw,1.35rem);
+  border: 2px solid #050306;
+  box-shadow: inset 0 1px 0 #fff4, inset 0 0 18px color-mix(in srgb,var(--clan-accent) 14%,transparent), 0 0 0 1px color-mix(in srgb,var(--clan-accent) 46%,#44383c);
+  color: #f1e6dc;
+  line-height: 1.55;
+}
+/* The open inscription sits between the rose and the lower lancets. */
+.clan-crown { position: relative; min-width: 0; z-index: 1; }
+.clan-tooltip {
+  position: absolute; top: calc(100% + 4px); transform: translateX(-50%);
+  padding: .3rem .7rem; border: 1px solid #927859; color: #ffebc6;
+  background: #110f18ea; backdrop-filter: blur(8px); pointer-events: none;
+}
+.clan-name, .clan-disciplines > h4, .clan-disciplines > p { text-align: center; }
+.clan-name h3 {
+  margin: 0; font: 550 clamp(2.7rem,7vw,4.4rem)/1.1 var(--font-cinzel,Georgia),serif;
+  color: #efdbb7; text-shadow: 0 2px 4px #08060b, 0 0 24px var(--clan-secondary);
+}
+.clan-name em { display: block; margin: .4rem 0; color: #decda9; font: italic 1.25rem Georgia,serif; }
+.clan-name p, .clan-lore p { margin: 0; line-height: 1.6; color: #e9dfd6; }
+.clan-name p { max-width: 58ch; margin: auto; }
+.clan-name::after {
+  content: "◆"; display: block; width: min(68%, 25rem); margin: 1.2rem auto .2rem;
+  color: #c6ae82; font-size: .8rem;
+  background: linear-gradient(90deg,transparent,#ae946e 42%,transparent 43% 57%,#ae946e 58%,transparent) center / 100% 1px no-repeat;
+}
+.clan-lore { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: .4rem 2% 1rem; }
+.clan-lore section { padding: .25rem clamp(.8rem,2vw,1.6rem); }
+.clan-lore section + section {
+  border-left: 1px solid #917d62;
+  background: linear-gradient(180deg,transparent,#ab3945,transparent) 3px center / 1px 90% no-repeat;
+}
+.clan-lore h4 { margin: 0 0 .4rem; color: color-mix(in srgb,var(--clan-accent) 35%,#ffe6be); text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; }
+.clan-lore section + section h4 { color: #ef5656; }
+.clan-disciplines > h4 { margin: .4rem 0 0; font: 500 1.45rem var(--font-cinzel,Georgia),serif; }
+.clan-disciplines > p { margin: .3rem 0 1rem; color: #d3c4bd; }
+.clan-lancets { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.55rem,1.5vw,1rem); }
+.clan-lancet {
+  min-width: 0; padding: .8rem; border-radius: 50% 50% 5px 5px / 7rem 7rem 5px 5px;
+  border: 3px solid #050308; background: linear-gradient(#24212b,#110f16 75%);
+  box-shadow: inset 0 1px 0 #ffffff36, inset 0 0 0 3px #09070c, 0 0 0 1px #635a60;
+  backdrop-filter: blur(8px);
+}
+.clan-lancet[data-lit="true"] {
+  background: radial-gradient(ellipse at top,var(--clan-secondary),transparent 73%), linear-gradient(#2b2731,#120e17);
+  box-shadow: inset 0 2px 0 color-mix(in srgb,var(--clan-accent),#fff), inset 0 0 0 4px #110d19, 0 0 0 1px color-mix(in srgb,var(--clan-accent) 60%,#3c3237);
+}
+.clan-discipline {
+  width: 100%; min-height: 10rem; padding: 1.3rem .2rem .8rem;
+  display: grid; justify-items: center; align-content: center; gap: .45rem;
+  border: 0; background: transparent; color: #f0dec3; cursor: pointer;
+}
+.clan-discipline strong { font: 600 clamp(.95rem,2vw,1.25rem) var(--font-cinzel,Georgia),serif; overflow-wrap: anywhere; }
+.clan-discipline img { width: 3rem; height: 3rem; object-fit: contain; filter: drop-shadow(0 0 10px var(--clan-accent)); }
+.clan-lancet[data-lit="false"] .clan-discipline { color: #b2a9ae; }
+.clan-lancet[data-lit="false"] img { filter: grayscale(1); opacity: .68; }
+.clan-lancet:has(.clan-discipline:hover) { box-shadow: inset 0 0 18px var(--clan-secondary), 0 0 0 1px var(--clan-accent); }
+.clan-diamonds { display:flex; gap:.55rem; margin:.25rem 0; }
+.clan-diamonds i { width: .68rem; height: .68rem; transform: rotate(45deg); border: 1px solid #9b9093; }
+.clan-diamonds [data-filled="true"] { background: linear-gradient(135deg,#fff2cf,var(--clan-accent) 65%); box-shadow: 0 0 6px var(--clan-accent); }
+.clan-slots { border-top: 1px solid #766354; padding-top: .65rem; }
+.clan-slots, .clan-free, .clan-picker { display: grid; gap: .45rem; }
+.clan-power-slot, .clan-picker button {
+  display: grid; gap: .15rem; background: #100d16d9; color: #f1e1c8; padding: .55rem;
+  border: 2px solid #050308; box-shadow: inset 0 1px 0 #ffffff28, 0 0 0 1px color-mix(in srgb,var(--clan-accent,#ad947b) 38%,transparent);
+  overflow-wrap: anywhere; cursor: pointer;
+}
+.clan-power-slot small { color: #d6c8ba; }
+.clan-power-slot:disabled, .clan-picker button:disabled { opacity: .6; cursor: default; }
+.clan-picker button { text-align: left; }
+.clan-free { grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+@media (max-width: 600px) {
+  .clan-lancets, .clan-lore { grid-template-columns: 1fr; }
+  .clan-lore { gap: 1rem; }
+  .clan-lore section + section { border-color: #a54852; }
+  .clan-lancet { width: min(100%,23rem); justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clan-stage, .clan-rose { transition: none; }
+  .clan-emblem { animation: none; }
+}
+
+@font-face {
+  font-family:"V5 Gloock"; src:url("/fonts/v5/gloock.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+}
+@font-face {
+  font-family:"V5 Source Sans"; src:url("/fonts/v5/source-sans-3.woff2") format("woff2");
+  font-weight:200 900; font-style:normal; font-display:swap;
+}
+.ritual-studio[data-edition="vtm_v5"] {
+  --edition-title:"V5 Gloock",Georgia,serif; --edition-heading:var(--edition-title);
+  --edition-control:"V5 Source Sans",sans-serif; --edition-prose:var(--edition-control);
+  font-family:var(--edition-prose); font-variant-numeric:lining-nums tabular-nums;
+}
+.ritual-studio[data-edition="vtm_v5"] :is(.studio-main h2,.studio-main h3,.studio-bar h1,.studio-card .blood-portrait strong,.clan-discipline strong,.vitae-hunt-choice strong) {
+  font-family:var(--edition-title); font-weight:400; letter-spacing:.01em;
+}
+.ritual-studio[data-edition="vtm_v5"] :is(button,input,select,textarea,.clan-lore p,.clan-name p,.age-cards button span,.vitae-medals button span:last-of-type) { font-family:var(--edition-control) }
+.ritual-studio[data-edition="vtm_v5"] .clan-name h3 { font-size:clamp(2.25rem,6vw,4.5rem); line-height:1.12 }
+.ritual-studio[data-edition="vtm_v5"] .clan-lore p { font-size:1rem; line-height:1.55 }
+.clan-stage[data-lead-pattern] {
+  background:radial-gradient(ellipse at 50% 8rem,color-mix(in srgb,var(--clan-accent) 78%,#faf2e0),transparent 50%),linear-gradient(135deg,var(--clan-secondary),var(--clan-bg-tint) 67%);
+  transition:--clan-accent .5s ease,--clan-secondary .5s ease;
+}
+.clan-stage[data-lead-pattern]::before { background:linear-gradient(0deg,#110d14 0%,#130f16fa 38%,#120e16d9 60%,transparent 85%); z-index:-1 }
+.glass-leadwork,.glass-weather { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:-2 }
+.glass-leadwork { opacity:.82 }
+.glass-weather { background:var(--weather); opacity:.85 }
+[data-glass-condition="pristine"] { --weather:linear-gradient(122deg,transparent 22%,#fff5d855 27%,transparent 32%) }
+[data-glass-condition="decayed"] { --weather:radial-gradient(ellipse at 1% 20%,#222911 1%,transparent 32%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='190'%3E%3Cpath fill='%2311120e' d='m0 8 16 7-7 24L0 42z M110 97l18-16 11 20-20 12z M194 158l16 8-8 16z'/%3E%3Cpath fill='none' stroke='%23332d29' stroke-width='2' d='m11 35 9 20-3 14 12 18-2 23m-10-41-9 9'/%3E%3C/svg%3E") }
+[data-glass-condition="shattered-prism"] { --weather:repeating-conic-gradient(from 9deg at 46% 15%,transparent 0deg 17deg,#a2edf466 18deg,#9c588c44 20deg,transparent 24deg 43deg) }
+[data-glass-condition="cracked-ember"] { --weather:radial-gradient(ellipse at 8% 3%,#241819c9,transparent 27%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='210' height='210'%3E%3Cpath fill='none' stroke='%23301823' stroke-width='2' d='m27 44 15 13 18 2 8 19 12 10m-38-31L39 36l8-16M42 57 24 77l4 17-15 20M42 57l16-22 23-8'/%3E%3C/svg%3E") }
+[data-glass-condition="eclipse-mist"] { --weather:radial-gradient(ellipse at 0 28%,#0c0a1ae8,transparent 45%),radial-gradient(ellipse at 100% 40%,#151325f2,transparent 50%) }
+[data-glass-condition="dawn-light"] { --weather:linear-gradient(125deg,transparent 10%,#ffcb8eaa 22%,#ffe4c680 25%,transparent 42%) }
+.clan-stage .clan-emblem .vitae-sigil { width:100%; height:100%; color:#251621 }
+.clan-stage .clan-window { min-height:10rem }
+.glass-dots { display:inline-flex; gap:.2rem; color:#f1c382 }
+.clan-discipline > svg { height:2.2rem; width:2.2rem }
+.glass-list { text-align:center; color:#f4e8d9 }
+.clan-stage .register-heading { justify-content:center; gap:.8rem }
+@media(hover:hover) {
+  [data-glass-condition="shattered-prism"] .clan-emblem:hover { filter:drop-shadow(-2px 0 #83f5ea) drop-shadow(2px 0 #f397db) }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .glass-leadwork { animation:lead-appear .5s ease }
+  @keyframes lead-appear { from {opacity:0} to {opacity:.82} }
+}
+@media(prefers-reduced-motion:reduce) {
+  .clan-stage[data-lead-pattern] { transition:none }
+}

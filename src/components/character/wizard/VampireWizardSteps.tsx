@@ -1170,34 +1170,33 @@ export function VampireWizardSteps({
           </div>
         ) : step === 1 ? (
           <div className="vitae-page">
-            <ClanAltar clans={v5ClanOptions} selected={clan} candidate={clanCandidate} onInspect={setClanCandidate}/>
+            <ClanAltar clans={v5ClanOptions} selected={clan} candidate={clanCandidate} onInspect={setClanCandidate}>
             {clanCandidate!==clan && v5Disciplines.some(d=>!clanDiscOptions(clanCandidate).includes(d.name)) &&
               <p role="status">Ao consagrar, serão removidas as disciplinas incompatíveis e seus poderes: {v5Disciplines.filter(d=>!clanDiscOptions(clanCandidate).includes(d.name)).map(d=>d.name).join(", ")}.</p>}
             {clanCandidate==="Sangue-Ralo" && clan!==clanCandidate && predatorName && <p role="status">Consagrar Sangue-Ralo remove a predação {predatorName} e os benefícios da caça.</p>}
             {clan && clanCandidate===clan && (isThinBloodV5 ? <p>Sangue-Ralo começa sem disciplinas de clã.</p> :
-              <section className="discipline-register"><div className="register-heading"><h3>Disciplinas de {clan}</h3>
+              <section className="clan-disciplines"><div className="register-heading"><h4>Disciplinas do clã</h4>
                 {v5Disciplines.length>0 && <button type="button" className="ritual-disclose" onClick={()=>updateDisciplines([])}>Refazer</button>}</div>
-                <p aria-live="polite">{!v5Disciplines.some(d=>d.level===2)?"Escolha a disciplina de dois pontos.":!v5Disciplines.some(d=>d.level===1)?"Escolha outra disciplina para um ponto.":"Escolha os três poderes iniciais."}</p>
-                <div className="discipline-deck">{clanDiscOptions(clan).map((name,i)=>{
-                  const assigned=v5Disciplines.find(d=>d.name===name);
-                  return <button type="button" key={name} ref={i===0?firstDiscipline:undefined} aria-pressed={!!assigned}
-                    disabled={!assigned && v5Disciplines.length===2} onClick={()=>{
-                      if(assigned) return;
+                <p aria-live="polite">{!v5Disciplines.some(d=>d.level===2)?"Escolha a disciplina principal (2 pontos).":!v5Disciplines.some(d=>d.level===1)?"Agora escolha a disciplina secundária (1 ponto).":"Disciplinas definidas · Escolha os poderes dentro de cada janela (ou clique em uma janela para trocar)."}</p>
+                <div className="clan-lancets">{clanDiscOptions(clan).map((name,i)=>{
+                  const disc=v5Disciplines.find(d=>d.name===name);
+                  return <article className="clan-lancet" key={name} data-lit={!!disc}>
+                    <button type="button" className="clan-discipline" ref={i===0?firstDiscipline:undefined} aria-pressed={!!disc} onClick={()=>{
+                      if(disc){updateDisciplines(v5Disciplines.filter(d=>d!==disc));return;}
                       const level=v5Disciplines.some(d=>d.level===2)?1:2;
-                      updateDisciplines([...v5Disciplines,{id:makeId(),name,level,powers:[]}]);
-                    }}><DisciplineFace name={name}/>{assigned && <b>{assigned.level} {assigned.level===1?"ponto":"pontos"}</b>}</button>;
+                      updateDisciplines([...v5Disciplines.filter(d=>d.level!==level),{id:makeId(),name,level,powers:[]}]);
+                    }}><DisciplineFace compact name={name}/><span className="glass-dots">{[1,2].map(n=><Diamond key={n} size={13} fill={(disc?.level??0)>=n?"currentColor":"none"}/>)}</span>
+                      <small>{disc?.level===2?"Principal · 2 pontos":disc?"Secundária · 1 ponto":"Escolher disciplina"}</small></button>
+                    {disc && Array.from({length:disc.level},(_,j)=><PowerSlot key={j} label={"Poder "+(j+1)} value={disc.powers[j]} disabled={j>disc.powers.length}
+                      options={powersFor(name,j+1,disc.powers.filter((_,k)=>k!==j))} onChange={power=>{
+                        if(!power)return;
+                        const powers=[...disc.powers]; powers[j]=power;
+                        updateDisciplines(v5Disciplines.map(d=>d===disc?{...d,powers}:d));
+                      }}/>)}
+                  </article>;
                 })}</div>
-                <div className="power-tray">{[2,1].flatMap(level=>Array.from({length:level},(_,i)=>{
-                  const disc=v5Disciplines.find(d=>d.level===level);
-                  return <PowerSlot key={level+"-"+i+"-"+(disc?.name??"")} label={(disc?.name??("Disciplina de "+level))+" · poder "+(i+1)}
-                    value={disc?.powers[i]} disabled={!disc || i>disc.powers.length}
-                    options={disc?powersFor(disc.name,i+1,disc.powers.filter((_,j)=>j!==i)):[]} onChange={power=>{
-                      if(!disc || !power) return;
-                      const powers=[...disc.powers]; powers[i]=power;
-                      updateDisciplines(v5Disciplines.map(d=>d===disc?{...d,powers}:d));
-                    }}/>;
-                }))}</div>
               </section>)}
+            </ClanAltar>
           </div>
         ) : step === 3 ? (
           <div className="space-y-4">
