@@ -76,6 +76,6 @@
  .pact-letter header,.pact-letter footer { flex-wrap:wrap; }
 }
 @media(prefers-reduced-motion:reduce) {
- .pact-stage * { animation-duration:.001s!important; transition:none!important; }
+ .pact-stage * { animation:none!important; transition:none!important; }
  .pact-stage .pact-leaves i,.pact-cover:is(:hover,:focus-visible) { transform:none!important; }
 }
