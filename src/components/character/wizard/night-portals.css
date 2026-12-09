@@ -156,3 +156,19 @@
  .pact-columns { gap:4px; }
  .pact-columns>* { min-width:0; }
 }
+
+/* Keep navigation within reach while giving the scene the full viewport. */
+.ritual-studio[data-pact-fullscreen] :is(.studio-bar,.studio-footer,.studio-card,.studio-heading) { display:none; }
+.ritual-studio[data-pact-fullscreen] .studio-body { display:block; width:100%; max-width:none; }
+.ritual-studio[data-pact-fullscreen] .studio-main { display:block; height:100%; padding:0; }
+.ritual-studio[data-pact-fullscreen] .pact-stage { min-height:100dvh; border:0; }
+.ritual-studio[data-pact-fullscreen] .pact-letter { max-width:66rem; margin-block:4rem 2rem; }
+.ritual-studio[data-pact-fullscreen] .pact-cover { min-height:clamp(13rem,33vw,26rem); }
+.ritual-studio[data-pact-fullscreen] .pact-invitations { padding:4rem clamp(1rem,6vw,8rem) 2rem; }
+.ritual-studio[data-pact-fullscreen] .studio-main>div:has(>.pact-treaty) { padding:4rem clamp(1rem,5vw,5rem) 2rem; }
+.pact-scene-menu { position:absolute; z-index:4; top:max(.65rem,env(safe-area-inset-top)); right:max(.75rem,env(safe-area-inset-right)); display:flex; align-items:center; gap:.45rem; padding:.48rem .8rem; border:1px solid #aa9166; border-radius:4px; background:#191413ed; color:#efe2ca; font-size:.8rem; }
+.pact-scene-menu:focus-visible { outline:2px solid #ffdc98; }
+@media(max-width:620px) {
+ .ritual-studio[data-pact-fullscreen] .pact-room:not([data-reading=true]) { min-height:100dvh; }
+ .ritual-studio[data-pact-fullscreen] .pact-cover { min-height:11rem; }
+}
