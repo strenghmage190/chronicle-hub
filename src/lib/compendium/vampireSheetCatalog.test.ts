@@ -21,3 +21,17 @@ it("extrai nível e tradução das cerimônias da seção correta", () => {
   expect(ceremony?.level).toBe(3);
   expect(powers.some(power => power.amalgam && power.cost)).toBe(true);
 });
+
+it("shows the same V5 powers as the wizard and uses real ritual levels", () => {
+  const { powers } = vampireSheetCatalog("vtm_v5", getOfficialCompendiumItems("vtm_v5"));
+  expect(powers.filter((power) => power.name === "Telepatia")).toEqual([
+    expect.objectContaining({ discipline: "Auspícios", level: 5 }),
+  ]);
+  expect(powers).toContainEqual(expect.objectContaining({
+    name: "Comunicar-se com o Senhor", discipline: "Rituais de Feitiçaria de Sangue", level: 2,
+  }));
+  expect(powers).toContainEqual(expect.objectContaining({
+    name: "Unseen Underground", discipline: "Rituais de Feitiçaria de Sangue", level: 2,
+  }));
+  expect(powers.some((power) => power.name === "Proteção" && power.level === 1)).toBe(false);
+});

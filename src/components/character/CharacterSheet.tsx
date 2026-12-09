@@ -74,6 +74,7 @@ import {
   applyTrackerDelta,
   changeV5Attribute,
   getBloodPotencyInfo,
+  getV5SkillPool,
 } from "@/lib/v5/rules";
 import type {
   AdvantageType,
@@ -105,6 +106,8 @@ function estimateV5PoolFromFormula(
   disciplineRating: number
 ): number {
   const parts = formula
+    .split(/\s+(?:vs\.?|contra)\s+/i, 1)[0]
+    .replace(/\([^)]*\)/g, "")
     .split("+")
     .map((p) => normalizeToken(p))
     .filter(Boolean);
@@ -112,12 +115,12 @@ function estimateV5PoolFromFormula(
 
   let total = 0;
   for (const part of parts) {
-    const attr = ATTRIBUTES.find((a) => normalizeToken(a.label) === part);
+    const attr = ATTRIBUTES.find((a) => [a.label, ...(a.aliases ?? [])].some((label) => normalizeToken(label) === part));
     if (attr) {
       total += character.attributes[attr.key] ?? 1;
       continue;
     }
-    const skill = SKILLS.find((s) => normalizeToken(s.label) === part);
+    const skill = SKILLS.find((s) => [s.label, ...(s.aliases ?? [])].some((label) => normalizeToken(label) === part));
     if (skill) {
       total += character.skills[skill.key] ?? 0;
       continue;
@@ -420,6 +423,23 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const selectedAttrDef = selectedAttr
     ? ATTRIBUTES.find((a) => a.key === selectedAttr)
     : null;
+
+  const prepareSkillRoll = (skill: (typeof SKILLS)[number]) => {
+    const attribute = selectedAttrDef
+      ? (character.attributes[selectedAttrDef.key] ?? 1)
+      : undefined;
+    requestDiceRoll({
+      label: selectedAttrDef ? `${selectedAttrDef.label} + ${skill.label}` : skill.label,
+      characterId: character.id,
+      characterName: character.name,
+      attributeKey: selectedAttrDef?.key,
+      skillKey: skill.key,
+      v5Pool: getV5SkillPool(attribute, character.skills[skill.key] ?? 0),
+      v5Hunger: character.hunger,
+      v5BloodPotency: character.bloodPotency,
+      v5WillpowerAvailable: willpowerAvailable,
+    });
+  };
 
   const openGlobalDice = () =>
     requestDiceRoll({
@@ -726,7 +746,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               {selectedAttrDef.label} ativo ×
             </button>
           ) : (
-            <span className="text-[10px] text-[var(--text-muted)]">Escolha um atributo e depois uma perícia</span>
+            <span className="text-[10px] text-[var(--text-muted)]">Selecione para testar</span>
           )}
         </div>
         {(["physical", "social", "mental"] as const).map((cat) => (
@@ -736,10 +756,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             </p>
             {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => {
               const isSelected = selectedAttr === attr.key;
+              const value = character.attributes[attr.key] ?? 1;
               return (
                 <div key={attr.key} className="flex items-center justify-between gap-2">
                   <button
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() =>
                       setSelectedAttr((prev) => (prev === attr.key ? null : attr.key))
                     }
@@ -752,8 +774,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   >
                     {attr.label}
                   </button>
+                  <span className="font-mono-num w-3 text-right text-xs font-semibold text-[var(--text-primary)]">
+                    {value}
+                  </span>
                   <DotRating
-                    value={character.attributes[attr.key] ?? 1}
+                    value={value}
                     min={1}
                     max={5}
                     disabled={!effectiveCanEdit}
@@ -972,27 +997,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             ))}
           </div>
 
+          <p className="text-[11px] text-[var(--text-muted)]">
+            {selectedAttrDef
+              ? `Atributo selecionado: ${selectedAttrDef.label}. Escolha a perícia do teste.`
+              : "Escolha a perícia e selecione o atributo do teste no rolador."}
+          </p>
+
           <div className="space-y-1">
             {SKILLS.filter(
               (s) => skillCatFilter === "all" || s.category === skillCatFilter
             ).map((skill) => {
               const skillVal = character.skills[skill.key] ?? 0;
-              const totalPool = selectedAttrDef ? (character.attributes[selectedAttrDef.key] ?? 1) + skillVal : 0;
-              const hungerDice = Math.min(totalPool, character.hunger);
-              const rollSkill = () => {
-                if (!selectedAttrDef) return;
-                requestDiceRoll({
-                  label: `${selectedAttrDef.label} + ${skill.label}`,
-                  characterId: character.id,
-                  characterName: character.name,
-                  attributeKey: selectedAttrDef.key,
-                  skillKey: skill.key,
-                  v5Pool: totalPool,
-                  v5Hunger: character.hunger,
-                  v5BloodPotency: character.bloodPotency,
-                  v5WillpowerAvailable: willpowerAvailable,
-                });
-              };
 
               return (
                 <div
@@ -1001,15 +1016,13 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 >
                   <button
                     type="button"
-                    disabled={!selectedAttrDef}
-                    onClick={rollSkill}
+                    onClick={() => prepareSkillRoll(skill)}
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                    title={selectedAttrDef ? `${selectedAttrDef.label} + ${skill.label} · ${totalPool - hungerDice} normais e ${hungerDice} de Fome` : "Selecione um atributo"}
+                    title={selectedAttrDef ? `Preparar ${selectedAttrDef.label} + ${skill.label}` : `Preparar teste de ${skill.label}`}
                   >
                     <span className="truncate text-xs text-[var(--text-secondary)]">
                       {skill.label}
                     </span>
-                    {selectedAttrDef && <span className="shrink-0 text-[10px] text-[var(--accent-muted)]">{totalPool}d10 · {hungerDice} de Fome</span>}
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -1051,10 +1064,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       <>
                         <button
                           type="button"
-                          disabled={!selectedAttrDef}
-                    onClick={rollSkill}
+                          onClick={() => prepareSkillRoll(skill)}
                           className="flex h-6 w-6 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
-                          aria-label={`Rolar ${skill.label}`}
+                          aria-label={`Preparar teste de ${skill.label}`}
                         >
                           <Dices className="h-3.5 w-3.5" />
                         </button>
@@ -1375,7 +1387,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         mode={compendium.mode}
         initialDiscipline={compendium.initialDiscipline}
         maxDisciplineLevel={compendium.maxLevel}
-        ownedPowerNames={character.disciplines.flatMap((d) => d.powers.map((p) => p.name))}
+        ownedDisciplines={character.disciplines}
         ownedAdvantageNames={character.advantages.map((a) => a.name)}
         activeClan={character.clan}
         activePredator={character.predatorType}
@@ -1710,9 +1722,7 @@ function AttributesAndSkillsTab({
                   : 0;
                 const specBonus =
                   selectedAttrDef && includeSpecialtyBonus && specs.length > 0 ? 1 : 0;
-                const combinedPool = selectedAttrDef
-                  ? Math.max(1, attrVal + skillVal + specBonus)
-                  : Math.max(1, skillVal);
+                const combinedPool = getV5SkillPool(selectedAttrDef ? attrVal : undefined, skillVal + specBonus);
                 const rollLabel = selectedAttrDef
                   ? `${selectedAttrDef.label} + ${skill.label}${specBonus ? ` (${specs[0].label})` : ""}`
                   : skill.label;
@@ -1740,7 +1750,7 @@ function AttributesAndSkillsTab({
                             ),
                           })
                         }
-                        title={`Rolar ${rollLabel} (${combinedPool}d10)`}
+                        title={`Preparar ${rollLabel}`}
                         className="inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-left text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                       >
                         <Dices className="no-print h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />

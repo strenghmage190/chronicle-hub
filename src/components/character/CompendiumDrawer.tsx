@@ -54,6 +54,7 @@ interface CompendiumDrawerProps {
   initialDiscipline?: string;
   maxDisciplineLevel?: number;
   ownedPowerNames?: string[];
+  ownedDisciplines?: readonly { name: string; powers: readonly { name: string }[] }[];
   ownedAdvantageNames?: string[];
   activeClan?: string;
   activePredator?: string;
@@ -78,6 +79,7 @@ export function CompendiumDrawer({
   initialDiscipline,
   maxDisciplineLevel,
   ownedPowerNames = [],
+  ownedDisciplines,
   ownedAdvantageNames = [],
   activeClan,
   activePredator,
@@ -109,8 +111,12 @@ export function CompendiumDrawer({
   }, [open, mode, initialDiscipline, maxDisciplineLevel]);
 
   const ownedPowerSet = useMemo(
-    () => new Set(ownedPowerNames.map((n) => n.trim().toLowerCase())),
-    [ownedPowerNames]
+    () => new Set(ownedDisciplines
+      ? ownedDisciplines.flatMap((discipline) =>
+          discipline.powers.map((power) => `${discipline.name.trim().toLowerCase()}/${power.name.trim().toLowerCase()}`)
+        )
+      : ownedPowerNames.map((name) => name.trim().toLowerCase())),
+    [ownedDisciplines, ownedPowerNames]
   );
   const ownedAdvantageSet = useMemo(
     () => new Set(ownedAdvantageNames.map((n) => n.trim().toLowerCase())),
@@ -142,6 +148,7 @@ export function CompendiumDrawer({
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
+        p.aliases?.some((name) => name.toLowerCase().includes(q)) ||
         p.discipline.toLowerCase().includes(q) ||
         p.summary.toLowerCase().includes(q) ||
         ("amalgam" in p && p.amalgam ? p.amalgam.toLowerCase().includes(q) : false)
@@ -395,7 +402,12 @@ export function CompendiumDrawer({
               </p>
             ) : (
               filteredPowers.map((power) => {
-                const alreadyOwned = ownedPowerSet.has(power.name.trim().toLowerCase());
+                const alreadyOwned = [power.name, ...(power.aliases ?? [])].some(
+                  (name) => {
+                    const key = name.trim().toLowerCase();
+                    return ownedPowerSet.has(ownedDisciplines ? `${power.discipline.toLowerCase()}/${key}` : key);
+                  }
+                );
                 const action = (alreadyOwned ? (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                           <Check className="h-3.5 w-3.5" /> Já na ficha
@@ -463,6 +475,11 @@ export function CompendiumDrawer({
                           {"amalgam" in power && power.amalgam ? (
                             <span className="rounded-full border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-[10px] font-medium text-amber-200">
                               Amálgama: {power.amalgam}
+                            </span>
+                          ) : null}
+                          {power.prerequisite ? (
+                            <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] text-[var(--text-secondary)]">
+                              Pré-requisito: {power.prerequisite}
                             </span>
                           ) : null}
                         </div>

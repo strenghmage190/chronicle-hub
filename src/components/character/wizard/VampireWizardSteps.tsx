@@ -23,6 +23,7 @@ import {
 } from "@/lib/compendium/vtm-v20";
 import {
   getV5PowersByDiscipline,
+  getV5PowerRequirementIssues,
   V5_ADVANTAGES_CATALOG,
   V5_CLAN_COMPENDIUM,
   V5_FREE_SPECIALTY_SKILLS,
@@ -343,6 +344,8 @@ export function VampireWizardSteps({
     skills: 0 | 1 | 2;
     knowledges: 0 | 1 | 2;
   }>({ talents: 0, skills: 1, knowledges: 2 });
+  const [v20BonusAttributes, setV20BonusAttributes] = useState<Partial<Record<V20AttributeKey, number>>>({});
+  const [v20BonusAbilities, setV20BonusAbilities] = useState<Record<string, number>>({});
   const [v20Abilities, setV20Abilities] = useState<Record<string, number>>(() => {
     const m: Record<string, number> = {};
     for (const ab of V20_ABILITIES) m[ab.key] = 0;
@@ -621,6 +624,8 @@ export function VampireWizardSteps({
         attributes: v20Attrs,
         abPrio: v20AbPrio,
         abilities: v20Abilities,
+        bonusAttributes: strict ? v20BonusAttributes : undefined,
+        bonusAbilities: strict ? v20BonusAbilities : undefined,
         disciplines: v20Disciplines,
         virtues: v20Virtues,
         backgrounds: v20Backgrounds,
@@ -634,6 +639,9 @@ export function VampireWizardSteps({
       v20Attrs,
       v20AbPrio,
       v20Abilities,
+      strict,
+      v20BonusAttributes,
+      v20BonusAbilities,
       v20Disciplines,
       v20Virtues,
       v20Backgrounds,
@@ -693,10 +701,28 @@ export function VampireWizardSteps({
       setHunt({name:"",spec:-1,disc:-1,contacts:2,power:undefined});
     }
   }
+
+  const renderV20Bonus = (label: string, base: number, dots: number, cost: number, onChange: (dots: number) => void) => (
+    <select
+      aria-label={`Pontos de Bônus para ${label}`}
+      className="input-dark rounded px-1.5 py-0.5 text-[10px]"
+      value={dots}
+      onChange={(event) => onChange(Number(event.target.value))}
+    >
+      <option value={0}>Sem bônus</option>
+      {Array.from({ length: 5 - base }, (_, index) => index + 1).map((bonus) => (
+        <option key={bonus} value={bonus}>{base + bonus}● · {bonus * cost} pts</option>
+      ))}
+    </select>
+  );
+  const v20BonusRemaining = v20CreationValidation.maxMeritsAllowed -
+    v20CreationValidation.meritsTotal - v20CreationValidation.freebieTraitCost;
+
   const handleSelectV20Clan = (nextClan: string) => {
     setClan(nextClan);
     if (nextClan === "Nosferatu") {
       setV20Attrs((prev) => ({ ...prev, appearance: 0 }));
+      setV20BonusAttributes((prev) => ({ ...prev, appearance: 0 }));
     } else if (v20Attrs.appearance === 0) {
       setV20Attrs((prev) => ({ ...prev, appearance: 1 }));
     }
@@ -807,10 +833,6 @@ export function VampireWizardSteps({
         const chosenPredSpec = applyPredator
           ? (v5Predator.specialtyOptions[predatorSpecIdx] ?? v5Predator.specialtyOptions[0])
           : undefined;
-        const chosenPredDisc = applyPredator
-          ? (v5Predator.disciplineOptions[predatorDiscIdx] ?? v5Predator.disciplineOptions[0])
-          : undefined;
-
         const finalSpecialties: Specialty[] = [...v5Specialties];
         if (
           chosenPredSpec &&
@@ -899,12 +921,19 @@ export function VampireWizardSteps({
         const defaults = createDefaultV20Data(v20EffectiveGeneration);
         const finalPath = clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10);
         const finalWp = clamp(v20Virtues.courage, 1, 10);
+        const attributes = { ...v20Attrs };
+        const abilities = { ...v20Abilities };
+        if (strict) {
+          for (const { key } of V20_ATTRIBUTES) attributes[key] += v20BonusAttributes[key] ?? 0;
+          for (const { key } of V20_ABILITIES) abilities[key] += v20BonusAbilities[key] ?? 0;
+        }
+        if (isNosferatuV20) attributes.appearance = 0;
         const systemData: V20SystemData = {
           ...defaults,
           nature: v20Nature,
           demeanor: v20Demeanor,
-          attributes: isNosferatuV20 ? { ...v20Attrs, appearance: 0 } : v20Attrs,
-          abilities: v20Abilities,
+          attributes,
+          abilities,
           bloodPoolCurrent: v20GenRules.bloodPoolMax,
           bloodPoolMax: v20GenRules.bloodPoolMax,
           willpowerPerm: finalWp,
@@ -1303,7 +1332,7 @@ export function VampireWizardSteps({
             <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-amber-200">
-                  Especialidades ({v5Specialties.length} / mín. {v5CreationValidation.minTotalSpecialties})
+                  Especialidades ({v5Specialties.length} / {v5CreationValidation.minTotalSpecialties})
                 </span>
                 {v5CreationValidation.requiredFreeSpecialties.length > 0 ? (
                   <span className="text-[11px] text-[var(--text-secondary)]">
@@ -1365,6 +1394,13 @@ export function VampireWizardSteps({
                   type="button"
                   onClick={() => {
                     if (!newSpecName.trim()) return;
+                    if (strict && v5Specialties.some((specialty) =>
+                      specialty.skill === newSpecSkill &&
+                      specialty.label.trim().toLocaleLowerCase("pt-BR") === newSpecName.trim().toLocaleLowerCase("pt-BR")
+                    )) {
+                      pushToast({ title: "Especialidade já adicionada", variant: "error" });
+                      return;
+                    }
                     if (strict && (v5Skills[newSpecSkill] ?? 0) < 1) {
                       pushToast({
                         title: "Perícia sem pontos",
@@ -1659,6 +1695,7 @@ export function VampireWizardSteps({
                     if (entry.type === "background" && ["Status", "Refúgio"].includes(entry.name)) return false;
                     if (entry.type === "loresheet" && advCategory !== "loresheet") return false;
                     if (advCategory !== "all" && entry.type !== advCategory) return false;
+                    if (strict && "thinBloodOnly" in entry && entry.thinBloodOnly && !isThinBloodV5) return false;
                     const q = advSearch.trim().toLowerCase();
                     if (!q) return true;
                     return (
@@ -1876,7 +1913,7 @@ export function VampireWizardSteps({
                     </select>
                   </div>
                   {V20_ATTRIBUTES.filter((a) => a.category === cat).map((attr) => (
-                    <div key={attr.key} className="flex items-center justify-between gap-2">
+                    <div key={attr.key} className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs">
                         {attr.label}
                         {isNosferatuV20 && attr.key === "appearance" ? " (Nosferatu)" : ""}
@@ -1886,8 +1923,15 @@ export function VampireWizardSteps({
                         min={isNosferatuV20 && attr.key === "appearance" ? 0 : 1}
                         max={5}
                         disabled={isNosferatuV20 && attr.key === "appearance"}
-                        onChange={(v) => setV20Attrs((prev) => ({ ...prev, [attr.key]: v }))}
+                        onChange={(v) => {
+                          setV20Attrs((prev) => ({ ...prev, [attr.key]: v }));
+                          setV20BonusAttributes((prev) => ({ ...prev, [attr.key]: Math.min(prev[attr.key] ?? 0, 5 - v) }));
+                        }}
                       />
+                      {strict && !(isNosferatuV20 && attr.key === "appearance")
+                        ? renderV20Bonus(attr.label, v20Attrs[attr.key], v20BonusAttributes[attr.key] ?? 0, 5,
+                            (bonus) => setV20BonusAttributes((prev) => ({ ...prev, [attr.key]: bonus })))
+                        : null}
                     </div>
                   ))}
                 </div>
@@ -1897,7 +1941,7 @@ export function VampireWizardSteps({
         ) : step === 2 ? (
           <div className="space-y-3">
             <div className="rounded-xl border border-amber-500/25 bg-black/35 px-4 py-2 text-xs text-amber-200">
-              Habilidades V20 (13/9/5) — {strict ? "Máximo 3● na criação (antes de Pontos de Bônus)" : "Modo livre"}
+              Habilidades V20 (13/9/5) — {strict ? "Máximo 3● na criação (antes de Pontos de Bônus)" : "Modo livre"}{strict ? ` · ${v20BonusRemaining} pontos de bônus restantes` : ""}
             </div>
             <div className="grid gap-3 md:grid-cols-3">
               {(["talents", "skills", "knowledges"] as const).map((cat) => (
@@ -1921,7 +1965,7 @@ export function VampireWizardSteps({
                     </select>
                   </div>
                   {V20_ABILITIES.filter((ab) => ab.category === cat).map((ab) => (
-                    <div key={ab.key} className="flex items-center justify-between gap-2">
+                    <div key={ab.key} className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs">{ab.label}</span>
                       <DotRating
                         value={v20Abilities[ab.key] ?? 0}
@@ -1929,6 +1973,8 @@ export function VampireWizardSteps({
                         max={strict ? 3 : 5}
                         onChange={(v) => setV20Abilities((prev) => ({ ...prev, [ab.key]: v }))}
                       />
+                      {strict ? renderV20Bonus(ab.label, v20Abilities[ab.key], v20BonusAbilities[ab.key] ?? 0, 2,
+                        (bonus) => setV20BonusAbilities((prev) => ({ ...prev, [ab.key]: bonus }))) : null}
                     </div>
                   ))}
                 </div>
@@ -2141,7 +2187,7 @@ export function VampireWizardSteps({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/30 p-3">
-                <span className="text-xs font-semibold text-emerald-200">Qualidades</span>
+                <span className="text-xs font-semibold text-emerald-200">Qualidades</span>{strict ? <p className="text-[11px] text-[var(--text-secondary)]">Pontos de Bônus restantes: {v20BonusRemaining}</p> : null}
                 {V20_MERITS_CATALOG.slice(0, 6).map((m) => {
                   const active = v20Merits.some((x) => x.name === m.name);
                   return (

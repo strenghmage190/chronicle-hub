@@ -158,8 +158,24 @@ export const ORDEM_SKILL_ATTRIBUTE: Record<string, OrdemAttributeKey> = {
   Vontade: "pre",
 };
 
+export function getOrdemExposureSteps(nex: number): number {
+  return nex === 99 ? 20 : Math.max(1, Math.floor(nex / 5));
+}
+
+export const ORDEM_TRAINED_ONLY_SKILLS: ReadonlySet<string> = new Set([
+  "Adestramento", "Artes", "Ciências", "Crime", "Ocultismo",
+  "Pilotagem", "Profissão", "Religião", "Tática", "Tecnologia",
+]);
+
 export type OrdemSkillName = (typeof ORDEM_SKILLS)[number];
 export type OrdemTrainingBonus = 0 | 5 | 10 | 15;
+
+export function getOrdemStartingTrainingBonus(nex: number, improvedAt35: boolean, improvedAt70: boolean): OrdemTrainingBonus {
+  const veteran = nex >= 35 && improvedAt35;
+  const improvedAgain = nex >= 70 && improvedAt70;
+  if (veteran && improvedAgain) return 15;
+  return veteran || improvedAgain ? 10 : 5;
+}
 
 export interface OrdemRitual {
   id: string;

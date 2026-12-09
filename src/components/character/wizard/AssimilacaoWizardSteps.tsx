@@ -31,7 +31,9 @@ import {
   ASSIMILACAO_INSTINCT_BUDGET,
   ASSIMILACAO_INSTINCT_MAX_CREATION,
   ASSIMILACAO_STARTING_XP,
+  getAssimilacaoAptitudeXp,
   validateAssimilacaoCreation,
+  type AssimilacaoAptitudeKey,
 } from "@/lib/systems/wizardRules";
 import { cn } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
@@ -196,6 +198,8 @@ export function AssimilacaoWizardSteps({
     sobrevivencia: 0,
   });
 
+  const [aptitudeUpgrades, setAptitudeUpgrades] = useState<Partial<Record<AssimilacaoAptitudeKey, number>>>({});
+
   const [personalPurpose1, setPersonalPurpose1] = useState("");
   const [personalPurpose2, setPersonalPurpose2] = useState("");
   const [collectivePurpose, setCollectivePurpose] = useState("");
@@ -251,7 +255,9 @@ export function AssimilacaoWizardSteps({
     );
   }, [catalogItems, traitQuery]);
 
-  const instinctTotal = Object.values(instincts).reduce((sum, v) => sum + v, 0);
+  const quickData = useMemo(() => createDefaultAssimilacaoData(), []);
+  const displayedInstincts = mode === "quick" ? quickData.instincts : instincts;
+  const instinctTotal = Object.values(displayedInstincts).reduce((sum, v) => sum + v, 0);
   const hasAdvancedStage = selectedTraits.some(
     (t) => isAdvancedStageTrait(t.id) || isAdvancedStageTrait(t.name)
   );
@@ -262,23 +268,25 @@ export function AssimilacaoWizardSteps({
         knowledges,
         practices,
         selectedTraits,
+        aptitudeUpgrades: strict ? aptitudeUpgrades : undefined,
         determinationLevel,
         hasAdvancedStage,
       }),
-    [instincts, knowledges, practices, selectedTraits, determinationLevel, hasAdvancedStage]
+    [instincts, knowledges, practices, selectedTraits, strict, aptitudeUpgrades, determinationLevel, hasAdvancedStage]
   );
   const {
     instinctSpent,
     aptitudeSpent,
     traitsCostTotal,
+    aptitudeXp,
     xpRemaining,
   } = validation;
   const knowledgeSpent = Object.values(knowledges).reduce((sum, v) => sum + v, 0);
   const practiceSpent = Object.values(practices).reduce((sum, v) => sum + v, 0);
 
-  const healthPerLevel = getHealthPerLevel(instincts.potencia, instincts.resolucao);
-  const healthMax = getTotalHealthMax(instincts.potencia, instincts.resolucao);
-  const tugOfWar = clampTugOfWar(determinationLevel);
+  const healthPerLevel = getHealthPerLevel(displayedInstincts.potencia, displayedInstincts.resolucao);
+  const healthMax = getTotalHealthMax(displayedInstincts.potencia, displayedInstincts.resolucao);
+  const tugOfWar = clampTugOfWar(mode === "quick" ? 9 : determinationLevel);
 
   const toggleTrait = (trait: {
     id: string;
@@ -288,7 +296,7 @@ export function AssimilacaoWizardSteps({
     description: string;
   }) => {
     const exists = selectedTraits.some((t) => t.id === trait.id);
-    if (!exists && strict && traitsCostTotal + trait.cost > ASSIMILACAO_STARTING_XP) {
+    if (!exists && strict && trait.cost > xpRemaining) {
       pushToast({
         title: "XP inicial insuficiente",
         description: `Você possui ${xpRemaining} XP disponível(is) de ${ASSIMILACAO_STARTING_XP} XP iniciais.`,
@@ -329,6 +337,13 @@ export function AssimilacaoWizardSteps({
     setSubmitting(true);
     try {
       const defaults = createDefaultAssimilacaoData();
+      const finalAptitudes = <Key extends AssimilacaoAptitudeKey,>(ratings: Record<Key, number>) => {
+        const final = { ...ratings };
+        for (const key of Object.keys(final) as Key[]) {
+          final[key] += strict ? aptitudeUpgrades[key] ?? 0 : 0;
+        }
+        return final;
+      };
       const systemData = {
         ...defaults,
         geracao,
@@ -336,9 +351,9 @@ export function AssimilacaoWizardSteps({
         eventoMarcante: eventoMarcante.trim(),
         ocupacao: ocupacao.trim(),
         instincts: mode === "quick" ? defaults.instincts : instincts,
-        knowledges: mode === "quick" ? defaults.knowledges : knowledges,
-        practices: mode === "quick" ? defaults.practices : practices,
-        xpDisponivel: mode === "quick" ? defaults.xpDisponivel : Math.max(0, ASSIMILACAO_STARTING_XP - traitsCostTotal),
+        knowledges: mode === "quick" ? defaults.knowledges : finalAptitudes(knowledges),
+        practices: mode === "quick" ? defaults.practices : finalAptitudes(practices),
+        xpDisponivel: mode === "quick" ? defaults.xpDisponivel : Math.max(0, xpRemaining),
         determinationLevel: tugOfWar.determinationLevel,
         determinationPoints: tugOfWar.determinationLevel,
         assimilationLevel: tugOfWar.assimilationLevel,
@@ -363,7 +378,7 @@ export function AssimilacaoWizardSteps({
             state: "ativo" as const,
           },
         ],
-        traits: selectedTraits,
+        traits: mode === "quick" ? defaults.traits : selectedTraits,
       };
 
       const id = await createCharacter({
@@ -397,6 +412,23 @@ export function AssimilacaoWizardSteps({
   const backdropArt =
     ASSIMILACAO_ART_GALLERY.find((asset) => asset.category === "artes")?.src ??
     "/images/themes/assimilacao.jpg";
+
+  const renderAptitudeUpgrade = (key: AssimilacaoAptitudeKey, label: string, base: number) => (
+    <select
+      aria-label={`Melhorar ${label} com XP`}
+      className="input-dark rounded-lg px-1.5 py-1 text-[11px]"
+      value={aptitudeUpgrades[key] ?? 0}
+      onChange={(event) => {
+        const dots = Number(event.target.value);
+        setAptitudeUpgrades((previous) => ({ ...previous, [key]: dots }));
+      }}
+    >
+      <option value={0}>Sem melhoria</option>
+      {Array.from({ length: 5 - base }, (_, index) => index + 1).map((dots) => (
+        <option key={dots} value={dots}>{base + dots} ◆ · {getAssimilacaoAptitudeXp(base, dots)} XP</option>
+      ))}
+    </select>
+  );
 
   const assimilacaoLivePreview = (
     <div className="space-y-3 text-xs">
@@ -451,8 +483,8 @@ export function AssimilacaoWizardSteps({
 
       <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
         <span>Instintos: {instinctTotal} ■</span>
-        <span>Aptidões: {aptitudeSpent} ◆</span>
-        <span>Carac.: {selectedTraits.length}</span>
+        <span>Aptidões: {mode === "quick" ? ASSIMILACAO_APTITUDE_BUDGET : aptitudeSpent} ◆</span>
+        <span>Carac.: {mode === "quick" ? 0 : selectedTraits.length}</span>
       </div>
     </div>
   );
@@ -720,7 +752,7 @@ export function AssimilacaoWizardSteps({
                 Saúde: {healthPerLevel}/nível ({healthMax} total)
               </p>
               <p className="text-[11px] text-[var(--text-muted)]">
-                1 + Potência ({instincts.potencia}) + Resolução ({instincts.resolucao}) × 6 níveis
+                (1 + Potência {instincts.potencia} + Resolução {instincts.resolucao}) × 6 níveis
               </p>
             </div>
           </div>
@@ -755,6 +787,13 @@ export function AssimilacaoWizardSteps({
             </span>
           </div>
 
+          {strict ? (
+            <p className="text-xs text-[var(--text-secondary)]">
+              Distribua os 7 pontos iniciais. Você pode comprar melhorias com os mesmos 7 XP usados
+              em Características. Disponível após as escolhas atuais: {xpRemaining} XP.
+            </p>
+          ) : null}
+
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -764,7 +803,7 @@ export function AssimilacaoWizardSteps({
                 {ASSIMILACAO_KNOWLEDGES.map((k) => (
                   <div
                     key={k.key}
-                    className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2"
                   >
                     <span className="text-xs font-medium text-[var(--text-primary)]">
                       {k.label}
@@ -772,10 +811,12 @@ export function AssimilacaoWizardSteps({
                     <DiamondPipRating
                       value={knowledges[k.key]}
                       max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
-                      onChange={(val) =>
-                        setKnowledges((prev) => ({ ...prev, [k.key]: val }))
-                      }
+                      onChange={(val) => {
+                        setKnowledges((prev) => ({ ...prev, [k.key]: val }));
+                        setAptitudeUpgrades((prev) => ({ ...prev, [k.key]: Math.min(prev[k.key] ?? 0, 5 - val) }));
+                      }}
                     />
+                    {strict ? renderAptitudeUpgrade(k.key, k.label, knowledges[k.key]) : null}
                   </div>
                 ))}
               </div>
@@ -789,7 +830,7 @@ export function AssimilacaoWizardSteps({
                 {ASSIMILACAO_PRACTICES.map((p) => (
                   <div
                     key={p.key}
-                    className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2"
                   >
                     <span className="text-xs font-medium text-[var(--text-primary)]">
                       {p.label}
@@ -797,10 +838,12 @@ export function AssimilacaoWizardSteps({
                     <DiamondPipRating
                       value={practices[p.key]}
                       max={strict ? ASSIMILACAO_APTITUDE_MAX_CREATION : 5}
-                      onChange={(val) =>
-                        setPractices((prev) => ({ ...prev, [p.key]: val }))
-                      }
+                      onChange={(val) => {
+                        setPractices((prev) => ({ ...prev, [p.key]: val }));
+                        setAptitudeUpgrades((prev) => ({ ...prev, [p.key]: Math.min(prev[p.key] ?? 0, 5 - val) }));
+                      }}
                     />
+                    {strict ? renderAptitudeUpgrade(p.key, p.label, practices[p.key]) : null}
                   </div>
                 ))}
               </div>
@@ -859,7 +902,7 @@ export function AssimilacaoWizardSteps({
                   <strong className={xpRemaining < 0 ? "text-red-300" : "text-[var(--text-secondary)]"}>
                     {xpRemaining} / {ASSIMILACAO_STARTING_XP} XP disponíveis
                   </strong>{" "}
-                  (Gasto: {traitsCostTotal} XP)
+                  (Características: {traitsCostTotal} XP · Aptidões: {aptitudeXp} XP)
                 </p>
               </div>
               <div className="relative w-full sm:w-64">

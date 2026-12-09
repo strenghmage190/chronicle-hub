@@ -57,6 +57,8 @@ import {
   ORDEM_ORIGENS,
   ORDEM_PATENTES,
   ORDEM_SKILL_ATTRIBUTE,
+  ORDEM_TRAINED_ONLY_SKILLS,
+  getOrdemExposureSteps,
   ORDEM_SKILLS,
   ORDEM_TRILHAS_BY_CLASS,
   calcOrdemMaxLoad,
@@ -275,6 +277,24 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     queuePatch({}, immediate, changedSheetFields(ordem, patch));
   };
 
+  const adjustAttribute = (key: keyof OrdemSystemData["attributes"], value: number) => {
+    const next = Math.max(0, Math.min(5, value));
+    const delta = next - ordem.attributes[key];
+    if (delta === 0) return;
+
+    const patch: Partial<OrdemSystemData> = { attributes: { ...ordem.attributes, [key]: next } };
+    if (key === "agi") patch.defense = ordem.defense + delta;
+    if (key === "vig") {
+      patch.pvMax = Math.max(1, ordem.pvMax + delta * pePerTurn);
+      patch.pvCurrent = Math.max(0, Math.min(patch.pvMax, ordem.pvCurrent + patch.pvMax - ordem.pvMax));
+    }
+    if (key === "pre") {
+      patch.peMax = Math.max(1, ordem.peMax + delta * pePerTurn);
+      patch.peCurrent = Math.max(0, Math.min(patch.peMax, ordem.peCurrent + patch.peMax - ordem.peMax));
+    }
+    updateOrdem(patch, true);
+  };
+
   const ordemItems: OrdemInventoryItem[] =
     ordem.ordemInventory.length > 0
       ? ordem.ordemInventory
@@ -300,7 +320,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     { "0": 0, I: 0, II: 0, III: 0, IV: 0 }
   );
 
-  const pePerTurn = Math.max(1, Math.floor(ordem.nex / 5));
+  const pePerTurn = getOrdemExposureSteps(ordem.nex);
   const isDying = ordem.pvCurrent <= 0;
   const isBloodied = !isDying && ordem.pvCurrent <= Math.floor(ordem.pvMax / 2);
   const isMaddening = ordem.sanCurrent <= 0;
@@ -1503,6 +1523,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 <span className="shrink-0 rounded bg-white/5 px-1 py-0.5 text-[9px] font-bold text-[var(--text-muted)] uppercase">
                   {attrKey}
                 </span>
+                {bonus === 0 && ORDEM_TRAINED_ONLY_SKILLS.has(skill) ? (
+                  <span className="shrink-0 text-[9px] text-amber-300">Exige treino</span>
+                ) : null}
               </button>
 
               {isEditMode && canEdit ? (
