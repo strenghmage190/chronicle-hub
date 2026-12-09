@@ -62,6 +62,15 @@ describe("Multi-system Dice Engine", () => {
     expect(rollV5RouseCheck(() => 0.45).passed).toBe(false); // 5
   });
 
+  it("uses the kept natural die for an Ordem weapon’s critical threshold", () => {
+    const hit = rollOrdemCheck(2, 5, seqRng([0.4, 0.91]), 19);
+    expect(hit).toMatchObject({ chosen: 19, total: 24, outcome: "critical" });
+    expect(hit.summary).toContain("Crítico na margem 19+");
+    const below = rollOrdemCheck(0, 5, seqRng([0.99, 0.86]), 19);
+    expect(below).toMatchObject({ chosen: 18, total: 23, outcome: "normal" });
+    expect(rollOrdemCheck(1, 5, seqRng([0.91])).outcome).toBe("normal");
+  });
+
   it("rolls Ordem Paranormal highest-of-N and 0-attribute lowest-of-2", () => {
     const pos = rollOrdemCheck(3, 5, seqRng([0.1, 0.85, 0.4])); // 3, 18, 9 -> 18 + 5 = 23
     expect(pos.chosen).toBe(18);

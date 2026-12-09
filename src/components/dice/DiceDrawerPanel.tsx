@@ -309,11 +309,13 @@ function StandardDiceDrawer({
     [campaign.id, isStoryteller, secretRoll]
   );
 
+  const ordemWeapon = rollRequest?.detail.ordemWeapon;
   const executeOrdemRoll = useCallback(async (attribute: number, bonus: number, requestedLabel: string, name: string) => {
     if (!user) return;
     setRolling(true);
     try {
-      const res = rollOrdemCheck(attribute, bonus);
+      const res = rollOrdemCheck(attribute, bonus, Math.random, ordemWeapon?.criticalThreshold);
+      ordemWeapon?.onAttackResult(res.outcome === "critical");
       const label = requestedLabel.trim() || `${attribute}d20 + ${bonus}`;
       setTrayResult({ kind: "ordem", label, res });
       setRollAnimKey((k) => k + 1);
@@ -342,7 +344,7 @@ function StandardDiceDrawer({
     } finally {
       setRolling(false);
     }
-  }, [user, saveRoll, pushToast]);
+  }, [user, saveRoll, pushToast, ordemWeapon]);
 
   const resistancePool=v5Mode==="Remorso"?Math.max(1,10-(currentSheet?.humanity??7)-(currentSheet?.stains??0)):Math.max(1,(currentSheet?currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated:willpowerAvailable)+Math.floor((currentSheet?.humanity??7)/3));
   const executeV5Roll = useCallback(

@@ -14,6 +14,7 @@ export interface DiceRollRequest {
   secret?: boolean;
   characterId?: string;
   characterName?: string;
+  ordemWeapon?: { criticalThreshold: number; onAttackResult: (critical: boolean) => void };
   weaponTraits?: { attribute: string; skill: string };
   attributeKey?: string;
   skillKey?: string;

@@ -40,6 +40,9 @@ export function WeaponActions({
     requestDiceRoll({
       label: `${item.nome} · ${roll.atributo} + ${roll.pericia}`,
       characterId,
+      ordemWeapon: item.sistema === "ordem_paranormal"
+        ? { criticalThreshold: roll.margemCritico, onAttackResult: setCritical }
+        : undefined,
       weaponTraits: { attribute: roll.atributo, skill: roll.pericia },
       assimInstinct: ASSIMILACAO_INSTINCTS.find(
         (i) => i.label === roll.atributo,

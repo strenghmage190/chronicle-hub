@@ -256,7 +256,8 @@ export interface OrdemRollResult {
 export function rollOrdemCheck(
   attributeDice: number,
   skillBonus = 0,
-  rng: RngFn = Math.random
+  rng: RngFn = Math.random,
+  criticalThreshold = 20
 ): OrdemRollResult {
   const safeAttr = Math.max(-5, Math.min(10, Math.trunc(attributeDice)));
   const safeBonus = Math.trunc(skillBonus);
@@ -266,15 +267,17 @@ export function rollOrdemCheck(
   const dice = Array.from({ length: count }, () => rollDie(20, rng));
   const chosen = disadvantage ? Math.min(...dice) : Math.max(...dice);
   const total = chosen + safeBonus;
-  const outcome = chosen === 20 ? "critical" : chosen === 1 ? "fumble" : "normal";
+  const outcome = chosen >= criticalThreshold ? "critical" : chosen === 1 ? "fumble" : "normal";
 
   const modLabel = safeBonus >= 0 ? `+${safeBonus}` : `${safeBonus}`;
   const tag =
-    outcome === "critical"
+    chosen === 20
       ? " (20 Natural!)"
-      : outcome === "fumble"
-        ? " (Desastre 1)"
-        : "";
+      : outcome === "critical"
+        ? ` (Crítico na margem ${criticalThreshold}+)`
+        : outcome === "fumble"
+          ? " (Desastre 1)"
+          : "";
 
   return {
     dice,
