@@ -561,3 +561,34 @@
 .v5-domain summary { cursor: pointer; }
 .v5-domain :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media(max-width: 740px) { .v5-domain { grid-template-columns: 1fr; } }
+
+.v5-token-tray {
+  position: sticky; top: 0; z-index: 2; padding: .65rem .85rem .8rem;
+  background: linear-gradient(120deg,#30202a,#161017 70%); border-block: 1px solid #99735e;
+  box-shadow: 0 5px 12px #100b1099;
+}
+.v5-token-tray header,.v5-token-actions,.v5-rating .v5-trait-name,.v5-trait-name span {
+  display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+}
+.v5-token-tray header { margin-bottom:.45rem; color:#f6e8d6 }
+.v5-token-tray output,.v5-token-rack small { font-variant-numeric:tabular-nums; color:#dfc5ae }
+.v5-token-rack { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem }
+.v5-token-rack button { display:flex; align-items:center; gap:.5rem; text-align:left; min-height:3rem; padding:.25rem .55rem; background:#21151d; border:1px solid #624650; color:#dcbbaa }
+.v5-token-rack button[aria-pressed="true"] { background:#47212d; border-color:#dfb77d; color:#ffe8bd; box-shadow: inset 0 -2px #ce9b65 }
+.v5-token-rack button:disabled { color:#a59a9c; background:#1a161b; border-color:#423740 }
+.v5-token-rack strong,.v5-token-rack small { display:block; line-height:1.3 }
+.v5-token-face { display:grid; place-items:center; flex:none; width:1.9rem; height:2.4rem }
+.v5-token-face > * { grid-area:1/1 }
+.v5-token-face svg { width:100%; height:100%; fill:#682b3d; stroke:currentColor; stroke-width:1 }
+.v5-token-face b { position:relative; margin-top:.4rem }
+.v5-token-actions { margin:.5rem 0 .8rem; font-size:.84rem }
+.v5-token-actions button { flex:none; text-decoration:underline; color:var(--accent) }
+.v5-rating .v5-trait-name { width:100%; max-width:none; text-align:left; border:0; color:var(--text-primary) }
+.v5-rating .v5-trait-name svg { fill:none; width:.9rem }
+.v5-token-rack button:focus-visible,.v5-rating .v5-trait-name:focus-visible { outline:2px solid #f1c185; outline-offset:2px }
+@media(max-width:650px) {
+  .v5-token-rack button { flex-direction:column; gap:0; padding:.15rem; text-align:center }
+  .v5-token-face { width:1.35rem; height:1.7rem }
+  .v5-token-rack small { font-size:.7rem }
+  .v5-token-actions { flex-wrap:wrap }
+}
