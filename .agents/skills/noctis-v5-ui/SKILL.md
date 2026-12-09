@@ -1,6 +1,7 @@
 ---
 name: noctis-v5-ui
-description: Regras obrigatórias de UI/UX, direção de arte Horror Editorial e mecânicas oficiais de Vampiro: A Máscara V5 para o projeto Noctis. Usar sempre que editar qualquer tela, modal ou componente do fluxo V5.
+description: >-
+  Regras obrigatórias de UI/UX, direção de arte Horror Editorial e mecânicas oficiais de Vampiro: A Máscara V5 para o projeto Noctis. Usar sempre que editar qualquer tela, modal ou componente do fluxo V5.
 ---
 
 # Direção de Arte & UX — Vampiro: A Máscara V5
@@ -19,4 +20,3 @@ description: Regras obrigatórias de UI/UX, direção de arte Horror Editorial e
    - Perícias não possuem atributo fixo; use o combinador dinâmico Atributo + Perícia na ficha.
    - Benefícios do Predador (Ato III) nunca devem vazar para o cálculo do Ato II (Clã).
    - Sempre preserve compatibilidade com o schema do Firestore e respeite `prefers-reduced-motion: reduce`.
-

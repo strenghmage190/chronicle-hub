@@ -45,8 +45,9 @@ export function sources(sire: string, sireClan: string, sect: string, purchases:
 }
 export function placeFree(node: WebNode, others: WebNode[], total: number) {
   let best = radial(0,total), score = -1;
-  for (let i=0; i<total; i++) {
-    const p = radial(i,total);
+  const samples = Math.max(32,total*4);
+  for (let i=0; i<samples; i++) {
+    const p = radial(i,samples);
     const distance = Math.min(...others.map(n=>Math.hypot((p.x-n.x)*1.4,p.y-n.y)));
     if (distance > score) { best=p; score=distance; }
   }
@@ -59,7 +60,10 @@ export function syncWeb(saved: BloodWeb, seeds: WebNode[]): BloodWeb {
   const nodes = seeds.map((s,i)=>{
     const old = existing.get(s.sourceKey);
     if (!old) {
-      const n = saved.nodes.length ? placeFree(s,placed,seeds.length+manual.length) : {...s,...radial(i,seeds.length)};
+      const pageStart = Math.floor(i/8)*8;
+      const pageSize = Math.min(8,seeds.length+manual.length-pageStart);
+      const pageKeys = new Set([...seeds,...manual].slice(pageStart,pageStart+8).map(n=>n.id));
+      const n = saved.nodes.length ? placeFree(s,placed.filter(n=>pageKeys.has(n.id)),pageSize) : {...s,...radial(i%8,pageSize)};
       placed.push(n); return n;
     }
     return {...old, originLabel:s.originLabel, note:s.note, sourceName:s.name, sourceLabel:s.wireLabel,

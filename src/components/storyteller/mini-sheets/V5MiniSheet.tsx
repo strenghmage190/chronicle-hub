@@ -1,5 +1,7 @@
 "use client";
 
+import { characterWeb } from "@/lib/v5/bloodWeb";
+import { useState } from "react";
 import { AlertOctagon, Dices, Droplet, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
@@ -144,6 +146,8 @@ export function V5MiniSheet({
   onWhisper: () => void;
   onSecret: () => void;
 }) {
+  const [webOpen,setWebOpen]=useState(false);
+  const web=webOpen ? characterWeb(char) : null;
   const healthLeft = Math.max(
     0,
     char.healthMax - char.healthSuperficial - char.healthAggravated
@@ -599,6 +603,8 @@ export function V5MiniSheet({
           </div>
         </div>
       </div>
+      <button type="button" aria-expanded={webOpen} onClick={()=>setWebOpen(!webOpen)}>Teia de Sangue</button>
+      {web && <ul className="space-y-1 text-xs">{web.nodes.map(n=><li key={n.id}><strong>{n.name||n.wireLabel}</strong> · {n.originLabel}{n.name && " · "+n.wireLabel}{n.secret && <p>{n.secret}</p>}</li>)}{web.crossEdges.map(e=><li key={e.id}>{[e.fromId,e.toId].map(id=>web.nodes.find(n=>n.id===id)).map(n=>n?.name||n?.wireLabel).join(" ↔ ")} · {e.label}</li>)}</ul>}
     </MiniSheetCardShell>
   );
 }

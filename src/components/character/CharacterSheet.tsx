@@ -1,5 +1,7 @@
 "use client";
 
+import { BloodWebBoard } from "./wizard/BloodWebBoard";
+import { characterWeb } from "@/lib/v5/bloodWeb";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -83,7 +85,7 @@ import type {
   SkillKey,
 } from "@/lib/v5/types";
 
-type SheetTab = "disciplines" | "advantages" | "clan_predator" | "inventory" | "secrets";
+type SheetTab = "blood_web" | "disciplines" | "advantages" | "clan_predator" | "inventory" | "secrets";
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -262,6 +264,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     campaignId: campaign.id,
     characterId: character?.id,
     canEdit,
+    currentSystemData: character?.systemData,
     onOptimisticPatch: handleOptimisticPatch,
     pushToast,
   });
@@ -772,6 +775,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         {(
           [
             { id: "disciplines", label: `Disciplinas (${character.disciplines.length})` },
+            { id: "blood_web", label: "Teia de Sangue" },
             { id: "advantages", label: "Vantagens & Pilares" },
             { id: "clan_predator", label: "Clã & Perdição" },
             { id: "inventory", label: "Inventário & Notas" },
@@ -815,6 +819,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         />
       ) : null}
 
+      {activeTab === "blood_web" && <BloodWebBoard name={character.name} clan={character.clan} avatar={character.avatarUrl} web={characterWeb(character)}
+        change={effectiveCanEdit ? bloodWeb=>queuePatch({systemData:{...character.systemData,bloodWeb}}) : undefined}/>}
       {activeTab === "advantages" ? (
         <AdvantagesAndTouchstonesTab
           advantages={character.advantages}
