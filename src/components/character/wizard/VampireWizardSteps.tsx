@@ -256,6 +256,9 @@ export function VampireWizardSteps({
   const [sect, setSect] = useState<Sect>("Camarilla");
   const [status, setStatus] = useState(1);
   const [portalPhase, setPortalPhase] = useState<PortalPhase>("closed");
+  useEffect(() => {
+    if (step !== 5 && portalPhase === "open") setPortalPhase("table");
+  }, [step, portalPhase]);
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(11).fill(""));
   const [kit,setKit]=useState<keyof typeof kits | "">("");
   const [tenets,setTenets]=useState(["","",""]);
@@ -1340,7 +1343,7 @@ export function VampireWizardSteps({
           </section>
         ) : step === 5 ? (
           <div className="space-y-4">
-            <NightPortals sect={sect} status={status} faction={faction} phase={portalPhase}
+            <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
               setPhase={setPortalPhase} setStatus={setStatus} setFaction={setFaction}
               choose={next => {
                 if (next !== sect) {
