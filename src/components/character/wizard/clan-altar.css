@@ -276,3 +276,17 @@
 @media(min-width:701px) {
   .cathedral .clan-lancets:has(> :nth-child(4)) { grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:calc((100% - 2rem)/3); overflow-x:auto; padding:.25rem; }
 }
+
+/* Durante a consulta o vitral é o próprio palco do ritual. */
+.cathedral[data-browsing=true] .clan-stage {
+  grid-template-rows:auto minmax(min-content,1fr) auto;
+  padding:clamp(.6rem,2vw,1.5rem) clamp(.75rem,4vw,4rem) calc(4.5rem + env(safe-area-inset-bottom));
+  border-radius:0;
+}
+.cathedral[data-browsing=true] .clan-window { width:min(64vw,48dvh,32rem); }
+.cathedral[data-browsing=true] .clan-emblem { width:35%; }
+.cathedral[data-browsing=true] .cathedral-arrow { top:46%; }
+.cathedral-read { justify-self:center; padding:.4rem .85rem; color:#ead7bb; text-decoration:underline; text-underline-offset:.25em; }
+.cathedral-rules > p { margin-block:.9rem; }
+.cathedral-rules .clan-lore { display:grid; }
+.cathedral[data-browsing=true] .clan-stage > [role=status] { text-align:center; }

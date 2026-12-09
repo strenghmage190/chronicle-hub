@@ -111,6 +111,7 @@ export function ClanAltar({clans, candidate, browsing, onReopen, onInspect, chil
   onInspect: (name:string)=>void; children?:ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const rules = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLElement>(null);
   const [travel, setTravel] = useState<{previous:string; direction:number; key:number} | null>(null);
   const index = Math.max(0, clans.findIndex(c=>c.name===candidate));
@@ -128,7 +129,7 @@ export function ClanAltar({clans, candidate, browsing, onReopen, onInspect, chil
     function walk(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
         !(event.target instanceof Element) || event.target.closest("input,textarea,select,[contenteditable=true],dialog,.studio-card") ||
-        dialog.current?.open || !stage.current?.getClientRects().length) return;
+        dialog.current?.open || rules.current?.open || !stage.current?.getClientRects().length) return;
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
       event.preventDefault();
       const direction = event.key === "ArrowRight" ? 1 : -1;
@@ -154,14 +155,19 @@ export function ClanAltar({clans, candidate, browsing, onReopen, onInspect, chil
         </dialog>
         <div className="cathedral-scene" key={clan.name} style={{"--direction":travel?.direction ?? 1} as CSSProperties}>
           <div className="clan-window"><RoseWindow angle={index*12}/><div className="clan-emblem"><ClanSigil name={candidate}/></div></div>
-          <header className="clan-name"><h3 aria-live="polite">{clan.name}</h3><em>{epithets[candidate]}</em><p>{clan.summary}</p></header>
+          <header className="clan-name"><h3 aria-live="polite">{clan.name}</h3><em>{epithets[candidate]}</em></header>
         </div>
         {[-1,1].map(direction=><button className="cathedral-arrow" data-direction={direction} key={direction} type="button"
           aria-label={(direction<0?"Anterior: ":"Próximo: ")+neighbor(direction).name} onClick={()=>inspect(neighbor(direction).name,direction)}>
           {direction<0?"‹":"›"}<span><ClanSigil name={neighbor(direction).name}/>{neighbor(direction).name}</span></button>)}
+        <button type="button" className="cathedral-read" aria-haspopup="dialog" onClick={()=>rules.current?.showModal()}>Sobre o clã</button>
+        <dialog ref={rules} className="cathedral-directory cathedral-rules" aria-label={"Sobre "+clan.name}>
+          <header><h3>{clan.name}</h3><button type="button" aria-label="Fechar" onClick={()=>rules.current?.close()}><X/></button></header>
+          <p>{clan.summary}</p>
         <div className="clan-lore"><section><h4>Compulsão</h4><p>{clan.compulsion}</p></section>
           <section><h4>Perdição</h4><p>{clan.bane}</p></section></div>
         <p className="glass-list">{clan.disciplines.map(d=><span key={d}><WodSymbol src={getDisciplineSymbolSrc(d)}/>{d}</span>)}</p>
+        </dialog>
         {travel && <div key={travel.key} aria-hidden="true" className="cathedral-fragments" style={{"--previous":glassTheme(travel.previous)[0],"--direction":travel.direction} as CSSProperties}>
           {fragments.map((polygon,i)=><i key={polygon} style={{clipPath:"polygon("+polygon+")","--dy":(i%2?1:-1)*(35+i*12)+"px","--spin":(i-2)*8+"deg"} as CSSProperties}/>)}</div>}
       </> : <header className="cathedral-sealed"><ClanSigil name={candidate}/><div><small>Clã consagrado</small><h3>{clan.name}</h3></div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, CircleDashed, Check, X } from "lucide-react";
+import { Minimize2, Maximize2, ListChecks, CircleDashed, Check, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
@@ -94,17 +94,29 @@ export function WizardShell({
   const [issuesOpen,setIssuesOpen]=useState(false);
   const [visited,setVisited] = useState<number[]>([0]);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const act = steps[stepIndex]?.id;
+  const supportsScene = system === "vtm_v5" && mode === "guided" && (act === "cla" || act === "vantagens");
+  const [showFrame, setShowFrame] = useState(false);
+  const immersive = supportsScene && !showFrame;
+  const sceneToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    setShowFrame(false);
+  }, [act, open]);
   const main = useRef<HTMLElement>(null);
   const cardId = useId();
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]") && !submitting)
-        onClose();
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]") && !submitting) {
+        if (immersive) {
+          setShowFrame(true);
+          requestAnimationFrame(() => sceneToggle.current?.focus());
+        } else onClose();
+      }
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [open, onClose, submitting]);
+  }, [open, onClose, submitting, immersive]);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
     if (system==="vtm_v5") setVisited(v=>v.includes(stepIndex)?v:[...v,stepIndex]);
@@ -128,6 +140,7 @@ export function WizardShell({
       aria-label={title}
       style={atmosphere}
       data-edition={system}
+      data-scene={immersive ? act : undefined}
       className="ritual-studio beyonders-ritual system-surface"
       data-preview-open={mobilePreviewOpen}
     >
@@ -136,6 +149,15 @@ export function WizardShell({
         alt=""
         src={backdropUrl || "/images/themes/" + background + ".jpg"}
       />
+      {immersive && <button className="studio-scene-menu" type="button" onClick={() => {
+        setShowFrame(true);
+        requestAnimationFrame(() => sceneToggle.current?.focus());
+      }}><Minimize2 size={16} aria-hidden="true"/> Menu do ato</button>}
+      {immersive && act === "cla" && <button className="studio-scene-action studio-next" type="button"
+        disabled={submitting || nextAction?.disabled}
+        onClick={() => nextAction ? nextAction.run() : navigate(stepIndex + 1)}>
+        {nextAction?.label ?? "Próximo ato"}
+      </button>}
       <header className="studio-bar">
         <div className="studio-bar-inner">
           <div>
@@ -143,6 +165,10 @@ export function WizardShell({
             <h1>{title}</h1>
           </div>
           <div className="studio-controls">
+            {supportsScene && !immersive && <button ref={sceneToggle} className="studio-exit" type="button" aria-label="Mostrar ato em tela inteira"
+              onClick={() => { setMobilePreviewOpen(false); setShowFrame(false); requestAnimationFrame(() => main.current?.focus()); }}>
+              <Maximize2 size={18} aria-hidden="true"/>
+            </button>}
             <div className="studio-segments" aria-label="Modo de criação">
               {(["guided", "quick"] as const).map((m) => (
                 <button
