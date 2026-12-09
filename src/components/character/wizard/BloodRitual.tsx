@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Fingerprint, Grid2X2, X } from "lucide-react";
 
 import { WodSymbol } from "@/components/rpg/WodSymbol";
@@ -106,8 +106,32 @@ const fragments = [
   "44% 42%,68% 100%,31% 100%", "100% 65%,100% 100%,68% 100%",
 ];
 
-export function ClanAltar({clans, candidate, browsing, onReopen, onInspect, children}: {
-  clans: Clan[]; candidate: string; browsing: boolean; onReopen: ()=>void;
+export function AwakeningVeil({clan}: {clan: string}) {
+  const overlay = useRef<HTMLDivElement>(null);
+  const [threads, setThreads] = useState<string[]>([]);
+  useLayoutEffect(() => {
+    const studio = overlay.current?.closest(".ritual-studio");
+    if (!studio || !overlay.current) return;
+    const bounds = overlay.current.getBoundingClientRect();
+    const portrait = studio.querySelector(".studio-card .blood-portrait")?.getBoundingClientRect();
+    const endX = portrait?.width ? portrait.x + portrait.width / 2 - bounds.x : bounds.width / 2;
+    const endY = portrait?.height ? portrait.y + portrait.height / 2 - bounds.y : bounds.height / 2;
+    const sources = studio.querySelectorAll(".studio-bar h1, .blood-pillars fieldset");
+    setThreads(Array.from(sources, source => {
+      const rect = source.getBoundingClientRect();
+      const x = rect.x + rect.width / 2 - bounds.x;
+      const y = rect.y + rect.height / 2 - bounds.y;
+      return `M${x} ${y} Q${(x + endX) / 2} ${y} ${endX} ${endY}`;
+    }));
+  }, []);
+  return <div ref={overlay} className="vitae-awakening" aria-hidden="true">
+    <svg>{threads.map((path, i) => <path key={i} d={path} pathLength="1"/>)}</svg>
+    <ClanSigil name={clan}/>
+  </div>;
+}
+
+export function ClanAltar({clans, candidate, browsing, consecrating, onReopen, onInspect, children}: {
+  clans: Clan[]; candidate: string; browsing: boolean; consecrating: boolean; onReopen: ()=>void;
   onInspect: (name:string)=>void; children?:ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -140,7 +164,7 @@ export function ClanAltar({clans, candidate, browsing, onReopen, onInspect, chil
   });
   if (!clan) return null;
   const theme = glassTheme(clan.name);
-  return <section ref={stage} className="vitae-altar cathedral" style={clanStyle(clan.name)} data-browsing={browsing}>
+  return <section ref={stage} className="vitae-altar cathedral" style={clanStyle(clan.name)} data-browsing={browsing} data-consecrating={consecrating || undefined}>
     <article className="blood-ritual clan-stage" data-lead-pattern={theme[2]} data-glass-condition={theme[3]}>
       <Leadwork pattern={theme[2]}/><div className="glass-weather" aria-hidden="true"/>
       {browsing ? <>
@@ -170,8 +194,17 @@ export function ClanAltar({clans, candidate, browsing, onReopen, onInspect, chil
         </dialog>
         {travel && <div key={travel.key} aria-hidden="true" className="cathedral-fragments" style={{"--previous":glassTheme(travel.previous)[0],"--direction":travel.direction} as CSSProperties}>
           {fragments.map((polygon,i)=><i key={polygon} style={{clipPath:"polygon("+polygon+")","--dy":(i%2?1:-1)*(35+i*12)+"px","--spin":(i-2)*8+"deg"} as CSSProperties}/>)}</div>}
-      </> : <header className="cathedral-sealed"><ClanSigil name={candidate}/><div><small>Clã consagrado</small><h3>{clan.name}</h3></div>
+      </> : <header className="cathedral-sealed">{consecrating ? <div className="clan-window vitae-vessel">
+        <RoseWindow angle={index*12}/><div className="clan-emblem"><ClanSigil name={candidate}/></div>
+        <svg className="vitae-liquid" viewBox="0 0 100 100" aria-hidden="true">
+          <g><path d="M-20 9 Q0 -1 20 8 T60 8 T100 8 T140 8 V120 H-20Z"/>
+            <path className="vitae-meniscus" d="M-20 9 Q0 -1 20 8 T60 8 T100 8 T140 8"/>
+            <circle cx="34" cy="15" r="1.4"/><circle cx="69" cy="21" r=".9"/></g>
+        </svg></div> : <ClanSigil name={candidate}/>}<div><small>Clã consagrado</small><h3>{clan.name}</h3></div>
         <button type="button" onClick={onReopen}>Trocar clã</button></header>}
+      {consecrating && <div className="vitae-scene-seal" aria-hidden="true">
+        <span className="vitae-wax" data-impact><ClanSigil name={candidate}/></span>
+      </div>}
       {children}
     </article>
   </section>;

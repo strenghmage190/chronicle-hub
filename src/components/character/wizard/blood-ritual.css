@@ -345,8 +345,8 @@
   .vitae-dossier:hover .vitae-glass { transform:perspective(900px) rotateY(-4deg); transition:transform .25s ease }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .vitae-wax { animation:vitae-imprint .32s ease-out }
-  @keyframes vitae-imprint { from {transform:scale(1.28);opacity:.2} to {transform:scale(1);opacity:1} }
+  .vitae-wax[data-impact] { animation:vitae-impact 390ms 550ms both }
+
 }
 @media (max-width:620px) {
   .vitae-hunts { grid-template-columns:repeat(2,minmax(0,1fr)) }
@@ -440,3 +440,80 @@
 }
 .vitae-categories button[aria-selected=true] { color:#f1d2a5; background:#422330 }
 .power-tray { align-items:start }
+
+/* Feedback de confirmação do Abraço V5. */
+.cathedral .cathedral-sealed .vitae-vessel {
+  width: clamp(6rem, 20dvh, 12rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  isolation: isolate;
+}
+.vitae-liquid { position:absolute; inset:2%; width:96%; height:96%; border-radius:50%; overflow:hidden; pointer-events:none; }
+.vitae-liquid g { fill:color-mix(in srgb,#8a0303 70%,var(--clan-accent)); }
+.vitae-liquid .vitae-meniscus { fill:none; stroke:#ff9a9e; stroke-width:1.3; }
+.vitae-liquid circle { fill:#ffbaba; }
+.vitae-channels { display:block; width:100%; height:1.2rem; margin-top:-.5rem; fill:none; stroke:var(--clan-accent); stroke-width:1.6; }
+.vitae-channels path { vector-effect:non-scaling-stroke; }
+.blood-portrait[data-clan]:not([data-clan=""]) { border-color:color-mix(in srgb,var(--clan-accent) 62%,#51333c); }
+[data-edition="vtm_v5"] .studio-checklist li::before,
+[data-edition="vtm_v5"] .studio-checklist li::after { content:""; position:absolute; pointer-events:none; }
+[data-edition="vtm_v5"] .studio-checklist li::before {
+  left:-1px; top:50%; width:2px; height:100%; background:linear-gradient(#dea76a,#ad324f);
+  transform-origin:top; transform:scaleY(0);
+}
+[data-edition="vtm_v5"] .studio-checklist li[data-complete]:not(:last-child)::before { transform:scaleY(1); }
+[data-edition="vtm_v5"] .studio-checklist li::after {
+  top:calc(50% - 3px); left:-3px; width:6px; height:6px; border-radius:50%; background:#61424a;
+}
+[data-edition="vtm_v5"] .studio-checklist li[data-complete]::after { background:#ea697b; }
+[data-humanity-change] { position:relative; color:var(--vitae-feedback); }
+[data-humanity-change=gain] { --vitae-feedback:#ffce70; }
+[data-humanity-change=loss] { --vitae-feedback:#ff8091; }
+.vitae-delta { position:absolute; margin-inline-start:.25em; font-size:.75em; }
+.vitae-awakening { position:fixed; inset:0; z-index:100; display:grid; place-items:center; background:#0e0710f5; pointer-events:all; }
+.vitae-awakening .vitae-sigil { width:min(40vw,15rem); height:min(40vw,15rem); color:var(--clan-accent); filter:drop-shadow(0 0 16px currentColor); }
+
+@media (prefers-reduced-motion:no-preference) {
+  .vitae-liquid { animation:vitae-dissolve 800ms both; }
+  .vitae-liquid g { animation:vitae-rise 780ms ease-out both; }
+  .vitae-channels path { stroke-dasharray:1; animation:vitae-flow 340ms 400ms both; }
+  [data-consecrating] .clan-lancet { animation:vitae-window 270ms 400ms both; }
+  [data-consecrating] .clan-lancet:nth-child(2) { animation-delay:490ms; }
+  [data-consecrating] .clan-lancet:nth-child(3) { animation-delay:580ms; }
+  .vitae-wax[data-impact]::after { content:""; position:absolute; inset:-2px; border:1px solid #df6478; border-radius:50%; animation:vitae-ring 320ms 620ms both; }
+  [data-edition="vtm_v5"] .studio-checklist li::before { transition:transform 600ms ease-out; }
+  [data-edition="vtm_v5"] .studio-checklist li[data-complete]::after { animation:vitae-node 550ms ease-out; }
+  [data-humanity-change] { animation:vitae-node 800ms ease-out; }
+  .vitae-delta { animation:vitae-delta 850ms ease-out both; }
+  .vitae-awakening > svg:first-child path { animation:vitae-thread 480ms ease-in both; }
+  .vitae-awakening { animation:vitae-veil 700ms ease both; }
+  .vitae-awakening .vitae-sigil { animation:vitae-wake 650ms ease-out both; }
+}
+@keyframes vitae-rise { from { transform:translate(0,100%); } 55% { transform:translate(-9%,38%); } to { transform:translate(3%,-10%); } }
+@keyframes vitae-dissolve { 0%,68% { opacity:.74; } 82% { opacity:.9; } to { opacity:0; } }
+@keyframes vitae-flow { from { stroke-dashoffset:1; opacity:0; } to { stroke-dashoffset:0; opacity:.9; } }
+@keyframes vitae-window { 50% { border-color:var(--clan-accent); box-shadow:inset 0 0 12px #dc143c88; } }
+@keyframes vitae-impact { from { opacity:0; transform:scale(2.2) rotate(-12deg); } 65% { opacity:1; transform:scale(.92); } to { transform:scale(1); } }
+@keyframes vitae-ring { from { opacity:0; transform:scale(.85); } 12% { opacity:.9; } to { opacity:0; transform:scale(1.85); } }
+@keyframes vitae-node { 45% { filter:drop-shadow(0 0 4px currentColor); transform:scale(1.12); } }
+@keyframes vitae-delta { from { opacity:0; } 25%,75% { opacity:1; } to { opacity:0; transform:translateY(-1em); } }
+.vitae-awakening > svg:first-child { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:#ef536b; stroke-width:2; stroke-dasharray:.2 1; }
+@keyframes vitae-thread { from { stroke-dashoffset:.2; } to { stroke-dashoffset:-1; } }
+@keyframes vitae-veil { from { background-color:transparent; } 70%,100% { background-color:#0e0710f5; } }
+@keyframes vitae-wake { from { opacity:0; transform:scale(.88); } to { opacity:1; transform:scale(1); } }
+
+.vitae-scene-seal { display:none; }
+[data-scene="cla"] .vitae-scene-seal { display:block; position:fixed; top:3.6rem; right:1.3rem; z-index:3; pointer-events:none; }
+.vitae-scene-seal .vitae-sigil { width:60%; height:60%; }
+@media (max-width: 620px) {
+  .vitae-channels { display:none; }
+  .cathedral[data-consecrating] .clan-lancets { border-inline-start:1px solid var(--clan-accent); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .vitae-hunts[data-confirmed] .vitae-hunt-choice[aria-expanded=true] { position:relative; overflow:hidden; }
+  .vitae-hunts[data-confirmed] .vitae-hunt-choice[aria-expanded=true]::after {
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:radial-gradient(ellipse,transparent 34%,#dc143c85); animation:vitae-transfusion 540ms ease-out both;
+  }
+}
+@keyframes vitae-transfusion { from { opacity:.9; transform:scale(1.1); } to { opacity:0; transform:scale(.15); } }

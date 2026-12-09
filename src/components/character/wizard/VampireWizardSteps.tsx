@@ -79,7 +79,7 @@ import { BloodAllocation, fitSkillSpread } from "./BloodAllocation";
 import { havenId, havenOptions, loreClans, loreId, setHavenPurchase, toggleLore } from "@/lib/v5/domainPurchases";
 import { chronicleLore } from "@/lib/v5/chronicleLore";
 import { NightArsenal, kits, equipment } from "./NightArsenal";
-import { ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman, type Category } from "./BloodRitual";
+import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman, type Category } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -188,6 +188,40 @@ export function VampireWizardSteps({
 
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [step, setStep] = useState(0);
+  const [consecrating, setConsecrating] = useState(false);
+  const [huntConfirmed, setHuntConfirmed] = useState(false);
+  const [humanityChange, setHumanityChange] = useState(0);
+  const [awakening, setAwakening] = useState(false);
+  useEffect(() => {
+    if (!consecrating) return;
+    if (!open || step !== 1 || mode !== "guided") {
+      setConsecrating(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setConsecrating(false), 950);
+    return () => window.clearTimeout(timer);
+  }, [consecrating, open, step, mode]);
+  useEffect(() => {
+    if (!humanityChange) return;
+    if (!open || (step !== 2 && step !== 3) || mode !== "guided") {
+      setHumanityChange(0);
+      return;
+    }
+    const timer = window.setTimeout(() => setHumanityChange(0), 850);
+    return () => window.clearTimeout(timer);
+  }, [humanityChange, open, step, mode]);
+  useEffect(() => {
+    if (!huntConfirmed) return;
+    if (!open || step !== 2 || mode !== "guided") {
+      setHuntConfirmed(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setHuntConfirmed(false);
+      setStep(3);
+    }, 550);
+    return () => window.clearTimeout(timer);
+  }, [huntConfirmed, open, step, mode]);
   const [saving, setSaving] = useState(false);
   const [allowHouseRules, setAllowHouseRules] = useState(false);
 
@@ -446,9 +480,12 @@ export function VampireWizardSteps({
     hunt.disc!==predatorDiscIdx || hunt.contacts!==contacts || hunt.power?.name!==predatorPower?.name;
   const remainingPowers = Math.max(0,3-v5Disciplines.reduce((total,d)=>total+d.powers.length,0));
   function confirmHunt() {
-    if (!huntReady) return;
+    if (!huntReady || !inspectedHunt) return;
+    setHumanityChange(clamp(7 - Number(ancilla) + inspectedHunt.humanityDelta, 0, 10) - humanity);
     setPredatorName(hunt.name); setPredatorDiscIdx(hunt.disc); setPredatorSpecIdx(hunt.spec);
-    setContacts(hunt.contacts); setPredatorPower(hunt.power); setStep(3);
+    setContacts(hunt.contacts); setPredatorPower(hunt.power);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStep(3);
+    else setHuntConfirmed(true);
   }
   const v5CreationValidation = useMemo(
     () =>
@@ -620,9 +657,10 @@ export function VampireWizardSteps({
     if (!valid(hunt.power,huntDiscipline)) setHunt({...hunt,power:undefined});
   }
   function confirmClan() {
+    setConsecrating(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     setBrowseClan(false);
     handleSelectV5Clan(clanCandidate);
-    window.requestAnimationFrame(()=>firstDiscipline.current?.focus());
+    window.requestAnimationFrame(()=>firstDiscipline.current?.focus({preventScroll:true}));
     updateDisciplines(v5Disciplines.filter(d=>clanDiscOptions(clanCandidate).includes(d.name)));
     if(clanCandidate==="Sangue-Ralo") {
       setPredatorName(""); setPredatorPower(undefined); setPredatorSpecIdx(-1); setPredatorDiscIdx(-1);
@@ -823,6 +861,11 @@ export function VampireWizardSteps({
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
           },
         });
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setAwakening(true);
+          await new Promise<void>(resolve => window.setTimeout(resolve, 700));
+          setAwakening(false);
+        }
         pushToast({ title: `${name.trim()} entrou na crônica!`, variant: "success" });
         onClose();
         onCreated(id);
@@ -918,7 +961,7 @@ export function VampireWizardSteps({
   const vampireLivePreview = (
     <div className="space-y-3 text-xs">
       {!isV20 && <div className="blood-ritual">
-        <div className="blood-portrait" data-clan={clan} style={clanStyle(clan)}>{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<span key={clan} className={clan ? "vitae-wax" : "vitae-empty"} style={clanStyle(clan)}><ClanSigil name={clan}/></span><strong>{name || clan || "Sem nome"}</strong>{concept && <small>{concept}</small>}</div>
+        <div className="blood-portrait" data-clan={clan} style={clanStyle(clan)}>{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<span key={clan} data-impact={consecrating || undefined} className={clan ? "vitae-wax" : "vitae-empty"} style={clanStyle(clan)}><ClanSigil name={clan}/></span><strong>{name || clan || "Sem nome"}</strong>{concept && <small>{concept}</small>}</div>
         <p>{generation}ª · {age} · Potência {clamp(bloodPotency + (isThinBloodV5 ? 0 : v5Predator?.bloodPotencyDelta ?? 0),0,10)}</p>
         {(sire || sireClan) && <p>Senhor · {sire || "Desconhecido"}{sireClan && " · " + sireClan}</p>}
         {embrace && <p>Abraço · {embrace}</p>}
@@ -965,10 +1008,11 @@ export function VampireWizardSteps({
         </div>
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Humanidade</p>
-          <p className="font-mono font-bold text-sky-200">
+          <p className="font-mono font-bold text-sky-200" data-humanity-change={humanityChange ? (humanityChange > 0 ? "gain" : "loss") : undefined}>
             {isV20
               ? clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10)
               : humanity}
+            {!!humanityChange && <small className="vitae-delta">{humanityChange > 0 ? "+" : ""}{humanityChange}</small>}
           </p>
         </div>
       </div>
@@ -1022,7 +1066,7 @@ export function VampireWizardSteps({
         {label:"Consagrar este sangue", disabled:!clanCandidate, run:confirmClan} :
         step===1 && !isThinBloodV5 && remainingPowers>0 && strict ?
         {label:"Falta"+(remainingPowers===1?" 1 poder":"m "+remainingPowers+" poderes"),disabled:true,run:()=>{}} :
-        step===2 && !isThinBloodV5 && huntPending ? {label:"Assumir esta predação",disabled:!huntReady,run:confirmHunt} : undefined : undefined}
+        step===2 && !isThinBloodV5 && (huntPending || huntConfirmed) ? {label:"Assumir esta predação",disabled:!huntReady || huntConfirmed,run:confirmHunt} : undefined : undefined}
       atmosphere={!isV20 && mode==="guided" ? clanStyle(step===1 ? clanCandidate : clan) : undefined}
       steps={steps}
       stepIndex={step}
@@ -1040,6 +1084,7 @@ export function VampireWizardSteps({
       watermarkIsMask
       livePreview={vampireLivePreview}
     >
+      {awakening && <AwakeningVeil clan={clan}/>}
       {mode === "quick" ? (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -1183,7 +1228,7 @@ export function VampireWizardSteps({
           </div>
         ) : step === 1 ? (
           <div className="vitae-page">
-            <ClanAltar clans={v5ClanOptions} candidate={clanCandidate} browsing={browseClan || clanCandidate!==clan} onReopen={()=>setBrowseClan(true)} onInspect={setClanCandidate}>
+            <ClanAltar consecrating={consecrating} clans={v5ClanOptions} candidate={clanCandidate} browsing={browseClan || clanCandidate!==clan} onReopen={()=>{setConsecrating(false);setBrowseClan(true);}} onInspect={setClanCandidate}>
             {clanCandidate!==clan && v5Disciplines.some(d=>!clanDiscOptions(clanCandidate).includes(d.name)) &&
               <p role="status">Ao consagrar, serão removidas as disciplinas incompatíveis e seus poderes: {v5Disciplines.filter(d=>!clanDiscOptions(clanCandidate).includes(d.name)).map(d=>d.name).join(", ")}.</p>}
             {clanCandidate==="Sangue-Ralo" && clan!==clanCandidate && predatorName && <p role="status">Consagrar Sangue-Ralo remove a predação {predatorName} e os benefícios da caça.</p>}
@@ -1191,6 +1236,9 @@ export function VampireWizardSteps({
               <section className="clan-disciplines"><div className="register-heading"><h4>Disciplinas do clã</h4>
                 {v5Disciplines.length>0 && <button type="button" className="ritual-disclose" onClick={()=>updateDisciplines([])}>Refazer</button>}</div>
                 <p aria-live="polite">{!v5Disciplines.some(d=>d.level===2)?"Escolha a disciplina principal (2 pontos).":!v5Disciplines.some(d=>d.level===1)?"Agora escolha a disciplina secundária (1 ponto).":"Disciplinas definidas · Escolha os poderes dentro de cada janela (ou clique em uma janela para trocar)."}</p>
+                {consecrating && <svg className="vitae-channels" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true">
+                  {[50,150,250].map(x=><path key={x} pathLength="1" d={`M150 0 C150 12 ${x} 8 ${x} 24`}/>)}
+                </svg>}
                 <div className="clan-lancets">{clanDiscOptions(clan).map((name,i)=>{
                   const disc=v5Disciplines.find(d=>d.name===name);
                   return <article className="clan-lancet" key={name} data-lit={!!disc}>
@@ -1314,7 +1362,7 @@ export function VampireWizardSteps({
         ) : step === 2 ? (
           <section className="vitae-page">
             {isThinBloodV5 ? <p>Sangue-Ralo começa sem tipo de predador. Você pode seguir para os atributos.</p> :
-              <div className="vitae-hunts">{v5PredatorOptions.map(pred=>{
+              <div className="vitae-hunts" inert={huntConfirmed} data-confirmed={huntConfirmed || undefined}>{v5PredatorOptions.map(pred=>{
                 const active=pred.name===hunt.name;
                 return <div className="vitae-hunt" key={pred.name}>
                   <button className="vitae-hunt-choice" type="button" aria-expanded={active} onClick={()=>{
