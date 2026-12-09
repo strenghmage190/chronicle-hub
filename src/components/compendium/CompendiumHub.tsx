@@ -31,6 +31,9 @@ import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { WeaponActions } from "./WeaponActions";
+import { WeaponEditor } from "./WeaponEditor";
+import { createWeapon, weaponModels } from "@/lib/compendium/weapons";
 import { CatalogFilter } from "./CatalogFilter";
 import { ordemElement } from "@/lib/compendium/ordemElement";
 import { OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
@@ -91,11 +94,17 @@ function CampaignCompendium() {
   const [deleteTarget, setDeleteTarget] = useState<CompendiumItem | null>(null);
   const [rollReport, setRollReport] = useState<CompendiumItemRollReport | null>(null);
 
+  const [weaponCharacterId, setWeaponCharacterId] = useState<string>();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const initialQ = new URLSearchParams(window.location.search).get("q");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("categoria") === "Arma") {
+      setCategoryFilter("Arma");
+      setWeaponCharacterId(params.get("ficha") || undefined);
+    }
+    const initialQ = params.get("q");
     if (initialQ) {
       setSearch(initialQ);
     }
@@ -170,6 +179,11 @@ function CampaignCompendium() {
     setEditorOpen(true);
   };
 
+  function openWeapon(model?: typeof weaponModels[number]) {
+    setEditingItem(createWeapon(campaignSystem, model));
+    setEditorOpen(true);
+  }
+
   const handleDuplicateAsHomebrew = (source: CompendiumItem) => {
     const cloned = cloneItemAsHomebrew(source);
     setEditingItem(cloned);
@@ -188,6 +202,13 @@ function CampaignCompendium() {
       existing
     );
     setSelectedItem(saved);
+    if (saved.arma) {
+      resetDetails();
+      setCategoryFilter("Arma");
+      setSearch("");
+      setCollection("Todas as coleções");
+      setOriginFilter("todos");
+    }
     pushToast({
       variant: "success",
       title: "Homebrew salvo",
@@ -216,8 +237,7 @@ function CampaignCompendium() {
     }
   };
 
-  const handleRollItem = async (item: CompendiumItem) => {
-    const report = executeCompendiumItemRoll(item);
+  const publishRoll = async (item: CompendiumItem, report: CompendiumItemRollReport) => {
     setRollReport(report);
 
     if (!user) return;
@@ -417,6 +437,7 @@ function CampaignCompendium() {
             <Download className="h-3.5 w-3.5" />
             Exportar Homebrew
           </button>
+          {campaignSystem !== "beyonders" && <button className="codex-filter" onClick={() => openWeapon()}><Plus size={16}/>Nova arma</button>}
           <button
             type="button"
             onClick={handleNewHomebrew}
@@ -442,7 +463,7 @@ function CampaignCompendium() {
               Fechar
             </button>
           </div>
-          {rollReport.testSummary && <p className="mt-1">Teste: {rollReport.testSummary}</p>}
+          {rollReport.testSummary && <p className="mt-1">{rollReport.testSummary}</p>}
           {rollReport.instances.map((inst) => (
             <p key={inst.id} className="mt-2 inline-block rounded border border-[var(--border)] px-2 py-1">
               {inst.tipoInstancia === "cura" ? "Cura" : "Dano"} ({inst.tipoDano}):{" "}
@@ -462,6 +483,10 @@ function CampaignCompendium() {
           <div className="shrink-0 space-y-2 border-b border-[var(--border)] p-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-xl">Acervo</h2>
+              {campaignSystem !== "beyonders" && <button type="button" className="codex-filter" aria-pressed={categoryFilter === "Arma"} onClick={() => {
+                resetDetails(); setSearch(""); setOriginFilter("todos"); setCollection("Todas as coleções");
+                setCategoryFilter(categoryFilter === "Arma" ? "Todas" : "Arma"); setSelectedItem(null);
+              }}>Armas</button>}
               <button type="button" className="codex-filter min-h-9" aria-expanded={filtersOpen}
                 aria-controls="acervo-filtros" onClick={() => setFiltersOpen(open => !open)}>
                 Filtros{activeFilters > 0 && ` (${activeFilters})`}
@@ -504,7 +529,10 @@ function CampaignCompendium() {
               </span>
             </button>)}
             {filteredItems.length > visibleCount && <button type="button" className="codex-filter w-full justify-center" onClick={() => setVisibleCount(count => count + 120)}>Mostrar mais ({visibleCount} de {filteredItems.length})</button>}
-            {!filteredItems.length && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
+            {categoryFilter === "Arma" && campaignSystem !== "beyonders" && <div className="mt-3 border-t border-[var(--border)] p-2"><h3 className="font-display">Modelos para criar arma</h3>
+              {weaponModels.filter(name => name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))).map(name =>
+                <button key={name} className="codex-filter m-1" onClick={() => openWeapon(name)}><Plus size={14}/>{name}</button>)}</div>}
+            {!filteredItems.length && categoryFilter !== "Arma" && <p className="p-4 text-sm">Nenhuma entrada encontrada.</p>}
           </div>
         </RpgPanel>
         <RpgPanel className="min-h-0">
@@ -519,8 +547,13 @@ function CampaignCompendium() {
             </div>
             <p className="text-sm">{[selectedItem.livro_fonte, selectedItem.pagina && !["N/A","Custom"].includes(selectedItem.pagina) && "p. " + selectedItem.pagina].filter(Boolean).join(" · ")}</p>
             {!!selectedItem.tags.length && <div className="flex flex-wrap gap-2">{selectedItem.tags.map((tag,i) => <span className="codex-tag" key={i}>{tag}</span>)}</div>}
+            {selectedItem.arma && <WeaponActions key={selectedItem.id} item={selectedItem} characterId={weaponCharacterId} onDamage={(result, critical) => publishRoll(selectedItem, {
+              itemNome: selectedItem.nome, testSummary: null, isCritical: critical,
+              instances: [{id: "arma", tipoInstancia: "dano", tipoDano: selectedItem.arma!.tipoDano, ignoraResistencia: false, result}],
+              resistanceSummary: null, costsSummary: null,
+            })}/>}
             <div className="codex-actions">
-              {(selectedItem.rolagem.exigeTeste || selectedItem.instanciasDanoCura.length > 0) && <button onClick={() => handleRollItem(selectedItem)}><Dices/>Rolar na mesa</button>}
+              {!selectedItem.arma && (selectedItem.rolagem.exigeTeste || selectedItem.instanciasDanoCura.length > 0) && <button onClick={() => publishRoll(selectedItem, executeCompendiumItemRoll(selectedItem))}><Dices/>Rolar na mesa</button>}
               {isStoryteller && <button disabled={projecting} onClick={() => project(selectedItem)}><Radio/>{projecting ? "Projetando…" : "Projetar no Spotlight"}</button>}
               <button onClick={() => handleDuplicateAsHomebrew(selectedItem)}><Copy/>Duplicar para Homebrew</button>
               <button onClick={() => handleExportSingle(selectedItem)}><Download/>Exportar</button>
@@ -530,6 +563,9 @@ function CampaignCompendium() {
             <OrnamentDivider/>
             <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={assim ? text => <AssimilationRuleText text={text}/> : undefined}/>
             {selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
+          </> : categoryFilter === "Arma" ? <>
+            <h2 className="font-display text-3xl">Armas da campanha</h2>
+            <p>{categoryItems.length ? "Selecione uma arma para consultar o dano ou rolar o ataque." : "Escolha um modelo no acervo para cadastrar a primeira arma."}</p>
           </> : <>
             <BookOpen size={40} className="text-[var(--accent-muted)]"/>
             <h2 className="font-display text-3xl">{title}</h2><OrnamentDivider/>
@@ -543,13 +579,14 @@ function CampaignCompendium() {
         </RpgPanel>
       </div>
       {/* Modal Editor 5 Abas */}
-      <HomebrewEditorModal
+      {editingItem?.arma && editorOpen ? <WeaponEditor initial={editingItem} isNew={!editingItem.clonedFromId && !homebrewItems.some(i => i.id === editingItem.id)}
+        storyteller={isStoryteller} onClose={() => setEditorOpen(false)} onSave={handleSaveHomebrew}/> : <HomebrewEditorModal
         open={editorOpen}
         canSetVisibility={isStoryteller}
         initialItem={editingItem}
         onClose={() => setEditorOpen(false)}
         onSave={handleSaveHomebrew}
-      />
+      />}
 
       {/* Modal de Confirmação de Exclusão */}
       <Modal

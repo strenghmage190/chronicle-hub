@@ -14,7 +14,7 @@ export interface RolledInstanceOutput {
   tipoInstancia: "dano" | "cura";
   tipoDano: string;
   ignoraResistencia: boolean;
-  result: FormulaEvaluationResult;
+  result: Pick<FormulaEvaluationResult, "summary" | "total">;
 }
 
 export interface CompendiumItemRollReport {

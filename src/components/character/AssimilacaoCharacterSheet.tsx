@@ -1599,6 +1599,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   return (
     <div className="system-surface edition-sheet assim-sheet" data-edition="assimilacao" data-system="assimilacao" style={{ "--infection": data.assimilationLevel / 10 } as React.CSSProperties}>
       <SheetCockpitLayout
+        weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
         backHref={`/c/${campaign.id}/characters`}
         saveStatusText={saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
         mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}

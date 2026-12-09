@@ -1154,6 +1154,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     <div data-edition="vtm_v5" data-system="vtm" className="system-surface edition-sheet print:max-w-none print:p-0">
       <div className="print:hidden">
         <SheetCockpitLayout
+          weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
           backHref={`/c/${campaign.id}/characters`}
           backLabel="Fichas"
           saveStatusText={saveState === "saving" ? "Salvando..." : "Salvo"}

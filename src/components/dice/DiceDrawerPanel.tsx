@@ -205,7 +205,7 @@ function StandardDiceDrawer({
   const skill = linked ? readAptitude(sheet.data, aptitude) : null;
   const assimD6 = linked ? sheet.data.instincts[instinct] : manualD6;
   const assimD10 = skill?.value ?? manualD10;
-  const assimLabel = linked ? `${firstLabel} + ${skill?.label}` : manualLabel;
+  const assimLabel = linked && !rollRequest?.detail.weaponTraits ? `${firstLabel} + ${skill?.label}` : manualLabel;
   const appliedRequest = useRef<number | undefined>(undefined);
   const assimBusy = useRef(false);
   useEffect(() => {
@@ -469,6 +469,28 @@ function StandardDiceDrawer({
     };
     return [...logs, ...secretLogs].sort((a, b) => stamp(b.createdAt) - stamp(a.createdAt));
   }, [logs, secretLogs]);
+
+  // A ficha pode chegar depois que a bandeja já recebeu o pedido de ataque.
+  const appliedWeapon = useRef<number | null>(null);
+  useEffect(() => {
+    const traits = rollRequest?.detail.weaponTraits;
+    if (!rollRequest || !traits || !options || appliedWeapon.current === rollRequest.seq) return;
+    appliedWeapon.current = rollRequest.seq;
+    const matches = (trait: {key: string; label: string}, name: string) =>
+      [trait.key, trait.label].some(value => value.toLowerCase() === name.toLowerCase());
+    const attr = options.attrs.find(a => matches(a, traits.attribute));
+    const skill = options.skills.find(s => matches(s, traits.skill));
+    setAttributeKey(attr?.key ?? "");
+    setSkillKey(skill?.key ?? "");
+    const sum = (attr?.value ?? 0) + (skill?.value ?? 0);
+    if (system === "vtm_v5") setV5Pool(Math.max(1, sum));
+    if (system === "vtm_v20") setV20Pool(Math.max(1, sum));
+    if (system === "ordem_paranormal") {
+      setOrdemAttr(attr?.value ?? 1);
+      setOrdemBonus(skill?.value ?? 0);
+    }
+    if (system === "generic") setGenMod(sum);
+  }, [rollRequest, options, system]);
 
   const handleRouseCheck = async () => {
     if (!user) return;

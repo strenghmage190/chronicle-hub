@@ -14,6 +14,7 @@ export interface DiceRollRequest {
   secret?: boolean;
   characterId?: string;
   characterName?: string;
+  weaponTraits?: { attribute: string; skill: string };
   attributeKey?: string;
   skillKey?: string;
   beyondersBuffs?: Array<{id:string;name:string;attributeBonus?:number;skillBonus?:number}>;

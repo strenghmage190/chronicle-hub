@@ -1,0 +1,91 @@
+import type { CampaignSystem } from "@/lib/systems/types";
+import { rollV20Pool } from "@/lib/dice/engine";
+import { evaluateDiceFormula } from "@/lib/dice/formula";
+import { createEmptyHomebrewItem, type CompendiumItem } from "./schema";
+
+export const weaponModels = ["Faca", "Bastão", "Pistola"] as const;
+type Model = (typeof weaponModels)[number];
+
+export function createWeapon(
+  system: CampaignSystem,
+  model: Model = "Faca",
+): CompendiumItem {
+  const item = createEmptyHomebrewItem(system);
+  const ranged = model === "Pistola";
+  const blunt = model === "Bastão";
+  let attribute = ranged ? "AGI" : "FOR";
+  let skill = ranged ? "Pontaria" : "Luta";
+  let base = 1;
+  let type = "Físico";
+  switch (system) {
+    case "vtm_v5":
+      attribute = ranged ? "Destreza" : "Força";
+      skill = ranged ? "Armas de Fogo" : "Armas Brancas";
+      base = ranged ? 2 : 1;
+      type = "Superficial";
+      break;
+    case "vtm_v20":
+      attribute = "Destreza";
+      skill = ranged ? "Armas de Fogo" : "Armas Brancas";
+      base = ranged ? 4 : 1;
+      type = blunt ? "Contundente" : "Letal";
+      break;
+    case "assimilacao":
+      attribute = ranged ? "Percepção" : "Potência";
+      skill = "Armas";
+      break;
+    case "ordem_paranormal":
+      type = ranged ? "Balístico" : blunt ? "Impacto" : "Corte";
+      break;
+  }
+  return {
+    ...item,
+    nome: model,
+    categoria: "Arma",
+    icone: "Swords",
+    alcance: ranged ? "À distância" : "Corpo a corpo",
+    rolagem: {
+      ...item.rolagem,
+      exigeTeste: true,
+      atributo: attribute,
+      pericia: skill,
+    },
+    arma: {
+      danoBase: base,
+      somaForca: system === "vtm_v20" && !ranged,
+      tipoDano: type,
+      formula: ranged ? "2d6" : "1d6",
+    },
+  };
+}
+
+export function resolveWeaponDamage(
+  item: CompendiumItem,
+  margin: number,
+  strength: number,
+  critical: boolean,
+  rng = Math.random,
+) {
+  const weapon = item.arma;
+  if (!weapon) throw new Error("Arma sem perfil de dano.");
+  const base = weapon.danoBase;
+  if (item.sistema === "vtm_v5")
+    return {
+      total: margin + base,
+      summary: `${margin + base} (${margin} de margem + ${base} da arma)`,
+    };
+  if (item.sistema === "vtm_v20") {
+    const pool = base + margin + (weapon.somaForca ? strength : 0);
+    const { dice, successes } = rollV20Pool(pool, 6, false, rng);
+    return {
+      total: successes,
+      summary: `${successes} sucesso(s) em ${dice.length}d10 [${dice.join(", ")}], antes da absorção`,
+    };
+  }
+  if (item.sistema === "assimilacao")
+    return { total: base, summary: String(base) };
+  return evaluateDiceFormula(weapon.formula, {
+    criticalMultiplier: critical ? item.rolagem.multiplicadorCritico : 1,
+    rng,
+  });
+}
