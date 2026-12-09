@@ -1,0 +1,59 @@
+.night-portals { container-type: inline-size; color: #ede8e1; }
+.night-portals h3 { font: 1.65rem/1.2 var(--font-cormorant, Georgia), serif; margin: 0 0 1rem; }
+.night-portals :focus-visible, .pact-dots button:focus-visible { outline: 2px solid #fff1ca; outline-offset: 2px; }
+.portal-gallery { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(5px,1vw,14px); }
+.portal-gallery button { background:#100f12; border:1px solid #3d3534; text-align:center; padding-bottom:12px; }
+.portal-gallery strong,.portal-gallery small { display:block; padding:0 4px; }
+.portal-gallery strong,.portal-treaty strong { font:600 1.07rem/1.2 var(--font-cormorant, Georgia),serif; }
+.portal-gallery small,.portal-treaty p,.portal-dossiers small { font-size:.75rem; color:#c5bdb8; }
+.portal-front,.portal-hall { position:relative; overflow:hidden; isolation:isolate; perspective:1400px; }
+.portal-front { display:block; aspect-ratio:3/5; margin-bottom:12px; background:radial-gradient(ellipse,var(--accent),#120f11 66%); }
+.portal-leaves { position:absolute; inset:0; pointer-events:none; display:flex; perspective:1400px; z-index:2; }
+.portal-leaves i { width:50%; height:100%; background-image:var(--door); background-size:200% 100%; transform-origin:left center; transition:transform .65s cubic-bezier(.22,1,.36,1); }
+.portal-leaves i+i { background-position:right; transform-origin:right center; }
+.portal-gallery button:is(:hover,:focus-visible) i:first-child { transform:rotateY(12deg); }
+.portal-gallery button:is(:hover,:focus-visible) i+i { transform:rotateY(-12deg); }
+.portal-front::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent 47%,#fff3d9 50%,transparent 53%); opacity:0; transition:opacity .35s; }
+.portal-gallery button:is(:hover,:focus-visible) .portal-front::before { opacity:.9; }
+.portal-gallery [data-door="sombras"] .portal-front::before { inset:40% 0 0; background:radial-gradient(ellipse at 45% 80%,#d1dfdf 0%,transparent 55%); }
+.portal-gallery [data-door="cripta"] .portal-front::before { background:radial-gradient(ellipse at 50% 85%,#ffbd65,transparent 55%); }
+.portal-gallery :is([data-door="estado-livre"],[data-door="cripta"]):is(:hover,:focus-visible) .portal-front::before { animation:portal-pulse 1.6s ease-in-out infinite alternate; }
+@keyframes portal-pulse { from { opacity:.3; } to { opacity:1; } }
+.portal-keys,.portal-cults,.pact-dots { display:flex; gap:6px; flex-wrap:wrap; }
+.portal-keys { margin-bottom:10px; animation:portal-keys-in .28s ease-out both; }
+@keyframes portal-keys-in { from { opacity:0; transform:translateY(8px); } }
+.portal-keys button,.portal-cults button,.portal-treaty button,.pact-dots button { padding:6px 9px; font-size:.78rem; border:1px solid #554b50; background:#181519; }
+.portal-keys button { display:flex; gap:5px; align-items:center; }
+.portal-keys svg { width:16px; color:var(--accent); }
+.night-portals button[aria-pressed=true],.pact-dots button[aria-pressed=true] { border-color:var(--accent,#d4af37); background:#363033; color:#fff4db; }
+.portal-hall { padding:26px 7% 18px; text-align:center; border:1px solid #52434a; background:repeating-linear-gradient(90deg,transparent 0 12%,#0003 13% 14%),radial-gradient(ellipse at top,color-mix(in srgb,var(--accent) 35%,#211920),#100e12 80%); }
+.portal-hall::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:repeating-radial-gradient(ellipse at 50% 112%,transparent 0 14%,#05040788 14.5% 15.4%,#cfb49e25 15.5% 15.9%,transparent 16.5% 24%); }
+.portal-hall .portal-leaves i { animation:unbar-left .65s ease both; }
+.portal-hall .portal-leaves i+i { animation-name:unbar-right; }
+@keyframes unbar-left { to { transform:rotateY(82deg); } }
+@keyframes unbar-right { to { transform:rotateY(-82deg); } }
+.portal-dossiers { display:grid; grid-template-columns:1fr 1.12fr 1fr; gap:10px; text-align:left; }
+.portal-dossiers article { min-width:0; padding:14px; border:1px solid #605457; background:#151217f5; box-shadow:0 8px 20px #0006; animation:pact-rise .45s .8s both; }
+.portal-dossiers article:nth-child(2) { border-top:2px solid var(--accent); animation-delay:.88s; }
+.portal-dossiers article:nth-child(3) { animation-delay:.96s; }
+@keyframes pact-rise { from { opacity:0; transform:translateY(28px) scale(.94); } to { opacity:1; transform:none; } }
+.portal-dossiers h4 { font:600 1.13rem/1.2 var(--font-cormorant, Georgia),serif; margin-bottom:8px; }
+.portal-dossiers h5 { color:#e8d8c3; margin-top:12px; font-size:.78rem; font-weight:650; }
+.portal-dossiers p,.portal-dossiers li { color:#cfc8c7; font-size:.8rem; line-height:1.5; }
+.portal-dossiers ul { padding-left:1rem; list-style:disc; }
+.portal-ranks { display:grid; gap:4px; margin:10px 0; }
+.portal-ranks button { display:flex; align-items:center; gap:8px; text-align:left; font-size:.8rem; border:1px solid #4f444a; padding:5px; }
+.portal-ranks b { color:#f3dbbf; white-space:nowrap; }
+.portal-cults { margin:10px 0; }
+.portal-confirm { margin:16px auto 0; padding:10px 22px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); background:#e7d9c1; color:#211a1d; font-weight:650; }
+.portal-confirm:focus-visible { background:white; text-decoration:underline; }
+.portal-treaty { display:flex; align-items:center; flex-wrap:wrap; gap:12px; border-block:1px solid var(--accent); padding:14px; background:#19151a; animation:pact-rise .25s both; }
+.portal-treaty svg { animation:pact-stamp .35s ease-out both; color:var(--accent); width:34px; height:34px; border:1px solid; padding:6px; border-radius:50%; }
+@keyframes pact-stamp { from { opacity:0; transform:scale(1.45) rotate(-12deg); } 75% { transform:scale(.94); } }
+.portal-treaty button { margin-left:auto; }
+@container (max-width:650px) { .portal-dossiers { grid-template-columns:1fr; } .portal-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (prefers-reduced-motion:reduce) {
+  .night-portals *, .night-portals *::before { animation:none!important; transition:none!important; transform:none!important; }
+  .portal-hall .portal-leaves { opacity:0; animation:portal-fade .12s linear!important; }
+  @keyframes portal-fade { from {opacity:1;} to {opacity:0;} }
+}
