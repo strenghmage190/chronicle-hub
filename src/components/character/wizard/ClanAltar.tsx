@@ -57,13 +57,18 @@ function RoseWindow({ angle }: { angle: number }) {
   </svg>;
 }
 
-export function ClanAltar({clans, clan, onClan, available, pair, onPair, children}: {
+export function ClanAltar({clans, clan, onClan, available, pair, onPair, renderPowers, levels, children}: {
   clans: Clan[]; clan: Clan; onClan: (name: string) => void;
-  available: readonly string[]; pair: string[]; onPair: (names: string[]) => void; children: ReactNode;
+  available: readonly string[]; pair: string[]; onPair: (names: string[]) => void; renderPowers: (name: string) => ReactNode; levels: Record<string, number>; children: ReactNode;
 }) {
   const [angle, setAngle] = useState(0);
   const [secondary, setSecondary] = useState(false);
   const [accent, shade] = palettes[clan.name] ?? ["#bf9c74", "#63435b"];
+  const [tip, setTip] = useState<{name: string; x: number} | null>(null);
+  function showTip(button: HTMLButtonElement, name: string) {
+    const dock = button.parentElement!.getBoundingClientRect();
+    setTip({name, x: Math.max(52, Math.min(dock.width - 52, button.getBoundingClientRect().left - dock.left + button.offsetWidth / 2))});
+  }
   const maskId = useId();
   const emblem = getClanSymbolSrc(clan.name);
   function choose(name: string) {
@@ -78,11 +83,11 @@ export function ClanAltar({clans, clan, onClan, available, pair, onPair, childre
       event.currentTarget.style.setProperty("--moon-x", `${40 + 20*(event.clientX-r.left)/r.width}%`);
       event.currentTarget.style.setProperty("--moon-y", `${35 + 30*(event.clientY-r.top)/r.height}%`);
     }}>
-    <div className="blood-dock" role="group" aria-label="Clãs">{clans.map(c =>
-      <button key={c.name} type="button" title={c.name} aria-label={c.name} aria-pressed={c.name===clan.name}
+    <div className="clan-crown"><div onScroll={()=>setTip(null)} className="blood-dock" role="group" aria-label="Clãs">{clans.map(c =>
+      <button key={c.name} type="button" onMouseEnter={e=>showTip(e.currentTarget,c.name)} onMouseLeave={()=>setTip(null)} onFocus={e=>showTip(e.currentTarget,c.name)} onBlur={()=>setTip(null)} aria-label={c.name} aria-pressed={c.name===clan.name}
         onClick={() => { if (c.name !== clan.name) { setAngle(a=>a+15); setSecondary(false); onClan(c.name); } }}>
         {getClanSymbolSrc(c.name) ? <WodSymbol src={getClanSymbolSrc(c.name)}/> : c.name.slice(0,2)}
-      </button>)}</div>
+      </button>)}</div>{tip && <span className="clan-tooltip" aria-hidden="true" style={{left:tip.x}}>{tip.name}</span>}</div>
     <div className="clan-window">
       <RoseWindow angle={angle}/>
       <div className="clan-emblem" key={clan.name}>{emblem ? <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -90,14 +95,26 @@ export function ClanAltar({clans, clan, onClan, available, pair, onPair, childre
         <foreignObject width="100" height="100" mask={`url(#${maskId})`}><div className="clan-glint"/></foreignObject>
       </svg> : clan.name.slice(0,2)}</div>
     </div>
-    <header className="clan-pane clan-name"><h3>{clan.name}</h3><em>{epithets[clan.name]}</em><p>{clan.summary}</p></header>
+    <header className="clan-name"><h3>{clan.name}</h3><em>{epithets[clan.name]}</em><p>{clan.summary}</p></header>
     <div className="clan-lore">{[["Compulsão",clan.compulsion],["Perdição",clan.bane]].map(([label,rule])=>
-      <section className="clan-pane" key={label}><h4>{label}</h4><p>{rule}</p></section>)}</div>
-    {available.length > 0 && <section className="clan-pane"><h4>Disciplinas do clã</h4>
+      <section key={label}><h4>{label}</h4><p>{rule}</p></section>)}</div>
+    {available.length > 0 && <section className="clan-disciplines">
+      <h4>Disciplinas do clã</h4>
       <p aria-live="polite">Escolha a disciplina de {secondary ? "1 ponto" : "2 pontos"}.</p>
-      <div className="clan-cards">{available.map(d=><button type="button" key={d} aria-pressed={pair.includes(d)} onClick={()=>choose(d)}>
-        <WodSymbol src={getDisciplineSymbolSrc(d)}/><strong>{d}</strong><span>{pair.indexOf(d)===0?"●●":pair.includes(d)?"●":"◇"}</span>
-      </button>)}</div></section>}
+      <div className="clan-lancets">{available.map(name => {
+        const points = levels[name] ?? 0;
+        return <article key={name} className="clan-lancet" data-lit={points > 0}>
+          <button className="clan-discipline" type="button" aria-pressed={points > 0} onClick={()=>choose(name)}>
+            <WodSymbol src={getDisciplineSymbolSrc(name)}/>
+            <strong>{name}</strong>
+            <span aria-hidden="true" className="clan-diamonds">{Array.from({length:Math.max(2,points)}, (_, i)=>
+              <i key={i} data-filled={i < points}/>)}</span>
+            <small>{points === 2 ? "Principal · 2 pts" : points === 1 ? "Secundária · 1 pt" : points ? points + " pts" : "Acender disciplina"}</small>
+          </button>
+          {points > 0 && renderPowers(name)}
+        </article>;
+      })}</div>
+    </section>}
     {children}
   </section>;
 }

@@ -32,7 +32,7 @@
 }
 .clan-stage::before {
   --seam: transparent 0 36px, #fff3 37px, #09070c 38px 41px, #fff2 42px;
-  background: repeating-linear-gradient(54deg,var(--seam)), repeating-linear-gradient(-54deg,var(--seam));
+  background: linear-gradient(to bottom, transparent 13rem, #07050bda 27rem, #07050bf8 41rem), repeating-linear-gradient(54deg,var(--seam)), repeating-linear-gradient(-54deg,var(--seam));
   box-shadow: inset 0 0 2.5rem #09070c;
 }
 .clan-stage::after {
@@ -75,27 +75,76 @@
   color: #f1e6dc;
   line-height: 1.55;
 }
-.clan-name { text-align: center; }
-.clan-name h3 { margin: 0; font-family: var(--font-cormorant, Georgia), serif; font-size: clamp(2.5rem,6vw,4rem); }
-.clan-name p { max-width: 68ch; margin: .5rem auto 0; }
-.clan-lore { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
-.clan-pane h4 { margin-top: 0; }
-.clan-cards, .clan-free, .clan-picker { display: grid; gap: .5rem; margin-block: .7rem; }
-.clan-cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
-.clan-free, .clan-picker { grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
-.clan-picker h4 { grid-column: 1/-1; }
-.clan-cards button, .clan-picker button {
-  display: grid; align-content: center; justify-items: center; gap: .3rem;
-  background: linear-gradient(145deg,#312630,#130e14); padding: .75rem;
-  border: 1px solid #796561; overflow-wrap: anywhere;
+/* The open inscription sits between the rose and the lower lancets. */
+.clan-crown { position: relative; min-width: 0; z-index: 1; }
+.clan-tooltip {
+  position: absolute; top: calc(100% + 4px); transform: translateX(-50%);
+  padding: .3rem .7rem; border: 1px solid #927859; color: #ffebc6;
+  background: #110f18ea; backdrop-filter: blur(8px); pointer-events: none;
 }
-.clan-picker button { text-align: left; justify-items: start; }
-.clan-cards img { width: 2rem; height: 2rem; }
-.clan-cards [aria-pressed="true"] { border-color: #edd4a4; background: linear-gradient(145deg,var(--clan-secondary),#171218 78%); }
-.clan-cards button:disabled, .clan-picker button:disabled { opacity: .65; }
+.clan-name, .clan-disciplines > h4, .clan-disciplines > p { text-align: center; }
+.clan-name h3 {
+  margin: 0; font: 550 clamp(2.7rem,7vw,4.4rem)/1.1 var(--font-cinzel,Georgia),serif;
+  color: #efdbb7; text-shadow: 0 2px 4px #08060b, 0 0 24px var(--clan-secondary);
+}
+.clan-name em { display: block; margin: .4rem 0; color: #decda9; font: italic 1.25rem Georgia,serif; }
+.clan-name p, .clan-lore p { margin: 0; line-height: 1.6; color: #e9dfd6; }
+.clan-name p { max-width: 58ch; margin: auto; }
+.clan-name::after {
+  content: "◆"; display: block; width: min(68%, 25rem); margin: 1.2rem auto .2rem;
+  color: #c6ae82; font-size: .8rem;
+  background: linear-gradient(90deg,transparent,#ae946e 42%,transparent 43% 57%,#ae946e 58%,transparent) center / 100% 1px no-repeat;
+}
+.clan-lore { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: .4rem 2% 1rem; }
+.clan-lore section { padding: .25rem clamp(.8rem,2vw,1.6rem); }
+.clan-lore section + section {
+  border-left: 1px solid #917d62;
+  background: linear-gradient(180deg,transparent,#ab3945,transparent) 3px center / 1px 90% no-repeat;
+}
+.clan-lore h4 { margin: 0 0 .4rem; color: color-mix(in srgb,var(--clan-accent) 35%,#ffe6be); text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; }
+.clan-lore section + section h4 { color: #ef5656; }
+.clan-disciplines > h4 { margin: .4rem 0 0; font: 500 1.45rem var(--font-cinzel,Georgia),serif; }
+.clan-disciplines > p { margin: .3rem 0 1rem; color: #d3c4bd; }
+.clan-lancets { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.55rem,1.5vw,1rem); }
+.clan-lancet {
+  min-width: 0; padding: .8rem; border-radius: 50% 50% 5px 5px / 7rem 7rem 5px 5px;
+  border: 3px solid #050308; background: linear-gradient(#24212b,#110f16 75%);
+  box-shadow: inset 0 1px 0 #ffffff36, inset 0 0 0 3px #09070c, 0 0 0 1px #635a60;
+  backdrop-filter: blur(8px);
+}
+.clan-lancet[data-lit="true"] {
+  background: radial-gradient(ellipse at top,var(--clan-secondary),transparent 73%), linear-gradient(#2b2731,#120e17);
+  box-shadow: inset 0 2px 0 color-mix(in srgb,var(--clan-accent),#fff), inset 0 0 0 4px #110d19, 0 0 0 1px color-mix(in srgb,var(--clan-accent) 60%,#3c3237);
+}
+.clan-discipline {
+  width: 100%; min-height: 10rem; padding: 1.3rem .2rem .8rem;
+  display: grid; justify-items: center; align-content: center; gap: .45rem;
+  border: 0; background: transparent; color: #f0dec3; cursor: pointer;
+}
+.clan-discipline strong { font: 600 clamp(.95rem,2vw,1.25rem) var(--font-cinzel,Georgia),serif; overflow-wrap: anywhere; }
+.clan-discipline img { width: 3rem; height: 3rem; object-fit: contain; filter: drop-shadow(0 0 10px var(--clan-accent)); }
+.clan-lancet[data-lit="false"] .clan-discipline { color: #b2a9ae; }
+.clan-lancet[data-lit="false"] img { filter: grayscale(1); opacity: .68; }
+.clan-lancet:has(.clan-discipline:hover) { box-shadow: inset 0 0 18px var(--clan-secondary), 0 0 0 1px var(--clan-accent); }
+.clan-diamonds { display:flex; gap:.55rem; margin:.25rem 0; }
+.clan-diamonds i { width: .68rem; height: .68rem; transform: rotate(45deg); border: 1px solid #9b9093; }
+.clan-diamonds [data-filled="true"] { background: linear-gradient(135deg,#fff2cf,var(--clan-accent) 65%); box-shadow: 0 0 6px var(--clan-accent); }
+.clan-slots { border-top: 1px solid #766354; padding-top: .65rem; }
+.clan-slots, .clan-free, .clan-picker { display: grid; gap: .45rem; }
+.clan-power-slot, .clan-picker button {
+  display: grid; gap: .15rem; background: #100d16d9; color: #f1e1c8; padding: .55rem;
+  border: 2px solid #050308; box-shadow: inset 0 1px 0 #ffffff28, 0 0 0 1px color-mix(in srgb,var(--clan-accent,#ad947b) 38%,transparent);
+  overflow-wrap: anywhere; cursor: pointer;
+}
+.clan-power-slot small { color: #d6c8ba; }
+.clan-power-slot:disabled, .clan-picker button:disabled { opacity: .6; cursor: default; }
+.clan-picker button { text-align: left; }
+.clan-free { grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
 @media (max-width: 600px) {
-  .clan-lore, .clan-cards { grid-template-columns: 1fr; }
-  .clan-cards button { display: flex; justify-content: space-between; align-items: center; }
+  .clan-lancets, .clan-lore { grid-template-columns: 1fr; }
+  .clan-lore { gap: 1rem; }
+  .clan-lore section + section { border-color: #a54852; }
+  .clan-lancet { width: min(100%,23rem); justify-self: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .clan-stage, .clan-rose { transition: none; }

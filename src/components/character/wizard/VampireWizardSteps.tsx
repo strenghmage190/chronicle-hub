@@ -384,10 +384,12 @@ export function VampireWizardSteps({
     if(isV20) return;
     setV5Disciplines(previous=>{
       const list=previous.filter(d=>!d.id.startsWith("predator:") || d.name===chosenPredatorDiscipline || d.level>0);
+      const trimmed = list.map(d => d.name !== chosenPredatorDiscipline && d.powers.length > d.level
+        ? {...d, powers:d.powers.slice(0,d.level)} : d);
       if(chosenPredatorDiscipline && !list.some(d=>d.name===chosenPredatorDiscipline)){
-        return [...list,{id:"predator:"+chosenPredatorDiscipline,name:chosenPredatorDiscipline,level:0,powers:[]}];
+        return [...trimmed,{id:"predator:"+chosenPredatorDiscipline,name:chosenPredatorDiscipline,level:0,powers:[]}];
       }
-      return list.length===previous.length?previous:list;
+      return trimmed.length === previous.length && trimmed.every((d,i)=>d===previous[i]) ? previous : trimmed;
     });
   },[isV20,chosenPredatorDiscipline,clan]);
 
@@ -551,12 +553,18 @@ export function VampireWizardSteps({
       const selected=choices.map((name,index)=>{
         const previous=v5Disciplines.find(d=>d.name===name);
         const level=2-index;
-        const effectiveLevel=level+Number(chosenPredatorDiscipline===name);
-        return {id:previous?.id??makeId(),name,level,powers:(previous?.powers??[]).filter(p=>p.level<=effectiveLevel).slice(0,effectiveLevel)};
+        const powers = previous?.powers.slice(0, Math.min(previous.level, level)) ?? [];
+        const bonus = previous?.powers[previous.level];
+        if (chosenPredatorDiscipline === name && bonus && powers.length === level && bonus.level <= level + 1) {
+          powers.push(bonus);
+        }
+        return {id:previous?.id ?? makeId(), name, level, powers};
       });
       if(chosenPredatorDiscipline && !choices.includes(chosenPredatorDiscipline)){
         const existing=v5Disciplines.find(d=>d.name===chosenPredatorDiscipline);
-        selected.push({id:"predator:"+chosenPredatorDiscipline,name:chosenPredatorDiscipline,level:0,powers:(existing?.powers??[]).filter(p=>p.level===1).slice(0,1)});
+        const bonus = existing?.powers[existing.level];
+        selected.push({id:"predator:"+chosenPredatorDiscipline, name:chosenPredatorDiscipline, level:0,
+          powers:bonus?.level === 1 ? [bonus] : []});
       }
       setV5Disciplines(selected);
     }
@@ -564,9 +572,11 @@ export function VampireWizardSteps({
 
   function renderSlot(disc: Discipline, index: number) {
     const selected = powerSlot?.discId === disc.id && powerSlot.index === index;
-    return <button key={disc.id + "-" + index} type="button" aria-pressed={selected}
+    const power = disc.powers[index];
+    return <button key={disc.id + "-" + index} className="clan-power-slot" type="button" aria-expanded={selected}
       disabled={index > disc.powers.length} onClick={()=>setPowerSlot(selected ? null : {discId:disc.id,index})}>
-      <small>{disc.name} · {index + 1}</small><strong>{disc.powers[index]?.name ?? "Escolher poder"}</strong>
+      <strong>{power?.name ?? "+ Escolher poder"}</strong>
+      <small>{power ? [power.cost, "Trocar"].filter(Boolean).join(" · ") : index ? "Nível 1–" + (index + 1) : "Nível 1"}</small>
     </button>;
   }
 
@@ -591,7 +601,7 @@ export function VampireWizardSteps({
 
   const baseDisciplines = v5Disciplines.filter(d => d.level > 0).sort((a,b) => b.level-a.level);
   const slotDiscipline = v5Disciplines.find(d => d.id === powerSlot?.discId);
-  const slotLevel = slotDiscipline ? Math.min(5, slotDiscipline.level + Number(slotDiscipline.name === chosenPredatorDiscipline)) : 0;
+  const slotLevel = powerSlot ? powerSlot.index + 1 : 0;
   const slotPowers = slotDiscipline ? [
     ...getV5PowersByDiscipline(slotDiscipline.name),
     ...homebrewPowers.filter(item => item.subcategoria.toLowerCase().includes(slotDiscipline.name.toLowerCase()) ||
@@ -600,6 +610,27 @@ export function VampireWizardSteps({
       cost: item.custos.map(c => c.quantidade + " " + c.recurso).join(", "), dicePool: "", summary: item.descricao, amalgam: "",
     })),
   ].filter(p => p.level <= slotLevel) : [];
+
+  function renderPowerPicker(name: string) {
+    if (!powerSlot || slotDiscipline?.name !== name) return null;
+    return <div className="clan-picker"><h4>Escolher poder · {slotDiscipline.name}</h4>
+                {slotPowers.map((p,i)=><button type="button" key={p.name+i} onClick={()=>fillPowerSlot(p)}
+                  disabled={slotDiscipline.powers.some((other,j)=>other.name===p.name && j!==powerSlot.index)}>
+                  <strong>{p.name} · {"●".repeat(p.level)}</strong><span>{[p.cost,p.dicePool,p.amalgam,p.summary].filter(Boolean).join(" · ")}</span>
+                </button>)}
+                {!slotPowers.length && <p>Nenhum poder disponível para esta disciplina.</p>}
+                {slotDiscipline.powers[powerSlot.index] && powerSlot.index === slotDiscipline.powers.length - 1 && <button type="button" onClick={()=>fillPowerSlot()}>Remover poder</button>}
+              </div>;
+  }
+
+  function renderClanPowers(name: string) {
+    const discipline = baseDisciplines.find(d => d.name === name);
+    if (!discipline) return null;
+    return <div className="clan-slots">
+      {Array.from({length:discipline.level}, (_, index)=>renderSlot(discipline,index))}
+      {renderPowerPicker(name)}
+    </div>;
+  }
 
   function fillPowerSlot(power?: (typeof slotPowers)[number]) {
     if (!powerSlot) return;
@@ -964,7 +995,7 @@ export function VampireWizardSteps({
       onModeChange={setMode}
       steps={steps}
       stepIndex={step}
-      onStepChange={setStep}
+      onStepChange={next=>{setPowerSlot(null);setStep(next);}}
       ruleErrors={mode === "guided" ? activeValidation.errors : []}
       stepErrors={mode === "guided" ? activeValidation.stepErrors : undefined}
       isStoryteller={isStoryteller}
@@ -1154,31 +1185,19 @@ export function VampireWizardSteps({
           <ClanAltar clans={v5ClanOptions} clan={v5ClanInfo} onClan={handleSelectV5Clan}
             available={isThinBloodV5 ? [] : v5ClanInfo.disciplines.includes("Livre")
               ? V5_DISCIPLINES.filter(d => d !== "Alquimia Sangue-Ralo") : v5ClanInfo.disciplines}
+            renderPowers={renderClanPowers} levels={Object.fromEntries(baseDisciplines.map(d=>[d.name,d.level]))}
             pair={baseDisciplines.map(d=>d.name)} onPair={allocateClanDisciplines}>
             {isThinBloodV5 && <p className="clan-pane">Sangue-Ralo não inicia com Disciplinas de Clã.</p>}
             {!strict && <section className="clan-pane"><h4>Disciplinas livres</h4>
               <div className="clan-free">{V5_DISCIPLINES.map(name => {
                 const disc = v5Disciplines.find(d => d.name === name);
-                return <label key={name}>{name}<DotRating value={disc?.level ?? 0} min={0} max={5} onChange={level=>{
+                return <div key={name}>{name}<DotRating value={disc?.level ?? 0} min={0} max={5} onChange={level=>{
                   setPowerSlot(null);
                   setV5Disciplines(prev => disc ? prev.map(d => d.id !== disc.id ? d : {...d, level,
                     powers: d.powers.filter(p=>p.level <= level + Number(chosenPredatorDiscipline === name)).slice(0, Math.min(5,level + Number(chosenPredatorDiscipline === name)))})
                     : [...prev,{id:makeId(),name,level,powers:[]}]);
-                }}/></label>;
+                }}/>{(isThinBloodV5 || (!v5ClanInfo.disciplines.includes("Livre") && !v5ClanInfo.disciplines.includes(name))) && renderClanPowers(name)}</div>;
               })}</div></section>}
-            {v5Disciplines.length > 0 && <section className="clan-pane"><h4>Poderes iniciais</h4>
-              <div className="clan-cards">{baseDisciplines.flatMap(d=>Array.from({length:d.level}, (_, i)=> renderSlot(d,i)))}</div>
-              {chosenPredatorDiscipline && v5Disciplines.filter(d=>d.name===chosenPredatorDiscipline && d.level<5).map(d=>
-                <div key={d.id}><h4>Poder do predador</h4><div className="clan-cards">{renderSlot(d,d.level)}</div></div>)}
-              {slotDiscipline && powerSlot && <div className="clan-picker"><h4>Escolher poder · {slotDiscipline.name}</h4>
-                {slotPowers.map((p,i)=><button type="button" key={p.name+i} onClick={()=>fillPowerSlot(p)}
-                  disabled={slotDiscipline.powers.some((other,j)=>other.name===p.name && j!==powerSlot.index)}>
-                  <strong>{p.name} · {"●".repeat(p.level)}</strong><span>{[p.cost,p.dicePool,p.amalgam,p.summary].filter(Boolean).join(" · ")}</span>
-                </button>)}
-                {!slotPowers.length && <p>Nenhum poder disponível para esta disciplina.</p>}
-                {slotDiscipline.powers[powerSlot.index] && <button type="button" onClick={()=>fillPowerSlot()}>Remover poder</button>}
-              </div>}
-            </section>}
           </ClanAltar>
         ) : step === 3 ? (
           <div className="space-y-4">
@@ -1307,6 +1326,7 @@ export function VampireWizardSteps({
                     key={pred.name}
                     type="button"
                     onClick={() => {
+                      setPowerSlot(null);
                       setPredatorName(pred.name);
                       setPredatorSpecIdx(0);
                       setPredatorDiscIdx(0);
@@ -1380,7 +1400,7 @@ export function VampireWizardSteps({
                     </label>
                     <select
                       value={predatorDiscIdx}
-                      onChange={(e) => setPredatorDiscIdx(Number(e.target.value))}
+                      onChange={(e) => { setPowerSlot(null); setPredatorDiscIdx(Number(e.target.value)); }}
                       className="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs"
                     >
                       {v5Predator.disciplineOptions.map((d, idx) => (
@@ -1407,6 +1427,11 @@ export function VampireWizardSteps({
                     </select>
                   </div>
                 </div>
+                {v5Disciplines.filter(d => d.name === chosenPredatorDiscipline && d.level < 5).map(d =>
+                  <section key={d.id} className="predator-power"><h4>Poder do predador · {d.name}</h4>
+                    {renderSlot(d,d.level)}{renderPowerPicker(d.name)}
+                    {d.powers.length < d.level && <p>Preencha os poderes de {d.name} no Ato II para escolher o bônus.</p>}
+                  </section>)}
                 {predatorName==="Extorsionário" && <label>Dividir os três pontos<select value={contacts} onChange={e=>setContacts(Number(e.target.value))}>{[0,1,2,3].map(n=><option key={n} value={n}>{n} Contatos · {3-n} Recursos</option>)}</select></label>}<div className="blood-trades"><div className="blood-gift"><strong>Dádivas da caça</strong><p>+1 {chosenPredatorDiscipline} · {v5Predator.specialtyOptions[predatorSpecIdx]?.label}</p>
                 {v5Predator.grantsAdvantages.filter(g=>g.type!=="flaw").map(g=><p key={g.name}>{g.name} · {g.dots}●</p>)}{v5Predator.humanityDelta>0 && <p>+{v5Predator.humanityDelta} Humanidade</p>}{!!v5Predator.bloodPotencyDelta && <p>Potência {v5Predator.bloodPotencyDelta}</p>}</div>
                 <div className="blood-price"><strong>Preço da predação</strong>{v5Predator.grantsAdvantages.filter(g=>g.type==="flaw").map(g=><p key={g.name}>{g.name} · {g.dots}●</p>)}{v5Predator.humanityDelta<0 && <p>{v5Predator.humanityDelta} Humanidade</p>}</div>

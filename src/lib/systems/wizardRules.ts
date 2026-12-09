@@ -260,20 +260,22 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
 
     for (const entry of effectiveMap.values()) {
       if (entry.level <= 0) continue;
+      const hasPredatorSlot = entry.name.toLowerCase() === input.predatorDiscipline?.toLowerCase() &&
+        (activeBaseDiscs.find(d => d.name === entry.name)?.level ?? 0) < 5;
       if (entry.powers.length !== entry.level) {
         addStepError(
           stepErrors,
           errors,
-          "cla",
+          hasPredatorSlot && entry.powers.length >= entry.level - 1 ? "predador" : "cla",
           `${entry.name} (${entry.level}●) deve ter exatamente ${entry.level} poder(es) selecionado(s) (atual: ${entry.powers.length}).`
         );
       }
-      for (const pow of entry.powers) {
+      for (const [index, pow] of entry.powers.entries()) {
         if (pow.level > entry.level) {
           addStepError(
             stepErrors,
             errors,
-            "cla",
+            hasPredatorSlot && index === entry.level - 1 ? "predador" : "cla",
             `Poder "${pow.name}" (Nív. ${pow.level}) excede o nível de ${entry.name} (${entry.level}●).`
           );
         }
