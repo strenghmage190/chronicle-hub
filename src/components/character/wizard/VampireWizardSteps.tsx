@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Plus, Search, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { DotRating } from "@/components/ui/DotRating";
@@ -24,7 +24,6 @@ import {
   V5_GENERATION_PRESETS,
   V5_PREDATOR_COMPENDIUM,
   V5_SKILL_SPREADS,
-  type V5DisciplinePowerEntry,
   type V5SkillSpreadId,
 } from "@/lib/compendium/vtm-v5";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -73,8 +72,8 @@ import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
 import { BloodAllocation, arrange, pillarSlots } from "./BloodAllocation";
 import { chronicleLore } from "@/lib/v5/chronicleLore";
 import { NightArsenal, kits, equipment } from "./NightArsenal";
-import { ClanAltar, HumanitySanctuary, categories, roman, type Category } from "./BloodRitual";
-import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
+import { ClanAltar } from "./ClanAltar";
+import { HumanitySanctuary, categories, roman, type Category } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -217,7 +216,7 @@ export function VampireWizardSteps({
     { id: "d-1", name: "Potência", level: 2, powers: [] },
     { id: "d-2", name: "Rapidez", level: 1, powers: [] },
   ]);
-  const [v5CustomDisc, setV5CustomDisc] = useState<string>(V5_DISCIPLINES[0]);
+  const [powerSlot, setPowerSlot] = useState<{discId: string; index: number} | null>(null);
 
   const [v5Advantages, setV5Advantages] = useState<Advantage[]>([]);
   const [advSearch, setAdvSearch] = useState("");
@@ -239,7 +238,6 @@ export function VampireWizardSteps({
   const [tenets,setTenets]=useState(["","",""]);
   const [attributeOrder,setAttributeOrder]=useState<Category[]>([...categories]);
   const [skillOrder,setSkillOrder]=useState<Category[]>([...categories]);
-  const powerPanel=useRef<HTMLDetailsElement>(null);
   const [attributesSealed,setAttributesSealed]=useState<Category[]>([]);
   const [skillsSealed,setSkillsSealed]=useState<Category[]>([]);
   const ancilla=age==="Ancilla" && clan!=="Sangue-Ralo";
@@ -524,6 +522,7 @@ export function VampireWizardSteps({
 
   const handleSelectV5Clan = (nextClan: string) => {
     setClan(nextClan);
+    setPowerSlot(null);
     if (nextClan === "Sangue-Ralo") {
       setAge("Sangue-Ralo");
       setGeneration(14);
@@ -537,18 +536,18 @@ export function VampireWizardSteps({
       setBloodPotency(1);
     }
     const info = v5ClanOptions.find((c) => c.name === nextClan);
-    if (info && info.disciplines[0] !== "Livre") {
-      setV5CustomDisc(info.disciplines[0]);
+    if (info) {
+      const base = info.disciplines.includes("Livre") ? V5_DISCIPLINES.filter(d => d !== "Alquimia Sangue-Ralo") : info.disciplines;
       const next: Discipline[] = [];
-      if (info.disciplines[0]) next.push({ id: makeId(), name: info.disciplines[0], level: 2, powers: [] });
-      if (info.disciplines[1]) next.push({ id: makeId(), name: info.disciplines[1], level: 1, powers: [] });
+      if (base[0]) next.push({ id: makeId(), name: base[0], level: 2, powers: [] });
+      if (base[1]) next.push({ id: makeId(), name: base[1], level: 1, powers: [] });
       if (next.length > 0) setV5Disciplines(next);
     }
   };
 
-  function embraceClan(nextClan:string,choices:string[]) {
-    if(nextClan!==clan) handleSelectV5Clan(nextClan);
-    if(choices.length===2){
+  function allocateClanDisciplines(choices: string[]) {
+    setPowerSlot(null);
+    if (choices.length) {
       const selected=choices.map((name,index)=>{
         const previous=v5Disciplines.find(d=>d.name===name);
         const level=2-index;
@@ -561,7 +560,14 @@ export function VampireWizardSteps({
       }
       setV5Disciplines(selected);
     }
-    if(powerPanel.current){powerPanel.current.open=true;powerPanel.current.scrollIntoView({block:"nearest"});}
+  }
+
+  function renderSlot(disc: Discipline, index: number) {
+    const selected = powerSlot?.discId === disc.id && powerSlot.index === index;
+    return <button key={disc.id + "-" + index} type="button" aria-pressed={selected}
+      disabled={index > disc.powers.length} onClick={()=>setPowerSlot(selected ? null : {discId:disc.id,index})}>
+      <small>{disc.name} · {index + 1}</small><strong>{disc.powers[index]?.name ?? "Escolher poder"}</strong>
+    </button>;
   }
 
   const handleSelectV20Clan = (nextClan: string) => {
@@ -583,45 +589,32 @@ export function VampireWizardSteps({
     }
   };
 
-  const toggleV5Power = (
-    discId: string,
-    power: { name: string; level: number; cost: string; dicePool: string; summary: string; amalgam?: string },
-    effectiveLevel: number
-  ) => {
-    setV5Disciplines((prev) =>
-      prev.map((d) => {
-        if (d.id !== discId) return d;
-        const exists = d.powers.some((p) => p.name === power.name);
-        if (exists) {
-          return { ...d, powers: d.powers.filter((p) => p.name !== power.name) };
-        }
-        if (strict && d.powers.length >= effectiveLevel) {
-          pushToast({
-            title: "Limite de poderes da disciplina",
-            description: `${d.name} (${effectiveLevel}●) permite exatamente ${effectiveLevel} poder(es). Desmarque um para trocar.`,
-            variant: "error",
-          });
-          return d;
-        }
-        return {
-          ...d,
-          powers: [
-            ...d.powers,
-            {
-              id: makeId(),
-              name: power.name,
-              level: power.level,
-              cost: power.cost,
-              dicePool: power.dicePool,
-              description: power.amalgam
-                ? `[Amálgama: ${power.amalgam}] ${power.summary}`
-                : power.summary,
-            },
-          ],
-        };
-      })
-    );
-  };
+  const baseDisciplines = v5Disciplines.filter(d => d.level > 0).sort((a,b) => b.level-a.level);
+  const slotDiscipline = v5Disciplines.find(d => d.id === powerSlot?.discId);
+  const slotLevel = slotDiscipline ? Math.min(5, slotDiscipline.level + Number(slotDiscipline.name === chosenPredatorDiscipline)) : 0;
+  const slotPowers = slotDiscipline ? [
+    ...getV5PowersByDiscipline(slotDiscipline.name),
+    ...homebrewPowers.filter(item => item.subcategoria.toLowerCase().includes(slotDiscipline.name.toLowerCase()) ||
+      item.tags.some(tag => tag.toLowerCase() === slotDiscipline.name.toLowerCase())).map(item => ({
+      name: item.nome, level: Number.parseInt(item.nivelOuCirculo || "1", 10) || 1,
+      cost: item.custos.map(c => c.quantidade + " " + c.recurso).join(", "), dicePool: "", summary: item.descricao, amalgam: "",
+    })),
+  ].filter(p => p.level <= slotLevel) : [];
+
+  function fillPowerSlot(power?: (typeof slotPowers)[number]) {
+    if (!powerSlot) return;
+    setV5Disciplines(previous => previous.map(d => {
+      if (d.id !== powerSlot.discId) return d;
+      const powers = [...d.powers];
+      if (power) {
+        if (powers.some((p,i) => i !== powerSlot.index && p.name === power.name)) return d;
+        powers.splice(powerSlot.index, 1, {id: makeId(), name: power.name, level: power.level,
+          cost: power.cost, dicePool: power.dicePool, description: [power.amalgam, power.summary].filter(Boolean).join(" · ")});
+      } else powers.splice(powerSlot.index, 1);
+      return {...d, powers};
+    }));
+    setPowerSlot(null);
+  }
 
   const toggleV20Power = (discId: string, powerName: string, level: number, summary: string) => {
     setV20Disciplines((prev) =>
@@ -1158,161 +1151,35 @@ export function VampireWizardSteps({
             <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Retrato" showPreview />
           </div>
         ) : step === 1 ? (
-          <>          <ClanAltar clans={v5ClanOptions} selected={clan} initial={v5Disciplines.filter(d=>d.level>0).sort((a,b)=>b.level-a.level).map(d=>d.name)} onEmbrace={embraceClan}/><details ref={powerPanel} className="blood-ritual"><summary>Poderes iniciais e disciplinas</summary>
-            {isThinBloodV5 && strict ? (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-3 text-xs text-amber-200">
-                Sangue-Ralo não inicia com Disciplinas de Clã (pode usar Alquimia Sangue-Ralo ou Méritos).
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-black/35 px-4 py-2.5 text-xs">
-                <span className="text-amber-200">
-                  Disciplinas Base do Clã:{" "}
-                  {v5Disciplines.reduce((s, d) => s + d.level, 0)} / 3● (1×2● e 1×1●)
-                  {chosenPredatorDiscipline ? ` · +1 ${chosenPredatorDiscipline} (Predador)` : ""}
-                </span>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={v5CustomDisc}
-                onChange={(e) => setV5CustomDisc(e.target.value)}
-                className="input-dark rounded-xl px-3 py-2 text-xs"
-              >
-                {V5_DISCIPLINES.filter((d) => {
-                  if (!strict || isThinBloodV5 || clan === "Caitiff" || v5ClanInfo?.disciplines.includes("Livre")) {
-                    return true;
-                  }
-                  return v5ClanInfo?.disciplines.some((cd) => cd.toLowerCase() === d.toLowerCase());
-                }).map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => {
-                  if (v5Disciplines.some((d) => d.name === v5CustomDisc)) return;
-                  setV5Disciplines((prev) => [
-                    ...prev,
-                    { id: makeId(), name: v5CustomDisc, level: 1, powers: [] },
-                  ]);
-                }}
-                className="btn-ghost-glass inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs"
-              >
-                <Plus className="h-3.5 w-3.5" /> Disciplina
-              </button>
-            </div>
-
-            {v5Disciplines.map((disc) => {
-              const hasPredBonus =
-                Boolean(chosenPredatorDiscipline) &&
-                disc.name.toLowerCase() === chosenPredatorDiscipline?.toLowerCase();
-              const effectiveLevel = hasPredBonus ? Math.min(5, disc.level + 1) : disc.level;
-              const officialPowers = getV5PowersByDiscipline(disc.name).filter(
-                (p) => p.level <= Math.max(1, effectiveLevel)
-              );
-              const hbForDisc = homebrewPowers.filter(
-                (item) =>
-                  item.subcategoria.toLowerCase().includes(disc.name.toLowerCase()) ||
-                  item.tags.some((t) => t.toLowerCase() === disc.name.toLowerCase())
-              );
-              return (
-                <div
-                  key={disc.id}
-                  className="space-y-2.5 rounded-xl border border-white/10 bg-black/35 p-3.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <DisciplineCrestBadge disciplineName={disc.name} />
-                      <span className="font-display text-sm font-bold text-amber-100">
-                        {disc.name}
-                      </span>
-                      {hasPredBonus ? (
-                        <span className="rounded-full border border-amber-400/40 bg-amber-950/45 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                          +1 Predador (Efetivo {effectiveLevel}●)
-                        </span>
-                      ) : null}
-                      <span className="text-[11px] text-[var(--text-muted)]">
-                        Poderes: {disc.powers.length} / {effectiveLevel}
-                      </span>
-                    </div>
-                    <DotRating
-                      value={disc.level}
-                      min={0}
-                      max={strict ? 2 : 5}
-                      onChange={(lvl) => {
-                        const nextEff = hasPredBonus ? Math.min(5, lvl + 1) : lvl;
-                        setV5Disciplines((prev) =>
-                          prev.map((d) =>
-                            d.id === disc.id
-                              ? {
-                                  ...d,
-                                  level: lvl,
-                                  powers: d.powers
-                                    .filter((p) => p.level <= nextEff)
-                                    .slice(0, nextEff),
-                                }
-                              : d
-                          )
-                        );
-                      }}
-                    />
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {officialPowers.map((pow) => {
-                      const active = disc.powers.some((p) => p.name === pow.name);
-                      return (
-                        <CollectibleArcanaCard key={pow.name} theme={{system:"vtm"}} title={pow.name} inscription={`${disc.name} · ${"◆".repeat(pow.level)}`} cost={pow.cost} art={<DisciplineCrestBadge disciplineName={disc.name}/>}
-                          actions={<button type="button" className="codex-filter" aria-pressed={active} onClick={()=>toggleV5Power(disc.id,pow,effectiveLevel)}>{active?"✓ Escolhido":"Escolher poder"}</button>}>{pow.summary}<p>{pow.amalgam}</p>{pow.dicePool}</CollectibleArcanaCard>
-                      );
-                    })}
-                    {hbForDisc.map((item) => {
-                      const active = disc.powers.some((p) => p.name === item.nome);
-                      const costText = item.custos[0]
-                        ? `${item.custos[0].quantidade} ${item.custos[0].recurso}`
-                        : "";
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() =>
-                            toggleV5Power(disc.id, {
-                              name: item.nome,
-                              level: Number.parseInt(item.nivelOuCirculo || "1", 10) || 1,
-                              cost: costText,
-                              dicePool: "",
-                              summary: item.descricao,
-                            }, effectiveLevel)
-                          }
-                          className={cn(
-                            "rounded-xl border p-3 text-left text-xs transition",
-                            active
-                              ? "border-purple-400 bg-purple-950/40 text-purple-100"
-                              : "border-purple-400/25 bg-black/35 text-[var(--text-secondary)] hover:border-purple-400/50"
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-semibold text-purple-100">
-                              {item.nome} (Homebrew)
-                            </span>
-                            {active ? <Check className="h-3.5 w-3.5 shrink-0 text-purple-300" /> : null}
-                          </div>
-                          {costText ? (
-                            <p className="mt-1 text-[10px] font-medium text-purple-300/85">
-                              Custo: {costText}
-                            </p>
-                          ) : null}
-                          <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                            {item.descricao || "Poder homebrew da campanha."}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}</details></>
+          <ClanAltar clans={v5ClanOptions} clan={v5ClanInfo} onClan={handleSelectV5Clan}
+            available={isThinBloodV5 ? [] : v5ClanInfo.disciplines.includes("Livre")
+              ? V5_DISCIPLINES.filter(d => d !== "Alquimia Sangue-Ralo") : v5ClanInfo.disciplines}
+            pair={baseDisciplines.map(d=>d.name)} onPair={allocateClanDisciplines}>
+            {isThinBloodV5 && <p className="clan-pane">Sangue-Ralo não inicia com Disciplinas de Clã.</p>}
+            {!strict && <section className="clan-pane"><h4>Disciplinas livres</h4>
+              <div className="clan-free">{V5_DISCIPLINES.map(name => {
+                const disc = v5Disciplines.find(d => d.name === name);
+                return <label key={name}>{name}<DotRating value={disc?.level ?? 0} min={0} max={5} onChange={level=>{
+                  setPowerSlot(null);
+                  setV5Disciplines(prev => disc ? prev.map(d => d.id !== disc.id ? d : {...d, level,
+                    powers: d.powers.filter(p=>p.level <= level + Number(chosenPredatorDiscipline === name)).slice(0, Math.min(5,level + Number(chosenPredatorDiscipline === name)))})
+                    : [...prev,{id:makeId(),name,level,powers:[]}]);
+                }}/></label>;
+              })}</div></section>}
+            {v5Disciplines.length > 0 && <section className="clan-pane"><h4>Poderes iniciais</h4>
+              <div className="clan-cards">{baseDisciplines.flatMap(d=>Array.from({length:d.level}, (_, i)=> renderSlot(d,i)))}</div>
+              {chosenPredatorDiscipline && v5Disciplines.filter(d=>d.name===chosenPredatorDiscipline && d.level<5).map(d=>
+                <div key={d.id}><h4>Poder do predador</h4><div className="clan-cards">{renderSlot(d,d.level)}</div></div>)}
+              {slotDiscipline && powerSlot && <div className="clan-picker"><h4>Escolher poder · {slotDiscipline.name}</h4>
+                {slotPowers.map((p,i)=><button type="button" key={p.name+i} onClick={()=>fillPowerSlot(p)}
+                  disabled={slotDiscipline.powers.some((other,j)=>other.name===p.name && j!==powerSlot.index)}>
+                  <strong>{p.name} · {"●".repeat(p.level)}</strong><span>{[p.cost,p.dicePool,p.amalgam,p.summary].filter(Boolean).join(" · ")}</span>
+                </button>)}
+                {!slotPowers.length && <p>Nenhum poder disponível para esta disciplina.</p>}
+                {slotDiscipline.powers[powerSlot.index] && <button type="button" onClick={()=>fillPowerSlot()}>Remover poder</button>}
+              </div>}
+            </section>}
+          </ClanAltar>
         ) : step === 3 ? (
           <div className="space-y-4">
             <BloodAllocation house={allowHouseRules} traits={ATTRIBUTES} order={attributeOrder} setOrder={setAttributeOrder} slots={pillarSlots.attributes} values={v5Attrs} change={setV5Attrs} free={freeAttrs} setFree={setFreeAttrs} sealed={attributesSealed} setSealed={setAttributesSealed}/>
