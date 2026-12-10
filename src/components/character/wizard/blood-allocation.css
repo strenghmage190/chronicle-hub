@@ -161,3 +161,6 @@
   font: 600 1.3rem var(--edition-heading), Georgia, serif;
   color: var(--vitae-brass);
 }
+.vitae-rack[data-attribute-stock] button:disabled { opacity: 1; }
+.vitae-rack[data-attribute-stock] button:disabled .vitae-vial { opacity: .52; }
+.vitae-rack[data-attribute-stock] small { white-space: nowrap; }

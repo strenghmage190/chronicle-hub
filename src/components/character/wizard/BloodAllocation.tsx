@@ -88,19 +88,23 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
     </div>
     <section className="vitae-tray" aria-label="Bandeja de frascos de vitae">
       <div className="vitae-tray-head">
-        <h4>Frascos de vitae</h4>
+        <h4>{skill ? "Frascos de vitae" : "Frascos de Atributos restantes"}</h4>
         <output aria-live="polite">{complete
           ? <><Check size={14} aria-hidden="true"/> {skill ? "Todas as perícias distribuídas" : "Todos os 9 atributos consagrados"}</>
           : `${marked}/${total} ${skill ? "marcadas" : "consagrados"}`}</output>
       </div>
-      <div className="vitae-rack" role="group" aria-label="Escolher frasco">
+      <div className="vitae-rack" data-attribute-stock={!skill || undefined} role="group" aria-label="Escolher frasco">
         {levels.filter(level => targets[level] > 0).map(level => {
           const stock = Math.max(0, remaining[level]);
           return <button type="button" key={level} disabled={!stock} aria-pressed={nextLevel === level}
             aria-label={`Nível ${level} · ${vialNames[level]} · ${stock} ${stock === 1 ? "frasco restante" : "frascos restantes"}`}
             onClick={() => setPreferredLevel(level)}>
             <Vial level={level} stock={!!stock}/>
-            <span><strong>{level} <i>·</i> {vialNames[level]}</strong><small>{stock ? `× ${stock}` : <><Check size={12} aria-hidden="true"/> 0</>}</small></span>
+            <span>
+              <strong>{level} <i>·</i> {vialNames[level]}</strong>
+              <small>{!skill ? `${stock} de ${targets[level]}`
+                : stock ? `× ${stock}` : <><Check size={12} aria-hidden="true"/> 0</>}</small>
+            </span>
           </button>;
         })}
       </div>

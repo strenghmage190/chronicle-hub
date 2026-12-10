@@ -262,6 +262,7 @@ export function VampireWizardSteps({
   const [ambition, setAmbition] = useState("");
   const [desire, setDesire] = useState("");
   const specialtyBenchId = useId();
+  const skillProfileTitleId = useId();
   const [statPulse, setStatPulse] = useState({ health: 0, willpower: 0 });
   const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() =>
     Object.fromEntries(ATTRIBUTES.map(attr => [attr.key, 0])) as AttributesMap
@@ -1190,8 +1191,9 @@ export function VampireWizardSteps({
   );
 
   const skillProfileCards = (
-    <section className="skill-profile-picker" aria-label="Perfil de perícias">
-      <h3>Perfil de perícias</h3>
+    <section className="skill-profile-picker" aria-labelledby={skillProfileTitleId}>
+      <h3 id={skillProfileTitleId}>{step === 3 ? "Perfil de Perícias · Ato V" : "Perfil de Perícias"}</h3>
+      {step === 3 && <p>Escolha como vai distribuir as Perícias no Ato V.</p>}
       <div className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
         {V5_SKILL_SPREADS.map(spread => {
           const Icon = skillSpreadIcons[spread.id];
