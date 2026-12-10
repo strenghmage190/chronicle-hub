@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Package, Sparkles } from "lucide-react";
+import { Check, CheckSquare, Package, Sparkles, Square } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   calcOrdemMaxLoad,
@@ -143,18 +143,20 @@ export function OrdemStepTrainingGear({
               type="button"
               data-active={improvedAt35}
               onClick={onToggleImproved35}
-              className="ordem-stamp-btn ordem-typewriter min-h-11 rounded px-3 py-1.5 text-xs font-bold"
+              className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold"
             >
-              {improvedAt35 ? "☑" : "☐"} Grau Veterano (+10) em NEX 35%
+              {improvedAt35 ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />}
+              Grau Veterano (+10) em NEX 35%
             </button>
             {nex >= 70 ? (
               <button
                 type="button"
                 data-active={improvedAt70}
                 onClick={onToggleImproved70}
-                className="ordem-stamp-btn ordem-typewriter min-h-11 rounded px-3 py-1.5 text-xs font-bold"
+                className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold"
               >
-                {improvedAt70 ? "☑" : "☐"} Grau Expert (+15) em NEX 70%
+                {improvedAt70 ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />}
+                Grau Expert (+15) em NEX 70%
               </button>
             ) : null}
           </div>

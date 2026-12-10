@@ -1,6 +1,6 @@
 "use client";
 
-import { Dices, Lock, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { AlertTriangle, Dices, Lock, Minus, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { OrdemRollResult } from "@/lib/dice/engine";
 import { cn } from "@/lib/utils";
@@ -132,11 +132,19 @@ export function OrdemDirectRollToast({
       {isNat20 || isNat1 ? (
         <p
           className={cn(
-            "mt-1 text-[10px] font-bold uppercase tracking-wider",
+            "mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider",
             isNat20 ? "text-[#f3d478]" : "text-rose-300"
           )}
         >
-          {isNat20 ? "✦ 20 Natural!" : "✕ 1 Natural (Desastre)"}
+          {isNat20 ? (
+            <>
+              <Sparkles className="h-3 w-3" /> 20 Natural!
+            </>
+          ) : (
+            <>
+              <AlertTriangle className="h-3 w-3" /> 1 Natural (Desastre)
+            </>
+          )}
         </p>
       ) : null}
     </div>

@@ -26,6 +26,7 @@ import {
   RotateCcw,
   ShieldAlert,
   Sparkles,
+  Swords,
   Trash2,
   X,
 } from "lucide-react";
@@ -1483,13 +1484,14 @@ function StandardDiceDrawer({
                     aria-pressed={ordemAttackMode}
                     onClick={() => setOrdemAttackMode((v) => !v)}
                     className={cn(
-                      "h-9 rounded-lg border px-2.5 text-[11px] font-semibold transition",
+                      "inline-flex h-9 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold transition",
                       ordemAttackMode
                         ? "border-rose-500/60 bg-rose-950/45 text-rose-200"
                         : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     )}
                   >
-                    ⚔️ Ataque
+                    <Swords className="h-3.5 w-3.5" />
+                    Ataque
                   </button>
                 </div>
 
