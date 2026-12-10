@@ -219,8 +219,8 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   const hasMerit = (name: string) => input.advantages.some((advantage) =>
     advantage.type === "merit" && advantage.dots === 1 && advantage.name.split(" (*")[0] === name
   );
-  const alchemyMerit = hasMerit(V5_THIN_BLOOD_ALCHEMIST);
-  const affinityMerit = hasMerit(V5_DISCIPLINE_AFFINITY);
+  const alchemyMerit = hasMerit(V5_THIN_BLOOD_ALCHEMIST) || input.thinBloodTraits?.merit.includes("Alquimista de Sangue-Ralo");
+  const affinityMerit = hasMerit(V5_DISCIPLINE_AFFINITY) || input.thinBloodTraits?.merit.includes("Afinidade com Disciplina");
   if (isThinBlood) {
     const active = input.disciplines.filter((discipline) => discipline.level > 0);
     const alchemy = active.filter((discipline) => discipline.name === "Alquimia Sangue-Ralo");
@@ -230,7 +230,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
       [affinity, affinityMerit, V5_DISCIPLINE_AFFINITY],
     ] as const) {
       if (meritSelected && disciplines.length === 0) {
-        addStepError(stepErrors, errors, "disciplinas", `Escolha a Disciplina de ${meritName} e um poder de nível 1.`);
+        addStepError(stepErrors, errors, "cla", `Escolha a Disciplina de ${meritName} e um poder de nível 1.`);
       }
       if (!meritSelected && disciplines.length > 0) {
         addStepError(stepErrors, errors, "vantagens", `A Disciplina inicial exige a Qualidade ${meritName}.`);
@@ -238,7 +238,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
       if (disciplines.length > 1 || disciplines.some((discipline) =>
         discipline.level !== 1 || discipline.powers.length !== 1 || discipline.powers[0]?.level !== 1
       )) {
-        addStepError(stepErrors, errors, "disciplinas", `${meritName} concede 1 Disciplina com 1 ponto e 1 poder ou fórmula de nível 1.`);
+        addStepError(stepErrors, errors, "cla", `${meritName} concede 1 Disciplina com 1 ponto e 1 poder ou fórmula de nível 1.`);
       }
     }
     for (const discipline of active) {
@@ -247,7 +247,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
         const known = catalog.find((entry) => entry.name === power.name);
         if (!known) continue;
         for (const issue of getV5PowerRequirementIssues(known, active)) {
-          addStepError(stepErrors, errors, "disciplinas", `${power.name}: ${issue}.`);
+          addStepError(stepErrors, errors, "cla", `${power.name}: ${issue}.`);
         }
       }
     }
@@ -316,7 +316,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
       const hasPredatorSlot = entry.name.toLowerCase() === input.predatorDiscipline?.toLowerCase() &&
         (activeBaseDiscs.find(d => d.name === entry.name)?.level ?? 0) < 5;
       if (entry.name === "Alquimia Sangue-Ralo") {
-        addStepError(stepErrors, errors, "disciplinas", "Alquimia Sangue-Ralo é exclusiva de Sangues-Ralos.");
+        addStepError(stepErrors, errors, "cla", "Alquimia Sangue-Ralo é exclusiva de Sangues-Ralos.");
       }
       if (entry.powers.length !== entry.level) {
         addStepError(
@@ -342,7 +342,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
         );
         if (!known) continue;
         for (const issue of getV5PowerRequirementIssues(known, effectiveDisciplines)) {
-          addStepError(stepErrors, errors, "disciplinas", `${power.name}: ${issue}.`);
+          addStepError(stepErrors, errors, hasPredatorSlot && power === entry.powers[entry.level - 1] ? "predador" : "cla", `${power.name}: ${issue}.`);
         }
       }
     }
@@ -562,7 +562,7 @@ export function validateV20Creation(input: ValidateV20CreationInput): V20Validat
     addStepError(
       stepErrors,
       errors,
-      "disciplinas",
+      "cla",
       `Disciplinas V20 devem somar exatamente 3● (atual: ${disciplinesTotal}●).`
     );
   }
@@ -574,7 +574,7 @@ export function validateV20Creation(input: ValidateV20CreationInput): V20Validat
         addStepError(
           stepErrors,
           errors,
-          "disciplinas",
+          "cla",
           `Disciplina "${d.name}" não pertence ao clã ${input.clan}.`
         );
       }
@@ -589,7 +589,7 @@ export function validateV20Creation(input: ValidateV20CreationInput): V20Validat
     addStepError(
       stepErrors,
       errors,
-      "disciplinas",
+      "cla",
       `Virtudes V20 devem distribuir exatamente 7 pontos além da base 1 (atual: ${virtuesSpent}/7).`
     );
   }

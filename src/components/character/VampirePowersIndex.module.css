@@ -1,0 +1,75 @@
+.index {
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --line: var(--border);
+  --highlight: var(--accent);
+  padding: 1rem clamp(.75rem, 4vw, 1.5rem) 2rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.index fieldset { min-width: 0; margin: 1rem 0 0; }
+.index legend, .count, .section small {
+  font-size: .75rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.index legend { padding-bottom: .4rem; }
+.index button, .index select {
+  font-size: .8125rem; min-height: 2.75rem; padding: .38rem .65rem; color: var(--ink);
+  border: 1px solid var(--line); border-radius: .3rem; cursor: pointer; background: var(--bg-surface);
+}
+.index select { width: 100%; }
+.index button:hover, .section summary:hover { background: var(--bg-surface-elevated); }
+.index button[aria-pressed="true"] {
+  border-color: var(--catalog-highlight, var(--highlight)); background: color-mix(in srgb, var(--highlight) 20%, var(--bg-base)); font-weight: 700;
+}
+.index :is(button, summary, input, select):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.families, .levels { display: flex; gap: .25rem; flex-wrap: wrap; }
+.families { padding-bottom: .7rem; border-bottom: 1px solid var(--line); }
+.families button { flex: 1 1 auto; }
+.disciplines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%),1fr)); gap: .35rem; }
+.disciplines button { display: flex; gap: .65rem; align-items: center; text-align: left; line-height: 1.25; }
+.disciplines i {
+  flex: 0 0 .42rem; height: .42rem; border: 1px solid currentColor; transform: rotate(45deg);
+  transition: transform .24s cubic-bezier(.22,1,.36,1);
+}
+.disciplines [aria-pressed="true"] i { transform: rotate(135deg); background: currentColor; }
+.levels button { min-width: 2.75rem; }
+.dots { font-size: .63rem; letter-spacing: .06em; }
+.limit, .add, .owned { display: inline-flex; align-items: center; gap: .5rem; }
+.limit { min-height: 2.75rem; font-size: .85rem; }
+.count { margin: 1.2rem 0 .6rem; }
+.section { margin-bottom: .45rem; border: 1px solid var(--line); border-inline-start: 2px solid var(--highlight); background: var(--bg-surface); }
+.section summary { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; gap: .8rem; cursor: pointer; list-style: none; }
+.section summary::-webkit-details-marker { display: none; }
+.section summary strong, .section em { display: block; }
+.section summary strong, .itemHeading h3 { font-family: var(--font-display, Georgia), serif; font-size: 1.05rem; font-weight: 650; }
+.section em { color: var(--muted); font: italic .93rem Georgia, serif; }
+.sectionMeta { display: flex; gap: .35rem; align-items: center; font-size: .8125rem; color: var(--muted); }
+.sourceBadge { max-width: 8rem; text-align: end; color: var(--catalog-highlight); font-size: .75rem; }
+@media (max-width: 420px) { .sourceBadge { display: none; } }
+.sectionMeta svg { transition: transform .24s cubic-bezier(.22,1,.36,1); }
+.section[open] > summary .sectionMeta svg { transform: rotate(180deg); }
+.section article { padding: 1rem; border-top: 1px solid var(--line); background: var(--bg-base); }
+.itemHeading { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.itemHeading span { flex-shrink: 0; font-size: .75rem; color: var(--muted); }
+.source { color: var(--muted); font-size: .75rem; margin-block: .25rem; }
+.description, .mechanics, .owned { color: var(--muted); font-size: .875rem; line-height: 1.6; }
+.description { margin-top: .5rem; }
+.mechanics { margin-block: .5rem; }
+.mechanics div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mechanics dt { font-weight: 650; color: var(--ink); }
+.add, .owned { margin-top: .6rem; }
+.empty { padding: 1rem; border: 1px solid var(--line); }
+.empty p { margin-bottom: .6rem; }
+@media (prefers-reduced-motion: reduce) {
+  .disciplines i, .sectionMeta svg { transition: none; }
+}
+
+
+@media (max-width: 520px) {
+  .index[data-system="vtm_v5"] .families { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .index[data-system="vtm_v5"] .families button { grid-column: span 2; padding-inline: .15rem; }
+  .index[data-system="vtm_v5"] .families button:nth-last-child(-n+2) { grid-column: span 3; }
+  .index[data-system="vtm_v5"] .levels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .index[data-system="vtm_v5"] .levels button { min-width: 0; padding-inline: 0; }
+  .index[data-system="vtm_v5"] .dots { font-size: clamp(.47rem, 2.15vw, .62rem); letter-spacing: 0; }
+}

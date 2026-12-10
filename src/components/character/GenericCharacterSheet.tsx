@@ -38,6 +38,7 @@ import {
   normalizeGenericData,
   type GenericSystemData,
 } from "@/lib/systems/generic";
+import { SheetReferenceCatalog } from "./SheetReferenceCatalog";
 import { GenericResources } from "./shared/GenericResources";
 import { cn } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
@@ -302,6 +303,20 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
 
         <div className="no-print flex flex-wrap items-center gap-2.5">
           <Link className="codex-filter" href={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}>Armas</Link>
+          <SheetReferenceCatalog system="generic" entries={[
+            ...generic.abilities.map(ability => ({
+              id: "poder-" + ability.id, name: ability.name, family: "Poderes", section: "Poderes da ficha",
+              source: ability.cost && `Custo · ${ability.cost}`, description: ability.description,
+            })),
+            ...generic.skills.map(skill => ({
+              id: "pericia-" + skill.id, name: skill.label, family: "Perícias", section: "Perícias da ficha",
+              source: skill.value && `Valor · ${skill.value}`, description: skill.notes,
+            })),
+            ...currentCharacter.inventory.map(item => ({
+              id: "item-" + item.id, name: item.name, family: "Inventário", section: item.category || "Inventário",
+              source: `Quantidade · ${item.quantity}`, description: item.notes,
+            })),
+          ]} />
           {isStoryteller && members.length > 0 ? (
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
               <span className="text-zinc-500">Dono:</span>

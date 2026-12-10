@@ -88,6 +88,36 @@ import type {
 
 type SheetTab = "blood_web" | "disciplines" | "advantages" | "clan_predator" | "inventory" | "secrets";
 
+const DEFAULT_ATTR_FOR_V5_SKILL: Record<SkillKey, AttributeKey> = {
+  athletics: "dexterity",
+  brawl: "strength",
+  craft: "intelligence",
+  drive: "dexterity",
+  firearms: "composure",
+  larceny: "dexterity",
+  melee: "strength",
+  stealth: "dexterity",
+  survival: "wits",
+  animal_ken: "charisma",
+  etiquette: "charisma",
+  insight: "wits",
+  intimidation: "charisma",
+  leadership: "charisma",
+  performance: "charisma",
+  persuasion: "charisma",
+  streetwise: "charisma",
+  subterfuge: "manipulation",
+  academics: "intelligence",
+  awareness: "wits",
+  finance: "intelligence",
+  investigation: "intelligence",
+  medicine: "intelligence",
+  occult: "intelligence",
+  politics: "intelligence",
+  science: "intelligence",
+  technology: "intelligence",
+};
+
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -423,23 +453,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const selectedAttrDef = selectedAttr
     ? ATTRIBUTES.find((a) => a.key === selectedAttr)
     : null;
-
-  const prepareSkillRoll = (skill: (typeof SKILLS)[number]) => {
-    const attribute = selectedAttrDef
-      ? (character.attributes[selectedAttrDef.key] ?? 1)
-      : undefined;
-    requestDiceRoll({
-      label: selectedAttrDef ? `${selectedAttrDef.label} + ${skill.label}` : skill.label,
-      characterId: character.id,
-      characterName: character.name,
-      attributeKey: selectedAttrDef?.key,
-      skillKey: skill.key,
-      v5Pool: getV5SkillPool(attribute, character.skills[skill.key] ?? 0),
-      v5Hunger: character.hunger,
-      v5BloodPotency: character.bloodPotency,
-      v5WillpowerAvailable: willpowerAvailable,
-    });
-  };
 
   const openGlobalDice = () =>
     requestDiceRoll({
@@ -997,17 +1010,32 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             ))}
           </div>
 
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-xs text-[var(--text-secondary)]" aria-live="polite">
             {selectedAttrDef
-              ? `Atributo selecionado: ${selectedAttrDef.label}. Escolha a perícia do teste.`
-              : "Escolha a perícia e selecione o atributo do teste no rolador."}
+              ? `Atributo escolhido: ${selectedAttrDef.label}. Clique na perícia para preparar a parada ou no dado para rolar.`
+              : "Clique na perícia para escolher o atributo no rolador. O dado rola com o atributo sugerido."}
           </p>
-
           <div className="space-y-1">
             {SKILLS.filter(
               (s) => skillCatFilter === "all" || s.category === skillCatFilter
             ).map((skill) => {
               const skillVal = character.skills[skill.key] ?? 0;
+              const activeAttrKey = selectedAttrDef?.key ?? DEFAULT_ATTR_FOR_V5_SKILL[skill.key];
+              const activeAttrLabel = ATTRIBUTES.find((attr) => attr.key === activeAttrKey)!.label;
+              const totalPool = Math.max(1, (character.attributes[activeAttrKey] ?? 1) + skillVal);
+              const rollLabel = `${activeAttrLabel} + ${skill.label}`;
+              const roll = (autoRoll: boolean) => requestDiceRoll({
+                label: rollLabel,
+                characterId: character.id,
+                characterName: character.name,
+                attributeKey: activeAttrKey,
+                skillKey: skill.key,
+                v5Pool: totalPool,
+                v5Hunger: character.hunger,
+                v5BloodPotency: character.bloodPotency,
+                v5WillpowerAvailable: willpowerAvailable,
+                autoRoll,
+              });
 
               return (
                 <div
@@ -1016,9 +1044,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 >
                   <button
                     type="button"
-                    onClick={() => prepareSkillRoll(skill)}
+                    onClick={() => roll(false)}
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                    title={selectedAttrDef ? `Preparar ${selectedAttrDef.label} + ${skill.label}` : `Preparar teste de ${skill.label}`}
+                    title={`Preparar ${rollLabel} (${totalPool}d10)`}
                   >
                     <span className="truncate text-xs text-[var(--text-secondary)]">
                       {skill.label}
@@ -1064,9 +1092,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       <>
                         <button
                           type="button"
-                          onClick={() => prepareSkillRoll(skill)}
-                          className="flex h-6 w-6 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
-                          aria-label={`Preparar teste de ${skill.label}`}
+                          onClick={() => roll(true)}
+                          className="flex h-9 w-9 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
+                          aria-label={`Rolar ${rollLabel} (${totalPool}d10)`}
+                          title={`Rolar agora · ${rollLabel} (${totalPool}d10)`}
                         >
                           <Dices className="h-3.5 w-3.5" />
                         </button>

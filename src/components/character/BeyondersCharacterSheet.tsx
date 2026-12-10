@@ -1,5 +1,9 @@
 "use client";
 
+import { SheetReferenceCatalog, type ReferenceEntry } from "./SheetReferenceCatalog";
+import { caminhosData } from "../../../packages/beyonders-sheet/data/beyonders-data";
+import { PATHWAY_DISPLAY_NAMES } from "../../../packages/beyonders-sheet/data/pathwayChoices";
+import { availablePaths } from "../../../packages/beyonders-sheet/data/pathwayPermissions";
 import { combatRollDetails } from "@/lib/systems/beyondersCombatV2";
 import type { CombatRollContext } from "../../../packages/beyonders-sheet/combat";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -221,12 +225,24 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
     });
   };
 
+  const referenceEntries = useMemo<ReferenceEntry[]>(() => {
+    const visible = new Set(availablePaths(caminhosData, member?.beyondersPermissions ?? {}).map(path => path.pathway));
+    return caminhosData.filter(path => visible.has(path.pathway)).flatMap(path => {
+      const name = PATHWAY_DISPLAY_NAMES[path.pathway] || path.pathway;
+      return (path.poderesInatos ?? []).map((power, index) => ({
+        id: path.pathway + "-" + index, name: power.nome, family: name, section: name,
+        rank: String(power.seq).match(/\d+/)?.[0],
+        description: [power.desc, power.bonus, power.burden].filter(Boolean).join("\n\n"),
+      }));
+    });
+  }, [member?.beyondersPermissions]);
+
   if (loadError) return <p role="alert">{loadError}</p>;
   if (!agent) return <p role="status">Carregando ficha Beyonders…</p>;
   return (
     <section className="beyonders-sheet" aria-label="Ficha Beyonders"
       style={{ "--cor-tema-jogador": agent.customization?.highlightColor ?? agent.character?.pathwayColor } as CSSProperties}>
-      <Sheet openCombat={params.get("aba") === "combate"} openDiceRequested={openDiceRequested} frameDiceRoller={roller => (
+      <Sheet catalogAction={<SheetReferenceCatalog system="beyonders" entries={referenceEntries} />} openCombat={params.get("aba") === "combate"} openDiceRequested={openDiceRequested} frameDiceRoller={roller => (
         <BeyondersDiceFrame campaignId={campaign.id} secretRoll={secretRoll} onSecretChange={isMainStoryteller ? setSecretRoll : undefined}
           identity={<span className="loom-sheet-badge">{agent.character.name}</span>}>{roller}</BeyondersDiceFrame>
       )} commitPotion={commitPotion} payForSync={() => payBeyondersRoll(campaign.id, characterId, true, 0, false)} agent={agent} campaignId={campaign.id} permissions={permissions} saveStatus={saveStatus}

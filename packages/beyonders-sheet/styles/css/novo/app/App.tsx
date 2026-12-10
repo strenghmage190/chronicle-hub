@@ -182,7 +182,7 @@ function SheetTabs({ activeTabs, renderTabContent, openCombat }: {
   );
 }
 
-export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDiceRequested, commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
+export default function App({ catalogAction, openCombat, openWorkshopRoll, saveWorkshop, openDiceRequested, commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -1727,6 +1727,7 @@ export default function App({ openCombat, openWorkshopRoll, saveWorkshop, openDi
             )}
           </div>
           <div className="flex items-center gap-1.5">
+            {catalogAction}
             {onSecretRollChange && (
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200">
                 <input type="checkbox" checked={secretRoll} onChange={(e) => onSecretRollChange(e.target.checked)} />

@@ -4,8 +4,6 @@ import "./wizard/blood-ritual.css";
 import { Modal } from "@/components/ui/Modal";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import {
-  editorialTitle,
-  powerFamily,
   vampireSheetCatalog,
 } from "@/lib/compendium/vampireSheetCatalog";
 import { purchaseBloodNode } from "@/lib/firebase/characters";
@@ -195,17 +193,12 @@ export function BloodTree({
   const powers = useMemo(
     () =>
       vampireSheetCatalog("vtm_v5", items).powers.flatMap((p) => {
-        const family = powerFamily(p.discipline);
+        const family = p.family;
         const ritual =
           family === "Rituais" ||
           family === "Cerimônias" ||
           family === "Alquimia";
-        if (
-          p.private ||
-          (ritual &&
-            p.id.startsWith("of-") &&
-            !/nível\s*\d/i.test(p.discipline))
-        )
+        if (p.private || p.level === null)
           return [];
         const discipline =
           family === "Rituais"
@@ -218,7 +211,7 @@ export function BloodTree({
         return [
           {
             ...p,
-            name: editorialTitle(p.name).title,
+            level: p.level,
             discipline,
             ritual,
             description: p.summary,

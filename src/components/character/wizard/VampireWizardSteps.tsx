@@ -493,7 +493,8 @@ export function VampireWizardSteps({
   const huntDiscipline = inspectedHunt?.disciplineOptions[hunt.disc];
   const huntBase = v5Disciplines.find(d=>d.name===huntDiscipline);
   function powersFor(discipline:string,max:number,used:SlotPower[] = []) {
-    const official = getV5PowersByDiscipline(discipline).map(p=>({
+    const levels = v5Disciplines.map(d=>({...d,level:d.name===discipline ? Math.max(max,d.level) : d.level}));
+    const official = getV5PowersByDiscipline(discipline).filter(p=>!getV5PowerRequirementIssues(p,levels).length).map(p=>({
       id:p.id,name:p.name,level:p.level,cost:p.cost,dicePool:p.dicePool,description:[p.amalgam,p.summary].filter(Boolean).join(" · ")
     }));
     const custom = homebrewPowers.filter(p=>p.subcategoria.toLowerCase().includes(discipline.toLowerCase()) ||
@@ -851,9 +852,9 @@ export function VampireWizardSteps({
           ...d,
           powers: [...d.powers],
         }));
-        if (chosenPredDisc) {
+        if (chosenPredatorDiscipline) {
           const idx = finalDisciplines.findIndex(
-            (d) => d.name.toLowerCase() === chosenPredDisc.toLowerCase()
+            (d) => d.name.toLowerCase() === chosenPredatorDiscipline.toLowerCase()
           );
           if (idx >= 0) {
             finalDisciplines[idx] = {
@@ -863,7 +864,7 @@ export function VampireWizardSteps({
           } else {
             finalDisciplines.push({
               id: makeId(),
-              name: chosenPredDisc,
+              name: chosenPredatorDiscipline,
               level: 1,
               powers: [],
             });
@@ -1478,8 +1479,27 @@ export function VampireWizardSteps({
                   ["Carne Morta","Dependência de Vitae","Dentes de Leite","Estigmatizado pela Camarilla","Fragilidade Mortal","Maldição de Clã","Rejeitado pelos Anarquistas","Temperamento Bestial"]).map(name=>{
                     const selected=thinBloodTraits[type].includes(name);
                     return <button type="button" key={name} aria-pressed={selected} disabled={!selected && thinBloodTraits[type].length>=3}
-                      onClick={()=>setThinBloodTraits(old=>({...old,[type]:selected?old[type].filter(t=>t!==name):[...old[type],name]}))}>{name}</button>;
-                  })}</div></fieldset>)}</section>}
+                      onClick={()=>{
+                        setThinBloodTraits(old=>({...old,[type]:selected?old[type].filter(t=>t!==name):[...old[type],name]}));
+                        if (selected && name==="Alquimista de Sangue-Ralo") setV5Disciplines(old=>old.filter(d=>d.name!=="Alquimia Sangue-Ralo"));
+                        if (selected && name==="Afinidade com Disciplina") setV5Disciplines(old=>old.filter(d=>d.name==="Alquimia Sangue-Ralo"));
+                      }}>{name}</button>;
+                  })}</div></fieldset>)}
+              {["Afinidade com Disciplina","Alquimista de Sangue-Ralo"].filter(trait=>thinBloodTraits.merit.includes(trait)).map(trait=>{
+                const alchemy=trait==="Alquimista de Sangue-Ralo";
+                const choices=V5_DISCIPLINES.filter(name=>(name==="Alquimia Sangue-Ralo")===alchemy);
+                const discipline=v5Disciplines.find(d=>(d.name==="Alquimia Sangue-Ralo")===alchemy);
+                const pick=(name:string,powers:SlotPower[])=>setV5Disciplines(old=>[
+                  ...old.filter(d=>(d.name==="Alquimia Sangue-Ralo")!==alchemy),
+                  {id:discipline?.id??makeId(),name,level:1,powers},
+                ]);
+                return <fieldset key={trait}><legend>{trait}</legend>
+                  <div className="ritual-picks">{choices.map(name=><button key={name} type="button" aria-pressed={discipline?.name===name}
+                    onClick={()=>{if(discipline?.name!==name)pick(name,[]);}}>{name}</button>)}</div>
+                  {discipline && <PowerSlot label={alchemy?"Fórmula inicial":"Poder inicial"} options={powersFor(discipline.name,1)}
+                    value={discipline.powers[0]} onChange={power=>pick(discipline.name,power?[power]:[])}/>}
+                </fieldset>;
+              })}</section>}
             {!isThinBloodV5 && <section className="predator-bequest"><header><Droplet/><h3>Herança da caça</h3><b>0 pontos pessoais</b></header>
               {predatorName ? <><h4>{v5Predator.name}</h4>
               <ul>{inheritedAdvantages.map(a => <li key={a.id}><strong>{a.name}</strong> · {a.dots} em {a.type==="flaw"?"Defeitos":"Vantagens"}</li>)}
@@ -1695,7 +1715,7 @@ export function VampireWizardSteps({
                     if (entry.type === "background" && ["Status", "Refúgio"].includes(entry.name)) return false;
                     if (entry.type === "loresheet" && advCategory !== "loresheet") return false;
                     if (advCategory !== "all" && entry.type !== advCategory) return false;
-                    if (strict && "thinBloodOnly" in entry && entry.thinBloodOnly && !isThinBloodV5) return false;
+                    if ("thinBloodOnly" in entry && entry.thinBloodOnly) return false;
                     const q = advSearch.trim().toLowerCase();
                     if (!q) return true;
                     return (

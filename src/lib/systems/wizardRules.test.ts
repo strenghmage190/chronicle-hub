@@ -195,14 +195,14 @@ describe("wizardRules", () => {
           { id: "d2", name: "Ofuscação", level: 1, powers: [power("Silêncio da Morte", 1)] },
         ],
       };
-      expect(validateV5Creation(input).stepErrors.disciplinas).toEqual([
+      expect(validateV5Creation(input).stepErrors.cla).toEqual([
         expect.stringContaining("1º poder"),
         expect.stringContaining("exige Ofuscação 2●"),
       ]);
       input.predatorDiscipline = "Ofuscação";
       input.disciplines[0].powers = [power("Compelir", 1), power("Demência", 2)];
       input.disciplines[1].powers.push(power("Passagem Invisível", 2));
-      expect(validateV5Creation(input).stepErrors.disciplinas).toBeUndefined();
+      expect(validateV5Creation(input).stepErrors.cla).toBeUndefined();
     });
 
     it("requires exactly the free starting specialties without duplicates", () => {
@@ -228,13 +228,10 @@ describe("wizardRules", () => {
       expect(validateV5Creation(base).stepErrors.vantagens).toContain(
         "A Disciplina inicial exige a Qualidade Alquimista Sangue-Ralo."
       );
-      base.advantages = [
-        { id: "merit", type: "merit", name: "Alquimista Sangue-Ralo", dots: 1, description: "" },
-        { id: "flaw", type: "flaw", name: "Estigma", dots: 1, description: "" },
-      ];
-      expect(validateV5Creation(base).isValid).toBe(true);
+      const withAlchemy = { ...base, thinBloodTraits: { merit: ["Alquimista de Sangue-Ralo"], flaw: ["Estigma"] } };
+      expect(validateV5Creation(withAlchemy).isValid).toBe(true);
       base.disciplines[0].powers[0].level = 2;
-      expect(validateV5Creation(base).stepErrors.disciplinas).toHaveLength(1);
+      expect(validateV5Creation(withAlchemy).stepErrors.cla).toHaveLength(1);
     });
 
     it("enforces Sangue-Ralo rules (gen 14-16, BP 0, 1-3 merits balanced by flaws)", () => {

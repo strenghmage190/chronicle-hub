@@ -88,11 +88,12 @@ function mapRawEntry(
 
 function buildV5DisciplineItems(): CompendiumItem[] {
   const sources = new Map(v5DisciplinasJson.map((entry) => [entry.id, entry]));
-  const generalRules = v5DisciplinasJson
-    .filter((entry) => !/Nível [1-5]\b/.test(`${entry.categoria} ${entry.nome}`))
+  const curatedIds = new Set(V5_DISCIPLINE_POWERS.map(power => power.id));
+  const references = v5DisciplinasJson
+    .filter(entry => !curatedIds.has(entry.id))
     .map((entry) => mapRawEntry(entry, "vtm_v5", "Disciplina"));
   return [
-    ...generalRules,
+    ...references,
     ...V5_DISCIPLINE_POWERS.map((power): CompendiumItem => {
       const source = sources.get(power.id);
       const requirements = [
@@ -112,7 +113,7 @@ function buildV5DisciplineItems(): CompendiumItem[] {
       return {
         ...mapRawEntry(raw, "vtm_v5", "Disciplina", [power.discipline, ...(power.aliases ?? [])]),
         nome: power.name,
-        subcategoria: power.discipline,
+        subcategoria: source?.categoria ?? power.discipline,
         nivelOuCirculo: level,
         prerequisitos: requirements,
       };
@@ -123,16 +124,13 @@ function buildV5DisciplineItems(): CompendiumItem[] {
 function buildV5RitualItem(raw: RawCompendiumJsonEntry): CompendiumItem {
   const item = mapRawEntry(raw, "vtm_v5", "Ritual / Cerimônia");
   const titleLevel = raw.nome.match(/^Nível ([1-5]) — (.+)$/);
-  const isUnderground = raw.id === "nivel-1-unseen-underground-invisivel-no-subterraneo-ritual-de-rea";
-  const level = isUnderground ? "2" : titleLevel?.[1] ?? raw.categoria.match(/Nível ([1-5])/i)?.[1];
+  const level = titleLevel?.[1] ?? raw.categoria.match(/Nível ([1-5])/i)?.[1];
   if (!level) return item;
   return {
     ...item,
     nome: titleLevel?.[2] ?? item.nome,
     nivelOuCirculo: `Nível ${level}`,
-    subcategoria: !isUnderground && raw.categoria.startsWith("Cerimônias de Oblívio")
-      ? "Cerimônias de Oblívio"
-      : "Rituais de Feitiçaria de Sangue",
+    subcategoria: raw.categoria,
   };
 }
 

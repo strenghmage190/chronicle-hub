@@ -277,23 +277,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     queuePatch({}, immediate, changedSheetFields(ordem, patch));
   };
 
-  const adjustAttribute = (key: keyof OrdemSystemData["attributes"], value: number) => {
-    const next = Math.max(0, Math.min(5, value));
-    const delta = next - ordem.attributes[key];
-    if (delta === 0) return;
 
-    const patch: Partial<OrdemSystemData> = { attributes: { ...ordem.attributes, [key]: next } };
-    if (key === "agi") patch.defense = ordem.defense + delta;
-    if (key === "vig") {
-      patch.pvMax = Math.max(1, ordem.pvMax + delta * pePerTurn);
-      patch.pvCurrent = Math.max(0, Math.min(patch.pvMax, ordem.pvCurrent + patch.pvMax - ordem.pvMax));
-    }
-    if (key === "pre") {
-      patch.peMax = Math.max(1, ordem.peMax + delta * pePerTurn);
-      patch.peCurrent = Math.max(0, Math.min(patch.peMax, ordem.peCurrent + patch.peMax - ordem.peMax));
-    }
-    updateOrdem(patch, true);
-  };
 
   const ordemItems: OrdemInventoryItem[] =
     ordem.ordemInventory.length > 0

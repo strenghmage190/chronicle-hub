@@ -2,11 +2,20 @@ import type { CompendiumItem } from "./schema";
 import { V5_ADVANTAGES_CATALOG, V5_DISCIPLINE_POWERS } from "./vtm-v5";
 import { V20_BACKGROUND_CATALOG } from "./vtm-v20";
 import type { AdvantageType } from "@/lib/v5/types";
+import { V5_DISCIPLINES } from "@/lib/v5/constants";
+import { parseVampireCategory, powerFamily, type PowerFamily } from "./vampirePowerCategory";
 
-interface SheetPower {
+export interface SheetPower {
+  family: PowerFamily;
+  section: string;
+  sectionEn?: string;
+  titleEn?: string;
+  qualifier?: string;
+  source?: string;
+  originalName?: string;
   id: string;
   discipline: string;
-  level: number;
+  level: number | null;
   name: string;
   summary: string;
   subtitle?: string;
@@ -29,20 +38,6 @@ interface SheetAdvantage {
   maxDots: number;
   private?: boolean;
   isHomebrew?: boolean;
-}
-
-export const powerFamilies = ["Todas", "Disciplinas", "Rituais", "Cerimônias", "Alquimia"] as const;
-
-export function powerFamily(discipline: string) {
-  if (/^cerim[oô]nia/i.test(discipline)) return "Cerimônias";
-  if (/^alquimia/i.test(discipline)) return "Alquimia";
-  if (/^ritua/i.test(discipline)) return "Rituais";
-  return "Disciplinas";
-}
-
-export function editorialTitle(raw: string) {
-  const translations = Array.from(raw.matchAll(/\(\*([^*]+)\*\)/g), match => match[1]);
-  return { title: raw.replace(/\s*\(\*[^*]+\*\)/g, "").trim(), subtitle: translations.join(" · ") };
 }
 
 function powerFields(description: string) {
@@ -70,30 +65,35 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
       private: item.isVisibleToPlayers === false,
       isHomebrew: !official,
     };
-    if (item.categoria === "Disciplina" || item.categoria.startsWith("Ritual")) {
-      let discipline = item.subcategoria || item.categoria;
-      let name = item.nome;
-      let levelText = item.nivelOuCirculo;
-      if (official && system === "vtm_v5") {
-        // V5 Discipline powers come from the same catalog as the creation wizard.
-        if (item.categoria === "Disciplina") continue;
-        const level = levelText.match(/Nível\s+([1-5])/i);
-        if (!level) continue;
-        levelText = level[1];
-        discipline = discipline.replace(/^.*Companion\s*—\s*/i,"").split(/\s*[(—]/)[0].trim();
-        name = editorialTitle(name).title.replace(/^Nível\s+\d+\s*—\s*/i,"");
-      } else if (official && system === "vtm_v20") {
-        name = name.replace(/^.+? \d+: /, "");
-      }
-      if (official && curatedPowers.some(p => p.name === name && p.discipline === discipline)) continue;
-      if (system === "vtm_v5" && !levelText) levelText = discipline.match(/Nível\s+(\d+)/i)?.[1] ?? "";
-      const fields = powerFields(system === "vtm_v5" ? item.descricao : "");
-      powers.push({ ...entry, name, subtitle: editorialTitle(item.nome).subtitle, discipline, level: Number(levelText.match(/\d+/)?.[0] ?? 1),
-        duration: fields.get("Duração"),
-        amalgam: fields.get("Amálgama"),
-        cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", ") || fields.get("Custo"),
+    if (item.categoria === "Disciplina" || /^(Ritual|Cerimônia|Alquimia)/.test(item.categoria)) {
+      const raw = item.subcategoria || item.categoria;
+      const parsed = parseVampireCategory(raw);
+      const family = powerFamily(system, item.categoria, raw);
+      const itemTitle = official && system === "vtm_v20" ? item.nome.replace(/^.+? \d+: /, "") : item.nome;
+      const title = parseVampireCategory(itemTitle.replace(/^Nível\s+\d+\s+—\s+/i, ""));
+      // These imported supplements put the Portuguese translation after the original title.
+      const translatedSupplement = official && system === "vtm_v5" && title.titleEn &&
+        /Cultos \(V5 Cults of the Blood Gods\)|V5 The Fall of London/.test(raw);
+      const name = translatedSupplement ? title.titleEn : title.titlePt;
+      const titleEn = translatedSupplement ? title.titlePt : title.titleEn;
+      const supplemental = official && parsed.category.startsWith("Poderes Adicionais");
+      const discipline = system === "vtm_v5" && official && family === "Rituais" ? "Feitiçaria de Sangue"
+        : system === "vtm_v5" && official && family === "Cerimônias" ? "Oblívio"
+        : supplemental ? V5_DISCIPLINES.find(d => parsed.titlePt.split(" — ").includes(d)) || parsed.category
+        : parsed.category;
+      const explicitLevel = item.nivelOuCirculo.match(/\d+/)?.[0];
+      const level = explicitLevel ? Number(explicitLevel) : parsed.level ?? parseVampireCategory(item.nome).level ?? (official ? null : 1);
+      const curated = official ? curatedPowers.find(p => item.id === "of-vtm_v5-" + p.id) : undefined;
+      const fields = powerFields(item.descricao);
+      powers.push({
+        ...entry, name, originalName: item.nome, titleEn, qualifier: title.qualifier, family, discipline, level,
+        section: supplemental ? discipline : parsed.section, sectionEn: family === "Rituais" && parsed.category.startsWith("Cerimônias") ? undefined : parsed.titleEn,
+        source: item.livro_fonte, duration: fields.get("Duração"),
+        cost: item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", "),
         dicePool: item.rolagem.formulaDados || (item.rolagem.exigeTeste ?
-          [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") : fields.get("Parada de Dados") ?? fields.get("Parada") ?? "") });
+          [item.rolagem.atributo, item.rolagem.pericia].filter(Boolean).join(" + ") : ""),
+        ...(curated && { ...curated, family: powerFamily(system,"Disciplina",curated.discipline), section: supplemental ? curated.discipline : parsed.section }),
+      });
     } else {
       let type: AdvantageType;
       if (item.categoria === "Qualidade") type = "merit";
@@ -109,5 +109,10 @@ export function vampireSheetCatalog(system: "vtm_v5" | "vtm_v20", items: Compend
       advantages.push({ ...entry, name, type, minDots: dots, maxDots: dots });
     }
   }
-  return { powers: powers.concat(curatedPowers), advantages: advantages.concat(curatedAdvantages) };
+  const existing = new Set(powers.map(p => p.id));
+  for (const power of curatedPowers) {
+    if (existing.has(power.id)) continue;
+    powers.push({ ...power, family: powerFamily(system, "Disciplina", power.discipline), section: power.discipline });
+  }
+  return { powers, advantages: advantages.concat(curatedAdvantages) };
 }
