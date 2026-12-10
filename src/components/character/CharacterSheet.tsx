@@ -1096,9 +1096,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       />
 
       {/* Atributos Compactos */}
-      <section className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-3">
+      <section className="v5-panel-surface space-y-2.5 rounded-xl border border-[var(--border)] p-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+          <span className="text-[11px] font-semibold tracking-wider text-amber-200/90 uppercase">
             Atributos
           </span>
           {selectedAttrDef ? (
@@ -1115,7 +1115,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         </div>
         {(["physical", "social", "mental"] as const).map((cat) => (
           <div key={cat} className="space-y-1">
-            <p className="text-[10px] font-semibold tracking-wider text-[var(--accent)] uppercase">
+            <p className="text-[10px] font-semibold tracking-wider text-amber-400/85 uppercase">
               {ATTRIBUTE_CATEGORY_LABELS[cat]}
             </p>
             {ATTRIBUTES.filter((a) => a.category === cat).map((attr) => {
@@ -1181,7 +1181,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               className={cn(
                 "shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-xs font-semibold transition",
                 active
-                  ? "border-[var(--accent)] text-[var(--text-primary)]"
+                  ? "border-amber-400/85 text-amber-100"
                   : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               )}
             >
@@ -1537,7 +1537,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   const rightColumn = (
-    <section className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/85 p-3.5">
+    <section className="v5-panel-surface flex flex-col gap-3 rounded-xl border border-[var(--border)] p-3.5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-5.5rem)]">
       <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
         <div className="flex gap-3">
           <button
@@ -1636,7 +1636,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               ? `Atributo escolhido: ${selectedAttrDef.label}. Clique na perícia para preparar a parada ou no dado para rolar.`
               : "Clique na perícia para escolher o atributo no rolador. O dado rola com o atributo sugerido."}
           </p>
-          <div className="space-y-1">
+          <div className="vtm-scroll space-y-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
             {SKILLS.filter(
               (s) => skillCatFilter === "all" || s.category === skillCatFilter
             ).map((skill) => {
@@ -1665,7 +1665,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               return (
                 <div
                   key={skill.key}
-                  className="group v5-skill-row flex items-center justify-between gap-1.5 rounded-lg px-2 py-1 hover:bg-white/[0.04]"
+                  className={cn(
+                    "group v5-skill-row flex items-center justify-between gap-1.5 rounded-lg px-2 py-0.5 transition hover:bg-white/[0.05]",
+                    skillVal > 0 ? "bg-white/[0.03] border border-amber-500/15" : "border border-transparent"
+                  )}
                 >
                   <button
                     type="button"
@@ -1673,7 +1676,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
                     title={`Preparar ${rollLabel} (${totalPool}d10)`}
                   >
-                    <span className="truncate text-xs text-[var(--text-secondary)]">
+                    <span
+                      className={cn(
+                        "truncate text-xs",
+                        skillVal > 0 ? "font-medium text-[var(--text-primary)]" : "text-[var(--text-muted)]"
+                      )}
+                    >
                       {skill.label}
                     </span>
                     {selectedAttrDef && (
@@ -1731,7 +1739,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         >
                           <Dices className="h-3.5 w-3.5" />
                         </button>
-                        <span className="font-mono-num w-4 text-right text-xs font-bold text-[var(--text-primary)]">
+                        <span
+                          className={cn(
+                            "font-mono-num w-4 text-right text-xs font-bold",
+                            skillVal > 0 ? "text-amber-300" : "text-[var(--text-muted)]"
+                          )}
+                        >
                           {skillVal}
                         </span>
                       </>
@@ -1743,7 +1756,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </div>
         </>
       ) : (
-        <div className="space-y-3">
+        <div className="vtm-scroll space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           {effectiveCanEdit ? (
             <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-2.5">
               <input
@@ -2404,7 +2417,7 @@ function DisciplinesTab({
           Nenhuma Disciplina adicionada ainda.
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="vtm-scroll space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           {disciplines.map((disc) => (
             <div
               key={disc.id}

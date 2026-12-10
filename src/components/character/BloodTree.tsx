@@ -4,6 +4,7 @@ import { BookOpen, ChevronDown, Dices, Droplet } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
+import { normalizeV5Terminology } from "@/lib/compendium/vtm-v5";
 import { purchaseBloodNode } from "@/lib/firebase/characters";
 import { bloodPurchase } from "@/lib/v5/bloodTree";
 import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
@@ -52,7 +53,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
   const [wide,setWide] = useState(false);
   useEffect(()=>{
     if (!root.current) return;
-    const observer = new ResizeObserver(([entry])=>setWide(entry.contentRect.width>=620));
+    const observer = new ResizeObserver(([entry])=>setWide(entry.contentRect.width>=500));
     observer.observe(root.current);
     return ()=>observer.disconnect();
   },[]);
@@ -68,7 +69,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
   const choice = owned || (growth && match);
   const terms = match && bloodPurchase(character,match);
   const formula = (owned?.dicePool || match?.dicePool || "").trim();
-  const costText = (choice && (choice.cost || match?.cost)) || "";
+  const costText = normalizeV5Terminology((choice && (choice.cost || match?.cost)) || "");
   const needsRouse = /checagem|sangue|rouse/i.test(costText) && !/^gr[aá]tis|^gratuito/i.test(costText);
   const rollable = formula && !/^(?:nenhum[a]?|não se aplica|n\/a|[-—–])\.?$/i.test(formula);
   function selectPower(name:string,id:string,candidate=false) {
@@ -76,16 +77,16 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
     setMessage("");
   }
   const pulseDuration = character.hunger >= 4 ? "1.3s" : character.hunger >= 2 ? "2.2s" : "3.8s";
-  const inspector = choice && <aside className={styles.inspector} aria-label={"Detalhes de "+choice.name}>
+  const inspector = choice && <aside className={`${styles.inspector} vtm-scroll`} aria-label={"Detalhes de "+choice.name}>
     <small className="font-mono-num">{activeSelection?.branch} · Nível {choice.level}</small>
     <h4>{choice.name}</h4>
     {costText && <p>Custo de uso · {costText}</p>}
-    {match?.duration && <p>Duração · {match.duration}</p>}
+    {match?.duration && <p>Duração · {normalizeV5Terminology(match.duration)}</p>}
     {(owned?.amalgam || match?.amalgam) && <p>Amálgama · {owned?.amalgam || match?.amalgam}</p>}
-    {match?.prerequisite && <p>Requer {match.prerequisite}</p>}
+    {match?.prerequisite && <p>Requer {normalizeV5Terminology(match.prerequisite)}</p>}
     {owned && disc?.name === "Fortitude" && match?.name === "Resiliência" && <p>Vitalidade · +{disc.level} pela Fortitude</p>}
-    <MarkdownContent content={choice.description || match?.summary || "Descrição pendente na ficha."}/>
-    {rollable && <p className="font-mono-num">Parada · {formula}</p>}
+    <MarkdownContent content={normalizeV5Terminology(choice.description || match?.summary || "Descrição pendente na ficha.")}/>
+    {rollable && <p className="font-mono-num">Parada · {normalizeV5Terminology(formula)}</p>}
     {(owned && disc && (rollable || needsRouse)) && (
       <div className="flex flex-wrap gap-2">
         {rollable && <button type="button" className="btn-accent" onClick={()=>onRoll(disc,owned.name,formula)}><Dices size={16}/> Rolar</button>}
@@ -126,7 +127,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
           }}>{name}</button>)}
       </div></div>}
     <div className={styles.layout} data-wide={wide && !!choice}>
-      <div className={styles.anatomy}><div className={styles.heart}><BloodHeart/></div>
+      <div className={`${styles.anatomy} vtm-scroll`}><div className={styles.heart}><BloodHeart/></div>
         {branches.length===0 && <p>Nenhuma disciplina aprendida. Use o Modo Edição ou &ldquo;Evoluir com XP&rdquo; para despertar o sangue.</p>}
         {branches.map(name=>{
           const discipline = character.disciplines.find(d=>d.name===name);

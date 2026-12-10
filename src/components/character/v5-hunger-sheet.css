@@ -7,26 +7,50 @@
 @media screen {
   .v5-hunger-sheet {
     --hunger-wash: transparent;
-    --hunger-ink: #dfc8b8;
-    --hunger-border: #805052;
-    background: radial-gradient(ellipse at top, var(--hunger-wash), transparent 38rem);
+    --hunger-ink: #e8ddd0;
+    --hunger-border: rgba(212, 175, 55, 0.28);
+    --bg-surface: #111117;
+    --bg-surface-elevated: #181822;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(212, 175, 55, 0.28);
+    background: radial-gradient(ellipse at top, var(--hunger-wash), transparent 34rem);
     font-variant-numeric: tabular-nums;
   }
   .v5-hunger-sheet[data-hunger="2"],
   .v5-hunger-sheet[data-hunger="3"] {
-    --hunger-wash: #8a243326;
-    --hunger-ink: #ffcdc9;
-    --hunger-border: #a05b61;
+    --hunger-wash: rgba(138, 36, 51, 0.10);
+    --hunger-ink: #ffd7d4;
+    --hunger-border: rgba(185, 78, 96, 0.55);
   }
   .v5-hunger-sheet[data-hunger="4"] {
-    --hunger-wash: #9f243e42;
-    --hunger-ink: #ffb8bb;
-    --hunger-border: #b94e60;
+    --hunger-wash: rgba(159, 36, 62, 0.16);
+    --hunger-ink: #ffc4c7;
+    --hunger-border: rgba(205, 82, 100, 0.72);
   }
   .v5-hunger-sheet[data-hunger="5"] {
-    --hunger-wash: #a926444f;
-    --hunger-ink: #ffe0df;
-    --hunger-border: #e86b7a;
+    --hunger-wash: rgba(169, 38, 68, 0.22);
+    --hunger-ink: #ffe4e3;
+    --hunger-border: rgba(232, 107, 122, 0.85);
+  }
+
+  .v5-panel-surface {
+    background: linear-gradient(180deg, rgba(24, 24, 34, 0.94) 0%, rgba(13, 13, 19, 0.96) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .v5-tracker-health {
+    background: linear-gradient(180deg, rgba(28, 16, 21, 0.92) 0%, rgba(14, 12, 17, 0.96) 100%);
+    border-left: 3px solid rgba(220, 38, 38, 0.75);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .v5-tracker-willpower {
+    background: linear-gradient(180deg, rgba(16, 22, 34, 0.92) 0%, rgba(12, 14, 21, 0.96) 100%);
+    border-left: 3px solid rgba(56, 189, 248, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .v5-hunger-card {
+    background: linear-gradient(180deg, rgba(32, 14, 20, 0.94) 0%, rgba(16, 11, 16, 0.96) 100%);
+    border-left: 3px solid rgba(190, 18, 60, 0.85);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
 
   .v5-hunger-status {

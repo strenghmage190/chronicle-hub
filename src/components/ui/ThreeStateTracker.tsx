@@ -43,7 +43,8 @@ export function ThreeStateTracker({
     <div
       data-impaired={impaired || undefined}
       className={cn(
-        "rounded-xl border bg-[var(--bg-surface)]/80 transition-colors",
+        "rounded-xl border transition-colors",
+        resolvedVariant === "willpower" ? "v5-tracker-willpower" : "v5-tracker-health",
         impaired ? "v5-tracker-impaired border-red-600/70" : "border-[var(--border)]",
         compact ? "space-y-1.5 p-2.5" : "space-y-2 p-3"
       )}
@@ -51,7 +52,12 @@ export function ThreeStateTracker({
       {/* Linha 1: Rótulo + Contagem (sempre alinhada entre Vitalidade e Força de Vontade) */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+          <span
+            className={cn(
+              "truncate text-[11px] font-semibold tracking-wider uppercase",
+              resolvedVariant === "willpower" ? "text-sky-200/90" : "text-rose-200/90"
+            )}
+          >
             {label}
           </span>
           {impaired ? (
