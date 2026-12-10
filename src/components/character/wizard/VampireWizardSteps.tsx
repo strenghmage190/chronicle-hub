@@ -90,7 +90,7 @@ const essentials = [
   ["Comunicação & Máscara", "Celular descartável", "Documentos falsos", "Rádio de bolso"],
   ["Relíquia da Vida Mortal", "Fotografia antiga", "Aliança", "Carta dobrada"],
 ];
-import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, categories, HumanitySanctuary, roman, type Category } from "./BloodRitual";
+import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -261,7 +261,6 @@ export function VampireWizardSteps({
   const [bloodPotency, setBloodPotency] = useState(1);
   const [ambition, setAmbition] = useState("");
   const [desire, setDesire] = useState("");
-  const [attributeOrder, setAttributeOrder] = useState<Category[]>(() => [...categories]);
   const specialtyBenchId = useId();
   const [statPulse, setStatPulse] = useState({ health: 0, willpower: 0 });
   const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() =>
@@ -1131,6 +1130,32 @@ export function VampireWizardSteps({
     </div>
   );
 
+  const skillProfileCards = (
+    <section className="skill-profile-picker" aria-label="Perfil de perícias">
+      <h3>Perfil de perícias</h3>
+      <div className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
+        {V5_SKILL_SPREADS.map(spread => {
+          const Icon = skillSpreadIcons[spread.id];
+          return (
+            <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
+              onClick={() => {
+                if (spread.id === skillSpread) return;
+                setSkillSpread(spread.id);
+                if (!allowHouseRules) changeSkills(fitSkillSpread(SKILLS, spread.targets, v5Skills));
+              }}>
+              <Icon aria-hidden="true"/>
+              <strong>{spread.label}</strong>
+              <small>{([4, 3, 2, 1] as const).flatMap(level => {
+                const count = spread.targets[level];
+                return count ? [count + "×" + level] : [];
+              }).join(", ")}</small>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+
   return (
     <WizardShell
       open={open}
@@ -1343,30 +1368,12 @@ export function VampireWizardSteps({
           </div>
         ) : step === 3 ? (
           <div className="space-y-4">
-            <BloodAllocation key="atributos" order={attributeOrder} setOrder={setAttributeOrder} house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={changeAttributes}/>
+            {skillProfileCards}
+            <BloodAllocation key="atributos" house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={changeAttributes}/>
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
-            <div className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
-              {V5_SKILL_SPREADS.map(spread => {
-                const Icon = skillSpreadIcons[spread.id];
-                return (
-                  <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
-                    onClick={() => {
-                      if (spread.id === skillSpread) return;
-                      setSkillSpread(spread.id);
-                      if (!allowHouseRules) changeSkills(fitSkillSpread(SKILLS, spread.targets, v5Skills));
-                    }}>
-                    <Icon aria-hidden="true"/>
-                    <strong>{spread.label}</strong>
-                    <small>{([4, 3, 2, 1] as const).flatMap(level => {
-                      const count = spread.targets[level];
-                      return count ? [count + "×" + level] : [];
-                    }).join(", ")}</small>
-                  </button>
-                );
-              })}
-            </div>
+            {skillProfileCards}
             <BloodAllocation key="pericias" house={allowHouseRules} traits={SKILLS} skill
               targets={V5_SKILL_SPREADS.find(spread => spread.id === skillSpread)!.targets} values={v5Skills} change={changeSkills}
               extra={key => v5Skills[key] > 0 && V5_FREE_SPECIALTY_SKILLS.includes(key) && !hasRequiredSpecialty(v5Specialties, key)

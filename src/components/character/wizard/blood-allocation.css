@@ -161,17 +161,3 @@
   font: 600 1.3rem var(--edition-heading), Georgia, serif;
   color: var(--vitae-brass);
 }
-
-.vitae-order { margin-bottom: .65rem; }
-.vitae-order p { margin: 0 0 .3rem; color: var(--vitae-ink); font-size: .83rem; }
-.vitae-order p span { color: var(--vitae-muted); }
-.vitae-order-cards button { min-height: 3.6rem; flex-direction: row; padding: .4rem; }
-.vitae-order-cards svg { width: 2.1rem; flex: none; }
-.vitae-order-cards span { display: grid; gap: .1rem; text-align: left; }
-.vitae-order-cards strong { font-size: 1rem; }
-
-@media (max-width: 550px) {
-  .vitae-order-cards button { flex-direction: column; gap: .2rem; }
-  .vitae-order-cards span { text-align: center; }
-  .vitae-order-cards strong { font-size: .85rem; }
-}
