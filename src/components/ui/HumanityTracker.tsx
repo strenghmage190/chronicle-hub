@@ -2,23 +2,26 @@
 
 import { Minus, Plus } from "lucide-react";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
+import type { TrackerField } from "@/lib/v5/types";
 import { cn } from "@/lib/utils";
 
 interface HumanityTrackerProps {
   humanity: number;
   stains: number;
+  humanityImpaired?: boolean;
   disabled?: boolean;
   compact?: boolean;
-  onChange?: (next: { humanity: number; stains: number }) => void;
+  onAdjust?: (field: Extract<TrackerField, "humanity" | "stains" | "renounce_humanity">, delta: number) => void;
   onRollRemorse?: () => void;
 }
 
 export function HumanityTracker({
   humanity,
   stains,
+  humanityImpaired = false,
   disabled = false,
   compact = false,
-  onChange,
+  onAdjust,
   onRollRemorse,
 }: HumanityTrackerProps) {
   const boxes = Array.from({ length: 10 }, (_, idx) => {
@@ -27,20 +30,6 @@ export function HumanityTracker({
     const isStained = !isHumanity && position > 10 - stains;
     return { position, isHumanity, isStained };
   });
-
-  const adjustHumanity = (delta: number) => {
-    if (!onChange || disabled) return;
-    const nextHumanity = Math.max(0, Math.min(10, humanity + delta));
-    const nextStains = Math.min(stains, 10 - nextHumanity);
-    onChange({ humanity: nextHumanity, stains: nextStains });
-  };
-
-  const adjustStains = (delta: number) => {
-    if (!onChange || disabled) return;
-    const maxStains = Math.max(0, 10 - humanity);
-    const nextStains = Math.max(0, Math.min(maxStains, stains + delta));
-    onChange({ humanity, stains: nextStains });
-  };
 
   return (
     <div
@@ -57,11 +46,12 @@ export function HumanityTracker({
           <span className="text-violet-300 uppercase tracking-wider">{stains} Manchas</span>
         </div>
 
-        {stains > 0 && onRollRemorse ? (
+        {(stains > 0 || humanityImpaired) && onRollRemorse ? (
           <button
             type="button"
             onClick={onRollRemorse}
-            className="rounded-md border border-violet-500/50 bg-violet-950/60 px-2 py-0.5 text-[10px] font-semibold text-violet-200 transition hover:bg-violet-900/70"
+            disabled={disabled}
+            className="btn-ghost-glass min-h-11 px-2 text-xs text-violet-200"
           >
             Remorso
           </button>
@@ -82,7 +72,7 @@ export function HumanityTracker({
       </div>
 
       {/* 10 selos de Ankh */}
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1" aria-hidden="true">
         {boxes.map((box) => {
           const kind = box.isHumanity
             ? "humanity-full"
@@ -90,56 +80,44 @@ export function HumanityTracker({
               ? "humanity-stain"
               : "humanity-empty";
           return (
-            <button
+            <span
               key={box.position}
-              type="button"
-              disabled={disabled || !onChange}
-              onClick={() => {
-                if (!onChange || disabled) return;
-                if (box.position <= humanity) {
-                  const nextH = box.position === humanity ? box.position - 1 : box.position;
-                  onChange({ humanity: nextH, stains: Math.min(stains, 10 - nextH) });
-                } else {
-                  const nextStains = 10 - box.position + 1;
-                  onChange({
-                    humanity,
-                    stains:
-                      nextStains === stains ? stains - 1 : Math.min(10 - humanity, nextStains),
-                  });
-                }
-              }}
-              aria-label={
-                box.isHumanity
-                  ? `Humanidade ${box.position}`
-                  : box.isStained
-                    ? `Mancha ${box.position}`
-                    : `Espaço vazio ${box.position}`
-              }
               className={cn(
-                "flex items-center justify-center rounded-md border transition-all",
+                "flex items-center justify-center rounded-md border",
                 compact ? "h-6 w-6" : "h-7 w-7",
-                disabled ? "cursor-default" : "cursor-pointer hover:scale-105",
                 box.isHumanity && "border-amber-400/50 bg-amber-950/30",
                 box.isStained && "border-violet-500/70 bg-violet-950/60",
                 !box.isHumanity && !box.isStained && "border-white/10 bg-black/50"
               )}
             >
               <TrackerSymbol kind={kind} className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
-            </button>
+            </span>
           );
         })}
       </div>
 
-      {!disabled && onChange ? (
+      {humanityImpaired && (
+        <div className="space-y-1 text-xs text-rose-200" role="status">
+          <p>Degeneração · −2 dados até resolver o Remorso.</p>
+          {!disabled && onAdjust && (
+            <button type="button" className="btn-ghost-glass min-h-11" onClick={() => onAdjust("renounce_humanity", 0)}>
+              Perder 1 Humanidade e limpar as Manchas
+            </button>
+          )}
+        </div>
+      )}
+
+      {!disabled && onAdjust ? (
         <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
           <div className="flex items-center gap-1">
             <span className="text-[var(--text-muted)]">Hum</span>
             <button
               type="button"
-              onClick={() => adjustHumanity(-1)}
+              onClick={() => onAdjust("humanity", -1)}
+              disabled={humanity === 0}
               className={cn(
                 "flex items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]",
-                compact ? "h-5 w-5" : "h-6 w-6"
+                "min-h-11 min-w-11"
               )}
               aria-label="Diminuir Humanidade"
             >
@@ -147,10 +125,11 @@ export function HumanityTracker({
             </button>
             <button
               type="button"
-              onClick={() => adjustHumanity(1)}
+              onClick={() => onAdjust("humanity", 1)}
+              disabled={humanity === 10}
               className={cn(
                 "flex items-center justify-center rounded border border-amber-500/40 bg-amber-950/40 text-amber-200 hover:bg-amber-900/60",
-                compact ? "h-5 w-5" : "h-6 w-6"
+                "min-h-11 min-w-11"
               )}
               aria-label="Aumentar Humanidade"
             >
@@ -162,10 +141,11 @@ export function HumanityTracker({
             <span className="text-[var(--text-muted)]">Manchas</span>
             <button
               type="button"
-              onClick={() => adjustStains(-1)}
+              onClick={() => onAdjust("stains", -1)}
+              disabled={stains === 0}
               className={cn(
                 "flex items-center justify-center rounded border border-white/10 bg-black/40 text-[var(--text-secondary)] hover:border-[var(--accent)]",
-                compact ? "h-5 w-5" : "h-6 w-6"
+                "min-h-11 min-w-11"
               )}
               aria-label="Remover Mancha"
             >
@@ -173,10 +153,10 @@ export function HumanityTracker({
             </button>
             <button
               type="button"
-              onClick={() => adjustStains(1)}
+              onClick={() => onAdjust("stains", 1)}
               className={cn(
                 "flex items-center justify-center rounded border border-violet-700/60 bg-violet-950/60 text-violet-200 hover:bg-violet-900/70",
-                compact ? "h-5 w-5" : "h-6 w-6"
+                "min-h-11 min-w-11"
               )}
               aria-label="Adicionar Mancha"
             >

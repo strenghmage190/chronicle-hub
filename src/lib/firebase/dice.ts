@@ -13,7 +13,8 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import type { CampaignSystem } from "@/lib/systems/types";
-import type { DiceLogEntry } from "@/lib/v5/types";
+import { applyCharacterTrackerField, resolveV5Remorse } from "@/lib/v5/rules";
+import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 
 type PublicRoll = {
@@ -163,9 +164,12 @@ export async function confirmV5Judgment(campaignId:string,secret:boolean,input:P
       const ref=doc(db,"campaigns",campaignId,"characters",sheetId);
       const snap=await tx.get(ref);
       if(!snap.exists())throw Error("Ficha indisponível.");
-      const data=snap.data();
-      if(effect==="hunger"||effect==="stains")tx.update(ref,{[effect]:Math.min(effect==="hunger"?5:10,(data[effect]??0)+1),updatedAt:serverTimestamp()});
-      else if(data.stains>0)tx.update(ref,{stains:0,humanity:Math.max(0,data.humanity-Number(effect==="remorseFail")),updatedAt:serverTimestamp()});
+      const data = snap.data() as CharacterData;
+      if ((data.system ?? "vtm_v5") !== "vtm_v5") throw new Error("Esta ação exige uma ficha V5.");
+      const updates = effect === "hunger" || effect === "stains"
+        ? applyCharacterTrackerField(data, effect, 1)
+        : resolveV5Remorse(data, effect === "remorsePass");
+      if (Object.keys(updates).length) tx.update(ref, { ...updates, updatedAt: serverTimestamp() });
     }
     tx.set(log,publicRollData(campaignId,input));
   });

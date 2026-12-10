@@ -23,6 +23,8 @@ export interface DiceRollRequest {
   beyondersAttribute?: number;
   beyondersSkill?: number;
   beyondersModifier?: number;
+  v5Mode?: "Remorso";
+  v5HumanityImpaired?: boolean;
   v5Pool?: number;
   v5Hunger?: number;
   v5BloodPotency?: number;

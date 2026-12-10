@@ -70,7 +70,7 @@ import {
 } from "@/lib/firebase/dice";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn, safeUuid } from "@/lib/utils";
-import { getBloodPotencyInfo, getV5SkillPool } from "@/lib/v5/rules";
+import { getBloodPotencyInfo, getV5RemorsePool, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
 const BeyondersDiceTray = dynamic(() => import("./BeyondersDiceTray"));
@@ -360,18 +360,20 @@ function StandardDiceDrawer({
     }
   }, [user, saveRoll, pushToast, ordemWeapon]);
 
-  const resistancePool=v5Mode==="Remorso"?Math.max(1,10-(currentSheet?.humanity??7)-(currentSheet?.stains??0)):Math.max(1,(currentSheet?currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated:willpowerAvailable)+Math.floor((currentSheet?.humanity??7)/3));
+  const resistancePool=v5Mode==="Remorso"?getV5RemorsePool(currentSheet?.humanity ?? 7, currentSheet?.stains ?? 0):Math.max(1,(currentSheet?currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated:willpowerAvailable)+Math.floor((currentSheet?.humanity??7)/3));
   const executeV5Roll = useCallback(
-    async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean; owner?:string; sheetId?:string }) => {
+    async (opts?: { pool?: number; hunger?: number; diff?: number; label?: string; surge?: boolean; owner?:string; sheetId?:string; mode?: "Remorso"; impaired?: boolean }) => {
       if (!user) return;
-      const mode=opts?"Padrão":v5Mode;
+      const mode = opts ? opts.mode ?? "Padrão" : v5Mode;
       const resistance=mode==="Frenesi"||mode==="Remorso";
-      const basePool = resistance?resistancePool:opts?.pool ?? v5Pool;
+      const basePool = opts?.pool ?? (resistance ? resistancePool : v5Pool);
       let hunger = resistance?0:opts?.hunger ?? v5Hunger;
       const diff = mode==="Remorso"?1:opts?.diff ?? v5Diff;
       const labelText = resistance?mode:(opts?.label ?? v5Label).trim() || `Parada ${basePool}d10`;
       const surge = !resistance && (opts?.surge ?? v5BloodSurge);
-      const effectivePool = basePool + (surge ? bloodSurgeBonus : 0)+Number(!opts&&!resistance&&specialty);
+      const impaired = opts?.impaired ?? currentSheet?.humanityImpaired ?? false;
+      const penalty = mode !== "Remorso" && impaired ? 2 : 0;
+      const effectivePool = basePool + (surge ? bloodSurgeBonus : 0) + Number(!opts && !resistance && specialty) - penalty;
 
       setRolling(true);
       setWillpowerMode(false);
@@ -406,7 +408,7 @@ function StandardDiceDrawer({
         setRolling(false);
       }
     },
-    [v5Mode,resistancePool,specialty,campaign.id,planWillpower,willpowerAvailable,characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
+    [v5Mode,resistancePool,currentSheet?.humanityImpaired,specialty,campaign.id,planWillpower,willpowerAvailable,characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
   );
 
   useEffect(() => {
@@ -414,7 +416,7 @@ function StandardDiceDrawer({
     const { detail, seq } = rollRequest;
     if (appliedRequest.current === seq) return;
     appliedRequest.current = seq;
-    if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false);setSpecialty(false);setOracle(false);setV5Mode("Padrão"); }
+    if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false);setSpecialty(false);setOracle(false);setV5Mode(detail.v5Mode ?? "Padrão"); }
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
     if (system === "assimilacao") {
@@ -475,6 +477,9 @@ function StandardDiceDrawer({
         pool: detail.v5Pool ?? v5Pool,
         hunger: detail.v5Hunger ?? v5Hunger,
         label: detail.label,
+        mode: detail.v5Mode,
+        impaired: detail.npcRoll ? false : detail.v5HumanityImpaired,
+        surge: detail.v5Mode === "Remorso" || detail.npcRoll ? false : undefined,
       });
     }
   }, [rollRequest, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger]);
@@ -853,7 +858,7 @@ function StandardDiceDrawer({
     }
   };
 
-  const effectiveV5Pool = Math.min(30,v5Pool + Number(specialty) + (v5BloodSurge ? bloodSurgeBonus : 0));
+  const effectiveV5Pool = Math.max(1, Math.min(30, v5Pool + Number(specialty) + (v5BloodSurge ? bloodSurgeBonus : 0) - (currentSheet?.humanityImpaired ? 2 : 0)));
 
   return (
     <div
@@ -949,7 +954,7 @@ function StandardDiceDrawer({
               <div hidden={oracle || trayResult?.kind==="v5" && !trayResult.confirmed} className="space-y-3">
                 <h3 className="font-display text-lg">I · Construir a parada</h3>
                 <div className="blood-chips">{["Padrão","Despertar o Sangue","Frenesi","Remorso"].map(m=><button type="button" key={m} aria-pressed={v5Mode===m} onClick={()=>setV5Mode(m)}>{m}</button>)}</div>
-                {v5Mode!=="Padrão"?<div className="space-y-2">{v5Mode==="Frenesi"&&<label>Dificuldade <input type="number" min={1} max={15} value={v5Diff} onChange={e=>setV5Diff(Math.max(1,Math.min(15,Number(e.target.value))))}/></label>}<button type="button" className="blood-seal" disabled={rolling||(v5Mode==="Remorso"&&(!currentSheet||currentSheet.stains<1))||(v5Mode==="Frenesi"&&!currentSheet)} onClick={()=>v5Mode==="Despertar o Sangue"?void handleRouseCheck():void executeV5Roll()}>{v5Mode==="Despertar o Sangue"?"Testar o sangue · 1d10":v5Mode+" · "+resistancePool+"d10 normais"}</button>{v5Mode==="Remorso"&&!currentSheet?.stains&&<p>O teste exige uma ficha com Manchas.</p>}</div>:<>
+                {v5Mode!=="Padrão"?<div className="space-y-2">{v5Mode==="Frenesi"&&<label>Dificuldade <input type="number" min={1} max={15} value={v5Diff} onChange={e=>setV5Diff(Math.max(1,Math.min(15,Number(e.target.value))))}/></label>}<button type="button" className="blood-seal" disabled={rolling||(v5Mode==="Remorso"&&(!currentSheet || (!currentSheet.stains && !currentSheet.humanityImpaired)))||(v5Mode==="Frenesi"&&!currentSheet)} onClick={()=>v5Mode==="Despertar o Sangue"?void handleRouseCheck():void executeV5Roll()}>{v5Mode==="Despertar o Sangue"?"Testar o sangue · 1d10":v5Mode+" · "+resistancePool+"d10 normais"}</button>{v5Mode==="Remorso" && !currentSheet?.stains && !currentSheet?.humanityImpaired &&<p>O teste exige uma ficha com Manchas.</p>}</div>:<>
                 {options && <div className="grid grid-cols-2 gap-2">{([["Atributos",options.attrs],["Perícias",options.skills]] as const).map(([label,traits],i)=>
                   <fieldset key={label} className="max-h-44 overflow-auto rounded-lg border border-white/15 p-2"><legend>{label}</legend>
                     {traits.map(t=><button type="button" key={t.key} className="codex-filter mb-1 w-full justify-between" aria-pressed={t.key===(i?skillKey:attributeKey)}

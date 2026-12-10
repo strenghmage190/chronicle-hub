@@ -83,6 +83,7 @@ rules_version = '2';
 //   - hunger: int (required, 0..5)
 //   - humanity: int (required, 0..10)
 //   - stains: int (required, 0..10; humanity + stains <= 10)
+//   - humanityImpaired: bool (optional, V5 Degeneration)
 //   - xpCurrent: int (required, >= 0)
 //   - xpTotal: int (required, >= 0)
 //   - attributes: map (required, max 20 keys)
@@ -654,6 +655,7 @@ service cloud.firestore {
         'hunger',
         'humanity',
         'stains',
+        'humanityImpaired',
         'xpCurrent',
         'xpTotal',
         'attributes',
@@ -732,6 +734,8 @@ service cloud.firestore {
         isValidIntRange(data.humanity, 0, 10) &&
         isValidIntRange(data.stains, 0, 10) &&
         (data.humanity + data.stains <= 10) &&
+        (!("humanityImpaired" in data) ||
+          (data.get("system", "vtm_v5") == "vtm_v5" && data.humanityImpaired is bool)) &&
         data.xpCurrent is int && data.xpCurrent >= 0 &&
         data.xpTotal is int && data.xpTotal >= 0 &&
         data.attributes is map && data.attributes.keys().size() <= 20 &&

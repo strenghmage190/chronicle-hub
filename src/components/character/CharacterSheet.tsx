@@ -58,6 +58,7 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
+  adjustCharacterTracker,
   deleteCharacter,
   subscribeCharacter,
   updateCharacter,
@@ -78,6 +79,7 @@ import {
   applyTrackerDelta,
   changeV5Attribute,
   getBloodPotencyInfo,
+  getV5RemorsePool,
   getV5SkillPool,
 } from "@/lib/v5/rules";
 import type {
@@ -479,6 +481,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       characterName: character.name,
       v5Pool: 4,
       v5Hunger: character.hunger,
+      v5HumanityImpaired: character.humanityImpaired ?? false,
       v5BloodPotency: character.bloodPotency,
       v5WillpowerAvailable: willpowerAvailable,
     });
@@ -721,6 +724,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 characterName: character.name,
                 v5Pool: 1,
                 v5Hunger: character.hunger,
+                v5HumanityImpaired: character.humanityImpaired ?? false,
                 v5BloodPotency: character.bloodPotency,
                 v5WillpowerAvailable: willpowerAvailable,
               })
@@ -744,15 +748,19 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         stains={character.stains}
         disabled={!canEdit}
         compact
-        onChange={(next) =>
-          queuePatch({ humanity: next.humanity, stains: next.stains }, true)
-        }
+        humanityImpaired={character.humanityImpaired}
+        onAdjust={(field, delta) => {
+          void adjustCharacterTracker(campaign.id, character.id, field, delta).catch((error) => {
+            pushToast({ title: "Falha ao atualizar Humanidade", description: formatFirebaseError(error), variant: "error" });
+          });
+        }}
         onRollRemorse={() =>
           requestDiceRoll({
             label: "Teste de Remorso",
             characterId: character.id,
             characterName: character.name,
-            v5Pool: Math.max(1, 10 - character.humanity - character.stains),
+            v5Mode: "Remorso",
+            v5Pool: getV5RemorsePool(character.humanity, character.stains),
             v5Hunger: 0,
             v5BloodPotency: character.bloodPotency,
             v5WillpowerAvailable: willpowerAvailable,
@@ -1052,6 +1060,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 skillKey: skill.key,
                 v5Pool: totalPool,
                 v5Hunger: character.hunger,
+                v5HumanityImpaired: character.humanityImpaired ?? false,
                 v5BloodPotency: character.bloodPotency,
                 v5WillpowerAvailable: willpowerAvailable,
                 autoRoll,
@@ -1797,6 +1806,7 @@ function AttributesAndSkillsTab({
                             skillKey: skill.key,
                             v5Pool: combinedPool,
                             v5Hunger: character.hunger,
+                            v5HumanityImpaired: character.humanityImpaired ?? false,
                             v5BloodPotency: character.bloodPotency,
                             v5WillpowerAvailable: Math.max(
                               0,
@@ -1905,6 +1915,7 @@ function rollDisciplinePower(character: CharacterData, discipline: Discipline, n
     characterName: character.name,
     v5Pool: estimateV5PoolFromFormula(pool, character, discipline.level),
     v5Hunger: character.hunger,
+    v5HumanityImpaired: character.humanityImpaired ?? false,
     v5BloodPotency: character.bloodPotency,
     v5WillpowerAvailable: Math.max(0, character.willpowerMax - character.willpowerSuperficial - character.willpowerAggravated),
   });

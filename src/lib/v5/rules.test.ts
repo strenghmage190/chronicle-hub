@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCharacterTrackerField,
+  getV5RemorsePool,
+  resolveV5Remorse,
   applyTrackerDelta,
   changeV5Attribute,
   calcDerivedHealthMax,
@@ -115,15 +117,28 @@ describe("Character Tracker Field Mutations", () => {
     expect(applyCharacterTrackerField(base, "hunger", -5)).toEqual({ hunger: 0 });
   });
 
-  it("clamps Humanity 0..10 and trims Stains so humanity + stains <= 10", () => {
-    const withStains = { ...base, humanity: 7, stains: 3 };
-    expect(applyCharacterTrackerField(withStains, "humanity", 2)).toEqual({
-      humanity: 9,
-      stains: 1,
+  it("fills stains from the right and converts excess to aggravated Willpower and degeneration", () => {
+    const sheet = { ...base, humanity: 7, stains: 2, willpowerSuperficial: 2 };
+    expect(applyCharacterTrackerField(sheet, "stains", 1)).toEqual({ stains: 3 });
+    expect(applyCharacterTrackerField(sheet, "stains", 4)).toEqual({
+      stains: 3, humanityImpaired: true, willpowerAggravated: 3, willpowerSuperficial: 1,
     });
-    expect(applyCharacterTrackerField(withStains, "stains", 5)).toEqual({
-      stains: 3,
+    expect(applyCharacterTrackerField({ ...base, humanity: 10 }, "stains", 1)).toMatchObject({
+      stains: 0, humanityImpaired: true, willpowerAggravated: 1,
     });
+  });
+
+  it("uses only empty boxes for Remorse, with a minimum of one die", () => {
+    expect(getV5RemorsePool(6, 2)).toBe(2);
+    expect(getV5RemorsePool(7, 3)).toBe(1);
+  });
+
+  it("clears Stains and degeneration, losing one Humanity only on failure or renunciation", () => {
+    const sheet = { ...base, humanity: 7, stains: 3, humanityImpaired: true };
+    expect(resolveV5Remorse(sheet, true)).toEqual({ humanity: 7, stains: 0, humanityImpaired: false });
+    expect(resolveV5Remorse(sheet, false)).toEqual({ humanity: 6, stains: 0, humanityImpaired: false });
+    expect(applyCharacterTrackerField(sheet, "renounce_humanity", 0)).toEqual(resolveV5Remorse(sheet, false));
+    expect(resolveV5Remorse(base, false)).toEqual({});
   });
 
   it("increments both xpCurrent and xpTotal on positive XP, only xpCurrent on spend", () => {

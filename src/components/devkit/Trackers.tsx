@@ -11,6 +11,7 @@ import type { CampaignSystem } from "@/lib/systems/types";
 import { StatusBar } from "../../../packages/beyonders-sheet/styles/css/novo/app/components/StatusBar";
 import { TrackerArtwork, TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { ThreeStateTracker } from "@/components/ui/ThreeStateTracker";
+import { applyCharacterTrackerField, createDefaultCharacterPayload } from "@/lib/v5/rules";
 import { HumanityTracker } from "@/components/ui/HumanityTracker";
 import { HungerTracker } from "@/components/ui/HungerTracker";
 import { V20HealthTrack } from "@/components/character/shared/V20HealthTrack";
@@ -81,7 +82,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
     Array(7).fill(critical ? "aggravated" : "none"),
   );
   const [wounds, setWounds] = useState({ superficial: critical ? 0 : 1, aggravated: critical ? 6 : 0 }),
-    [human, setHuman] = useState({ humanity: 7, stains: 1 });
+    [human, setHuman] = useState(() => ({ ...createDefaultCharacterPayload({ campaignId: "devkit", userId: "devkit", name: "Demonstração", playerName: "" }), stains: 1 }));
   if (stress === "Vazio" && system !== "generic")
     return <p className="dk-empty">Nenhum recurso registrado.</p>;
   if (system === "vtm_v5")
@@ -103,7 +104,8 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
             )
           }
         />
-        <HumanityTracker {...human} onChange={setHuman} />
+        <HumanityTracker humanity={human.humanity} stains={human.stains} humanityImpaired={human.humanityImpaired}
+          onAdjust={(field, delta) => setHuman((current) => ({ ...current, ...applyCharacterTrackerField(current, field, delta) }))} />
       </div>
     );
   if (system === "vtm_v20")

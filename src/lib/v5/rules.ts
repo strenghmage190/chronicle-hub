@@ -98,6 +98,22 @@ export function applyTrackerDelta(
   return { superficial: sup, aggravated: agg };
 }
 
+export function getV5RemorsePool(humanity: number, stains: number): number {
+  return Math.max(1, 10 - humanity - stains);
+}
+
+export function resolveV5Remorse(
+  character: Pick<CharacterData, "humanity" | "stains" | "humanityImpaired">,
+  passed: boolean,
+): Partial<CharacterData> {
+  if (character.stains === 0 && !character.humanityImpaired) return {};
+  return {
+    humanity: Math.max(0, character.humanity - Number(!passed)),
+    stains: 0,
+    humanityImpaired: false,
+  };
+}
+
 export function applyCharacterTrackerField(
   character: Pick<
     CharacterData,
@@ -110,6 +126,7 @@ export function applyCharacterTrackerField(
     | "hunger"
     | "humanity"
     | "stains"
+    | "humanityImpaired"
     | "xpCurrent"
     | "xpTotal"
   >,
@@ -172,8 +189,28 @@ export function applyCharacterTrackerField(
 
     case "stains": {
       const maxStains = Math.max(0, 10 - character.humanity);
-      return { stains: clamp(character.stains + delta, 0, maxStains) };
+      const total = character.stains + delta;
+      const stains = clamp(total, 0, maxStains);
+      const overflow = Math.max(0, total - maxStains);
+      if (!overflow) return { stains };
+
+      const damage = applyTrackerDelta(
+        character.willpowerSuperficial,
+        character.willpowerAggravated,
+        character.willpowerMax,
+        overflow,
+        "aggravated",
+      );
+      return {
+        stains,
+        humanityImpaired: true,
+        willpowerSuperficial: damage.superficial,
+        willpowerAggravated: damage.aggravated,
+      };
     }
+
+    case "renounce_humanity":
+      return character.humanityImpaired ? resolveV5Remorse(character, false) : {};
 
     case "xp": {
       const nextCurrent = Math.max(0, character.xpCurrent + delta);

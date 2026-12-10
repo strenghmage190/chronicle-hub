@@ -108,10 +108,21 @@ it.skipIf(!host)(
     };
     await Promise.all([1,2].map(()=>confirmV5Judgment(id, false, input, sheetId, "stains","destino-teste")));
     expect((await getDoc(sheet)).get("stains")).toBe(1);
+    await confirmV5Judgment(id, false, input, sheetId, "stains");
+    await confirmV5Judgment(id, false, input, sheetId, "stains");
+    await confirmV5Judgment(id, false, input, sheetId, "stains");
+    expect((await getDoc(sheet)).data()).toMatchObject({
+      humanity: 7,
+      stains: 3,
+      humanityImpaired: true,
+      willpowerAggravated: 1,
+    });
     await confirmV5Judgment(id, true, input, sheetId, "remorseFail");
     expect((await getDoc(sheet)).data()).toMatchObject({
       humanity: 6,
       stains: 0,
+      humanityImpaired: false,
+      willpowerAggravated: 1,
     });
     await expect(
       setDoc(ref, { points: 11, last: "", updatedAt: serverTimestamp() }),

@@ -115,6 +115,7 @@ export type TrackerField =
   | "willpower_aggravated"
   | "humanity"
   | "stains"
+  | "renounce_humanity"
   | "xp";
 
 export interface CharacterData {
@@ -143,6 +144,7 @@ export interface CharacterData {
   hunger: number;
   humanity: number;
   stains: number;
+  humanityImpaired?: boolean;
   xpCurrent: number;
   xpTotal: number;
   attributes: AttributesMap;

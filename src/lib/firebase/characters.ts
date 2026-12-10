@@ -502,7 +502,9 @@ export async function adjustCharacterTracker(
       throw new Error("Ficha não encontrada.");
     }
     const current = snap.data() as CharacterData;
+    if ((current.system ?? "vtm_v5") !== "vtm_v5") throw new Error("Esta ação exige uma ficha V5.");
     const updates = applyCharacterTrackerField(current, field, delta);
+    if (!Object.keys(updates).length) return;
     transaction.update(charRef, {
       ...updates,
       updatedAt: serverTimestamp(),
