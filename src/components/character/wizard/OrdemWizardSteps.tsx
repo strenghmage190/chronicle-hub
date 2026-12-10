@@ -535,6 +535,10 @@ export function OrdemWizardSteps({
     3: validation.stepErrors.classe ?? [],
     4: validation.stepErrors.treinamento ?? [],
   };
+  const firstBlockingStep = strict
+    ? DOSSIER_STEPS.findIndex((_, idx) => (stepErrorsByIndex[idx]?.length ?? 0) > 0)
+    : -1;
+  const currentStepErrors = strict ? (stepErrorsByIndex[stepIndex] ?? []) : [];
   const pendingItems = strict
     ? [
         ...(name.trim().length === 0 ? [{ step: 0, text: "Informe o nome do agente." }] : []),
@@ -637,8 +641,9 @@ export function OrdemWizardSteps({
               </span>
               <button
                 type="button"
+                disabled={firstBlockingStep !== -1 && idx > firstBlockingStep}
                 onClick={() => setStepIndex(idx)}
-                className={`ordem-typewriter text-left ${
+                className={`ordem-typewriter text-left disabled:cursor-not-allowed disabled:opacity-45 ${
                   active
                     ? "font-bold text-[#8f131b]"
                     : hasErr
@@ -880,6 +885,14 @@ export function OrdemWizardSteps({
           ) : null}
 
           {/* Rodapé de Navegação */}
+          {currentStepErrors.length > 0 && stepIndex < DOSSIER_STEPS.length - 1 ? (
+            <div
+              role="status"
+              className="border-t border-[#8f131b]/30 bg-[#8f131b]/10 px-4 py-2 text-xs font-medium text-[#8f131b] sm:px-6"
+            >
+              <strong>Pendência para avançar:</strong> {currentStepErrors[0]}
+            </div>
+          ) : null}
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#141311]/25 bg-[#cfc3ad]/75 px-4 py-3 sm:px-6">
             <div className="flex items-center gap-2">
               <button
@@ -918,8 +931,9 @@ export function OrdemWizardSteps({
               {stepIndex < DOSSIER_STEPS.length - 1 ? (
                 <button
                   type="button"
+                  disabled={currentStepErrors.length > 0}
                   onClick={() => setStepIndex((i) => Math.min(DOSSIER_STEPS.length - 1, i + 1))}
-                  className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1 rounded bg-[#141311] px-4 py-1.5 text-xs font-bold text-[#e3dac9] hover:bg-[#8f131b]"
+                  className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1 rounded bg-[#141311] px-4 py-1.5 text-xs font-bold text-[#e3dac9] hover:bg-[#8f131b] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Próxima Etapa
                   <ChevronRight className="h-4 w-4" />

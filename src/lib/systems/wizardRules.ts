@@ -1047,6 +1047,22 @@ export interface AssimilacaoValidationResult extends WizardValidationResult {
   expectedDetermination: number;
 }
 
+export function meetsAssimilacaoTraitRequirement(
+  requirement: string | undefined,
+  ratings: Map<string, number>,
+): boolean {
+  if (!requirement?.trim()) return true;
+  return requirement.split(" e ").every((clause) => {
+    const match = clause.match(/^(.+) (\d+)\+$/);
+    return (
+      Boolean(match) &&
+      match![1]
+        .split(" ou ")
+        .some((label) => (ratings.get(label.trim()) ?? 0) >= Number(match![2]))
+    );
+  });
+}
+
 export function validateAssimilacaoCreation(
   input: ValidateAssimilacaoCreationInput
 ): AssimilacaoValidationResult {
@@ -1124,12 +1140,7 @@ export function validateAssimilacaoCreation(
   ]);
   for (const trait of input.selectedTraits) {
     const requirement = ASSIMILACAO_TRAITS_CATALOG.find(({ id }) => id === trait.id)?.requirement;
-    if (!requirement) continue;
-    const meetsRequirements = requirement.split(" e ").every((clause) => {
-      const match = clause.match(/^(.+) (\d+)\+$/);
-      return match && match[1].split(" ou ").some((label) => (ratings.get(label) ?? 0) >= Number(match[2]));
-    });
-    if (!meetsRequirements) {
+    if (!meetsAssimilacaoTraitRequirement(requirement, ratings)) {
       addStepError(stepErrors, errors, "propositos", `${trait.name} exige ${requirement}.`);
     }
   }

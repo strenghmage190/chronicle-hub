@@ -162,6 +162,11 @@ export function WizardShell({
     profiles[system === "beyonders" ? "generic" : system];
   const guided = mode === "guided";
   const last = stepIndex >= steps.length - 1;
+  const strict = guided && !allowHouseRules;
+  const currentStepErrors = strict ? (stepErrors?.[act] ?? []) : [];
+  const firstBlockingIndex = strict
+    ? steps.findIndex((s) => (stepErrors?.[s.id]?.length ?? 0) > 0)
+    : -1;
   const issues = ruleErrors.length ? ruleErrors : warnings;
   function navigate(index: number) {
     setMobilePreviewOpen(false);
@@ -301,7 +306,7 @@ export function WizardShell({
                     data-complete={system==="vtm_v5" && visited.includes(i) && !stepErrors?.[step.id]?.length || undefined}>
                     <button
                       type="button"
-                      disabled={submitting}
+                      disabled={submitting || (firstBlockingIndex !== -1 && i > firstBlockingIndex)}
                       aria-current={stepIndex === i ? "step" : undefined}
                       aria-label={system === "vtm_v5" && visited.includes(i) ? step.label + (stepErrors?.[step.id]?.length ? ", pendente" : ", concluído") : undefined}
                       title={stepErrors?.[step.id]?.[0] ?? step.label}
@@ -334,6 +339,14 @@ export function WizardShell({
             {mobilePreviewOpen ? "Voltar ao ato" : cardTitle}
           </button>
           <div className="studio-actions">
+            {currentStepErrors.length > 0 && (
+              <p
+                role="status"
+                className="mr-auto max-w-md text-xs font-medium text-amber-200"
+              >
+                {currentStepErrors[0]}
+              </p>
+            )}
             {secondaryAction}
             <button
               className="studio-back"
@@ -348,7 +361,12 @@ export function WizardShell({
             <button
               className="studio-next"
               type="button"
-              disabled={submitting || nextAction?.disabled || ((!guided || last) && !canSubmit)}
+              disabled={
+                submitting ||
+                nextAction?.disabled ||
+                (guided && !last && currentStepErrors.length > 0) ||
+                ((!guided || last) && !canSubmit)
+              }
               onClick={() =>
                 nextAction ? nextAction.run() : guided && !last ? navigate(stepIndex + 1) : onSubmit()
               }

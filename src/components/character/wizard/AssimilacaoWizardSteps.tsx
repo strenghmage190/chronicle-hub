@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus, Search, Shield, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Plus, Search, Shield, Sparkles, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -32,6 +32,7 @@ import {
   ASSIMILACAO_INSTINCT_MAX_CREATION,
   ASSIMILACAO_STARTING_XP,
   getAssimilacaoAptitudeXp,
+  meetsAssimilacaoTraitRequirement,
   validateAssimilacaoCreation,
   type AssimilacaoAptitudeKey,
 } from "@/lib/systems/wizardRules";
@@ -291,6 +292,36 @@ export function AssimilacaoWizardSteps({
   const healthPerLevel = getHealthPerLevel(displayedInstincts.potencia, displayedInstincts.resolucao);
   const healthMax = getTotalHealthMax(displayedInstincts.potencia, displayedInstincts.resolucao);
   const tugOfWar = clampTugOfWar(mode === "quick" ? 9 : determinationLevel);
+  const [blockedTraitWarning, setBlockedTraitWarning] = useState<{
+    name: string;
+    requirement: string;
+  } | null>(null);
+
+  const ratingsMap = useMemo(() => {
+    const map = new Map<string, number>([
+      ["Assimilação", 10 - tugOfWar.determinationLevel],
+      ...ASSIMILACAO_INSTINCTS.map(({ key, label }) => [label, instincts[key]] as const),
+      ...ASSIMILACAO_KNOWLEDGES.map(({ key, label }) => [
+        label,
+        (knowledges[key] ?? 0) + (aptitudeUpgrades[key] ?? 0),
+      ] as const),
+      ...ASSIMILACAO_PRACTICES.map(({ key, label }) => [
+        label,
+        (practices[key] ?? 0) + (aptitudeUpgrades[key] ?? 0),
+      ] as const),
+    ]);
+    return map;
+  }, [tugOfWar.determinationLevel, instincts, knowledges, practices, aptitudeUpgrades]);
+
+  const invalidSelectedTraits = useMemo(
+    () =>
+      selectedTraits.filter(
+        (t) =>
+          t.requirement &&
+          !meetsAssimilacaoTraitRequirement(t.requirement, ratingsMap),
+      ),
+    [selectedTraits, ratingsMap],
+  );
 
   const toggleTrait = (trait: {
     id: string;
@@ -300,6 +331,23 @@ export function AssimilacaoWizardSteps({
     description: string;
   }) => {
     const exists = selectedTraits.some((t) => t.id === trait.id);
+    if (
+      !exists &&
+      strict &&
+      trait.requirement &&
+      !meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap)
+    ) {
+      setBlockedTraitWarning({
+        name: trait.name,
+        requirement: trait.requirement,
+      });
+      pushToast({
+        title: "Pré-requisito não atendido",
+        description: `${trait.name} exige ${trait.requirement}. Volte para Instintos ou Aptidões para ajustar.`,
+        variant: "error",
+      });
+      return;
+    }
     if (!exists && strict && trait.cost > xpRemaining) {
       pushToast({
         title: "XP inicial insuficiente",
@@ -308,6 +356,7 @@ export function AssimilacaoWizardSteps({
       });
       return;
     }
+    setBlockedTraitWarning(null);
     const next = exists
       ? selectedTraits.filter((t) => t.id !== trait.id)
       : [
@@ -933,9 +982,62 @@ export function AssimilacaoWizardSteps({
               </div>
             ) : null}
 
+            {(blockedTraitWarning || (strict && invalidSelectedTraits.length > 0)) && (
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-500/50 bg-amber-950/35 p-3 text-xs text-amber-100"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <p>
+                      {blockedTraitWarning ? (
+                        <>
+                          Não é possível pegar <strong>{blockedTraitWarning.name}</strong>: pré-requisito{" "}
+                          <strong>{blockedTraitWarning.requirement}</strong> não atendido.
+                        </>
+                      ) : (
+                        <>
+                          A característica{" "}
+                          <strong>{invalidSelectedTraits[0].name}</strong> exige{" "}
+                          <strong>{invalidSelectedTraits[0].requirement}</strong>.
+                        </>
+                      )}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBlockedTraitWarning(null);
+                          setStepIndex(1);
+                        }}
+                        className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
+                      >
+                        Voltar para Instintos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBlockedTraitWarning(null);
+                          setStepIndex(2);
+                        }}
+                        className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
+                      >
+                        Voltar para Aptidões
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
               {traitOptions.slice(0, 40).map((trait) => {
                 const selected = selectedTraits.some((t) => t.id === trait.id);
+                const meetsReq =
+                  !trait.requirement ||
+                  meetsAssimilacaoTraitRequirement(trait.requirement, ratingsMap);
+                const locked = strict && !selected && !meetsReq;
                 return (
                   <button
                     key={trait.id}
@@ -945,7 +1047,9 @@ export function AssimilacaoWizardSteps({
                       "w-full rounded-xl border p-3 text-left transition",
                       selected
                         ? "border-amber-400/60 bg-amber-500/10"
-                        : "border-white/10 bg-black/30 hover:border-white/25"
+                        : locked
+                          ? "border-red-500/25 bg-black/20 opacity-70 hover:border-red-500/45"
+                          : "border-white/10 bg-black/30 hover:border-white/25"
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -963,6 +1067,11 @@ export function AssimilacaoWizardSteps({
                         >
                           {trait.origem === "homebrew" ? "Homebrew" : "Oficial"}
                         </span>
+                        {locked ? (
+                          <span className="rounded-full border border-red-400/40 bg-red-950/40 px-2 py-0.5 text-[10px] font-semibold text-red-200">
+                            Requisito não atendido
+                          </span>
+                        ) : null}
                       </div>
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300">
                         {selected ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
@@ -970,8 +1079,8 @@ export function AssimilacaoWizardSteps({
                       </span>
                     </div>
                     {trait.requirement ? (
-                      <p className="mt-1 text-[11px] text-amber-300/80">
-                        Req.: {trait.requirement}
+                      <p className="mt-1 text-[11px] text-amber-300">
+                        <strong>Pré-requisito: {trait.requirement}</strong>
                       </p>
                     ) : null}
                     <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
