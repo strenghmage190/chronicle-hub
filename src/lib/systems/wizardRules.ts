@@ -1,4 +1,4 @@
-import { loreClans } from "../v5/domainPurchases";
+import { loreClans, purchaseTotals } from "../v5/domainPurchases";
 import {
   V5_FREE_SPECIALTY_SKILLS,
   V5_THIN_BLOOD_ALCHEMIST,
@@ -394,12 +394,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   if (input.pactSealed === false) {
     addStepError(stepErrors, errors, "vantagens", "Firme o pacto com a seita escolhida.");
   }
-  let advDots = (input.politicalStatus ?? 1) - 1;
-  let flawDots = 0;
-  for (const adv of input.advantages) {
-    if (adv.type === "flaw") flawDots += adv.dots;
-    else advDots += adv.dots;
-  }
+  const { advDots, flawDots } = purchaseTotals(input.advantages, input.politicalStatus);
 
   if (isThinBlood) {
     const merits = new Set(input.thinBloodTraits?.merit).size;

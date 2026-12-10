@@ -1,9 +1,19 @@
 import { havenLayouts, placementTarget, setHavenPlacement } from "./havenRooms";
 import { havenPlans, havenTotals, resolveHavenPlan } from "./havenPlans";
 import { describe, expect, it } from "vitest";
-import { setHavenPurchase, toggleLore } from "./domainPurchases";
+import { purchaseTotals, withinPurchaseBudget, setHavenPurchase, toggleLore } from "./domainPurchases";
 
 describe("Compras do domínio", () => {
+  it("inclui Status no saldo e permite corrigir rascunhos acima do limite", () => {
+    const rows = setHavenPurchase(setHavenPurchase([], "Refúgio", 3), "Biblioteca", 3);
+    const current = purchaseTotals(rows, 4);
+    expect(current).toEqual({advDots:9, flawDots:0});
+    expect(withinPurchaseBudget(current, purchaseTotals(rows,5), true)).toBe(false);
+    expect(withinPurchaseBudget(current, purchaseTotals(rows,3), false)).toBe(true);
+    expect(withinPurchaseBudget(current, current, false)).toBe(true);
+    expect(withinPurchaseBudget(current, purchaseTotals(setHavenPurchase(rows,"Assombrado",3),4), false)).toBe(false);
+    expect(withinPurchaseBudget(current, purchaseTotals(setHavenPurchase(rows,"Assombrado",4),4), true)).toBe(true);
+  });
   it("cobra os benefícios individualmente, mesmo sem os níveis intermediários", () => {
     const third = toggleLore([], "Folha", 3, "Terceiro");
     const both = toggleLore(third, "Folha", 1, "Primeiro");

@@ -10,6 +10,7 @@ import styles from "./HavenStudio.module.css";
 
 interface Props {
   residents?:HavenResidents; people?:Advantage[]; assign?:(site:string,id:string,room:string)=>void;
+  canBuy?: (name: string, dots: number) => boolean;
   haven: number;
   setHaven: (level: number) => void;
   purchases: Advantage[];
@@ -21,7 +22,7 @@ interface Props {
   setName: (value: string) => void;
 }
 
-export function DomainPanel({ haven, setHaven, purchases, setModule, place, site, setSite, name, setName, residents={}, people=purchases, assign }: Props) {
+export function DomainPanel({ canBuy = () => true, haven, setHaven, purchases, setModule, place, site, setSite, name, setName, residents={}, people=purchases, assign }: Props) {
   const [pending, setPending] = useState<number | null>(null);
   const [selected, select] = useState("");
   const [tool, setTool] = useState("");
@@ -47,6 +48,7 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
     return Boolean(s.side) === Boolean(annexTitles[key]) && (!s.side || installed(s).every(row=>row.id===havenId(key)));
   }
   function install(key:string, level:number, target:Space) {
+    if (!canBuy(key,level)) return;
     place(key,level,target.name,Boolean(target.side));
     select(target.name);setTool(key);setDots(level);move(false);
   }
@@ -74,7 +76,7 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
       setEditingSite(!editingSite); setPending(null);
     }}>{editingSite ? "Fechar edição do imóvel" : "Editar imóvel"} <ChevronDown size={16}/></button>}
     {(!plan || editingSite) && <><div className={styles.bases} role="group" aria-label="Porte do refúgio">{havenBases.map((label,n)=>
-      <button key={label} type="button" className="btn-ghost-glass" aria-pressed={haven===n} onClick={()=>{
+      <button key={label} type="button" className="btn-ghost-glass" title={!canBuy("Refúgio",n) ? "Saldo de Vantagens insuficiente" : undefined} disabled={!canBuy("Refúgio",n)} aria-pressed={haven===n} onClick={()=>{
         setPending(null);if(n<haven) setPending(n);else if(n!==haven){reset();setEditingSite(true);setHaven(n);}
       }}>{label} <small>{n} pt</small></button>)}</div>
     {pending !== null && <section className={styles.confirm} aria-label="Confirmar redução">
@@ -103,20 +105,23 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
         <p role="status">{moving ? "Clique em "+(annexTitles[tool]?"uma expansão livre":"um ambiente")+" para posicionar "+tool+"." : space ? installed(space).map(a=>a.id.slice(6)+" · "+a.dots+" pt").join(" / ") || "Espaço disponível." : "Escolha uma sala para editá-la ou toque em + para construir um anexo."}</p></header>
       {option && <fieldset className={styles.inspector}><legend>{tool}</legend>
         <div className={styles.chips} role="group" aria-label={"Nível de "+tool}>{havenLevels(option,haven).map(n=>
-          <button type="button" className="btn-ghost-glass" key={n} aria-pressed={dots===n} onClick={()=>{
+          <button type="button" className="btn-ghost-glass" key={n} title={!canBuy(tool,n) ? "Saldo insuficiente para este nível" : undefined} disabled={!canBuy(tool,n)} aria-pressed={dots===n} onClick={()=>{
             setDots(n);if(owned && !moving && plan && placementTarget(owned,plan.id)===selected) setModule(tool,n);
           }}>{n} pt</button>)}</div>
         <div className={styles.chips}>{space && compatible(space,tool) && (!owned || placementTarget(owned,plan.id)!==space.name) &&
-          <button className="btn-accent" type="button" onClick={()=>install(tool,dots,space)}>Instalar aqui</button>}
+          <button className="btn-accent" type="button" disabled={!canBuy(tool,dots)} onClick={()=>install(tool,dots,space)}>Instalar aqui</button>}
           {owned && <><button type="button" className="btn-ghost-glass" onClick={()=>move(true)}>Mover</button>
           <button type="button" className="btn-ghost-glass" onClick={()=>{setModule(tool,0);reset();}}>Remover</button></>}
           {(moving || space) && <button type="button" className="btn-ghost-glass" onClick={reset}>Limpar seleção</button>}</div>
       </fieldset>}
       {["Anexos","Melhorias","Defeitos"].map(group=>{
         const options=havenOptions.filter(o=>(o.flaw?"Defeitos":annexTitles[o.name]?"Anexos":"Melhorias")===group && (!space || moving || Boolean(space.side)===Boolean(annexTitles[o.name])));
-        return options.length>0 && <details className={styles.fold} key={[group,selected,tool].join("/")} open={Boolean(space && !tool && group===(space.side?"Anexos":"Melhorias"))}><summary>{group}<ChevronDown size={16}/></summary><div className={styles.chips}>{options.map(o=>
-          <button type="button" className="btn-ghost-glass" key={o.name} disabled={haven<o.minHaven} aria-pressed={tool===o.name}
-            onClick={()=>chooseTool(o.name)}>{o.name}{purchases.some(a=>a.id===havenId(o.name))?" ✓":haven<o.minHaven?" · "+o.minHaven+"•":""}</button>)}</div></details>;
+        return options.length>0 && <details className={styles.fold} key={[group,selected,tool].join("/")} open={Boolean(space && !tool && group===(space.side?"Anexos":"Melhorias"))}><summary>{group}<ChevronDown size={16}/></summary><div className={styles.chips}>{options.map(o=>{
+          const requiresBase = haven < o.minHaven;
+          const paid = purchases.find(a=>a.id===havenId(o.name));
+          const affordable = requiresBase || canBuy(o.name,paid?.dots ?? havenLevels(o,haven)[0]);
+          return <button type="button" className="btn-ghost-glass" key={o.name} disabled={requiresBase || !affordable} aria-pressed={tool===o.name}
+            onClick={()=>chooseTool(o.name)}>{o.name}{paid?" ✓":requiresBase?" · Base "+o.minHaven:!affordable?" · Sem saldo":""}</button>;})}</div></details>;
       })}
       {space && !option && <button type="button" className="btn-ghost-glass" onClick={reset}>Ver todas as instalações</button>}
       <details className={styles.fold}><summary>Resumo tático<ChevronDown size={16}/></summary><div className={styles.tactics}><dl>{havenBenefits(haven,purchases).filter(([,value])=>!value.startsWith("+0 ")).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><small>V5 · Livro Básico, pp. 188–189</small></div></details>

@@ -88,11 +88,12 @@ function PaperArt({ sect }: { sect: Sect }) {
 
 type Props = {
   clan: string; characterName: string; sect: Sect; status: number; faction: string; phase: PortalPhase;
+  canSetStatus?: (rank: number) => boolean;
   choose: (sect: Sect) => void; setStatus: (rank: number) => void;
   setFaction: (faction: string) => void; setPhase: (phase: PortalPhase) => void;
 };
 
-export function NightPortals({ clan, characterName, sect, status, faction, phase, choose, setStatus, setFaction, setPhase }: Props) {
+export function NightPortals({ clan, characterName, sect, status, faction, phase, choose, canSetStatus, setStatus, setFaction, setPhase }: Props) {
   const doc = portals[sect];
   const [opening, setOpening] = useState(false);
   const [signing, setSigning] = useState(false);
@@ -155,7 +156,7 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
         : <div className="pact-notations"><span className="pact-imprint">{doc.stamp}</span>{sect==="Autarkis" && <span className="file-redaction">[REDIGIDO]</span>}</div>}
       <div className="pact-columns">
         <div><h4>Seu cargo na noite</h4><div className="pact-ranks">{doc.ranks.map((rank,i)=>
-          <button key={rank} type="button" disabled={signing} aria-pressed={status===i+1} onClick={()=>setStatus(i+1)}>
+          <button key={rank} type="button" disabled={signing || canSetStatus?.(i+1) === false} aria-pressed={status===i+1} onClick={()=>setStatus(i+1)}>
             <b>{sect==="Autarkis" ? "NÍVEL 0"+(i+1) : (i+1)+"♦"}</b><span>{rank}</span><small>{i ? i+" pt" : "Gratuito"}</small>
           </button>)}</div></div>
         <div className="pact-context">

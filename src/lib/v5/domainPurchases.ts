@@ -1,5 +1,20 @@
 import type { Advantage } from "./types";
 
+export function purchaseTotals(rows: Advantage[], status = 1) {
+  let advDots = status - 1;
+  let flawDots = 0;
+  for (const row of rows) {
+    if (row.type === "flaw") flawDots += row.dots;
+    else advDots += row.dots;
+  }
+  return { advDots, flawDots };
+}
+
+export function withinPurchaseBudget(current: ReturnType<typeof purchaseTotals>, next: ReturnType<typeof purchaseTotals>, ancilla: boolean) {
+  return next.advDots <= Math.max(current.advDots, ancilla ? 9 : 7)
+    && next.flawDots <= Math.max(current.flawDots, ancilla ? 4 : 2);
+}
+
 export const havenOptions = [
   { name: "Localização", minHaven: 1, max: 1 },
   { name: "Arsenal oculto", minHaven: 1, max: 4 },
