@@ -1,4 +1,5 @@
 import type { CompendiumItem } from "@/lib/compendium/schema";
+import { cn } from "@/lib/utils";
 
 export const DEFAULT_ORDEM_COLLECTION = "Livro de Regras";
 const OTA = "OTA · Ordem x Termina";
@@ -17,14 +18,39 @@ export function OrdemCollectionFilter({ items, value, onChange }: {
   const collections = new Set(items.map(ordemCollection));
   collections.delete(DEFAULT_ORDEM_COLLECTION);
   collections.delete(OTA);
+  const options = [
+    DEFAULT_ORDEM_COLLECTION,
+    OTA,
+    ...Array.from(collections).sort((a, b) => a.localeCompare(b, "pt-BR")),
+    "Todas as coleções",
+  ];
+
   return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
-      Coleção
-      <select value={value} onChange={event => onChange(event.target.value)}
-        className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-zinc-100">
-        {[DEFAULT_ORDEM_COLLECTION, OTA, ...Array.from(collections).sort((a,b) => a.localeCompare(b, "pt-BR")), "Todas as coleções"].map(name =>
-          <option key={name}>{name}</option>)}
-      </select>
-    </label>
+    <div className="min-w-0 space-y-1">
+      <span className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        Coleção
+      </span>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((name) => {
+          const active = value === name;
+          return (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(name)}
+              className={cn(
+                "min-h-10 rounded-lg border px-2.5 py-1 text-xs font-medium transition",
+                active
+                  ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                  : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
+              )}
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

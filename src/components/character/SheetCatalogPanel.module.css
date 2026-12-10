@@ -26,6 +26,13 @@
   --accent-soft: rgb(153 17 34 / 20%);
   background-color: #0f0a0c;
 }
+.panel[data-system="ordem_paranormal"] {
+  --catalog-highlight: #e6dfd3;
+  --font-display: var(--font-space-grotesk, system-ui), sans-serif;
+  --accent: #b08d57;
+  --accent-soft: rgb(176 141 87 / 18%);
+  background-color: #121214;
+}
 
 .header {
   display: flex;

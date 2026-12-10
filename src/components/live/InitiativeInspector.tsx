@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
+import { Lock, Unlock } from "lucide-react";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { SceneFavors } from "@/components/session/SceneFavors";
 import { InspectorTabs } from "./CombatRoster";
@@ -99,15 +100,27 @@ export function InitiativeInspector({
           {sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>)}
           {entry.npcId && system.startsWith("vtm") && <SceneFavors campaign={campaignId} system={system} npcId={entry.npcId} name={entry.name} scene={sceneName}/>}
           {system === "ordem_paranormal" && block?.fearEnigma?.trim() && (
-            <details className="rounded-lg border border-[var(--border)] p-2">
-              <summary className="btn-ghost-glass cursor-pointer rounded px-2 py-2 text-sm">Enigma de Medo</summary>
-              <p className="my-2 whitespace-pre-wrap text-sm">{block.fearEnigma}</p>
-              <button type="button" className="btn-ghost-glass min-h-11 rounded px-2 text-sm"
-                aria-pressed={entry.conditions.includes("Enigma de Medo resolvido")}
-                onClick={() => toggle("Enigma de Medo resolvido")}>
-                {entry.conditions.includes("Enigma de Medo resolvido") ? "Restaurar selo" : "Destrancar enigma"}
-              </button>
-            </details>
+            <div className="rounded-lg border border-[var(--border)] bg-black/25 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-200">
+                  {entry.conditions.includes("Enigma de Medo resolvido") ? (
+                    <Unlock className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-rose-400" />
+                  )}
+                  Enigma de Medo
+                </span>
+                <button
+                  type="button"
+                  className="btn-ghost-glass min-h-10 rounded px-2.5 text-xs font-semibold"
+                  aria-pressed={entry.conditions.includes("Enigma de Medo resolvido")}
+                  onClick={() => toggle("Enigma de Medo resolvido")}
+                >
+                  {entry.conditions.includes("Enigma de Medo resolvido") ? "Restaurar selo" : "Destrancar enigma"}
+                </button>
+              </div>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{block.fearEnigma}</p>
+            </div>
           )}
           {entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
           <button

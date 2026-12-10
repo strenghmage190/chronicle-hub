@@ -8,9 +8,9 @@ import { CatalogEmptyState } from "./CatalogEmptyState";
 import { SheetCatalogPanel } from "./SheetCatalogPanel";
 import { useSheetCompendium } from "./useSheetCompendium";
 import type { CompendiumItem } from "@/lib/compendium/schema";
-import { CatalogFilter } from "@/components/compendium/CatalogFilter";
 import { ordemElement, ordemRitualFromCompendium } from "@/lib/compendium/ordemElement";
 import type { OrdemElement } from "@/lib/systems/ordem";
+import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { cn } from "@/lib/utils";
@@ -152,13 +152,51 @@ export function OrdemCompendiumDrawer({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="min-w-0 space-y-2.5">
             <OrdemCollectionFilter items={mergedItems} value={collection} onChange={value => {
               setCollection(value);
               setKind("");
               setLimit(60);
             }}/>
-            <CatalogFilter label={tab === "rituals" ? "Círculo" : "Tipo"} values={tabItems.map(kindOf)} value={kind} onChange={value => { setKind(value); setLimit(60); }}/>
+            <div className="min-w-0 space-y-1">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                {tab === "rituals" ? "Círculo" : "Tipo"}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={kind === ""}
+                  onClick={() => { setKind(""); setLimit(60); }}
+                  className={cn(
+                    "min-h-10 rounded-lg border px-2.5 py-1 text-xs font-medium transition",
+                    kind === ""
+                      ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                      : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
+                  )}
+                >
+                  Todos
+                </button>
+                {Array.from(new Set(tabItems.map(kindOf).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt-BR")).map((k) => {
+                  const active = kind === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => { setKind(k); setLimit(60); }}
+                      className={cn(
+                        "min-h-10 rounded-lg border px-2.5 py-1 text-xs font-medium transition",
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                          : "border-[#2a2a2e] bg-[#141416] text-zinc-400 hover:text-zinc-200"
+                      )}
+                    >
+                      {k}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {(["Todos", "Sangue", "Morte", "Conhecimento", "Energia", "Medo"] as const).map((el) => {
@@ -185,7 +223,7 @@ export function OrdemCompendiumDrawer({
           </div>
         </div>
 
-        <div className="arcana-grid flex-1 content-start overflow-y-auto p-4">
+        <div className="arcana-grid min-w-0 content-start p-4">
           {filteredItems.length === 0 ? (
             <CatalogEmptyState onReset={() => {
               setSearch("");
@@ -205,7 +243,20 @@ export function OrdemCompendiumDrawer({
                 <CollectibleArcanaCard key={item.id} theme={{system:"ordem", element}} title={item.nome}
                   inscription={[item.nivelOuCirculo, element !== "Nenhum" && element, item.categoria].filter(Boolean).join(" · ")}
                   subtitle={[item.livro_fonte, item.pagina].filter(Boolean).join(" · ")}
-                  art={<OrdemElementSymbol element={element} size="lg"/>}
+                  art={
+                    tab === "rituals" ? (
+                      (() => {
+                        const sym = getOrdemRitualSymbolSrc(item.nome, element, "dark");
+                        return sym ? (
+                          <img src={sym} alt="" className="h-12 w-12 object-contain" />
+                        ) : (
+                          <OrdemElementSymbol element={element} size="lg" />
+                        );
+                      })()
+                    ) : (
+                      <OrdemElementSymbol element={element} size="lg" />
+                    )
+                  }
                   cost={item.custos.map(c => `${c.quantidade} ${c.recurso}`).join(", ")}
                   actions={alreadyOwned ? (
                       <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-700/50 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">

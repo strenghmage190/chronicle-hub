@@ -1,14 +1,39 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Fingerprint, MapPin, Package, UserRoundSearch } from "lucide-react";
+import { Camera, Disc, Eye, EyeOff, FileText, Fingerprint, MapPin, Package, UserRoundSearch } from "lucide-react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { createTimelineEvent, subscribeTimelineEvents, updateTimelineEvent } from "@/lib/firebase/timeline";
 import { subscribeCampaignLocations, subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import type { TimelineEvent, NpcComposite, CampaignLocation } from "@/lib/v5/types";
+import { cn } from "@/lib/utils";
 import { useSceneAction } from "./useSceneAction";
 import "../live/encounter.css";
 
 const prefix = "Investigação · ";
+
+type ClueFormat = "polaroid" | "recorte" | "cassete";
+
+const CLUE_FORMATS: Array<{ id: ClueFormat; label: string; tag: string; Icon: typeof Camera }> = [
+  { id: "polaroid", label: "Polaroid", tag: "[Polaroid] ", Icon: Camera },
+  { id: "recorte", label: "Recorte de Papel", tag: "[Recorte] ", Icon: FileText },
+  { id: "cassete", label: "Fita Cassete", tag: "[Cassete] ", Icon: Disc },
+];
+
+function parseClueFormat(evidenceObject?: string): { format: ClueFormat; cleanObject: string } {
+  const raw = evidenceObject ?? "";
+  for (const fmt of CLUE_FORMATS) {
+    if (raw.startsWith(fmt.tag)) {
+      return { format: fmt.id, cleanObject: raw.slice(fmt.tag.length).trim() };
+    }
+  }
+  return { format: "recorte", cleanObject: raw };
+}
+
+function formatEvidenceObject(format: ClueFormat, objectText: string): string {
+  const fmt = CLUE_FORMATS.find((f) => f.id === format) ?? CLUE_FORMATS[1];
+  return `${fmt.tag}${objectText.trim()}`.trim();
+}
+
 export function InvestigationBoard() {
   const { campaign, isStoryteller } = useCampaign();
   const [clues, setClues] = useState<TimelineEvent[]>([]);
@@ -20,7 +45,11 @@ export function InvestigationBoard() {
   const [review, setReview] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [edit, setEdit] = useState<TimelineEvent | null>(null);
+  const [clueFormat, setClueFormat] = useState<ClueFormat>("polaroid");
+  const [selectedNpc, setSelectedNpc] = useState("");
+  const [selectedPlace, setSelectedPlace] = useState("");
   const { busy, error, run } = useSceneAction();
+
   useEffect(() => {
     const fail = (e: Error) => setLoadError(e.message);
     const off = [
@@ -35,128 +64,217 @@ export function InvestigationBoard() {
     ];
     return () => off.forEach((fn) => fn());
   }, [campaign.id, isStoryteller]);
+
   const scenes = [...new Set(clues.map((c) => c.era.slice(prefix.length)))].sort();
   const shown = clues.filter((c) => (!filter || c.era === prefix + filter) && (!review || !c.isVisible));
+
   return (
-    <section className="scene-tool scene-form investigation-board" aria-label="Painel de investigação">
+    <section className="scene-tool scene-form investigation-board space-y-4" aria-label="Mesa Tática de Pistas">
       <header className="investigation-head">
         <Fingerprint aria-hidden="true" size={32} />
-        <h2>Painel de investigação</h2>
+        <div>
+          <h2>Mesa Tática de Pistas</h2>
+          <p className="text-xs text-[var(--text-muted)]">
+            Polaroids, recortes de arquivo e fitas cassete ligadas ao caso.
+          </p>
+        </div>
         {isStoryteller && (
           <button
-            className="btn-ghost-glass"
+            type="button"
+            className="btn-ghost-glass ml-auto min-h-10"
             onClick={() => {
               setEdit(null);
+              setClueFormat("polaroid");
+              setSelectedNpc("");
+              setSelectedPlace("");
               setScene(filter);
               setWriting(true);
             }}
           >
-            Nova pista
+            + Nova pista
           </button>
         )}
       </header>
-      <div className="scene-actions">
-        <label>
-          Cena
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="">Todas as cenas</option>
-            {scenes.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
+
+      {/* Filtros de Cena (Zero <select>) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            aria-pressed={filter === ""}
+            onClick={() => setFilter("")}
+            className={cn(
+              "min-h-10 rounded-lg border px-2.5 py-1 text-xs font-medium",
+              filter === ""
+                ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                : "border-[var(--border)] text-[var(--text-muted)]"
+            )}
+          >
+            Todas as cenas
+          </button>
+          {scenes.map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={filter === s}
+              onClick={() => setFilter(s)}
+              className={cn(
+                "min-h-10 rounded-lg border px-2.5 py-1 text-xs font-medium",
+                filter === s
+                  ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                  : "border-[var(--border)] text-[var(--text-muted)]"
+              )}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
         {isStoryteller && (
           <button
             type="button"
-            className="btn-ghost-glass"
+            className="btn-ghost-glass min-h-10"
             aria-pressed={review}
             onClick={() => setReview(!review)}
           >
-            {review ? "Ver todas as pistas" : "Revisar caso"}
+            {review ? "Ver todas as pistas" : "Revisar caso (ocultas)"}
           </button>
         )}
       </div>
-      {review && <p>Pistas ainda ocultas. Após o teste de Revisar Caso, escolha qual revelar.</p>}
-      <div className="scene-list investigation-clues">
-        {shown.map((c) => (
-          <article key={c.id}>
-            <small>
-              {c.era.slice(prefix.length)}
-              {isStoryteller && (c.isVisible ? " · Revelada" : " · Oculta")}
-            </small>
-            <h3>{c.title}</h3>
-            <p className="whitespace-pre-wrap">{c.summary}</p>
-            <div className="investigation-links">
-              {c.evidenceObject && (
-                <small>
-                  <Package size={13} />
-                  {c.evidenceObject}
-                </small>
+
+      {review && <p className="text-xs text-amber-200">Exibindo apenas pistas ocultas aos agentes.</p>}
+
+      {/* Mesa de Evidências */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {shown.map((c) => {
+          const { format, cleanObject } = parseClueFormat(c.evidenceObject);
+          const fmtMeta = CLUE_FORMATS.find((f) => f.id === format) ?? CLUE_FORMATS[1];
+          const Icon = fmtMeta.Icon;
+
+          return (
+            <article
+              key={c.id}
+              className={cn(
+                "relative flex flex-col justify-between gap-3 rounded-lg border p-3.5 transition",
+                format === "polaroid"
+                  ? "border-stone-300/35 bg-[#e6dfd3] text-[#141311] shadow-md"
+                  : format === "cassete"
+                    ? "border-amber-500/35 bg-[#19181b] text-[#f3ece3]"
+                    : "border-dashed border-stone-400/45 bg-[#dfd5c3] text-[#141311]"
               )}
-              {people
-                .filter((p) => c.linkedNpcIds.includes(p.id))
-                .map((p) => (
-                  <small key={p.id}>
-                    <UserRoundSearch size={13} />
-                    Suspeito · {p.name}{" "}
-                  </small>
-                ))}
-              {places
-                .filter((p) => c.linkedLocationIds.includes(p.id))
-                .map((p) => (
-                  <small key={p.id}>
-                    <MapPin size={13} />
-                    Local · {p.name}{" "}
-                  </small>
-                ))}
-            </div>
-            {isStoryteller && (
-              <div className="scene-actions">
-                <button
-                  className="btn-accent"
-                  disabled={busy}
-                  onClick={() =>
-                    run(() => updateTimelineEvent(campaign.id, c.id, { isVisible: !c.isVisible }))
-                  }
-                >
-                  {c.isVisible ? "Ocultar" : "Revelar à equipe"}
-                </button>
-                <button
-                  className="btn-ghost-glass"
-                  onClick={() => {
-                    setWriting(true);
-                    setEdit(c);
-                    setScene(c.era.slice(prefix.length));
-                  }}
-                >
-                  Editar pista
-                </button>
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1 opacity-80">
+                    <Icon className="h-3.5 w-3.5" />
+                    {fmtMeta.label} · {c.era.slice(prefix.length)}
+                  </span>
+                  {isStoryteller && (
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded px-1.5 py-0.5",
+                        c.isVisible
+                          ? "bg-emerald-700/20 text-emerald-700 dark:text-emerald-300"
+                          : "bg-rose-800/20 text-rose-700 dark:text-rose-300"
+                      )}
+                    >
+                      {c.isVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                      {c.isVisible ? "Revelada" : "Oculta"}
+                    </span>
+                  )}
+                </div>
+
+                {format === "cassete" ? (
+                  <div className="flex items-center justify-between rounded border border-white/10 bg-black/45 px-3 py-2 text-[11px] font-mono-num">
+                    <span>◉ LADO A</span>
+                    <span className="tracking-widest text-amber-300">▓▓░░░▓▓</span>
+                    <span>◉</span>
+                  </div>
+                ) : null}
+
+                <h3 className="text-sm font-bold leading-snug">{c.title}</h3>
+                <p className="whitespace-pre-wrap text-xs leading-relaxed opacity-90">{c.summary}</p>
+
+                <div className="flex flex-wrap gap-2 pt-1 text-[11px] opacity-80">
+                  {cleanObject && (
+                    <span className="inline-flex items-center gap-1">
+                      <Package size={12} /> {cleanObject}
+                    </span>
+                  )}
+                  {people
+                    .filter((p) => c.linkedNpcIds.includes(p.id))
+                    .map((p) => (
+                      <span key={p.id} className="inline-flex items-center gap-1">
+                        <UserRoundSearch size={12} /> {p.name}
+                      </span>
+                    ))}
+                  {places
+                    .filter((p) => c.linkedLocationIds.includes(p.id))
+                    .map((p) => (
+                      <span key={p.id} className="inline-flex items-center gap-1">
+                        <MapPin size={12} /> {p.name}
+                      </span>
+                    ))}
+                </div>
               </div>
-            )}
-          </article>
-        ))}
+
+              {isStoryteller && (
+                <div className="flex flex-wrap gap-1.5 border-t border-current/15 pt-2">
+                  <button
+                    type="button"
+                    className="btn-accent min-h-9 px-2.5 text-xs"
+                    disabled={busy}
+                    onClick={() =>
+                      run(() => updateTimelineEvent(campaign.id, c.id, { isVisible: !c.isVisible }))
+                    }
+                  >
+                    {c.isVisible ? "Ocultar" : "Revelar aos agentes"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost-glass min-h-9 px-2.5 text-xs"
+                    onClick={() => {
+                      const parsed = parseClueFormat(c.evidenceObject);
+                      setWriting(true);
+                      setEdit(c);
+                      setClueFormat(parsed.format);
+                      setSelectedNpc(c.linkedNpcIds[0] ?? "");
+                      setSelectedPlace(c.linkedLocationIds[0] ?? "");
+                      setScene(c.era.slice(prefix.length));
+                    }}
+                  >
+                    Editar
+                  </button>
+                </div>
+              )}
+            </article>
+          );
+        })}
       </div>
+
       {!shown.length && (
-        <p>{review ? "Nenhuma pista oculta nesta seleção." : "Nenhuma pista disponível nesta seleção."}</p>
+        <p className="text-xs text-[var(--text-muted)]">
+          {review ? "Nenhuma pista oculta nesta seleção." : "Nenhuma pista disponível nesta seleção."}
+        </p>
       )}
+
       {isStoryteller && writing && (
         <form
           key={edit?.id ?? "new"}
-          className="scene-form"
+          className="scene-form space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4"
           onSubmit={(e) => {
             e.preventDefault();
-            const form = e.currentTarget,
-              f = new FormData(form);
-            const title = String(f.get("title")).trim(),
-              sceneName = scene.trim();
+            const form = e.currentTarget;
+            const f = new FormData(form);
+            const title = String(f.get("title")).trim();
+            const sceneName = scene.trim();
             if (!title || !sceneName) return;
             const payload = {
               title,
               era: prefix + sceneName,
-              evidenceObject: String(f.get("object")).trim(),
+              evidenceObject: formatEvidenceObject(clueFormat, String(f.get("object") ?? "")),
               summary: String(f.get("summary")).trim(),
-              linkedNpcIds: f.get("npc") ? [String(f.get("npc"))] : [],
-              linkedLocationIds: f.get("place") ? [String(f.get("place"))] : [],
+              linkedNpcIds: selectedNpc ? [selectedNpc] : [],
+              linkedLocationIds: selectedPlace ? [selectedPlace] : [],
             };
             void run(async () => {
               if (edit) await updateTimelineEvent(campaign.id, edit.id, payload);
@@ -178,14 +296,37 @@ export function InvestigationBoard() {
           }}
         >
           <h3>{edit ? "Editar pista" : "Preparar pista oculta"}</h3>
-          <label>
-            Cena
+
+          <div className="space-y-1">
+            <span className="text-xs text-[var(--text-muted)]">Formato da Evidência</span>
+            <div className="flex flex-wrap gap-1.5">
+              {CLUE_FORMATS.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setClueFormat(id)}
+                  className={cn(
+                    "inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold",
+                    clueFormat === id
+                      ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                      : "border-[var(--border)] text-[var(--text-muted)]"
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" /> {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="block space-y-1 text-xs">
+            <span>Cena</span>
             <input
               required
               maxLength={80}
               value={scene}
               onChange={(e) => setScene(e.target.value)}
               list="investigation-scenes"
+              className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5"
             />
           </label>
           <datalist id="investigation-scenes">
@@ -193,46 +334,107 @@ export function InvestigationBoard() {
               <option key={s}>{s}</option>
             ))}
           </datalist>
-          <label>
-            Pista ou objeto
-            <input required maxLength={160} name="title" defaultValue={edit?.title} />
+
+          <label className="block space-y-1 text-xs">
+            <span>Pista ou objeto</span>
+            <input
+              required
+              maxLength={160}
+              name="title"
+              defaultValue={edit?.title}
+              className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5"
+            />
           </label>
-          <label>
-            Evidência material (opcional)
-            <input name="object" maxLength={160} defaultValue={edit?.evidenceObject} />
+
+          <label className="block space-y-1 text-xs">
+            <span>Evidência material (opcional)</span>
+            <input
+              name="object"
+              maxLength={160}
+              defaultValue={parseClueFormat(edit?.evidenceObject).cleanObject}
+              className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5"
+            />
           </label>
-          <label>
-            O que a equipe descobre
-            <textarea name="summary" maxLength={10000} defaultValue={edit?.summary} />
+
+          <label className="block space-y-1 text-xs">
+            <span>O que a equipe descobre</span>
+            <textarea
+              name="summary"
+              maxLength={10000}
+              defaultValue={edit?.summary}
+              className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5"
+            />
           </label>
-          <label>
-            Suspeito
-            <select name="npc" defaultValue={edit?.linkedNpcIds[0] ?? ""}>
-              <option value="">Sem vínculo</option>
-              {people.map((p) => (
-                <option value={p.id} key={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Local
-            <select name="place" defaultValue={edit?.linkedLocationIds[0] ?? ""}>
-              <option value="">Sem vínculo</option>
-              {places.map((p) => (
-                <option value={p.id} key={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+
+          {people.length > 0 ? (
+            <div className="space-y-1">
+              <span className="text-xs text-[var(--text-muted)]">Suspeito vinculado</span>
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedNpc("")}
+                  className={cn(
+                    "rounded border px-2 py-1 text-[11px]",
+                    selectedNpc === "" ? "border-[var(--accent)] bg-[var(--accent)]/20" : "border-[var(--border)]"
+                  )}
+                >
+                  Sem vínculo
+                </button>
+                {people.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSelectedNpc(p.id)}
+                    className={cn(
+                      "rounded border px-2 py-1 text-[11px]",
+                      selectedNpc === p.id ? "border-[var(--accent)] bg-[var(--accent)]/20" : "border-[var(--border)]"
+                    )}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {places.length > 0 ? (
+            <div className="space-y-1">
+              <span className="text-xs text-[var(--text-muted)]">Local vinculado</span>
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlace("")}
+                  className={cn(
+                    "rounded border px-2 py-1 text-[11px]",
+                    selectedPlace === "" ? "border-[var(--accent)] bg-[var(--accent)]/20" : "border-[var(--border)]"
+                  )}
+                >
+                  Sem vínculo
+                </button>
+                {places.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSelectedPlace(p.id)}
+                    className={cn(
+                      "rounded border px-2 py-1 text-[11px]",
+                      selectedPlace === p.id ? "border-[var(--accent)] bg-[var(--accent)]/20" : "border-[var(--border)]"
+                    )}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="scene-actions">
-            <button className="btn-accent" disabled={busy}>
+            <button className="btn-accent min-h-10" disabled={busy}>
               Salvar pista
             </button>
             <button
               type="button"
+              className="btn-ghost-glass min-h-10"
               onClick={() => {
                 setWriting(false);
                 setEdit(null);

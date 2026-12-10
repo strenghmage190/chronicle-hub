@@ -18,6 +18,7 @@
 }
 .ordem-membrane[data-state="2"] { --membrane-edge: #d4a864; }
 .ordem-membrane[data-state="3"] { --membrane-edge: #cb736a; }
+.ordem-membrane[data-state="4"] { --membrane-edge: #ef4444; }
 .ordem-membrane-glass {
   border-color: color-mix(in srgb, var(--membrane-edge) 65%, transparent);
   background: linear-gradient(150deg, #343032, #171618 43%, #232123);

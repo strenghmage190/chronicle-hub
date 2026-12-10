@@ -204,7 +204,7 @@ export function RollFeed({
   return (
     <section aria-label={title} className={`session-type font-sans ${modal ? "loom-history" : "rounded-xl border border-white/10 bg-[#11131d] p-4"}`}>
       <header className={modal ? "loom-view-title" : undefined}><h2 className="font-display tracking-wide text-xl">{title}</h2></header>
-      {(modal || project || secretFilter) && (
+      {(modal || project || secretFilter || Boolean(contextLabel)) && (
         <div className={modal ? "loom-segments" : "feed-filters my-2 flex flex-wrap gap-1"}>
           {filters.map((f) => (
             <button

@@ -188,6 +188,8 @@ function StandardDiceDrawer({
   const [ordemPeCost, setOrdemPeCost] = useState<number>(0);
   const payingRequest = useRef(false);
   const [ordemExtraDice, setOrdemExtraDice] = useState(0);
+  const [ordemThreatRange, setOrdemThreatRange] = useState(20);
+  const [ordemCritMult, setOrdemCritMult] = useState(2);
   const [ordemPeSpent, setOrdemPeSpent] = useState(false);
 
   // Assimilação controls
@@ -1230,6 +1232,38 @@ function StandardDiceDrawer({
               </div>
             ) : system === "ordem_paranormal" ? (
               <div className="space-y-3">
+                {/* Todos os 5 Atributos (AGI, FOR, INT, PRE, VIG) sem corte */}
+                <div className="grid grid-cols-5 gap-1">
+                  {([
+                    { key: "agi", short: "AGI" },
+                    { key: "for", short: "FOR" },
+                    { key: "int", short: "INT" },
+                    { key: "pre", short: "PRE" },
+                    { key: "vig", short: "VIG" },
+                  ] as const).map((attr) => {
+                    const sheetAttrs = (currentSheet?.systemData as { attributes?: Record<string, number> } | undefined)?.attributes;
+                    const val = typeof sheetAttrs?.[attr.key] === "number" ? sheetAttrs[attr.key] : undefined;
+                    return (
+                      <button
+                        key={attr.key}
+                        type="button"
+                        onClick={() => {
+                          if (typeof val === "number") setOrdemAttr(val);
+                          setOrdemLabel(attr.short);
+                        }}
+                        className="flex min-h-11 flex-col items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-1 py-1 text-center transition hover:border-[var(--accent)]"
+                      >
+                        <span className="text-[9px] font-bold tracking-wider text-[var(--text-muted)]">
+                          {attr.short}
+                        </span>
+                        <span className="font-mono-num text-xs font-bold text-[var(--text-primary)]">
+                          {val ?? "—"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <input
                   type="text"
                   value={ordemLabel}
@@ -1239,9 +1273,16 @@ function StandardDiceDrawer({
                 />
                 <div className="grid gap-2">
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-[var(--accent-muted)] uppercase">
-                      Dados Atributo (d20)
-                    </label>
+                    <div className="flex items-center justify-between px-1">
+                      <label className="text-[10px] text-[var(--accent-muted)] uppercase">
+                        Dados Atributo (d20)
+                      </label>
+                      {ordemAttr === 0 ? (
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                          Atributo 0 → 2d20 (menor)
+                        </span>
+                      ) : null}
+                    </div>
                     <input
                       type="number"
                       min={0}
@@ -1262,10 +1303,36 @@ function StandardDiceDrawer({
                   choices={[{ value: -1, label: "−1d20" }, { value: 0, label: "Sem ajuste" }, { value: 1, label: "+1d20" }]}
                   onChange={setOrdemExtraDice}
                 />
+                <div className="grid grid-cols-2 gap-2">
+                  <ChoiceChips
+                    label="Margem Ameaça"
+                    value={ordemThreatRange}
+                    choices={[20, 19, 18, 17].map((v) => ({ value: v, label: `${v}+` }))}
+                    onChange={setOrdemThreatRange}
+                  />
+                  <ChoiceChips
+                    label="Crítico"
+                    value={ordemCritMult}
+                    choices={[2, 3, 4].map((v) => ({ value: v, label: `×${v}` }))}
+                    onChange={setOrdemCritMult}
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={rolling}
-                  onClick={() => executeOrdemRoll(ordemAttr, ordemBonus, ordemLabel, rollerName, ordemExtraDice)}
+                  onClick={() => {
+                    const critTag =
+                      ordemThreatRange < 20 || ordemCritMult > 2
+                        ? ` (${ordemThreatRange}/×${ordemCritMult})`
+                        : "";
+                    void executeOrdemRoll(
+                      ordemAttr,
+                      ordemBonus,
+                      `${ordemLabel || "Teste"}${critTag}`,
+                      rollerName,
+                      ordemExtraDice
+                    );
+                  }}
                   className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
                 >
                   Rolar {Math.max(1, (ordemAttr <= 0 ? 2 : ordemAttr) + ordemExtraDice) + (ordemAttr <= 0 ? "d20 (menor)" : "d20 (maior)")} +{" "}

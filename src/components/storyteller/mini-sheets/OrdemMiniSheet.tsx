@@ -7,7 +7,9 @@ import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import {
   ORDEM_ATTRIBUTES,
   calcOrdemMaxLoad,
+  calcOrdemPdMax,
   calcOrdemUsedLoad,
+  getOrdemExposureSteps,
   type OrdemResourceField,
   type OrdemSystemData,
 } from "@/lib/systems/ordem";
@@ -36,11 +38,17 @@ export function OrdemMiniSheet({
   onWhisper: () => void;
   onSecret: () => void;
 }) {
-  const pePerTurn = Math.max(1, Math.floor(ordem.nex / 5));
+  const pePerTurn =
+    ordem.classe === "Sobrevivente"
+      ? (ordem.survivorStage ?? 1)
+      : getOrdemExposureSteps(ordem.nex);
+  const usePd = Boolean(ordem.optionalRules?.determinationPoints);
+  const pdMax = ordem.pdMax ?? calcOrdemPdMax(ordem.classe, ordem.nex, ordem.attributes.pre, ordem.survivorStage ?? 1);
+  const pdCurrent = ordem.pdCurrent ?? pdMax;
   const isDying = ordem.pvCurrent <= 0;
   const isBloodied = !isDying && ordem.pvCurrent <= Math.floor(ordem.pvMax / 2);
-  const isInsane = ordem.sanCurrent <= 0;
-  const isShaken = !isInsane && ordem.sanCurrent <= Math.floor(ordem.sanMax / 2);
+  const isInsane = usePd ? pdCurrent <= 0 : ordem.sanCurrent <= 0;
+  const isShaken = !isInsane && (usePd ? pdCurrent <= Math.floor(pdMax / 2) : ordem.sanCurrent <= Math.floor(ordem.sanMax / 2));
   const usedLoad = calcOrdemUsedLoad(ordem.ordemInventory);
   const maxLoad = calcOrdemMaxLoad(ordem.attributes.for, ordem.maxLoadOverride);
   const knownElements = Array.from(
@@ -69,7 +77,9 @@ export function OrdemMiniSheet({
       }
       badges={
         <>
-          <StatusBadge tone="info">NEX {ordem.nex}%</StatusBadge>
+          <StatusBadge tone="info">
+            {ordem.classe === "Sobrevivente" ? `Estágio ${ordem.survivorStage ?? 1}` : `NEX ${ordem.nex}%`}
+          </StatusBadge>
           {isDying ? (
             <StatusBadge tone="danger" icon={<AlertOctagon className="h-2.5 w-2.5" />}>
               Morrendo
@@ -161,13 +171,20 @@ export function OrdemMiniSheet({
       onSecret={onSecret}
       onAdjustXp={onAdjustXp}
     >
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs"
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs"
           onClick={() => requestDiceRoll({ label: "Teste de Sanidade · Vontade", characterId: char.id, characterName: char.name,
             attributeKey: "pre", skillKey: "Vontade", ordemAttr: ordem.attributes.pre, ordemBonus: ordem.skills.Vontade ?? 0 })}>Teste de Sanidade</button>
-        {[1, 2].map(cost => <button key={cost} type="button" className="btn-ghost-glass min-h-11 px-2 text-xs"
-          disabled={ordem.sanCurrent <= 0} onClick={() => onAdjustOrdem("san", -cost)}>Dano mental −{cost}</button>)}
-        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onWhisper}>Sussurrar</button>
+        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs"
+          onClick={() => requestDiceRoll({ label: "Custo do Paranormal · Ocultismo (DT 20+PE)", characterId: char.id, characterName: char.name,
+            attributeKey: "int", skillKey: "Ocultismo", ordemAttr: ordem.attributes.int, ordemBonus: ordem.skills.Ocultismo ?? 0 })}>Custo do Paranormal</button>
+        {[1, 2].map(cost => <button key={cost} type="button" className="btn-ghost-glass min-h-10 px-2 text-xs"
+          disabled={(usePd ? pdCurrent : ordem.sanCurrent) <= 0} onClick={() => onAdjustOrdem(usePd ? "pd" : "san", -cost)}>Dano mental −{cost}</button>)}
+        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs text-rose-300"
+          disabled={isDying} onClick={() => onAdjustOrdem("pv", -ordem.pvCurrent)}>Morrendo</button>
+        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs text-purple-300"
+          disabled={isInsane} onClick={() => onAdjustOrdem(usePd ? "pd" : "san", -(usePd ? pdCurrent : ordem.sanCurrent))}>Enlouquecendo</button>
+        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs" onClick={onWhisper}>Sussurrar</button>
       </div>
       <GaugeResourceRow
         label="PV"
@@ -186,33 +203,55 @@ export function OrdemMiniSheet({
         onDelta={(d) => onAdjustOrdem("pv", d)}
       />
 
-      <GaugeResourceRow
-        label="Sanidade"
-        icon={<TrackerSymbol kind="ordem-san" className="h-3.5 w-3.5" />}
-        current={ordem.sanCurrent}
-        max={ordem.sanMax}
-        color="amber"
-        step5
-        statusTag={
-          isInsane
-            ? { text: "Enlouquecendo", tone: "danger" }
-            : isShaken
-              ? { text: "Perturbado", tone: "warn" }
-              : undefined
-        }
-        onDelta={(d) => onAdjustOrdem("san", d)}
-      />
+      {usePd ? (
+        <GaugeResourceRow
+          label="PD"
+          icon={<TrackerSymbol kind="ordem-pe" className="h-3.5 w-3.5" />}
+          current={pdCurrent}
+          max={pdMax}
+          color="amber"
+          step5={pdMax >= 15}
+          sublabel={`Limite ${pePerTurn} PD/turno`}
+          statusTag={
+            isInsane
+              ? { text: "Enlouquecendo", tone: "danger" }
+              : isShaken
+                ? { text: "Perturbado", tone: "warn" }
+                : undefined
+          }
+          onDelta={(d) => onAdjustOrdem("pd", d)}
+        />
+      ) : (
+        <>
+          <GaugeResourceRow
+            label="Sanidade"
+            icon={<TrackerSymbol kind="ordem-san" className="h-3.5 w-3.5" />}
+            current={ordem.sanCurrent}
+            max={ordem.sanMax}
+            color="amber"
+            step5
+            statusTag={
+              isInsane
+                ? { text: "Enlouquecendo", tone: "danger" }
+                : isShaken
+                  ? { text: "Perturbado", tone: "warn" }
+                  : undefined
+            }
+            onDelta={(d) => onAdjustOrdem("san", d)}
+          />
 
-      <GaugeResourceRow
-        label="PE"
-        icon={<TrackerSymbol kind="ordem-pe" className="h-3.5 w-3.5" />}
-        current={ordem.peCurrent}
-        max={ordem.peMax}
-        color="amber"
-        step5={ordem.peMax >= 15}
-        sublabel={`Limite ${pePerTurn} PE/turno`}
-        onDelta={(d) => onAdjustOrdem("pe", d)}
-      />
+          <GaugeResourceRow
+            label="PE"
+            icon={<TrackerSymbol kind="ordem-pe" className="h-3.5 w-3.5" />}
+            current={ordem.peCurrent}
+            max={ordem.peMax}
+            color="amber"
+            step5={ordem.peMax >= 15}
+            sublabel={`Limite ${pePerTurn} PE/turno`}
+            onDelta={(d) => onAdjustOrdem("pe", d)}
+          />
+        </>
+      )}
     </MiniSheetCardShell>
   );
 }

@@ -8,18 +8,21 @@ import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { logSecretDiceRoll } from "@/lib/firebase/dice";
+import { ORDEM_BRAND_ASSETS } from "@/lib/systems/ordemAssets";
 
 const membrane = [
   { label: "Intacta", effect: "A Realidade mantém o Outro Lado isolado." },
   { label: "Estável", effect: "A barreira resiste, embora o paranormal já possa deixar vestígios." },
   { label: "Danificada", effect: "Manifestações paranormais encontram passagem." },
   { label: "Arruinada", effect: "A barreira oferece pouca resistência ao Outro Lado." },
+  { label: "Rompida", effect: "A Membrana cedeu. Entidades e anomalias invadem a realidade sem filtro." },
 ];
 
 const fractures = [
   "M32 0 38 19 31 28 43 34 38 52 49 64 47 80",
   "M31 28 21 34 14 29 0 40 M43 34 59 22 72 26 84 12 100 15 M38 52 24 61 13 58 0 67",
   "M38 19 49 9 50 0 M59 22 62 7 75 0 M43 34 60 45 66 60 90 65 100 73 M38 52 42 73 32 80 M21 34 14 44 3 47",
+  "M0 12 22 20 38 19 M100 32 76 38 59 22 M50 42 64 56 88 80 M18 80 28 60 38 52 M72 26 85 45 100 50",
 ];
 
 type TensionSystem = "ordem_paranormal" | "assimilacao" | "vtm_v20";
@@ -41,12 +44,18 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, chil
     const state = membrane[value] ?? membrane[0];
     return (
       <section aria-label="Estado da Membrana" className="ordem-membrane space-y-2 rounded-xl border p-4" data-state={value}>
-        <div className="ordem-membrane-glass relative overflow-hidden rounded-lg border px-3 py-2">
+        <div className="ordem-membrane-glass relative overflow-hidden rounded-lg border px-3 py-2.5">
+          <img
+            src={ORDEM_BRAND_ASSETS.ordoLogo}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3 top-1/2 h-12 w-auto -translate-y-1/2 object-contain opacity-15"
+          />
           <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 80" preserveAspectRatio="none" fill="none">
             {fractures.slice(0, value).map(path => <path key={path} d={path} stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
           </svg>
           <div className="relative">
-            <h2 className="font-display text-lg">Estado da Membrana</h2>
+            <h2 className="font-display text-lg">O Vidro da Membrana · {state.label}</h2>
             <p className="text-sm" aria-live="polite">{state.effect}</p>
           </div>
         </div>

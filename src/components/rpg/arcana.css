@@ -273,7 +273,7 @@
   position: absolute;
   z-index: -1;
   inset: 10% 12%;
-  background: color-mix(in srgb, #47afc3 45%, transparent);
+  background: color-mix(in srgb, var(--accent, #b08d57) 42%, transparent);
   clip-path: polygon(
     50% 0,
     81% 100%,
@@ -286,6 +286,47 @@
     3% 39%,
     80% 97%
   );
+}
+.ordem-radial::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: url("/images/ordem/S_mbolo_Maior_ocultista.webp") center/contain no-repeat;
+  opacity: 0.12;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ordem-radial::after {
+    animation: ordem-circle-spin 60s linear infinite;
+  }
+}
+@keyframes ordem-circle-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ordem-cast-flash {
+  0% {
+    filter: brightness(1) drop-shadow(0 0 0 transparent);
+    transform: scale(1);
+  }
+  35% {
+    filter: brightness(2.2) drop-shadow(0 0 18px var(--accent, #b08d57));
+    transform: scale(1.18);
+  }
+  100% {
+    filter: brightness(1) drop-shadow(0 0 0 transparent);
+    transform: scale(1);
+  }
+}
+.ordem-cast-flash {
+  animation: ordem-cast-flash 600ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ordem-cast-flash {
+    animation: none;
+  }
 }
 .ordem-radial > div:nth-child(1) {
   grid-area: 1/3;
@@ -304,6 +345,12 @@
 }
 .arcana-grid .arcana-cover {
   aspect-ratio: 2/2.85;
+}
+@media (max-width: 640px) {
+  .arcana-grid .arcana-cover {
+    aspect-ratio: auto;
+    min-height: 5.25rem;
+  }
 }
 .arcana-grid .arcana-index {
   margin-bottom: auto;
