@@ -1188,13 +1188,13 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                                   setRitualVersionById((prev) => ({ ...prev, [ritual.id]: option.name }))
                                 }
                                 className={cn(
-                                  "font-mono-num whitespace-nowrap rounded border px-1.5 py-1 text-[10px] font-semibold transition",
+                                  "font-mono-num min-w-0 truncate whitespace-nowrap rounded border px-1 py-1 text-[9.5px] font-semibold transition",
                                   activeOption.name === option.name
                                     ? "border-[var(--accent)] bg-[var(--accent)]/25 text-[#ece7de]"
                                     : "border-[var(--border)] bg-black/30 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                                 )}
                               >
-                                {option.name === "Normal" ? "Padrão" : option.name === "Discente" ? "Disc." : "Verd."} · {option.cost}
+                                {option.name === "Normal" ? "Padrão" : option.name === "Discente" ? "Disc" : "Verd"} {option.cost}
                               </button>
                             ))}
                           </div>
@@ -1202,17 +1202,17 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                             <button
                               type="button"
                               onClick={() => openRitual(activeOption.name, activeOption.cost, true)}
-                              className="inline-flex items-center justify-center gap-1 rounded border border-[var(--border)] bg-black/35 px-2 py-1.5 text-[11px] font-semibold text-[#ece7de] hover:border-[var(--accent)]"
+                              className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--border)] bg-black/35 px-1.5 py-1.5 text-[10.5px] font-semibold text-[#ece7de] hover:border-[var(--accent)]"
                             >
-                              <Dices className="h-3.5 w-3.5 text-[var(--accent)]" /> Rolar
+                              <Dices className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" /> Rolar
                             </button>
                             {canEdit ? (
                               <button
                                 type="button"
                                 onClick={handleCastRitual}
-                                className="inline-flex items-center justify-center gap-1 rounded border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-2 py-1.5 text-[11px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
+                                className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-1.5 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
                               >
-                                <Sparkles className="h-3 w-3 text-[var(--accent)]" /> Conjurar · {activeOption.cost}
+                                <Sparkles className="h-3 w-3 shrink-0 text-[var(--accent)]" /> Conjurar {activeOption.cost}
                               </button>
                             ) : <span />}
                           </div>
