@@ -1,5 +1,7 @@
 "use client";
 import { useStress, longName } from "./stress";
+import { DomainPanel } from "@/components/character/wizard/DomainPanel";
+import { setHavenPurchase } from "@/lib/v5/domainPurchases";
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { LiveCardSummary } from "../../../packages/beyonders-sheet/components/characterCreation/LiveCardSummary";
@@ -96,12 +98,26 @@ export function WizardRelics() {
   );
 }
 
+function HavenPreview() {
+  const stress = useStress();
+  const [site, setSite] = useState("oficina");
+  const [name, setName] = useState(stress === "Texto Longo" ? longName : "");
+  const [rows, change] = useState(() => {
+    const initial = setHavenPurchase([], "Refúgio", stress === "Vazio" ? 0 : 1);
+    return stress === "Alerta Crítico" ? setHavenPurchase(initial, "Comprometido", 2) : initial;
+  });
+  const buy = (key: string, dots: number) => change(old => setHavenPurchase(old, key, dots));
+  return <DomainPanel purchases={rows} haven={rows.find(row => row.name === "Refúgio")?.dots ?? 0}
+    setHaven={level => buy("Refúgio", level)} setModule={buy} site={site} setSite={setSite} name={name} setName={setName}/>;
+}
+
 export function Signature({ system }: { system: CampaignSystem }) {
   const stress = useStress();
   const long = stress === "Texto Longo";
   const [path, setPath] = useState(0),
     [element, setElement] = useState<OrdemKnownElement>("Conhecimento"),
     [name, setName] = useState(long ? longName : "O Cartógrafo");
+  if (stress === "Vazio" && system === "vtm_v5") return <HavenPreview/>;
   if (stress === "Vazio")
     return <p className="dk-empty">Nenhuma personagem selecionada.</p>;
   const medal = BEYONDERS_PATHWAY_SYMBOLS[path];
@@ -209,6 +225,7 @@ export function Signature({ system }: { system: CampaignSystem }) {
               <PredatorEmblem name="Sereia" className="size-10" />
               Predador · Sereia
             </div>
+            <HavenPreview/>
           </>
         ) : (
           <>

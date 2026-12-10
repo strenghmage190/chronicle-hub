@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 370">
+<defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#77633d" opacity=".15" stroke-width=".6"/></pattern>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
+<linearGradient id="sun" x2=".35" y2="1"><stop stop-color="#dc9a32" stop-opacity=".74"/><stop offset="1" stop-color="#efd798" stop-opacity="0"/></linearGradient></defs>
+<rect width="620" height="370" fill="#ddcba7"/><rect width="620" height="370" filter="url(#grain)" opacity=".11"/><rect width="620" height="370" fill="url(#grid)"/>
+<g fill="none" stroke="#67583f" opacity=".65"><path d="M20 33V20h13m554 0h13v13M20 337v13h13m554 0h13v-13 M75 45h470m-470 -5v10m470 -10v10" stroke-width="1"/>
+<path d="M579 99V61l-5 14 5-4 5 4z" fill="#554736"/></g>
+<text x="579" y="56" text-anchor="middle" font-family="serif" font-size="11" fill="#493e30">N</text>
+<path d="M99 69H489V110H547V319H99Z" fill="#ebdfc4" fill-opacity=".58" fill-rule="evenodd" stroke="#443a2e" stroke-width="7" stroke-linejoin="miter"/>
+<path d="M99 69H489V110H547V319H99Z" fill="none" stroke="#d6bf95" stroke-width="2"/>
+<path d="M158 69h63l30 100h-63z" fill="url(#sun)"/>
+<path d="M258 69V137 M258 171V240 M99 240H180 M217 240H345 M381 240H547 M354 110V189 M354 225V240" fill="none" stroke="#4b4234" stroke-width="5"/>
+<path d="M158 69h63" stroke="#f6e9c7" stroke-width="7"/><path d="M158 69h63" stroke="#765d3a" stroke-width="1.3"/>
+<path d="M258 137h34 M258 171a34 34 0 0 0 34 -34" fill="none" stroke="#7d694e" stroke-width="1.3"/>
+<g transform="translate(108 82)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="37" height="47"/><rect x="4" y="4" width="29" height="10" rx="2"/><path d="M1 18h35"/></g>
+<g transform="translate(270 139)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="33" height="57"/><path d="M1 6h31 M1 12h31 M1 18h31 M1 24h31 M1 30h31 M1 36h31 M1 42h31 M1 48h31 M1 54h31 M17 50V8l-4 6m4-6 4 6"/></g>
+<g transform="translate(452 258)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="58" height="23" rx="4"/><path d="M5 3v15h48V3M29 4v13"/></g>
+<text x="175" y="184" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">ALCOVA</text>
+<text x="309" y="120" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">ESCADA</text>
+<text x="448" y="186" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">SALÃO</text>
+<text x="239" y="300" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">GALERIA</text>
+<path d="M43 340h64m-64-4v8m16-8v8m16-8v8m16-8v8m16-8v8" fill="none" stroke="#65563e"/><g transform="translate(276 319) rotate(0)"><path d="M0 0h34" stroke="#dfccab" stroke-width="8"/><path d="M0 0v-34 M0 -34a34 34 0 0 1 34 34" fill="none" stroke="#766349" stroke-width="1.3"/></g>
+</svg>

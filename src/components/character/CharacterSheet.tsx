@@ -1,5 +1,7 @@
 "use client";
 
+import { HavenDrawing } from "./wizard/DomainPanel";
+import { resolveHavenPlan } from "@/lib/v5/havenPlans";
 import "./v5-hunger-sheet.css";
 import { BloodWebBoard } from "./wizard/BloodWebBoard";
 import { characterWeb } from "@/lib/v5/bloodWeb";
@@ -356,6 +358,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   }
 
   const bpInfo = getBloodPotencyInfo(character.bloodPotency);
+  const havenPlan = resolveHavenPlan(character.advantages.find(item => item.name === "Refúgio")?.dots ?? 0,
+    typeof character.systemData?.havenSite === "string" ? character.systemData.havenSite : "");
+  const havenName = typeof character.systemData?.havenName === "string" ? character.systemData.havenName : "";
   const embrace = character.systemData?.embrace;
   const sireClan = typeof character.systemData?.sireClan === "string" ? character.systemData.sireClan : "";
   const embraceMemory = character.systemData?.embraceMemory;
@@ -871,6 +876,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       {activeTab === "blood_web" && <BloodWebBoard name={character.name} clan={character.clan} avatar={character.avatarUrl} web={characterWeb(character)}
         change={effectiveCanEdit ? bloodWeb=>queuePatch({systemData:{...character.systemData,bloodWeb}}) : undefined}/>}
+      {activeTab === "advantages" && havenPlan && <HavenDrawing plan={havenPlan} purchases={character.advantages} name={havenName}/>}
       {activeTab === "advantages" ? (
         <AdvantagesAndTouchstonesTab
           advantages={character.advantages}

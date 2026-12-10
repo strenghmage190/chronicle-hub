@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 370">
+<defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#77633d" opacity=".15" stroke-width=".6"/></pattern>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
+<linearGradient id="sun" x2=".35" y2="1"><stop stop-color="#dc9a32" stop-opacity=".74"/><stop offset="1" stop-color="#efd798" stop-opacity="0"/></linearGradient></defs>
+<rect width="620" height="370" fill="#ddcba7"/><rect width="620" height="370" filter="url(#grain)" opacity=".11"/><rect width="620" height="370" fill="url(#grid)"/>
+<g fill="none" stroke="#67583f" opacity=".65"><path d="M20 33V20h13m554 0h13v13M20 337v13h13m554 0h13v-13 M75 45h470m-470 -5v10m470 -10v10" stroke-width="1"/>
+<path d="M579 99V61l-5 14 5-4 5 4z" fill="#554736"/></g>
+<text x="579" y="56" text-anchor="middle" font-family="serif" font-size="11" fill="#493e30">N</text>
+<path d="M70 60H547V325H70Z M102 88H516V293H382V217H248V293H102Z" fill="#ebdfc4" fill-opacity=".58" fill-rule="evenodd" stroke="#443a2e" stroke-width="7" stroke-linejoin="miter"/>
+<path d="M70 60H547V325H70Z M102 88H516V293H382V217H248V293H102Z" fill="none" stroke="#d6bf95" stroke-width="2"/>
+<path d="M274 88h80l30 100h-80z" fill="url(#sun)"/>
+<path d="M248 88V134 M248 172V217 M382 88V134 M382 172V217 M102 204H175 M212 204H248 M382 204H443 M481 204H516" fill="none" stroke="#4b4234" stroke-width="5"/>
+<path d="M274 88h80" stroke="#f6e9c7" stroke-width="7"/><path d="M274 88h80" stroke="#765d3a" stroke-width="1.3"/>
+<path d="M248 134h38 M248 172a38 38 0 0 0 38 -38" fill="none" stroke="#7d694e" stroke-width="1.3"/>
+<g transform="translate(113 100)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="37" height="47"/><rect x="4" y="4" width="29" height="10" rx="2"/><path d="M1 18h35"/></g>
+<g transform="translate(459 225)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="58" height="23" rx="4"/><path d="M5 3v15h48V3M29 4v13"/></g>
+<g transform="translate(278 242)" fill="none" stroke="#7e7056" stroke-width="1.4"><circle cx="32" cy="24" r="19"/><circle cx="32" cy="24" r="14"/><path d="M12 24h40M32 4v40"/></g>
+<text x="170" y="169" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">ALA OESTE</text>
+<text x="316" y="187" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">ÁTRIO</text>
+<text x="452" y="165" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">ALA LESTE</text>
+<text x="314" y="306" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">PÁTIO</text>
+<path d="M43 340h64m-64-4v8m16-8v8m16-8v8m16-8v8m16-8v8" fill="none" stroke="#65563e"/><g transform="translate(290 325) rotate(0)"><path d="M0 0h34" stroke="#dfccab" stroke-width="8"/><path d="M0 0v-34 M0 -34a34 34 0 0 1 34 34" fill="none" stroke="#766349" stroke-width="1.3"/></g>
+<path d="M290 217h34" stroke="#e4d4b6" stroke-width="8"/><path d="M290 217v-34m0 0a34 34 0 0 1 34 34" stroke="#766349" fill="none"/></svg>
