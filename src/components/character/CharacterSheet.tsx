@@ -974,8 +974,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             Especialidades ({character.specialties.length})
           </button>
         </div>
-
-
       </div>
 
       {rightTab === "skills" ? (
@@ -989,7 +987,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </label>
           <p className="hidden text-xs text-[var(--text-secondary)] lg:block">{selectedAttrDef
             ? `${selectedAttrDef.label} · Escolha uma perícia` : "Escolha um atributo na coluna à esquerda."}</p>
-          <p className="text-xs text-[var(--text-secondary)]">Toque no nome para preparar a parada ou em Rolar para lançar os dados.</p>
           <div className="flex flex-wrap gap-1">
             {(
               [
@@ -1017,8 +1014,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
           <p className="text-xs text-[var(--text-secondary)]" aria-live="polite">
             {selectedAttrDef
-              ? `Atributo escolhido: ${selectedAttrDef.label}. Clique na perícia para preparar a parada ou no dado para rolar.`
-              : "Clique na perícia para escolher o atributo no rolador. O dado rola com o atributo sugerido."}
+              ? `Atributo escolhido: ${selectedAttrDef.label}. Toque no nome para preparar a parada ou em Rolar para lançar os dados.`
+              : "Toque no nome para escolher o atributo no rolador. Rolar usa o atributo sugerido."}
           </p>
           <div className="space-y-1">
             {SKILLS.filter(
