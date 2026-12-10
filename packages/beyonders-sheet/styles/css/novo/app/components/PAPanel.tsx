@@ -460,8 +460,8 @@ export function PAPanel({
           </p>
         )}
 
-        {!isBoonActive && (
         {/* Digestion Progress / Evolution Ceremony */}
+        {!isBoonActive && (
         <div className={`rounded-xl bg-zinc-800/20 border ${isBoonActive ? 'border-purple-900/30' : 'border-red-900/30'} p-4 relative overflow-hidden`}>
           <div className={`absolute inset-0 bg-gradient-to-b ${isBoonActive ? 'from-purple-900/5' : 'from-red-900/5'} to-transparent pointer-events-none`} />
 
