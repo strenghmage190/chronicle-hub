@@ -8,12 +8,15 @@ interface HavenPlan {
 }
 
 export const havenPlans: HavenPlan[] = [
-  { id: "oficina", name: "Oficina de bairro", base: 1 },
-  { id: "apartamento", name: "Apartamento térreo", base: 1 },
-  { id: "sobrado", name: "Sobrado antigo", base: 2 },
-  { id: "galpao", name: "Galpão industrial", base: 2 },
+  { id: "oficina", name: "Oficina fechada", base: 1 },
+  { id: "apartamento", name: "Porão subterrâneo", base: 1 },
+  { id: "cripta", name: "Cripta antiga", base: 1 },
+  { id: "sobrado", name: "Casarão urbano", base: 2 },
+  { id: "galpao", name: "Clube noturno", base: 2 },
+  { id: "cobertura", name: "Cobertura blindada", base: 2 },
   { id: "mansao", name: "Mansão murada", base: 3 },
-  { id: "bunker", name: "Bunker subterrâneo", base: 3 },
+  { id: "bunker", name: "Subsolo de banco", base: 3 },
+  { id: "complexo", name: "Complexo gótico", base: 3 },
 ];
 
 export function resolveHavenPlan(base: number, id: string) {

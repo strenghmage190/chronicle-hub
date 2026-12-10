@@ -5,7 +5,7 @@ import { ArrowDown, Network, Scale, Focus, Diamond, Droplet, Check, Minus, Plus,
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
 import { NightPortals, type Sect, type PortalPhase } from "./NightPortals";
-import { havenTotals, resolveHavenPlan } from "@/lib/v5/havenPlans";
+import { resolveHavenPlan } from "@/lib/v5/havenPlans";
 import havenStyles from "./HavenStudio.module.css";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
@@ -293,7 +293,6 @@ export function VampireWizardSteps({
   const skillProfileDialog = useRef<HTMLDialogElement>(null);
   const profileCards = useRef<HTMLDivElement>(null);
   const changeProfileButton = useRef<HTMLButtonElement>(null);
-  const [profilePickerOpen, setProfilePickerOpen] = useState(false);
   const profileOptionsId = useId();
   const profileDialogTitleId = useId();
   const skillProfileDialogTitleId = useId();
@@ -357,7 +356,7 @@ export function VampireWizardSteps({
     if (step !== 5 && portalPhase === "open") setPortalPhase("table");
   }, [step, portalPhase]);
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(3).fill(""));
-  const [purchaseTab, setPurchaseTab] = useState<"compras" | "refugio">("compras");
+  const [purchaseTab, setPurchaseTab] = useState<"pacto" | "compras" | "refugio">("pacto");
   const [havenName, setHavenName] = useState("");
   const [havenSite,setHavenSite]=useState("");
   const [savedWeb,setSavedWeb]=useState(emptyWeb);
@@ -453,7 +452,6 @@ export function VampireWizardSteps({
     desire: draftField(desire, setDesire),
     v5Attrs: draftField(v5Attrs, setV5Attrs),
     skillSpread: draftField(skillSpread, setSkillSpread),
-    profilePickerOpen: draftField(profilePickerOpen, setProfilePickerOpen),
     v5Skills: draftField(v5Skills, setV5Skills),
     v5Specialties: draftField(v5Specialties, setV5Specialties),
     clanCandidate: draftField(clanCandidate, setClanCandidate),
@@ -596,7 +594,6 @@ export function VampireWizardSteps({
   }
 
   const havenPlan = resolveHavenPlan(havenDots, havenSite);
-  const havenBudget = havenTotals(v5Advantages);
 
   function changeHaven(name: string, dots: number) {
     setV5Advantages(old => setHavenPurchase(old, name, dots));
@@ -1285,7 +1282,6 @@ export function VampireWizardSteps({
 
   function closeSkillProfilePicker() {
     skillProfileDialog.current?.close();
-    setProfilePickerOpen(false);
     requestAnimationFrame(() => changeProfileButton.current?.focus({ preventScroll: true }));
   }
 
@@ -1324,18 +1320,17 @@ export function VampireWizardSteps({
     closeSkillProfilePicker();
   }
 
-  const inlineProfileOpen = step === 3 && profilePickerOpen;
   const skillProfileSummary = (
     <section className="skill-profile-picker" aria-labelledby={skillProfileTitleId}>
       <div className="skill-profile-summary">
         <div className="skill-profile-current">
-          {!inlineProfileOpen && <CurrentProfileIcon aria-hidden="true"/>}
+          <CurrentProfileIcon aria-hidden="true"/>
           <div>
-            <h3 id={skillProfileTitleId}>{step === 3 ? "Perfil de Perícias · Ato V" : "Perfil de Perícias"}</h3>
-            {!inlineProfileOpen && <>
+            <h3 id={skillProfileTitleId}>Perfil de Perícias</h3>
+            <>
               <strong>{currentProfile.label}</strong>
               <small>{formatSkillSpread(currentProfile.targets)}</small>
-            </>}
+            </>
           </div>
         </div>
         <div className="skill-profile-actions">
@@ -1343,19 +1338,11 @@ export function VampireWizardSteps({
             {profileToRestore && <button className="btn-ghost-glass" type="button" onClick={undoSkillProfile}>Desfazer troca</button>}
           </span>
           <button className="btn-ghost-glass" type="button" ref={changeProfileButton}
-            aria-expanded={step === 3 ? inlineProfileOpen : undefined} aria-controls={profileOptionsId}
-            aria-haspopup={step === 4 ? "dialog" : undefined}
+            aria-controls={profileOptionsId} aria-haspopup="dialog"
             onClick={() => {
-              if (step === 4) {
-                skillProfileDialog.current?.showModal();
-                profileCards.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
-              } else {
-                setProfilePickerOpen(!inlineProfileOpen);
-                if (!inlineProfileOpen) requestAnimationFrame(() => profileCards.current
-                  ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus());
-              }
-            }}>
-            {inlineProfileOpen ? "Recolher" : "Trocar perfil"}
+              skillProfileDialog.current?.showModal();
+              profileCards.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+            }}>Trocar perfil
           </button>
         </div>
       </div>
@@ -1408,6 +1395,277 @@ export function VampireWizardSteps({
       </footer>
     </dialog>
   );
+
+  const personalCatalog = ((step === 5 && purchaseTab === "compras") || (step === 6 && webCatalog)) && <>
+            {/* Added advantages */}
+            {v5Advantages.length > 0 ? (
+              <div className="space-y-2 rounded-xl border border-amber-500/25 bg-black/35 p-3">
+                <span className="text-xs font-semibold text-amber-200">
+                  Compras pessoais ({v5Advantages.length})
+                </span>
+                <div className="space-y-1.5">
+                  {v5Advantages.map((adv) => (
+                    <div
+                      key={adv.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-semibold text-amber-100">{adv.name}</span>{adv.type === "loresheet" && <p>{adv.description}</p>}
+                        <span className="ml-2 text-[10px] uppercase text-[var(--text-muted)]">
+                          {adv.type === "background"
+                            ? "Antecedente"
+                            : adv.type === "merit"
+                              ? "Qualidade"
+                              : adv.type === "flaw"
+                                ? "Defeito"
+                                : "Loresheet"}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {adv.type === "loresheet" || adv.id.startsWith("mask:") || adv.name === "Refúgio" || adv.id.startsWith("haven:") ? (
+                          <span>{adv.dots} {adv.dots === 1 ? "ponto" : "pontos"}</span>
+                        ) : <>                        <button type="button" aria-label={"Reduzir "+adv.name} disabled={adv.dots<=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots-1}:a))}><Minus size={14} aria-hidden="true" /></button>
+                        <DotRating
+                          value={adv.dots}
+                          min={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1}
+                          max={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5}
+                          onChange={(dots) =>
+                            setV5Advantages((prev) =>
+                              prev.map((a) => (a.id === adv.id ? { ...a, dots } : a))
+                            )
+                          }
+                        />
+                        <button type="button" aria-label={"Aumentar "+adv.name} disabled={adv.dots>=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots+1}:a))}><Plus size={14} aria-hidden="true" /></button>
+                        </>}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (adv.name === "Refúgio") { setPurchaseTab("refugio"); setStep(5); }
+                            else setV5Advantages(prev => prev.filter(a => a.id !== adv.id));
+                          }}
+                          className="p-1 text-zinc-400 hover:text-red-400"
+                          aria-label={adv.name === "Refúgio" ? "Editar base do refúgio" : `Remover ${adv.name}`}
+                        >
+                          {adv.name === "Refúgio" ? "Editar" : <Trash2 className="h-3.5 w-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {/* Searchable catalog */}
+            <div className="space-y-3 rounded-xl border border-white/10 bg-black/30 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-amber-200">
+                  Catálogo de Vantagens, Antecedentes, Defeitos & Loresheets
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {setCustomAdvType(advCategory === "all" ? "background" : advCategory); setCustomAdvOpen(v => !v);}}
+                  className="btn-ghost-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px]"
+                >
+                  <Plus className="h-3 w-3" /> {advCategory === "background" ? "Criar antecedente" : "Criar personalizado"}
+                </button>
+              </div>
+
+              {customAdvOpen ? (
+                <div className="space-y-2 rounded-xl border border-amber-500/30 bg-black/45 p-3">
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={customAdvName}
+                      onChange={(e) => setCustomAdvName(e.target.value)}
+                      placeholder="Nome..."
+                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                    <div className="pact-dots" role="group" aria-label="Tipo da compra">
+                      {([["background","Antecedente"],["merit","Qualidade"],["flaw","Defeito"],["loresheet","Loresheet"]] as const).map(([type,label]) =>
+                        <button type="button" key={type} aria-pressed={customAdvType === type} onClick={() => setCustomAdvType(type)}>{label}</button>)}
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={customAdvDots}
+                      onChange={(e) => setCustomAdvDots(clamp(Number(e.target.value) || 1, 1, 5))}
+                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={customAdvDesc}
+                      onChange={(e) => setCustomAdvDesc(e.target.value)}
+                      placeholder="Descrição..."
+                      className="input-dark flex-1 rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!customAdvName.trim()) return;
+                        if (customAdvType === "loresheet") {
+                          const name = customAdvName.trim();
+                          if (loreRestriction(name) || v5Advantages.some(a => a.id === loreId(name, customAdvDots))) return;
+                          setV5Advantages(old => toggleLore(old, name, customAdvDots, customAdvDesc.trim() || "Benefício da crônica"));
+                          setCustomAdvOpen(false);
+                          return;
+                        }
+                        if (customAdvType==="background" && customAdvName.trim()==="Status") {
+                          setStatus(customAdvDots); setPurchaseTab("pacto"); setStep(5); setCustomAdvOpen(false); return;
+                        }
+                        if (customAdvName.trim() === "Refúgio") {
+                          setPurchaseTab("refugio");
+                          setStep(5);
+                          setCustomAdvOpen(false);
+                          return;
+                        }
+                        setPersonalPurchase({ type: customAdvType, name: customAdvName.trim(), dots: customAdvDots, description: customAdvDesc.trim() });
+                        setCustomAdvName("");
+                        setCustomAdvDesc("");
+                        setCustomAdvOpen(false);
+                      }}
+                      className="btn-accent rounded-lg px-3 py-1.5 text-xs font-semibold"
+                    >
+                      Salvar
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
+                  <input
+                    type="text"
+                    style={{ paddingLeft: "2.5rem" }}
+                    value={advSearch}
+                    onChange={(e) => setAdvSearch(e.target.value)}
+                    placeholder="Buscar vantagem, antecedente, defeito..."
+                    className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      { id: "all", label: "Todos" },
+                      { id: "background", label: "Antecedentes" },
+                      { id: "merit", label: "Qualidades" },
+                      { id: "flaw", label: "Defeitos" },
+                      { id: "loresheet", label: "Loresheets" },
+                    ] as const
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setAdvCategory(cat.id)}
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
+                        advCategory === cat.id
+                          ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                          : "border-white/10 bg-black/30 text-[var(--text-secondary)]"
+                      )}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                {[
+                  ...homebrewAdvantages.map((item) => ({
+                    id: `hb:${item.id}`,
+                    name: item.nome,
+                    type: (/defeito/i.test(item.categoria)
+                      ? "flaw"
+                      : /loresheet/i.test(item.categoria)
+                        ? "loresheet"
+                        : /antecedente/i.test(item.categoria)
+                          ? "background"
+                          : "merit") as Advantage["type"],
+                    minDots: 1,
+                    maxDots: 5,
+                    summary: item.descricao || "Item homebrew da campanha.",
+                    origem: "homebrew" as const,
+                  })),
+                  ...["Sobrevivente da Convenção de Praga","Rede SchreckNET"].map(name=>({id:name,name,type:"loresheet" as const,minDots:1,maxDots:5,summary:"Folha da crônica · "+chronicleLore[name][0],origem:"homebrew" as const})),
+                  ...V5_ADVANTAGES_CATALOG.map((adv) => ({
+                    ...adv,
+                    origem: "oficial" as const,
+                  })),
+                ]
+                  .filter((entry) => {
+                    if (entry.type === "background" && ["Status", "Refúgio"].includes(entry.name)) return false;
+                    if (entry.type === "loresheet" && advCategory !== "loresheet") return false;
+                    if (advCategory !== "all" && entry.type !== advCategory) return false;
+                    if ("thinBloodOnly" in entry && entry.thinBloodOnly) return false;
+                    const q = advSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      entry.name.toLowerCase().includes(q) ||
+                      entry.summary.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="flex flex-col justify-between gap-2 rounded-xl border border-white/10 bg-black/35 p-3 text-xs"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-semibold text-amber-100">{entry.name}</span>
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase",
+                              entry.origem === "homebrew"
+                                ? "border-purple-400/40 bg-purple-950/50 text-purple-200"
+                                : "border-white/15 bg-white/5 text-[var(--text-secondary)]"
+                            )}
+                          >
+                            {entry.origem === "homebrew" ? "Homebrew" : `${entry.minDots}–${entry.maxDots} pontos`}
+                          </span>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                          {entry.summary}
+                        </p>
+                      </div>
+                      {entry.type === "loresheet" ? <div className="lore-purchases"><button type="button" aria-expanded={expandedLore===entry.id} onClick={()=>setExpandedLore(expandedLore===entry.id?"":entry.id)}>Benefícios de {entry.name}</button>{expandedLore===entry.id && <>
+                        <p>Benefícios independentes · {v5Advantages.filter(a=>a.type==="loresheet" && a.name===entry.name).reduce((sum,a)=>sum+a.dots,0)} pontos comprados nesta folha.</p>
+                        {loreRestriction(entry.name) && <small>{loreRestriction(entry.name)}</small>}
+                        {Array.from({length: 5}, (_, i) => i + 1).map(n => {
+                          const selected = v5Advantages.some(a => a.id === loreId(entry.name, n));
+                          const description = chronicleLore[entry.name]?.[n-1] || entry.summary;
+                          return <button type="button" key={n} aria-pressed={selected}
+                            disabled={!selected && Boolean(loreRestriction(entry.name))}
+                            className="flex items-center gap-2 rounded border border-white/20 px-2 py-1 text-left aria-pressed:border-amber-400 disabled:opacity-50"
+                            onClick={() => setV5Advantages(old => toggleLore(old, entry.name, n, description))}>
+                            {selected ? <Check size={14}/> : <Diamond size={14}/>} <span><strong>{description}</strong><small>{selected?"Adquirido · devolver":"Comprar por"} {n} {n===1?"ponto":"pontos"} de Vantagens</small></span>
+                          </button>;
+                        })}
+                      </>}</div> : (
+                      <div className="pact-dots" role="group" aria-label={entry.name}>
+                        {Array.from({ length: entry.maxDots - entry.minDots + 1 }, (_, i) => {
+                          const dots = entry.minDots + i;
+                          const matches = (a: Advantage) => a.name === entry.name && a.type === entry.type;
+                          return <button key={dots} type="button" aria-label={`${entry.name}, nível ${dots}`}
+                            disabled={entry.name === "Sem Refúgio" && havenDots > 0}
+                            aria-pressed={v5Advantages.some(a => matches(a) && a.dots === dots)}
+                            onClick={() => setPersonalPurchase({ type: entry.type, name: entry.name, dots, description: entry.summary })}>{dots}♦</button>;
+                        })}
+                      {entry.name==="Máscara" && v5Advantages.some(a=>a.name==="Máscara" && a.dots>=2) && ["Zerado","Sapateiro"].map(name=>{
+                        const id="mask:"+name, paid=v5Advantages.some(a=>a.id===id);
+                        return <button key={id} type="button" aria-pressed={paid} onClick={()=>setV5Advantages(old=>paid ? old.filter(a=>a.id!==id) : [...old,{id,name,type:"merit",dots:1,description:"Especialização de Máscara"}])}>{name} (1•)</button>;
+                      })}
+                      </div>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+  </>;
 
   return (
     <WizardShell
@@ -1581,14 +1839,7 @@ export function VampireWizardSteps({
           </div>
         ) : step === 3 ? (
           <BloodAllocation key="atributos" house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS}
-            values={v5Attrs} change={changeAttributes}>
-            {skillProfileSummary}
-            <div className="skill-profile-options" id={profileOptionsId} hidden={!inlineProfileOpen}>
-              <p>Escolha como vai distribuir as Perícias no Ato V.</p>
-              {skillProfileOptions}
-            </div>
-            {skillProfileWarning}
-          </BloodAllocation>
+            values={v5Attrs} change={changeAttributes}/>
         ) : step === 4 ? (
           <div className="space-y-4">
             <BloodAllocation key="pericias" house={allowHouseRules} traits={SKILLS} skill
@@ -1634,7 +1885,11 @@ export function VampireWizardSteps({
           </section>
         ) : step === 5 ? (
           <div className="space-y-4">
-            <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
+            <nav className={havenStyles.tabs} aria-label="Ato VI">
+              {([["pacto", "Pacto da Corte"], ["refugio", "O Arquiteto do Refúgio"], ["compras", "Antecedentes, Loresheets & Pertences"]] as const).map(([key,label]) =>
+                <button key={key} type="button" className="btn-ghost-glass" aria-pressed={purchaseTab === key} onClick={() => setPurchaseTab(key)}>{label}</button>)}
+            </nav>
+            {purchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
               setPhase={setPortalPhase} setStatus={setStatus} setFaction={setFaction}
               choose={next => {
                 if (next !== sect) {
@@ -1644,13 +1899,8 @@ export function VampireWizardSteps({
                 }
                 setPortalPhase("open");
               }}
-            />
-            {portalPhase === "sealed" && <>
+            /> : <>
             {purchaseBudget}
-            <nav className={havenStyles.tabs} aria-label="Seções de compras">
-              <button type="button" className="btn-ghost-glass" aria-pressed={purchaseTab === "compras"} onClick={() => setPurchaseTab("compras")}>Compras</button>
-              <button type="button" className="btn-ghost-glass" aria-pressed={purchaseTab === "refugio"} onClick={() => setPurchaseTab("refugio")}>Refúgio</button>
-            </nav>
             {purchaseTab === "refugio" ? <DomainPanel purchases={v5Advantages} haven={havenDots}
               setHaven={level => { changeHaven("Refúgio", level); setHavenSite(resolveHavenPlan(level, "")?.id ?? ""); }}
               place={(name, dots, room, annex, offset) => setV5Advantages(rows => setHavenPlacement(setHavenPurchase(rows, name, dots), havenPlan!.id, name, room, annex, offset))}
@@ -1692,15 +1942,11 @@ export function VampireWizardSteps({
               {!!v5Predator.bloodPotencyDelta && <li>Potência do Sangue +{v5Predator.bloodPotencyDelta}</li>}</ul></> :
               <p>Confirme seu predador no Ato III para ver os benefícios herdados.</p>}
             </section>}
-            <section className={havenStyles.summary} aria-label="Resumo do refúgio">
-              <div><strong className="font-display">{havenPlan ? havenName.trim() || havenPlan.name : "Refúgio"}</strong>
-                <small>{havenPlan ? (havenName.trim() ? havenPlan.name + " · " : "") + havenBudget.cost + " em Vantagens · " + havenBudget.flaws + " em Defeitos" : "Sem pontos investidos"}</small></div>
-              <button type="button" className="btn-ghost-glass" onClick={() => setPurchaseTab("refugio")}>{havenPlan ? "Editar refúgio" : "Configurar refúgio"}</button>
-            </section>
             <section className="predator-bequest"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}>{item}</button>)}</fieldset>)}</section>
 
-            </>}
+            {personalCatalog}
             <button className="blood-seal" type="button" onClick={()=>{setWebCatalog(false);setStep(6);}}><Check className="inline-block size-4" aria-hidden="true" /> Continuar para a teia</button>
+            </>}
             </>}
           </div>
         ) : step===6 ? (
@@ -1711,274 +1957,7 @@ export function VampireWizardSteps({
             </nav>
             {webCatalog ? <>
               {purchaseBudget}
-            {/* Added advantages */}
-            {v5Advantages.length > 0 ? (
-              <div className="space-y-2 rounded-xl border border-amber-500/25 bg-black/35 p-3">
-                <span className="text-xs font-semibold text-amber-200">
-                  Compras pessoais ({v5Advantages.length})
-                </span>
-                <div className="space-y-1.5">
-                  {v5Advantages.map((adv) => (
-                    <div
-                      key={adv.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <span className="font-semibold text-amber-100">{adv.name}</span>{adv.type === "loresheet" && <p>{adv.description}</p>}
-                        <span className="ml-2 text-[10px] uppercase text-[var(--text-muted)]">
-                          {adv.type === "background"
-                            ? "Antecedente"
-                            : adv.type === "merit"
-                              ? "Qualidade"
-                              : adv.type === "flaw"
-                                ? "Defeito"
-                                : "Loresheet"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {adv.type === "loresheet" || adv.id.startsWith("mask:") || adv.name === "Refúgio" || adv.id.startsWith("haven:") ? (
-                          <span>{adv.dots} {adv.dots === 1 ? "ponto" : "pontos"}</span>
-                        ) : <>                        <button type="button" aria-label={"Reduzir "+adv.name} disabled={adv.dots<=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots-1}:a))}><Minus size={14} aria-hidden="true" /></button>
-                        <DotRating
-                          value={adv.dots}
-                          min={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.minDots??1}
-                          max={V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5}
-                          onChange={(dots) =>
-                            setV5Advantages((prev) =>
-                              prev.map((a) => (a.id === adv.id ? { ...a, dots } : a))
-                            )
-                          }
-                        />
-                        <button type="button" aria-label={"Aumentar "+adv.name} disabled={adv.dots>=(V5_ADVANTAGES_CATALOG.find(a=>a.name===adv.name)?.maxDots??5)} onClick={()=>setV5Advantages(old=>old.map(a=>a.id===adv.id?{...a,dots:a.dots+1}:a))}><Plus size={14} aria-hidden="true" /></button>
-                        </>}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (adv.name === "Refúgio") { setPurchaseTab("refugio"); setStep(5); }
-                            else setV5Advantages(prev => prev.filter(a => a.id !== adv.id));
-                          }}
-                          className="p-1 text-zinc-400 hover:text-red-400"
-                          aria-label={adv.name === "Refúgio" ? "Editar base do refúgio" : `Remover ${adv.name}`}
-                        >
-                          {adv.name === "Refúgio" ? "Editar" : <Trash2 className="h-3.5 w-3.5" />}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {/* Searchable catalog */}
-            <div className="space-y-3 rounded-xl border border-white/10 bg-black/30 p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-amber-200">
-                  Catálogo de Vantagens, Antecedentes, Defeitos & Loresheets
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {setCustomAdvType(advCategory === "all" ? "background" : advCategory); setCustomAdvOpen(v => !v);}}
-                  className="btn-ghost-glass inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px]"
-                >
-                  <Plus className="h-3 w-3" /> {advCategory === "background" ? "Criar antecedente" : "Criar personalizado"}
-                </button>
-              </div>
-
-              {customAdvOpen ? (
-                <div className="space-y-2 rounded-xl border border-amber-500/30 bg-black/45 p-3">
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    <input
-                      type="text"
-                      value={customAdvName}
-                      onChange={(e) => setCustomAdvName(e.target.value)}
-                      placeholder="Nome..."
-                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
-                    />
-                    <div className="pact-dots" role="group" aria-label="Tipo da compra">
-                      {([["background","Antecedente"],["merit","Qualidade"],["flaw","Defeito"],["loresheet","Loresheet"]] as const).map(([type,label]) =>
-                        <button type="button" key={type} aria-pressed={customAdvType === type} onClick={() => setCustomAdvType(type)}>{label}</button>)}
-                    </div>
-                    <input
-                      type="number"
-                      min={1}
-                      max={5}
-                      value={customAdvDots}
-                      onChange={(e) => setCustomAdvDots(clamp(Number(e.target.value) || 1, 1, 5))}
-                      className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={customAdvDesc}
-                      onChange={(e) => setCustomAdvDesc(e.target.value)}
-                      placeholder="Descrição..."
-                      className="input-dark flex-1 rounded-lg px-2.5 py-1.5 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!customAdvName.trim()) return;
-                        if (customAdvType === "loresheet") {
-                          const name = customAdvName.trim();
-                          if (loreRestriction(name) || v5Advantages.some(a => a.id === loreId(name, customAdvDots))) return;
-                          setV5Advantages(old => toggleLore(old, name, customAdvDots, customAdvDesc.trim() || "Benefício da crônica"));
-                          setCustomAdvOpen(false);
-                          return;
-                        }
-                        if (customAdvType==="background" && customAdvName.trim()==="Status") {
-                          setStatus(customAdvDots); setStep(5); setCustomAdvOpen(false); return;
-                        }
-                        if (customAdvName.trim() === "Refúgio") {
-                          setPurchaseTab("refugio");
-                          setStep(5);
-                          setCustomAdvOpen(false);
-                          return;
-                        }
-                        setPersonalPurchase({ type: customAdvType, name: customAdvName.trim(), dots: customAdvDots, description: customAdvDesc.trim() });
-                        setCustomAdvName("");
-                        setCustomAdvDesc("");
-                        setCustomAdvOpen(false);
-                      }}
-                      className="btn-accent rounded-lg px-3 py-1.5 text-xs font-semibold"
-                    >
-                      Salvar
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex-1 min-w-[200px]">
-                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
-                  <input
-                    type="text"
-                    style={{ paddingLeft: "2.5rem" }}
-                    value={advSearch}
-                    onChange={(e) => setAdvSearch(e.target.value)}
-                    placeholder="Buscar vantagem, antecedente, defeito..."
-                    className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
-                  />
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {(
-                    [
-                      { id: "all", label: "Todos" },
-                      { id: "background", label: "Antecedentes" },
-                      { id: "merit", label: "Qualidades" },
-                      { id: "flaw", label: "Defeitos" },
-                      { id: "loresheet", label: "Loresheets" },
-                    ] as const
-                  ).map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setAdvCategory(cat.id)}
-                      className={cn(
-                        "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
-                        advCategory === cat.id
-                          ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                          : "border-white/10 bg-black/30 text-[var(--text-secondary)]"
-                      )}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                {[
-                  ...homebrewAdvantages.map((item) => ({
-                    id: `hb:${item.id}`,
-                    name: item.nome,
-                    type: (/defeito/i.test(item.categoria)
-                      ? "flaw"
-                      : /loresheet/i.test(item.categoria)
-                        ? "loresheet"
-                        : /antecedente/i.test(item.categoria)
-                          ? "background"
-                          : "merit") as Advantage["type"],
-                    minDots: 1,
-                    maxDots: 5,
-                    summary: item.descricao || "Item homebrew da campanha.",
-                    origem: "homebrew" as const,
-                  })),
-                  ...["Sobrevivente da Convenção de Praga","Rede SchreckNET"].map(name=>({id:name,name,type:"loresheet" as const,minDots:1,maxDots:5,summary:"Folha da crônica · "+chronicleLore[name][0],origem:"homebrew" as const})),
-                  ...V5_ADVANTAGES_CATALOG.map((adv) => ({
-                    ...adv,
-                    origem: "oficial" as const,
-                  })),
-                ]
-                  .filter((entry) => {
-                    if (entry.type === "background" && ["Status", "Refúgio"].includes(entry.name)) return false;
-                    if (entry.type === "loresheet" && advCategory !== "loresheet") return false;
-                    if (advCategory !== "all" && entry.type !== advCategory) return false;
-                    if ("thinBloodOnly" in entry && entry.thinBloodOnly) return false;
-                    const q = advSearch.trim().toLowerCase();
-                    if (!q) return true;
-                    return (
-                      entry.name.toLowerCase().includes(q) ||
-                      entry.summary.toLowerCase().includes(q)
-                    );
-                  })
-                  .map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="flex flex-col justify-between gap-2 rounded-xl border border-white/10 bg-black/35 p-3 text-xs"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-amber-100">{entry.name}</span>
-                          <span
-                            className={cn(
-                              "shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase",
-                              entry.origem === "homebrew"
-                                ? "border-purple-400/40 bg-purple-950/50 text-purple-200"
-                                : "border-white/15 bg-white/5 text-[var(--text-secondary)]"
-                            )}
-                          >
-                            {entry.origem === "homebrew" ? "Homebrew" : `${entry.minDots}–${entry.maxDots} pontos`}
-                          </span>
-                        </div>
-                        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                          {entry.summary}
-                        </p>
-                      </div>
-                      {entry.type === "loresheet" ? <div className="lore-purchases"><button type="button" aria-expanded={expandedLore===entry.id} onClick={()=>setExpandedLore(expandedLore===entry.id?"":entry.id)}>Benefícios de {entry.name}</button>{expandedLore===entry.id && <>
-                        <p>Benefícios independentes · {v5Advantages.filter(a=>a.type==="loresheet" && a.name===entry.name).reduce((sum,a)=>sum+a.dots,0)} pontos comprados nesta folha.</p>
-                        {loreRestriction(entry.name) && <small>{loreRestriction(entry.name)}</small>}
-                        {Array.from({length: 5}, (_, i) => i + 1).map(n => {
-                          const selected = v5Advantages.some(a => a.id === loreId(entry.name, n));
-                          const description = chronicleLore[entry.name]?.[n-1] || entry.summary;
-                          return <button type="button" key={n} aria-pressed={selected}
-                            disabled={!selected && Boolean(loreRestriction(entry.name))}
-                            className="flex items-center gap-2 rounded border border-white/20 px-2 py-1 text-left aria-pressed:border-amber-400 disabled:opacity-50"
-                            onClick={() => setV5Advantages(old => toggleLore(old, entry.name, n, description))}>
-                            {selected ? <Check size={14}/> : <Diamond size={14}/>} <span><strong>{description}</strong><small>{selected?"Adquirido · devolver":"Comprar por"} {n} {n===1?"ponto":"pontos"} de Vantagens</small></span>
-                          </button>;
-                        })}
-                      </>}</div> : (
-                      <div className="pact-dots" role="group" aria-label={entry.name}>
-                        {Array.from({ length: entry.maxDots - entry.minDots + 1 }, (_, i) => {
-                          const dots = entry.minDots + i;
-                          const matches = (a: Advantage) => a.name === entry.name && a.type === entry.type;
-                          return <button key={dots} type="button" aria-label={`${entry.name}, nível ${dots}`}
-                            disabled={entry.name === "Sem Refúgio" && havenDots > 0}
-                            aria-pressed={v5Advantages.some(a => matches(a) && a.dots === dots)}
-                            onClick={() => setPersonalPurchase({ type: entry.type, name: entry.name, dots, description: entry.summary })}>{dots}♦</button>;
-                        })}
-                      {entry.name==="Máscara" && v5Advantages.some(a=>a.name==="Máscara" && a.dots>=2) && ["Zerado","Sapateiro"].map(name=>{
-                        const id="mask:"+name, paid=v5Advantages.some(a=>a.id===id);
-                        return <button key={id} type="button" aria-pressed={paid} onClick={()=>setV5Advantages(old=>paid ? old.filter(a=>a.id!==id) : [...old,{id,name,type:"merit",dots:1,description:"Especialização de Máscara"}])}>{name} (1•)</button>;
-                      })}
-                      </div>
-                      )}
-                    </div>
-                  ))}
-              </div>
-            </div>
-
+              {personalCatalog}
             </> : <BloodWebBoard web={bloodWeb} change={setSavedWeb} name={name} clan={clan} avatar={avatarUrl}
               initialSelection={webSelection} onChooseBackground={openWebCatalog}/>}
           </div>

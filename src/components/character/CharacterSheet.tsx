@@ -1,6 +1,6 @@
 "use client";
 
-import { HavenDrawing } from "./wizard/DomainPanel";
+import { HavenDrawing } from "./wizard/HavenBlueprint";
 import { resolveHavenPlan } from "@/lib/v5/havenPlans";
 import "./v5-hunger-sheet.css";
 import { BloodWebBoard } from "./wizard/BloodWebBoard";

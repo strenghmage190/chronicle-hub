@@ -1,58 +1,67 @@
-import type { Advantage } from "./types";
 import { havenId } from "./domainPurchases";
+import { havenPlans } from "./havenPlans";
+import type { Advantage } from "./types";
 
-export interface HavenRoom {
+export interface Space {
   name: string;
   x: number;
   y: number;
-  width: number;
-  height: number;
-  side: "north" | "south";
+  w: number;
+  h: number;
+  side?: "N" | "S" | "E" | "W";
 }
 
-function room(name: string, x: number, y: number, width: number, height: number, side: HavenRoom["side"]): HavenRoom {
-  return { name, x, y, width, height, side };
-}
-
-// Each selectable area shares a real exterior wall with its possible extension.
-export const roomsBySite: Record<string, HavenRoom[]> = {
-  oficina: [room("Salão de serviço",88,72,267,250,"north"),room("Depósito",355,72,197,129,"north"),room("Fundos",355,201,197,93,"south")],
-  apartamento: [room("Quarto",115,65,175,86,"north"),room("Cozinha",290,65,217,86,"north"),room("Área de serviço",115,231,218,88,"south"),room("Sala",333,231,174,88,"south")],
-  sobrado: [room("Alcova",99,69,159,171,"north"),room("Escada",258,69,96,170,"north"),room("Salão",354,110,193,130,"north"),room("Galeria",99,240,448,79,"south")],
-  galpao: [room("Nave industrial",65,92,313,196,"north"),room("Oficina",378,92,170,112,"north"),room("Anexo",448,204,100,84,"south")],
-  mansao: [room("Ala oeste",102,88,146,116,"north"),room("Átrio",248,88,134,129,"south"),room("Ala leste",382,88,134,116,"north"),room("Saleta",382,204,134,89,"south")],
-  bunker: [room("Eclusa",133,75,71,72,"north"),room("Galeria",204,75,163,239,"north"),room("Câmara",367,75,106,159,"north"),room("Abrigo",367,234,114,80,"south")],
+export const annexTitles: Record<string, string> = {
+  "Biblioteca": "Biblioteca oculta", "Cela": "Contenção", "Laboratório": "Laboratório de sangue",
+  "Posto médico": "Enfermaria", "Arsenal oculto": "Cofre oculto", "Passagem secreta": "Túnel de fuga",
 };
 
-export const dedicatedRooms = ["Biblioteca", "Arsenal oculto", "Cela", "Laboratório", "Posto médico"];
-export function isSpatial(name: string) {
-  return !["Localização", "Assombrado", "Comprometido", "Sinistro"].includes(name);
+const previousRooms: Record<string,string[]> = {
+  oficina: ["Salão de serviço","Depósito","Fundos"], apartamento: ["Quarto","Cozinha","Área de serviço","Sala"],
+  sobrado: ["Alcova","Escada","Salão","Galeria"], galpao: ["Nave industrial","Oficina","Anexo"],
+  mansao: ["Ala oeste","Átrio","Ala leste","Saleta"], bunker: ["Eclusa","Galeria","Câmara","Abrigo"],
+};
+
+function layout(plan: typeof havenPlans[number], index: number) {
+  const left = 152, right = 608, top = 112, bottom = 334;
+  const split = [354,394,368][index % 3];
+  const rooms: Space[] = [];
+  const add = (name: string, x: number, y: number, w: number, h: number) => rooms.push({name,x,y,w,h});
+  add("Câmara de sono diurno", left, top, split-left, 96);
+  add("Estudo", split, top, right-split, 96);
+  add("Corredor interno", left, 208, right-left, 38);
+  add("Filtro de entrada",left,246,plan.base === 1 ? right-left : 170,88);
+  if (plan.base > 1) {
+    add("Galeria de recepção",322,246,plan.base === 3 ? 145 : 286,88);
+    if (plan.base === 3) add("Garagem blindada",467,246,141,88);
+  }
+  const slots: Space[] = [
+    {name:"Anexo norte",x:196,y:40,w:135,h:72,side:"N"},
+    {name:"Anexo leste",x:right,y:150,w:120,h:78,side:"E"},
+    {name:"Subsolo sul",x:226,y:bottom,w:137,h:75,side:"S"},
+    {name:"Rota oeste",x:32,y:206,w:120,h:75,side:"W"},
+  ];
+  if (plan.base >= 2) slots.push({name:"Anexo nordeste",x:430,y:40,w:140,h:72,side:"N"},{name:"Anexo sudeste",x:453,y:bottom,w:126,h:75,side:"S"});
+  if (plan.base === 3) slots.push({name:"Anexo sudoeste",x:32,y:286,w:120,h:48,side:"W"});
+  return { rooms, slots };
 }
-export function occupants(rows: Advantage[], site: string, roomName: string) {
-  return rows.filter(row => row.id.startsWith("haven:") && row.havenPlacement?.[site]?.room === roomName);
-}
-export function setHavenPlacement(rows: Advantage[], site: string, name: string, target: string, annex: boolean, offset = 0.5) {
-  if (!roomsBySite[site]?.some(room => room.name === target) || !isSpatial(name)) return rows;
-  const id = havenId(name);
-  if (annex && (!dedicatedRooms.includes(name) || occupants(rows, site, target).some(row => row.id !== id && row.havenPlacement?.[site]?.annex))) return rows;
-  return rows.map(row => row.id === id ? { ...row, havenPlacement: { ...row.havenPlacement, [site]: { room: target, annex, offset: Math.max(0, Math.min(1, offset)) } } } : row);
+export const havenLayouts = Object.fromEntries(havenPlans.map((plan,i) => [plan.id,layout(plan,i)]));
+
+export function placementTarget(row: Advantage, site: string) {
+  const saved = row.havenPlacement?.[site];
+  if (!saved) return;
+  const {rooms, slots} = havenLayouts[site];
+  const spaces = annexTitles[row.id.slice(6)] ? slots : rooms;
+  if (spaces.some(space => space.name === saved.room)) return saved.room;
+  const old = previousRooms[site]?.indexOf(saved.room) ?? -1;
+  if (old >= 0) return spaces[old % spaces.length].name;
 }
 
-export function furnitureSlots(rows: Advantage[], site: string, room: HavenRoom) {
-  const columns = Math.max(1, Math.floor((room.width - 12) / 30));
-  const taken = new Set<number>();
-  return rows.map(row => {
-    const offset = row.havenPlacement?.[site]?.offset ?? 0.5;
-    const preferred = Math.round(offset * (columns - 1));
-    const order = Array.from({length: columns}, (_, index) => index)
-      .sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred));
-    let lane = 0;
-    while (order.every(column => taken.has(lane * columns + column))) lane++;
-    const column = order.find(column => !taken.has(lane * columns + column))!;
-    taken.add(lane * columns + column);
-    const x = room.x + (column + 0.5) * room.width / columns;
-    const distance = 11 + lane * 19;
-    const y = room.side === "north" ? room.y + distance : room.y + room.height - distance;
-    return {row, x, y};
-  });
+export function setHavenPlacement(rows: Advantage[], site: string, name: string, target: string, annex: boolean, offset = 0.5) {
+  const layout = havenLayouts[site];
+  if (!layout || annex !== Boolean(annexTitles[name])) return rows;
+  if (!(annex ? layout.slots : layout.rooms).some(space => space.name === target)) return rows;
+  const id = havenId(name);
+  if (annex && rows.some(row => row.id !== id && placementTarget(row,site) === target)) return rows;
+  return rows.map(row => row.id === id ? {...row, havenPlacement:{...row.havenPlacement,[site]:{room:target,annex,offset}}} : row);
 }

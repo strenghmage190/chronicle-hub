@@ -1,4 +1,4 @@
-import { roomsBySite, occupants, setHavenPlacement } from "./havenRooms";
+import { havenLayouts, placementTarget, setHavenPlacement } from "./havenRooms";
 import { havenPlans, havenTotals, resolveHavenPlan } from "./havenPlans";
 import { describe, expect, it } from "vitest";
 import { setHavenPurchase, toggleLore } from "./domainPurchases";
@@ -27,21 +27,30 @@ describe("Compras do domínio", () => {
 
 describe("Plantas dos refúgios", () => {
   it.each(havenPlans)("posiciona e move a biblioteca sem alterar o custo em $name", plan => {
-    const [first, second] = roomsBySite[plan.id];
+    const [first, second] = havenLayouts[plan.id].slots;
     const bought = setHavenPurchase(setHavenPurchase([], "Refúgio", plan.base), "Biblioteca", 1);
-    const placed = setHavenPlacement(bought, plan.id, "Biblioteca", first.name, false, 0.2);
-    expect(occupants(placed, plan.id, first.name)).toHaveLength(1);
+    const placed = setHavenPlacement(bought, plan.id, "Biblioteca", first.name, true, 0.2);
+    expect(placementTarget(placed[1], plan.id)).toBe(first.name);
     const moved = setHavenPlacement(placed, plan.id, "Biblioteca", second.name, true);
-    expect(occupants(moved, plan.id, first.name)).toHaveLength(0);
-    expect(occupants(moved, plan.id, second.name)[0].havenPlacement?.[plan.id].annex).toBe(true);
+    expect(placementTarget(moved[1], plan.id)).toBe(second.name);
+    expect(moved[1].havenPlacement?.[plan.id].annex).toBe(true);
     expect(havenTotals(moved)).toEqual(havenTotals(bought));
     expect(setHavenPurchase(moved, "Biblioteca", 1)).toEqual(moved);
   });
   it("preserva o ambiente existente ao tentar sobrepor dois anexos", () => {
     let rows = setHavenPurchase([], "Refúgio", 2);
     for (const name of ["Biblioteca", "Cela"]) rows = setHavenPurchase(rows, name, 1);
-    rows = setHavenPlacement(rows, "sobrado", "Biblioteca", "Galeria", true);
-    expect(setHavenPlacement(rows, "sobrado", "Cela", "Galeria", true)).toEqual(rows);
+    rows = setHavenPlacement(rows, "sobrado", "Biblioteca", "Anexo norte", true);
+    expect(setHavenPlacement(rows, "sobrado", "Cela", "Anexo norte", true)).toEqual(rows);
+  });
+  it("aplica melhorias e defeitos a ambientes e traduz posicionamentos antigos", () => {
+    let rows = setHavenPurchase([], "Refúgio", 2);
+    rows = setHavenPurchase(rows, "Assombrado", 1);
+    rows = setHavenPlacement(rows, "galpao", "Assombrado", "Estudo", false);
+    expect(placementTarget(rows[1], "galpao")).toBe("Estudo");
+    expect(setHavenPlacement(rows, "galpao", "Assombrado", "Anexo norte", true)).toEqual(rows);
+    const legacy = {...rows[1], id:"haven:Biblioteca", havenPlacement:{galpao:{room:"Oficina",annex:false}}};
+    expect(placementTarget(legacy, "galpao")).toBe("Anexo leste");
   });
   it("recupera a planta pelo nível para fichas antigas e mantém zero sem imóvel", () => {
     expect(resolveHavenPlan(0, "oficina")).toBeUndefined();
@@ -50,9 +59,9 @@ describe("Plantas dos refúgios", () => {
   });
   it("contabiliza somente as compras do refúgio e separa as categorias", () => {
     let rows = setHavenPurchase(toggleLore([], "Folha", 3, "Lore"), "Refúgio", 2);
-    rows = setHavenPurchase(rows, "Biblioteca", 4);
+    rows = setHavenPurchase(rows, "Biblioteca", 3);
     rows = setHavenPurchase(rows, "Comprometido", 2);
-    expect(havenTotals(rows)).toEqual({ cost: 6, flaws: 2 });
+    expect(havenTotals(rows)).toEqual({ cost: 5, flaws: 2 });
     expect(havenTotals(setHavenPurchase(rows, "Refúgio", 1))).toEqual({ cost: 2, flaws: 2 });
   });
 });
