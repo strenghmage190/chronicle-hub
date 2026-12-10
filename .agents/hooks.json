@@ -1,0 +1,23 @@
+{
+  "impeccable": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"./skills/impeccable/scripts/impeccable\" ] || \"./skills/impeccable/scripts/impeccable\" hook",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "[ ! -f \"./skills/impeccable/scripts/impeccable\" ] || \"./skills/impeccable/scripts/impeccable\" hook",
+        "timeout": 30
+      }
+    ]
+  }
+}
