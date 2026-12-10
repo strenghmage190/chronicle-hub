@@ -30,6 +30,24 @@ describe("arsenal", () => {
       expect(gearStats(reopened)).toEqual(gearStats(copy));
     }
   });
+  it("separa os machados de cada livro e a característica exclusiva do artefato", () => {
+    const assim = getOfficialCompendiumItems("assimilacao");
+    expect(assim.find(i => i.nome === "Machado")).toMatchObject({
+      categoria: "Arma", icone: "Axe", pagina: "90", tags: ["Pacote Combatente", "Pacote Sobrevivente"],
+    });
+    expect(assim.find(i => i.nome === "Machado de Guerra")).toMatchObject({
+      categoria: "Arma", pagina: "96", equipamento: { campos: { Escassez: "1", Características: "Letal" } },
+    });
+    const axe = getOfficialCompendiumItems("vtm_v5").find(i => i.nome === "Machado de bombeiro")!;
+    expect(axe.rolagem).toMatchObject({ atributo: "Força", pericia: "Armas Brancas" });
+    expect(resolveWeaponDamage(axe, 2, 0, false).total).toBe(5);
+  });
+  it("conta os símbolos nos dados de dano de Assimilação", () => {
+    const grenade = getOfficialCompendiumItems("assimilacao").find(i => i.nome === "Granada")!;
+    const result = resolveWeaponDamage(grenade, 0, 0, false, () => 0.45);
+    expect(result.summary).toContain("4d10");
+    expect(result.total).toBe(8);
+  });
   it("aplica modificações e maldições sobre a base uma única vez", () => {
     const item = forgeItem("ordem_paranormal", "Arma");
     item.nome = "Teste";

@@ -240,7 +240,9 @@ export function gearSummary(item: CompendiumItem) {
     item.sistema === "ordem_paranormal" &&
       "Categoria " + (prestige[stats.tier] ?? stats.tier),
     f.Espaços && stats.spaces + " espaços",
-    w && damage + " " + w.tipoDano,
+    w && (f["Efeito no conflito"] || damage + " " + w.tipoDano),
+    f.Escassez && "Escassez " + f.Escassez,
+    f.Características,
     w &&
       item.sistema === "ordem_paranormal" &&
       stats.threshold + "/×" + stats.multiplier,

@@ -1,3 +1,4 @@
+import { assimTraits, assimWeaponArtifacts, v5Weapons } from "./bookWeapons";
 import * as bey from "../../../packages/beyonders-sheet/data/equipment";
 import { equipment } from "@/lib/v5/nightEquipment";
 import { ASSIMILACAO_EQUIPMENT_PACKAGES } from "@/lib/systems/assimilacao";
@@ -14,6 +15,7 @@ function entry(
   const item = forgeItem(system, kind);
   item.id = "of-" + system + "-equip-" + slugifyCompendiumId(name);
   item.nome = name;
+  if (kind === "Arma" && /^machado/i.test(name)) item.icone = "Axe";
   item.origem = "oficial";
   item.livro_fonte = source;
   item.pagina = "";
@@ -77,22 +79,44 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
     const names = new Set(
       ASSIMILACAO_EQUIPMENT_PACKAGES.flatMap((p) => p.items),
     );
-    return Array.from(names, (name) => {
-      const kind = /^(faca|facão|canivete|lança|arco|duas armas)/i.test(name)
-        ? "Arma"
-        : "Item";
-      const item = entry(
-        system,
-        name,
-        kind,
-        "Assimilação RPG · Pacotes de equipamento",
-      );
-      item.equipamento!.campos.Durabilidade = "Intacto";
-      item.tags = ASSIMILACAO_EQUIPMENT_PACKAGES.filter((p) =>
-        p.items.includes(name),
-      ).map((p) => p.name);
+    const weapons = new Set(["Faca", "Faca de osso", "Facão", "Canivete", "Arco", "Lança", "Machado"]);
+    function weapon(name: string, page: string, ranged: boolean) {
+      const item = entry("assimilacao", name, "Arma", "Assimilação RPG · Livro Base");
+      item.pagina = page;
+      item.alcance = ranged ? "À distância" : "Corpo a corpo";
+      item.rolagem.atributo = ranged ? "Percepção" : "Potência";
+      item.arma!.danoBase = 0;
+      item.arma!.formula = "0";
+      item.equipamento!.campos = {
+        Classe: ranged ? "À distância" : "Branca",
+        Qualidade: "3 · Padrão",
+        "Efeito no conflito": "Invista Sucessos no objetivo de Neutralização.",
+      };
+      return item;
+    }
+    const common = Array.from(names, (name) => {
+      const item = weapons.has(name) ? weapon(name, "90", name === "Arco")
+        : entry(system, name, "Item", "Assimilação RPG · Livro Base");
+      item.pagina = "90";
+      if (name === "Arco") item.equipamento!.campos.Munição = "Flechas";
+      item.tags = ASSIMILACAO_EQUIPMENT_PACKAGES.filter((p) => p.items.includes(name)).map((p) => p.name);
       return item;
     });
+    return [...common, ...assimWeaponArtifacts.map(([name, scarcity, page, traits, ammo]) => {
+      const area = traits.includes("Explosivo") || traits.includes("Inflamável");
+      const item = weapon(name, page, !!ammo || area);
+      const fields = item.equipamento!.campos;
+      fields.Classe = "Artefato";
+      fields.Escassez = String(scarcity);
+      fields.Características = traits.join(", ");
+      if (area) item.arma!.formula = traits.includes("Explosivo") ? "4d10" : "3d10";
+      if (area) fields["Efeito no conflito"] = traits.includes("Explosivo") ? "4d10 de dano em área" : "3d10 de queimadura";
+      if (ammo) fields.Munição = ammo;
+      if (traits.includes("Ágil")) item.rolagem.atributo = "Reação";
+      item.tags = [...traits];
+      item.descricao = traits.map((trait) => assimTraits[trait]).join(" ");
+      return item;
+    })];
   }
   if (system === "vtm_v20") {
     const melee = [
@@ -171,10 +195,25 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
   }
   if (system === "vtm_v5")
     return [
+      ...v5Weapons.flatMap((profile) => profile.names.map((name) => {
+        const item = entry(system, name, "Arma", "V5 · Livro Básico");
+        const ranged = profile.skill === "Armas de Fogo" || profile.group === "Arremesso";
+        item.pagina = profile.page ?? "304";
+        item.subcategoria = profile.group;
+        item.alcance = ranged ? "À distância" : "Corpo a corpo";
+        item.rolagem.atributo = profile.attribute;
+        item.rolagem.pericia = profile.skill;
+        item.arma!.danoBase = profile.rating;
+        item.arma!.formula = String(profile.rating);
+        item.arma!.tipoDano = profile.damageType ?? "Conforme o alvo";
+        item.equipamento!.campos = { Classe: profile.group, ...(profile.effect && { "Efeito no conflito": profile.effect }) };
+        item.descricao = profile.rule ?? "";
+        return item;
+      })),
       ...Object.entries(equipment).flatMap(([group, names]) =>
-        names.map((name) => {
+        names.filter((name) => name !== "Estaca" && name !== "Bengala laminada").map((name) => {
           const kind =
-            group.startsWith("Armas") || name === "Estaca"
+            group.startsWith("Armas")
               ? "Arma"
               : name === "Colete leve"
                 ? "Proteção"
@@ -188,9 +227,12 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
           item.subcategoria = group;
           if (item.arma) {
             item.arma.danoBase =
-              name === "Estaca" ? 0 : group === "Armas de fogo" ? 3 : 2;
+              group === "Armas de fogo" ? 3 : 2;
+            item.arma.tipoDano = "Conforme o alvo";
+            item.arma.formula = String(item.arma.danoBase);
+            item.rolagem.atributo = "Destreza";
             if (group === "Armas de fogo") {
-              item.rolagem.atributo = "Destreza";
+              item.rolagem.atributo = "Autocontrole";
               item.rolagem.pericia = "Armas de Fogo";
               item.alcance = "À distância";
             }

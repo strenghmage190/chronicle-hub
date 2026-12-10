@@ -84,7 +84,7 @@ export const ASSIMILACAO_EQUIPMENT_PACKAGES: {
   {
     id: "combatente",
     name: "Pacote Combatente",
-    items: ["Bebida", "Corda (15 metros)", "Faca", "Duas armas brancas (ex: lança e machado)"],
+    items: ["Bebida", "Corda (15 metros)", "Faca", "Lança", "Machado"],
   },
   {
     id: "curandeiro",

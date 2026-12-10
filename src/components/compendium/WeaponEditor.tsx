@@ -7,7 +7,7 @@ import {
   meleeMods,
 } from "@/lib/compendium/ordemGear";
 import { useMemo, useState, type FormEvent } from "react";
-import { Anvil, Backpack, Minus, Plus, Shield, Swords } from "lucide-react";
+import { Anvil, Axe, Backpack, Minus, Plus, Shield, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import {
@@ -34,7 +34,7 @@ export function GearCard({ item }: { item: CompendiumItem }) {
   const armor = Number(item.equipamento?.campos.Armadura ?? 0);
   const converted = convertArmoredDamage(incoming, armor);
   const kind = gearKind(item),
-    Icon = kind === "Arma" ? Swords : kind === "Proteção" ? Shield : Backpack;
+    Icon = item.icone === "Axe" ? Axe : kind === "Arma" ? Swords : kind === "Proteção" ? Shield : Backpack;
   return (
     <div className="min-w-0 space-y-2 break-words">
       <div className="flex items-center gap-2 text-[var(--accent-muted)]">

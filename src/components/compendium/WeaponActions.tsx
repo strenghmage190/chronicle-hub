@@ -8,7 +8,7 @@ import {
   ASSIMILACAO_PRACTICES,
 } from "@/lib/systems/assimilacao";
 import type { CompendiumItem } from "@/lib/compendium/schema";
-import { resolveWeaponDamage } from "@/lib/compendium/weapons";
+import { assimilationDamageDice, resolveWeaponDamage } from "@/lib/compendium/weapons";
 
 export function WeaponActions({
   item,
@@ -33,6 +33,8 @@ export function WeaponActions({
   const v5 = item.sistema === "vtm_v5";
   const v20 = item.sistema === "vtm_v20";
   const roll = item.rolagem;
+  const effect = item.equipamento?.campos["Efeito no conflito"];
+  const canRollDamage = !effect || assimilationDamageDice(item) > 0;
   const base = v5
     ? `margem + ${weapon.danoBase}`
     : v20
@@ -72,20 +74,20 @@ export function WeaponActions({
   return (
     <div className="space-y-3">
       <p>
-        {item.alcance} · Dano {base} ({weapon.tipoDano})
+        {item.alcance} · {effect || `Dano ${base} (${weapon.tipoDano})`}
       </p>
       <button className="codex-filter" onClick={attack}>
         <Dices size={16} /> Atacar
       </button>
-      <button
+      {canRollDamage && <button
         type="button"
         className="codex-filter"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
         Dano
-      </button>
-      {expanded && (
+      </button>}
+      {canRollDamage && expanded && (
         <form
           className="compendium-filter-fields mt-3 flex flex-wrap items-end gap-3"
           onSubmit={async (e) => {

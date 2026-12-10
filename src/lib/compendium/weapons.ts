@@ -1,6 +1,6 @@
 import { gearStats } from "./arsenal";
 import type { CampaignSystem } from "@/lib/systems/types";
-import { rollV20Pool } from "@/lib/dice/engine";
+import { rollAssimilacaoPool, rollV20Pool } from "@/lib/dice/engine";
 import { evaluateDiceFormula } from "@/lib/dice/formula";
 import { createEmptyHomebrewItem, type CompendiumItem } from "./schema";
 
@@ -64,6 +64,12 @@ export function createWeapon(
   };
 }
 
+export function assimilationDamageDice(item: CompendiumItem) {
+  if (item.sistema !== "assimilacao" || !item.equipamento?.campos["Efeito no conflito"]) return 0;
+  const match = item.arma?.formula.match(/^(\d+)d10$/i);
+  return match ? Number(match[1]) : 0;
+}
+
 export function resolveWeaponDamage(
   item: CompendiumItem,
   margin: number,
@@ -74,6 +80,13 @@ export function resolveWeaponDamage(
   const weapon = item.arma;
   if (!weapon) throw new Error("Arma sem perfil de dano.");
   const base = weapon.danoBase;
+  const dice = assimilationDamageDice(item);
+  if (dice) {
+    const roll = rollAssimilacaoPool({ d10Count: dice, keepAll: true, rng });
+    const total = roll.totalAdaptacao + roll.totalPressao + roll.totalSucesso;
+    return { total, summary: `${total} de dano em ${dice}d10 (${roll.totalSucesso} Sucessos, ${roll.totalAdaptacao} Adaptações, ${roll.totalPressao} Pressões)` };
+  }
+  if (item.equipamento?.campos["Efeito no conflito"]) throw new Error(item.equipamento.campos["Efeito no conflito"]);
   if (item.sistema === "vtm_v5")
     return {
       total: margin + base,
