@@ -1160,7 +1160,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   const centerColumn = (
     <section className="v5-panel-surface space-y-4 rounded-xl border border-[var(--border)] p-4">
-      <div className="vtm-scroll sticky top-0 z-10 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015]/95 px-4 pt-3 backdrop-blur-md">
+      <div className="vtm-scroll sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
         {(
           [
             { id: "disciplines", label: `Disciplinas (${character.disciplines.length})` },
@@ -1519,7 +1519,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         <InventoryAndNotesTab
           inventory={character.inventory}
           personalNotes={character.personalNotes}
-          canEdit={effectiveCanEdit}
+          canEdit={canEdit}
+          onOpenCompendium={() => setCompendium({ open: true, mode: "items" })}
           onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
           onNotesChange={(personalNotes) => queuePatch({ personalNotes })}
         />
@@ -2144,6 +2145,28 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           pushToast({
             title: `Especialidade adicionada`,
             description: `${SKILLS.find((s) => s.key === skill)?.label ?? skill}: ${label}`,
+            variant: "success",
+          });
+        }}
+        onAddItem={(item) => {
+          queuePatch(
+            {
+              inventory: [
+                ...character.inventory,
+                {
+                  id: makeId(),
+                  name: item.name,
+                  category: item.category,
+                  quantity: 1,
+                  notes: item.notes,
+                },
+              ],
+            },
+            true
+          );
+          pushToast({
+            title: "Item adicionado",
+            description: `${item.name} (${item.category})`,
             variant: "success",
           });
         }}
@@ -3016,12 +3039,14 @@ function InventoryAndNotesTab({
   inventory,
   personalNotes,
   canEdit,
+  onOpenCompendium,
   onInventoryChange,
   onNotesChange,
 }: {
   inventory: CharacterData["inventory"];
   personalNotes: string;
   canEdit: boolean;
+  onOpenCompendium?: () => void;
   onInventoryChange: (next: CharacterData["inventory"]) => void;
   onNotesChange: (next: string) => void;
 }) {
@@ -3127,14 +3152,26 @@ function InventoryAndNotesTab({
             Inventário & Pertences
           </h4>
           {canEdit ? (
-            <button
-              type="button"
-              onClick={() => setShowAddItem((v) => !v)}
-              className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Adicionar
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {onOpenCompendium ? (
+                <button
+                  type="button"
+                  onClick={onOpenCompendium}
+                  className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  Compêndio
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setShowAddItem((v) => !v)}
+                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Adicionar
+              </button>
+            </div>
           ) : null}
         </div>
 

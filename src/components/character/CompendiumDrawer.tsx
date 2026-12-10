@@ -25,10 +25,17 @@ import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { SKILLS } from "@/lib/v5/constants";
+import { createWeapon, weaponModels } from "@/lib/compendium/weapons";
 import { V5_SPECIALTY_SUGGESTIONS } from "./wizard/SpecialtyBench";
 import type { AdvantageType, SkillKey, SkillsMap } from "@/lib/v5/types";
 
-export type CompendiumMode = "powers" | "advantages" | "clan_predator" | "specialties";
+export type CompendiumMode = "powers" | "advantages" | "clan_predator" | "specialties" | "items";
+
+export interface CompendiumItemSelection {
+  name: string;
+  category: string;
+  notes: string;
+}
 
 export interface CompendiumPowerSelection {
   discipline: string;
@@ -65,6 +72,7 @@ interface CompendiumDrawerProps {
   onAddPower?: (power: CompendiumPowerSelection) => void;
   onAddAdvantage?: (advantage: CompendiumAdvantageSelection) => void;
   onAddSpecialty?: (skill: SkillKey, label: string) => void;
+  onAddItem?: (item: CompendiumItemSelection) => void;
   onCreateCustom?: () => void;
 }
 
@@ -93,6 +101,7 @@ export function CompendiumDrawer({
   onAddPower,
   onAddAdvantage,
   onAddSpecialty,
+  onAddItem,
   onCreateCustom,
 }: CompendiumDrawerProps) {
   const [search, setSearch] = useState("");
@@ -101,6 +110,7 @@ export function CompendiumDrawer({
   const [clanTab, setClanTab] = useState<"clans" | "predators">("clans");
   const [expandedLoreId, setExpandedLoreId] = useState<string | null>(null);
   const [specScope, setSpecScope] = useState<"mine" | "all">("mine");
+  const [itemFilter, setItemFilter] = useState<"all" | "Arma" | "Equipamento">("all");
   const [customSpecInput, setCustomSpecInput] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!open) return;
@@ -113,6 +123,9 @@ export function CompendiumDrawer({
     if (mode === "specialties") {
       const hasAny = characterSkills && Object.values(characterSkills).some((v) => v > 0);
       setSpecScope(hasAny ? "mine" : "all");
+    }
+    if (mode === "items") {
+      setItemFilter("all");
     }
   }, [open, mode, initialDiscipline, maxDisciplineLevel, characterSkills]);
 
@@ -131,6 +144,59 @@ export function CompendiumDrawer({
 
   const catalog = useSheetCompendium(system, open);
   const { powers, advantages, disciplineMeta } = useMemo(() => vampireSheetCatalog(system, catalog), [system, catalog]);
+  const compendiumItems = useMemo(() => {
+    const campaignEntries: Array<{ id: string; name: string; category: "Arma" | "Equipamento"; notes: string; homebrew?: boolean }> = [];
+    const seen = new Set<string>();
+    for (const entry of catalog) {
+      const isEquip = Boolean(entry.arma) || /arma|equipamento|item|artefato|pertence|armadura|objeto|proteção/i.test(entry.categoria);
+      if (!isEquip) continue;
+      const key = entry.nome.trim().toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const dmg = entry.arma ? `Dano +${entry.arma.danoBase} (${entry.arma.tipoDano})${entry.alcance ? ` · ${entry.alcance}` : ""}` : "";
+      campaignEntries.push({
+        id: entry.id,
+        name: entry.nome,
+        category: entry.arma || /arma/i.test(entry.categoria) ? "Arma" : "Equipamento",
+        notes: [dmg, entry.descricao].filter(Boolean).join(" — "),
+        homebrew: entry.origem === "homebrew",
+      });
+    }
+    const baseWeapons = weaponModels.map((model) => {
+      const w = createWeapon(system, model);
+      return {
+        id: `base-${model.toLowerCase()}`,
+        name: w.nome,
+        category: "Arma" as const,
+        notes: `Dano +${w.arma?.danoBase ?? 1} (${w.arma?.tipoDano ?? "Superficial"}) · ${w.alcance} · ${w.rolagem.atributo} + ${w.rolagem.pericia}`,
+      };
+    });
+    const baseGear: Array<{ id: string; name: string; category: "Arma" | "Equipamento"; notes: string }> = [
+      { id: "v5-stake", name: "Estaca de Madeira", category: "Arma", notes: "Dano +0 · Mirar no coração exige penalidade (-2 dados) e 5+ de dano para paralisar." },
+      { id: "v5-katana", name: "Espada / Katana", category: "Arma", notes: "Dano +3 (Superficial) · Corpo a corpo · Força + Armas Brancas." },
+      { id: "v5-shotgun", name: "Espingarda", category: "Arma", notes: "Dano +4 (Superficial) · À distância · Destreza + Armas de Fogo." },
+      { id: "v5-smg", name: "Submetralhadora", category: "Arma", notes: "Dano +3 (Superficial) · Rajada · Destreza + Armas de Fogo." },
+      { id: "v5-armor", name: "Colete Balístico Leve", category: "Equipamento", notes: "Valor de Armadura 2 (converte até 2 de dano Agravado de armas em Superficial)." },
+      { id: "v5-burner", name: "Celular Descartável", category: "Equipamento", notes: "Comunicação sem rastreio direto de identidade." },
+      { id: "v5-lockpick", name: "Kit de Arrombamento", category: "Equipamento", notes: "Ferramentas de precisão para Destreza/Raciocínio + Furto." },
+      { id: "v5-bloodbag", name: "Bolsa de Sangue (Conservada)", category: "Equipamento", notes: "Sacia 1 de Fome (requer Estômago de Ferro ou preparo clínico)." },
+      { id: "v5-fakeid", name: "Documentos Falsos", category: "Equipamento", notes: "Identidade descartável para viagens, hotéis e checagens policiais." },
+      { id: "v5-flashlight", name: "Lanterna Tática", category: "Equipamento", notes: "Iluminação de longo alcance e uso defensivo rápido." },
+    ];
+    for (const item of [...baseWeapons, ...baseGear]) {
+      const key = item.name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        campaignEntries.push(item);
+      }
+    }
+    const q = search.trim().toLowerCase();
+    return campaignEntries.filter((item) => {
+      if (itemFilter !== "all" && item.category !== itemFilter) return false;
+      if (!q) return true;
+      return item.name.toLowerCase().includes(q) || item.notes.toLowerCase().includes(q);
+    });
+  }, [catalog, system, search, itemFilter]);
   const filteredAdvantages = useMemo(() => {
     const q = search.trim().toLowerCase();
     return advantages.filter((item) => {
@@ -183,7 +249,9 @@ export function CompendiumDrawer({
         ? "Compêndio de Vantagens"
         : mode === "specialties"
           ? "Guia de Especialidades"
-          : "Compêndio: Clã & Predador";
+          : mode === "items"
+            ? "Compêndio de Itens & Armas"
+            : "Compêndio: Clã & Predador";
 
   return (
     <SheetCatalogPanel title={title}
@@ -200,7 +268,76 @@ export function CompendiumDrawer({
       {mode === "powers" ? <VampirePowersIndex key={JSON.stringify([system, initialDiscipline])}
         system={system} powers={powers} disciplineMeta={disciplineMeta} search={search} clearSearch={() => setSearch("")}
         initialDiscipline={initialDiscipline} maxDisciplineLevel={maxDisciplineLevel}
-        owned={ownedPowerSet} canEdit={canEdit} onAddPower={onAddPower} /> : mode === "specialties" ? (
+        owned={ownedPowerSet} canEdit={canEdit} onAddPower={onAddPower} /> : mode === "items" ? (
+          <div className="space-y-4 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+              <div className="flex gap-1.5">
+                {([
+                  { id: "all", label: "Todos" },
+                  { id: "Arma", label: "Armas" },
+                  { id: "Equipamento", label: "Equipamentos" },
+                ] as const).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={itemFilter === tab.id}
+                    onClick={() => setItemFilter(tab.id)}
+                    className={cn(
+                      "min-h-9 rounded-lg border px-3 text-xs font-semibold transition",
+                      itemFilter === tab.id
+                        ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                        : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                {compendiumItems.length} itens
+              </span>
+            </div>
+            <div className="space-y-2">
+              {compendiumItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">{item.name}</span>
+                      <span className="rounded bg-[var(--bg-base)] px-1.5 py-0.5 text-[10px] text-[var(--accent-muted)]">
+                        {item.category}
+                      </span>
+                      {item.homebrew && (
+                        <span className="rounded border border-amber-500/40 bg-amber-950/30 px-1.5 py-0.5 text-[10px] text-amber-200">
+                          Campanha
+                        </span>
+                      )}
+                    </div>
+                    {item.notes && (
+                      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{item.notes}</p>
+                    )}
+                  </div>
+                  {canEdit && onAddItem && (
+                    <button
+                      type="button"
+                      onClick={() => onAddItem({ name: item.name, category: item.category, notes: item.notes })}
+                      className="btn-accent inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+                    >
+                      <Plus size={14} /> Adicionar
+                    </button>
+                  )}
+                </div>
+              ))}
+              {compendiumItems.length === 0 && (
+                <p className="py-8 text-center text-xs text-[var(--text-muted)]">
+                  Nenhum item ou arma encontrado para esse filtro.
+                </p>
+              )}
+            </div>
+          </div>
+        ) : mode === "specialties" ? (
           <div className="space-y-4 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div className="flex gap-1.5">
