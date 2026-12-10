@@ -156,7 +156,7 @@ export interface AssimilacaoMutationItem {
 export interface AssimilacaoEquipmentItem {
   id: string;
   name: string;
-  quality: "Intacto" | "Desgastado" | "Quebrado";
+  quality: "Intacto" | "Desgastado" | "Danificado" | "Quebrado";
   notes: string;
 }
 

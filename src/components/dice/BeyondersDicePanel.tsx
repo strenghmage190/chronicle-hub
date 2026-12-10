@@ -114,8 +114,10 @@ function BeyondersRoller({
 
   const context = agent ? beyondersSheetOptions(agent) : undefined;
   const characterName = request?.characterName ?? agent?.character?.name;
-  const attributePool = request?.beyondersAttribute ?? context?.attrs.find((item) => item.key === request?.attributeKey)?.value;
-  const skillPool = request?.beyondersSkill ?? context?.skills.find((item) => item.key === request?.skillKey)?.value;
+  const matches = (item: {key:string; label:string}, key?:string, label?:string) => item.key === key || (!!label && [item.key,item.label].some(v => v.localeCompare(label,"pt-BR",{sensitivity:"base"}) === 0));
+  const attributePool = request?.beyondersAttribute ?? context?.attrs.find((item) => matches(item, request?.attributeKey, request?.weaponTraits?.attribute))?.value;
+  const secondary = context?.attrs.find(item => matches(item,undefined, request?.weaponTraits?.secondaryAttribute))?.value ?? 0;
+  const skillPool = request?.beyondersSkill ?? context?.skills.find((item) => matches(item, request?.skillKey, request?.weaponTraits?.skill))?.value;
   const secretRoll = storyteller && secret;
   const corruptionStage = agent?.character?.corruptionStage ?? agent?.character?.controlStage ?? 0;
 
@@ -182,7 +184,7 @@ function BeyondersRoller({
             characterId && !agent ? <p className="p-4 text-zinc-300" role="status">Ficha Beyonders indisponível.</p> : undefined
           }
           initialMythicSync={request?.rollContext?.isMythicSync}
-          combatAttack={request?.rollContext?.kind === "attack"}
+          combatAttack={request?.rollContext?.kind === "attack" || !!request?.weaponTraits}
           damageFormula={request?.damageFormula}
           sequence={request?.rollContext?.sequence ?? context?.sequence ?? 9}
           agentData={agent ?? undefined}
@@ -190,7 +192,7 @@ function BeyondersRoller({
           initialMode={request?.beyondersMode}
           initialModifier={request?.beyondersModifier}
           actionName={request?.label}
-          attributeValue={attributePool ?? undefined}
+          attributeValue={attributePool === undefined || attributePool === null ? undefined : attributePool + secondary}
           skillValue={skillPool ?? undefined}
           autoRoll={!loading && request?.autoRoll}
           rollBuffOptions={request?.beyondersBuffs}

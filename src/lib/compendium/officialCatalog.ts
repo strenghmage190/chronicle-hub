@@ -1,3 +1,4 @@
+import { equipmentCatalog, ordemEquipment } from "./arsenalCatalog";
 import { ASSIMILACAO_MUTATIONS_CATALOG, ASSIMILACAO_TRAITS_CATALOG } from "./assimilacao";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { V20_CLANS } from "@/lib/systems/v20";
@@ -277,14 +278,14 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
       ...(ordemRegrasJson as RawCompendiumJsonEntry[]).map((e) =>
         mapRawEntry(e, "ordem_paranormal", "Regra Oficial", ["Regra"])
       ),
-      ...ordemFoundry.map(entry => CompendiumItemSchema.parse({
+      ...ordemFoundry.map(entry => ordemEquipment(CompendiumItemSchema.parse({
         acao: "passivo",
         ...entry,
         id: `of-ordem_paranormal-${entry.id}`,
         sistema: "ordem_paranormal",
         origem: "oficial",
         pagina: "",
-      })),
+      }))),
     ];
   } else if (system === "vtm_v20") {
     result = buildV20OfficialItems();
@@ -312,6 +313,7 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
     result = [];
   }
 
+  result.push(...equipmentCatalog(system));
   CACHE[system] = result;
   return result;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { havenBenefits, readResidents } from "@/lib/v5/havenLedger";
+import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
 import { HavenDrawing } from "./wizard/HavenBlueprint";
 import { havenPlans, resolveHavenPlan } from "@/lib/v5/havenPlans";
 import "./v5-hunger-sheet.css";
@@ -1516,6 +1517,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       ) : null}
 
       {activeTab === "inventory" ? (
+        <>
+          <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
         <InventoryAndNotesTab
           inventory={character.inventory}
           personalNotes={character.personalNotes}
@@ -1523,7 +1526,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           onOpenCompendium={() => setCompendium({ open: true, mode: "items" })}
           onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
           onNotesChange={(personalNotes) => queuePatch({ personalNotes })}
-        />
+        /></>
       ) : null}
 
       {activeTab === "secrets" && isStoryteller ? (
@@ -1878,7 +1881,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <div className="v5-film-grain print:hidden" aria-hidden="true" />
       <div className="print:hidden lg:h-full lg:min-h-0">
         <SheetCockpitLayout
-          weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
+          arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
           backLabel="Fichas"
           saveStatusText={saveState === "saving" ? "Salvando..." : "Salvo"}

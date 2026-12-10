@@ -1,5 +1,7 @@
 "use client";
 
+import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
@@ -321,7 +323,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link className="codex-filter" href={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}>Armas</Link>
+          <Arsenal characterId={characterId} canEdit={canEdit}/>
           {isStoryteller && members.length > 0 && editMode ? (
             <label className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
               <span>Dono:</span>
@@ -1178,6 +1180,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   Histórico, Equipamentos & Notas do Personagem
                 </h4>
               </div>
+              <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
               <textarea
                 rows={12}
                 disabled={!canEdit}

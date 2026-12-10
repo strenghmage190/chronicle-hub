@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import { CAMPAIGN_SYSTEMS } from "@/lib/systems/catalog";
+import { CompendiumItemSchema, cloneItemAsHomebrew } from "./schema";
+import { getOfficialCompendiumItems } from "./officialCatalog";
+import {
+  convertArmoredDamage,
+  forgeItem,
+  gearKind,
+  gearStats,
+  gearTemplates,
+} from "./arsenal";
+import {
+  fromArtifactRow,
+  fromGearRow,
+  inventoryRows,
+  toArtifactRow,
+  toGearRow,
+} from "./sheetGear";
+import { resolveWeaponDamage } from "./weapons";
+
+describe("arsenal", () => {
+  it.each(CAMPAIGN_SYSTEMS)("reabre os equipamentos de $id", ({ id }) => {
+    const official = getOfficialCompendiumItems(id).filter(gearKind);
+    expect(new Set(official.map((i) => i.id)).size).toBe(official.length);
+    for (const source of [...official, ...gearTemplates(id)]) {
+      const copy = cloneItemAsHomebrew(CompendiumItemSchema.parse(source));
+      const row = toGearRow(copy, id === "beyonders" ? 7 : "u");
+      const reopened = fromGearRow(id, row);
+      expect(reopened.arma).toEqual(copy.arma);
+      expect(gearStats(reopened)).toEqual(gearStats(copy));
+    }
+  });
+  it("aplica modificações e maldições sobre a base uma única vez", () => {
+    const item = forgeItem("ordem_paranormal", "Arma");
+    item.nome = "Teste";
+    item.arma!.formula = "2d6";
+    item.equipamento = {
+      campos: { Categoria: "0", Espaços: "2" },
+      modificacoes: ["Cruel", "Perigosa"],
+      maldicoes: ["Morte"],
+    };
+    expect(gearStats(item)).toMatchObject({
+      tier: 4,
+      formula: "2d6+2",
+      threshold: 18,
+      spaces: 2,
+    });
+    expect(resolveWeaponDamage(item, 0, 0, true, () => 0).total).toBe(6);
+    const row = toGearRow(item, "a");
+    expect(row.prestigeCategory).toBe("IV");
+    expect(gearStats(fromGearRow("ordem_paranormal", row))).toEqual(
+      gearStats(item),
+    );
+  });
+  it("usa o perfil do importador para a pistola do livro básico", () => {
+    const item = getOfficialCompendiumItems("ordem_paranormal").find((i) =>
+      i.id.endsWith("zglxWj3eblCZ8Oxy"),
+    );
+    expect(item).toMatchObject({
+      arma: { formula: "1d12", tipoDano: "Balístico" },
+      rolagem: { margemCritico: 18, atributo: "AGI", pericia: "Pontaria" },
+      equipamento: { campos: { Categoria: "I", Espaços: "1" } },
+    });
+  });
+  it("aplica o custo da primeira maldição e dobra a ameaça antes das modificações", () => {
+    const item = forgeItem("ordem_paranormal", "Arma");
+    item.rolagem.margemCritico = 19;
+    item.equipamento = {
+      campos: { "Munição equipada": "Dum dum" },
+      modificacoes: ["Perigosa"],
+      maldicoes: ["Predadora", "Lancinante"],
+    };
+    expect(gearStats(item)).toMatchObject({
+      tier: 4,
+      threshold: 15,
+      multiplier: 3,
+      formula: "1d6+1d8",
+    });
+    expect(resolveWeaponDamage(item, 0, 0, true, () => 0).total).toBe(6);
+  });
+  it("limita a conversão V5 ao dano recebido e ao valor da proteção", () => {
+    expect(convertArmoredDamage(3, 4)).toEqual({
+      superficial: 3,
+      aggravated: 0,
+    });
+    expect(convertArmoredDamage(5, 2)).toEqual({
+      superficial: 2,
+      aggravated: 3,
+    });
+  });
+  it("preserva itens legados e campos de terceiros ao editar", () => {
+    const legacy = {
+      id: "instrumento",
+      name: "Instrumento",
+      notes: "Notas antigas",
+      quantity: 2,
+      custom: true,
+    };
+    const [row] = inventoryRows("ordem_paranormal", (path) =>
+      path === "inventory" ? [legacy] : [],
+    );
+    const edited = fromGearRow("ordem_paranormal", row);
+    edited.nome = "Instrumento reparado";
+    expect(toGearRow(edited, row.id, row)).toMatchObject({
+      ...legacy,
+      name: edited.nome,
+      prestigeCategory: "0",
+      spaces: 1,
+    });
+    expect(
+      inventoryRows("beyonders", (path) =>
+        path === "agent.inventory" ? [legacy] : undefined,
+      ),
+    ).toEqual([legacy]);
+  });
+  it("reabre um artefato antigo com grau zero e preserva o selo", () => {
+    const old = {
+      id: 12,
+      name: "Espelho",
+      grau: 0,
+      maldicao: "Um reflexo",
+      ritualSelamento: "Veludo",
+      selado: false,
+    };
+    const item = fromArtifactRow(old);
+    expect(item.equipamento?.campos).toMatchObject({
+      Grau: "0",
+      "Preço vivo": old.maldicao,
+    });
+    expect(toArtifactRow(item, 12, old)).toMatchObject(old);
+  });
+});

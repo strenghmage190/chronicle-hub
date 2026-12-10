@@ -6,7 +6,7 @@ import {
   orderBy,
   query,
   writeBatch,
-  type WriteBatch,
+  type DocumentReference,
   type Unsubscribe,
 } from "firebase/firestore";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -66,8 +66,8 @@ export async function saveHomebrewItem(
   return payload;
 }
 
-function queueHomebrewWrite(
-  batch: WriteBatch, campaignId: string, userId: string, item: CompendiumItem, existing?: StoredHomebrewItem
+export function queueHomebrewWrite(
+  batch: { set(ref: DocumentReference, data: CompendiumItem): unknown; update(ref: DocumentReference, data: Record<string, unknown>): unknown; delete(ref: DocumentReference): unknown }, campaignId: string, userId: string, item: CompendiumItem, existing?: StoredHomebrewItem
 ): StoredHomebrewItem {
   const db = requireFirebaseDb();
   const validated = CompendiumItemSchema.parse({ ...item, origem: "homebrew" });

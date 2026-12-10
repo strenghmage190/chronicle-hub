@@ -98,6 +98,11 @@ export const CompendiumItemSchema = z.object({
   efeitoNivelUm: z.string().optional(),
   isVisibleToPlayers: z.boolean().optional(),
   clonedFromId: z.string().optional(),
+  equipamento: z.object({
+    campos: z.record(z.string(), z.string()).default({}),
+    modificacoes: z.array(z.string()).default([]),
+    maldicoes: z.array(z.string()).default([]),
+  }).optional(),
   arma: z.object({
     danoBase: z.number().int().min(0).max(50),
     tipoDano: z.string().min(1),

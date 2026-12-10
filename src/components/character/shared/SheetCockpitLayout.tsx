@@ -9,6 +9,7 @@ export type CockpitMobilePane = "vitals" | "center" | "skills";
 
 interface SheetCockpitLayoutProps {
   backHref: string;
+  arsenalAction?: ReactNode;
   weaponsHref?: string;
   backLabel?: string;
   saveStatusText?: string;
@@ -35,6 +36,7 @@ interface SheetCockpitLayoutProps {
 export function SheetCockpitLayout({
   backHref,
   weaponsHref,
+  arsenalAction,
   backLabel = "Fichas",
   saveStatusText = "Salvo",
   headerStatus,
@@ -113,6 +115,7 @@ export function SheetCockpitLayout({
             </button>
           ) : null}
 
+          {arsenalAction}
           {weaponsHref && <Link className="codex-filter" href={weaponsHref}>Armas</Link>}
           {onOpenCompendium ? (
             <button

@@ -55,6 +55,54 @@ def ritual_description(system):
     return text
 
 
+def weapon_profile(system):
+    formulas = system.get("formulas") or {}
+    damage = formulas.get("damage") or {}
+    formula = damage.get("formula") or system.get("damage")
+    if not isinstance(formula, str) or not re.fullmatch(r"(?:\d+d)?\d+(?:[+-](?:\d+d)?\d+)*", formula, re.I):
+        return {}
+    types = system.get("types") or system
+    range_type = types.get("rangeType") or {}
+    if isinstance(range_type, str):
+        range_type = {"name": range_type, "subRangeType": system.get("subRangeType", "")}
+    attack = formulas.get("attack") or {}
+    melee = attack.get("skill") == "fighting" or range_type.get("name") == "melee"
+    critical = str(system.get("critical") or "")
+    threshold = re.match(r"(1\d|20)", critical)
+    multiplier = re.search(r"[x×]([2-5])", critical, re.I)
+    damage_type = {"cuttingDamage": "Corte", "impactDamage": "Impacto", "piercingDamage": "Perfuração",
+                   "fireDamage": "Fogo", "electricityDamage": "Eletricidade", "ballisticDamage": "Balístico"}.get(damage.get("type") or types.get("damageType"), "Físico")
+    fields = {
+        "Categoria": {"0": "0", "1": "I", "2": "II", "3": "III", "4": "IV"}.get(str(system.get("category")), str(system.get("category") or "0")),
+        "Espaços": str(system.get("weight", 1)),
+        "Proficiência": {"simpleWeapons": "Simples", "tacticalWeapons": "Tática", "heavyWeapons": "Pesada"}.get(system.get("proficiency")),
+        "Empunhadura": {"light": "Leve", "oneHand": "Uma mão", "twoHands": "Duas mãos"}.get(types.get("gripType")),
+        "Classe": {"fire": "Fogo", "shoot": "Disparo", "throw": "Arremesso"}.get(range_type.get("subRangeType"), "Corpo a corpo" if melee else None),
+        "Munição": {"arrows": "Flechas", "cartridge": "Cartuchos", "shortBullets": "Balas curtas", "longBullets": "Balas longas",
+                    "rocket": "Foguete", "fuel": "Combustível"}.get(types.get("ammunitionType")),
+    }
+    return dict(
+        arma=dict(danoBase=0, formula=formula, tipoDano=damage_type, somaForca=damage.get("attr") == "str" or (not damage and melee)),
+        equipamento=dict(campos={k: v for k, v in fields.items() if v}, modificacoes=[], maldicoes=[]),
+        rolagem=dict(exigeTeste=True, modoRolagem="ordem_d20", atributo="AGI" if attack.get("attr") == "dex" or not melee else "FOR",
+                     pericia="Luta" if melee else "Pontaria", margemCritico=int(threshold[1]) if threshold else 20,
+                     multiplicadorCritico=int(multiplier[1]) if multiplier else 2),
+    )
+
+
+def equipment_profile(system, subcategory):
+    category = str(system.get("category", "0"))
+    fields = {"Espaços": str(system.get("weight", 0)), "Categoria": {"1": "I", "2": "II", "3": "III", "4": "IV"}.get(category, category)}
+    item_type = {"itemAmaldicoado": "Item Amaldiçoado", "itemParanormal": "Item Paranormal"}.get(system.get("type"))
+    if item_type or subcategory:
+        fields["Classe"] = item_type or subcategory
+    if system.get("defense") is not None:
+        fields["Defesa"] = str(system["defense"])
+    if system.get("element") in ELEMENTS:
+        fields["Elemento"] = ELEMENTS[system["element"]]
+    return dict(equipamento=dict(campos=fields, modificacoes=[], maldicoes=[]))
+
+
 def load_catalog(root):
     folders = {f.parent: json.loads(f.read_text())["name"] for f in root.rglob("_folder.json")}
     sources = {folder.name: name for folder, name in folders.items() if folder.parent.parent == root}
@@ -83,6 +131,10 @@ def load_catalog(root):
             for result in doc.get("results", []):
                 interval = "–".join(map(str, result.get("range", [])))
                 body.append(" ".join(filter(None, [interval, result.get("name"), result.get("description")])))
+            if pack == "armaments":
+                entry.update(weapon_profile(system))
+            elif pack in ("general", "protections"):
+                entry.update(equipment_profile(system, sub))
             if pack == "threats":
                 attrs = system["attributes"]
                 body.insert(0, f"VD {attrs['vd']['value']} · PV {attrs['hp']['max']} · Defesa {system['defense']['value']}")

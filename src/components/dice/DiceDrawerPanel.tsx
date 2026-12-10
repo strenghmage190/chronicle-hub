@@ -1,5 +1,6 @@
 "use client";
 
+import { evaluateDiceFormula } from "@/lib/dice/formula";
 import { getPathwaySymbolSrc } from "@/lib/systems/beyondersAssets";
 import { RollFeed } from "@/components/storyteller/SessionRollFeed";
 import { BeyondersDicePanel } from "./BeyondersDicePanel";
@@ -528,12 +529,12 @@ function StandardDiceDrawer({
     const skill = options.skills.find(s => matches(s, traits.skill));
     setAttributeKey(attr?.key ?? "");
     setSkillKey(skill?.key ?? "");
-    const sum = (attr?.value ?? 0) + (skill?.value ?? 0);
+    const sum = (attr?.value ?? 0) + (skill?.value ?? 0) + (traits.bonus ?? 0);
     if (system === "vtm_v5") setV5Pool(Math.max(1, sum));
     if (system === "vtm_v20") setV20Pool(Math.max(1, sum));
     if (system === "ordem_paranormal") {
       setOrdemAttr(attr?.value ?? 1);
-      setOrdemBonus(skill?.value ?? 0);
+      setOrdemBonus((skill?.value ?? 0) + (traits.bonus ?? 0));
     }
     if (system === "generic") setGenMod(sum);
   }, [rollRequest, options, system]);
@@ -846,7 +847,13 @@ function StandardDiceDrawer({
       const c = customCount ?? genCount;
       const s = customSides ?? genSides;
       const m = customMod ?? genMod;
-      const res = rollGenericDice(c, s, m);
+      const formula = customCount === undefined && system === "generic" && rollRequest?.detail.attackFormula;
+      const variables = Object.fromEntries([...(options?.attrs ?? []), ...(options?.skills ?? [])].flatMap(o => [[o.key,o.value ?? 0],[o.label,o.value ?? 0]]));
+      const rolled = formula ? evaluateDiceFormula(formula, {variables}) : undefined;
+      const bonus = rollRequest?.detail.weaponTraits?.bonus ?? 0;
+      const res = rolled ? {total:rolled.total + bonus, dice:rolled.diceTerms.flatMap(term => term.rolls),
+        sides:rolled.diceTerms[0]?.sides ?? s, modifier:rolled.flatBonus + bonus, summary:rolled.summary + (bonus ? " · Ataque " + (rolled.total + bonus) : "")}
+        : rollGenericDice(c, s, m);
       const label = customLabel ?? (genLabel.trim() || `${c}d${s}`);
       setTrayResult({ kind: "generic", label, res });
       setRollAnimKey((k) => k + 1);
@@ -1685,6 +1692,7 @@ function StandardDiceDrawer({
                   placeholder="Nome do teste..."
                   className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 />
+                {rollRequest?.detail.attackFormula ? <p className="font-mono-num">{rollRequest.detail.attackFormula}</p> : <>
                 <ChoiceChips label="Dado" value={genSides}
                   choices={[4, 6, 8, 10, 12, 20, 100].map(value => ({ value, label: "d" + value }))}
                   onChange={setGenSides}
@@ -1710,15 +1718,14 @@ function StandardDiceDrawer({
                       className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
                     />
                   </div>
-                </div>
+                </div></>}
                 <button
                   type="button"
                   disabled={rolling}
                   onClick={() => handleRollGeneric()}
                   className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
                 >
-                  Rolar {genCount}d{genSides}
-                  {genMod !== 0 ? (genMod > 0 ? ` + ${genMod}` : ` - ${Math.abs(genMod)}`) : ""}
+                  Rolar {rollRequest?.detail.attackFormula || (genCount + "d" + genSides + (genMod ? " " + (genMod > 0 ? "+" : "") + genMod : ""))}
                 </button>
               </div>
             )}

@@ -1,3 +1,4 @@
+import { CompendiumItemSchema } from "@/lib/compendium/schema";
 import { z } from "zod";
 import type { BeyondersPermissions } from "../../../packages/beyonders-sheet/data/pathwayPermissions";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
@@ -91,6 +92,7 @@ export const AdvantageSchema = z.object({
 export type Advantage = z.infer<typeof AdvantageSchema>;
 
 export const InventoryItemSchema = z.object({
+  perfilArsenal: CompendiumItemSchema.optional(),
   id: z.string(),
   name: z.string().min(1).max(120),
   category: z.string().max(60),

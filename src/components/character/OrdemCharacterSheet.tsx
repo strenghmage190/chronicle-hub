@@ -1,5 +1,7 @@
 "use client";
 
+import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
@@ -1557,6 +1559,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
         {centerTab === "inventory" ? (
           <div className="space-y-4">
+            <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
             <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -2059,7 +2062,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     >
     <SheetCockpitLayout
       lockDesktopViewport
-      weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
+      arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
       backHref={`/c/${campaign.id}/characters`}
       backLabel="Fichas"
       saveStatusText={saveStatusText}
