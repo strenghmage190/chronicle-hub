@@ -339,6 +339,7 @@ export default function ArsenalDialog({
       <ArsenalCard
         key={item.id}
         item={item}
+        owned={isOwnedView || alreadyOwned}
         extra={
           <>
             {isOwnedView && item.arma && (
@@ -535,21 +536,16 @@ export default function ArsenalDialog({
       {/* Cabeçalho Fixo */}
       <div
         data-system={sys}
-        className="shrink-0 space-y-2.5 border-b border-white/[0.08] bg-[var(--bg-base)]/50 px-5 py-3 sm:px-6"
+        className="arsenal-header shrink-0 space-y-2.5 px-5 py-3 sm:px-6"
       >
         {/* 3 Abas Principais */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="arsenal-tabs">
             <button
               type="button"
               aria-pressed={tab === "compendio"}
               onClick={() => setTab("compendio")}
-              className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
-                tab === "compendio"
-                  ? "border-[var(--accent)] bg-[var(--accent)]/18 text-[var(--text-primary)]"
-                  : "border-white/10 bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.07]",
-              )}
+              className="arsenal-tab"
             >
               <BookOpen size={14} />
               Compêndio de Arsenal
@@ -558,7 +554,7 @@ export default function ArsenalDialog({
               <button
                 type="button"
                 onClick={() => start(forgeItem(sys, "Arma"))}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)]/50 hover:bg-white/[0.07] hover:text-[var(--text-primary)]"
+                className="arsenal-tab"
               >
                 <Anvil size={14} />
                 Forjar Arma / Item
@@ -569,12 +565,7 @@ export default function ArsenalDialog({
                 type="button"
                 aria-pressed={tab === "ficha"}
                 onClick={() => setTab("ficha")}
-                className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
-                  tab === "ficha"
-                    ? "border-[var(--accent)] bg-[var(--accent)]/18 text-[var(--text-primary)]"
-                    : "border-white/10 bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.07]",
-                )}
+                className="arsenal-tab"
               >
                 <Backpack size={14} />
                 Na Ficha ({owned.length})
@@ -626,12 +617,7 @@ export default function ArsenalDialog({
                   setTypeFilter(val);
                   setLimit(24);
                 }}
-                className={cn(
-                  "min-h-8 rounded-md border px-2.5 text-[11px] font-medium transition-colors",
-                  typeFilter === val
-                    ? "border-[var(--accent)] bg-[var(--accent)]/18 text-[var(--text-primary)]"
-                    : "border-white/10 bg-white/[0.02] text-[var(--text-secondary)] hover:bg-white/[0.06]",
-                )}
+                className="arsenal-chip"
               >
                 {lbl}
               </button>
@@ -655,12 +641,7 @@ export default function ArsenalDialog({
                     setCollectionFilter(col);
                     setLimit(24);
                   }}
-                  className={cn(
-                    "min-h-7 rounded-md border px-2 text-[11px] transition-colors",
-                    collectionFilter === col
-                      ? "border-[var(--accent)] bg-[var(--accent)]/15 font-semibold text-[var(--text-primary)]"
-                      : "border-white/10 bg-transparent text-[var(--text-secondary)] hover:bg-white/[0.05]",
-                  )}
+                  className="arsenal-chip"
                 >
                   {col}
                 </button>
@@ -681,12 +662,7 @@ export default function ArsenalDialog({
                       setTierFilter(cat);
                       setLimit(24);
                     }}
-                    className={cn(
-                      "font-mono-num min-h-7 rounded-md border px-2 text-[11px] transition-colors",
-                      tierFilter === cat
-                        ? "border-[var(--accent)] bg-[var(--accent)]/15 font-bold text-[var(--text-primary)]"
-                        : "border-white/10 bg-transparent text-[var(--text-secondary)] hover:bg-white/[0.05]",
-                    )}
+                    className="arsenal-chip font-mono-num"
                   >
                     {cat ? cat : "Todas"}
                   </button>

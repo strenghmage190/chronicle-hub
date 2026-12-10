@@ -270,11 +270,13 @@ export function ArsenalCard({
   item,
   footer,
   extra,
+  owned = false,
   className,
 }: {
   item: CompendiumItem;
   footer?: ReactNode;
   extra?: ReactNode;
+  owned?: boolean;
   className?: string;
 }) {
   const [incoming, setIncoming] = useState(0);
@@ -295,22 +297,20 @@ export function ArsenalCard({
 
   return (
     <article
+      data-owned={owned ? "true" : undefined}
       className={cn(
-        "flex min-w-0 flex-col justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3.5 transition-colors hover:border-[var(--accent)]/40",
+        "arsenal-card flex min-w-0 flex-col justify-between gap-2.5 p-3.5",
         className,
       )}
     >
       {/* Faixa 1 — Cabeçalho (1 linha) */}
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--accent)]/25 bg-[var(--accent)]/10 text-[var(--accent)]"
-          >
+          <span aria-hidden="true" className="arsenal-card-emblem shrink-0">
             <Icon size={16} />
           </span>
           <div className="min-w-0">
-            <h3 className="truncate font-sans text-sm font-semibold leading-tight text-[var(--text-primary)]">
+            <h3 className="truncate font-display text-[15px] font-semibold leading-tight text-[var(--text-primary)]">
               {item.nome || "Sem nome"}
             </h3>
             {subtitleParts.length > 0 && (
@@ -323,7 +323,7 @@ export function ArsenalCard({
         {badge && (
           <span
             className={cn(
-              "font-mono-num shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+              "font-mono-num shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-xs",
               badge.toneClass,
             )}
           >
@@ -337,7 +337,8 @@ export function ArsenalCard({
         {metrics.map((m, idx) => (
           <div
             key={idx}
-            className="min-w-0 rounded-md border border-white/[0.06] bg-[var(--bg-base)]/55 px-2 py-1.5"
+            data-primary={idx === 0 ? "true" : undefined}
+            className="arsenal-metric min-w-0"
           >
             <div className="truncate text-[9px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {m.label}

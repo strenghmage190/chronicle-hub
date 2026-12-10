@@ -142,11 +142,8 @@ function ChipGroup({
               aria-pressed={active}
               onClick={() => onChange(c.value)}
               className={cn(
-                "rounded-md border text-xs transition-colors",
-                compact ? "min-h-7 px-2 py-0.5" : "min-h-8 px-2.5 py-1",
-                active
-                  ? "border-[var(--accent)] bg-[var(--accent)]/18 font-semibold text-[var(--text-primary)]"
-                  : "border-white/10 bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-[var(--text-primary)]",
+                "arsenal-chip",
+                compact ? "min-h-7 px-2 text-[11px]" : "min-h-8 px-2.5 text-xs",
               )}
             >
               {c.label}
@@ -231,10 +228,9 @@ function StepperField({
       <span className="block truncate text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
         {label}
       </span>
-      <div className="inline-flex w-full items-center justify-between rounded-lg border border-white/10 bg-[var(--bg-base)]/60 p-0.5">
+      <div className="forge-stepper">
         <button
           type="button"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-white/[0.08] hover:text-[var(--text-primary)] disabled:opacity-30"
           aria-label={`Diminuir ${label}`}
           disabled={value <= min}
           onClick={() => onChange(Math.max(min, Number((value - step).toFixed(2))))}
@@ -254,7 +250,6 @@ function StepperField({
         />
         <button
           type="button"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-white/[0.08] hover:text-[var(--text-primary)] disabled:opacity-30"
           aria-label={`Aumentar ${label}`}
           disabled={value >= max}
           onClick={() => onChange(Math.min(max, Number((value + step).toFixed(2))))}
@@ -447,9 +442,9 @@ export function WeaponEditor({
         {/* COLUNA ESQUERDA (62%) — EDITOR COMPACTO COM 3 SUB-ABAS */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:w-[62%]">
           {/* Faixa Superior Fixa: Tipo + Moldes Rápidos + Sub-abas */}
-          <div className="shrink-0 space-y-2.5 border-b border-white/[0.08] bg-[var(--bg-base)]/40 px-5 py-3">
+          <div className="arsenal-header shrink-0 space-y-2.5 px-5 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="arsenal-tabs">
                 {gearKinds.map((k) => (
                   <button
                     key={k}
@@ -471,12 +466,7 @@ export function WeaponEditor({
                         return copy;
                       });
                     }}
-                    className={cn(
-                      "min-h-8 rounded-md border px-2.5 text-xs font-semibold transition-colors",
-                      kind === k
-                        ? "border-[var(--accent)] bg-[var(--accent)]/18 text-[var(--text-primary)]"
-                        : "border-white/10 bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.07]",
-                    )}
+                    className="arsenal-tab"
                   >
                     {k}
                   </button>
@@ -534,12 +524,7 @@ export function WeaponEditor({
                   type="button"
                   aria-pressed={subTab === key}
                   onClick={() => setSubTab(key)}
-                  className={cn(
-                    "min-h-8 rounded-md border px-3 text-xs font-medium transition-colors",
-                    subTab === key
-                      ? "border-[var(--accent)] bg-[var(--accent)]/15 font-semibold text-[var(--text-primary)]"
-                      : "border-transparent bg-white/[0.03] text-[var(--text-secondary)] hover:bg-white/[0.07]",
-                  )}
+                  className="arsenal-chip px-3 text-xs"
                 >
                   {label}
                 </button>
@@ -1073,7 +1058,7 @@ export function WeaponEditor({
         </div>
 
         {/* COLUNA DIREITA (38%) — PREVIEW VIVO EM CARD TÁTICO + RODAPÉ FIXO */}
-        <aside className="flex min-h-0 flex-col justify-between gap-4 border-t border-white/[0.08] bg-[var(--bg-base)]/45 p-4 md:w-[38%] md:border-l md:border-t-0 sm:p-5">
+        <aside className="forge-preview-pedestal flex min-h-0 flex-col justify-between gap-4 border-t border-white/[0.08] p-4 md:w-[38%] md:border-l md:border-t-0 sm:p-5">
           <div className="min-h-0 space-y-3 overflow-y-auto">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
