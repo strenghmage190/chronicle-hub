@@ -36,6 +36,15 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
       ...bey.ESCUDOS,
       ...bey.MUNICAO,
     ];
+    const weaponPages: Record<bey.Weapon["category"], string> = {
+      "Arma Simples": "256–258",
+      "Arma de Haste": "258–259",
+      "Lâmina Pesada": "259",
+      "Esmagadora": "260",
+      "Arma Exótica": "260",
+      "Arma de Disparo (1 Mão)": "261–262",
+      "Arma de Disparo (2 Mãos)": "262–263",
+    };
     return gear.map((g) => {
       const item = entry(
         system,
@@ -51,17 +60,24 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
       fields.Espaços = String(g.espacos);
       fields["Nível de acesso"] = String(g.na);
       if ("dano" in g) {
+        const ranged = g.category.startsWith("Arma de Disparo");
+        const unarmed = g.id === "desarmado" || g.id === "soco_ingles";
+        item.pagina = weaponPages[g.category];
+        item.livro_fonte = "Beyonders 0.982S · Arsenal";
+        fields.Crítico = g.critico;
         item.arma!.formula = g.dano;
         item.arma!.tipoDano = g.tipo;
-        item.alcance = g.alcance ?? "Corpo a corpo";
-        item.rolagem.atributo = g.alcance ? "Destreza" : "Força";
-        item.rolagem.pericia = g.alcance ? "Armas de Fogo" : "Armas Brancas";
+        item.alcance = g.alcance === "L" ? "Haste (3 m ou mais)" : g.alcance ?? "Corpo a corpo";
+        const finesse = g.qualidades.includes("Ágil") || g.qualidades.includes("Leve");
+        item.rolagem.atributo = ranged || finesse ? "Destreza" : "Força";
+        item.rolagem.pericia = unarmed ? "Briga" : ranged ? "Armas de Fogo" : "Armas Brancas";
         item.rolagem.margemCritico = Number(
           g.critico.match(/^([12]\d)/)?.[1] ?? 20,
         );
         item.rolagem.multiplicadorCritico = Number(
-          g.critico.match(/x(\d)/i)?.[1] ?? 2,
+          g.critico.match(/x(\d)/i)?.[1] ?? (g.critico === "-" ? 1 : 2),
         );
+        if (g.id === "escopeta_mao") fields.Capacidade = "1 ou 2";
         if (g.municao) fields.Pente = String(g.municao);
       } else if ("bonusArmadura" in g) {
         fields.Absorção = String(g.bonusArmadura);
@@ -120,18 +136,21 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
   }
   if (system === "vtm_v20") {
     const melee = [
+      ["Cassetete de couro", 1, "B"],
       ["Faca", 1, "J"],
       ["Porrete", 2, "S"],
       ["Espada", 2, "S"],
       ["Machado", 3, "N"],
-      ["Estaca", 1, "J"],
+      ["Estaca", 1, "S"],
     ] as const;
     const weapons = melee.map(([name, bonus, conceal]) => {
       const item = entry(system, name, "Arma", "V20 · Livro Básico");
       item.pagina = "280";
       item.arma!.somaForca = true;
       item.arma!.danoBase = bonus;
-      item.arma!.tipoDano = name === "Porrete" ? "Contundente" : "Letal";
+      const blunt = name === "Porrete" || name === "Cassetete de couro";
+      if (name === "Estaca") item.descricao = "Para paralisar um vampiro, o ataque localizado exige dificuldade 9 e três sucessos de dano.";
+      item.arma!.tipoDano = blunt ? "Contundente" : "Letal";
       item.equipamento!.campos = {
         Classe: "Branca",
         Dificuldade: "6",
@@ -154,7 +173,7 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
       };
       return item;
     });
-    // V20, p. 281. A capacidade inclui a câmara e o alcance em jardas é convertido para metros.
+    // V20 permite ler o mesmo alcance em metros ou jardas. Pente inclui a câmara.
     const ranged = [
       ["Revólver leve", 4, 12, 3, 6, "B"],
       ["Revólver pesado", 6, 35, 2, 6, "J"],
@@ -171,16 +190,22 @@ export function equipmentCatalog(system: CampaignSystem): CompendiumItem[] {
     return [
       ...weapons,
       ...armor,
-      ...ranged.map(([name, damage, yards, rate, capacity, conceal]) => {
+      ...ranged.map(([name, damage, range, rate, capacity, conceal]) => {
         const item = entry(system, name, "Arma", "V20 · Livro Básico");
         item.pagina = "281";
-        item.alcance = Math.round(yards * 0.9144) + " m";
+        item.alcance = range + " m";
+        if (name.startsWith("Submetralhadora") || name === "Fuzil de assalto") {
+          item.tags = ["Rajada", "Fogo automático", "Varredura"];
+        }
         item.arma = {
           ...item.arma!,
           somaForca: false,
           danoBase: damage,
           tipoDano: "Letal",
         };
+        item.descricao = name === "Besta"
+          ? "Recarga em cinco turnos. Dano letal contra mortais. Contra vampiros, dano contundente, salvo ataque localizado à cabeça ou ao coração."
+          : "Dano letal contra mortais. Contra vampiros, dano contundente, salvo ataque localizado à cabeça.";
         item.rolagem.pericia = "Armas de Fogo";
         item.equipamento!.campos = {
           Classe: name === "Besta" ? "Disparo" : "Fogo",

@@ -48,6 +48,26 @@ describe("arsenal", () => {
     expect(result.summary).toContain("4d10");
     expect(result.total).toBe(8);
   });
+  it("cobre as tabelas de armas do V20 e conserva o alcance em metros", () => {
+    const weapons = getOfficialCompendiumItems("vtm_v20").filter(i => i.arma && i.livro_fonte === "V20 · Livro Básico");
+    expect(weapons.filter(i => i.pagina === "280")).toHaveLength(6);
+    expect(weapons.filter(i => i.pagina === "281")).toHaveLength(11);
+    expect(weapons.find(i => i.nome === "Cassetete de couro")).toMatchObject({
+      arma: { danoBase: 1, somaForca: true, tipoDano: "Contundente" },
+      equipamento: { campos: { Ocultabilidade: "B" } },
+    });
+    expect(weapons.find(i => i.nome === "Rifle")).toMatchObject({ alcance: "200 m" });
+  });
+  it("preserva os perfis publicados de Beyonders e aplica as perícias de combate", () => {
+    const weapons = getOfficialCompendiumItems("beyonders").filter(i => i.arma && i.livro_fonte === "Beyonders 0.982S · Arsenal");
+    expect(weapons).toHaveLength(68);
+    expect(weapons.every(i => i.pagina && i.equipamento?.campos.Crítico)).toBe(true);
+    expect(weapons.find(i => i.nome === "Lança Longa")).toMatchObject({
+      arma: { formula: "1d10" }, rolagem: { atributo: "Força", pericia: "Armas Brancas" },
+    });
+    expect(weapons.find(i => i.nome === "Katana (Tachi)")?.rolagem.atributo).toBe("Destreza");
+    expect(weapons.find(i => i.nome === "Sinalizador")?.rolagem.multiplicadorCritico).toBe(1);
+  });
   it("aplica modificações e maldições sobre a base uma única vez", () => {
     const item = forgeItem("ordem_paranormal", "Arma");
     item.nome = "Teste";
