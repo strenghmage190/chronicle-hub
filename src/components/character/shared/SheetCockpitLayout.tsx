@@ -86,10 +86,11 @@ export function SheetCockpitLayout({
             <button
               type="button"
               onClick={onOpenTree}
+              aria-label="Relações da campanha"
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <GitBranch className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Árvore</span>
+              <span className="hidden sm:inline">Relações da campanha</span>
             </button>
           ) : null}
 
@@ -114,6 +115,7 @@ export function SheetCockpitLayout({
             <button
               type="button"
               onClick={onOpenCompendium}
+              aria-label="Compêndio"
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)]/50 hover:text-[var(--text-primary)]"
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -167,7 +169,7 @@ export function SheetCockpitLayout({
       </div>
 
       {/* Cockpit Desktop 3 Colunas / Mobile Alternado */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]">
+      <div className="sheet-cockpit-columns grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]">
         <aside
           className={cn(
             "min-w-0 space-y-3",

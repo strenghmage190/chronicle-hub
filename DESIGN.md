@@ -17,6 +17,7 @@
 | Criar um personagem | `src/components/character/wizard/WizardShell.tsx` ou `packages/beyonders-sheet/components/pages/CharacterCreationWizard.tsx` | Mostre o ato atual, o resumo e as ações de avanço em tela cheia. |
 
 Use a seção Camadas e shells de `/devkit` para conferir as regiões. A ficha V5 usa o espaço de estado do cabeçalho do `SheetCockpitLayout` para manter a Fome visível em todas as abas móveis.
+Na ficha V5, apresente cada poder com `PowerAccordionRow` em uma coluna. Mantenha nível, custo e rolagem na linha fechada. Abra a descrição, a parada e o amálgama pelo nome.
 Modele edições e ações no componente que já atende a ficha.
 Na galeria, forneça valores e callbacks locais para o mesmo componente.
 

@@ -45,3 +45,9 @@
   .v5-hunger-sheet [aria-label="Medidor de Fome"] button { animation: none; }
 }
 @keyframes v5-sheet-arrival { from { opacity: .4; } to { opacity: 1; } }
+
+@media screen and (min-width: 64rem) and (max-width: 90rem) {
+  .v5-hunger-sheet .sheet-cockpit-columns {
+    grid-template-columns: clamp(15rem, 21vw, 18rem) minmax(0, 1fr) clamp(16rem, 22vw, 19rem);
+  }
+}

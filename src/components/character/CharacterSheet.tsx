@@ -821,11 +821,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--border)]">
         {(
           [
-            { id: "disciplines", label: `Disciplinas (${character.disciplines.length})` },
-            { id: "blood_web", label: "Teia de Sangue" },
-            { id: "advantages", label: "Vantagens & Pilares" },
-            { id: "clan_predator", label: "Clã & Perdição" },
-            { id: "inventory", label: "Inventário & Notas" },
+            { id: "disciplines", label: "Disciplinas" },
+            { id: "blood_web", label: "Teia" },
+            { id: "advantages", label: "Vantagens" },
+            { id: "clan_predator", label: "Clã" },
+            { id: "inventory", label: "Inventário" },
             ...(isStoryteller ? [{ id: "secrets", label: "Segredos" }] : []),
           ] as { id: SheetTab; label: string }[]
         ).map((t) => {
@@ -834,9 +834,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             <button
               key={t.id}
               type="button"
+              aria-pressed={active}
               onClick={() => setActiveTab(t.id)}
               className={cn(
-                "shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-xs font-semibold transition",
+                "min-h-11 shrink-0 whitespace-nowrap border-b-2 text-xs font-semibold transition",
                 active
                   ? "border-[var(--accent)] text-[var(--text-primary)]"
                   : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -974,13 +975,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setCompendium({ open: true, mode: "powers" })}
-          className="text-[11px] font-medium text-[var(--accent-muted)] hover:underline"
-        >
-          + Compêndio
-        </button>
+
       </div>
 
       {rightTab === "skills" ? (
@@ -994,6 +989,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </label>
           <p className="hidden text-xs text-[var(--text-secondary)] lg:block">{selectedAttrDef
             ? `${selectedAttrDef.label} · Escolha uma perícia` : "Escolha um atributo na coluna à esquerda."}</p>
+          <p className="text-xs text-[var(--text-secondary)]">Toque no nome para preparar a parada ou em Rolar para lançar os dados.</p>
           <div className="flex flex-wrap gap-1">
             {(
               [
@@ -1008,7 +1004,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 type="button"
                 onClick={() => setSkillCatFilter(f.id)}
                 className={cn(
-                  "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition",
+                  "min-h-11 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition",
                   skillCatFilter === f.id
                     ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
                     : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -1054,7 +1050,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   <button
                     type="button"
                     onClick={() => roll(false)}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                    aria-label={`Preparar ${rollLabel}`}
+                    className="min-h-11 flex min-w-0 flex-1 items-center gap-1.5 text-left"
                     title={`Preparar ${rollLabel} (${totalPool}d10)`}
                   >
                     <span className="truncate text-xs text-[var(--text-secondary)]">
@@ -1067,6 +1064,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
+                          aria-label={`Diminuir ${skill.label}`}
                           onClick={() =>
                             queuePatch({
                               skills: {
@@ -1075,7 +1073,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                               },
                             })
                           }
-                          className="h-5 w-5 rounded border border-[var(--border)] text-[10px] text-[var(--text-muted)] hover:text-white"
+                          className="h-11 w-11 rounded border border-[var(--border)] text-[10px] text-[var(--text-muted)] hover:text-white"
                         >
                           -
                         </button>
@@ -1084,6 +1082,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         </span>
                         <button
                           type="button"
+                          aria-label={`Aumentar ${skill.label}`}
                           onClick={() =>
                             queuePatch({
                               skills: {
@@ -1092,7 +1091,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                               },
                             })
                           }
-                          className="h-5 w-5 rounded border border-[var(--border)] text-[10px] text-[var(--text-muted)] hover:text-white"
+                          className="h-11 w-11 rounded border border-[var(--border)] text-[10px] text-[var(--text-muted)] hover:text-white"
                         >
                           +
                         </button>
@@ -1102,11 +1101,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         <button
                           type="button"
                           onClick={() => roll(true)}
-                          className="flex h-9 w-9 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
+                          className="flex min-h-11 min-w-11 items-center justify-center gap-1 px-1 text-xs rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
                           aria-label={`Rolar ${rollLabel} (${totalPool}d10)`}
                           title={`Rolar agora · ${rollLabel} (${totalPool}d10)`}
                         >
-                          <Dices className="h-3.5 w-3.5" />
+                          <Dices className="h-3.5 w-3.5" /> Rolar
                         </button>
                         <span className="font-mono-num w-4 text-right text-xs font-bold text-[var(--text-primary)]">
                           {skillVal}
@@ -1967,7 +1966,7 @@ function DisciplinesTab({
           <BookOpen className="h-4 w-4 text-[var(--accent)]" />
           Compêndio de Poderes
         </button>
-        <button type="button" className="codex-filter" onClick={onOpenTree}>✦ Abrir Árvore de Sangue</button>
+        <button type="button" className="codex-filter" onClick={onOpenTree}>Árvore de Sangue</button>
 
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
