@@ -24,7 +24,7 @@ interface Step3SkillsProps {
     fisicasSkills: string[];
     sociaisSkills: string[];
     investigativeSkills: string[];
-    skillConfig: { primary: number; secondary: number; max: number; maxOccultism: number };
+    skillConfig: { budgets: readonly number[]; max: number; maxOccultism: number };
 }
 
 export const Step3Skills: React.FC<Step3SkillsProps> = ({
@@ -45,11 +45,11 @@ export const Step3Skills: React.FC<Step3SkillsProps> = ({
 
     const lists = [fisicasSkills, sociaisSkills, investigativeSkills];
     const used = lists.map((list) => list.reduce((sum, skill) => sum + (skills[skill] || 0), 0));
-    const budgets = [13, 9, 5];
+    const budgets = skillConfig.budgets;
     const motifs: Emblem[] = ['steel', 'court', 'archive'];
     const titles = ['Aço, Pólvora e Sombra', 'A Dança dos Salões', 'Os Arquivos Ocultos'];
     const groups = skillPriorities.map((p, i) => {
-        const budget = isAnimal ? (i === 2 ? 3 : 5) : p.points;
+        const budget = isAnimal ? (i === 2 ? 1 : 3) : p.points;
         const spent = isAnimal && i !== 2 ? used[0] + used[1] : used[i];
         return {
             emblem: motifs[i],
@@ -63,7 +63,7 @@ export const Step3Skills: React.FC<Step3SkillsProps> = ({
     });
     return (
         <section className="space-y-4">
-            {isAnimal && <p>Físicas e sociais compartilham 5 pontos. Investigativas têm uma reserva de 3.</p>}
+            {isAnimal && <p>Escolha duas perícias ligadas ao molde, mais uma física ou social e uma investigativa ligadas ao Caminho. Cada perícia escolhida recebe o valor do atributo associado.</p>}
             <TotemTable groups={groups} budgets={budgets} fixed={isAnimal} onOrder={onOrder}>
                 {(i) =>
                     lists[i].map((skill) => (
@@ -71,7 +71,7 @@ export const Step3Skills: React.FC<Step3SkillsProps> = ({
                             key={skill}
                             name={skill}
                             value={skills[skill] || 0}
-                            max={skill === 'Ocultismo' ? skillConfig.maxOccultism : skillConfig.max}
+                            max={isAnimal ? 1 : skill === 'Ocultismo' ? skillConfig.maxOccultism : skillConfig.max}
                             remaining={groups[i].remaining}
                             reserve={i === 2}
                             onChange={(next) => adjustSkill(skill, next - (skills[skill] || 0))}

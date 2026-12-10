@@ -22,6 +22,8 @@ import type {
 interface Step2AttributesProps {
     companionType: CompanionType;
     isHumanMundaneStart: boolean;
+    awakeningRemaining?: number;
+    hasMundaneBase?: boolean;
     attributeConfig: {
         primary: number;
         secondary: number;
@@ -40,6 +42,8 @@ interface Step2AttributesProps {
 export const Step2Attributes: React.FC<Step2AttributesProps> = ({
     companionType,
     isHumanMundaneStart,
+    awakeningRemaining,
+    hasMundaneBase,
     attributeConfig,
     attributePriorities,
     attributes,
@@ -93,13 +97,17 @@ export const Step2Attributes: React.FC<Step2AttributesProps> = ({
                                         ? 1
                                         : attributeConfig.max
                                 }
-                                remaining={groups[i].remaining}
+                                remaining={attributePriorities[i].points > 0 ? Math.max(0, groups[i].remaining) + Math.max(0, awakeningRemaining ?? 0) : 0}
                                 onChange={(next) => adjustAttribute(attr, next - attributes[attr])}
                             />
                         );
                     })
                 }
             </TotemTable>
+            {awakeningRemaining !== undefined && <p className="text-sm text-amber-200">
+                Pontos livres do Despertar restantes {awakeningRemaining}/4. A distribuição 4/3/2 deve caber no limite mundano de 3.
+                {!hasMundaneBase && ' Complete a base mundana de cada categoria.'}
+            </p>}
             <p className="text-sm text-slate-300">
                 {isHumanMundaneStart
                     ? 'A Espiritualidade começa em 0 na fase mundana.'

@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const enforcadoData: PathwayData = {
     category: "God Almighty",
     pathway: "CAMINHO DO ENFORCADO",
+    keyAttributes: "Espiritualidade e Manipulação",
     pvBase: 5,
     pvPorAvanço: 3,
     peBase: 20,

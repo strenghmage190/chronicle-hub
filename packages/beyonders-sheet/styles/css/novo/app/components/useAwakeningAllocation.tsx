@@ -12,6 +12,10 @@ export function useAwakeningAllocation(agent: any, d: any) {
   const [awakeningInvestigativeAlloc, setAwakeningInvestigativeAlloc] = useState<Record<string, number>>({});
 
   const sortedSkillGroups = useMemo(() => {
+    const savedOrder = agent.character?.mundaneSkillOrder;
+    if (Array.isArray(savedOrder) && savedOrder.length === 3 &&
+        ['general', 'social', 'investigative'].every(group => savedOrder.includes(group))) return savedOrder;
+
     const geraisSum = (agent.habilidades?.gerais || []).reduce((sum: number, s: any) => sum + (s.pts ?? s.points ?? 0), 0);
     const socialSum = (agent.habilidades?.sociais || []).reduce((sum: number, s: any) => sum + (s.pts ?? s.points ?? 0), 0);
     const investigativeSum = (agent.habilidades?.investigativas || []).reduce((sum: number, s: any) => sum + (s.pts ?? s.points ?? 0), 0) +

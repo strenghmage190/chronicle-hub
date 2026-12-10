@@ -5,6 +5,7 @@ import { PathwayData } from '../../types';
 export const acorrentadoData: PathwayData = {
   category: "Father of Devils",
   pathway: "CAMINHO DO ACORRENTADO",
+  keyAttributes: "Força e Vigor",
   pvBase: 15,
   pvPorAvanço: 5,
   peBase: 10,

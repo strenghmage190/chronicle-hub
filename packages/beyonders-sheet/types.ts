@@ -220,6 +220,7 @@ export interface Character {
   name: string;
     isMundane?: boolean;
     mundaneSkillPriority?: 'general' | 'investigative';
+    mundaneSkillOrder?: ('general' | 'social' | 'investigative')[];
     awakenedAt?: string;
   pathway?: string | string[]; // DEPRECATED: mantido para compatibilidade com dados antigos
   pathways?: {
@@ -229,6 +230,7 @@ export interface Character {
   pathwayDisplayName?: string; // Nome alternativo para exibição pública (ex: "Roda da Fortuna" para "Éon Eterno")
   sequence: number;
     skillTreePathId?: string; // ID do caminho selecionado na árvore de habilidades (ex: 'fool', 'visionary')
+  skillTreePaidNodeCosts?: Record<string, number>;
   skillTreeUnlocked?: string[]; // IDs dos nodos desbloqueados na árvore de habilidades
     skillTreeFreeUnlockedNodeIds?: string[]; // IDs dos nodos base desbloqueados sem custo (contabiliza bônus por constelação)
   player: string;

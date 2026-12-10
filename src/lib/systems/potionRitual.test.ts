@@ -28,7 +28,7 @@ describe('Ritual da Poção', () => {
     const ch = { ...patch.character, paDisponivel: 70, paTotalGasto: 8 };
     const result = potionTransition({ ...patch, character: ch }, tolo)!;
     expect(result.digestion).toEqual({ percentage: 65, atRisk: true });
-    expect(result.patch.character).toMatchObject({ sequence: 8, maxVitality: 12, maxSpirituality: 31, humanity: 8, divinity: 2 });
+    expect(result.patch.character).toMatchObject({ sequence: 8, maxVitality: 11, maxSpirituality: 31, humanity: 8, divinity: 2 });
     expect(potionDigestion(result.patch.character).percentage).toBe(0);
     expect(result.patch.habilidadesBeyonder.map(a => a.name)).toEqual(['Vidente', 'Palhaço']);
     expect(potionDigestion({ ...ch, paTotalGasto: 50 }).atRisk).toBe(false);

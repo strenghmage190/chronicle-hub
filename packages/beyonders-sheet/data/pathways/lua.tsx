@@ -5,6 +5,7 @@ import { PathwayData } from '../../types';
 export const luaData: PathwayData = {
     category: "Goddess of Origin",
     pathway: "CAMINHO DA LUA",
+    keyAttributes: "Manipulação e Destreza",
     pvBase: 10,
     pvPorAvanço: 4,
     peBase: 15,

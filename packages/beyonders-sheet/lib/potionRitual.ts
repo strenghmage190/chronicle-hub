@@ -1,6 +1,8 @@
+import { getPathwayBaseNodes } from '../styles/css/skiltreepa/skillTreeRegistry';
+import { canonicalPathwayName } from '../data/pathwayChoices';
 import PATHWAYS_DATA from '../data/pathways';
 import { getPathwayDomainVocabulary } from '../data/pathway-domain-vocabulary';
-import { computeDerivedFromPrimary } from '../utils/calculations';
+import { computeDerivedFromPrimary, getBeyondersSoulResources } from '../utils/calculations';
 import { paRequirementsBySequence } from '../constants';
 import { getDigestaoPercentage, getSequenceReward } from './advancementLogic';
 import type { SequenceNumber } from '../types/advancement';
@@ -14,9 +16,10 @@ export function potionDigestion(ch: Sheet) {
   return { percentage, atRisk: percentage < 100 };
 }
 
-export function potionTransition(agent: Sheet, pathway: string, allocated = agent.attributes ?? {}) {
+export function potionTransition(agent: Sheet, pathway: string, allocated = agent.attributes ?? {}, freeNodeId?: string) {
   const ch = agent.character;
-  const currentPath = ch.pathways?.primary || (Array.isArray(ch.pathway) ? ch.pathway[0] : ch.pathway);
+  const currentPath = canonicalPathwayName(ch.pathways?.primary || (Array.isArray(ch.pathway) ? ch.pathway[0] : ch.pathway) || '');
+  pathway = canonicalPathwayName(pathway);
   const awakening = Boolean(ch.isMundane && !currentPath);
   const sequence = awakening ? 9 : (ch.sequence ?? 9) - 1;
   const path = PATHWAYS_DATA[pathway];
@@ -33,8 +36,15 @@ export function potionTransition(agent: Sheet, pathway: string, allocated = agen
     if (awakening) return nextMax;
     return Math.max(0, Math.min(nextMax, (current ?? previousMax) + nextMax - previousMax));
   }
+  const humanity = 10 - divinity;
+  const previousSoul = getBeyondersSoulResources(ch);
+  const willpower = Math.min(humanity, previousSoul.willpower.current);
   const character = { ...ch, pathway, pathways: { ...ch.pathways, primary: pathway }, sequence, isMundane: false,
-    humanity: 10 - divinity, divinity, maxVitality, maxSpirituality, maxSanity: stats.maxSanity,
+    humanity, divinity, willpower, willPoints: willpower, maxWillpower: humanity,
+    whisperPoints: awakening ? divinity : Math.min(divinity, previousSoul.whisperPoints),
+    maxVitality, maxSpirituality, maxSanity: stats.maxSanity,
+    assimilationDice: attributes.espiritualidade, maxAssimilationDice: attributes.espiritualidade,
+    resources: { ...ch.resources, assimilationDice: attributes.espiritualidade, sequence },
     sanity: Math.min(ch.sanity ?? stats.maxSanity, stats.maxSanity),
     vitality: advancePool(ch.vitality, ch.customMaxVitality ?? previous.maxVitality, maxVitality),
     spirituality: advancePool(ch.spirituality, ch.customMaxSpirituality ?? previous.maxSpirituality, maxSpirituality),
@@ -55,8 +65,16 @@ export function potionTransition(agent: Sheet, pathway: string, allocated = agen
       habilidadesBeyonder.push({ id: ++abilityId, name: power.nome, sequence, seqName: String(sequence), pathway,
         acquisitionMethod: 'free', isInnate: true, description: [power.desc, power.bonus, power.burden].filter(Boolean).join('\n\n') });
   }
+  const baseNodes = getPathwayBaseNodes(pathway, sequence);
+  const freeNode = baseNodes.find(node => node.id === freeNodeId);
+  if (freeNode && !(ch.skillTreeUnlocked ?? []).includes(freeNode.id)) {
+    const freeIds = ch.skillTreeFreeUnlockedIds ?? ch.skillTreeFreeUnlockedNodeIds ?? [];
+    character.skillTreeUnlocked = [...(ch.skillTreeUnlocked ?? []), freeNode.id];
+    character.skillTreeFreeUnlockedIds = [...freeIds, freeNode.id];
+    character.skillTreeFreeUnlockedNodeIds = character.skillTreeFreeUnlockedIds;
+  }
   const digestion = potionDigestion(ch);
   const label = (awakening ? 'Despertou na' : 'Ascendeu à') + ' Sequência ' + sequence + ' — ' + powers[0].nome;
-  return { awakening, sequence, powers, particles, digestion, label,
+  return { awakening, sequence, powers, particles, digestion, label, baseNodes, freeNode,
     patch: { attributes, character, habilidadesBeyonder, learnedParticles } };
 }

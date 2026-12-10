@@ -5,6 +5,7 @@ import { PathwayData } from '../../types';
 export const demoniaData: PathwayData = {
     category: "Calamity of Destruction",
     pathway: "CAMINHO DO DEMÔNIO",
+    keyAttributes: "Manipulação e Sedução",
     pvBase: 10,
     pvPorAvanço: 4,
     peBase: 15,
@@ -901,7 +902,7 @@ export const demoniaKeystones: Keystone[] = [
 
 export const DEMONIA_PATH: Path = {
   id: "demonio",
-  label: "Caminho da Demônia",
+  label: "Caminho do Demônio",
   god: "Demônia Primordial",
   color: "#be185d", // Rosa Escuro / Magenta
   dimColor: "#701a75",

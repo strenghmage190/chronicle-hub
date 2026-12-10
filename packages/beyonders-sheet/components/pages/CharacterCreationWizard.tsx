@@ -12,6 +12,19 @@ import { BASE_PATHWAYS, PATHWAY_DISPLAY_NAMES } from '../../data/pathwayChoices'
 import { availableSefirahs, getSefirahById } from '../../data/sefirahs-data';
 import { PATHWAY_DESCRIPTIONS } from '../../data/pathway-descriptions';
 import PATHWAYS_DATA from '../../data/pathways';
+import { getPathwayDomainParticlesForSeq } from '../../data/pathway-domain-vocabulary';
+import { magicData } from '../../data/magic-data';
+import { getPathwayBaseNodes } from '../../styles/css/skiltreepa/skillTreeRegistry';
+import type { LearnedParticle } from '../../types';
+import { getBeyondersPathwayResources } from '../../utils/calculations';
+import {
+    BEYONDERS_ANIMAL_MOLD_BONUSES,
+    BEYONDERS_STARTING_BACKGROUNDS,
+    BEYONDERS_STARTING_BACKGROUND_CAP,
+    BEYONDERS_STARTING_SKILLS,
+    getAwakeningAttributeAllocation,
+} from '../../lib/creationRules';
+import { getAttrValue } from '../../styles/css/novo/app/utils/characterMapping';
 import {
     ARMAS_UMA_MAO,
     ARMAS_HASTE,
@@ -142,39 +155,6 @@ const EQUIPMENT_TAB_LABELS: Record<EquipmentShopTab, string> = {
 
 const RANGED_WEAPON_CATEGORIES = new Set(['Arma de Disparo (1 Mão)', 'Arma de Disparo (2 Mãos)']);
 
-const PATHWAY_PV_BASE: Record<string, number> = {
-    // Resistente (15)
-    'CAMINHO DO ACORRENTADO': 15, 'CAMINHO DO GIGANTE DO CREPÚSCULO': 15,
-    'CAMINHO DA MORTE': 15, 'CAMINHO DO TIRANO': 15,
-    'CAMINHO DO DEVORADOR': 15,
-    // Frágil (5)
-    'CAMINHO DO ERRO': 5, 'CAMINHO DO EREMITA': 5, 'CAMINHO DO ENFORCADO': 5,
-    'CAMINHO DO PARAGON': 5, 'CAMINHO DA PORTA': 5, 'CAMINHO DA RODA DA FORTUNA': 5,
-    'CAMINHO DO TOLO': 5, 'CAMINHO DA TORRE BRANCA': 5, 'CAMINHO DO VISIONÁRIO': 5,
-    // Versátil (10) = default for all others
-};
-const PATHWAY_PE_BASE: Record<string, number> = {
-    // Canalizador (20)
-    'CAMINHO DO ENFORCADO': 20, 'CAMINHO DO EREMITA': 20, 'CAMINHO DA MORTE': 20,
-    'CAMINHO DA PORTA': 20, 'CAMINHO DO TOLO': 20, 'CAMINHO DA TORRE BRANCA': 20,
-    'CAMINHO DO VISIONÁRIO': 20, 'CAMINHO DAS TREVAS': 20,
-    'CAMINHO DO DEVORADOR': 15,
-    // Focado (10)
-    'CAMINHO DO ACORRENTADO': 10, 'CAMINHO DO ERRO': 10, 'CAMINHO DO GIGANTE DO CREPÚSCULO': 10,
-    'CAMINHO DO JUSTICEIRO': 10, 'CAMINHO DO PADRE VERMELHO': 10,
-    'CAMINHO DO PARAGON': 10, 'CAMINHO DA RODA DA FORTUNA': 10,
-    // Híbrido (15) = default for all others
-};
-const PATHWAY_SANITY_MAX: Record<string, number> = {
-    // Âncora (8)
-    'CAMINHO DO JUSTICEIRO': 8, 'CAMINHO DA MÃE': 8, 'CAMINHO DO PARAGON': 8,
-    'CAMINHO DO PATRIARCA': 8, 'CAMINHO DO SOL': 8, 'CAMINHO DA TORRE BRANCA': 8,
-    // Desatada (6)
-    'CAMINHO DO ABISMO': 6, 'CAMINHO DO DEMÔNIO': 6, 'CAMINHO DO ENFORCADO': 6,
-    'CAMINHO DO ERRO': 6, 'CAMINHO DA RODA DA FORTUNA': 6, 'CAMINHO DO TOLO': 6,
-    // Equilibrada (7) = default for all others
-};
-
 const BASE_ATTRIBUTES: AttributeScores = {
     forca: 1,
     destreza: 1,
@@ -195,33 +175,11 @@ const MUNDANE_ATTRIBUTE_POINTS = {
     max: 3
 };
 
-const BEYONDER_ATTRIBUTE_POINTS = {
-    primary: 6,
-    secondary: 4,
-    tertiary: 3,
-    max: 5
-};
-
-const ANIMAL_ATTRIBUTE_POINTS = {
-    primary: 6,
-    secondary: 4,
-    tertiary: 3,
-    max: 5
-};
-
-const MUNDANE_SKILL_POINTS = {
-    primary: 8,
-    secondary: 5,
-    max: 2,
-    maxOccultism: 1
-};
-
-const BEYONDER_SKILL_POINTS = {
-    primary: 11,
-    secondary: 7,
-    max: 3,
-    maxOccultism: 3
-};
+const ANIMAL_ATTRIBUTE_POINTS = { primary: 6, secondary: 4, tertiary: 3, max: 5 };
+const ANIMAL_UNIVERSAL_PARTICLES = [
+    ...magicData.funcoes.map(particle => ({ ...particle, type: 'Função' })),
+    ...magicData.objetos.map(particle => ({ ...particle, type: 'Objeto' })),
+];
 
 const isWeaponEquipment = (item: Equipment): item is Weapon => {
     return (item as Weapon).dano !== undefined;
@@ -281,17 +239,12 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
         { category: 'investigative', priority: null, points: 0, label: 'Investigativas' }
     ]);
     const [skills, setSkills] = useState<SkillScores>({});
+    const [animalParticleChoices, setAnimalParticleChoices] = useState<string[]>([]);
     const [investigativeSpecializations, setInvestigativeSpecializations] = useState<InvestigativeSpecializations>({});
-
-    const skillPriority = useMemo(() => {
-        const primaryCat = skillPriorities.find(p => p.priority === 'primary')?.category;
-        if (primaryCat === 'geral' || primaryCat === 'social') return 'general';
-        if (primaryCat === 'investigative') return 'investigative';
-        return null;
-    }, [skillPriorities]);
 
     // Step 4: Pathway and Particles
     const [selectedPathway, setSelectedPathway] = useState<string>('');
+    const [startingNodeId, setStartingNodeId] = useState('');
     // Secondary/extra pathways (multiclass)
     const [selectedSecondaryPathways, setSelectedSecondaryPathways] = useState<string[]>([]);
     const [selectedHumanInnateAbility, setSelectedHumanInnateAbility] = useState<string>('');
@@ -353,7 +306,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     const bloodline = companionType === 'animal' ? null : BLOODLINES.find(b => b.id === selectedBloodline);
     const faction = isHuman ? AFFILIATIONS.find(a => a.id === selectedAffiliation && a.id !== 'none') : undefined;
-    const affiliationStatus = faction ? Math.min(swornRank, isHumanMundaneStart ? 1 : 5) : 0;
+    const affiliationStatus = faction ? Math.min(swornRank, isHumanMundaneStart ? 1 : BEYONDERS_STARTING_BACKGROUND_CAP) : 0;
     const inherited = bloodline?.mechanics.freeBackgrounds;
     const freeStatus = Math.max(inherited?.status ?? 0, faction?.mechanics.freeStatus ?? 0);
     const freeResources = Math.max(inherited?.recursos ?? 0, faction?.mechanics.initialBackgrounds?.find(b => b.type === 'recursos')?.value ?? 0);
@@ -368,11 +321,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     const attributeConfig = companionType === 'animal'
         ? ANIMAL_ATTRIBUTE_POINTS
-        : (isHumanMundaneStart ? MUNDANE_ATTRIBUTE_POINTS : BEYONDER_ATTRIBUTE_POINTS);
+        : { ...MUNDANE_ATTRIBUTE_POINTS, max: isHumanMundaneStart ? 3 : 5 };
 
-    const skillConfig = companionType === 'animal'
-        ? BEYONDER_SKILL_POINTS
-        : (isHumanMundaneStart ? MUNDANE_SKILL_POINTS : BEYONDER_SKILL_POINTS);
+    const skillConfig = isHumanMundaneStart ? BEYONDERS_STARTING_SKILLS.mundane : BEYONDERS_STARTING_SKILLS.awakened;
 
     useEffect(() => {
         if (companionType === 'animal') {
@@ -421,6 +372,14 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
         return { used, available: priority?.points || 0 };
     };
 
+    const getAttributeAllocation = (ratings: AttributeScores) => getAwakeningAttributeAllocation(
+        attributePriorities.map(({ category, points }) => ({
+            priorityPoints: points,
+            ratings: ATTRIBUTE_CATEGORIES[category].map(attr => ratings[attr]),
+        })),
+    );
+    const awakeningAttributesRemaining = isHumanBeyonderStart ? getAttributeAllocation(attributes).remaining : 0;
+
     // Skill points calculation
     const fisicasSkillsUsed = useMemo(() => {
         return FISICAS_SKILLS.reduce((sum, skill) => sum + (skills[skill] || 0), 0);
@@ -455,8 +414,6 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
     const generalSkillsUsed = fisicasSkillsUsed + sociaisSkillsUsed;
     const generalPointsAvailable = fisicasPointsAvailable + sociaisPointsAvailable;
-    const generalSkillTotal = (skillPriorities.find(p => p.category === 'geral')?.points || 0) + (skillPriorities.find(p => p.category === 'social')?.points || 0);
-    const investigativeSkillTotal = skillPriorities.find(p => p.category === 'investigative')?.points || 0;
 
 
 
@@ -521,7 +478,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             // Validate new value
             if (newValue < 1 || newValue > maxAttributeValue) return prev;
 
-            if (attr === 'espiritualidade') return prev;
+            if (attr === 'espiritualidade' || (companionType === 'animal' && attr === 'inteligencia')) return prev;
 
             // Find which category this attribute belongs to
             const category = (Object.keys(ATTRIBUTE_CATEGORIES) as AttributeCategory[]).find(cat =>
@@ -533,14 +490,15 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             const { used, available } = getCategoryPoints(category);
 
             // Check if we have points available for increase
-            if (delta > 0 && used + delta > available) return prev;
-
-            return { ...prev, [attr]: newValue };
+            if (delta > 0 && available <= 0) return prev;
+            const next = { ...prev, [attr]: newValue };
+            if (delta > 0 && (isHumanBeyonderStart ? getAttributeAllocation(next).remaining < 0 : used + delta > available)) return prev;
+            return next;
         });
     };
     const orderSkills = (order: number[]) => {
         const levels = ['primary', 'secondary', 'tertiary'] as const;
-        const budgets = [13, 9, 5];
+        const budgets = skillConfig.budgets;
         setSkillPriorities(prev => prev.map((p,i) => {
             const rank = order.indexOf(i);
             return { ...p, priority: levels[rank] ?? null, points: budgets[rank] ?? 0 };
@@ -552,7 +510,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
         setSkills(prev => {
             const currentValue = prev[skill] || 0;
             const newValue = currentValue + delta;
-            const skillCap = skillConfig.max;
+            const skillCap = companionType === 'animal' ? 1 : skillConfig.max;
 
             // Validate new value
             if (newValue < 0 || newValue > skillCap) return prev;
@@ -567,7 +525,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 const isInvestigativa = INVESTIGATIVE_SKILLS.includes(skill);
 
                 if (companionType === 'animal') {
-                    const remaining = isInvestigativa ? 3 - investigativeSkillsUsed : 5 - animalGeneralSkillsUsed;
+                    const remaining = isInvestigativa ? 1 - investigativeSkillsUsed : 3 - animalGeneralSkillsUsed;
                     if (delta > remaining) return prev;
                 } else if (isFisica && delta > fisicasPointsAvailable) return prev;
                 if (companionType !== 'animal' && isSocial && delta > sociaisPointsAvailable) return prev;
@@ -603,53 +561,57 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
     // Validation for each step
     const canProceedStep1 = characterName.trim() !== '' && characterConcept.trim() !== '';
 
-    const canProceedStep2 = useMemo(() => {
-        const allAssigned = attributePriorities.every(p => [attributeConfig.primary, attributeConfig.secondary, attributeConfig.tertiary].includes(p.points));
-        const uniqueAssignments = new Set(attributePriorities.map(p => p.points)).size === 3;
-        const allPointsUsed = (Object.keys(ATTRIBUTE_CATEGORIES) as AttributeCategory[]).every(cat => {
-            const { used, available } = getCategoryPoints(cat);
+    const allAttributePrioritiesAssigned = new Set(attributePriorities.map(p => p.points)).size === 3;
+    const allAttributePointsUsed = isHumanBeyonderStart
+        ? awakeningAttributesRemaining === 0 && getAttributeAllocation(attributes).hasMundaneBase
+        : attributePriorities.every(({ category }) => {
+            const { used, available } = getCategoryPoints(category);
             return used === available;
         });
-        const validRatings = Object.values(ATTRIBUTE_CATEGORIES).flat().every(attr =>
+    const canProceedStep2 = allAttributePrioritiesAssigned && allAttributePointsUsed
+        && Object.values(ATTRIBUTE_CATEGORIES).flat().every(attr =>
             attributes[attr] <= attributeConfig.max && (companionType !== 'animal' || attr !== 'inteligencia' || attributes[attr] === 1));
-        return allAssigned && uniqueAssignments && allPointsUsed && validRatings;
-    }, [attributePriorities, attributes, companionType, humanStartMode]);
 
     const validSkills = Object.entries(skills).every(([name, value]) => value <= (name === 'Ocultismo' ? skillConfig.maxOccultism : skillConfig.max));
     const canProceedStep3 = validSkills && (companionType === 'animal'
-        ? (5 - animalGeneralSkillsUsed === 0) && (3 - investigativeSkillsUsed === 0) && hasRequiredOficiosSpecialization
+        ? (animalGeneralSkillsUsed === 3) && (investigativeSkillsUsed === 1) && hasRequiredOficiosSpecialization
         : (
-            skillPriority !== null &&
+            skillPriorities.every(priority => priority.priority !== null) &&
             investigativePointsAvailable === 0 &&
             fisicasPointsAvailable === 0 &&
             sociaisPointsAvailable === 0 &&
             hasRequiredOficiosSpecialization
         ));
+    const startingNodes = getPathwayBaseNodes(companionType === 'animal' ? companionPathway : selectedPathway, 9);
+    const startingNode = startingNodes.find(node => node.id === startingNodeId);
+    const hasStartingPower = !startingNodes.length || Boolean(startingNode);
     const canProceedStep4 = companionType === 'animal'
-        ? PATHWAYS.includes(companionPathway)
+        ? PATHWAYS.includes(companionPathway) && animalParticleChoices.length === 2 && hasStartingPower
         : (isHumanMundaneStart
             ? true
-            : (selectedPathway !== '' && (humanInnateAbilities.length === 0 || selectedHumanInnateAbility !== '')));
+            : (selectedPathway !== '' && hasStartingPower && (humanInnateAbilities.length === 0 || selectedHumanInnateAbility !== '')));
     const canProceedStep6 = isHumanMundaneStart ? affiliationStatus <= 1 : true; // Mundano limita afiliação a 1
 
     // Calculate available background points
     const usedBackgroundPoints = backgrounds.aliados - floors.aliados + backgrounds.contatos - floors.contatos
-        + backgrounds.mentor - floors.mentor + backgrounds.status - freeStatus + backgrounds.recursos - freeResources
+        + backgrounds.mentor - floors.mentor + backgrounds.status - floors.status + backgrounds.recursos - floors.recursos
         + customBackgrounds.reduce((sum, bg) => sum + bg.points, 0);
-    const getAvailableBackgroundPoints = { total: 5, used: usedBackgroundPoints, freeStatus, freeResources };
+    const getAvailableBackgroundPoints = { total: BEYONDERS_STARTING_BACKGROUNDS, used: usedBackgroundPoints, freeStatus, freeResources };
 
     const canProceedStep7 = getAvailableBackgroundPoints.used === getAvailableBackgroundPoints.total;
-    const canProceedStep9 = Boolean(anchorSlots[0]?.conviction.trim() && anchorSlots[0]?.symbol.trim());
+    const canProceedStep9 = Boolean(anchorSlots[0]?.conviction.trim() && anchorSlots[0]?.symbol.trim())
+        && anchorSlots.every(anchor => !anchor || Boolean(anchor.conviction.trim() && anchor.symbol.trim()))
+        && (isHumanMundaneStart || new Set(anchorDogmas.map(dogma => dogma.trim().toLocaleLowerCase('pt-BR')).filter(Boolean)).size === 3);
 
     // Adjust background values
     const adjustBackground = (bg: keyof Backgrounds, delta: number) => {
         const next = backgrounds[bg] + delta;
-        if (next < floors[bg] || next > 5 || (delta > 0 && usedBackgroundPoints >= 5)) return;
+        if (next < floors[bg] || next > BEYONDERS_STARTING_BACKGROUND_CAP || (delta > 0 && usedBackgroundPoints >= BEYONDERS_STARTING_BACKGROUNDS)) return;
         setAllocatedBackgrounds(prev => ({ ...prev, [bg]: next === floors[bg] ? 0 : next }));
     };
 
     const handleCreateCustomBackground = () => {
-        if (!newBgName.trim() || newBgPoints < 1) return;
+        if (!newBgName.trim() || newBgPoints < 1 || newBgPoints > BEYONDERS_STARTING_BACKGROUND_CAP) return;
 
         const { used, total } = getAvailableBackgroundPoints;
         if (used + newBgPoints > total) return;
@@ -679,7 +641,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             if (bg.id !== id) return bg;
 
             const newPoints = bg.points + delta;
-            if (newPoints < 1 || newPoints > 5) return bg;
+            if (newPoints < 1 || newPoints > BEYONDERS_STARTING_BACKGROUND_CAP) return bg;
 
             const { used, total } = getAvailableBackgroundPoints;
             const pointsAfterChange = used - bg.points + newPoints;
@@ -721,48 +683,50 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
         }
     }
 
-    // Apply Predador Astuto weakness: -1 Vigor for HP calculation
-    const vigorForHP = (companionType === 'animal' && companionMold === 'Predador Astuto')
-        ? Math.max(1, finalAttributes.vigor - 1)
-        : finalAttributes.vigor;
-
-    let HP: number;
-    let PE: number;
-    let computedSanityMax: number;
-
     if (companionType === 'animal') {
-        HP = 10 + vigorForHP * 2;
-        PE = attributes.inteligencia + attributes.carisma + (companionOrigin === 'Herdeiro' ? 5 : 0);
-        computedSanityMax = 7;
-    } else {
-        if (isHumanMundaneStart) {
-            HP = 5 + vigorForHP;
-            PE = 0;
-            computedSanityMax = 10;
-            finalAttributes.espiritualidade = 0;
-        } else {
-            const pvBase = PATHWAY_PV_BASE[selectedPathway] ?? 10;
-            HP = pvBase + vigorForHP * 3;
-            const peBase = PATHWAY_PE_BASE[selectedPathway] ?? 15;
-            PE = peBase + 5;
-            computedSanityMax = PATHWAY_SANITY_MAX[selectedPathway] ?? 7;
-            finalAttributes.espiritualidade = 1;
+        const moldBonuses = BEYONDERS_ANIMAL_MOLD_BONUSES[companionMold];
+        for (const key of Object.keys(moldBonuses) as Array<keyof AttributeScores>) {
+            finalAttributes[key] += 1;
         }
     }
+    finalAttributes.espiritualidade = isHumanMundaneStart ? 0 : 1;
+    const activePathway = PATHWAYS_DATA[companionType === 'animal' ? companionPathway : selectedPathway];
+    const fragileCompanion = companionType === 'animal' && companionMold === 'Predador Astuto';
+    const pathResources = activePathway && getBeyondersPathwayResources(
+        activePathway, Math.max(0, finalAttributes.vigor - Number(fragileCompanion)), finalAttributes.espiritualidade,
+    );
+    const HP = isHumanMundaneStart ? 5 + finalAttributes.vigor : (pathResources?.maxVitality ?? 0);
+    const PE = isHumanMundaneStart ? 0 : (pathResources?.maxSpirituality ?? 0)
+        + (companionType === 'animal' && companionOrigin === 'Herdeiro' ? 5 : 0);
+    const computedSanityMax = isHumanMundaneStart ? 10 : (activePathway?.sanidade ?? 7);
 
     const createCharacter = async () => {
         setIsCreating(true);
 
         try {
             setSaveError("");
+            const startingPath = companionType === 'animal' ? companionPathway : selectedPathway;
+            let particleId = Date.now();
+            const learnedParticles: LearnedParticle[] = isHumanMundaneStart ? [] : getPathwayDomainParticlesForSeq(startingPath, 9).map(particle => ({
+                id: ++particleId, type: particle.type, name: particle.name, palavra: particle.translation,
+                description: particle.translation, isDomain: true, acquisitionMethod: 'innate',
+            }));
+            if (companionType === 'animal') {
+                for (const particle of ANIMAL_UNIVERSAL_PARTICLES) {
+                    if (animalParticleChoices.includes(particle.palavra)) {
+                        learnedParticles.push({
+                            id: ++particleId, type: particle.type, name: particle.nome, palavra: particle.palavra,
+                            description: particle.desc, acquisitionMethod: 'universal',
+                        });
+                    }
+                }
+            }
+
             // Build companion payload first if creating an animal companion
             const companionPayload = (companionType === 'animal' && companionPathway)
                 ? (() => {
-                    // Use attributes from wizard (already include mold bonuses from step 2)
-                    const companionAttrs = { ...attributes };
+                    const companionAttrs = { ...finalAttributes };
 
-                    // Use selected skills for animal companions (5 general + 3 investigative)
-                    const autoSkills: Record<string, number> = { ...skills };
 
                     const firstAbilityId = Date.now();
                     const companionAbilities = (PATHWAYS_DATA[companionPathway]?.poderesInatos ?? [])
@@ -775,25 +739,15 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             seqName: '9'
                         }));
 
-                    // No particles are assigned at creation time in the new flow
-                    const learned: any[] = [];
-
-                    // Apply origin effect
-                    let basePE = companionAttrs.inteligencia + companionAttrs.carisma;
-                    if (companionOrigin === 'Herdeiro') {
-                        basePE += 5; // +5 PE for Herdeiro origin
-                    }
-
                     return {
                         type: 'animal',
                         origin: companionOrigin,
                         biologicalMold: companionMold,
                         pathway: companionPathway,
                         attributes: companionAttrs,
-                        skills: autoSkills,
                         habilidadesBeyonder: companionAbilities,
-                        learnedParticles: learned,
-                        basePE: basePE,
+                        learnedParticles,
+                        basePE: PE,
                         // Special companion mechanics
                         mechanics: {
                             naturalAttack: '1d6 + Força (Letal)',
@@ -833,14 +787,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 })()
                 : undefined;
 
-            // Start with base skills and attributes
-            let finalSkills = { ...skills };
-
-
-            // For animal companions, use auto-assigned skills instead
-            if (companionType === 'animal' && companionPayload) {
-                finalSkills = { ...companionPayload.skills };
-            }
+            const finalSkills = { ...skills };
 
             // Apply bloodline bonuses/penalties (skip for animals)
 
@@ -853,19 +800,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     finalSkills[skillKey] = (finalSkills[skillKey] || 0) + skillData.dots;
                 });
             }
-            let finalSanityMax = finalAttributes.carisma * 5;
 
             // Get affiliation data (skip for animals)
             const affiliation = companionType === 'animal' ? null : AFFILIATIONS.find(a => a.id === selectedAffiliation);
-
-            // Create learned particles array (use companion particles for animals)
-            const pathwayForParticles = companionType === 'animal'
-                ? companionPathway
-                : (isHumanMundaneStart ? '' : selectedPathway);
-
-            const learnedParticles = companionType === 'animal' && companionPayload
-                ? companionPayload.learnedParticles
-                : [];
 
             // Build habilidades in the correct format {gerais: [], sociais: [], investigativas: [], ocultismo: {}}
             const habilidadesGerais = FISICAS_SKILLS.map(skillName => {
@@ -891,7 +828,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 return {
                     name: skillName,
                     attr: attrMap[skillName] || 'DES',
-                    points: skillPoints
+                    points: companionType === 'animal' && skillPoints ? getAttrValue(finalAttributes, attrMap[skillName]) : skillPoints
                 };
             });
 
@@ -917,14 +854,15 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 return {
                     name: skillName,
                     attr: attrMap[skillName] || 'CAR',
-                    points: skillPoints
+                    points: companionType === 'animal' && skillPoints ? getAttrValue(finalAttributes, attrMap[skillName]) : skillPoints
                 };
             });
 
             // Ocultismo is a hybrid skill — stored separately so the new sheet
             // can display it in its own dedicated section.
             const ocultismoKey = Object.keys(finalSkills).find(k => k.toLowerCase() === 'ocultismo');
-            const ocultismoPoints = ocultismoKey ? finalSkills[ocultismoKey] : (finalSkills['Ocultismo'] || 0);
+            const occultismSelected = ocultismoKey ? finalSkills[ocultismoKey] : 0;
+            const ocultismoPoints = companionType === 'animal' && occultismSelected ? finalAttributes.inteligencia : occultismSelected;
 
             const habilidadesInvestigativas = INVESTIGATIVE_SKILLS
                 .filter(skillName => skillName.toLowerCase() !== 'ocultismo')
@@ -950,11 +888,12 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 const skillKey = Object.keys(finalSkills).find(k => k.toLowerCase() === skillName.toLowerCase());
                 const skillPoints = skillKey ? finalSkills[skillKey] : (finalSkills[skillName] || 0);
 
+                const rating = companionType === 'animal' && skillPoints ? getAttrValue(finalAttributes, attrMap[skillName]) : skillPoints;
                 return {
                     name: skillName,
                     attr: attrMap[skillName] || 'INT',
-                    points: skillPoints,
-                    maxPts: skillPoints, // reserva inicial = pontos alocados na criação
+                    points: rating,
+                    maxPts: rating, // reserva inicial = pontos alocados na criação
                     ...(skillName === 'Ofícios' ? { especializacao: oficiosSpecializationValue } : {})
                 };
             });
@@ -1149,7 +1088,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
 
             const initialAncorasData = {
                 anchors: anchors
-                    .filter((a) => a.conviction.trim() !== '' || a.symbol.trim() !== '')
+                    .filter((a) => a.conviction.trim() !== '' && a.symbol.trim() !== '')
                     .map((a, idx) => ({
                         id: `anchor-${Date.now()}-${idx}`,
                         conviction: a.conviction.trim(),
@@ -1193,8 +1132,21 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                                 secondary: allowedSecondaryPathways
                             }),
                     isMundane: isHumanMundaneStart,
-                    mundaneSkillPriority: isHumanMundaneStart ? (skillPriority || 'general') : undefined,
-                    companion: companionPayload,
+                    ...(startingNode && !isHumanMundaneStart && {
+                        skillTreeUnlocked: [startingNode.id],
+                        skillTreeFreeUnlockedIds: [startingNode.id],
+                        skillTreeFreeUnlockedNodeIds: [startingNode.id],
+                    }),
+                    mundaneSkillPriority: isHumanMundaneStart ? skillPriorities.find(p => p.priority === 'primary')?.category === 'investigative' ? 'investigative' : 'general' : undefined,
+                    mundaneSkillOrder: isHumanMundaneStart ? [...skillPriorities].sort((a, b) => b.points - a.points).map(p => p.category === 'geral' ? 'general' : p.category) : undefined,
+                    companion: companionPayload && {
+                        ...companionPayload,
+                        skills: {
+                            ...Object.fromEntries([...habilidadesGerais, ...habilidadesSociais, ...habilidadesInvestigativas]
+                                .map(skill => [skill.name, skill.points])),
+                            Ocultismo: ocultismoPoints,
+                        },
+                    },
                     bloodline: companionType === 'animal' ? 'Companheiro Beyonder' : (bloodline?.name || 'Nenhuma'),
                     bloodlineCost: companionType === 'animal' ? 0 : (bloodline?.cost || 0),
                     affiliation: companionType === 'animal' ? 'Nenhum' : (affiliation?.name || 'Nenhum'),
@@ -1223,7 +1175,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     // Sistema de Humanidade e Divindade (Pilar 3)
                     humanity,
                     divinity,
-                    willPoints: 0, // Nenhum ponto gasto ainda
+                    willPoints: humanity,
                     whisperPoints: divinity,
                     corruptionStage: 0, // Estágio 0: Estável
                     anomaly: '',
@@ -1238,9 +1190,9 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     paDisponivel: 0,
                     paTotalGasto: 0,
                     purifiedDiceThisSequence: 0,
-                    // Assimilação: INFINITA (representando a loucura/poder bruto instável)
-                    assimilationDice: Number.POSITIVE_INFINITY,
-                    maxAssimilationDice: Number.POSITIVE_INFINITY,
+                    assimilationDice: finalAttributes.espiritualidade,
+                    maxAssimilationDice: finalAttributes.espiritualidade,
+                    resources: { assimilationDice: finalAttributes.espiritualidade, sequence: 9 },
                     soulDice: 0, // Branco: começa com 0, só ganha purificando Preto
                     defense: 0,
                     absorption: 0,
@@ -1456,6 +1408,8 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             getCategoryPoints={getCategoryPoints as any}
                             getAttributeFullName={getAttributeFullName as any}
                             attributeCategories={ATTRIBUTE_CATEGORIES as any}
+                            awakeningRemaining={isHumanBeyonderStart ? awakeningAttributesRemaining : undefined}
+                            hasMundaneBase={!isHumanBeyonderStart || getAttributeAllocation(attributes).hasMundaneBase}
                         />
                     )}
 
@@ -1478,6 +1432,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     )}
 
                     {act === 2 && !isHumanMundaneStart && (
+                        <div className="space-y-4">
                         <Step4Pathway
                             companionType={animal ? 'animal' : 'humano'}
                             pathwayDisplayNames={PATHWAY_DISPLAY_NAMES}
@@ -1490,6 +1445,32 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                             selectedSecondaryPathways={selectedSecondaryPathways}
                             setSelectedSecondaryPathways={setSelectedSecondaryPathways}
                         />
+                        {startingNodes.length > 0 && (
+                            <fieldset className="space-y-2">
+                                <legend className="font-display mb-2">Habilidade gratuita da Sequência 9</legend>
+                                {startingNodes.map(node => (
+                                    <label key={node.id} className="btn-ghost-glass flex min-h-11 items-center gap-3 px-3">
+                                        <input type="radio" className="input-dark" name="beyonders-starting-node" checked={node.id === startingNodeId}
+                                            onChange={() => setStartingNodeId(node.id)} />
+                                        {node.label}
+                                    </label>
+                                ))}
+                            </fieldset>
+                        )}
+                        {animal && companionPathway && (
+                            <fieldset className="flex flex-wrap gap-2">
+                                <legend className="font-display mb-2">Partículas Universais · {animalParticleChoices.length}/2</legend>
+                                {ANIMAL_UNIVERSAL_PARTICLES.map(particle => {
+                                    const selected = animalParticleChoices.includes(particle.palavra);
+                                    return <button type="button" key={particle.palavra} className="btn-ghost-glass min-h-11 px-3"
+                                        aria-pressed={selected} disabled={!selected && animalParticleChoices.length >= 2}
+                                        onClick={() => setAnimalParticleChoices(previous => selected ? previous.filter(word => word !== particle.palavra) : [...previous, particle.palavra])}>
+                                        {particle.palavra} · {particle.nome}
+                                    </button>;
+                                })}
+                            </fieldset>
+                        )}
+                        </div>
                     )}
                     {/* Step 5: Bloodline - Skip for Animal Companions */}
                     {act === 3 && companionType !== 'animal' && (
@@ -1568,6 +1549,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         <Step9Anchors
                             anchors={anchorSlots}
                             setAnchors={setAnchorSlots}
+                            requireDogmas={!isHumanMundaneStart}
                             anchorDogmas={anchorDogmas}
                             setAnchorDogmas={setAnchorDogmas}
                         />

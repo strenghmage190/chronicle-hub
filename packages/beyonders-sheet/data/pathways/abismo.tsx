@@ -5,6 +5,7 @@ import { PathwayData } from '../../types';
 export const abismoData: PathwayData = {
     category: "Father of Devils",
     pathway: "CAMINHO DO ABISMO",
+    keyAttributes: "Manipulação e Força",
     pvBase: 12,
     pvPorAvanço: 5,
     peBase: 10,

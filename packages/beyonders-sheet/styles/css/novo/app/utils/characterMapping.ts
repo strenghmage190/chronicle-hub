@@ -1,3 +1,4 @@
+import { canonicalPathwayName } from "../../../../../data/pathwayChoices";
 import { characterData as fallbackData } from "../data/characterData";
 import { initialHabilidadesState } from "../../../../../constants";
 import { caminhosData } from "../../../../../data/beyonders-data";
@@ -189,7 +190,7 @@ export function getPrimaryPathway(agent: any): string {
     return '';
   }
 
-  return String(raw);
+  return canonicalPathwayName(String(raw));
 }
 
 export function hasMagicData(value: any): boolean {

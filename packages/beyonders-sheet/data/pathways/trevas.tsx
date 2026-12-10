@@ -5,6 +5,7 @@ import { PathwayData } from '../../types';
 export const trevasData: PathwayData = {
     category: "Eternal Darkness",
     pathway: "CAMINHO DAS TREVAS",
+    keyAttributes: "Destreza e Manipulação",
     pvBase: 10,
     pvPorAvanço: 4,
     peBase: 20,

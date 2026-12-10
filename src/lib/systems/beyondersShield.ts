@@ -1,5 +1,5 @@
 import PATHWAYS_DATA from "../../../packages/beyonders-sheet/data/pathways";
-import { computeDerivedFromPrimary } from "../../../packages/beyonders-sheet/utils/calculations";
+import { computeDerivedFromPrimary, getBeyondersSoulResources } from "../../../packages/beyonders-sheet/utils/calculations";
 import type { AgentData } from "../../../packages/beyonders-sheet/types";
 import { paRequirementsBySequence } from "../../../packages/beyonders-sheet/constants";
 import { calcMaxDeathClockTicks } from "../../../packages/beyonders-sheet/utils/agoniaLogic";
@@ -30,8 +30,7 @@ export function shieldStats(agent: ShieldAgent) {
   const pointsField = boon ? "boonPaAvailable" : "paDisponivel";
   const points = number(pointsField, boon ? 0 : number("pa", 0));
   const digestion = points + number(boon ? "boonPaSpent" : "paTotalGasto", 0);
-  const humanity = number("humanity", 9),
-    divinity = number("divinity", 10 - humanity);
+  const { humanity, divinity, willpower, whisperPoints } = getBeyondersSoulResources(ch);
   const path = PATHWAYS_DATA[pathway];
   const derived =
     path &&
@@ -75,8 +74,8 @@ export function shieldStats(agent: ShieldAgent) {
       max.spirituality,
       number("spirituality", max.spirituality),
     ),
-    willpower: Math.min(humanity, number("willpower", humanity)),
-    whisperPoints: Math.min(divinity, number("whisperPoints", divinity)),
+    willpower: willpower.current,
+    whisperPoints,
     humanity,
     divinity,
     points,

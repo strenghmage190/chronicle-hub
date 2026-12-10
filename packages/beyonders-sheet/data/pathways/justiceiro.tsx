@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const justiceiroData: PathwayData = {
     category: "The Anarchy",
     pathway: "CAMINHO DO JUSTICEIRO",
+    keyAttributes: "Autocontrole e Carisma",
     pvBase: 10,
     pvPorAvanço: 4,
     peBase: 10,

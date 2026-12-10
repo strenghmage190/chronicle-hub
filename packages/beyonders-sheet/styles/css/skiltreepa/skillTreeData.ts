@@ -5,6 +5,7 @@ export interface SkillNode {
   label: string;
   tier: NodeTier;
   cost: number;
+  legacyCost?: number;
   requires: string[];
   description: string;
   dx: number; // offset relativo ao centro da Sequence (cx, cy)
@@ -29,6 +30,7 @@ export interface Keystone {
   id: string;
   label: string;
   cost: number;
+  legacyCost?: number;
   requires: string[]; // dois ou mais node ids
   description: string;
   dxOffset?: number; // offsets agora opcionais

@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const toloData: PathwayData = {
     category: "Lord of Mysteries",
     pathway: "CAMINHO DO TOLO",
+    keyAttributes: "Inteligência e Manipulação",
     pvBase: 5,
     pvPorAvanço: 3,
     peBase: 20,
