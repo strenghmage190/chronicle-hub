@@ -1,5 +1,6 @@
 "use client";
 
+import { setHavenPlacement } from "@/lib/v5/havenRooms";
 import { ArrowDown, Network, Scale, Focus, Diamond, Droplet, Check, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
@@ -1652,6 +1653,7 @@ export function VampireWizardSteps({
             </nav>
             {purchaseTab === "refugio" ? <DomainPanel purchases={v5Advantages} haven={havenDots}
               setHaven={level => { changeHaven("Refúgio", level); setHavenSite(resolveHavenPlan(level, "")?.id ?? ""); }}
+              place={(name, dots, room, annex, offset) => setV5Advantages(rows => setHavenPlacement(setHavenPurchase(rows, name, dots), havenPlan!.id, name, room, annex, offset))}
               setModule={changeHaven} site={havenSite} setSite={setHavenSite} name={havenName} setName={setHavenName}/> : <>
             {isThinBloodV5 && <section className="predator-bequest"><h3>Traços de Sangue-Ralo</h3><p>Escolha de um a três pares. Cada par custa zero pontos do orçamento pessoal.</p>
               {(["merit","flaw"] as const).map(type=><fieldset key={type}><legend>{type==="merit"?"Méritos":"Defeitos"} · {thinBloodTraits[type].length} de 3</legend>

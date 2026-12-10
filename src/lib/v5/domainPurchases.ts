@@ -41,7 +41,7 @@ export function setHavenPurchase(rows: Advantage[], name: string, dots: number):
   const base = rows.find(a => a.name === "Refúgio")?.dots ?? 0;
   if (dots && !havenLevels(option, base).includes(dots)) return rows;
   const next = rows.filter(a => a.id !== havenId(name));
-  if (dots) next.push({ id: havenId(name), type: option.flaw ? "flaw" : "merit", name: "Refúgio · " + name, dots, description: option.flaw ? "Defeito do refúgio" : "Qualidade do refúgio" });
+  if (dots) next.push({ ...rows.find(row => row.id === havenId(name)), id: havenId(name), type: option.flaw ? "flaw" : "merit", name: "Refúgio · " + name, dots, description: option.flaw ? "Defeito do refúgio" : "Qualidade do refúgio" });
   return next;
 }
 export const loreClans: Record<string,string> = { "Descendente de Helena": "Toreador", "Descendente de Hardestadt": "Ventrue" };

@@ -1,4 +1,6 @@
 "use client";
+import { resolveHavenPlan } from "@/lib/v5/havenPlans";
+import { setHavenPlacement } from "@/lib/v5/havenRooms";
 import { useStress, longName } from "./stress";
 import { DomainPanel } from "@/components/character/wizard/DomainPanel";
 import { setHavenPurchase } from "@/lib/v5/domainPurchases";
@@ -108,7 +110,10 @@ function HavenPreview() {
   });
   const buy = (key: string, dots: number) => change(old => setHavenPurchase(old, key, dots));
   return <DomainPanel purchases={rows} haven={rows.find(row => row.name === "Refúgio")?.dots ?? 0}
-    setHaven={level => buy("Refúgio", level)} setModule={buy} site={site} setSite={setSite} name={name} setName={setName}/>;
+    place={(name, dots, room, annex, offset) => change(rows => {
+      const plan = resolveHavenPlan(rows.find(row => row.name === "Refúgio")?.dots ?? 0, site);
+      return plan ? setHavenPlacement(setHavenPurchase(rows, name, dots), plan.id, name, room, annex, offset) : rows;
+    })} setHaven={level => buy("Refúgio", level)} setModule={buy} site={site} setSite={setSite} name={name} setName={setName}/>;
 }
 
 export function Signature({ system }: { system: CampaignSystem }) {

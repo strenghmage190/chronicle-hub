@@ -1,6 +1,7 @@
-import { havenPieces, havenPlans, havenTotals, resolveHavenPlan } from "./havenPlans";
+import { roomsBySite, occupants, setHavenPlacement } from "./havenRooms";
+import { havenPlans, havenTotals, resolveHavenPlan } from "./havenPlans";
 import { describe, expect, it } from "vitest";
-import { havenLevels, havenOptions, setHavenPurchase, toggleLore } from "./domainPurchases";
+import { setHavenPurchase, toggleLore } from "./domainPurchases";
 
 describe("Compras do domínio", () => {
   it("cobra os benefícios individualmente, mesmo sem os níveis intermediários", () => {
@@ -25,11 +26,22 @@ describe("Compras do domínio", () => {
 
 
 describe("Plantas dos refúgios", () => {
-  it.each(havenPlans)("encaixa todas as compras compatíveis em $name", plan => {
-    const pieces = havenPieces(plan);
-    expect(pieces.map(piece => piece.name)).toEqual(havenOptions.filter(option => havenLevels(option, plan.base).length).map(option => option.name));
-    expect(new Set(pieces.map(piece => piece.point.join(","))).size).toBe(pieces.length);
-    expect(resolveHavenPlan(plan.base, plan.id)).toEqual(plan);
+  it.each(havenPlans)("posiciona e move a biblioteca sem alterar o custo em $name", plan => {
+    const [first, second] = roomsBySite[plan.id];
+    const bought = setHavenPurchase(setHavenPurchase([], "Refúgio", plan.base), "Biblioteca", 1);
+    const placed = setHavenPlacement(bought, plan.id, "Biblioteca", first.name, false, 0.2);
+    expect(occupants(placed, plan.id, first.name)).toHaveLength(1);
+    const moved = setHavenPlacement(placed, plan.id, "Biblioteca", second.name, true);
+    expect(occupants(moved, plan.id, first.name)).toHaveLength(0);
+    expect(occupants(moved, plan.id, second.name)[0].havenPlacement?.[plan.id].annex).toBe(true);
+    expect(havenTotals(moved)).toEqual(havenTotals(bought));
+    expect(setHavenPurchase(moved, "Biblioteca", 1)).toEqual(moved);
+  });
+  it("preserva o ambiente existente ao tentar sobrepor dois anexos", () => {
+    let rows = setHavenPurchase([], "Refúgio", 2);
+    for (const name of ["Biblioteca", "Cela"]) rows = setHavenPurchase(rows, name, 1);
+    rows = setHavenPlacement(rows, "sobrado", "Biblioteca", "Galeria", true);
+    expect(setHavenPlacement(rows, "sobrado", "Cela", "Galeria", true)).toEqual(rows);
   });
   it("recupera a planta pelo nível para fichas antigas e mantém zero sem imóvel", () => {
     expect(resolveHavenPlan(0, "oficina")).toBeUndefined();

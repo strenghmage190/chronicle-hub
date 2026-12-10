@@ -81,6 +81,7 @@ export const AdvantageTypeSchema = z.enum(["merit", "flaw", "background", "lores
 export type AdvantageType = z.infer<typeof AdvantageTypeSchema>;
 
 export const AdvantageSchema = z.object({
+  havenPlacement: z.record(z.string(), z.object({ room: z.string(), annex: z.boolean(), offset: z.number().min(0).max(1).optional() })).optional(),
   id: z.string(),
   type: AdvantageTypeSchema,
   name: z.string().min(1).max(120),

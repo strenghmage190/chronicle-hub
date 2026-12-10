@@ -56,3 +56,16 @@
     to { transform: none; opacity: 1; }
   }
 }
+.zone { fill: #9d5739; fill-opacity: .12; stroke: #965132; stroke-width: 2; stroke-dasharray: 6 4; cursor: pointer; }
+.zone:hover, .zone:focus-visible { fill-opacity: .32; stroke: #5d2921; }
+.roomList, .roomMenu { margin: 0 4%; color: #413626; }
+.roomList > div { display: flex; gap: .75rem; align-items: baseline; border-top: 1px solid #aa9574; }
+.roomList dt { font-weight: 650; }
+.roomList dd, .roomMenu > div, .placement { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.roomList dd span { margin-block: .4rem; }
+.roomMenu button, .roomList button { font: inherit; color: #493825; text-decoration: underline; text-underline-offset: .2em; }
+.roomMenu button:disabled { opacity: .5; }
+.roomMenu, .placement { padding-block: .65rem; }
+.placement { justify-content: space-between; }
+.fitting { cursor: pointer; }
+.fitting:hover path, .fitting:focus-visible path { stroke: #8d422c; }
