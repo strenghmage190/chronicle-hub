@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const torreBrancaData: PathwayData = {
     category: "God Almighty",
     pathway: "CAMINHO DA TORRE BRANCA",
+    keyAttributes: "Inteligência e Raciocínio",
     pvBase: 5,
     pvPorAvanço: 3,
     peBase: 20,

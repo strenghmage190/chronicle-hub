@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const solData: PathwayData = {
     category: "Calamity of Destruction",
     pathway: "CAMINHO DO SOL",
+    keyAttributes: "Carisma e Vigor",
     pvBase: 10,
     pvPorAvanço: 4,
     peBase: 15,

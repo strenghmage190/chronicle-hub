@@ -1,3 +1,4 @@
+import { rollBeyondersRemorse } from '../../../../lib/remorse';
 import { getPathwaySymbolSrc, BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 import "../styles/index.css";
 import "../../../components/_weapons.css";
@@ -62,7 +63,7 @@ import {
   type Weapon, type Armor,
 } from "../../../../data/equipment";
 import { combatResources } from "../../../../combat";
-import { getActiveLanguageDefinitions, getLanguageSkillBonus } from "../../../../utils/calculations";
+import { getActiveLanguageDefinitions, getBeyondersSoulResources, getLanguageSkillBonus } from "../../../../utils/calculations";
 import { getPathwayDomainVocabulary } from "../../../../data/pathway-domain-vocabulary";
 import { GrayFogParticles } from "./components/GrayFogParticles";
 import { mudarTemaJogador } from "../../../../utils/themeUtils";
@@ -237,11 +238,6 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
     damageFormula?: string;
     damageFlatBonus?: number;
     rollContext?: {
-      type: "remorso";
-      humanityPool: number;
-      difficulty: number;
-      criticalAnchorId?: string;
-    } | {
       type: "forja";
       onRollComplete: (sucessos: number, corrupcoes: number, atuacoes: number) => void;
     } | {
@@ -250,6 +246,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
     forceArcaneOnly?: boolean;
   } | null>(null);
 
+  const remorsePending = useRef(false);
   const resolveRemorsoOutcome = ({
     successes,
     corruption,
@@ -257,7 +254,6 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
     difficulty,
     criticalAnchorId,
     dice,
-    forceCritical = false,
   }: {
     successes: number;
     corruption: number;
@@ -265,16 +261,13 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
     difficulty: number;
     criticalAnchorId?: string;
     dice: Array<{ value: number; symbols: string[] }>;
-    forceCritical?: boolean;
   }) => {
     const safeSuccesses = Math.max(0, Number(successes || 0));
     const safeCorruption = Math.max(0, Number(corruption || 0));
     const safeHumanityPool = Math.max(0, Number(humanityPool || 0));
     const safeDifficulty = Math.max(1, Number(difficulty || 1));
 
-    const outcome: RemorsoTestSnapshot["outcome"] = forceCritical
-      ? "criticalFailure"
-      : safeSuccesses >= safeDifficulty
+    const outcome: RemorsoTestSnapshot["outcome"] = safeSuccesses >= safeDifficulty
       ? "success"
       : safeSuccesses === 0 && safeCorruption > 0
       ? "criticalFailure"
@@ -299,6 +292,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
           return {
             ...anchor,
             status: "grief",
+            conviction: "",
             notes: anchor.notes?.trim() ? `${anchor.notes}\n${griefNote}` : griefNote,
           };
         });
@@ -328,7 +322,9 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
     if (outcome === "failure" || outcome === "criticalFailure") {
       const nextHumanity = Math.max(0, d.humanity - 1);
       const nextDivinity = Math.min(10, d.divinity + 1);
-      updateCharacter({ ancorasData: nextAncoras, humanity: nextHumanity, divinity: nextDivinity });
+      const willpower = Math.min(nextHumanity, d.willpower.current);
+      updateCharacter({ ancorasData: nextAncoras, humanity: nextHumanity, divinity: nextDivinity,
+        willpower, willPoints: willpower, maxWillpower: nextHumanity });
       return;
     }
 
@@ -558,17 +554,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
     const activePrimary = localPrimary || primaryPathway;
     const pathwayData = caminhosData.find(p => p.pathway === activePrimary);
     const { vitality, spirituality } = combatResources(agent, activePrimary);
-    const humanity: number = ch.humanity ?? fallbackData.humanity;
-    const divinity: number = ch.divinity ?? fallbackData.divinity;
-
-    // Per rules: max Willpower = current Humanity level (not pathway formula)
-    const maxWillpower = humanity;
-    const willpower = {
-      current: Math.min(ch.willpower ?? ch.willPoints ?? fallbackData.willpower.current, maxWillpower),
-      max: maxWillpower,
-    };
-    // Whisper points: current available (not spent). Stored as current available, max = divinity.
-    const whisperPoints = Math.min(ch.whisperPoints ?? divinity, Math.max(1, divinity));
+    const { humanity, divinity, willpower, whisperPoints } = getBeyondersSoulResources(ch);
 
     // Corruption stage auto-derived from divinity (no manual storage needed)
     const corruptionStage =
@@ -990,7 +976,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
 
   // Chamado APENAS quando PA é gasto na Árvore de Habilidades.
   // Aí sim o delta deve aumentar o gasto e diminuir o disponível.
-  const applyPaSpend = (newAvailable: number) => {
+  const applyPaSpend = (newAvailable: number, skillTreePaidNodeCosts?: Record<string, number>) => {
     const currentAvailable = optimisticPaRef.current;
     const currentSpent = optimisticSpentRef.current;
     const spent = currentAvailable - newAvailable; // quanto foi gasto agora
@@ -1003,6 +989,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
     updateCharacter({
       paDisponivel: newAvailable,
       paTotalGasto: nextSpent,
+      ...(skillTreePaidNodeCosts && { skillTreePaidNodeCosts }),
     });
   };
 
@@ -1030,7 +1017,12 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
 
   // When SkillTree requests a PA change, persist through the agent state.
   // This is a SPEND action — use applyPaSpend so paTotalGasto is updated.
-  const handlePaChangeFromSkillTree = (newPa: number, _meta?: { delta: number }) => {
+  const paidNodeCosts = useRef<Record<string, number>>({});
+  useEffect(() => { paidNodeCosts.current = agent?.character?.skillTreePaidNodeCosts ?? {}; }, [agent?.character?.skillTreePaidNodeCosts]);
+  const handlePaChangeFromSkillTree = (newPa: number, meta?: { delta: number; itemId?: string }) => {
+    if (meta?.itemId && meta.delta < 0) {
+      paidNodeCosts.current = { ...paidNodeCosts.current, [meta.itemId]: -meta.delta };
+    }
     if (isSkillTreeBoonPath) {
       const currentAvailable = agent?.character?.boonPaAvailable ?? 0;
       const currentSpent = agent?.character?.boonPaSpent ?? 0;
@@ -1039,9 +1031,10 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
       updateCharacter({
         boonPaAvailable: newPa,
         boonPaSpent: nextSpent,
+        skillTreePaidNodeCosts: paidNodeCosts.current,
       });
     } else {
-      applyPaSpend(newPa);
+      applyPaSpend(newPa, paidNodeCosts.current);
     }
   };
 
@@ -1566,6 +1559,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
               onBack={() => setActiveTab("beyonder")}
               pa={isSkillTreeBoonPath ? (agent?.character?.boonPaAvailable ?? 0) : optimisticPa}
               onPaChange={handlePaChangeFromSkillTree}
+              paidNodeCosts={agent?.character?.skillTreePaidNodeCosts}
               unlockedIds={optimisticUnlocked}
               onUnlockedChange={handleSkillTreeUnlockedChange}
               freeUnlockedNodeIds={optimisticFreeUnlockedNodeIds}
@@ -1612,36 +1606,25 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
             divinity={d.divinity}
             isBoon={isBoonCharacter}
             onUpdate={(newData) => updateCharacter({ ancorasData: newData })}
-            onRequestRemorsoRoll={(request: RemorsoRollRequest) => {
-              const safePool = Math.max(0, Number(request.humanityPool || 0));
-              const safeDifficulty = Math.max(1, Number(request.difficulty || 1));
-
-              if (safePool <= 0) {
-                resolveRemorsoOutcome({
-                  successes: 0,
-                  corruption: 0,
-                  humanityPool: safePool,
-                  difficulty: safeDifficulty,
-                  criticalAnchorId: request.criticalAnchorId,
-                  dice: [],
-                  forceCritical: true,
+            onRequestRemorsoRoll={async (request: RemorsoRollRequest) => {
+              if (remorsePending.current) return;
+              remorsePending.current = true;
+              try {
+                const roll = rollBeyondersRemorse(request.humanityPool);
+                await handleFinalizeRoll({
+                  roll_name: "Teste de Remorso",
+                  character_name: agent?.character?.name ?? "",
+                  result: `${roll.successes} sucessos · DT ${request.difficulty} · ${roll.corruption} de corrupção`,
+                  raw_results: roll.dice.map((die, index) => ({ ...die, id: `remorso-${index}`, sides: 10, kept: true })),
+                  final_totals: { successes: roll.successes, corruption: roll.corruption },
+                  roll_data: { humanityPool: request.humanityPool, difficulty: request.difficulty },
                 });
-                return;
+                resolveRemorsoOutcome({ ...request, ...roll });
+              } catch {
+                toast.error("Falha ao registrar o Teste de Remorso.");
+              } finally {
+                remorsePending.current = false;
               }
-
-              setNarrativeDiceConfig({
-                actionName: "Teste de Remorso",
-                clickedSkillName: "Remorso",
-                clickedSkillPool: safePool,
-                sequence: d.sequence,
-                rollContext: {
-                  type: "remorso",
-                  humanityPool: safePool,
-                  difficulty: safeDifficulty,
-                  criticalAnchorId: request.criticalAnchorId,
-                },
-              });
-              setDiceRollerOpen(true);
             }}
           />
         );
@@ -1665,6 +1648,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
               mode="embedded"
               pa={isSkillTreeBoonPath ? (agent?.character?.boonPaAvailable ?? 0) : optimisticPa}
               onPaChange={handlePaChangeFromSkillTree}
+              paidNodeCosts={agent?.character?.skillTreePaidNodeCosts}
               unlockedIds={optimisticUnlocked}
               onUnlockedChange={handleSkillTreeUnlockedChange}
               freeUnlockedNodeIds={optimisticFreeUnlockedNodeIds}
@@ -2774,10 +2758,6 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
           damageFlatBonus={narrativeDiceConfig?.damageFlatBonus}
           onResult={async (result: any) => {
             const selectedDice = Array.isArray(result?.dadosSelecionados) ? result.dadosSelecionados : [];
-            const dice = selectedDice.map((die: any) => ({
-              value: Number(die?.valorNumerico ?? 0),
-              symbols: Array.isArray(die?.simbolos) ? die.simbolos.map((s: any) => String(s)) : [],
-            }));
 
             const countedSuccesses = result.sucessos ?? 0;
             const countedCorruption = result.corrupcao ?? 0;
@@ -2856,19 +2836,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
                 return;
               }
 
-              // ── Contexto de Remorso ────────────────────────────────────────
-              if (context.type === "remorso") {
-                resolveRemorsoOutcome({
-                  successes: countedSuccesses,
-                  corruption: countedCorruption,
-                  humanityPool: context.humanityPool,
-                  difficulty: context.difficulty,
-                  criticalAnchorId: context.criticalAnchorId,
-                  dice,
-                });
-                setNarrativeDiceConfig((prev) => (prev ? { ...prev, rollContext: undefined } : prev));
-                return;
-              }
+
             }
 
           }}

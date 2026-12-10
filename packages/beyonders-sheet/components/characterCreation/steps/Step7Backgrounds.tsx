@@ -1,3 +1,4 @@
+import { BEYONDERS_STARTING_BACKGROUND_CAP } from '../../../lib/creationRules';
 import React from 'react';
 
 interface Step7BackgroundsProps {
@@ -101,7 +102,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('aliados', 1)}
-                            disabled={backgrounds.aliados >= 5}
+                            disabled={backgrounds.aliados >= BEYONDERS_STARTING_BACKGROUND_CAP}
                         >
                             +
                         </button>
@@ -137,7 +138,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('recursos', 1)}
-                            disabled={backgrounds.recursos >= 5}
+                            disabled={backgrounds.recursos >= BEYONDERS_STARTING_BACKGROUND_CAP}
                         >
                             +
                         </button>
@@ -166,7 +167,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('contatos', 1)}
-                            disabled={backgrounds.contatos >= 5}
+                            disabled={backgrounds.contatos >= BEYONDERS_STARTING_BACKGROUND_CAP}
                         >
                             +
                         </button>
@@ -190,7 +191,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('mentor', 1)}
-                            disabled={backgrounds.mentor >= 5}
+                            disabled={backgrounds.mentor >= BEYONDERS_STARTING_BACKGROUND_CAP}
                         >
                             +
                         </button>
@@ -226,7 +227,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <button
                             className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                             onClick={() => adjustBackground('status', 1)}
-                            disabled={backgrounds.status >= 5}
+                            disabled={backgrounds.status >= BEYONDERS_STARTING_BACKGROUND_CAP}
                         >
                             +
                         </button>
@@ -328,7 +329,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                             <button
                                 className="rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10"
                                 onClick={() => adjustCustomBackground(bg.id, 1)}
-                                disabled={bg.points >= 5}
+                                disabled={bg.points >= BEYONDERS_STARTING_BACKGROUND_CAP}
                             >
                                 +
                             </button>
@@ -368,7 +369,7 @@ export const Step7Backgrounds: React.FC<Step7BackgroundsProps> = ({
                         <div>
                             <label>Pontos iniciais:</label>
                             <div className="flex flex-wrap gap-1">
-                                {[1, 2, 3, 4, 5].map(p => (
+                                {Array.from({ length: BEYONDERS_STARTING_BACKGROUND_CAP }, (_, index) => index + 1).map(p => (
                                     <button
                                         key={p}
                                         className={`rounded-lg border border-amber-200/30 px-3 py-2 text-sm hover:bg-amber-100/10 ${newBgPoints === p ? 'ring-2 ring-[#d6aa5e] bg-amber-300/10' : ''}`}

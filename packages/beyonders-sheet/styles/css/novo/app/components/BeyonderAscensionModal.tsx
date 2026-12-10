@@ -24,6 +24,7 @@ export function BeyonderAscensionModal({ agent, d, primary, permissions, onClose
   const [pathway, setPathway] = useState(primary);
   const [step, setStep] = useState(awakening ? 1 : 2);
   const [scene, setScene] = useState('');
+  const [freeNodeId, setFreeNodeId] = useState('');
   const [stability, setStability] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof rollPotionStability> | null>(null);
@@ -34,7 +35,7 @@ export function BeyonderAscensionModal({ agent, d, primary, permissions, onClose
   const reduced = useReducedMotion();
   const allocation = useAwakeningAllocation(source, sheet);
   const choices = [...BASE_PATHWAYS, ...exteriorPaths.filter(path => permissions[path.key]).map(path => path.pathway)];
-  const plan = awakening && !choices.includes(pathway) ? null : potionTransition(source, pathway, awakening ? allocation.attributes : source.attributes);
+  const plan = awakening && !choices.includes(pathway) ? null : potionTransition(source, pathway, awakening ? allocation.attributes : source.attributes, freeNodeId);
   const symbol = getPathwaySymbol(pathway);
   const color = symbol?.color ?? '#cbaa78';
   const digest = potionDigestion(ch);
@@ -98,6 +99,18 @@ export function BeyonderAscensionModal({ agent, d, primary, permissions, onClose
           ['Humanidade ◆ Divindade', (ch.humanity ?? 10) + ' ◆ ' + (ch.divinity ?? 0), plan.patch.character.humanity + ' ◆ ' + plan.patch.character.divinity]
         ].map(([key, before, after]) => <div key={key}><dt>{key}</dt><dd>{before} → <strong>{after}</strong></dd></div>)}</dl>
         <ul className="ritual-chips">{plan.particles.map(p => <li key={p.name}>{p.name} · {p.translation}</li>)}</ul>
+        {plan.baseNodes.length > 0 && (
+          <fieldset className="ritual-allocation">
+            <legend>Habilidade gratuita da Sequência {plan.sequence}</legend>
+            {plan.baseNodes.map(node => (
+              <label key={node.id} className="btn-ghost-glass flex min-h-11 items-center gap-2">
+                <input type="radio" className="input-dark" name="potion-free-node" checked={freeNodeId === node.id}
+                  onChange={() => setFreeNodeId(node.id)} />
+                {node.label}
+              </label>
+            ))}
+          </fieldset>
+        )}
         {awakening && allocation.controls}
       </> : result ? <motion.section aria-live="polite" className="ritual-result"
         initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }}>
@@ -119,7 +132,7 @@ export function BeyonderAscensionModal({ agent, d, primary, permissions, onClose
       {step === 2 && awakening && allocation.pending && <p role="status">Pontos a distribuir · {allocation.pending}</p>}
       <div>{step > (awakening ? 1 : 2) && !result && <button disabled={busy} onClick={() => setStep(step - 1)}>Voltar</button>}
       {result ? <button className="ritual-gold" onClick={onClose}>Concluir e Abrir Ficha</button>
-      : step < 3 ? <button className="ritual-gold" disabled={!plan || (step === 2 && awakening && !allocation.complete)} onClick={() => setStep(step + 1)}>Continuar</button>
+      : step < 3 ? <button className="ritual-gold" disabled={!plan || (step === 2 && ((awakening && !allocation.complete) || (plan.baseNodes.length > 0 && !plan.freeNode)))} onClick={() => setStep(step + 1)}>Continuar</button>
       : <button className="ritual-gold" disabled={busy} onClick={drink}>{busy ? 'Consagrando…' : '✦ Beber a Poção'}</button>}</div>
     </footer>
   </dialog>;

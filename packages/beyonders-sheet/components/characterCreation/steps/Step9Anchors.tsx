@@ -17,6 +17,7 @@ export interface AnchorItem {
 interface Step9AnchorsProps {
     anchors: (AnchorItem | null)[];
     setAnchors: Dispatch<SetStateAction<(AnchorItem | null)[]>>;
+    requireDogmas?: boolean;
     anchorDogmas: [string, string, string];
     setAnchorDogmas: Dispatch<SetStateAction<[string, string, string]>>;
 }
@@ -41,7 +42,7 @@ const numeral = ['I', 'II', 'III'];
 const forged = (a: AnchorItem | null) => Boolean(a?.symbol.trim() && a.conviction.trim());
 const field =
     'block w-full rounded border border-white/20 bg-[#11101a] px-3 py-2 text-slate-100 focus-visible:outline-amber-200';
-export function Step9Anchors({ anchors, setAnchors, anchorDogmas, setAnchorDogmas }: Step9AnchorsProps) {
+export function Step9Anchors({ anchors, setAnchors, requireDogmas = false, anchorDogmas, setAnchorDogmas }: Step9AnchorsProps) {
     const reduce = useReducedMotion();
     const turn = useRef([0, 3, 6]);
     const count = anchors.filter(forged).length;
@@ -222,7 +223,7 @@ export function Step9Anchors({ anchors, setAnchors, anchorDogmas, setAnchorDogma
             </div>
             <section className="space-y-4 border-y-4 border-double border-[#ae9567] bg-[#292324] p-4 sm:p-6">
                 <h3 className="font-display text-2xl">Tábuas de Juramento</h3>
-                <p className="text-sm text-[#e8d9c1]">Inscreva até três dogmas. Violar um dogma gera Máculas.</p>
+                <p className="text-sm text-[#e8d9c1]">{requireDogmas ? 'Inscreva três Dogmas pessoais distintos.' : 'Inscreva até três Dogmas.'} Violar um Dogma pode gerar Máculas.</p>
                 {anchorDogmas.map((v, i) => (
                     <label key={i} className="flex items-baseline gap-3">
                         <span className="w-6 text-[#daba80]">{numeral[i]}</span>

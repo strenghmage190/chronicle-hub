@@ -971,7 +971,7 @@ export const AncorasTabContent = memo(function AncorasTabContent({
             <div className="grid grid-cols-2 gap-2 text-[10px]">
               <div className="rounded-lg bg-zinc-800/40 px-2.5 py-1.5">
                 <p className="text-zinc-400 font-medium">Parada</p>
-                <p className="text-zinc-500">Humanidade atual ({humanity} dados)</p>
+                <p className="text-zinc-500">Humanidade atual ({humanity}d10)</p>
               </div>
               <div className="rounded-lg bg-zinc-800/40 px-2.5 py-1.5">
                 <p className="text-zinc-400 font-medium">Dificuldade</p>

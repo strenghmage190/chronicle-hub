@@ -5,9 +5,10 @@ import { PathwayData } from '../../types';
 export const paragonData: PathwayData = {
   category: "Demon of Knowledge",
   pathway: "CAMINHO DO PARAGON",
-  pvBase: 10,
+  keyAttributes: "Inteligência e Destreza",
+  pvBase: 5,
   pvPorAvanço: 3,
-  peBase: 12,
+  peBase: 10,
   pePorAvanço: 4,
   vontadeBonus: 1,
   sanidade: 8,

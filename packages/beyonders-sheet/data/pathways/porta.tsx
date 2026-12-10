@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const portaData: PathwayData = {
   category: "Lord of Mysteries",
   pathway: "CAMINHO DA PORTA",
+  keyAttributes: "Inteligência e Destreza",
   pvBase: 5,
   pvPorAvanço: 3,
   peBase: 20,

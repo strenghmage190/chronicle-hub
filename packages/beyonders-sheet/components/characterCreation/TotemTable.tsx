@@ -25,7 +25,7 @@ export function TotemTable({
     children,
 }: {
     groups: Totem[];
-    budgets: number[];
+    budgets: readonly number[];
     fixed?: boolean;
     onOrder: (order: number[]) => void;
     children: (index: number) => ReactNode;

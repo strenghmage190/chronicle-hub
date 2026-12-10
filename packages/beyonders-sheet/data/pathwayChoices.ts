@@ -38,3 +38,10 @@ export const PATHWAY_DISPLAY_NAMES: Record<string, string> = {
     'CAMINHO DO ÉON ETERNO': 'Éon Eterno',
     'CAMINHO DO PRIMOGÊNITO DO CAOS': 'Primogênito do Caos'
 };
+
+
+export function canonicalPathwayName(name: string): string {
+    const token = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+    if (token === 'CAMINHO DO CACADOR' || token === 'CACADOR') return 'CAMINHO DO PADRE VERMELHO';
+    return BASE_PATHWAYS.find(path => path.normalize('NFD').replace(/[\u0300-\u036f]/g, '') === token) ?? name;
+}

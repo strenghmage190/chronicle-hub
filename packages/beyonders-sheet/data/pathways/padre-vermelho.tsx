@@ -4,9 +4,10 @@ import { PathwayData } from '../../types';
 
 export const padreVermelhoData: PathwayData = {
     category: "Calamity of Destruction",
-    pathway: "CAMINHO DO CAÇADOR",
-    pvBase: 12,
-    pvPorAvanço: 5,
+    pathway: "CAMINHO DO PADRE VERMELHO",
+    keyAttributes: "Inteligência e Destreza",
+    pvBase: 10,
+    pvPorAvanço: 4,
     peBase: 10,
     pePorAvanço: 4,
     vontadeBonus: 2,
@@ -525,7 +526,7 @@ const SEQ1: Sequence = {
 
 export const CACADOR_PATH: Path = {
   id: "padre-vermelho",
-  label: "Caminho do Caçador",
+  label: "Caminho do Padre Vermelho",
   god: "Calamity of Destruction",
   color: "#ff4d00",
   dimColor: "rgba(255, 77, 0, 0.2)",

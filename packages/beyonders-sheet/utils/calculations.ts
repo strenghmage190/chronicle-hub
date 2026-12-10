@@ -145,6 +145,35 @@ export const getDivinityGainOnAdvance = (currentSequence: number): number => {
   return getHumanityLossOnAdvance(currentSequence);
 };
 
+export function getBeyondersPathwayResources(
+  pathway: Pick<PathwayData, "pvBase" | "pvPorAvanço" | "peBase" | "pePorAvanço">,
+  vigor: number,
+  spirituality: number,
+  sequence = 9,
+) {
+  const advances = Math.max(0, 9 - sequence);
+  return {
+    maxVitality: pathway.pvBase + vigor * 3 + advances * pathway.pvPorAvanço,
+    maxSpirituality: pathway.peBase + spirituality * 5 + advances * pathway.pePorAvanço,
+  };
+}
+
+export function getBeyondersSoulResources(character: {
+  isMundane?: boolean; humanity?: number; divinity?: number;
+  willpower?: number; willPoints?: number; whisperPoints?: number;
+}) {
+  const humanity = Math.max(0, Math.min(10, Math.trunc(
+    character.humanity ?? (character.divinity !== undefined ? 10 - character.divinity : character.isMundane ? 10 : 9),
+  )));
+  const divinity = 10 - humanity;
+  return {
+    humanity,
+    divinity,
+    willpower: { current: Math.max(0, Math.min(humanity, character.willpower ?? (character.willPoints || humanity))), max: humanity },
+    whisperPoints: Math.max(0, Math.min(divinity, character.whisperPoints ?? divinity)),
+  };
+}
+
 // Calculates derived pools using primary PathwayData fields.
 export const computeDerivedFromPrimary = (
   agent: AgentData,
@@ -158,25 +187,11 @@ export const computeDerivedFromPrimary = (
   const raciocinio = attributes?.raciocinio || 0;
   const autocontrole = attributes?.autocontrole || 0;
 
-  const levelsAdvanced = Math.max(0, 9 - sequence);
-
-  // Vigor contribui tanto ao PV base (×3) quanto ao PV ganho por avanço de sequência.
-  // Cada nível avançado concede: pvPorAvanço (do caminho) + vigor (atributo completo).
-  const maxVitality =
-    (pathway.pvBase || 0) +
-    vigor * 3 +
-    levelsAdvanced * ((pathway.pvPorAvanço || 0) + vigor) +
-    (character.tempHpBonus || 0);
-
-  const maxSpirituality =
-    (pathway.peBase || 0) +
-    espiritualidade * 5 +
-    levelsAdvanced * (pathway.pePorAvanço || 0);
-
-  // Sistema novo: não precisa de cálculo, valores são fixos
-  // humanity e divinity são gerenciados diretamente (sempre somam 10)
-  // willPoints max = humanity + número de âncoras ativas
-  // whisperPoints max = divinity (renova por cena)
+  const companion = character.companion;
+  const fragile = companion?.biologicalMold === "Predador Astuto";
+  const derived = getBeyondersPathwayResources(pathway, Math.max(0, vigor - Number(fragile)), espiritualidade, sequence);
+  const maxVitality = derived.maxVitality + (character.tempHpBonus || 0);
+  const maxSpirituality = derived.maxSpirituality + (companion?.origin === "Herdeiro" ? 5 : 0);
 
   // Campos legados (para compatibilidade com código antigo)
   const maxWillpower =

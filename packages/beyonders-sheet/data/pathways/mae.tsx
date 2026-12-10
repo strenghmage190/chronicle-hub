@@ -5,6 +5,7 @@ import { PathwayData } from '../../types';
 export const maeData: PathwayData = {
     category: "Goddess of Origin",
     pathway: "CAMINHO DA MÃE",
+    keyAttributes: "Inteligência e Vigor",
     pvBase: 10,
     pvPorAvanço: 4,
     peBase: 15,

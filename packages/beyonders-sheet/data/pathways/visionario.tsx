@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const visionarioData: PathwayData = {
     category: "God Almighty",
     pathway: "CAMINHO DO VISIONÁRIO",
+    keyAttributes: "Percepção e Inteligência",
     pvBase: 5,
     pvPorAvanço: 3,
     peBase: 20,

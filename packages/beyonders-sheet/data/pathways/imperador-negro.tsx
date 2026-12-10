@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const imperadorNegroData: PathwayData = {
     category: "The Anarchy",
     pathway: "CAMINHO DO IMPERADOR NEGRO",
+    keyAttributes: "Manipulação e Inteligência",
     pvBase: 10,
     pvPorAvanço: 4,
     peBase: 15,

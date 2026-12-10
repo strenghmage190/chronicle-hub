@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const giganteData: PathwayData = {
     category: "Eternal Darkness",
     pathway: "CAMINHO DO GIGANTE DO CREPÚSCULO",
+    keyAttributes: "Força e Vigor",
     pvBase: 15,
     pvPorAvanço: 5,
     peBase: 10,

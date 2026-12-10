@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const morteData: PathwayData = {
     category: "Eternal Darkness",
     pathway: "CAMINHO DA MORTE",
+    keyAttributes: "Inteligência e Espiritualidade",
     pvBase: 15,
     pvPorAvanço: 5,
     peBase: 20,

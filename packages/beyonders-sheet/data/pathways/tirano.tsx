@@ -5,6 +5,7 @@ import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 export const tiranoData: PathwayData = {
     category: "God Almighty",
     pathway: "CAMINHO DO TIRANO",
+    keyAttributes: "Força e Vigor",
     pvBase: 15,
     pvPorAvanço: 5,
     peBase: 15,

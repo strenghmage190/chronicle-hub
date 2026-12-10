@@ -137,6 +137,7 @@ export function Step4Pathway({
                                             <p className="text-amber-200">Sequência 9 · {rank(active)}</p></div></div>
                                     {!compact && selected && <p className="text-amber-200">✓ Caminho Selecionado</p>}
                                     <p className="text-base italic">{pathwayDescriptions[active]?.shortDescription}</p>
+                                    {pathwaysData[active]?.keyAttributes && <p><strong>Atributos-chave</strong> · {pathwaysData[active].keyAttributes}</p>}
                                     {powersFor(active).map(power => <div key={power.nome} className="space-y-2 border-t border-amber-200/20 pt-3">
                                         <h4 className="font-display text-lg">Poder inato · {power.nome}</h4>
                                         {power.desc && <p>{power.desc}</p>}

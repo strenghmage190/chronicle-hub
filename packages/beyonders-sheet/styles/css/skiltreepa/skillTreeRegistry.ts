@@ -1,3 +1,4 @@
+import { getPathwayNodeCost, normalizePathToken } from '../../../lib/pathwayRules';
 import { type Path } from './skillTreeData';
 import { VISIONARY_PATH } from '../../../data/pathways/visionario';
 import { FOOL_PATH } from '../../../data/pathways/tolo';
@@ -236,10 +237,17 @@ export function applyOrganicLayout(sequence: import('./skillTreeData').Sequence)
 }
 
 function ensureCoreAnchors(path: Path): Path {
+  const isBookPath = path.id !== DEVORADOR_PATH.id && path.id !== PATRIARCA_PATH.id;
+  const sequenceByNode = new Map(path.sequences.filter(Boolean).flatMap(sequence =>
+    sequence.nodes.filter(Boolean).map(node => [node.id, sequence.seqNum] as const),
+  ));
   return {
     ...path,
     sequences: path.sequences.filter(Boolean).map((sequence) => {
-      const nodes = sequence.nodes.filter(Boolean).map((node) => ({ ...node }));
+      const nodes = sequence.nodes.filter(Boolean).map((node) => {
+        if (!isBookPath || (node.tier !== 'base' && node.tier !== 'support')) return { ...node };
+        return { ...node, legacyCost: node.cost, cost: getPathwayNodeCost(sequence.seqNum, node.tier) };
+      });
       const hasCore = nodes.some((node) => node.tier === 'core');
 
       if (!hasCore) {
@@ -284,10 +292,13 @@ function ensureCoreAnchors(path: Path): Path {
 
       return applyOrganicLayout(withCore);
     }),
-    keystones: path.keystones.map((keystone) => ({
-      ...keystone,
-      requires: [...keystone.requires],
-    })),
+    keystones: path.keystones.map((keystone) => {
+      const requires = [...keystone.requires];
+      const rank = Math.min(9, ...requires.map(id => sequenceByNode.get(id) ?? 9));
+      return isBookPath
+        ? { ...keystone, requires, legacyCost: keystone.cost, cost: getPathwayNodeCost(rank, 'keystone') }
+        : { ...keystone, requires };
+    }),
   };
 }
 
@@ -296,7 +307,7 @@ function ensureCoreAnchors(path: Path): Path {
 //  REGISTRO DE CAMINHOS
 // ════════════════════════════════════════════════════════════════════════════
 
-export const ALL_PATHS: Path[] = [
+const RAW_PATHS: Path[] = [
   FOOL_PATH,
   VISIONARY_PATH,
   DOOR_PATH,
@@ -321,4 +332,16 @@ export const ALL_PATHS: Path[] = [
   IMPERADOR_NEGRO_PATH,
   JUSTICEIRO_PATH,
   RODA_DA_FORTUNA_PATH,
-].map(ensureCoreAnchors);
+];
+
+export const ALL_PATHS = RAW_PATHS.map(ensureCoreAnchors);
+
+export function getPathwayBaseNodes(pathway: string, rank: number) {
+  const token = normalizePathToken(pathway);
+  const path = RAW_PATHS.find(entry => [entry.id, entry.label].some(key => normalizePathToken(key) === token));
+  const sequence = path?.sequences.find(entry => entry?.seqNum === rank);
+  const coreIds = new Set(sequence?.nodes.filter(node => node.tier === 'core').map(node => node.id));
+  return sequence?.nodes.filter(node =>
+    node.tier === 'base' && node.requires.every(id => coreIds.has(id)),
+  ) ?? [];
+}
