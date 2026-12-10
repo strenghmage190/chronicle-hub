@@ -76,7 +76,9 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
     </section>}
     {!plan || !layout ? <p className={styles.empty}>Escolha um porte para abrir o projeto do seu refúgio.</p> : <>
     <div className={styles.properties} role="group" aria-label="Imóvel">{havenPlans.filter(p=>p.base===haven).map(p=>
-      <button type="button" className="btn-ghost-glass" key={p.id} aria-pressed={p.id===plan.id} onClick={()=>{reset();setSite(p.id);}}>{p.name}</button>)}</div>
+      <button type="button" className="btn-ghost-glass" key={p.id} aria-pressed={p.id===plan.id} onClick={()=>{reset();setSite(p.id);}}>
+        <svg viewBox="140 80 480 280" aria-hidden="true">{havenLayouts[p.id].rooms.map(r=>
+          <rect key={r.name} x={r.x} y={r.y} width={r.w} height={r.h} fill={havenLayouts[p.id].floor} stroke={havenLayouts[p.id].accent} strokeWidth="9"/>)}</svg>{p.name}</button>)}</div>
     <div className={styles.workspace}><div className={styles.desk}>
       <HavenDrawing plan={plan} purchases={purchases} name={name} selected={selected} onSpace={chooseSpace}
         eligible={moving && tool ? s=>compatible(s,tool) : undefined}/>

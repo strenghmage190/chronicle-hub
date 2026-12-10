@@ -46,9 +46,10 @@ describe("Plantas dos refúgios", () => {
   it("aplica melhorias e defeitos a ambientes e traduz posicionamentos antigos", () => {
     let rows = setHavenPurchase([], "Refúgio", 2);
     rows = setHavenPurchase(rows, "Assombrado", 1);
-    rows = setHavenPlacement(rows, "galpao", "Assombrado", "Estudo", false);
-    expect(placementTarget(rows[1], "galpao")).toBe("Estudo");
+    rows = setHavenPlacement(rows, "galpao", "Assombrado", "Pista de dança", false);
+    expect(placementTarget(rows[1], "galpao")).toBe("Pista de dança");
     expect(setHavenPlacement(rows, "galpao", "Assombrado", "Anexo norte", true)).toEqual(rows);
+    expect(placementTarget({...rows[1], havenPlacement:{galpao:{room:"Estudo",annex:false}}},"galpao")).toBe("Cabine do DJ");
     const legacy = {...rows[1], id:"haven:Biblioteca", havenPlacement:{galpao:{room:"Oficina",annex:false}}};
     expect(placementTarget(legacy, "galpao")).toBe("Anexo leste");
   });

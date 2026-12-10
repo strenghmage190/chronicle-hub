@@ -18,7 +18,7 @@
 .sheet figcaption small,.catalog legend,.sheet footer {font: .66rem var(--font-mono-num,monospace);letter-spacing:.12em;text-transform:uppercase;color:#97aeb4;}
 .sheet figcaption strong {display:block;font:1.45rem var(--font-display);color:#e6d3b1;overflow-wrap:anywhere;}
 .sheet figcaption span {color:#bda980;font: .8rem monospace;}
-.sheet svg {display:block;width:100%;height:auto;font-family:var(--font-inter),sans-serif;}
+.viewport > svg {display:block;width:100%;height:auto;font-family:var(--font-inter),sans-serif;}
 .sheet footer {display:flex;gap:1rem;flex-wrap:wrap;border-top:1px solid #34414a;padding:.6rem 1rem;font-size:.63rem;}
 .touch {cursor:pointer;}
 .touch:hover>rect:first-of-type,.touch:focus-visible>rect:first-of-type {stroke:#a8e6dc;stroke-width:4;fill:#233542;}
@@ -33,13 +33,16 @@
 .inspector,.confirm {padding:.65rem;border:1px solid var(--line);}
 .inspector .chips+.chips {margin-top:.5rem;}
 .empty {padding:1rem;}
-@media (max-width:760px){.workspace{grid-template-columns:minmax(0,1fr)}.sheet svg{min-height:215px}.tabs button{flex:1;min-width:90px;font-size:.8rem}.sheet footer{gap:.5rem;letter-spacing:0}.bases button{flex:1;min-width:40%}.catalog .chips button{flex-grow:1}}
+@media (max-width:760px){.workspace{grid-template-columns:minmax(0,1fr)}.viewport > svg{min-height:215px}.tabs button{flex:1;min-width:90px;font-size:.8rem}.sheet footer{gap:.5rem;letter-spacing:0}.bases button{flex:1;min-width:40%}.catalog .chips button{flex-grow:1}}
 @media(prefers-reduced-motion:no-preference){.breach{animation:breach 2s ease-in-out infinite alternate}@keyframes breach{to{opacity:.45}}}
 .viewport {overflow:auto;scrollbar-color:#52636f #101720;}
-.viewport[data-zoom=true] svg {min-width:850px;width:140%;}
+.viewport[data-zoom=true] > svg {min-width:850px;width:140%;}
 .sheet figcaption button {min-height:44px;padding:.4rem .7rem;color:#b9cccd;border:1px solid #3b515c;font-size:.78rem;}
 .mobileRooms {display:none;}
 .studio .heading {padding-right:8rem;}
 .studio .properties button:not([aria-pressed=true]),.studio .catalog .chips button:not([aria-pressed=true]) {background:#151d26;color:#cedadc;border-color:#33444e;}
-@media(min-width:761px){.desk .viewport:not([data-zoom=true]) svg{max-height:55vh;}}
+@media(min-width:761px){.desk .viewport:not([data-zoom=true]) > svg{max-height:55vh;}}
 @media(max-width:760px){.studio .heading {padding-right:0;scroll-margin-top:3rem;}.studio{scroll-margin-top:3rem;}.mobileRooms{display:flex;gap:.35rem;overflow-x:auto;margin-top:.5rem;padding-bottom:.25rem;}.mobileRooms button{flex:none;font-size:.77rem;}}
+
+.properties button {display:inline-flex;align-items:center;gap:.5rem;}
+.properties button svg {width:45px;height:30px;}

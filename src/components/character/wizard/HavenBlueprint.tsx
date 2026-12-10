@@ -1,4 +1,5 @@
 import { useState, useId, type KeyboardEvent } from "react";
+import { HavenInterior } from "./HavenInterior";
 import { annexTitles, havenLayouts, placementTarget, type Space } from "@/lib/v5/havenRooms";
 import { havenBases, havenPlans } from "@/lib/v5/havenPlans";
 import type { Advantage } from "@/lib/v5/types";
@@ -12,11 +13,7 @@ function Fittings({ kind }: {kind: string}) {
     case "Posto médico": return <><rect x="-24" y="-13" width="16" height="26" rx="2"/><path d="M-22 -7h12m-11 4h10"/><rect x="7" y="-11" width="18" height="22"/><path d="M9 -2h14m-12 5v4"/></>;
     case "Arsenal oculto": return <><rect x="-25" y="-13" width="50" height="26"/><rect x="-21" y="-9" width="42" height="18"/><circle r="6"/><path d="M-6 0H6M0 -6V6m15-10v8"/></>;
     case "Passagem secreta": return <><path strokeDasharray="5 3" d="M-42 -5h31l12-9h38 M-42 6h37L7 -3h31"/><path d="M30 -9h12l-5 -5m5 5-5 5"/></>;
-    case "Câmara de sono diurno": return <><path d="M-25 -10l8-7h30l13 7v19l-13 7h-30l-8-7z"/><path d="M-19 -8l6-4h24l10 6V6l-10 6h-24l-6-5z"/><path d="M-8 -10v21"/></>;
-    case "Estudo": return <><rect x="-29" y="-12" width="58" height="21" rx="2"/><path d="M-25 -8h14v12h-14z M12 -8h12v9H12z"/><path d="M-7 10v6H7v-6"/></>;
-    case "Filtro de entrada": return <>{[-23,0,23].map(x=><g key={x} transform={`translate(${x} 0)`}><rect x="-6" y="-10" width="12" height="20"/><path d="M-4 -5h8m-8 4h8m-8 4h8"/></g>)}</>;
-    case "Garagem blindada": return <><rect x="-24" y="-12" width="48" height="24" rx="7"/><path d="M-13 -9l4 5h18l4-5m-26 18 4-5H9l4 5"/></>;
-    default: return <><ellipse rx="22" ry="10"/>{[-13,0,13].map(x=><path key={x} d={`M${x-3} -12v-4h6v4m-6 24v4h6v-4`}/>)}</>;
+    default: return null;
   }
 }
 
@@ -41,7 +38,7 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible}:{
 }) {
   const [zoom, setZoom] = useState(false);
   const uid = useId().replace(/:/g,"");
-  const {rooms,slots}=havenLayouts[plan.id];
+  const {rooms,slots,doors,accent,floor}=havenLayouts[plan.id];
   function interaction(space:Space) {
     const enabled=onSpace && (!eligible || eligible(space));
     return {role: onSpace ? "button" : undefined, tabIndex: enabled ? 0 : undefined, "aria-label":space.name,
@@ -49,33 +46,30 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible}:{
       onClick: enabled ? ()=>onSpace(space) : undefined, onKeyDown: enabled ? (e:KeyboardEvent)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSpace(space);}} : undefined};
   }
   return <figure className={styles.sheet}>
-    <figcaption><div><small>{havenBases[plan.base]} · planta baixa</small><strong>{name.trim() || plan.name}</strong></div><button type="button" className="btn-ghost-glass" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?"Reduzir":"Ampliar"}</button></figcaption>
+    <figcaption><div><small style={{color:accent}}>{havenBases[plan.base]} · {plan.name}</small><strong>{name.trim() || plan.name}</strong></div><button type="button" className="btn-ghost-glass" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?"Reduzir":"Ampliar"}</button></figcaption>
     <div className={styles.viewport} data-zoom={zoom}>
     <svg viewBox="0 0 760 442" role={onSpace?"group":"img"} aria-label={"Planta modular · "+plan.name}>
       <defs><pattern id={uid+"grid"} width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#66808e" opacity=".17" strokeWidth=".8"/></pattern>
       </defs>
       <rect width="760" height="442" fill={`url(#${uid}grid)`}/>
       <path d="M18 35V17h18m688 0h18v18M18 407v18h18m688 0h18v-18" stroke="#698087" fill="none"/>
-      <g stroke="#657a81" strokeWidth=".7" fill="none" opacity=".9"><path d="M152 98h44m136 0h95m145 0h36m-456-5v10m456-10v10M136 112v86m-5-86h10m-10 86h10"/>
-        <path d="M616 336v47m-5-47h10m-10 47h10"/></g>
-      <text x="378" y="92" fill="#84979c" fontFamily="monospace" fontSize="8" textAnchor="middle">A — A′</text>
       {rooms.map((r,i)=>{
-        const {x,y,w,h}=r, corridor=r.name==="Corredor interno", active=selected===r.name;
+        const {x,y,w,h}=r, active=selected===r.name;
 
         return <g key={r.name} {...interaction(r)} opacity={eligible&&!eligible(r) ? .58:1}>
-          <rect x={x} y={y} width={w} height={h} fill={active?"#202f39":corridor?"#13212b":"#16202b"} stroke="#b6b5a2" strokeWidth="4"/>
+          <rect x={x} y={y} width={w} height={h} fill={active?"#202f39":floor} stroke={accent} strokeWidth="4"/>
           <rect x={x+4} y={y+4} width={w-8} height={h-8} fill="none" stroke={active?"#88d9cf":"#536574"} strokeWidth="1"/>
-          {!corridor && <g transform={`translate(${x+w*.39} ${y+h*.4})`} stroke="#b9ae90" fill="none" strokeWidth="1.25"><Fittings kind={r.name}/></g>}
+          <svg x={x+8} y={y+6} width={w-16} height={h-30} viewBox="-51 -30 102 60" aria-hidden="true" pointerEvents="none">
+            <g stroke={accent} color={accent} fill="none" strokeWidth="1.1"><HavenInterior kind={r.furnishing}/></g>
+          </svg>
           {purchases.filter(row=>placementTarget(row,plan.id)===r.name).map(row=><Improvement key={row.id} name={row.id.slice(6)} room={r}/>)}
-          <text x={x+w/2} y={corridor?y+24:y+h-15} textAnchor="middle" fill="#d3e0df" fontSize="12">{r.name}</text>
-          {!corridor && <text x={x+9} y={y+15} fill="#82969c" fontSize="8">0{i<2?i+1:i}</text>}
+          <text x={x+w/2} y={y+h-10} textAnchor="middle" fill="#d3e0df" fontSize="12">{r.name}</text>
+          {<text x={x+9} y={y+15} fill="#82969c" fontSize="8">0{i+1}</text>}
         </g>;
       })}
-      {rooms.filter(r=>r.name!=="Corredor interno").map(r=>{
-        const north=r.y<208, x=r.x+19, y=north?208:246;
-        return <g key={r.name} pointerEvents="none"><path d={`M${x} ${y}h21`} stroke="#16202b" strokeWidth="10"/>
-          <path d={`M${x} ${y}v${north?-21:21}q21 0 21 ${north?21:-21}`} stroke="#869d9f" fill="none"/></g>;
-      })}
+      {doors.map(d=><g key={d.x+","+d.y} pointerEvents="none" transform={`translate(${d.x} ${d.y}) rotate(${d.vertical?90:0})`}>
+        <path d="M0 0h18" stroke={floor} strokeWidth="11"/><path d="M0 0v-18q18 0 18 18" fill="none" stroke={accent}/>
+      </g>)}
       {slots.map(s=>{
         const row=purchases.find(a=>placementTarget(a,plan.id)===s.name), key=row?.id.slice(6);
         const {x,y,w,h}=s, horiz=s.side==="N"||s.side==="S";
