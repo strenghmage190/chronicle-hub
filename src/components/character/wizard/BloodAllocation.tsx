@@ -89,23 +89,24 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   }
 
   return <section className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
-    {setOrder && order.length < 3 ? <>
-      <h3 className="priority-heading" aria-live="polite">{order.length ? "Escolha a carta secundária" : "Escolha a carta primária"}</h3>
-      <div className="v5-priority-cards" role="group" aria-label="Prioridade das categorias">
-        {categories.map(group => <button type="button" key={group} aria-pressed={order[0] === group}
-          onClick={() => setOrder(!order.length ? [group] : order[0] === group ? [] :
-            [order[0], group, ...categories.filter(c => c !== order[0] && c !== group)])}>
-          <V5PillarEmblem category={group} skill={skill}/>
-          <strong>{(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}</strong>
-          <small>{order[0] === group ? ranks[0] : traits.filter(t => t.category === group).slice(0, 2).map(t => ritualLabels[t.key] ?? t.label).join(" · ")}</small>
-        </button>)}
+    {setOrder && <div className="vitae-order">
+      <p>Ordem de exibição <span>· opcional</span></p>
+      <div className="v5-priority-cards vitae-order-cards" role="group" aria-label="Ordem de exibição dos atributos">
+        {categories.map(group => {
+          const label = ATTRIBUTE_CATEGORY_LABELS[group];
+          return (
+            <button type="button" key={group} aria-pressed={order[0] === group}
+              aria-label={label + " · colocar primeiro"}
+              onClick={() => setOrder([group, ...order.filter(category => category !== group)])}>
+              <V5PillarEmblem category={group} skill={false}/>
+              <span><strong>{label}</strong><small>{ranks[order.indexOf(group)]}</small></span>
+            </button>
+          );
+        })}
       </div>
-    </> : <>
-    <div className="vitae-focus" role="group" aria-label="Prioridades da distribuição">
-      {setOrder && <>
-        <button type="button" onClick={() => setOrder([])}>Reordenar cartas</button>
-        <button type="button" onClick={suggestByPriority}>Sugerir por prioridade</button>
-      </>}
+    </div>}
+    <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
+      {setOrder && <button type="button" onClick={suggestByPriority}>Sugerir pela ordem</button>}
       <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
     </div>
     <section className="vitae-tray" aria-label="Bandeja de frascos de vitae">
@@ -167,6 +168,5 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
         </section>;
       })}
     </div>
-    </>}
   </section>;
 }

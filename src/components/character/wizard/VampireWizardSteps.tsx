@@ -90,7 +90,7 @@ const essentials = [
   ["Comunicação & Máscara", "Celular descartável", "Documentos falsos", "Rádio de bolso"],
   ["Relíquia da Vida Mortal", "Fotografia antiga", "Aliança", "Carta dobrada"],
 ];
-import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman, type Category } from "./BloodRitual";
+import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, categories, HumanitySanctuary, roman, type Category } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -261,7 +261,7 @@ export function VampireWizardSteps({
   const [bloodPotency, setBloodPotency] = useState(1);
   const [ambition, setAmbition] = useState("");
   const [desire, setDesire] = useState("");
-  const [attributeOrder, setAttributeOrder] = useState<Category[]>([]);
+  const [attributeOrder, setAttributeOrder] = useState<Category[]>(() => [...categories]);
   const specialtyBenchId = useId();
   const [statPulse, setStatPulse] = useState({ health: 0, willpower: 0 });
   const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() =>
