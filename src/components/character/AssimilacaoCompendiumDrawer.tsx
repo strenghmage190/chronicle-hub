@@ -238,15 +238,14 @@ export function AssimilacaoCompendiumDrawer({
                           </span>
                         ) : null}
                         {trait.requirement ? (
-                          <span className="text-[10px] text-cyan-300">
+                          <span className="rounded border border-[var(--assim-moss,#52b788)]/35 bg-[var(--assim-moss,#52b788)]/15 px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]">
                             Req: {trait.requirement}
                           </span>
                         ) : null}
                       </div>
-                      <details className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                        <summary className="cursor-pointer py-1">Descrição</summary>
+                      <div className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                         <MarkdownContent content={trait.description} renderText={text => <AssimilationRuleText text={text} />} />
-                      </details>
+                      </div>
                     </div>
                     {canEdit && trait.visible ? (
                       <button

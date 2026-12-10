@@ -1,24 +1,38 @@
 const glyphs = {
   sucesso: {
     label: "Sucesso · Joaninha",
-    path: "M9 5a3 3 0 0 1 6 0M12 6v15M8 8l-3-2m11 2 3-2M6 12l-3 1m15-1 3 1M7 17l-3 2m13-2 3 2M5 13a7 8 0 1 0 14 0 7 8 0 1 0-14 0Zm3-1h1m6-2h1m-1 6h1m-8 0h1",
+    path: "M9.5 4.5a2.5 2.5 0 0 1 5 0M12 6.5v13.5M7.5 8.5 4 6.5m12.5 2L20 6.5M5.5 12.5 2.5 13.5m16-1 3 1M7 17l-3 2.5m13-2.5 3 2.5M6 13a6 7 0 1 0 12 0 6 7 0 1 0-12 0Z",
+    dots: [
+      { cx: 9, cy: 11.5, r: 1 },
+      { cx: 15, cy: 11.5, r: 1 },
+      { cx: 9, cy: 15.5, r: 1 },
+      { cx: 15, cy: 15.5, r: 1 },
+    ],
   },
   adaptacao: {
     label: "Adaptação · Cervo",
-    path: "m8 12-4-4-1-6m2 7 2-5m9 8 4-4 1-6m-2 7-2-5M8 13l-5-2 2 5 4 1 2 5h2l2-5 4-1 2-5-5 2q-4-3-8 0Z",
+    path: "M8.5 11.5 4.5 7 3.5 2.5m2.5 6 1.5-4.5m8 7.5 4-4.5 1-4.5m-2.5 6-1.5-4.5M8.5 12.5 4 11l1.5 4 3.5 1.5L11 21h2l2-4.5L18.5 15 20 11l-4.5 1.5q-3.5-2.2-7 0Z",
+    dots: [],
   },
   pressao: {
-    label: "Pressão · Predador",
-    path: "M4 12 3 3l6 4q3-1 6 0l6-4-1 9-2 6-6 4-6-4Zm3-1 3 2m7-2-3 2m-4 3h4l-2 2Z",
+    label: "Pressão · Coruja",
+    path: "M4.5 11.5 3.5 4l5.5 3.5q3-.9 6 0L20.5 4l-1 7.5-2 6.5-5.5 3.5-5.5-3.5Zm2.5-.5 3 2m7-2-3 2m-3.5 3.5h3L12 19Z",
+    dots: [
+      { cx: 8.5, cy: 12.5, r: 0.9 },
+      { cx: 15.5, cy: 12.5, r: 0.9 },
+    ],
   },
 };
 
 export function AssimilationGlyph({ kind }: { kind: keyof typeof glyphs }) {
-  const { label, path } = glyphs[kind];
+  const { label, path, dots } = glyphs[kind];
   return (
     <svg className="assim-glyph" data-kind={kind} viewBox="0 0 24 24" role="img" aria-label={label}>
       <title>{label}</title>
-      <path d={path} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={path} fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+      {dots.map((d, i) => (
+        <circle key={i} cx={d.cx} cy={d.cy} r={d.r} fill="currentColor" />
+      ))}
     </svg>
   );
 }
