@@ -69,7 +69,7 @@ import {
   subscribeSecretDiceLogs,
 } from "@/lib/firebase/dice";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
-import { cn } from "@/lib/utils";
+import { cn, safeUuid } from "@/lib/utils";
 import { getBloodPotencyInfo, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
@@ -390,7 +390,7 @@ function StandardDiceDrawer({
           kind: "v5",
           label: surge ? `${labelText} (+${bloodSurgeBonus} Surto)` : labelText,
           res,
-          rollId:crypto.randomUUID(), mode, bloodSurge: surge,
+          rollId:safeUuid(), mode, bloodSurge: surge,
           rerolled: false, confirmed:false, secret:isStoryteller && secretRoll, owner:opts?.owner ?? rollerName, sheetId:opts?.sheetId ?? characterId ?? sheetId,
         });
         setRollAnimKey((k) => k + 1);
