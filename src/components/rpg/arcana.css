@@ -346,6 +346,17 @@
 .arcana-grid .arcana-cover {
   aspect-ratio: 2/2.85;
 }
+.arcana-grid .arcana[data-system="ordem"] .arcana-cover {
+  aspect-ratio: auto;
+  min-height: 11rem;
+  padding: 0.75rem 0.9rem;
+}
+.arcana[data-system="ordem"] .arcana-art img {
+  height: 4.25rem;
+  width: 4.25rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent, #c5a059) 30%, transparent));
+}
 @media (max-width: 640px) {
   .arcana-grid .arcana-cover {
     aspect-ratio: auto;

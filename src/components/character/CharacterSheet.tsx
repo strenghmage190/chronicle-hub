@@ -1873,10 +1873,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     <div data-edition="vtm_v5" data-system="vtm" data-hunger={character.hunger}
       data-beast-effects={beastEffects ? "on" : "off"}
       data-ritual-arrival={arrivalFor === characterId || undefined}
-      className="system-surface edition-sheet v5-hunger-sheet relative print:max-w-none print:p-0">
+      className="system-surface edition-sheet v5-hunger-sheet relative lg:h-dvh lg:overflow-hidden print:h-auto print:max-w-none print:overflow-visible print:p-0">
       {beastEffects && <div className="v5-hunger-vignette print:hidden" aria-hidden="true" />}
       <div className="v5-film-grain print:hidden" aria-hidden="true" />
-      <div className="print:hidden">
+      <div className="print:hidden lg:h-full lg:min-h-0">
         <SheetCockpitLayout
           weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
           backHref={`/c/${campaign.id}/characters`}

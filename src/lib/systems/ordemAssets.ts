@@ -20,6 +20,14 @@ export const ORDEM_ELEMENT_INK_SYMBOLS = {
   Energia: encodeURI("/images/ordem/Simbolos Ocultistas - Ordem Paranormal/Geral/Energia em Preto.png"),
 } as const;
 
+export const ORDEM_ELEMENT_CUTOUT_SYMBOLS = {
+  Sangue: encodeURI("/images/ordem/Simbolos Ocultistas - Ordem Paranormal/Geral/Sangue.png"),
+  Morte: encodeURI("/images/ordem/Simbolos Ocultistas - Ordem Paranormal/Geral/Morte.png"),
+  Conhecimento: encodeURI("/images/ordem/Simbolos Ocultistas - Ordem Paranormal/Geral/Conhecimento.png"),
+  Medo: encodeURI("/images/ordem/Simbolos Ocultistas - Ordem Paranormal/Geral/Medo.png"),
+  Energia: encodeURI("/images/ordem/Simbolos Ocultistas - Ordem Paranormal/Geral/Energia.png"),
+} as const;
+
 export const ORDEM_ELEMENT_TITLES = {
   Sangue: "/images/ordem/elements/sangue-title.webp",
   Morte: "/images/ordem/elements/morte-title.webp",
@@ -73,6 +81,18 @@ export function getOrdemElementSymbolSrc(
   const key = ELEMENT_KEY_MAP[normalized];
   if (!key) return null;
   return variant === "light" ? ORDEM_ELEMENT_INK_SYMBOLS[key] : ORDEM_ELEMENT_SYMBOLS[key];
+}
+
+export function getOrdemElementCutoutSrc(
+  element?: string | null,
+  variant: "dark" | "light" = "dark"
+): string | null {
+  if (!element) return null;
+  const normalized = normalizeAssetKey(element);
+  if (!normalized || normalized === "nenhum") return null;
+  const key = ELEMENT_KEY_MAP[normalized];
+  if (!key) return null;
+  return variant === "light" ? ORDEM_ELEMENT_INK_SYMBOLS[key] : ORDEM_ELEMENT_CUTOUT_SYMBOLS[key];
 }
 
 const RITUAL_BASE_DIR = "/images/ordem/Simbolos Ocultistas - Ordem Paranormal/Rituais/";
@@ -159,10 +179,14 @@ export function getOrdemRitualSymbolSrc(
     const normalized = normalizeAssetKey(ritualName);
     let key = RITUAL_ALIASES[normalized] ?? normalized;
 
-    if (key === "amaldicoar arma") {
-      const elem = normalizeAssetKey(element ?? "");
+    if (key.startsWith("amaldicoar arma")) {
+      const elemFromName = (["morte", "sangue", "energia", "conhecimento", "medo"] as const).find(
+        (el) => key.includes(el)
+      );
+      const elem = elemFromName ?? normalizeAssetKey(element ?? "");
       if (elem === "morte") key = "amaldicoar arma com morte";
       else if (elem === "sangue") key = "amaldicoar arma com sangue";
+      else if (elem && elem !== "nenhum") return getOrdemElementCutoutSrc(elem, variant);
     }
 
     const entry = ORDEM_RITUAL_SYMBOL_FILES[key];
@@ -171,5 +195,5 @@ export function getOrdemRitualSymbolSrc(
     }
   }
 
-  return getOrdemElementSymbolSrc(element, variant);
+  return getOrdemElementCutoutSrc(element, variant);
 }
