@@ -1,13 +1,13 @@
 "use client";
 
 import { Diamond, Droplet, Check, CircleHelp, Crown, EyeOff, Feather, Gavel, Handshake, HeartPulse, HeartCrack, Zap, Minus, Plus, Search, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
 import { NightPortals, type Sect, type PortalPhase } from "./NightPortals";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
 import { MortalConceptPicker } from "./MortalConceptPicker";
-import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
+import { HuntArchive, type HuntChoice } from "./HuntArchive";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { DotRating } from "@/components/ui/DotRating";
 import { ImageUpload } from "@/components/ui/ImageUpload";
@@ -76,6 +76,7 @@ import type {
   Touchstone,
 } from "@/lib/v5/types";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
+import { SpecialtyBench, hasRequiredSpecialty, specialtySkillLabel } from "./SpecialtyBench";
 import { BloodAllocation, fitSkillSpread } from "./BloodAllocation";
 import { havenId, havenOptions, loreClans, loreId, setHavenPurchase, toggleLore } from "@/lib/v5/domainPurchases";
 import { chronicleLore } from "@/lib/v5/chronicleLore";
@@ -87,7 +88,7 @@ const essentials = [
   ["Comunicação & Máscara", "Celular descartável", "Documentos falsos", "Rádio de bolso"],
   ["Relíquia da Vida Mortal", "Fotografia antiga", "Aliança", "Carta dobrada"],
 ];
-import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman, type Category } from "./BloodRitual";
+import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -116,6 +117,10 @@ const embraceScenes = [
   { title: "Sem testemunhas", prompt: "Você despertou com fome e sem seu senhor por perto. Qual foi a primeira pista?", icon: EyeOff },
   { title: "Outra história", prompt: "Como foi sua última noite entre os vivos?", icon: Feather },
 ];
+
+const initialHunt: HuntChoice = {
+  name: V5_PREDATOR_COMPENDIUM[0].name, spec: -1, disc: -1, contacts: 2, power: undefined,
+};
 
 const V5_STEPS: readonly WizardStepDef[] = [
   { id: "identidade", label: "O último suspiro mortal" },
@@ -252,16 +257,14 @@ export function VampireWizardSteps({
   const [bloodPotency, setBloodPotency] = useState(1);
   const [ambition, setAmbition] = useState("");
   const [desire, setDesire] = useState("");
-  const [attributeOrder, setAttributeOrder] = useState<Category[]>([]);
-  const [skillOrder, setSkillOrder] = useState<Category[]>([]);
+  const specialtyBenchId = useId();
+  const [statPulse, setStatPulse] = useState({ health: 0, willpower: 0 });
   const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() =>
     Object.fromEntries(ATTRIBUTES.map(attr => [attr.key, 0])) as AttributesMap
   );
   const [skillSpread, setSkillSpread] = useState<V5SkillSpreadId>("balanced");
   const [v5Skills, setV5Skills] = useState<SkillsMap>(() => createDefaultSkills());
   const [v5Specialties, setV5Specialties] = useState<Specialty[]>([]);
-  const [newSpecSkill, setNewSpecSkill] = useState<SkillKey>("academics");
-  const [newSpecName, setNewSpecName] = useState("");
 
   const firstDiscipline = useRef<HTMLButtonElement>(null);
   const [clanCandidate, setClanCandidate] = useState(clan || "Brujah");
@@ -271,7 +274,7 @@ export function VampireWizardSteps({
   const [predatorDiscIdx,setPredatorDiscIdx] = useState(-1);
   const [contacts,setContacts] = useState(2);
   const [predatorPower,setPredatorPower] = useState<SlotPower>();
-  const [hunt,setHunt] = useState({name:"", spec:-1, disc:-1, contacts:2, power:undefined as SlotPower|undefined});
+  const [hunt,setHunt] = useState(initialHunt);
   const [v5Disciplines,setV5Disciplines] = useState<Discipline[]>([]);
   const [v5Advantages, updatePurchases] = useState<Advantage[]>([]);
   function setV5Advantages(update: (rows: Advantage[]) => Advantage[]) {
@@ -316,6 +319,17 @@ export function VampireWizardSteps({
 
   const ancilla=age==="Ancilla" && clan!=="Sangue-Ralo";
   const startingXp=ancilla?35:age==="Neófito"?15:0;
+  function changeAttributes(values: AttributesMap) {
+    const healthChanged = v5Attrs.stamina !== values.stamina;
+    const willpowerChanged = v5Attrs.composure !== values.composure || v5Attrs.resolve !== values.resolve;
+    if (healthChanged || willpowerChanged) {
+      setStatPulse(old => ({
+        health: old.health + Number(healthChanged),
+        willpower: old.willpower + Number(willpowerChanged),
+      }));
+    }
+    setV5Attrs(values);
+  }
   function changeSkills(values:SkillsMap) {
     setV5Skills(values);
     setV5Specialties(old=>old.filter(sp=>values[sp.skill]>0));
@@ -386,7 +400,7 @@ export function VampireWizardSteps({
     const initialClan=isV20 || initialMode==="quick" ? "Brujah" : "";
     setClan(initialClan); setClanCandidate(initialClan || "Brujah"); setBrowseClan(true); setV5Disciplines([]);
     setPredatorName(""); setPredatorPower(undefined);
-    setHunt({name:"",spec:-1,disc:-1,power:undefined,contacts:2});
+    setHunt(initialHunt);
   }, [open, initialMode, defaultPlayerName,isV20]);
 
   // Homebrew integrations
@@ -699,7 +713,7 @@ export function VampireWizardSteps({
     updateDisciplines(v5Disciplines.filter(d=>clanDiscOptions(clanCandidate).includes(d.name)));
     if(clanCandidate==="Sangue-Ralo") {
       setPredatorName(""); setPredatorPower(undefined); setPredatorSpecIdx(-1); setPredatorDiscIdx(-1);
-      setHunt({name:"",spec:-1,disc:-1,contacts:2,power:undefined});
+      setHunt(initialHunt);
     }
   }
 
@@ -1051,13 +1065,13 @@ export function VampireWizardSteps({
       <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/35 p-2 text-center">
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Vitalidade</p>
-          <p className="font-mono font-bold text-red-300">
+          <p key={statPulse.health} className={cn("font-mono font-bold text-red-300", statPulse.health > 0 && "effigy-stat-pulse")}>
             {isV20 ? 7 : calcDerivedHealthMax(v5Attrs.stamina)}
           </p>
         </div>
         <div>
           <p className="text-[10px] text-[var(--text-muted)]">Força de Vont.</p>
-          <p className="font-mono font-bold text-amber-200">
+          <p key={statPulse.willpower} className={cn("font-mono font-bold text-amber-200", statPulse.willpower > 0 && "effigy-stat-pulse")}>
             {isV20
               ? clamp(v20Virtues.courage, 1, 10)
               : calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve)}
@@ -1318,140 +1332,43 @@ export function VampireWizardSteps({
           </div>
         ) : step === 3 ? (
           <div className="space-y-4">
-            <BloodAllocation house={allowHouseRules} order={attributeOrder} setOrder={setAttributeOrder} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={setV5Attrs}/>
+            <BloodAllocation house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={changeAttributes}/>
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
-            <div className="blood-pillars">{V5_SKILL_SPREADS.map(sp=><button className="codex-entry" key={sp.id} type="button" aria-pressed={skillSpread===sp.id} onClick={()=>{if (sp.id === skillSpread) return; setSkillSpread(sp.id); if (!allowHouseRules) changeSkills(fitSkillSpread(SKILLS, sp.targets, v5Skills));}}><strong>{sp.label}</strong><small>{sp.description}</small></button>)}</div>
-            <BloodAllocation house={allowHouseRules} order={skillOrder} setOrder={setSkillOrder} traits={SKILLS} skill targets={V5_SKILL_SPREADS.find(sp => sp.id === skillSpread)!.targets} values={v5Skills} change={changeSkills} extra={key=>{
-              if(!v5Skills[key]||!V5_FREE_SPECIALTY_SKILLS.includes(key))return null;
-              const id="obrigatoria-"+key;
-              const update=(label:string)=>setV5Specialties(old=>[...old.filter(s=>s.id!==id),...(label?[{id,skill:key,label}]:[])]);
-              const choices:Record<string,string[]>={academics:["História da Arte","Teologia","Direito"],craft:["Escultura","Alfaiataria"],performance:["Violino","Oratória"],science:["Química","Astronomia"]};
-              return <div><label>Especialidade obrigatória<input value={v5Specialties.find(s=>s.id===id)?.label??""} onChange={e=>update(e.target.value)}/></label><div className="blood-chips">{choices[key].map(label=><button type="button" key={label} onClick={()=>update(label)}>{label}</button>)}</div></div>;
-            }}/>
-            <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-amber-200">
-                  Especialidades ({v5Specialties.length} / {v5CreationValidation.minTotalSpecialties})
-                </span>
-                {v5CreationValidation.requiredFreeSpecialties.length > 0 ? (
-                  <span className="text-[11px] text-[var(--text-secondary)]">
-                    Obrigatórias:{" "}
-                    {v5CreationValidation.requiredFreeSpecialties
-                      .map((k) => SKILLS.find((s) => s.key === k)?.label ?? k)
-                      .join(", ")}
-                  </span>
-                ) : null}
-              </div>
-              {v5Specialties.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {v5Specialties.map((sp) => (
-                    <span
-                      key={sp.id}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-950/35 px-2.5 py-1 text-[11px] text-amber-100"
-                    >
-                      <span>
-                        {SKILLS.find((s) => s.key === sp.skill)?.label ?? sp.skill}: {sp.label}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setV5Specialties((prev) => prev.filter((item) => item.id !== sp.id))
-                        }
-                        aria-label={`Remover especialidade ${sp.label}`}
-                        className="text-zinc-400 hover:text-red-300"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={newSpecSkill}
-                  onChange={(e) => setNewSpecSkill(e.target.value as SkillKey)}
-                  className="input-dark rounded-lg px-2.5 py-1.5 text-xs"
-                >
-                  {SKILLS.filter((s) => !strict || (v5Skills[s.key] ?? 0) >= 1).map((s) => {
-                    const isFree = V5_FREE_SPECIALTY_SKILLS.includes(s.key);
-                    return (
-                      <option key={s.key} value={s.key}>
-                        {s.label}
-                        {isFree ? " (Gratuita)" : ""}
-                      </option>
-                    );
-                  })}
-                </select>
-                <input
-                  type="text"
-                  value={newSpecName}
-                  onChange={(e) => setNewSpecName(e.target.value)}
-                  aria-label="Especialidade livre" placeholder="Especialidade livre..."
-                  className="input-dark flex-1 rounded-lg px-2.5 py-1.5 text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!newSpecName.trim()) return;
-                    if (strict && v5Specialties.some((specialty) =>
-                      specialty.skill === newSpecSkill &&
-                      specialty.label.trim().toLocaleLowerCase("pt-BR") === newSpecName.trim().toLocaleLowerCase("pt-BR")
-                    )) {
-                      pushToast({ title: "Especialidade já adicionada", variant: "error" });
-                      return;
-                    }
-                    if (strict && (v5Skills[newSpecSkill] ?? 0) < 1) {
-                      pushToast({
-                        title: "Perícia sem pontos",
-                        description: "A especialidade exige ao menos 1● na perícia.",
-                        variant: "error",
-                      });
-                      return;
-                    }
-                    setV5Specialties((prev) => [
-                      ...prev,
-                      { id: makeId(), skill: newSpecSkill, label: newSpecName.trim() },
-                    ]);
-                    setNewSpecName("");
-                  }}
-                  className="btn-ghost-glass rounded-lg px-3 py-1.5 text-xs"
-                >
-                  Adicionar
-                </button>
-              </div>
+            <div className="skill-spreads" role="group" aria-label="Arquétipo de distribuição das perícias">
+              {V5_SKILL_SPREADS.map(spread => <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
+                onClick={() => {
+                  if (spread.id === skillSpread) return;
+                  setSkillSpread(spread.id);
+                  if (!allowHouseRules) changeSkills(fitSkillSpread(SKILLS, spread.targets, v5Skills));
+                }}>
+                <strong>{spread.label}</strong><small>{([4, 3, 2, 1] as const).flatMap(level => {
+                  const count = spread.targets[level];
+                  return count ? [count + "×" + level] : [];
+                }).join(", ")}</small>
+              </button>)}
             </div>
+            <BloodAllocation house={allowHouseRules} traits={SKILLS} skill
+              targets={V5_SKILL_SPREADS.find(spread => spread.id === skillSpread)!.targets} values={v5Skills} change={changeSkills}
+              extra={key => v5Skills[key] > 0 && V5_FREE_SPECIALTY_SKILLS.includes(key) && !hasRequiredSpecialty(v5Specialties, key)
+                ? <button className="specialty-pending" type="button" aria-controls={specialtyBenchId + "-" + key}
+                    aria-label={"Definir especialidade de " + specialtySkillLabel(key)}
+                    onClick={() => document.getElementById(specialtyBenchId + "-" + key)?.focus()}>✦ Definir</button>
+                : null} />
+            <SpecialtyBench id={specialtyBenchId} skills={v5Skills} specialties={v5Specialties} onChange={setV5Specialties}
+              inherited={!isThinBloodV5 && predatorName ? v5Predator.specialtyOptions[predatorSpecIdx] : undefined} />
           </div>
         ) : step === 2 ? (
           <section className="vitae-page">
             {isThinBloodV5 ? <p>Sangue-Ralo começa sem tipo de predador. Você pode seguir para os atributos.</p> :
-              <div className="vitae-hunts" inert={huntConfirmed} data-confirmed={huntConfirmed || undefined}>{v5PredatorOptions.map(pred=>{
-                const active=pred.name===hunt.name;
-                return <div className="vitae-hunt" key={pred.name}>
-                  <button className="vitae-hunt-choice" type="button" aria-expanded={active} onClick={()=>{
-                    if(!active) setHunt(pred.name===predatorName ? {name:predatorName,disc:predatorDiscIdx,spec:predatorSpecIdx,contacts,power:predatorPower} :
-                      {name:pred.name,disc:-1,spec:-1,power:undefined,contacts:2});
-                  }}><PredatorEmblem name={pred.name}/><strong>{pred.name==="Sandman"?"João Pestana":pred.name.split(" (")[0]}</strong><span>{pred.summary}</span>
-                    <small>{pred.humanityDelta ? "Humanidade "+(pred.humanityDelta>0?"+":"")+pred.humanityDelta :
-                      pred.grantsAdvantages[0]?.name ?? "Disciplina +1"}</small>{predatorName===pred.name && <Check size={16}/>}</button>
-                  {active && <article className="vitae-hunt-detail"><h3>{pred.name}</h3>
-                    <section><h4>Você recebe</h4><ul className="hunt-grants">{pred.grantsAdvantages.map(g=><li key={g.name} data-flaw={g.type==="flaw"}>
-                      <b>{g.type==="flaw"?"Defeito":"Vantagem"} · {g.dots}</b> {g.name}<p>{g.description}</p></li>)}
-                      {pred.humanityDelta!==0 && <li>Humanidade {pred.humanityDelta>0?"+":""}{pred.humanityDelta}</li>}
-                      {!!pred.bloodPotencyDelta && <li>Potência do Sangue +{pred.bloodPotencyDelta}</li>}</ul></section>
-                    <section><h4>Você escolhe</h4>
-                    {pred.name==="Extorsionário" && <fieldset><legend>Distribua três pontos</legend><div className="ritual-picks">
-                      {[0,1,2,3].map(n=><button type="button" key={n} aria-pressed={hunt.contacts===n} onClick={()=>setHunt({...hunt,contacts:n})}>{n} Contatos · {3-n} Recursos</button>)}</div></fieldset>}
-                    <fieldset><legend>Especialidade</legend><div className="ritual-picks">{pred.specialtyOptions.map((sp,i)=>{
-                      const skill=SKILLS.find(k=>k.key===sp.skill)?.label;
-                      return <button type="button" key={i} aria-pressed={hunt.spec===i} onClick={()=>setHunt({...hunt,spec:i})}>{skill && !sp.label.toLocaleLowerCase().startsWith(skill.toLocaleLowerCase())?skill+" · ":""}{sp.label}</button>;
-                    })}</div></fieldset>
-                    <fieldset><legend>Disciplina · +1 ponto</legend><div className="ritual-picks">{pred.disciplineOptions.map((d,i)=><button key={d} type="button" aria-pressed={hunt.disc===i} onClick={()=>{if(hunt.disc!==i)setHunt({...hunt,disc:i,power:undefined});}}><DisciplineFace compact name={d}/></button>)}</div></fieldset>
-                    {huntDiscipline && <PowerSlot key={huntDiscipline} label={"Poder da caça · "+huntDiscipline} options={huntPowers} value={hunt.power} onChange={power=>setHunt({...hunt,power})}/>}</section>
-                  </article>}
-                </div>;
-              })}</div>}
+              <HuntArchive entries={v5PredatorOptions} selected={inspectedHunt ?? v5PredatorOptions[0]} hunt={hunt}
+                disciplines={v5Disciplines} powers={huntPowers} confirmedName={predatorName} sealed={huntConfirmed}
+                ready={huntReady} change={setHunt} inspect={name=>{
+                  if(name!==hunt.name) setHunt(name===predatorName
+                    ? {name,disc:predatorDiscIdx,spec:predatorSpecIdx,contacts,power:predatorPower}
+                    : {name,disc:-1,spec:-1,contacts:2,power:undefined});
+                }}/>}
           </section>
         ) : step === 5 ? (
           <div className="space-y-4">

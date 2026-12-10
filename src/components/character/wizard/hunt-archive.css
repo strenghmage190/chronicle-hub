@@ -1,0 +1,255 @@
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/v5/cormorant-garamond-italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+.hunt-archive {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  height: clamp(355px, calc(100dvh - 255px), 690px);
+  color: #eee3d6;
+  background: #151014;
+  border: 1px solid #685340;
+  font-family: "V5 Source Sans", system-ui, sans-serif;
+}
+.hunt-index,
+.hunt-file {
+  min-height: 0;
+  min-width: 0;
+}
+.hunt-index {
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid #685340;
+}
+.hunt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 8px;
+  gap: 4px;
+  background: #21191b;
+}
+.hunt-filters button {
+  font-size: 12px;
+  padding: 5px 7px;
+  border: 1px solid #5a4a43;
+  border-radius: 3px;
+}
+.hunt-filters [aria-pressed="true"] {
+  background: #e1c49c;
+  color: #21191b;
+}
+.hunt-catalog,
+.hunt-file {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #806459 #191216;
+}
+.hunt-entry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid #403235;
+  border-inline-start: 3px solid transparent;
+}
+.hunt-entry[aria-pressed="true"] {
+  background: linear-gradient(100deg, #472732, #23181e);
+  border-inline-start-color: #d8ad7c;
+}
+.hunt-entry:hover,
+.hunt-picks button:hover {
+  background-color: #33252c;
+}
+.hunt-entry > svg {
+  width: 31px;
+  height: 31px;
+  flex: none;
+  color: #dec39b;
+}
+.hunt-entry > span {
+  display: grid;
+  gap: 2px;
+}
+.hunt-entry strong {
+  font:
+    17px Georgia,
+    serif;
+  color: #f4e0c6;
+}
+.hunt-entry span span,
+.hunt-banner p {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.hunt-entry small {
+  justify-self: start;
+  font-size: 11px;
+  color: #dbbc8b;
+}
+.hunt-entry [data-delta="-1"] {
+  color: #f4a1ad;
+}
+.hunt-entry [data-delta="1"] {
+  color: #9ed1ad;
+}
+.hunt-banner {
+  background-position: center;
+  background-size: cover;
+  padding: 14px 18px;
+  border-bottom: 2px solid var(--hunt-light);
+}
+.hunt-banner > small {
+  font: 10px monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--hunt-light);
+}
+.hunt-file .hunt-banner h3 {
+  font-size: clamp(26px, 2.6vw, 42px);
+  line-height: 1.15;
+  margin: 2px 0 0;
+  color: #ffedda;
+}
+.hunt-banner em {
+  color: var(--hunt-light);
+  font:
+    italic 500 21px/1 "Cormorant Garamond",
+    Georgia,
+    serif;
+}
+.hunt-banner p {
+  max-width: 42ch;
+  margin: 8px 0 0;
+  color: #fff5ee;
+}
+.hunt-file {
+  display: flex;
+  flex-direction: column;
+}
+.hunt-sheet {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+.hunt-sheet h4 {
+  color: #ead3ae;
+  font:
+    19px Georgia,
+    serif;
+  margin-bottom: 5px;
+}
+.hunt-yields,
+.hunt-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0;
+}
+.hunt-yields li {
+  list-style: none;
+  border: 1px solid #756051;
+  color: #dfcbb1;
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.hunt-yields [data-kind="loss"] {
+  color: #f3a8ae;
+  border-color: #744452;
+}
+.hunt-yields [data-kind="gain"] {
+  color: #c4d6bd;
+  border-color: #526253;
+}
+.hunt-sheet fieldset {
+  margin-top: 6px;
+  min-width: 0;
+}
+.hunt-sheet legend {
+  font-size: 13px;
+  color: #cdbdb4;
+  margin-bottom: 3px;
+}
+.hunt-picks button {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  flex: 1 1 100px;
+  padding: 7px;
+  text-align: left;
+  border: 1px solid #594849;
+  border-radius: 3px;
+  background: #221b20;
+  font-size: 13px;
+}
+.hunt-picks button[aria-pressed="true"] {
+  border-color: var(--hunt-light);
+  background: #32252b;
+}
+.hunt-picks button small {
+  font-size: 12px;
+  color: #d3beb0;
+}
+.hunt-picks button span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.hunt-picks button svg {
+  width: 15px;
+  height: 15px;
+  color: var(--hunt-light);
+}
+.hunt-sheet .vitae-slot {
+  margin-top: 8px;
+}
+.hunt-status {
+  margin: auto 0 0;
+  padding: 7px 12px;
+  font-size: 13px;
+  background: #261c20;
+  color: #efc699;
+  border-top: 1px solid #594849;
+}
+.hunt-archive button:focus-visible {
+  outline: 2px solid #fff2c4;
+  outline-offset: -2px;
+}
+@media (max-width: 767px) {
+  .hunt-archive {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hunt-index {
+    border: 0;
+  }
+  .hunt-catalog {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .hunt-entry {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+    border-bottom: 1px solid #493a3b;
+  }
+  .hunt-file {
+    overflow: visible;
+  }
+  .hunt-banner {
+    padding: 16px;
+  }
+}
+
+.hunt-sheet .power-socket {
+  justify-content: center;
+  border: 1px solid #8b7060;
+  border-radius: 50% 50% 3px 3px / 13px 13px 3px 3px;
+  background: linear-gradient(150deg, #372731, #171017);
+  box-shadow: inset 0 0 0 3px #1c141a;
+}
