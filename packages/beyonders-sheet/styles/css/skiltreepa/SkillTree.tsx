@@ -1,6 +1,6 @@
 import { getBookPowerReceipt, preserveOwnedBookPowerIds, resolveBookPowerIds } from '../../../data/pathways/book-ii';
 import { getPathwayPowerSource } from '../../../lib/pathwayPowerSource';
-import { canClaimFreePathwayNode, hasFreePathwayNode, normalizePathToken } from '../../../lib/pathwayRules';
+import { canClaimFreePathwayNode, hasFreePathwayNode, isBoonPathway, normalizePathToken, pathwayPowerRequirementsMet } from '../../../lib/pathwayRules';
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import "./SkillTree.css";
 import { type Path, type SkillNode, type Keystone, type Sequence, type NodeTier, type BookPowerSource } from "./skillTreeData";
@@ -287,7 +287,15 @@ function canUnlock(nodeId: string, path: Path, unlocked: Set<string>): boolean {
 }
 
 function canUnlockKeystone(k: Keystone, unlocked: Set<string>): boolean {
-  return !k.legacyOnly && k.requires.every((r) => unlocked.has(r));
+  return !k.legacyOnly && pathwayPowerRequirementsMet(k, id => unlocked.has(id));
+}
+
+function findPurchasedDependents(path: Path, id: string, owned: Set<string>) {
+  return [...path.sequences.flatMap(sequence => sequence.nodes), ...path.keystones]
+    .filter(power => owned.has(power.id)
+      && pathwayPowerRequirementsMet(power, required => owned.has(required))
+      && !pathwayPowerRequirementsMet(power, required => required !== id && owned.has(required)))
+    .map(power => power.id);
 }
 
 /** Todos os core ids para um path */
@@ -306,6 +314,7 @@ interface TooltipData {
   description: string;
   book?: BookPowerSource;
   source?: string;
+  currency: string;
   requires: string[];
   unlocked: boolean;
   pathColor: string;
@@ -609,7 +618,9 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
   // Sequences with seqNum < sequenceLevel are considered "futuras" e não devem ser mostradas.
   const sequenceLevel = Math.max(1, Math.min(9, propSequence ?? 9));
   const unlockedConstellationsInPath = path.sequences.filter(seq => seq.seqNum >= sequenceLevel).length;
-  const freeBaseUnlocksRemaining = path.sequences.filter(seq =>
+  const boonPath = isBoonPathway(path.id);
+  const currency = boonPath ? "PH" : "PA";
+  const freeBaseUnlocksRemaining = boonPath ? 0 : path.sequences.filter(seq =>
     hasFreePathwayNode(seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked)
   ).length;
   const localPaidNodeCosts = useRef<Record<string, number>>({});
@@ -649,6 +660,16 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
     onPathChange?.(p.id);
   }
 
+  function showRespecDependencies(id: string, dependents: string[]) {
+    setRespecWarnIds(new Set([id, ...dependents]));
+    setTimeout(() => setRespecWarnIds(new Set()), 1800);
+  }
+
+  function requirementRank(id: string): number | undefined {
+    return findNode(path, id)?.seq.seqNum
+      ?? path.keystones.find(keystone => keystone.id === id)?.book?.sequence;
+  }
+
   // ── Node toggle
   function toggleNode(nodeId: string) {
     const found = findNode(path, nodeId);
@@ -658,18 +679,9 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
 
     if (isMonsterMode) {
       if (freeUnlockedNodeIdsSet.has(nodeId)) {
-        // Verifica se algo depende deste node
-        const hasDep = [...path.sequences.flatMap((s) => s ? s.nodes : []), ...path.keystones].some((n) => {
-          const reqs = "requires" in n ? n.requires : [];
-          return reqs.includes(nodeId) && freeUnlockedNodeIdsSet.has(n.id);
-        });
-        if (hasDep) {
-          // 🌟 Respec Tool: pisca nodo e dependentes
-          const deps = [...path.sequences.flatMap(s => s ? s.nodes : []), ...path.keystones]
-            .filter(n => "requires" in n && n.requires.includes(nodeId) && freeUnlockedNodeIdsSet.has(n.id))
-            .map(n => n.id);
-          setRespecWarnIds(new Set([nodeId, ...deps]));
-          setTimeout(() => setRespecWarnIds(new Set()), 1800);
+        const dependents = findPurchasedDependents(path, nodeId, unlocked);
+        if (dependents.length) {
+          showRespecDependencies(nodeId, dependents);
           return;
         }
 
@@ -695,21 +707,12 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
     }
 
     if (found.seq.seqNum < sequenceLevel) return;
-    const canUseFreeUnlock = canClaimFreePathwayNode(node, found.seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked);
+    const canUseFreeUnlock = !boonPath && canClaimFreePathwayNode(node, found.seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked);
 
     if (unlocked.has(nodeId)) {
-      // Verifica se algo depende deste node
-      const hasDep = [...path.sequences.flatMap((s) => s ? s.nodes : []), ...path.keystones].some((n) => {
-        const reqs = "requires" in n ? n.requires : [];
-        return reqs.includes(nodeId) && unlocked.has(n.id);
-      });
-      if (hasDep) {
-        // 🌟 Respec Tool: pisca nodo e dependentes
-        const deps = [...path.sequences.flatMap(s => s ? s.nodes : []), ...path.keystones]
-          .filter(n => "requires" in n && n.requires.includes(nodeId) && unlocked.has(n.id))
-          .map(n => n.id);
-        setRespecWarnIds(new Set([nodeId, ...deps]));
-        setTimeout(() => setRespecWarnIds(new Set()), 1800);
+      const dependents = findPurchasedDependents(path, nodeId, unlocked);
+      if (dependents.length) {
+        showRespecDependencies(nodeId, dependents);
         return;
       }
 
@@ -765,6 +768,13 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
   function toggleKeystone(k: Keystone) {
     if (k.legacyOnly && !unlocked.has(k.id)) return;
     if (k.book && k.book.sequence < sequenceLevel && !unlocked.has(k.id)) return;
+    if (unlocked.has(k.id)) {
+      const dependents = findPurchasedDependents(path, k.id, unlocked);
+      if (dependents.length) {
+        showRespecDependencies(k.id, dependents);
+        return;
+      }
+    }
     if (isMonsterMode) {
       if (freeUnlockedNodeIdsSet.has(k.id)) {
         const nextFree = new Set(freeUnlockedNodeIdsSet);
@@ -798,7 +808,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       const delta = newPa - pa;
       if (onPaChange) onPaChange(newPa, { delta, reason: "refund-keystone", itemId: k.id }); else setLocalPa(newPa);
     } else {
-      if (k.requires.some(id => (findNode(path, id)?.seq.seqNum ?? 9) < sequenceLevel)) return;
+      if (!pathwayPowerRequirementsMet(k, id => (requirementRank(id) ?? 9) >= sequenceLevel)) return;
       if (!canUnlockKeystone(k, unlocked)) return;
       if (pa < k.cost) return;
 
@@ -1136,10 +1146,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       if (unlocked.has(k.id)) return true;
       if (k.legacyOnly) return false;
       if (k.book && k.book.sequence < sequenceLevel) return false;
-      return k.requires.every((reqId) => {
-        const found = findNode(path, reqId);
-        return !!found && found.seq.seqNum >= sequenceLevel;
-      });
+      return pathwayPowerRequirementsMet(k, id => (requirementRank(id) ?? 0) >= sequenceLevel);
     });
   }, [path, sequenceLevel, unlocked]);
 
@@ -1242,13 +1249,14 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
     return visibleKeystones.flatMap((k) => {
 
       const posK = keystonePositions.get(k.id) ?? keystonePos(k, path);
-      return k.requires.map((reqId) => {
+      return [...k.requires, ...(k.requiresAny?.flat() ?? [])].flatMap(reqId => {
         const found = nodeLookup.get(reqId);
-        if (!found) return null;
-        const pos = nodePositions.get(reqId);
-        if (!pos) return null;
-        return { x1:pos.x, y1:pos.y, x2:posK.x, y2:posK.y, r1: getNodeRadius(found.node.tier), r2: keyR, t1: found.node.tier as NodeTier, t2: 'keystone', key:`k-${reqId}-${k.id}`, reqId, keystoneId: k.id };
-      }).filter((x): x is { x1:number; y1:number; x2:number; y2:number; r1:number; r2:number; t1:NodeTier; t2:string; key:string; reqId:string; keystoneId:string } => !!x);
+        const pos = nodePositions.get(reqId) ?? keystonePositions.get(reqId);
+        if (!pos) return [];
+        const tier = found?.node.tier ?? 'keystone';
+        return [{ x1: pos.x, y1: pos.y, x2: posK.x, y2: posK.y, r1: found ? getNodeRadius(found.node.tier) : keyR,
+          r2: keyR, t1: tier, t2: 'keystone', key: `k-${reqId}-${k.id}`, reqId, keystoneId: k.id }];
+      });
     });
   }, [path, visibleKeystones, sequenceLevel, keystonePositions, nodePositions, nodeLookup, getNodeRadius, keystonePos]);
 
@@ -1375,6 +1383,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
               description: meta.node.description,
               book: meta.node.book,
               source: getPathwayPowerSource(meta.node),
+              currency: isBoonPathway(pathRef.current.id) ? "PH" : "PA",
               requires: meta.node.requires,
               unlocked: unlockedRef.current.has(id),
               pathColor: pathRef.current.color,
@@ -1394,6 +1403,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
               description: k.description,
               book: k.book,
               source: getPathwayPowerSource(k),
+              currency: isBoonPathway(pathRef.current.id) ? "PH" : "PA",
               requires: k.requires,
               unlocked: unlockedRef.current.has(id),
               pathColor: pathRef.current.color,
@@ -1485,9 +1495,9 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
           </div>
         ) : (
           <div className="st-pa">
-            <span className="st-pa-label">PA</span>
+            <span className="st-pa-label">{currency}</span>
             <span className="st-pa-value" style={{ color: path.color }}>{pa}</span>
-            <span className="st-pa-free" title="Cada Sequência libera um nodo Base da própria constelação">Base grátis: {freeBaseUnlocksRemaining}/{unlockedConstellationsInPath}</span>
+            {!boonPath && <span className="st-pa-free" title="Cada Sequência libera um nodo Base da própria constelação">Base grátis: {freeBaseUnlocksRemaining}/{unlockedConstellationsInPath}</span>}
           </div>
         )}
       </div>
@@ -1617,7 +1627,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
           {/* ── Intra-sequence edges (constelação interna) */}
           {intraEdgeGeom.map((e) => {
             const isHoverLinked = !!hoveredNodeId && (e.fromId === hoveredNodeId || e.toId === hoveredNodeId);
-            const start = getBoundaryPoint(e.x1, e.y1, e.t1, e.r1, e.x2, e.y2, false);
+            const start = getBoundaryPoint(e.x1, e.y1, e.t1, e.r1, e.x2, e.y2, e.t1 === 'keystone');
             const end = getBoundaryPoint(e.x2, e.y2, e.t2, e.r2, e.x1, e.y1, e.t2 === 'keystone');
 
             const isParentUn = unlocked.has(e.fromId);
@@ -1696,16 +1706,8 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
             if (!k) return null;
             const start = keystonePositions.get(k.id) ?? keystonePos(k, path);
 
-            // Localizar o nodo de requisito em qualquer sequência do caminho
-            let targetNode = null;
-            let targetSeq = null;
-            for (const s of path.sequences) {
-              if (!s) continue;
-              const n = s.nodes.find(node => node.id === reqId);
-              if (n) { targetNode = n; targetSeq = s; break; }
-            }
-            if (!targetNode || !targetSeq) return null;
-            const end = nodeAbs(path.id, targetSeq, targetNode);
+            const end = nodePositions.get(reqId) ?? keystonePositions.get(reqId);
+            if (!end) return null;
 
             return (
               <g key={`dyn-${reqId}`} className="st-dynamic-beam-group">
@@ -1732,7 +1734,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
           {keystoneEdgeGeom.map((e) => {
             const isHoverLinked = !!hoveredNodeId && e.reqId === hoveredNodeId;
             const eActive = unlocked.has(e.reqId) && unlocked.has(e.keystoneId);
-            const start = getBoundaryPoint(e.x1, e.y1, e.t1, e.r1, e.x2, e.y2, false);
+            const start = getBoundaryPoint(e.x1, e.y1, e.t1, e.r1, e.x2, e.y2, e.t1 === 'keystone');
             const end = getBoundaryPoint(e.x2, e.y2, e.t2, e.r2, e.x1, e.y1, e.t2 === 'keystone');
             return (
               <g key={e.key}>
@@ -1848,7 +1850,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                     stroke="#02040a"
                     strokeWidth="1.8"
                     paintOrder="stroke">
-                    {k.cost} PA
+                    {k.cost} {currency}
                   </text>
                 )}
               </g>
@@ -1862,7 +1864,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
             return seq.nodes.filter(node => !node.legacyOnly || unlocked.has(node.id)).map((node) => {
               const pos      = nodeAbs(path.id, seq, node);
               const isUn     = unlocked.has(node.id);
-              const isFreeUnlockAvailable = canClaimFreePathwayNode(node, seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked);
+              const isFreeUnlockAvailable = !boonPath && canClaimFreePathwayNode(node, seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked);
               const canAffordNode = pa >= node.cost;
               const avail    = !isUn && (isFreeUnlockAvailable || canUnlock(node.id, path, unlocked)) && (canAffordNode || isFreeUnlockAvailable);
               const isHoverLinked = !!hoveredNodeId && hoveredNodeLinks.relatedNodeIds.has(node.id);
@@ -1993,7 +1995,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                       paintOrder="stroke">
                       {node.tier === "core"
                         ? (node.description ? (node.description.substring(0, 35) + "...") : "PODER INATO")
-                        : `${node.cost} PA`}
+                        : `${node.cost} ${currency}`}
                     </text>
                   )}
                 </g>
@@ -2109,7 +2111,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                               <div className="st-km-card-icon">◆</div>
                               <div className="st-km-card-info">
                                 <div className="st-km-card-name" title={k.label}>{k.label.toUpperCase()}</div>
-                                <div className="st-km-card-cost">{isUn ? 'DESBLOQUEADO' : `${k.cost} PA`}</div>
+                                <div className="st-km-card-cost">{isUn ? 'DESBLOQUEADO' : `${k.cost} {currency}`}</div>
                               </div>
                             </div>
 
@@ -2121,10 +2123,17 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                                     ? `Valide os pré-requisitos com o Mestre · Livro II, p. ${k.book.page}`
                                     : 'Requisitos:'}
                                 </span>
+                                {k.requiresAny?.map(group => (
+                                  <p key={group.join('-')} className="st-km-reqs-label">
+                                    Uma das opções: {group.map(id => findNode(path, id)?.node.label ?? id).join(' / ')}
+                                  </p>
+                                ))}
                                 <div className="st-km-reqs-list">
                                   {k.requires.map(reqId => {
                                     const reqFound = findNode(path, reqId);
-                                    if (!reqFound) return null;
+                                    const reqKey = path.keystones.find(entry => entry.id === reqId);
+                                    const name = reqFound?.node.label ?? reqKey?.label;
+                                    if (!name) return null;
                                     const isReqUn = unlocked.has(reqId);
 
                                     return (
@@ -2133,13 +2142,14 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                                         className={`st-km-req-btn ${isReqUn ? 'unlocked' : 'locked'}`}
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          panToNode(reqId);
+                                          if (reqKey) panToKeystone(reqId);
+                                          else panToNode(reqId);
                                           setKeystoneModalOpen(false);
                                         }}
-                                        title={reqFound.node.label}
+                                        title={name}
                                       >
                                         <span className="st-km-req-status">{isReqUn ? '✓' : '✕'}</span>
-                                        <span className="st-km-req-name">{reqFound.node.label.toUpperCase()}</span>
+                                        <span className="st-km-req-name">{name.toUpperCase()}</span>
                                       </button>
                                     );
                                   })}
@@ -2196,7 +2206,7 @@ function Tooltip({ data }: { data: TooltipData }) {
       <div className="st-tt-bottom">
         {data.unlocked
           ? <span className="st-tt-unlocked">Desbloqueado</span>
-          : <span className="st-tt-cost">{data.cost > 0 ? `${data.cost} PA` : "Inato"}</span>
+          : <span className="st-tt-cost">{data.cost > 0 ? `${data.cost} ${data.currency}` : "Inato"}</span>
         }
       </div>
     </div>

@@ -2,6 +2,7 @@ export type NodeTier = 'core' | 'base' | 'support' | 'special';
 
 export interface BookPowerSource {
   page: number;
+  title?: string;
   sequence: number;
   peCost?: number;
   tablePrerequisite?: boolean;
@@ -43,7 +44,8 @@ export interface Keystone {
   legacyCost?: number;
   legacyOnly?: boolean;
   book?: BookPowerSource;
-  requires: string[]; // dois ou mais node ids
+  requires: string[];
+  requiresAny?: string[][];
   description: string;
   dxOffset?: number; // offsets agora opcionais
   dyOffset?: number;

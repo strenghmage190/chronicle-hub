@@ -13,7 +13,7 @@ const relatedSources: Readonly<Record<string, string>> = {
 };
 
 export function getPathwayPowerSource(power: Pick<SkillNode, 'id' | 'book' | 'legacyOnly'>): string | undefined {
-  if (power.book) return `Livro II · p. ${power.book.page}`;
+  if (power.book) return `${power.book.title ?? 'Livro II'} · p. ${power.book.page}`;
   if (!power.legacyOnly) return undefined;
 
   const source = relatedSources[power.id];

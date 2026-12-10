@@ -1,3 +1,4 @@
+import { isBoonPathway, normalizePathToken } from '../../../../lib/pathwayRules';
 import { rollBeyondersRemorse } from '../../../../lib/remorse';
 import { getPathwaySymbolSrc, BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 import "../styles/index.css";
@@ -1010,10 +1011,12 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
     } as any);
   };
 
-  const isSkillTreeBoonPath = useMemo(() => {
-    const viewedPath = (agent?.character?.skillTreePathId || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    return viewedPath === 'DEVORADOR' || viewedPath === 'PATRIARCA' || viewedPath === 'CAMINHO DO DEVORADOR' || viewedPath === 'CAMINHO DO PATRIARCA';
-  }, [agent?.character?.skillTreePathId]);
+  const savedTreePath = agent?.character?.skillTreePathId;
+  const activeTreePath = availableSkillTreePaths.find(pathway =>
+    normalizePathToken(pathway) === normalizePathToken(savedTreePath ?? ''),
+  ) ?? (savedTreePath && availableSkillTreePaths.length === 0 ? savedTreePath : undefined)
+    ?? currentSkillTreePathwayData?.pathway ?? availableSkillTreePaths[0];
+  const isSkillTreeBoonPath = isBoonPathway(activeTreePath ?? '');
 
   // When SkillTree requests a PA change, persist through the agent state.
   // This is a SPEND action — use applyPaSpend so paTotalGasto is updated.
@@ -1415,8 +1418,13 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
             character={agent?.character ?? {} as any}
             onCharacterChange={(field, value) => updateCharacter({ [field]: value })}
             onOpenImprovementModal={(pathwayName) => {
+              if (isBoonPathway(pathwayName)) {
+                updateCharacter({ skillTreePathId: normalizePathToken(pathwayName) });
+                openSkillTree();
+                return;
+              }
               setImprovementModalPathway(pathwayName);
-              setImprovementModalIsBoon(false); // BeyonderTab always spends Potion PA
+              setImprovementModalIsBoon(false);
               setImprovementModalOpen(true);
             }}
             canUseSefirah={permissions.can_use_sefirah === true}
@@ -1572,7 +1580,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
                   updateCharacter({ sequence: seq });
                 }
               }}
-              initialPathId={agent?.character?.skillTreePathId}
+              initialPathId={activeTreePath}
               onPathChange={(pathId) => updateCharacter({ skillTreePathId: pathId })}
               currentPathwayData={currentSkillTreePathwayData}
             />
@@ -1661,7 +1669,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
                   updateCharacter({ sequence: seq });
                 }
               }}
-              initialPathId={agent?.character?.skillTreePathId}
+              initialPathId={activeTreePath}
               onPathChange={(pathId) => updateCharacter({ skillTreePathId: pathId })}
               availablePaths={availableSkillTreePaths}
               currentPathwayData={currentSkillTreePathwayData}
@@ -2472,7 +2480,13 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
                   onUpdatePA={(newAvailable) => applyPaChange(newAvailable)}
                   characterData={agent ?? undefined}
                   onUpdateCharacter={updateCharacter}
-                  onOpenSkillTree={openSkillTree}
+                  onOpenSkillTree={(isBoonMode) => {
+                    const selected = [activeTreePath, ...availableSkillTreePaths].find(
+                      (pathway): pathway is string => Boolean(pathway) && isBoonPathway(pathway ?? '') === isBoonMode,
+                    );
+                    if (selected) updateCharacter({ skillTreePathId: normalizePathToken(selected) });
+                    openSkillTree();
+                  }}
                   onOpenImprovementModal={(isBoonMode) => {
                     setImprovementModalPathway(null);
                     setImprovementModalIsBoon(isBoonMode);

@@ -1,3 +1,4 @@
+import { getBoonInnates } from './boons';
 import type { Path, Sequence } from '../../styles/css/skiltreepa/skillTreeData';
 import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 import { PathwayData } from '../../types';
@@ -11,93 +12,37 @@ export const patriarcaData: PathwayData = {
     pePorAvanço: 5,
     vontadeBonus: 0,
     sanidade: 8,
+    keyAttributes: "Manipulação e Inteligência",
     description: "A mente de qualquer ser vivo é um palco frágil, e os desejos mais sombrios são as cordas que controlam as marionetes. O seguidor do Caminho do Patriarca é o diretor profano desta peça. Este Caminho é feito para os manipuladores, os teatrais e os horrores parasitas que enxergam a moralidade como uma piada e se alimentam das fraquezas alheias. Seus seguidores começam operando nas sombras dos vícios, induzindo paixões doentias, ganância cega e desespero em seus inimigos.",
 
     mecanicaUnica: {
-        titulo: "A FLORESTA DOS DESEJOS E A TAGARELICE PROFANA",
+        titulo: "O Teatro do Absurdo e a Raiz da Carne",
         recurso: {
-            nome: "Sementes da Árvore-Mãe (Seeds of Desire)",
-            descricao: "O universo inteiro é movido por Desejos. A cura é o desejo de não morrer. O ataque é o desejo de dominar. A esquiva é o desejo de escapar. Eu não tenho magias de dano vulgares; eu tenho a chave para a sua psique. Eu pego o seu desejo, o alimento até ele apodrecer o seu cérebro, e assisto você se devorar. A carnificina exige cultivo. Você não gasta o seu turno conjurando aprimoramentos prévios; as suas Sementes brotam organicamente quando a ameaça inimiga comete o erro de demonstrar 'Desejos' na arena, punindo a eficiência adversária.",
-            calculoMaximo: "Inteligência + Manipulação"
+            nome: "Murmúrios Parasitas",
+            descricao: "Murmúrios acumulam dissonância. A reserva é Manipulação + Inteligência, com +2 se você possuir O Cofre de Murmúrios. Patriarca.pdf, pp. 5–8.",
+            calculoMaximo: "Manipulação + Inteligência"
         },
         habilidades: [
             {
-                titulo: "A Colheita (Gerando Sementes)",
+                titulo: "Gerando Murmúrios",
                 items: [
-                    { nome: "Desejo de Sobreviver (Medo)", desc: "Passiva: Inimigo usa Cura, Escudo ou Esquiva = gera 1 Semente." },
-                    { nome: "Desejo de Matar (Fúria)", desc: "Passiva: Inimigo tira múltiplos Críticos em um ataque = gera 1 Semente." },
-                    { nome: "Tagarelice Perpétua (Risco)", desc: "Ao usar d12, aceite Corrupção [C] voluntária. Ganhe 2 Sementes por cada [C] aceito." }
+                    { nome: "Atuação Bizarra", desc: "Ação de Movimento ou Principal. Teste Manipulação + Performance ou Lábia ao encenar comportamento inadequado ou imitar alguém. Sucesso gera 1 Murmúrio." },
+                    { nome: "Tagarelice Incessante", desc: "Cada inimigo que falhar em Vontade (Raciocínio + Autocontrole) por causa da sua tagarelice gera 1 Murmúrio." },
+                    { nome: "A Fome Satisfeita", desc: "Ganhe 1 Murmúrio quando alguém, aliado ou inimigo, se apegar excessivamente a um objeto, proteger outra pessoa em desespero com uma Reação ou fugir por medo." }
                 ]
             },
             {
-                titulo: "Domínio da Loucura Orgânica (Gastando)",
+                titulo: "Caixa de Ferramentas",
                 items: [
-                    { nome: "Autoridade da Indulgência", desc: "Ação (2 Sementes): Alvo não freia impulso. Força inimigo a repetir Ação de Ataque contra próprio aliado." },
-                    { nome: "Autoridade da Inveja", desc: "Ação (2 Sementes): Parasita o alvo. Rouba 50% dos bônus e RD ativados pelo inimigo para você." },
-                    { nome: "Autoridade da Razão", desc: "Ação (4 Sementes): Aura (20m/2 rodadas). Inimigos não podem usar Dado de Razão (d10), apenas d6 ou d12." },
-                    { nome: "Contágio Senciente", desc: "Ação (2 Sementes): Dá 'fome'/'medo' ao cenário. Parede morde alvo em cobertura, armadura se solta sozinha, poça tenta afogar." }
+                    { nome: "As Raízes da Árvore Mãe", desc: "Reação, 1 a 3 Murmúrios. Quando uma criatura agir movida por um desejo intenso, recupere PV ou PE pelo dano inicial que ela causou ou pelos PE que acabou de gastar, até o total gasto em Murmúrios vezes seu Fator de Sequência. Ela fica Lenta (−2 na Iniciativa) na próxima rodada." },
+                    { nome: "Impor o Roteiro", desc: "Ação Principal, 2 Murmúrios. Alvo visível testa Vontade ou recebe um Desejo Roteirizado por 1d3 rodadas. Cupido Grotesco faz o alvo proteger o objeto mais próximo com todas as ações. Avarento Patético faz o alvo poupar sangue e PE, usando a Ação Principal para se defender ou furtar. Quebrar o papel antes do fim com um teste de Vontade causa dano psíquico igual ao seu poder de Sequência (d12 Arcano)." },
+                    { nome: "Despojar a Razão", desc: "Ação Principal, 4 Murmúrios. Aura de 10 m por 1d3 rodadas. Testes de Inteligência, Raciocínio, Acadêmicos, Investigação e Maquinaria falham. Os afetados ficam sem conjuração complexa e Cegos para armas de fogo. Podem lutar com Força ou Destreza + Briga ou gastar Movimento para fugir." }
                 ]
             }
         ]
     },
 
-    poderesInatos: [
-        {
-            seq: "9",
-            nome: "Scrooge (O Avarento)",
-            bonus: "A Gravidade da Cobiça. Furto sem teste. Objetos pequenos até 5m gravitam para você. Em combate, pegar item caído é Ação Livre.",
-            burden: "O Fardo da Usura. Suporte gratuito gera 1 Corrupção [C] e Dano de Sanidade. Aliados devem 'pagar' (Ouro, Atuação ou Corrupção) para receber sua ajuda em segurança."
-        },
-        {
-            seq: "8",
-            nome: "Sex Addict (O Ladrão de Foco)",
-            bonus: "O Ladrão de Foco. Aura passiva 10m. Inimigos que não mirem em você sofrem -1 Dado em ataques à distância.",
-            burden: "A Solidão do Palco. Necessidade de ser centro da atenção emocional de 1 pessoa/dia. Se não saciar, sofre 1d4 de Dano Psíquico e não recupera PE em descansos."
-        },
-        {
-            seq: "7",
-            nome: "Actor (O Ator)",
-            bonus: "Bypass Mecânico: O Nascimento do Personagem. Cria identidades completas com rosto, voz, histórias falsas que enganam até leitura mental.",
-            burden: "A Plateia Interna. Cada identidade deixa fantasma senciente na mente. Personagens sussurram conselhos; teste Vontade diária para não perder controle."
-        },
-        {
-            seq: "6",
-            nome: "Recipiente (O Receptor)",
-            bonus: "Alteração Biológica: A Imitação Parasitária. Observa habilidade de Seq. 9-7 sendo usada; como Reação, seu corpo a copia biologicamente 1x.",
-            burden: "A Cicatriz do Plágio. Copiar poder deixa marca. Adquire uma estranheza da Sequência original por 24 horas (fraquezas do copiado)."
-        },
-        {
-            seq: "5",
-            nome: "Espírito da Árvore Caído (Fallen Tree Spirit)",
-            bonus: "Bypass Mecânico e Alteração Biológica: A Raiz na Carne. Toque se funde a criatura viva maior. Corpo se liquefaz em seiva escura, entrando no fluxo sanguíneo.",
-            burden: "A Fome Simbiótica. Consciência influenciada pelos instintos do hospedeiro. Risco real de esquecer como se separar, virando tumor consciente para sempre."
-        },
-        {
-            seq: "4",
-            nome: "Suplicante da Árvore (Tree Supplicant)",
-            bonus: "Alteração de Campo: A Praga do Desejo Induzido. NPCs com baixa Vontade em 10m que ouvem voz por 1min+, não precisam rolar testes para resistir ao Roteiro Imposto.",
-            burden: "A Perda da Agência Pessoal. Mente alinhada com desejo alheio. Perde capacidade de tomar decisões por iniciativa própria. Sem roteiro, entra em torpor."
-        },
-        {
-            seq: "3",
-            nome: "Sacerdote do Desejo (Desire Priest)",
-            bonus: "Alteração Biológica: A Execução do Desejo. Ao impor Desejo Roteirizado, manifesta Aura de Comando forçando corpo físico do alvo agir sem consentimento da mente.",
-            burden: "A Perda da Humanidade: Início da Metamorfose Arbórea. Pele se torna casca de árvore. Cabelos parecem musgo escuro. Sangue é seiva negra. Incapaz de recuperar PV com Medicina/cura comum."
-        },
-        {
-            seq: "2",
-            nome: "Cupido (Cupid)",
-            bonus: "Alteração Conceitual: O Casamento Forçado. Toca dois conceitos/objetos/seres e força Simbiose Permanente. Ex: Cavaleiro e armadura compartilham PV; Fogo e Escuridão se anulam mutuamente.",
-            burden: "A Inveja Universal. Elos perfeitos despertam inveja cósmica. Forças opostas conspiraram contra o laço, tornando-o ponto de instabilidade narrativa e perigoso."
-        },
-        {
-            seq: "1",
-            nome: "Leviatã (Leviathan)",
-            bonus: "Alteração da Realidade: A Ressonância Coletiva da Loucura. Tagarelice Incessante em toda uma cidade por 1 semana. Todos seus poderes amplificados. Pode invocar Leviathan Psíquico (monstro do subconsciente coletivo da população).",
-            burden: "A Sombra da Árvore-Mãe. Conexão atingiu auge. Você é candidato perfeito para ser avatar dela. Vê mundo através de múltiplos ângulos. Pensamentos não mais seus. Corpo anseia se enraizar e iniciar apoteose."
-        }
-    ],
-
+    poderesInatos: getBoonInnates('patriarca'),
     formaMitica: {
         nome: "Encarnação da Árvore-Mãe",
         disponivel: "(Sequência 3)",

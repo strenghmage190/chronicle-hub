@@ -63,3 +63,15 @@ export function normalizePathToken(token: string) {
 
   return s;
 }
+
+export function pathwayPowerRequirementsMet(
+    power: { requires: readonly string[]; requiresAny?: readonly (readonly string[])[] },
+    has: (id: string) => boolean,
+) {
+    return power.requires.every(has) && (power.requiresAny?.every(group => group.some(has)) ?? true);
+}
+
+export function isBoonPathway(pathway: string) {
+    const id = normalizePathToken(pathway);
+    return id === 'devorador' || id === 'patriarca';
+}

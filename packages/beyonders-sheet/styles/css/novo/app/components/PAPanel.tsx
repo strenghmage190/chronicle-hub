@@ -9,7 +9,7 @@ interface PAPanelProps {
   onUpdatePA?: (newAvailable: number) => void;
   characterData?: any;
   onUpdateCharacter?: (updates: any) => void;
-  onOpenSkillTree?: () => void;
+  onOpenSkillTree?: (isBoonMode: boolean) => void;
   onOpenImprovementModal?: (isBoonMode: boolean) => void;
   isBoon?: boolean;
 }
@@ -82,7 +82,7 @@ function BoonEconomySection({ characterData, onUpdateCharacter }: { characterDat
           </div>
           <div className="border-t border-zinc-800/40 pt-2">
             <strong className="text-purple-300">MÉTODO 3: BARGANHA DO DESESPERO</strong>
-            <p className="text-[9px] text-zinc-500 mb-2">Compre uma habilidade de emergência para o turno em troca de sua própria humanidade de forma permanente.</p>
+            <p className="text-[9px] text-zinc-500 mb-2">Use um Nodo Base ou Satélite que você ainda não possui durante este turno. Registre o custo de Humanidade após declarar o poder na mesa.</p>
 
             <button
               type="button"
@@ -141,7 +141,7 @@ function BoonEconomySection({ characterData, onUpdateCharacter }: { characterDat
                   </span>
 
                   {/* Comparison table */}
-                  <div className="grid grid-cols-3 gap-2 text-center text-[9px] bg-zinc-950/40 p-1.5 rounded-lg border border-red-950/20">
+                  <div className="grid grid-cols-2 gap-2 text-center text-[9px] bg-zinc-950/40 p-1.5 rounded-lg border border-red-950/20">
                     <div>
                       <span className="text-zinc-500 block uppercase text-[8px]">Humanidade</span>
                       <span className="text-red-400 font-semibold tabular-nums">{humanity} ➔ {Math.max(0, humanity - 1)}</span>
@@ -149,10 +149,6 @@ function BoonEconomySection({ characterData, onUpdateCharacter }: { characterDat
                     <div>
                       <span className="text-zinc-500 block uppercase text-[8px]">Divindade</span>
                       <span className="text-purple-400 font-semibold tabular-nums">{divinity} ➔ {Math.min(10, divinity + 1)}</span>
-                    </div>
-                    <div>
-                      <span className="text-zinc-500 block uppercase text-[8px]">Atenção</span>
-                      <span className="text-purple-400 font-semibold tabular-nums">{attention} ➔ {Math.min(10, attention + 1)}</span>
                     </div>
                   </div>
                 </div>
@@ -450,78 +446,21 @@ export function PAPanel({
           {/* Target Box (Meta) */}
           <div className="rounded-xl bg-zinc-800/30 border border-zinc-700/40 p-3 text-center">
             <div className={`text-2xl ${isBoonActive ? 'text-purple-400' : 'text-blue-400'} tabular-nums`} style={{ fontFamily: "'Cinzel', serif" }}>
-              {targetPa}
+              {isBoonActive ? activeSequence : targetPa}
             </div>
             <div className="text-[10px] text-zinc-500 mt-0.5 uppercase tracking-wider">
-              Meta (Seq.)
+              {isBoonActive ? 'Sequência' : 'Meta (Seq.)'}
             </div>
           </div>
         </div>
 
-        {/* Attention Meter for Boon Character - ONLY visible when Boon is the active track */}
         {isBoonActive && (
-          <div className="rounded-xl bg-zinc-800/20 border border-purple-900/30 p-4 relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-b from-purple-950/10 to-transparent pointer-events-none" />
-            <div className="relative space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-purple-400/80 uppercase tracking-wider" style={{ fontFamily: "'Cinzel', serif" }}>
-                  Atenção do Patrono
-                </span>
-                <span className="text-xs text-purple-300 font-bold tabular-nums" style={{ fontFamily: "'Cinzel', serif" }}>
-                  {characterData?.character?.boonAttention ?? 0} / 10
-                </span>
-              </div>
-
-              {/* 10 pips selector */}
-              <div className="flex items-center justify-between bg-zinc-950/40 p-2 rounded-lg border border-zinc-800/40">
-                {Array.from({ length: 10 }).map((_, i) => {
-                  const attentionVal = characterData?.character?.boonAttention ?? 0;
-                  const active = i < attentionVal;
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        const nextVal = i === 0 && attentionVal === 1 ? 0 : i + 1;
-                        if (onUpdateCharacter) {
-                          onUpdateCharacter({ boonAttention: nextVal });
-                        }
-                      }}
-                      className={`w-3.5 h-3.5 rounded-full border transition-all hover:scale-125 ${
-                        active
-                          ? "bg-purple-600 border-purple-400 shadow-[0_0_8px_rgba(168,85,247,0.5)]"
-                          : "bg-zinc-900 border-zinc-700"
-                      }`}
-                      title={`Definir Atenção para ${i + 1}`}
-                    />
-                  );
-                })}
-              </div>
-
-              {/* Imminent Patron Visitation Alert */}
-              {(characterData?.character?.boonAttention ?? 0) >= 10 ? (
-                <div className="p-3 rounded-lg border border-red-800/50 bg-red-950/20 text-red-300 animate-pulse text-xs space-y-1.5 shadow-[0_0_12px_rgba(239,68,68,0.15)]">
-                  <div className="font-bold flex items-center gap-1" style={{ fontFamily: "'Cinzel', serif" }}>
-                    <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                    VISITA DO PATRONO IMINENTE!
-                  </div>
-                  <p className="text-[10px] leading-relaxed">
-                    Você foi tragado para o Abismo! O Narrador deve iniciar o **Encontro Onírico Forçado** e você deve realizar um teste brutal de **Vontade (DT 3)**.
-                  </p>
-                  <div className="text-[9px] text-red-400/80 leading-snug border-t border-red-900/30 pt-1">
-                    • <strong>Falha</strong>: Missão Mandatória ou Maldição de Desobediência.<br/>
-                    • <strong>Sucesso</strong>: Atenção zera, mas sofre 1d3 de dano de Sanidade.
-                  </div>
-                </div>
-              ) : (
-                <div className="text-[9px] text-zinc-500 leading-snug">
-                  *Atenção aumenta ao obter Sucesso Crítico (Seq 5+), realizar Tributos ou usar a Barganha do Desespero.
-                </div>
-              )}
-            </div>
-          </div>
+          <p className="text-xs text-zinc-400">
+            O Narrador acompanha a Atenção em segredo. A próxima Sequência depende do favor concedido pelo patrono.
+          </p>
         )}
 
+        {!isBoonActive && (
         {/* Digestion Progress / Evolution Ceremony */}
         <div className={`rounded-xl bg-zinc-800/20 border ${isBoonActive ? 'border-purple-900/30' : 'border-red-900/30'} p-4 relative overflow-hidden`}>
           <div className={`absolute inset-0 bg-gradient-to-b ${isBoonActive ? 'from-purple-900/5' : 'from-red-900/5'} to-transparent pointer-events-none`} />
@@ -529,13 +468,9 @@ export function PAPanel({
           <div className="relative">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                {isBoonActive ? (
-                  <Sparkles className="w-4 h-4 text-purple-400" />
-                ) : (
-                  <Flame className="w-4 h-4 text-red-400" />
-                )}
+<Flame className="w-4 h-4 text-red-400" />
                 <span className={`text-[10px] ${isBoonActive ? 'text-purple-400/80' : 'text-red-400/80'} uppercase tracking-wider`} style={{ fontFamily: "'Cinzel', serif" }}>
-                  {isBoonActive ? "Digestão de PH (Evolução)" : "Digestão da Poção"}
+                  Digestão da Poção
                 </span>
               </div>
 
@@ -584,15 +519,7 @@ export function PAPanel({
             <div className="grid grid-cols-4 gap-1">
               {milestones.map((m) => {
                 const reached = progressPercent >= m.pct;
-                const milestoneBoonLabels = [
-                  { label: "Ressonância", desc: "Aline inicial" },
-                  { label: "Pacto Firme", desc: "Sussurros nítidos" },
-                  { label: "Favor", desc: "Abismo responde" },
-                  { label: "Evolução", desc: "Pronto" },
-                ];
-                const boonM = milestoneBoonLabels[milestones.indexOf(m)];
-                const label = isBoonActive ? boonM.label : m.label;
-                const desc = isBoonActive ? boonM.desc : m.desc;
+                const { label, desc } = m;
 
                 return (
                   <div
@@ -617,6 +544,8 @@ export function PAPanel({
           </div>
         </div>
 
+        )}
+
         {/* Boon Economy collapsible info block */}
         {isBoonActive && (
           <BoonEconomySection
@@ -628,7 +557,7 @@ export function PAPanel({
         <div className="space-y-2">
           {!isMundaneCharacter && (
             <button
-              onClick={() => onOpenSkillTree && onOpenSkillTree()}
+              onClick={() => onOpenSkillTree?.(isBoonActive)}
               className="w-full py-2 rounded-xl bg-zinc-800/30 border border-zinc-700/40 text-zinc-200 hover:bg-zinc-700 transition-all flex items-center justify-center gap-2 text-sm"
               title="Abrir Árvore de Habilidades"
             >
@@ -643,7 +572,7 @@ export function PAPanel({
             className={`w-full py-2.5 rounded-xl bg-gradient-to-r ${isBoonActive ? 'from-purple-800 to-purple-700 hover:from-purple-700 hover:to-purple-600 border-purple-500/30 shadow-purple-900/20' : 'from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 border-red-500/30 shadow-red-900/20'} text-white transition-all flex items-center justify-center gap-2 border shadow-lg text-sm disabled:opacity-40 disabled:cursor-not-allowed`}
           >
             <Gem className="w-4 h-4" />
-            {isBoonActive ? "Gastar PH & Melhorias" : "Gastar PA & Melhorias"}
+            {isBoonActive ? "Contrato da Bênção" : "Gastar PA & Melhorias"}
           </button>
         </div>
       </div>

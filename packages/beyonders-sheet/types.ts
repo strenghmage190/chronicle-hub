@@ -229,6 +229,9 @@ export interface Character {
   };
   pathwayDisplayName?: string; // Nome alternativo para exibição pública (ex: "Roda da Fortuna" para "Éon Eterno")
   sequence: number;
+  boonSequence?: number;
+  boonPaAvailable?: number; // Pontos de Heresia disponíveis
+  boonPaSpent?: number; // Pontos de Heresia gastos na Árvore
     skillTreePathId?: string; // ID do caminho selecionado na árvore de habilidades (ex: 'fool', 'visionary')
   skillTreePaidNodeCosts?: Record<string, number>;
   skillTreeUnlocked?: string[]; // IDs dos nodos desbloqueados na árvore de habilidades
@@ -646,6 +649,7 @@ export interface MecanicaUnica {
 
 export interface PoderInato {
     bookPage?: number;
+    bookTitle?: string;
     seq: any;
     nome: string;
     desc?: string; // Mantido para compatibilidade, mas preferivelmente use bonus/burden

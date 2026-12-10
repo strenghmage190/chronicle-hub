@@ -1,3 +1,4 @@
+import { getBoonInnates } from './boons';
 import type { Path, Sequence } from '../../styles/css/skiltreepa/skillTreeData';
 import { SEQ_X, SEQ_CY } from '../../styles/css/skiltreepa/skillTreeConstants';
 import { PathwayData } from '../../types';
@@ -13,131 +14,45 @@ export const devoradorData: PathwayData = {
   sanidade: 7,
   description:
     'Para o seguidor do Devorador, o universo inteiro e suas leis sao um cardapio. O caminho dos sobreviventes extremos, alquimistas grotescos e da fome que transcende a sanidade.',
-  keyAttributes: 'Vigor, Inteligencia ou Percepcao',
+  keyAttributes: 'Vigor e Inteligência ou Percepção',
   mecanicaUnica: {
-    titulo: 'A GASTRONOMIA DO ABISMO (O CICLO DA FOME)',
+    titulo: 'A Gastronomia do Abismo',
     recurso: {
-      nome: 'Fosso Gastrico',
-      descricao:
-        'Estomago conceitual que armazena ingredientes arrancados da realidade. Capacidade: Vigor + fator de sequencia.',
-      calculoMaximo: 'Vigor + 10-Sequência'
+      nome: 'Fosso Gástrico',
+      descricao: 'Capacidade de Vigor + Fator de Sequência. Com o Fosso vazio, o Narrador aplica Lento ou dano agravado passivo até que você engula algo. Devorador.pdf, pp. 5–8.',
+      calculoMaximo: 'Vigor + Fator de Sequência'
     },
     habilidades: [
       {
-        titulo: 'Fase 1 - Colher',
+        titulo: 'Colher',
         items: [
-          {
-            nome: 'Mordida Abissal',
-            desc: 'Ataque sobrenatural que arranca um pedaco conceitual do alvo e ocupa 1 slot do Fosso Gastrico.'
-          },
-          {
-            nome: 'Fagocitose Reativa',
-            desc: 'Reacao que engole magia, disparo ou habilidade. Se zerar a potencia, vira Ingrediente Magico.'
-          }
+          { nome: 'Mordida Abissal', desc: 'Ação Principal sobrenatural, 1 PE. Role Força (d6) + Arcano (d12). Se a Potência Líquida causar dano letal aos PV do alvo, armazene um Ingrediente Essencial em 1 slot.' },
+          { nome: 'Fagocitose Reativa', desc: 'Reação sobrenatural, 1 PE. Ao ser alvo de feitiço, disparo ou habilidade, role Vigor (d6) + Arcano (d12) no lugar da Esquiva. Cada sucesso reduz a potência do ataque. Se zerá-la, engula o ataque como um Ingrediente Mágico em 1 slot.' }
         ]
       },
       {
-        titulo: 'Fase 2 - Processar',
+        titulo: 'Processar',
         items: [
-          {
-            nome: 'Privacao Sadica',
-            desc: 'Enquanto o ingrediente estiver retido, o dono original nao pode reutilizar aquela habilidade.'
-          },
-          {
-            nome: 'Fermentacao Acida',
-            desc: 'Cada ingrediente guardado exige PE de contencao por turno ou causa Dano Agravado interno.'
-          }
+          { nome: 'Privação Sádica', desc: 'Efeito contínuo. O dono do Ingrediente Mágico fica sem poder conjurar aquela habilidade enquanto ela estiver no Fosso.' },
+          { nome: 'Fermentação Ácida', desc: 'No início de cada turno, pague 1 PE por ingrediente que ficará retido ou sofra 1d6 de dano agravado por ingrediente, ignorando Absorção.' }
         ]
       },
       {
-        titulo: 'Fase 3 - Servir o Banquete',
+        titulo: 'Servir o Banquete',
         items: [
-          {
-            nome: 'Metabolismo Quimerico',
-            desc: 'Gasta ingredientes para mutacoes adaptativas temporarias e buffs de combate.'
-          },
-          {
-            nome: 'Convergencia Gastrica',
-            desc: 'Mistura dois ingredientes para regurgitar efeitos hibridos ofensivos ou consumiveis para aliados.'
-          }
+          { nome: 'Metabolismo Quimérico', desc: 'Ação de Movimento, 1 ingrediente. Assuma uma mutação adaptativa até o fim da cena ou por 3 rodadas. A essência define a proteção e o efeito, como imunidade térmica e dano de fogo ao engolir fogo.' },
+          { nome: 'Convergência Gástrica', desc: 'Ação Principal sobrenatural, 2 ingredientes diferentes e 1 PE. Role Destreza (d6) + Ocultismo (d10) para lançar a mistura em área. Some os dois tipos de dano e dobre a Corrupção se o alvo falhar na resistência. Como alternativa, um aliado pode ingerir a mistura, sofrer 1d6 de Corrosão e receber seu efeito por 1 rodada.' }
+        ]
+      },
+      {
+        titulo: 'Caldeirão Gástrico · Sequência 7',
+        items: [
+          { nome: 'Preparar a refeição', desc: 'No tempo livre ou com uma Ação Completa, combine ingredientes do Fosso em um Prato Místico. Quem o consumir ganha as propriedades combinadas por 1 hora e sofre a maldição temporária do prato. O prato perde o efeito após 24 horas. Devorador.pdf, pp. 22–23.' }
         ]
       }
     ]
   },
-  poderesInatos: [
-    {
-      seq: '9',
-      nome: 'Vagabundo (Tramp)',
-      bonus:
-        'Fornalha Biologica: imune a venenos ingeridos comuns, lixo e materia podre podem restaurar PV.',
-      burden:
-        'Desespero do Faminto: comida desperdicada pode disparar compulsao e ruptura social.'
-    },
-    {
-      seq: '8',
-      nome: 'Glutao (Glutton)',
-      bonus:
-        'Mandibulas do Abismo: tritura materiais duros com a boca e ignora testes de Forca para destruir.',
-      burden:
-        'Excesso Grotesco: em tensao, precisa mastigar algo ou se auto-fere.'
-    },
-    {
-      seq: '7',
-      nome: 'Gourmet (Gourmet)',
-      bonus:
-        'Paladar do Oculto: provar sangue, seiva ou magia revela fraqueza mistica sem rolagem.',
-      burden:
-        'Fome Toxica: comida mundana nao sustenta o Fosso Gastrico.'
-    },
-    {
-      seq: '6',
-      nome: 'Chef (Chef)',
-      bonus:
-        'Caldeirao Abissal: transforma ingredientes devorados em pratos e pocoes profanas sem teste de oficio.',
-      burden:
-        'Tempero Profano: falta de essencias inimigas causa compulsao violenta por materia viva.'
-    },
-    {
-      seq: '5',
-      nome: 'Deprivador (Depriver)',
-      bonus:
-        'Extirpacao Analogica: habilidades engolidas ficam indisponiveis ao dono no combate.',
-      burden:
-        'Indigestao Ontologica: essencias divinas queimam por dentro ate serem neutralizadas.'
-    },
-    {
-      seq: '4',
-      nome: 'Monstro Marinho (Sea Monster)',
-      bonus:
-        'Vortex Colossal: pode engolir magia de area massiva e proteger aliados no raio.',
-      burden:
-        'Letargia Entropica: apos devorar grande area, fica Lento por varias rodadas.'
-    },
-    {
-      seq: '3',
-      nome: 'Hidra (Hydra)',
-      bonus:
-        'Mandibulas Multiplas: pode reagir contra ate 3 ameacas magicas no mesmo turno.',
-      burden:
-        'Cacofonia Gastrica: ecos mentais do que foi devorado perturbam foco e descanso.'
-    },
-    {
-      seq: '2',
-      nome: 'Anjo do Devorar (Angel of Devouring)',
-      bonus:
-        'Fome Cosmica: morde leis, selos e campos absolutos para reescrever regras locais.',
-      burden:
-        'Canibalismo Eterico: no vazio narrativo, a fome exige artefatos, carne ou sacrificio.'
-    },
-    {
-      seq: '1',
-      nome: 'Suco Gastrico Caotico (Chaos Gastric Juices)',
-      bonus:
-        'Apagamento Absoluto: apaga conceito e presenca da vitima da linha temporal do conflito.',
-      burden:
-        'Esgoto Original do Cosmos: sua mera presenca causa terror psiquico e perseguicao cosmica.'
-    }
-  ],
+  poderesInatos: getBoonInnates('devorador'),
   formaMitica: {
     nome: 'Vortice de Dentes e Suco Gastrico Arcano',
     disponivel: '(Sequencia 4)',

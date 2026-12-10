@@ -1,3 +1,4 @@
+import { getBoonResourceLimit } from '../../../../../lib/boonRules';
 import React, { useMemo, useState, memo } from "react";
 import { ChevronRight, Sparkles, Zap, Eye, Star, Shield, AlertTriangle, Trash2, Users, Plus, Minus, Dice6 } from "lucide-react";
 import { MecanicaUnicaSection } from "./MecanicaUnicaSection";
@@ -493,7 +494,7 @@ const PoderInatoCard = memo(function PoderInatoCard({ poder, onRoll }: { poder: 
       </div>
 
       <div className="space-y-2 flex-grow">
-        {poder.bookPage && <p className="text-xs text-zinc-400">Livro II · p. {poder.bookPage}</p>}
+        {poder.bookPage && <p className="text-xs text-zinc-400">{poder.bookTitle ?? 'Livro II'} · p. {poder.bookPage}</p>}
         {bonus && (
           <div className="rounded-lg border border-emerald-800/40 bg-emerald-950/25 px-2.5 py-2 group hover:bg-emerald-950/35 transition-colors">
             <div className="flex items-center gap-1.5 mb-1">
@@ -851,8 +852,11 @@ export const BeyonderTab = memo(function BeyonderTab({
 
   // Storage key/value: prefer the resource name from mecanicaUnica.recurso (recursoForTracker)
   const recursoNameForKey = recursoForTracker?.nome ?? recursoUnico?.nome;
-  const resourceStorageKey = recursoNameForKey && currentPathwayData
-    ? `${normalizePathKey(currentPathwayData.pathway)}_${normalizePathKey(recursoNameForKey)}`
+  const originalResourceName = currentPathwayData?.pathway === 'CAMINHO DO PATRIARCA'
+    ? 'Sementes da Árvore-Mãe (Seeds of Desire)'
+    : recursoNameForKey === 'Fosso Gástrico' ? 'Fosso Gastrico' : recursoNameForKey;
+  const resourceStorageKey = originalResourceName && currentPathwayData
+    ? `${normalizePathKey(currentPathwayData.pathway)}_${normalizePathKey(originalResourceName)}`
     : null;
   const recursoValue = resourceStorageKey ? (character.pathwayResources?.[resourceStorageKey] ?? 0) : 0;
   const manualMaxValue = resourceStorageKey ? (character.pathwayResources?.[`${resourceStorageKey}_max`] ?? null) : null;
@@ -918,6 +922,7 @@ export const BeyonderTab = memo(function BeyonderTab({
   const mecanicaUnica = currentPathwayData?.mecanicaUnica;
   const correntes = currentPathwayData?.correntes || [];
   const formaMitica = currentPathwayData?.formaMitica;
+  const mythicalSequence = Number(formaMitica?.disponivel?.match(/\d+/)?.[0] ?? 4);
 
   const isBoonPath = useMemo(() => {
     const pName = (currentPathwayData?.pathway || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -926,10 +931,10 @@ export const BeyonderTab = memo(function BeyonderTab({
 
   const effectiveSequence = useMemo(() => {
     if (isBoonPath) {
-      return Number((character as any)?.boonSequence ?? 9);
+      return Number(character?.boonSequence ?? 9);
     }
     return Number(character?.sequence ?? sequence ?? 9);
-  }, [(character as any)?.boonSequence, character?.sequence, sequence, isBoonPath]);
+  }, [character?.boonSequence, character?.sequence, sequence, isBoonPath]);
 
   const poderesInatos = useMemo(() => {
     if (!currentPathwayData?.poderesInatos) return [];
@@ -1212,7 +1217,7 @@ export const BeyonderTab = memo(function BeyonderTab({
 
             const normPath = pathName.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
             const isPathBoon = normPath === 'CAMINHO DO DEVORADOR' || normPath === 'CAMINHO DO PATRIARCA';
-            const pathSequence = isPathBoon ? ((character as any)?.boonSequence ?? 9) : (character?.sequence ?? sequence ?? 9);
+            const pathSequence = isPathBoon ? (character?.boonSequence ?? 9) : (character?.sequence ?? sequence ?? 9);
 
             const pathPoderesInatos = ((pd.poderesInatos || []) as any[])
               .filter((p: any) => parseInt(String(p.seq).match(/\d+/)?.[0] ?? '99') >= pathSequence)
@@ -1524,7 +1529,8 @@ export const BeyonderTab = memo(function BeyonderTab({
           recursoUnico={recursoForTracker}
           value={recursoValue}
           onChange={setRecursoValue}
-          computedMax={recursoForTracker.calculoMaximo ? computeFormulaMaxForCharacter({ ...character, attributes: agent?.attributes }, recursoForTracker.calculoMaximo) : undefined}
+          computedMax={getBoonResourceLimit(currentPathwayData?.pathway ?? '', agent?.attributes ?? {}, character)
+            ?? computeFormulaMaxForCharacter({ ...character, attributes: agent?.attributes }, recursoForTracker.calculoMaximo)}
           stageLabels={stageLabels}
           stageTooltips={stageTooltips}
           pathwaySlug={pathwaySlug}
@@ -1846,16 +1852,17 @@ export const BeyonderTab = memo(function BeyonderTab({
         )}
 
         {/* Forma Mítica */}
-        {formaMitica && effectiveSequence <= 4 && (
+        {formaMitica && effectiveSequence <= mythicalSequence && (
           <AccordionSection
             title={`Forma Mítica: ${(formaMitica as any).nome}`}
             icon={<Shield className="w-4 h-4 text-cyan-400 shrink-0" />}
-            badge="Seq. 4+"
+            badge={`Seq. ${mythicalSequence}+`}
           >
             <div className="space-y-3">
               <div className="p-3 rounded-lg bg-cyan-950/20 border border-cyan-800/30">
                 <p className="text-xs text-cyan-300/70 italic">{formaMitica.disponivel}</p>
                 {formaMitica.bookPage && <p className="text-xs text-zinc-400">Livro II · p. {formaMitica.bookPage}</p>}
+                {isBoonPath && <p className="text-xs text-zinc-400">Forma Mítica · catálogo original do site</p>}
               </div>
               {[
                 { label: 'Ativação', value: (formaMitica as any).ativacao },
