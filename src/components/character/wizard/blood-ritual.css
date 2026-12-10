@@ -517,3 +517,48 @@
   }
 }
 @keyframes vitae-transfusion { from { opacity:.9; transform:scale(1.1); } to { opacity:0; transform:scale(.15); } }
+
+.sanctuary-wall {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 24px);
+  padding: 24px clamp(8px, 2vw, 28px) 20px;
+  background: linear-gradient(#190f10a8,#120c0ed9), url("/images/v5/factions/nocturnal-table.webp") center/cover;
+  border: 1px solid #5f4438;
+  isolation: isolate;
+}
+.sanctuary-photo {
+  position: relative;
+  min-width: 0;
+  padding: clamp(4px, 1cqw, 10px);
+  background: #dfd3bd;
+  color: #32241f;
+  box-shadow: 2px 5px 8px #070405af;
+  text-align: left;
+}
+.sanctuary-photo:first-child { rotate: -2deg; }
+.sanctuary-photo:last-child { rotate: 2deg; }
+.sanctuary-photo[aria-pressed="true"] { outline: 2px solid #dfaf72; outline-offset: 2px; }
+.sanctuary-photo:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+.sanctuary-photo::before {
+  content: ""; position: absolute; top: 4px; left: calc(50% - 4px); z-index: 2;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffdeaf, #9e4830 42%, #2b1613 84%);
+  box-shadow: 1px 2px 2px #28110e;
+}
+.sanctuary-photo:not(:last-child)::after {
+  content: ""; position: absolute; top: 8px; left: 50%; z-index: 1;
+  width: calc(100% + clamp(6px, 2vw, 24px)); height: 9px;
+  border-bottom: 2px solid #a92d38; border-radius: 50%; pointer-events: none;
+  filter: drop-shadow(0 2px 1px #210b0d);
+}
+.sanctuary-photo img { width: 100%; aspect-ratio: 1.65; object-fit: cover; filter: sepia(.45) saturate(.72); }
+.sanctuary-photo strong, .sanctuary-photo small { display: block; overflow-wrap: anywhere; }
+.sanctuary-photo small { margin-top: 6px; font: 11px/1.4 monospace; }
+.sanctuary-photo strong { font: italic clamp(14px, 2.5cqw, 22px)/1.2 Georgia, serif; }
+.sanctuary-editor { display: grid; gap: 10px; padding: 12px; min-width: 0; border: 1px solid #5f4438; }
+.sanctuary-editor legend { overflow-wrap: anywhere; max-width: 100%; }
+.sanctuary-bonds { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.sanctuary-bonds label { display: inline-flex; align-items: center; min-height: 32px; }
+.sanctuary-bonds input[type="radio"] { width: auto; accent-color: #d5ac79; }

@@ -224,65 +224,84 @@ export function HumanitySanctuary({
   onChange: (value: Touchstone[]) => void;
   humanity: number;
 }) {
-  function update(i: number, patch: Partial<Touchstone>) {
-    onChange(anchors.map((a, index) => (index === i ? { ...a, ...patch } : a)));
+  const bondGroup = useId();
+  const [selectedId, select] = useState(anchors[0]?.id);
+  const active = anchors.find((anchor) => anchor.id === selectedId) ?? anchors[0];
+  const photos = [
+    "/images/auth-backdrop.jpg",
+    "/images/v5/factions/elysium-door.webp",
+    "/images/campaign-banner.jpg",
+  ];
+  function update(patch: Partial<Touchstone>) {
+    onChange(anchors.map((anchor) => (anchor.id === active.id ? { ...anchor, ...patch } : anchor)));
   }
   return (
-    <section className="blood-ritual">
+    <section className="blood-ritual sanctuary">
       <div className="blood-tension">
         <span>A alma mortal · {humanity}</span>
         <span>A Besta Interior</span>
       </div>
       <meter min={0} max={10} value={humanity} aria-label="Humanidade" />
-      <div className="blood-pillars">
+      <div className="sanctuary-wall" role="group" aria-label="Escolher pilar da humanidade">
         {anchors.map((anchor, i) => (
-          <fieldset key={anchor.id}>
-            <legend>
-              Pilar {roman[i]} {i === 0 ? "· obrigatório" : ""}
-            </legend>
-            <label>
-              Natureza do vínculo
-              <select
-                value={anchor.bond ?? "Família"}
-                onChange={(e) => update(i, { bond: e.target.value })}
-              >
-                {["Família", "Amizade", "Mentoria", "Amor"].map((v, j) => (
-                  <option key={v} value={v}>
-                    {["⌂", "◇", "✦", "♡"][j]} {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Mortal vivo
-              <input
-                value={anchor.name}
-                maxLength={120}
-                onChange={(e) => update(i, { name: e.target.value })}
-              />
-            </label>
-            <label>
-              Convicção
-              <textarea
-                maxLength={300}
-                value={anchor.conviction}
-                onChange={(e) => update(i, { conviction: e.target.value })}
-              />
-            </label>
-            <div className="blood-chips">
-              {vows.map((v) => (
-                <button
-                  type="button"
-                  key={v}
-                  onClick={() => update(i, { conviction: v })}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <button
+            type="button"
+            key={anchor.id}
+            className="sanctuary-photo"
+            aria-pressed={active?.id === anchor.id}
+            onClick={() => select(anchor.id)}
+          >
+            <img alt="" src={photos[i % photos.length]} />
+            <small>
+              Pilar {roman[i]}
+              {i === 0 ? " · obrigatório" : ""}
+            </small>
+            <strong>{anchor.name.trim() || "Mortal sem nome"}</strong>
+          </button>
         ))}
       </div>
+      {active && (
+        <fieldset className="sanctuary-editor">
+          <legend>
+            Pilar {roman[anchors.indexOf(active)]} · {active.name.trim() || "Mortal sem nome"}
+          </legend>
+          <label>
+            Mortal vivo
+            <input value={active.name} maxLength={120} onChange={(e) => update({ name: e.target.value })} />
+          </label>
+          <fieldset className="sanctuary-bonds">
+            <legend>Natureza do vínculo</legend>
+            {["Família", "Amizade", "Mentoria", "Amor"].map((bond) => (
+              <label key={bond}>
+                <input
+                  type="radio"
+                  name={bondGroup}
+                  value={bond}
+                  checked={(active.bond ?? "Família") === bond}
+                  onChange={() => update({ bond })}
+                />
+                {bond}
+              </label>
+            ))}
+          </fieldset>
+          <div>
+            <label htmlFor={bondGroup + "-conviction"}>Convicção</label>
+            <textarea
+              id={bondGroup + "-conviction"}
+              maxLength={300}
+              value={active.conviction}
+              onChange={(e) => update({ conviction: e.target.value })}
+            />
+          </div>
+          <div className="blood-chips" role="group" aria-label="Sugestões de convicção">
+            {vows.map((v) => (
+              <button type="button" key={v} onClick={() => update({ conviction: v })}>
+                {v}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
     </section>
   );
 }
