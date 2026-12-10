@@ -54,6 +54,19 @@ Use caminhos reais sob `/images/`. O Asset Browser oferece o caminho e a express
 Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--text-primary` e `--text-secondary` para a estrutura comum.
 Copie a spec do sistema ativo antes de transportar uma peça para outra tela.
 
+### Identidade em jogo
+
+A campanha seleciona o tema pelo catálogo. A ficha pode variar a apresentação conforme o estado do personagem ou da cena. Derive esse estado dos dados já autorizados para a vista atual. Mantenha os controles na mesma posição durante a transição.
+
+| Sistema | Material e composição | Como comunicar uma mudança |
+|---|---|---|
+| Vampiro V5 | Horror editorial neo-noir. Use superfícies de obsidiana, texto de osso e laca carmesim. | Na Fome 4–5, concentre a vinheta nas margens. Deixe o valor da Fome e as faces dos dados de Fome identificáveis mesmo sem cor. |
+| Ordem Paranormal | Dossiê físico sobre ardósia, com papel de arquivo, carimbos e grampos. | Expresse a afinidade ou a aura da cena na moldura. Sangue usa verniz carmesim, Morte usa espirais carbonizadas, Conhecimento usa sigilos dourados, Energia usa vidro refratado e Medo usa branco sobre vazio. Identifique o elemento por nome e símbolo. |
+| Beyonders | Grimório astronômico vitoriano, com tarô, latão, constelações e névoa prateada. | Em cenas de corrupção ou perda de controle, reserve glifos e lua carmesim às margens. Mantenha legíveis o Caminho, a Sequência e o efeito negativo do artefato equipado. |
+| Assimilação | Diário de campo pós-colapso, com papel reciclado, musgo, ferrugem e âmbar. | Conforme avança a Assimilação, aumente raízes e nervuras na moldura. Preserve os dois valores do cabo de guerra e a leitura imediata dos símbolos na bandeja. |
+
+Em modo foco, mantenha o valor, o rótulo e as ações de jogo com a ornamentação reduzida. Respeite `prefers-reduced-motion` e ofereça controle de volume para som ambiente e efeitos. Uma mudança de Fome, Membrana ou Assimilação deve continuar compreensível com movimento e áudio desligados.
+
 ## 4. Camadas e mobile
 
 Aplique os tokens `--z-*` declarados em `src/app/globals.css` aos novos elementos sobrepostos.
