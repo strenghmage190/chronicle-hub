@@ -1,5 +1,6 @@
 "use client";
 
+import type { HavenResidents } from "@/lib/v5/havenLedger";
 import { setHavenPlacement } from "@/lib/v5/havenRooms";
 import { ArrowDown, Network, Scale, Focus, Diamond, Droplet, Check, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -89,6 +90,11 @@ import { chronicleLore } from "@/lib/v5/chronicleLore";
 import { BloodWebBoard } from "./BloodWebBoard";
 import { emptyWeb, sireStatus, sources, syncWeb, type SireFeeling } from "@/lib/v5/bloodWeb";
 
+const itemDetails:Record<string,string> = {
+  "Chave mestra":"Acesso · Bolso", Lanterna:"Iluminação · Portátil", Canivete:"+1 dano · Discreto",
+  "Celular descartável":"Contato · Pré-pago", "Documentos falsos":"Identidade · Carteira","Rádio de bolso":"Comunicação · Curto alcance",
+  "Fotografia antiga":"Memória · Papel","Aliança":"Memória · Joia","Carta dobrada":"Memória · Manuscrito",
+};
 const essentials = [
   ["Sob o Casaco", "Chave mestra", "Lanterna", "Canivete"],
   ["Comunicação & Máscara", "Celular descartável", "Documentos falsos", "Rádio de bolso"],
@@ -355,6 +361,8 @@ export function VampireWizardSteps({
   useEffect(() => {
     if (step !== 5 && portalPhase === "open") setPortalPhase("table");
   }, [step, portalPhase]);
+  const [havenResidents,setResidents]=useState<HavenResidents>({});
+  const [relicName,setRelicName]=useState("");
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(3).fill(""));
   const [purchaseTab, setPurchaseTab] = useState<"pacto" | "compras" | "refugio">("pacto");
   const [havenName, setHavenName] = useState("");
@@ -472,6 +480,8 @@ export function VampireWizardSteps({
     status: draftField(status, setStatus),
     sealedSect: draftField(sealedSect, setSealedSect),
     portalPhase: draftField(portalPhase, setPortalPhase),
+    relicName: draftField(relicName,setRelicName),
+    havenResidents: draftField(havenResidents,setResidents),
     inventorySlots: draftField(inventorySlots, setInventorySlots),
     havenName: draftField(havenName, setHavenName),
     havenSite: draftField(havenSite, setHavenSite),
@@ -1043,8 +1053,8 @@ export function VampireWizardSteps({
             advantages: finalAdvantages,
             touchstones: v5Touchstones.filter(t=>t.name.trim()),
             xpCurrent: startingXp, xpTotal: startingXp, hunger: 1,
-            systemData: {...embraceData, bloodWeb, havenSite: havenPlan?.id ?? "", havenName: havenPlan ? havenName.trim() : "", ...(isThinBloodV5 && {thinBloodTraits}), age, faction, sealedSect, havenModules:havenOptions.filter(o => v5Advantages.some(a => a.id === havenId(o.name))).map(o => o.name), sect, status, crest:clan, tenets:tenets.filter(Boolean)},
-            inventory: inventorySlots.flatMap((name,i)=>name ? [{id:makeId(),name,category:essentials[i][0],quantity:1,notes:""}] : []),
+            systemData: {...embraceData, bloodWeb, havenResidents, havenSite: havenPlan?.id ?? "", havenName: havenPlan ? havenName.trim() : "", ...(isThinBloodV5 && {thinBloodTraits}), age, faction, sealedSect, havenModules:havenOptions.filter(o => v5Advantages.some(a => a.id === havenId(o.name))).map(o => o.name), sect, status, crest:clan, tenets:tenets.filter(Boolean)},
+            inventory: inventorySlots.flatMap((name,i)=>name ? [{id:makeId(),name:i===2 && relicName.trim()?relicName.trim():name,category:essentials[i][0],quantity:1,notes:(i===2 && relicName.trim()?name+" · ":"")+itemDetails[name]}] : []),
             healthMax: calcDerivedHealthMax(v5Attrs.stamina),
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
           },
@@ -1146,11 +1156,19 @@ export function VampireWizardSteps({
     }
   }
 
+  function adjustBudget(row:Advantage) {
+    if (row.name==="Refúgio") {setPurchaseTab("refugio");setStep(5);}
+    else if (row.id.startsWith("haven:")) changeHaven(row.id.slice(6),0);
+    else setV5Advantages(old=>old.filter(a=>a.id!==row.id));
+  }
   const purchaseBudget = (
     <section className="domain-ledger" aria-label="Orçamento pessoal">
               <h3>Compras pessoais</h3><div aria-live="polite"><strong>{v5CreationValidation.advDots} / {ancilla?9:7}</strong>
               <span>Vantagens e Antecedentes</span></div>
               <div aria-live="polite"><strong>{v5CreationValidation.flawDots} / {ancilla?4:2}</strong><span>Defeitos pessoais</span></div>
+              <div className="ritual-budget-chips">{status>1 && <button className="btn-ghost-glass" type="button" onClick={()=>setStatus(1)}>Status · {status-1} ×</button>}
+              {v5Advantages.map(a=><button className="btn-ghost-glass" type="button" key={a.id} aria-label={(a.name==="Refúgio"?"Ajustar ":"Remover ")+a.name+" · "+a.dots}
+                onClick={()=>adjustBudget(a)}>{a.name} · {a.dots} {a.name==="Refúgio"?"↗":"×"}</button>)}</div>
             </section>
   );
 
@@ -1904,6 +1922,8 @@ export function VampireWizardSteps({
             {purchaseTab === "refugio" ? <DomainPanel purchases={v5Advantages} haven={havenDots}
               setHaven={level => { changeHaven("Refúgio", level); setHavenSite(resolveHavenPlan(level, "")?.id ?? ""); }}
               place={(name, dots, room, annex, offset) => setV5Advantages(rows => setHavenPlacement(setHavenPurchase(rows, name, dots), havenPlan!.id, name, room, annex, offset))}
+              residents={havenResidents} people={[...inheritedAdvantages,...v5Advantages]}
+              assign={(site,id,room)=>setResidents(old=>({...old,[site]:{...old[site],[id]:room}}))}
               setModule={changeHaven} site={havenSite} setSite={setHavenSite} name={havenName} setName={setHavenName}/> : <>
             {isThinBloodV5 && <section className="predator-bequest"><h3>Traços de Sangue-Ralo</h3><p>Escolha de um a três pares. Cada par custa zero pontos do orçamento pessoal.</p>
               {(["merit","flaw"] as const).map(type=><fieldset key={type}><legend>{type==="merit"?"Méritos":"Defeitos"} · {thinBloodTraits[type].length} de 3</legend>
@@ -1942,7 +1962,8 @@ export function VampireWizardSteps({
               {!!v5Predator.bloodPotencyDelta && <li>Potência do Sangue +{v5Predator.bloodPotencyDelta}</li>}</ul></> :
               <p>Confirme seu predador no Ato III para ver os benefícios herdados.</p>}
             </section>}
-            <section className="predator-bequest"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}>{item}</button>)}</fieldset>)}</section>
+            <section className="predator-bequest ritual-belongings"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}><strong>{item}</strong><small>{itemDetails[item]}</small></button>)}
+              {i===2 && <label>Nome da relíquia (opcional)<input className="input-dark" maxLength={100} disabled={!inventorySlots[2]} value={relicName} onChange={e=>setRelicName(e.target.value)}/></label>}</fieldset>)}</section>
 
             {personalCatalog}
             <button className="blood-seal" type="button" onClick={()=>{setWebCatalog(false);setStep(6);}}><Check className="inline-block size-4" aria-hidden="true" /> Continuar para a teia</button>
@@ -1964,7 +1985,7 @@ export function VampireWizardSteps({
         ) : (
           <div className="space-y-4">
             <HumanitySanctuary humanity={humanity} anchors={v5Touchstones} onChange={setV5Touchstones}/>
-            <div className="blood-ritual"><h4>Princípios da crônica</h4><div className="blood-chips">{["Proteja os inocentes","Respeite o domínio alheio","Nunca traia a coterie"].map(v=><button key={v} type="button" disabled={tenets.includes(v)||tenets.every(t=>t.trim())} onClick={()=>setTenets(old=>old.map((t,i)=>i===old.findIndex(x=>!x.trim())?v:t))}>{v}</button>)}</div>{tenets.map((value,i)=><input key={i} aria-label={`Princípio ${i+1}`} maxLength={300} value={value} onChange={e=>setTenets(tenets.map((v,j)=>i===j?e.target.value:v))}/>)}</div>
+            <section className="blood-ritual ritual-tenets"><h4>Princípios da crônica</h4><div className="blood-chips">{["Proteja os inocentes","Respeite o domínio alheio","Nunca traia a coterie"].map(v=><button key={v} type="button" disabled={tenets.includes(v)||tenets.every(t=>t.trim())} onClick={()=>setTenets(old=>old.map((t,i)=>i===old.findIndex(x=>!x.trim())?v:t))}>{v}</button>)}</div>{tenets.map((value,i)=><input key={i} placeholder={`Princípio ${i+1}`} aria-label={`Princípio ${i+1}`} maxLength={300} value={value} onChange={e=>setTenets(tenets.map((v,j)=>i===j?e.target.value:v))}/>)}</section>
           </div>
         )
       ) : (

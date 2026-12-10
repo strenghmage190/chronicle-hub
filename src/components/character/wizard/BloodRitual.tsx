@@ -232,11 +232,12 @@ export function ClanAltar({clans, candidate, browsing, consecrating, onReopen, o
   </section>;
 }
 
-const vows = [
-  "Nunca alimentar-se de inocentes",
-  "A palavra dada é lei eterna",
-  "Proteger os meus da luz e da Besta",
-];
+const bondVows:Record<string,string[]> = {
+  Família:["Nunca abandonar quem depende de mim","Proteger a casa de quem me acolheu","Quebrar o ciclo de violência da família"],
+  Amizade:["Jamais entregar um amigo","Honrar uma promessa mesmo com medo","Estender a mão a quem ficou sozinho"],
+  Mentoria:["Ensinar sem exigir obediência","Reconhecer meus erros diante de quem aprende","Guardar o conhecimento para a próxima geração"],
+  Amor:["Respeitar a liberdade de quem amo","Nunca usar o sangue para prender alguém","Dizer a verdade mesmo diante da perda"],
+};
 export function HumanitySanctuary({
   anchors,
   onChange,
@@ -247,14 +248,8 @@ export function HumanitySanctuary({
   humanity: number;
 }) {
   const bondGroup = useId();
-  const [showVows, setShowVows] = useState(false);
   const [selectedId, select] = useState(anchors[0]?.id);
   const active = anchors.find((anchor) => anchor.id === selectedId) ?? anchors[0];
-  const photos = [
-    "/images/auth-backdrop.jpg",
-    "/images/v5/factions/elysium-door.webp",
-    "/images/campaign-banner.jpg",
-  ];
   function update(patch: Partial<Touchstone>) {
     onChange(anchors.map((anchor) => (anchor.id === active.id ? { ...anchor, ...patch } : anchor)));
   }
@@ -282,11 +277,10 @@ export function HumanitySanctuary({
               aria-pressed={active?.id === anchor.id}
               aria-controls={bondGroup + "-editor"}
               onClick={() => {
-                if (active?.id !== anchor.id) setShowVows(false);
                 select(anchor.id);
               }}
             >
-              <img alt="" src={photos[i % photos.length]} />
+              <img alt="" src={`/images/v5/mortals/pilar-${Math.max(0,Object.keys(bondVows).indexOf(anchor.bond ?? "Família"))*3+i%3+1}.webp`} />
               <small>Pilar {roman[i]}</small>
               <strong>{anchor.name.trim() || "Sem nome"}</strong>
               <span className="sanctuary-photo-status" data-state={complete ? "complete" : pending ? "pending" : "optional"}>
@@ -329,13 +323,9 @@ export function HumanitySanctuary({
               onChange={(e) => update({ conviction: e.target.value })}
             />
           </div>
-          <button className="sanctuary-vows-toggle btn-ghost-glass" type="button"
-            aria-expanded={showVows} aria-controls={bondGroup + "-vows"} onClick={() => setShowVows(!showVows)}>
-            Sugestões de convicção
-          </button>
-          <div id={bondGroup + "-vows"} className="blood-chips sanctuary-vows" hidden={!showVows}
+          <div id={bondGroup + "-vows"} className="blood-chips sanctuary-vows"
             role="group" aria-label="Sugestões de convicção">
-            {vows.map((v) => (
+            {(bondVows[active.bond ?? "Família"] ?? bondVows.Família).map((v) => (
               <button type="button" key={v} onClick={() => update({ conviction: v })}>
                 {v}
               </button>

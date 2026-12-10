@@ -8,6 +8,7 @@ import type { ArcanaTheme } from "@/components/rpg/CollectibleArcanaCard";
 import { cn } from "@/lib/utils";
 
 interface PowerAccordionRowProps {
+  editorial?:boolean;
   cardTheme?: ArcanaTheme;
   inscription?: string;
   actions?: ReactNode;
@@ -28,7 +29,7 @@ interface PowerAccordionRowProps {
 }
 
 export function PowerAccordionRow({
-  cardTheme, inscription, actions, level,
+  editorial, cardTheme, inscription, actions, level,
   name,
   cost,
   dicePool,
@@ -45,6 +46,16 @@ export function PowerAccordionRow({
 }: PowerAccordionRowProps) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+
+  if (editorial) return <article className="v5-power-editorial">
+    <header><small>Nível {level}</small><h4 className="font-display">{name}</h4></header>
+    <dl><div><dt>Custo</dt><dd>{cost || "A definir"}</dd></div><div><dt>Parada</dt><dd>{dicePool || "Sem parada indicada"}</dd></div></dl>
+    {amalgam && <p>Amálgama · {amalgam}</p>}<MarkdownContent content={description || "Efeito a definir."}/>
+    <div>{canRoll && <button type="button" className="btn-ghost-glass" onClick={onRoll}>Rolar</button>}
+    {isEditMode && <><button className="btn-ghost-glass" type="button" onClick={()=>setEditing(!editing)}>{editing?"Fechar edição":"Editar poder"}</button>
+    <button type="button" className="btn-ghost-glass" onClick={onRemove}>Remover</button></>}</div>
+    {editing && isEditMode && editForm}
+  </article>;
 
   if (cardTheme && !isEditMode) {
     return <CollectibleArcanaCard theme={cardTheme} title={name || "Poder sem nome"}

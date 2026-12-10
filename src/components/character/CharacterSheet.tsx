@@ -1,5 +1,6 @@
 "use client";
 
+import { readResidents } from "@/lib/v5/havenLedger";
 import { HavenDrawing } from "./wizard/HavenBlueprint";
 import { resolveHavenPlan } from "@/lib/v5/havenPlans";
 import "./v5-hunger-sheet.css";
@@ -61,7 +62,7 @@ import {
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
-import { V5_CLAN_COMPENDIUM, V5_PREDATOR_COMPENDIUM } from "@/lib/compendium/vtm-v5";
+import { getV5PowersByDiscipline, V5_CLAN_COMPENDIUM, V5_PREDATOR_COMPENDIUM } from "@/lib/compendium/vtm-v5";
 import { cn } from "@/lib/utils";
 import {
   ATTRIBUTE_CATEGORY_LABELS,
@@ -876,7 +877,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
       {activeTab === "blood_web" && <BloodWebBoard name={character.name} clan={character.clan} avatar={character.avatarUrl} web={characterWeb(character)}
         change={effectiveCanEdit ? bloodWeb=>queuePatch({systemData:{...character.systemData,bloodWeb}}) : undefined}/>}
-      {activeTab === "advantages" && havenPlan && <HavenDrawing plan={havenPlan} purchases={character.advantages} name={havenName}/>}
+      {activeTab === "advantages" && havenPlan && <HavenDrawing residents={readResidents(character.systemData?.havenResidents)} plan={havenPlan} purchases={character.advantages} name={havenName}/>}
       {activeTab === "advantages" ? (
         <AdvantagesAndTouchstonesTab
           advantages={character.advantages}
@@ -2062,27 +2063,30 @@ function DisciplinesTab({
                 </div>
               </div>
 
-              <div className="arcana-grid">
-                {disc.powers.map((power) => (
+              <div className="space-y-2">
+                {disc.powers.map((power) => {
+                  const entry = getV5PowersByDiscipline(disc.name).find(p=>p.id===power.id || p.name===power.name || p.aliases?.includes(power.name));
+                  const pool = power.dicePool.trim() || entry?.dicePool || "";
+                  return (
                   <PowerAccordionRow
                     key={power.id}
-                    cardTheme={{ system: "vtm" }}
+                    editorial
                     icon={<WodSymbol src={getDisciplineSymbolSrc(disc.name)} />}
                     inscription={disc.name}
                     level={power.level}
                     name={power.name}
-                    cost={power.cost}
+                    cost={power.cost.trim() || entry?.cost}
                     amalgam={power.amalgam}
-                    dicePool={power.dicePool}
-                    description={power.description}
-                    canRoll={Boolean(power.dicePool.trim())}
+                    dicePool={pool}
+                    description={power.description.trim() || entry?.summary}
+                    canRoll={Boolean(pool)}
                     onRoll={() =>
                       requestDiceRoll({
-                        label: `${disc.name}: ${power.name || "Poder"} (${power.dicePool})`,
+                        label: `${disc.name}: ${power.name || "Poder"} (${pool})`,
                         characterId: character.id,
                         characterName: character.name,
                         v5Pool: estimateV5PoolFromFormula(
-                          power.dicePool,
+                          pool,
                           character,
                           disc.level
                         ),
@@ -2162,7 +2166,7 @@ function DisciplinesTab({
                       </div>
                     }
                   />
-                ))}
+                );})}
 
                 {canEdit ? (
                   <button

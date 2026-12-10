@@ -4,10 +4,12 @@ import { havenId, havenOptions, havenLevels, setHavenPurchase } from "@/lib/v5/d
 import { annexTitles, havenLayouts, placementTarget, type Space } from "@/lib/v5/havenRooms";
 import { havenBases, havenPlans, havenTotals, resolveHavenPlan } from "@/lib/v5/havenPlans";
 import type { Advantage } from "@/lib/v5/types";
+import { havenBenefits, havenPeople, havenResidentPlaces, type HavenResidents } from "@/lib/v5/havenLedger";
 import { HavenDrawing } from "./HavenBlueprint";
 import styles from "./HavenStudio.module.css";
 
 interface Props {
+  residents?:HavenResidents; people?:Advantage[]; assign?:(site:string,id:string,room:string)=>void;
   haven: number;
   setHaven: (level: number) => void;
   purchases: Advantage[];
@@ -19,7 +21,7 @@ interface Props {
   setName: (value: string) => void;
 }
 
-export function DomainPanel({ haven, setHaven, purchases, setModule, place, site, setSite, name, setName }: Props) {
+export function DomainPanel({ haven, setHaven, purchases, setModule, place, site, setSite, name, setName, residents={}, people=purchases, assign }: Props) {
   const [pending, setPending] = useState<number | null>(null);
   const [selected, select] = useState("");
   const [tool, setTool] = useState("");
@@ -80,7 +82,7 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
         <svg viewBox="140 80 480 280" aria-hidden="true">{havenLayouts[p.id].rooms.map(r=>
           <rect key={r.name} x={r.x} y={r.y} width={r.w} height={r.h} fill={havenLayouts[p.id].floor} stroke={havenLayouts[p.id].accent} strokeWidth="9"/>)}</svg>{p.name}</button>)}</div>
     <div className={styles.workspace}><div className={styles.desk}>
-      <HavenDrawing plan={plan} purchases={purchases} name={name} selected={selected} onSpace={chooseSpace}
+      <HavenDrawing plan={plan} purchases={purchases} name={name} residents={residents} people={people} selected={selected} onSpace={chooseSpace}
         eligible={moving && tool ? s=>compatible(s,tool) : undefined}/>
       <div className={styles.mobileRooms} role="group" aria-label="Selecionar espaço por nome">
         {[...layout.rooms,...layout.slots].filter(s=>!moving||compatible(s,tool)).map(s=><button key={s.name} type="button" className="btn-ghost-glass" aria-pressed={s.name===selected} onClick={()=>chooseSpace(s)}>{s.name}</button>)}
@@ -107,6 +109,10 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
             onClick={()=>chooseTool(o.name)}>{o.name}{purchases.some(a=>a.id===havenId(o.name))?" ✓":haven<o.minHaven?" · "+o.minHaven+"•":""}</button>)}</div></fieldset>;
       })}
       {space && !option && <button type="button" className="btn-ghost-glass" onClick={reset}>Ver todas as instalações</button>}
+      <section className={styles.tactics}><h4>Resumo tático</h4><dl>{havenBenefits(haven,purchases).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><small>V5 · Livro Básico, pp. 188–189</small></section>
+      {assign && havenPeople(people).length>0 && <fieldset><legend>Ocupantes do refúgio</legend>{havenPeople(people).map(person=>
+        <fieldset key={person.id}><legend>{person.name.replace("Refúgio · ","")}</legend><div className={styles.chips}>{["",...havenResidentPlaces(plan.id,purchases)].map(room=>
+        <button className="btn-ghost-glass" type="button" key={room} aria-pressed={(residents[plan.id]?.[person.id]??"")===room} onClick={()=>assign(plan.id,person.id,room)}>{room.replace("haven:","")||"Sem posto"}</button>)}</div></fieldset>)}</fieldset>}
     </aside></div></>}
   </section>;
 }

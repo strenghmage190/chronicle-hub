@@ -643,3 +643,13 @@
   .sanctuary-vows { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; }
   .sanctuary-vows button { text-align: start; }
 }
+.ritual-studio .ritual-belongings h3,.ritual-studio .ritual-belongings legend,.ritual-tenets h4{font-family:var(--font-cinzel),var(--font-display);margin-bottom:.45rem;}
+.ritual-belongings fieldset{margin-top:.85rem;}
+.ritual-belongings button,.ritual-belongings label{font-family:var(--font-inter),sans-serif;}
+.ritual-belongings button small,.ritual-belongings label{display:block;font-size:.76rem;color:var(--text-secondary);}
+.ritual-belongings label{margin-top:.75rem;}
+.ritual-belongings input{display:block;padding:.45rem .65rem;width:min(100%,25rem);}
+.domain-ledger .ritual-budget-chips{display:flex;flex-wrap:wrap;gap:.3rem;grid-column:1/-1;}
+.ritual-budget-chips button,.ritual-tenets button{padding:.4rem .6rem;min-height:44px;}
+.ritual-tenets{border:1px solid var(--border);padding:1rem;display:grid;gap:.5rem;}
+.ritual-tenets input{min-width:0;padding:.45rem .65rem;}

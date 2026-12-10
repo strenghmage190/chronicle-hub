@@ -1,4 +1,5 @@
 import { useState, useId, type KeyboardEvent } from "react";
+import { havenPeople, type HavenResidents } from "@/lib/v5/havenLedger";
 import { HavenInterior } from "./HavenInterior";
 import { annexTitles, havenLayouts, placementTarget, type Space } from "@/lib/v5/havenRooms";
 import { havenBases, havenPlans } from "@/lib/v5/havenPlans";
@@ -32,13 +33,23 @@ function Improvement({ name, room }: {name:string; room:Space}) {
   }
 }
 
-export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible}:{
+export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,residents={},people=purchases}:{
   plan:typeof havenPlans[number]; purchases:Advantage[]; name:string; selected?:string;
+  residents?:HavenResidents; people?:Advantage[];
   onSpace?:(space:Space)=>void; eligible?:(space:Space)=>boolean;
 }) {
   const [zoom, setZoom] = useState(false);
+  const [day,setDay]=useState(false);
+  const threatened=purchases.find(r=>r.id==="haven:Comprometido");
   const uid = useId().replace(/:/g,"");
   const {rooms,slots,doors,accent,floor}=havenLayouts[plan.id];
+  function post(space:Space, key:string) {
+    const posted=havenPeople(people).filter(person=>residents[plan.id]?.[person.id]===key);
+    if (!posted.length) return null;
+    return <g transform={`translate(${space.x+space.w-18} ${space.y+12})`} pointerEvents="none">
+      <title>{posted.map(p=>p.name).join(" · ")}</title><circle r="9" fill="#272421" stroke="#d8b986"/><text y="3" textAnchor="middle" fill="#f0d49d" fontSize="10">{posted.length}</text>
+    </g>;
+  }
   function interaction(space:Space) {
     const enabled=onSpace && (!eligible || eligible(space));
     return {role: onSpace ? "button" : undefined, tabIndex: enabled ? 0 : undefined, "aria-label":space.name,
@@ -46,11 +57,14 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible}:{
       onClick: enabled ? ()=>onSpace(space) : undefined, onKeyDown: enabled ? (e:KeyboardEvent)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSpace(space);}} : undefined};
   }
   return <figure className={styles.sheet}>
-    <figcaption><div><small style={{color:accent}}>{havenBases[plan.base]} · {plan.name}</small><strong>{name.trim() || plan.name}</strong></div><button type="button" className="btn-ghost-glass" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?"Reduzir":"Ampliar"}</button></figcaption>
+    <figcaption><div><small style={{color:accent}}>{havenBases[plan.base]} · {plan.name}</small><strong>{name.trim() || plan.name}</strong></div><div className={styles.controls} role="group" aria-label="Iluminação da planta">
+      <button className="btn-ghost-glass" type="button" aria-pressed={!day} onClick={()=>setDay(false)}>Noite</button>
+      <button className="btn-ghost-glass" type="button" aria-pressed={day} onClick={()=>setDay(true)}>Dia · Teste de segurança</button></div><button type="button" className="btn-ghost-glass" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?"Reduzir":"Ampliar"}</button></figcaption>
     <div className={styles.viewport} data-zoom={zoom}>
     <svg viewBox="0 0 760 442" role={onSpace?"group":"img"} aria-label={"Planta modular · "+plan.name}>
       <defs><pattern id={uid+"grid"} width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#66808e" opacity=".17" strokeWidth=".8"/></pattern>
-      </defs>
+      <radialGradient id={uid+"sun"}><stop offset=".4" stopColor="#efb45e" stopOpacity="0"/><stop offset="1" stopColor="#ecae55" stopOpacity=".48"/></radialGradient></defs>
+      {day && <rect width="760" height="442" fill={`url(#${uid}sun)`}/>}
       <rect width="760" height="442" fill={`url(#${uid}grid)`}/>
       <path d="M18 35V17h18m688 0h18v18M18 407v18h18m688 0h18v-18" stroke="#698087" fill="none"/>
       {rooms.map((r,i)=>{
@@ -63,7 +77,9 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible}:{
             <g stroke={accent} color={accent} fill="none" strokeWidth="1.1"><HavenInterior kind={r.furnishing}/></g>
           </svg>
           {purchases.filter(row=>placementTarget(row,plan.id)===r.name).map(row=><Improvement key={row.id} name={row.id.slice(6)} room={r}/>)}
+          {day && i===0 && <g transform={`translate(${x+w-28} ${y+9})`}><path d="M0 0l15 4v9q-2 8-8 12-7-4-7-12z" fill="#111924" stroke={threatened?"#ff8492":"#9be1d1"}/></g>}
           <text x={x+w/2} y={y+h-10} textAnchor="middle" fill="#d3e0df" fontSize="12">{r.name}</text>
+          {post(r,r.name)}
           {<text x={x+9} y={y+15} fill="#82969c" fontSize="8">0{i+1}</text>}
         </g>;
       })}
@@ -81,12 +97,19 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible}:{
           <path transform={`translate(${dx} ${dy}) rotate(${{N:0,S:0,E:90,W:90}[s.side!]})`} d="M0 0v-16a16 16 0 0 1 16 16" fill="none" stroke="#b7c6bb"/>
           <g transform={`translate(${x+w/2} ${y+h*.39}) scale(.88)`} fill="none" stroke="#dcc89b" strokeWidth="1.5"><Fittings kind={key}/></g></>:
           <path transform={`translate(${x+w/2} ${y+h*.36})`} d="M-5 0H5M0 -5V5" stroke="#72acae"/>}
+          {row && post(s,row.id)}
           {key === "Biblioteca" && <g stroke="#b4a47e" fill="none">{[x+7,x+w-15].map(px=><g key={px}><rect x={px} y={y+8} width="8" height={h-18}/>{Array.from({length:7},(_,i)=><path key={i} d={`M${px} ${y+12+i*(h-24)/7}h8`}/>)}</g>)}</g>}
           <text x={x+w/2} y={y+h*.77} fill={key?"#ead5a5":"#97b6bc"} fontSize={key?11:10} textAnchor="middle">{key?annexTitles[key]:s.name}</text>
         </g>;
       })}
       <g stroke="#869bab" fill="none"><path d="M35 397h64m-64-3v6m16-6v6m16-6v6m16-6v6m16-6v6"/></g>
     </svg></div>
+    {day && <p className={styles.dayReport} role="status">{rooms[0].name} · {threatened ? "Alerta de brecha: "+(placementTarget(threatened,plan.id) || "posição a definir") : "Sanctum vedado contra a luz direta"}.</p>}
+    {havenPeople(people).map(person=>{
+      const location=residents[plan.id]?.[person.id];
+      if (!location || !(rooms.some(r=>r.name===location) || purchases.some(r=>r.id===location && placementTarget(r,plan.id)))) return null;
+      return <p className={styles.dayReport} key={person.id}>{person.name.replace("Refúgio · ","")} · {location.replace("haven:","")}</p>;
+    })}
     <footer><span>━ Ambiente</span><span>┄ Expansão</span><span>◈ Instalação</span></footer>
   </figure>;
 }

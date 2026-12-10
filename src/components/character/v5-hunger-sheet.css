@@ -45,3 +45,9 @@
   .v5-hunger-sheet [aria-label="Medidor de Fome"] button { animation: none; }
 }
 @keyframes v5-sheet-arrival { from { opacity: .4; } to { opacity: 1; } }
+.v5-power-editorial{padding:.85rem 1rem;border:1px solid var(--border);border-left:3px solid var(--accent);background:var(--bg-surface);}
+.v5-power-editorial header{display:flex;align-items:baseline;gap:.6rem;}
+.v5-power-editorial header small,.v5-power-editorial dt{font-size:.72rem;color:var(--text-secondary);}
+.v5-power-editorial dl,.v5-power-editorial dl>div{display:flex;flex-wrap:wrap;gap:.4rem;align-items:baseline;}
+.v5-power-editorial dl{gap:1.25rem;margin:.4rem 0;font-size:.84rem;}
+.v5-power-editorial button{min-height:44px;padding:.4rem .65rem;margin:.3rem .3rem 0 0;}

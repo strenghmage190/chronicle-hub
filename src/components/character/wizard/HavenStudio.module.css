@@ -46,3 +46,11 @@
 
 .properties button {display:inline-flex;align-items:center;gap:.5rem;}
 .properties button svg {width:45px;height:30px;}
+.controls {display:flex;flex-wrap:wrap;gap:.25rem;}
+.controls button[aria-pressed=true]{border-color:#cdb78c;color:#efdec2;}
+.sheet figcaption{flex-wrap:wrap;gap:.5rem;}
+.dayReport{font:.85rem var(--font-inter),sans-serif;color:#e2d1ae;padding:.4rem 1rem;}
+.tactics{border-top:1px solid var(--line);padding-top:.7rem;}
+.tactics dl{display:grid;gap:.45rem;margin:.6rem 0;}
+.tactics dt{color:var(--gold);font-size:.82rem;font-weight:600;}
+.tactics dd,.tactics small{font-size:.78rem;color:#b8c9cb;}
