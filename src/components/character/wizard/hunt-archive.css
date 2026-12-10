@@ -253,3 +253,25 @@
   background: linear-gradient(150deg, #372731, #171017);
   box-shadow: inset 0 0 0 3px #1c141a;
 }
+.hunt-intro {
+  min-height: 240px;
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(18px, 3vw, 36px);
+  background:
+    linear-gradient(0deg, #110c12 0%, #120d12aa 45%, #16101815 82%),
+    url("/images/v5/hunt/river.webp") 53% center/cover;
+}
+.hunt-intro small {
+  color: #ddc398;
+  letter-spacing: 0.1em;
+  font: 12px monospace;
+}
+.hunt-intro h3 {
+  margin: 4px 0;
+  font-size: clamp(23px, 3vw, 38px);
+}
+.hunt-intro p {
+  max-width: 34ch;
+  color: #ebdfd1;
+}

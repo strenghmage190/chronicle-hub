@@ -164,7 +164,7 @@ export function HuntArchive({
               aria-pressed={filter === f}
               onClick={() => {
                 setFilter(f);
-                if (f !== "Todos" && scene?.group !== f) {
+                if (f !== "Todos" && (!hunt.name || scene?.group !== f)) {
                   const first = entries.find((entry) => sceneFor(entry)?.group === f);
                   if (first) choose(first.name);
                 }
@@ -181,7 +181,7 @@ export function HuntArchive({
               type="button"
               key={entry.name}
               className="hunt-entry"
-              aria-pressed={selected.name === entry.name}
+              aria-pressed={hunt.name === entry.name}
               onClick={() => choose(entry.name)}
             >
               <PredatorEmblem name={entry.name} />
@@ -195,128 +195,140 @@ export function HuntArchive({
           ))}
         </div>
       </aside>
-      <article
-        className="hunt-file"
-        ref={panel}
-        style={{ "--hunt-light": scene?.color ?? "#d9bd93" } as CSSProperties}
-      >
-        <header
-          className="hunt-banner"
-          style={{
-            backgroundImage: `linear-gradient(90deg,#100b10ef 0%,#100b10a8 48%,#100b1020),url("/images/v5/hunt/${scene?.art ?? "alley"}.webp")`,
-          }}
+      {!hunt.name ? (
+        <article className="hunt-intro">
+          <div>
+            <small>Predação · A definir</small>
+            <h3>O método da caçada</h3>
+            <p>Escolha um predador para conhecer sua noite de caça e o que ela deixa na ficha.</p>
+          </div>
+        </article>
+      ) : (
+        <article
+          className="hunt-file"
+          ref={panel}
+          style={{ "--hunt-light": scene?.color ?? "#d9bd93" } as CSSProperties}
         >
-          <small>O método da caçada</small>
-          <h3>{title(selected.name)}</h3>
-          {en && <em lang="en">{en}</em>}
-          <p>{scene?.scene ?? selected.summary}</p>
-        </header>
-        <div className="hunt-sheet">
-          <section>
-            <h4>Você recebe</h4>
-            <ul className="hunt-yields">
-              {selected.grantsAdvantages.map((g) => (
-                <li key={g.name} data-kind={g.type === "flaw" ? "loss" : "gain"} title={g.description}>
-                  {g.type === "flaw" ? "Defeito" : "Vantagem"} · {g.name} · {g.dots}•
-                </li>
-              ))}
+          <header
+            className="hunt-banner"
+            style={{
+              backgroundImage: `linear-gradient(90deg,#100b10ef 0%,#100b10a8 48%,#100b1020),url("/images/v5/hunt/${scene?.art ?? "alley"}.webp")`,
+            }}
+          >
+            <small>O método da caçada</small>
+            <h3>{title(selected.name)}</h3>
+            {en && <em lang="en">{en}</em>}
+            <p>{scene?.scene ?? selected.summary}</p>
+          </header>
+          <div className="hunt-sheet">
+            <section>
+              <h4>Você recebe</h4>
+              <ul className="hunt-yields">
+                {selected.grantsAdvantages.map((g) => (
+                  <li key={g.name} data-kind={g.type === "flaw" ? "loss" : "gain"} title={g.description}>
+                    {g.type === "flaw" ? "Defeito" : "Vantagem"} · {g.name} · {g.dots}•
+                  </li>
+                ))}
+                {selected.name === "Extorsionário" && (
+                  <>
+                    {hunt.contacts > 0 && <li>Contatos · {hunt.contacts}•</li>}
+                    {hunt.contacts < 3 && <li>Recursos · {3 - hunt.contacts}•</li>}
+                  </>
+                )}
+                {!!selected.humanityDelta && (
+                  <li data-kind={selected.humanityDelta < 0 ? "loss" : "gain"}>
+                    Humanidade {delta(selected.humanityDelta)}
+                  </li>
+                )}
+                {!!selected.bloodPotencyDelta && (
+                  <li>Potência do Sangue {delta(selected.bloodPotencyDelta)}</li>
+                )}
+                {!selected.grantsAdvantages.length &&
+                  !selected.humanityDelta &&
+                  !selected.bloodPotencyDelta && <li>Disciplina +1•</li>}
+              </ul>
+            </section>
+            <section>
+              <h4>Você escolhe</h4>
               {selected.name === "Extorsionário" && (
-                <>
-                  {hunt.contacts > 0 && <li>Contatos · {hunt.contacts}•</li>}
-                  {hunt.contacts < 3 && <li>Recursos · {3 - hunt.contacts}•</li>}
-                </>
+                <fieldset>
+                  <legend>Contatos e Recursos · 3/3•</legend>
+                  <div className="hunt-picks">
+                    {[3, 2, 1, 0].map((n) => (
+                      <button
+                        type="button"
+                        key={n}
+                        aria-pressed={hunt.contacts === n}
+                        onClick={() => change({ ...hunt, contacts: n })}
+                      >
+                        {n} Contatos · {3 - n} Recursos
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
               )}
-              {!!selected.humanityDelta && (
-                <li data-kind={selected.humanityDelta < 0 ? "loss" : "gain"}>
-                  Humanidade {delta(selected.humanityDelta)}
-                </li>
-              )}
-              {!!selected.bloodPotencyDelta && (
-                <li>Potência do Sangue {delta(selected.bloodPotencyDelta)}</li>
-              )}
-              {!selected.grantsAdvantages.length &&
-                !selected.humanityDelta &&
-                !selected.bloodPotencyDelta && <li>Disciplina +1•</li>}
-            </ul>
-          </section>
-          <section>
-            <h4>Você escolhe</h4>
-            {selected.name === "Extorsionário" && (
               <fieldset>
-                <legend>Contatos e Recursos · 3/3•</legend>
+                <legend>Especialidade da caça</legend>
                 <div className="hunt-picks">
-                  {[3, 2, 1, 0].map((n) => (
+                  {selected.specialtyOptions.map((sp, i) => (
                     <button
                       type="button"
-                      key={n}
-                      aria-pressed={hunt.contacts === n}
-                      onClick={() => change({ ...hunt, contacts: n })}
+                      key={sp.skill + sp.label}
+                      aria-pressed={hunt.spec === i}
+                      onClick={() => change({ ...hunt, spec: i })}
                     >
-                      {n} Contatos · {3 - n} Recursos
+                      <small>{SKILLS.find((k) => k.key === sp.skill)?.label}</small>
+                      <strong>{sp.label.match(/\((.+)\)$/)?.[1] ?? sp.label}</strong>
                     </button>
                   ))}
                 </div>
               </fieldset>
-            )}
-            <fieldset>
-              <legend>Especialidade da caça</legend>
-              <div className="hunt-picks">
-                {selected.specialtyOptions.map((sp, i) => (
-                  <button
-                    type="button"
-                    key={sp.skill + sp.label}
-                    aria-pressed={hunt.spec === i}
-                    onClick={() => change({ ...hunt, spec: i })}
-                  >
-                    <small>{SKILLS.find((k) => k.key === sp.skill)?.label}</small>
-                    <strong>{sp.label.match(/\((.+)\)$/)?.[1] ?? sp.label}</strong>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend>Disciplina da caça · +1•</legend>
-              <div className="hunt-picks">
-                {selected.disciplineOptions.map((d, i) => {
-                  const level = disciplines.find((base) => base.name === d)?.level ?? 0;
-                  return (
-                    <button
-                      type="button"
-                      key={d}
-                      aria-pressed={hunt.disc === i}
-                      onClick={() => {
-                        if (hunt.disc !== i) change({ ...hunt, disc: i, power: undefined });
-                      }}
-                    >
-                      <span>
-                        <DisciplineFace compact name={d} />
-                      </span>
-                      <small>{level ? `Sobe de ${level}• para ${level + 1}•` : "Nova Disciplina · 1•"}</small>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-            {discipline && (
-              <PowerSlot
-                key={discipline}
-                label={"Poder da caça · " + discipline}
-                modalTitle={"Poder de " + discipline}
-                options={powers}
-                value={hunt.power}
-                onChange={(power) => change({ ...hunt, power })}
-              />
-            )}
-          </section>
-        </div>
-        <p className="hunt-status" role="status">
-          {pending.length
-            ? "Falta escolher: " + pending.join(" e ")
-            : ready
-              ? "Predação pronta para assumir."
-              : ""}
-        </p>
-      </article>
+              <fieldset>
+                <legend>Disciplina da caça · +1•</legend>
+                <div className="hunt-picks">
+                  {selected.disciplineOptions.map((d, i) => {
+                    const level = disciplines.find((base) => base.name === d)?.level ?? 0;
+                    return (
+                      <button
+                        type="button"
+                        key={d}
+                        aria-pressed={hunt.disc === i}
+                        onClick={() => {
+                          if (hunt.disc !== i) change({ ...hunt, disc: i, power: undefined });
+                        }}
+                      >
+                        <span>
+                          <DisciplineFace compact name={d} />
+                        </span>
+                        <small>
+                          {level ? `Sobe de ${level}• para ${level + 1}•` : "Nova Disciplina · 1•"}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              {discipline && (
+                <PowerSlot
+                  key={discipline}
+                  label={"Poder da caça · " + discipline}
+                  modalTitle={"Poder de " + discipline}
+                  options={powers}
+                  value={hunt.power}
+                  onChange={(power) => change({ ...hunt, power })}
+                />
+              )}
+            </section>
+          </div>
+          <p className="hunt-status" role="status">
+            {pending.length
+              ? "Falta escolher: " + pending.join(" e ")
+              : ready
+                ? "Predação pronta para assumir."
+                : ""}
+          </p>
+        </article>
+      )}
     </section>
   );
 }

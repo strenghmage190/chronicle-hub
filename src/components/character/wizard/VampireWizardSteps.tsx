@@ -119,7 +119,7 @@ const embraceScenes = [
 ];
 
 const initialHunt: HuntChoice = {
-  name: V5_PREDATOR_COMPENDIUM[0].name, spec: -1, disc: -1, contacts: 2, power: undefined,
+  name: "", spec: -1, disc: -1, contacts: 2, power: undefined,
 };
 
 const V5_STEPS: readonly WizardStepDef[] = [
