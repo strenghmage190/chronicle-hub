@@ -1,3 +1,4 @@
+import { gearStats } from "./arsenal";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { rollV20Pool } from "@/lib/dice/engine";
 import { evaluateDiceFormula } from "@/lib/dice/formula";
@@ -33,6 +34,10 @@ export function createWeapon(
     case "assimilacao":
       attribute = ranged ? "Percepção" : "Potência";
       skill = "Armas";
+      break;
+    case "beyonders":
+      attribute = ranged ? "Destreza" : "Força";
+      skill = ranged ? "Armas de Fogo" : "Armas Brancas";
       break;
     case "ordem_paranormal":
       type = ranged ? "Balístico" : blunt ? "Impacto" : "Corte";
@@ -84,7 +89,7 @@ export function resolveWeaponDamage(
   }
   if (item.sistema === "assimilacao")
     return { total: base, summary: String(base) };
-  return evaluateDiceFormula(weapon.formula, {
+  return evaluateDiceFormula(gearStats(item).formula, {
     criticalMultiplier: critical ? item.rolagem.multiplicadorCritico : 1,
     rng,
   });
