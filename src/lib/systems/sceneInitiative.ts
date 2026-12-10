@@ -10,7 +10,7 @@ export function initiativeOptions(system: CampaignSystem): [InitiativeMethod, st
   const manual: [InitiativeMethod, string] = ["manual", "Valores manuais"];
   switch (system) {
     case "vtm_v5":
-      return [["sheet", "Compostura + Prontidão (ordem opcional V5)"], manual];
+      return [["sheet", "Autocontrole + Prontidão (ordem opcional V5)"], manual];
     case "vtm_v20":
       return [["roll", "Destreza + Raciocínio + 1d10"], ["sheet", "Iniciativa fixa (+6)"], manual];
     case "ordem_paranormal":

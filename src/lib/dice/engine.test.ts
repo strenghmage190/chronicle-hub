@@ -83,6 +83,12 @@ describe("Multi-system Dice Engine", () => {
     expect(zeroAttr.disadvantage).toBe(true);
   });
 
+  it("adjusts Ordem dice count while preserving the zero-attribute disadvantage", () => {
+    const result = rollOrdemCheck(0, 5, seqRng([0.9, 0.1, 0.6]), 20, 1);
+    expect(result).toMatchObject({ dice: [19, 3, 13], chosen: 3, total: 8, disadvantage: true });
+    expect(rollOrdemCheck(1, 0, seqRng([0.5]), 20, -1).dice).toEqual([11]);
+  });
+
   it("rolls generic dice with modifier", () => {
     const res = rollGenericDice(2, 6, 3, seqRng([0.5, 0.85])); // 4 + 6 + 3 = 13
     expect(res.dice).toEqual([4, 6]);
@@ -100,6 +106,11 @@ describe("Multi-system Dice Engine", () => {
     const botchRes = rollV20Pool(3, 6, false, seqRng([0.3, 0.02, 0.4]));
     expect(botchRes.outcome).toBe("botch");
   });
+  it("adds a V20 Willpower success even when the dice would botch", () => {
+    expect(rollV20Pool(3, 6, false, seqRng([0, 0, 0.2]), true))
+      .toMatchObject({ rawSuccesses: 0, ones: 2, successes: 1, outcome: "success" });
+  });
+
 });
 
 describe("Assimilação · Roll & Keep", () => {

@@ -1,16 +1,20 @@
 "use client";
 
 import { InvestigationBoard } from "@/components/session/InvestigationBoard";
+import { SessionTension } from "./SessionTension";
+import "./session-tension.css";
 import { MasqueradeTension } from "./MasqueradeTension";
 import { forceRouseCheck } from "@/lib/firebase/dice";
 import { SessionRollFeed } from "./SessionRollFeed";
 import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { AwardPreview, BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
 import { TarotOracle } from "@/components/dice/TarotOracle";
-import { Check, Copy, KeyRound, Shield, UserPlus, Zap } from "lucide-react";
+import { Check, Copy, Dices, KeyRound, Shield, UserPlus, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { EnemyForgeWizard, type ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
@@ -127,11 +131,12 @@ export function SessionDashboard() {
       beyonders: "/images/themes/victorian-occult.jpg",
       vtm_v5: "/images/themes/crimson-gothic.jpg",
       vtm_v20: "/images/themes/crimson-gothic.jpg",
-      ordem_paranormal: "/images/themes/terminal-ecdise.jpg",
+      ordem_paranormal: "/images/ordem/papers/paper-page-01.webp",
       assimilacao: "/images/themes/assimilacao.jpg",
       generic: "/images/themes/chronicle-obsidian.jpg",
     }[campaignSystem];
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [rollerOpen, setRollerOpen] = useState(false);
 
   const [damageMode, setDamageMode] = useState<
     Record<string, { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }>
@@ -467,6 +472,9 @@ export function SessionDashboard() {
   );
   const masterActions = (
         <div className="flex flex-wrap gap-1 border-t border-white/10 p-2 text-xs [&>button]:inline-flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:rounded-lg [&>button]:px-2 [&>button:hover]:bg-white/10">
+          <button type="button" className="btn-ghost-glass min-h-11" onClick={() => setRollerOpen(true)}>
+            <Dices size={16} /> Bandeja de Dados
+          </button>
           <button disabled={!characters.length} onClick={openBulkXpModal}>
             <ShieldSealIcon kind="points" />
             {occult ? `Conceder ${unit}` : "Dar XP"}
@@ -537,12 +545,21 @@ export function SessionDashboard() {
         <div
           className="flex min-h-[140px] flex-wrap items-end justify-between gap-3 bg-cover bg-center p-5 sm:p-6 xl:min-h-[112px] xl:py-3"
           style={{
-            backgroundImage: `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
+            backgroundImage: campaignSystem === "ordem_paranormal" && !campaign.wallpaperUrl
+              ? `linear-gradient(90deg, #121214 35%, #121214ba), url(${JSON.stringify(backdrop)})`
+              : `linear-gradient(90deg, var(--bg-base), transparent 150%), url(${JSON.stringify(backdrop)})`,
           }}
         >
           <div>
             <p className="text-xs font-semibold tracking-wide text-[var(--accent-muted)]">{sysMeta.shortName}</p>
-            <h1 className="font-display text-3xl sm:text-4xl">{campaignSystem==="vtm_v5"?"A Noite do Narrador":"Escudo do Mestre"}</h1>
+            <h1 className="font-display text-3xl sm:text-4xl">{({
+              vtm_v5: "A Noite do Narrador",
+              vtm_v20: "Escudo do Mestre",
+              ordem_paranormal: "Mesa da Ordo Realitas",
+              assimilacao: "Escudo do Assimilador",
+              beyonders: "Salão Sefirah",
+              generic: "Escudo do Mestre",
+            })[campaignSystem]}</h1>
             <p className="mt-1 text-sm text-zinc-200">
               {occult && "O Trono Acima da Névoa Cinza · "}
               {members.length} participantes · {characters.length} fichas · {npcs.length} NPCs
@@ -559,6 +576,19 @@ export function SessionDashboard() {
         {masterActions}
       </header>}
       {campaignSystem==="vtm_v5" && <MasqueradeTension key={campaign.id} campaignId={campaign.id} uid={member.uid} characters={characters}/>}
+      {isStoryteller && !combatOpen && (campaignSystem === "ordem_paranormal" || campaignSystem === "assimilacao" || campaignSystem === "vtm_v20") &&
+        <SessionTension key={campaign.id + campaignSystem} system={campaignSystem} campaignId={campaign.id} uid={member.uid} />}
+      {rollerOpen && <Modal open title="Bandeja de Dados" onClose={() => setRollerOpen(false)}>
+        <ChoiceChips label="Ficha para rolagem" scroll
+          choices={[{ value: "", label: "Mesa livre" }, ...characters.filter(character => (character.system ?? campaignSystem) === campaignSystem)
+            .map(character => ({ value: character.id, label: character.name }))]}
+          onChange={characterId => {
+            const character = characters.find(candidate => candidate.id === characterId);
+            setRollerOpen(false);
+            requestDiceRoll({ label: "Teste de mesa", characterId: character?.id, characterName: character?.name });
+          }}
+        />
+      </Modal>}
       {forgeOpen && (
         <EnemyForgeWizard
           seed={typeof forgeOpen === "object" ? forgeOpen : undefined}
@@ -606,12 +636,8 @@ export function SessionDashboard() {
           </div>
           <div className="@container" hidden={tableTab !== "Mesa & jogadores"}>
             {/* Cards Grid or Polished Welcome Empty State */}
-            {loading ? (
-              <div className={occult ? "grid gap-2.5 @min-[510px]:grid-cols-2" : "grid gap-4 @min-[640px]:grid-cols-2"}>
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="surface-glass h-72 animate-pulse rounded-2xl" />
-                ))}
-              </div>
+            {tableTab !== "Mesa & jogadores" ? null : loading ? (
+              <p className="rounded-lg border border-[var(--border)] p-3 text-sm text-[var(--text-secondary)]" role="status">Carregando fichas…</p>
             ) : characters.length === 0 ? (
               <div className="surface-glass relative overflow-hidden rounded-2xl p-8 text-center sm:p-10">
                 <div

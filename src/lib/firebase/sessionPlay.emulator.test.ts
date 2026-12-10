@@ -16,6 +16,7 @@ import { expect, it, vi } from "vitest";
 import { createCharacter } from "./characters";
 import { createCombatSession } from "./beyondersCombat";
 import { createCampaign, joinCampaignByCode } from "./campaigns";
+import { logV20WillpowerRoll } from "./dice";
 import { saveInitiativeState } from "./live";
 import { finishScene } from "./sceneJournal";
 import { createTimelineEvent, updateTimelineEvent } from "./timeline";
@@ -171,3 +172,44 @@ it.skipIf(!host)(
   },
   90000,
 );
+
+
+it.skipIf(!host)("limita os medidores ao sistema da mesa e ao Mestre, e gasta FdV V20 com o registro", async () => {
+  const master = { uid: "tension-gm", displayName: "Mestre", email: "tension-gm@example.org" } as User;
+  const player = { uid: "tension-player", displayName: "Jogador", email: "tension-player@example.org" } as User;
+  const url = new URL("http://" + host);
+  const connect = (user: User) => {
+    const client = getFirestore(initializeApp({ projectId: "demo-vampiras" }, user.uid + Math.random()));
+    connectFirestoreEmulator(client, url.hostname, Number(url.port), { mockUserToken: { sub: user.uid } });
+    return client;
+  };
+  const gm = connect(master);
+  db = gm;
+  const ordem = await createCampaign(master, { name: "Operação Vigília", system: "ordem_paranormal" });
+  const membrane = doc(gm, "campaigns", ordem.id, "liveState", "membrane");
+  await setDoc(membrane, { value: 2, updatedAt: serverTimestamp() });
+  await expect(setDoc(membrane, { value: 4, updatedAt: serverTimestamp() })).rejects.toThrow();
+  await expect(setDoc(doc(gm, "campaigns", ordem.id, "liveState", "collapsePressure"),
+    { value: 1, updatedAt: serverTimestamp() })).rejects.toThrow();
+
+  const participant = connect(player);
+  db = participant;
+  await joinCampaignByCode(player, ordem.inviteCode);
+  const peerMembrane = doc(participant, "campaigns", ordem.id, "liveState", "membrane");
+  expect((await getDoc(peerMembrane)).get("value")).toBe(2);
+  await expect(setDoc(peerMembrane, { value: 1, updatedAt: serverTimestamp() })).rejects.toThrow();
+
+  db = gm;
+  const { id } = await createCampaign(master, { name: "Domínio da Vigília", system: "vtm_v20" });
+  const characterId = await createCharacter({ campaignId: id, system: "vtm_v20", userId: master.uid,
+    name: "Lia Duarte", playerName: "Lia", initialSystemData: { willpowerTemp: 1 } });
+  const entry = { rollerUid: master.uid, rollerName: "Lia", system: "vtm_v20" as const,
+    rollType: "v20_pool", label: "Vigília", summary: "Um sucesso", details: { successes: 1 }, outcome: "success" };
+  const attempts = await Promise.allSettled([
+    logV20WillpowerRoll(id, characterId, false, entry),
+    logV20WillpowerRoll(id, characterId, false, entry),
+  ]);
+  expect(attempts.map(attempt => attempt.status).sort()).toEqual(["fulfilled", "rejected"]);
+  expect((await getDoc(doc(gm, "campaigns", id, "characters", characterId))).get("systemData.willpowerTemp")).toBe(0);
+  expect((await getDocs(collection(gm, "campaigns", id, "diceLogs"))).size).toBe(1);
+}, 15000);

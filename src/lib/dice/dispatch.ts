@@ -32,6 +32,7 @@ export interface DiceRollRequest {
   autoRoll?: boolean;
   v20Pool?: number;
   v20Diff?: number;
+  v20RollType?: "v20_frenzy" | "v20_discipline";
   ordemAttr?: number;
   ordemBonus?: number;
   ordemElement?: OrdemElement;

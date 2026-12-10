@@ -1,3 +1,4 @@
+import { normalizeV20Data } from "@/lib/systems/v20";
 import { rollV5RouseCheck } from "@/lib/dice/engine";
 import { runTransaction } from "firebase/firestore";
 import {
@@ -57,6 +58,27 @@ export function publicRollData(campaignId: string, input: PublicRoll) {
 export async function logDiceRoll(campaignId: string, input: PublicRoll): Promise<string> {
   const ref = await addDoc(collection(requireFirebaseDb(), "campaigns", campaignId, "diceLogs"), publicRollData(campaignId, input));
   return ref.id;
+}
+
+export async function logV20WillpowerRoll(campaignId: string, characterId: string, secret: boolean, input: PublicRoll) {
+  const db = requireFirebaseDb();
+  const character = doc(db, "campaigns", campaignId, "characters", characterId);
+  const roll = doc(collection(db, "campaigns", campaignId, secret ? "secretDiceLogs" : "diceLogs"));
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(character);
+    if (!snapshot.exists()) throw new Error("Ficha não encontrada.");
+    const data = snapshot.data() as CharacterData;
+    const system = data.system ?? (await transaction.get(doc(db, "campaigns", campaignId))).data()?.system;
+    if (system !== "vtm_v20") throw new Error("O teste exige uma ficha V20.");
+    const v20 = normalizeV20Data(data.systemData, data.generation);
+    if (v20.willpowerTemp < 1) throw new Error("Força de Vontade insuficiente.");
+    transaction.update(character, {
+      "systemData.willpowerTemp": v20.willpowerTemp - 1,
+      updatedAt: serverTimestamp(),
+    });
+    transaction.set(roll, publicRollData(campaignId, input));
+  });
+  return roll.id;
 }
 
 export function subscribeDiceLogs(

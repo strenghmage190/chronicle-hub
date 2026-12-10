@@ -5,10 +5,12 @@ import { RollFeed } from "@/components/storyteller/SessionRollFeed";
 import { BeyondersDicePanel } from "./BeyondersDicePanel";
 import { ResonanceOracle } from "./ResonanceOracle";
 import "../character/wizard/blood-ritual.css";
+import "../storyteller/session-tension.css";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
-import { V20_ABILITIES } from "@/lib/systems/v20";
-import { ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
-import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
+import { normalizeV20Data, V20_ABILITIES } from "@/lib/systems/v20";
+import { ORDEM_ATTRIBUTES, ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
+import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
@@ -65,6 +67,7 @@ import {
   deleteSecretDiceLog,
   confirmV5Judgment,
   logDiceRoll,
+  logV20WillpowerRoll,
   logSecretDiceRoll,
   subscribeSecretDiceLogs,
 } from "@/lib/firebase/dice";
@@ -172,6 +175,8 @@ function StandardDiceDrawer({
   const [v20Pool, setV20Pool] = useState(6);
   const [v20Diff, setV20Diff] = useState(6);
   const [v20Specialty, setV20Specialty] = useState(false);
+  const [v20Willpower, setV20Willpower] = useState(false);
+  const v20Busy = useRef(false);
 
   // Ordem Paranormal controls
   const [ordemLabel, setOrdemLabel] = useState("Teste de Perícia");
@@ -179,7 +184,8 @@ function StandardDiceDrawer({
   const [ordemBonus, setOrdemBonus] = useState(5);
   const [ordemElement, setOrdemElement] = useState<OrdemElement | undefined>(undefined);
   const [ordemPeCost, setOrdemPeCost] = useState<number>(0);
-  const payingRequest = useRef<number | undefined>(undefined);
+  const payingRequest = useRef(false);
+  const [ordemExtraDice, setOrdemExtraDice] = useState(0);
   const [ordemPeSpent, setOrdemPeSpent] = useState(false);
 
   // Assimilação controls
@@ -255,6 +261,8 @@ function StandardDiceDrawer({
   const [attributeKey, setAttributeKey] = useState("");
   const [skillKey, setSkillKey] = useState("");
   const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);
+  const v20HasWillpower = system === "vtm_v20" && currentSheet && (currentSheet.system ?? campaign.system) === "vtm_v20"
+    && normalizeV20Data(currentSheet.systemData, currentSheet.generation).willpowerTemp > 0;
   const v20Ability = system === "vtm_v20" && !rollRequest?.detail.npcRoll
     ? V20_ABILITIES.find((ability) => ability.key === skillKey)
     : undefined;
@@ -324,11 +332,11 @@ function StandardDiceDrawer({
   );
 
   const ordemWeapon = rollRequest?.detail.ordemWeapon;
-  const executeOrdemRoll = useCallback(async (attribute: number, bonus: number, requestedLabel: string, name: string) => {
+  const executeOrdemRoll = useCallback(async (attribute: number, bonus: number, requestedLabel: string, name: string, extraDice = 0) => {
     if (!user) return;
     setRolling(true);
     try {
-      const res = rollOrdemCheck(attribute, bonus, Math.random, ordemWeapon?.criticalThreshold);
+      const res = rollOrdemCheck(attribute, bonus, Math.random, ordemWeapon?.criticalThreshold, extraDice);
       ordemWeapon?.onAttackResult(res.outcome === "critical");
       const label = requestedLabel.trim() || `${attribute}d20 + ${bonus}`;
       setTrayResult({ kind: "ordem", label, res });
@@ -338,7 +346,7 @@ function StandardDiceDrawer({
         rollerUid: user.uid,
         rollerName: name,
         system: "ordem_paranormal",
-        rollType: "ordem_check",
+        rollType: rollRequest?.detail.ordemElement && rollRequest.detail.ordemElement !== "Nenhum" ? "ordem_ritual" : "ordem_check",
         label,
         summary: res.summary,
         details: {
@@ -358,7 +366,7 @@ function StandardDiceDrawer({
     } finally {
       setRolling(false);
     }
-  }, [user, saveRoll, pushToast, ordemWeapon]);
+  }, [user, saveRoll, pushToast, ordemWeapon, rollRequest?.detail.ordemElement]);
 
   const resistancePool=v5Mode==="Remorso"?getV5RemorsePool(currentSheet?.humanity ?? 7, currentSheet?.stains ?? 0):Math.max(1,(currentSheet?currentSheet.willpowerMax-currentSheet.willpowerSuperficial-currentSheet.willpowerAggravated:willpowerAvailable)+Math.floor((currentSheet?.humanity??7)/3));
   const executeV5Roll = useCallback(
@@ -438,6 +446,7 @@ function StandardDiceDrawer({
     }
     if (detail.v5Pool !== undefined) setV5Pool(Math.max(1, detail.v5Pool));
     if (detail.v5Hunger !== undefined) setV5Hunger(Math.max(0, Math.min(5, detail.v5Hunger)));
+    if (detail.v20RollType === "v20_frenzy") setV20Specialty(false);
     if (detail.v20Pool !== undefined) setV20Pool(Math.max(1, detail.v20Pool));
     if (detail.v20Diff !== undefined) setV20Diff(Math.max(2, Math.min(10, detail.v20Diff)));
     else if (system === "vtm_v20" && detail.skillKey) {
@@ -449,6 +458,8 @@ function StandardDiceDrawer({
     setOrdemElement(detail.ordemElement);
     setOrdemPeCost(detail.ordemPeCost ?? 0);
     setOrdemPeSpent(false);
+    setOrdemExtraDice(0);
+    setV20Willpower(false);
     if (detail.assimD6 !== undefined) setAssimD6(Math.max(0, detail.assimD6));
     if (detail.assimD10 !== undefined) setAssimD10(Math.max(0, detail.assimD10));
     if (detail.assimD12 !== undefined) setAssimD12(Math.max(0, detail.assimD12));
@@ -685,19 +696,18 @@ function StandardDiceDrawer({
   };
 
   const handleRollV20 = async () => {
-    if (!user || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1) return;
+    if (!user || v20Busy.current || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1) return;
+    if (v20Willpower && (!v20HasWillpower || !currentSheet)) return;
+    v20Busy.current = true;
     setRolling(true);
     try {
-      const res = rollV20Pool(v20Pool, v20EffectiveDifficulty, v20Specialty);
+      const res = rollV20Pool(v20Pool, v20EffectiveDifficulty, v20Specialty, Math.random, v20Willpower);
       const label = v20Label.trim() || `Parada ${v20Pool}d10 (Dif ${v20EffectiveDifficulty})`;
-      setTrayResult({ kind: "v20", label, res });
-      setRollAnimKey((k) => k + 1);
-      setMobileTab("tray");
-      await saveRoll({
+      const entry: Parameters<typeof logDiceRoll>[1] = {
         rollerUid: user.uid,
         rollerName,
         system: "vtm_v20",
-        rollType: "v20_pool",
+        rollType: rollRequest?.detail.v20RollType ?? "v20_pool",
         label,
         summary: res.summary,
         details: {
@@ -706,9 +716,19 @@ function StandardDiceDrawer({
           successes: res.successes,
           ones: res.ones,
           specialty: res.specialty,
+          willpower: v20Willpower,
         },
         outcome: res.outcome,
-      });
+      };
+      if (v20Willpower && currentSheet) {
+        await logV20WillpowerRoll(campaign.id, currentSheet.id, isStoryteller && secretRoll, entry);
+        setV20Willpower(false);
+      } else {
+        await saveRoll(entry);
+      }
+      setTrayResult({ kind: "v20", label, res });
+      setRollAnimKey(k => k + 1);
+      setMobileTab("tray");
     } catch (err) {
       pushToast({
         title: "Erro ao rolar dados",
@@ -716,6 +736,7 @@ function StandardDiceDrawer({
         variant: "error",
       });
     } finally {
+      v20Busy.current = false;
       setRolling(false);
     }
   };
@@ -873,7 +894,7 @@ function StandardDiceDrawer({
         aria-label="Rolador de Dados e Feed da Mesa"
         data-edition={system==="beyonders"?undefined:system}
         data-loom={system === "beyonders" || undefined}
-        className="system-surface edition-dice flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88dvh] md:max-w-4xl md:rounded-2xl"
+        className="system-surface session-dice edition-dice flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88dvh] md:max-w-4xl md:rounded-2xl"
       >
         {/* Modal Header */}
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
@@ -941,9 +962,11 @@ function StandardDiceDrawer({
           >
             {options && system !== "beyonders" && system !== "vtm_v5" && (
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <TraitSelect label="Atributo" options={options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />
-                <TraitSelect label={system === "vtm_v20" ? "Habilidade" : "Perícia"} options={options.skills} value={skillKey} onChange={key => {
-                  chooseTraits(system === "ordem_paranormal" && key ? ORDEM_SKILL_ATTRIBUTE[key] ?? "int" : attributeKey, key);
+                <TraitChips label="Atributos" options={system === "ordem_paranormal"
+                  ? options.attrs.map(attr => ({ ...attr, label: ORDEM_ATTRIBUTES.find(item => item.key === attr.key)?.short ?? attr.label }))
+                  : options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />
+                <TraitChips label={system === "vtm_v20" ? "Habilidades" : "Perícias"} showBonus={system === "ordem_paranormal"} options={options.skills} value={skillKey} onChange={key => {
+                  chooseTraits(system === "ordem_paranormal" && key && !attributeKey ? ORDEM_SKILL_ATTRIBUTE[key] ?? "int" : attributeKey, key);
                 }} />
                 {system === "generic" && <p className="col-span-2 text-[var(--text-muted)]">Os valores inteiros selecionados somam ao modificador da rolagem.</p>}
               </div>
@@ -1062,7 +1085,7 @@ function StandardDiceDrawer({
                   placeholder="Nome do teste (ex.: Destreza + Furtividade)"
                   className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2">
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
                     <label className="text-[10px] text-[var(--text-muted)] uppercase">
                       Parada (d10)
@@ -1076,22 +1099,17 @@ function StandardDiceDrawer({
                       className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
                     />
                   </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
-                      Dificuldade base (2–10)
-                    </label>
-                    <input
-                      type="number"
-                      min={2}
-                      max={10}
-                      value={v20Diff}
-                      onChange={(e) =>
-                        setV20Diff(Math.max(2, Math.min(10, Number(e.target.value) || 6)))
-                      }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-amber-300"
-                    />
-                  </div>
                 </div>
+                <ChoiceChips label="Dificuldade base" value={v20Diff}
+                  choices={[4, 5, 6, 7, 8, 9, ...([4, 5, 6, 7, 8, 9].includes(v20Diff) ? [] : [v20Diff])]
+                    .map(value => ({ value, label: value }))}
+                  onChange={setV20Diff}
+                />
+                <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs"
+                  aria-pressed={v20Willpower}
+                  disabled={(!v20HasWillpower && !v20Willpower) || rolling || rollRequest?.detail.v20RollType === "v20_frenzy"}
+                  onClick={() => setV20Willpower(value => !value)}
+                >Gastar 1 FdV (+1 sucesso automático)</button>
                 <label className="flex min-h-[36px] items-center gap-2 text-xs text-[var(--text-secondary)]">
                   <input
                     type="checkbox"
@@ -1110,7 +1128,7 @@ function StandardDiceDrawer({
                 ) : null}
                 <button
                   type="button"
-                  disabled={rolling || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1}
+                  disabled={rolling || (v20Willpower && !v20HasWillpower) || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1}
                   onClick={handleRollV20}
                   className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
                 >
@@ -1126,9 +1144,9 @@ function StandardDiceDrawer({
                   placeholder="Ex.: Investigação, Pontaria, Ocultismo..."
                   className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2">
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-cyan-400 uppercase">
+                    <label className="text-[10px] text-[var(--accent-muted)] uppercase">
                       Dados Atributo (d20)
                     </label>
                     <input
@@ -1139,92 +1157,51 @@ function StandardDiceDrawer({
                       onChange={(e) =>
                         setOrdemAttr(Math.max(0, Math.min(8, Number(e.target.value) || 0)))
                       }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-cyan-300"
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--accent-muted)]"
                     />
                   </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
-                      Bônus Perícia
-                    </label>
-                    <select
-                      value={ordemBonus}
-                      onChange={(e) => setOrdemBonus(Number(e.target.value))}
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-sm font-bold text-[var(--text-primary)]"
-                    >
-                      <option value={0}>+0 (Destreinado)</option>
-                      <option value={5}>+5 (Treinado)</option>
-                      <option value={10}>+10 (Veterano)</option>
-                      <option value={15}>+15 (Expert)</option>
-                    </select>
-                  </div>
                 </div>
+                <ChoiceChips label="Bônus de perícia" value={ordemBonus}
+                  choices={[0, 5, 10, 15].map(value => ({ value, label: "+" + value }))}
+                  onChange={setOrdemBonus}
+                />
+                <ChoiceChips label="Modificador de dados" value={ordemExtraDice}
+                  choices={[{ value: -1, label: "−1d20" }, { value: 0, label: "Sem ajuste" }, { value: 1, label: "+1d20" }]}
+                  onChange={setOrdemExtraDice}
+                />
                 <button
                   type="button"
                   disabled={rolling}
-                  onClick={() => executeOrdemRoll(ordemAttr, ordemBonus, ordemLabel, rollerName)}
+                  onClick={() => executeOrdemRoll(ordemAttr, ordemBonus, ordemLabel, rollerName, ordemExtraDice)}
                   className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
                 >
-                  Rolar {ordemAttr <= 0 ? "2d20 (menor)" : `${ordemAttr}d20 (maior)`} +{" "}
+                  Rolar {Math.max(1, (ordemAttr <= 0 ? 2 : ordemAttr) + ordemExtraDice) + (ordemAttr <= 0 ? "d20 (menor)" : "d20 (maior)")} +{" "}
                   {ordemBonus}
                 </button>
-                {(ordemElement && ordemElement !== "Nenhum") || ordemPeCost > 0 ? (
-                  <div
-                    className={cn(
-                      "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2",
-                      getOrdemElementTone(ordemElement)?.border ?? "border-cyan-500/40",
-                      getOrdemElementTone(ordemElement)?.bg ?? "bg-cyan-950/30"
-                    )}
-                  >
-                    <div className="flex items-center gap-2">
-                      {ordemElement && <OrdemElementSymbol element={ordemElement} size="md" />}
-                      <div className="text-xs">
-                        <p className="font-semibold text-zinc-100">{ordemElement || ordemLabel}</p>
-                        {ordemPeCost > 0 ? (
-                          <p className="text-[11px] text-amber-300">Custo: {ordemPeCost} PE</p>
-                        ) : null}
-                      </div>
-                    </div>
-                    {ordemPeCost > 0 && (characterId || activeCharacter?.id) ? (
-                      <button
-                        type="button"
-                        disabled={ordemPeSpent}
-                        onClick={async () => {
-                          const targetCharId = characterId ?? activeCharacter?.id;
-                          const request = appliedRequest.current;
-                          if (!targetCharId || (request !== undefined && payingRequest.current === request)) return;
-                          payingRequest.current = request;
-                          setOrdemPeSpent(true);
-                          try {
-                            await adjustOrdemResource(
-                              campaign.id,
-                              targetCharId,
-                              "pe",
-                              -ordemPeCost,
-                              true
-                            );
-                            pushToast({
-                              title: `-${ordemPeCost} PE gasto (${ordemLabel})`,
-                              variant: "success",
-                            });
-                          } catch (err) {
-                            if (appliedRequest.current === request) {
-                              payingRequest.current = undefined;
-                              setOrdemPeSpent(false);
-                            }
-                            pushToast({
-                              title: "Erro ao gastar PE",
-                              description: formatFirebaseError(err),
-                              variant: "error",
-                            });
-                          }
-                        }}
-                        className="rounded-lg border border-amber-500/50 bg-amber-950/60 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-900/60 disabled:opacity-50"
-                      >
-                        {ordemPeSpent ? "PE gasto ✓" : `Gastar ${ordemPeCost} PE na ficha`}
-                      </button>
-                    ) : null}
+                {currentSheet && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {ordemElement && ordemElement !== "Nenhum" && <OrdemElementSymbol element={ordemElement} size="md" />}
+                    <button type="button" className="btn-ghost-glass min-h-11 px-3 text-xs"
+                      disabled={ordemPeSpent || rolling}
+                      onClick={async () => {
+                        if (payingRequest.current) return;
+                        payingRequest.current = true;
+                        const request = appliedRequest.current;
+                        const cost = ordemPeCost || 1;
+                        setOrdemPeSpent(true);
+                        try {
+                          await adjustOrdemResource(campaign.id, currentSheet.id, "pe", -cost, true);
+                          pushToast({ title: "PE descontados da ficha", variant: "success" });
+                        } catch (err) {
+                          if (appliedRequest.current === request) setOrdemPeSpent(false);
+                          pushToast({ title: "Erro ao gastar PE", description: formatFirebaseError(err), variant: "error" });
+                        } finally {
+                          payingRequest.current = false;
+                        }
+                      }}
+                    >{ordemPeSpent ? "PE gasto" : "Gastar " + (ordemPeCost || 1) + " PE"}</button>
                   </div>
-                ) : null}
+                )}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {[4, 6, 8, 10, 12, 100].map((s) => (
                     <button
@@ -1254,7 +1231,8 @@ function StandardDiceDrawer({
                       }} />
                       Ajustar dados manualmente
                     </label>
-                    {!manualPool && <AssimilacaoPoolSelector sheet={sheet.data} instinct={instinct} aptitude={aptitude} onInstinct={setInstinct} onAptitude={setAptitude} />}
+                    {!manualPool && <AssimilacaoPoolSelector sheet={sheet.data} instinct={instinct} aptitude={aptitude} onInstinct={setInstinct} onAptitude={setAptitude}
+                      secondInstinct={secondInstinct} onSecondInstinct={setSecondInstinct} />}
                   </>
                 )}
                 <input
@@ -1265,7 +1243,7 @@ function StandardDiceDrawer({
                   placeholder="Ex.: Percepção + Sobrevivência..."
                   className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 />
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
                     <label className="text-[10px] text-[var(--text-muted)] uppercase">
                       d6 Instinto
@@ -1283,7 +1261,7 @@ function StandardDiceDrawer({
                     />
                   </div>
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-emerald-400 uppercase">
+                    <label className="text-[10px] text-[var(--assim-moss)] uppercase">
                       d10 Prática
                     </label>
                     <input
@@ -1295,7 +1273,7 @@ function StandardDiceDrawer({
                       onChange={(e) =>
                         setAssimD10(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
                       }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-emerald-300"
+                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--assim-moss)]"
                     />
                   </div>
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
@@ -1330,13 +1308,10 @@ function StandardDiceDrawer({
                     />
                   </div>
                 </div>
-                {sheet && !keepAll && (
-                  <label className="flex items-center gap-2 text-xs">
-                    Segundo instinto
-                    <select value={secondInstinct} onChange={e => setSecondInstinct(e.target.value as AssimilacaoInstinctKey)} className="rounded border bg-[var(--bg-base)] p-1">
-                      {ASSIMILACAO_INSTINCTS.map(i => <option key={i.key} value={i.key}>{i.label} ({sheet.data.instincts[i.key]})</option>)}
-                    </select>
-                  </label>
+                {sheet && !keepAll && manualPool && (
+                  <ChoiceChips label="Segundo instinto · d6" value={secondInstinct} onChange={setSecondInstinct}
+                    choices={ASSIMILACAO_INSTINCTS.map(item => ({ value: item.key, label: item.label }))}
+                  />
                 )}
                 <div className="flex gap-2">
                   <button
@@ -1375,7 +1350,11 @@ function StandardDiceDrawer({
                   placeholder="Nome do teste..."
                   className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
                 />
-                <div className="grid grid-cols-3 gap-2">
+                <ChoiceChips label="Dado" value={genSides}
+                  choices={[4, 6, 8, 10, 12, 20, 100].map(value => ({ value, label: "d" + value }))}
+                  onChange={setGenSides}
+                />
+                <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
                     <label className="text-[10px] text-[var(--text-muted)] uppercase">Qtd</label>
                     <input
@@ -1386,20 +1365,6 @@ function StandardDiceDrawer({
                       onChange={(e) => setGenCount(Math.max(1, Number(e.target.value) || 1))}
                       className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
                     />
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-[var(--text-muted)] uppercase">Dado</label>
-                    <select
-                      value={genSides}
-                      onChange={(e) => setGenSides(Number(e.target.value))}
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-sm font-bold text-[var(--text-primary)]"
-                    >
-                      {[4, 6, 8, 10, 12, 20, 100].map((s) => (
-                        <option key={s} value={s}>
-                          d{s}
-                        </option>
-                      ))}
-                    </select>
                   </div>
                   <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
                     <label className="text-[10px] text-[var(--text-muted)] uppercase">Mod</label>
@@ -1616,6 +1581,7 @@ function StandardDiceDrawer({
                   </div>
                 ) : trayResult.kind === "v20" ? (
                   <div className="space-y-3">
+                    {trayResult.res.outcome === "botch" && <strong role="status" className="block text-center text-rose-300">Falha Crítica (Botch)</strong>}
                     <p className="text-center text-xs font-semibold text-[var(--text-primary)]">
                       {trayResult.res.summary}
                     </p>
@@ -1793,7 +1759,7 @@ function StandardDiceDrawer({
             )}
           >
             {campaign.system === "beyonders" ? (
-              <RollFeed title="Histórico da Mesa" entries={combinedLogs} limit={combinedLogs.length}
+              <RollFeed system="beyonders" title="Histórico da Mesa" entries={combinedLogs} limit={combinedLogs.length}
                 onDelete={isStoryteller ? handleDeleteLog : undefined} />
             ) : <>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5">
@@ -1900,18 +1866,18 @@ function StandardDiceDrawer({
   );
 }
 
-function TraitSelect({ label, options, value, onChange }: {
+function TraitChips({ label, options, value, onChange, showBonus = false }: {
   label: string;
   options: RollOption[];
   value: string;
   onChange: (value: string) => void;
+  showBonus?: boolean;
 }) {
-  return (
-    <label className="min-w-0">{label}
-      <select className="mt-1 block min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2" value={value} onChange={event => onChange(event.target.value)}>
-        <option value="">Selecionar</option>
-        {options.map(item => <option key={item.key} value={item.key}>{item.label} ({item.display || "—"})</option>)}
-      </select>
-    </label>
-  );
+  if (!options.length) return <p className="text-[var(--text-secondary)]">{label} sem valores na ficha.</p>;
+  return <ChoiceChips label={label} value={value} onChange={onChange} scroll
+    choices={[{ value: "", label: "Nenhum" }, ...options.map(item => ({
+      value: item.key,
+      label: <><span className="min-w-0 flex-1">{item.label}</span><b className="font-mono-num shrink-0">{showBonus && item.value !== null && item.value >= 0 ? "+" : ""}{item.display || "—"}</b></>,
+    }))]}
+  />;
 }

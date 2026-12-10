@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import {
   ASSIMILACAO_INSTINCTS, ASSIMILACAO_KNOWLEDGES, ASSIMILACAO_PRACTICES,
   type AssimilacaoSheetData, type AssimilacaoInstinctKey,
@@ -13,31 +15,39 @@ export function readAptitude(sheet: AssimilacaoSheetData, key: Aptitude) {
   return { label: practice.label, value: sheet.practices[practice.key] };
 }
 
-export function AssimilacaoPoolSelector({ sheet, instinct, aptitude, onInstinct, onAptitude }: {
+export function AssimilacaoPoolSelector({ sheet, instinct, aptitude, onInstinct, onAptitude, secondInstinct, onSecondInstinct }: {
   sheet: AssimilacaoSheetData;
   instinct: AssimilacaoInstinctKey;
   aptitude: Aptitude;
   onInstinct: (key: AssimilacaoInstinctKey) => void;
   onAptitude: (key: Aptitude) => void;
+  secondInstinct?: AssimilacaoInstinctKey;
+  onSecondInstinct?: (key: AssimilacaoInstinctKey) => void;
 }) {
-  const field = "mt-1 block min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 text-sm text-[var(--text-primary)]";
+  const [editingSecond, setEditingSecond] = useState(false);
+  const chooseSecond = editingSecond && onSecondInstinct;
+  const instincts = ASSIMILACAO_INSTINCTS.map(item => ({
+    value: item.key,
+    label: item.label + " · " + sheet.instincts[item.key] + "d6",
+  }));
+  const aptitudes = [...ASSIMILACAO_PRACTICES, ...ASSIMILACAO_KNOWLEDGES].map(item => ({
+    value: item.key,
+    label: item.label + " · " + readAptitude(sheet, item.key).value + "d10",
+  }));
   return (
-    <div className="grid w-full min-w-0 gap-2 text-xs sm:grid-cols-2">
-      <label>Instinto
-        <select className={field} value={instinct} onChange={e => onInstinct(e.target.value as AssimilacaoInstinctKey)}>
-          {ASSIMILACAO_INSTINCTS.map(i => <option key={i.key} value={i.key}>{i.label} ({sheet.instincts[i.key]}d6)</option>)}
-        </select>
-      </label>
-      <label>Prática ou conhecimento
-        <select className={field} value={aptitude} onChange={e => onAptitude(e.target.value as Aptitude)}>
-          <optgroup label="Práticas">
-            {ASSIMILACAO_PRACTICES.map(i => <option key={i.key} value={i.key}>{i.label} ({sheet.practices[i.key]}d10)</option>)}
-          </optgroup>
-          <optgroup label="Conhecimentos">
-            {ASSIMILACAO_KNOWLEDGES.map(i => <option key={i.key} value={i.key}>{i.label} ({sheet.knowledges[i.key]}d10)</option>)}
-          </optgroup>
-        </select>
-      </label>
+    <div className="grid w-full min-w-0 grid-cols-2 items-start gap-2 text-xs">
+      <div className="min-w-0 space-y-2">
+        {onSecondInstinct && <div className="flex flex-wrap gap-1">
+          <button type="button" className="btn-ghost-glass min-h-11 rounded px-2 text-xs aria-pressed:border-[var(--accent)]"
+            aria-pressed={!editingSecond} onClick={() => setEditingSecond(false)}>Principal</button>
+          <button type="button" className="btn-ghost-glass min-h-11 rounded px-2 text-xs aria-pressed:border-[var(--accent)]"
+            aria-pressed={editingSecond} onClick={() => setEditingSecond(true)}>Segundo</button>
+        </div>}
+        <ChoiceChips label={chooseSecond ? "Segundo instinto · d6" : "Instintos · d6"} choices={instincts}
+          value={chooseSecond ? secondInstinct : instinct} onChange={chooseSecond || onInstinct} scroll />
+      </div>
+      <ChoiceChips label="Práticas e conhecimentos · d10" choices={aptitudes} value={aptitude}
+        onChange={onAptitude} scroll />
     </div>
   );
 }

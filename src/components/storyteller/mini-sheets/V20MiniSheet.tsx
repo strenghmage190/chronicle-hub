@@ -1,5 +1,6 @@
 "use client";
 
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { Asterisk, AlertOctagon, Droplet, Heart, Minus, Plus, Shield, Sparkles } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import {
@@ -157,15 +158,13 @@ export function V20MiniSheet({
             {char.disciplines.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {char.disciplines.map((d) => (
-                  <span
-                    key={d.id}
-                    className="rounded-md border border-white/[0.08] bg-black/50 px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
-                  >
+                  <button type="button" key={d.id} className="btn-ghost-glass min-h-11 rounded-md px-2 text-xs"
+                    onClick={() => requestDiceRoll({ label: d.name, characterId: char.id, characterName: char.name, v20RollType: "v20_discipline" })}>
                     {d.name}{" "}
                     <span className="font-mono-num font-semibold text-rose-300">
                       {d.level}
                     </span>
-                  </span>
+                  </button>
                 ))}
               </div>
             ) : null}
@@ -177,10 +176,17 @@ export function V20MiniSheet({
           </>
         ) : undefined
       }
-      onWhisper={onWhisper}
       onSecret={onSecret}
       onAdjustXp={onAdjustXp}
     >
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" disabled={v20.bloodPoolCurrent < 1}
+          onClick={() => onAdjustV20("blood", -1)}>Gastar 1 Sangue</button>
+        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs"
+          onClick={() => requestDiceRoll({ label: "Teste de Frenesi", characterId: char.id, characterName: char.name,
+            v20Pool: v20.virtues.selfControl, v20Diff: 6, v20RollType: "v20_frenzy" })}>Teste de Frenesi</button>
+        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onWhisper}>Sussurrar</button>
+      </div>
       <GaugeResourceRow
         label="Reserva de Sangue"
         icon={<Droplet className="h-3.5 w-3.5 text-rose-400" />}

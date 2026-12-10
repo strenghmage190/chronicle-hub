@@ -1,7 +1,6 @@
 "use client";
 
-import { characterWeb } from "@/lib/v5/bloodWeb";
-import { useState } from "react";
+import { characterWeb, threads } from "@/lib/v5/bloodWeb";
 import { AlertOctagon, Dices, Droplet, Flame, Heart, Minus, Plus, Shield } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
@@ -10,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { isTrackerImpaired } from "@/lib/v5/rules";
 import type { CharacterData, TrackerField } from "@/lib/v5/types";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
-import { MiniSheetCardShell, StatPill, StatusBadge } from "./MiniSheetPrimitives";
+import { MiniSheetCardShell, StatusBadge } from "./MiniSheetPrimitives";
 
 const V5_CLAN_BANE_COMPULSION: Record<string, { bane: string; compulsion: string }> = {
   brujah: {
@@ -146,8 +145,8 @@ export function V5MiniSheet({
   onWhisper: () => void;
   onSecret: () => void;
 }) {
-  const [webOpen,setWebOpen]=useState(false);
-  const web=webOpen ? characterWeb(char) : null;
+  const web = characterWeb(char);
+  const activeLinks = web.nodes.filter(node => node.name.trim() && node.status !== "dead" && node.status !== "missing");
   const healthLeft = Math.max(
     0,
     char.healthMax - char.healthSuperficial - char.healthAggravated
@@ -254,12 +253,10 @@ export function V5MiniSheet({
         ) : null
       }
       statStrip={
-        <div className={cn("grid gap-1.5", char.predatorType ? "grid-cols-3" : "grid-cols-2")}>
-          <StatPill label="Pot. Sangue" value={char.bloodPotency} tone="rose" />
-          <StatPill label="Humanidade" value={`${char.humanity}/10`} tone="amber" />
-          {char.predatorType ? (
-            <StatPill label="Predador" value={char.predatorType} />
-          ) : null}
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          <span className="rounded-md border border-rose-400/25 px-2 py-1 text-rose-200">Potência <b className="font-mono-num">{char.bloodPotency}</b></span>
+          <span className="rounded-md border border-amber-400/25 px-2 py-1 text-amber-200">Hum. <b className="font-mono-num">{char.humanity}/10</b></span>
+          {char.predatorType && <span className="min-w-0 rounded-md border border-white/15 px-2 py-1 wrap-anywhere" title={char.predatorType}>{char.predatorType.replace(/\s+\([^)]*\)?$/, "")}</span>}
         </div>
       }
       quickPeek={
@@ -381,7 +378,7 @@ export function V5MiniSheet({
 
       {/* Vitalidade */}
       <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
             <Heart className="h-3.5 w-3.5 text-rose-400" />
             Vitalidade{" "}
@@ -392,9 +389,10 @@ export function V5MiniSheet({
           <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
             <button
               type="button"
+              aria-pressed={damageMode.health === "superficial"}
               onClick={() => onSetMode("health", "superficial")}
               className={cn(
-                "rounded-md px-2 py-0.5",
+                "btn-ghost-glass min-h-11 min-w-11 whitespace-nowrap rounded-md px-2",
                 damageMode.health === "superficial"
                   ? "bg-amber-950/90 text-amber-200"
                   : "text-[var(--text-muted)]"
@@ -404,9 +402,10 @@ export function V5MiniSheet({
             </button>
             <button
               type="button"
+              aria-pressed={damageMode.health === "aggravated"}
               onClick={() => onSetMode("health", "aggravated")}
               className={cn(
-                "rounded-md px-2 py-0.5",
+                "btn-ghost-glass min-h-11 min-w-11 whitespace-nowrap rounded-md px-2",
                 damageMode.health === "aggravated"
                   ? "bg-rose-800 text-white"
                   : "text-[var(--text-muted)]"
@@ -458,7 +457,7 @@ export function V5MiniSheet({
 
       {/* Força de Vontade */}
       <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
             <Shield className="h-3.5 w-3.5 text-violet-400" />
             Força de Vontade{" "}
@@ -469,9 +468,10 @@ export function V5MiniSheet({
           <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
             <button
               type="button"
+              aria-pressed={damageMode.willpower === "superficial"}
               onClick={() => onSetMode("willpower", "superficial")}
               className={cn(
-                "rounded-md px-2 py-0.5",
+                "btn-ghost-glass min-h-11 min-w-11 whitespace-nowrap rounded-md px-2",
                 damageMode.willpower === "superficial"
                   ? "bg-amber-950/90 text-amber-200"
                   : "text-[var(--text-muted)]"
@@ -481,9 +481,10 @@ export function V5MiniSheet({
             </button>
             <button
               type="button"
+              aria-pressed={damageMode.willpower === "aggravated"}
               onClick={() => onSetMode("willpower", "aggravated")}
               className={cn(
-                "rounded-md px-2 py-0.5",
+                "btn-ghost-glass min-h-11 min-w-11 whitespace-nowrap rounded-md px-2",
                 damageMode.willpower === "aggravated"
                   ? "bg-violet-800 text-white"
                   : "text-[var(--text-muted)]"
@@ -603,8 +604,19 @@ export function V5MiniSheet({
           </div>
         </div>
       </div>
-      <button type="button" aria-expanded={webOpen} onClick={()=>setWebOpen(!webOpen)}>Teia de Sangue</button>
-      {web && <ul className="space-y-1 text-xs">{web.nodes.map(n=><li key={n.id}><strong>{n.name||n.wireLabel}</strong> · {n.originLabel}{n.name && " · "+n.wireLabel}{n.secret && <p>{n.secret}</p>}</li>)}{web.crossEdges.map(e=><li key={e.id}>{[e.fromId,e.toId].map(id=>web.nodes.find(n=>n.id===id)).map(n=>n?.name||n?.wireLabel).join(" ↔ ")} · {e.label}</li>)}</ul>}
+      <section className="space-y-1.5" aria-label="Teia de Sangue">
+        <h3 className="font-display text-xs">Teia de Sangue</h3>
+        {activeLinks.length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {activeLinks.map(node => (
+              <li key={node.id} className="inline-flex min-w-0 items-start gap-1.5 rounded-md border border-white/10 px-2 py-1 text-xs">
+                <span aria-hidden="true" className="mt-1 size-1.5 shrink-0 rounded-full" style={{ background: threads[node.wireType]?.[1] }} />
+                <span className="wrap-anywhere">{node.name} · {node.wireLabel}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-xs text-[var(--text-secondary)]">Sem vínculos ativos</p>}
+      </section>
     </MiniSheetCardShell>
   );
 }

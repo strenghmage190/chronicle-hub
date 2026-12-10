@@ -2242,6 +2242,13 @@ service cloud.firestore {
                 request.resource.data.keys().hasOnly(['points','last','updatedAt']) &&
                 request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 10 &&
                 boundedText(request.resource.data.last, 80) && request.resource.data.updatedAt == request.time) ||
+              (docId in ['membrane', 'collapsePressure', 'domainTension'] &&
+                get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') ==
+                  (docId == 'membrane' ? 'ordem_paranormal' : docId == 'collapsePressure' ? 'assimilacao' : 'vtm_v20') &&
+                request.resource.data.keys().hasOnly(['value', 'updatedAt']) &&
+                request.resource.data.value is int && request.resource.data.value >= 0 &&
+                request.resource.data.value <= (docId == 'membrane' ? 3 : 10) &&
+                request.resource.data.updatedAt == request.time) ||
               (docId == 'chaosPool' && beyArenaCampaign() && isValidChaosPool(request.resource.data)) ||
               (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
               (docId == 'initiative' && isValidLiveInitiative(request.resource.data)) ||

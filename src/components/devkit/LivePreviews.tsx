@@ -106,7 +106,7 @@ export function FeedPreview({ system, theme }: PreviewProps) {
 
   return (
     <div ref={preview}>
-      <RollFeed title={system === "beyonders" ? "O Eco da Névoa" : "Rolagens da mesa"}
+      <RollFeed system={system} title={system === "beyonders" ? "O Eco da Névoa" : "Rolagens da mesa"}
         entries={stress === "Vazio" ? [] : demoRolls(character, system, stress === "Alerta Crítico")}
         characters={[character]} secretFilter
         creditedRollIds={system === "beyonders" && stress !== "Alerta Crítico" ? creditedDemoRolls : undefined}

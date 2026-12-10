@@ -1,5 +1,5 @@
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const ranks = [
   "A",
@@ -114,9 +114,29 @@ const deck = eventSuits.flatMap((group) =>
   })),
 );
 
-export function AssimilationEventDeck() {
+export function AssimilationEventDeck({ onChoose }: {
+  onChoose?: (event: (typeof deck)[number]) => Promise<void>;
+} = {}) {
   const [hand, setHand] = useState<typeof deck>([]);
   const [chosen, setChosen] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  async function choose(card: (typeof deck)[number]) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await onChoose?.(card);
+      setChosen(card.code);
+    } catch {
+      setError("Não foi possível registrar o evento. Tente novamente.");
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
   function draw() {
     const available = [...deck];
     setHand(
@@ -127,12 +147,14 @@ export function AssimilationEventDeck() {
       ),
     );
     setChosen("");
+    setError("");
   }
   return (
     <section className="space-y-2">
-      <button type="button" className="codex-filter" onClick={draw}>
+      <button type="button" className="btn-ghost-glass min-h-11 rounded-lg px-3 text-sm" disabled={busy} onClick={draw}>
         Sacar três cartas de evento
       </button>
+      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
       <div className="arcana-grid" aria-live="polite">
         {hand
           .filter((card) => !chosen || card.code === chosen)
@@ -150,8 +172,9 @@ export function AssimilationEventDeck() {
                 ) : (
                   <button
                     type="button"
-                    className="codex-filter"
-                    onClick={() => setChosen(card.code)}
+                    className="codex-filter min-h-11"
+                    disabled={busy}
+                    onClick={() => void choose(card)}
                   >
                     Escolher evento
                   </button>

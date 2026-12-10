@@ -16,7 +16,28 @@ import { BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, type TarotDraw } from "@/lib
 import { Timestamp } from "firebase/firestore";
 import { subscribeDiceLogs, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
+import type { CampaignSystem } from "@/lib/systems/types";
 import { DiceFace, type DiceFaceKind } from "@/components/dice/DiceFace";
+
+const contextLabels: Partial<Record<CampaignSystem, string>> = {
+  beyonders: "Tarô",
+  vtm_v5: "Sangue / Rouse",
+  assimilacao: "Cartas / Eventos",
+  ordem_paranormal: "Rituais / Paranormal",
+  vtm_v20: "Disciplinas / Frenesi",
+};
+
+function isContextRoll(entry: DiceLogEntry, system: CampaignSystem) {
+  if (entry.system !== system) return false;
+  switch (system) {
+    case "beyonders": return entry.rollType === "tarot";
+    case "vtm_v5": return entry.rollType === "v5_rouse" || entry.details?.bloodSurge === true;
+    case "assimilacao": return entry.rollType === "assim_event";
+    case "ordem_paranormal": return entry.rollType === "ordem_ritual" || entry.details?.paranormal === true;
+    case "vtm_v20": return entry.rollType === "v20_frenzy" || entry.rollType === "v20_discipline";
+    default: return false;
+  }
+}
 
 const outcomeLabels: Record<string, string> = {
   success: "Sucesso",
@@ -125,6 +146,7 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
   }
   return (
     <>{isBeyonders && <ActingReview campaign={campaignId} characters={characters} source={acting} close={()=>setActing(null)}/>}<RollFeed
+      system={campaign.system ?? "vtm_v5"}
       onMark={isBeyonders?setActing:undefined}
       project={project}
       characters={characters}
@@ -146,12 +168,14 @@ export function RollFeed({
   limit = 30,
   modal = false,
   secretFilter = false,
+  system,
   creditedRollIds, onMark,
 }: {
   limit?: number;
   onDelete?: (entry: DiceLogEntry) => void;
   modal?: boolean;
   secretFilter?: boolean;
+  system: CampaignSystem;
   creditedRollIds?: ReadonlySet<string>;
   onMark?(entry:DiceLogEntry):void;
   characters?: CharacterData[];
@@ -163,27 +187,29 @@ export function RollFeed({
   const [filter, setFilter] = useState("Todas");
   const [preview, setPreview] = useState<TarotDraw | null>(null);
   const millis = (entry: DiceLogEntry) => (entry.createdAt instanceof Timestamp ? entry.createdAt.toMillis() : 0);
+  const contextLabel = contextLabels[system];
+  const filters = ["Todas", "Dados", ...(contextLabel ? [contextLabel] : []),
+    ...(project || secretFilter ? ["Secretas"] : [])];
+  const activeFilter = filters.includes(filter) ? filter : "Todas";
   const rolls = entries
-    .filter(
-      (r) =>
-        filter === "Todas" ||
-        (filter === "Secretas"
-          ? r.isSecret
-          : filter === "Tarô"
-            ? r.rollType === "tarot"
-            : r.rollType !== "tarot" && r.rollType !== "ritual"),
-    )
+    .filter(entry => {
+      if (activeFilter === "Todas") return true;
+      if (activeFilter === "Secretas") return entry.isSecret;
+      const contextual = isContextRoll(entry, system);
+      if (activeFilter === contextLabel) return contextual;
+      return !contextual && entry.rollType !== "tarot" && entry.rollType !== "ritual";
+    })
     .sort((a, b) => millis(b) - millis(a))
     .slice(0, limit);
   return (
     <section aria-label={title} className={`session-type font-sans ${modal ? "loom-history" : "rounded-xl border border-white/10 bg-[#11131d] p-4"}`}>
       <header className={modal ? "loom-view-title" : undefined}><h2 className="font-display tracking-wide text-xl">{title}</h2></header>
       {(modal || project || secretFilter) && (
-        <div className={modal ? "loom-segments" : "feed-filters my-2 flex gap-1 overflow-x-auto"}>
-          {["Todas", "Dados", "Tarô", ...(project || secretFilter ? ["Secretas"] : [])].map((f) => (
+        <div className={modal ? "loom-segments" : "feed-filters my-2 flex flex-wrap gap-1"}>
+          {filters.map((f) => (
             <button
               key={f}
-              aria-pressed={f === filter}
+              aria-pressed={f === activeFilter}
               className={`btn-ghost-glass shrink-0 whitespace-nowrap rounded px-2.5 py-1 text-xs aria-pressed:bg-amber-200/15 aria-pressed:text-amber-100 ${modal ? "" : "min-h-11"}`}
               onClick={() => setFilter(f)}
             >

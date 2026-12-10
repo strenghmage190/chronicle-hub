@@ -98,6 +98,17 @@ export function InitiativeInspector({
         <>
           {sceneReserves ?? (char && renderSheet && <div className="encounter-resources">{renderSheet(char)}</div>)}
           {entry.npcId && system.startsWith("vtm") && <SceneFavors campaign={campaignId} system={system} npcId={entry.npcId} name={entry.name} scene={sceneName}/>}
+          {system === "ordem_paranormal" && block?.fearEnigma?.trim() && (
+            <details className="rounded-lg border border-[var(--border)] p-2">
+              <summary className="btn-ghost-glass cursor-pointer rounded px-2 py-2 text-sm">Enigma de Medo</summary>
+              <p className="my-2 whitespace-pre-wrap text-sm">{block.fearEnigma}</p>
+              <button type="button" className="btn-ghost-glass min-h-11 rounded px-2 text-sm"
+                aria-pressed={entry.conditions.includes("Enigma de Medo resolvido")}
+                onClick={() => toggle("Enigma de Medo resolvido")}>
+                {entry.conditions.includes("Enigma de Medo resolvido") ? "Restaurar selo" : "Destrancar enigma"}
+              </button>
+            </details>
+          )}
           {entry.npcId && <EnemyInitiativeBadge campaign={campaignId} npc={entry.npcId} name={entry.name} />}
           <button
             className="btn-accent rounded-lg px-3 py-2 text-xs"
@@ -148,7 +159,7 @@ export function InitiativeInspector({
                 })
               }
             >
-              {a.label} · {a.display}
+              {system === "vtm_v5" && a.key === "resolve" ? "Perseverança" : a.label} · {a.display}
             </button>
           ))}
           {!attrs.length && <p className="text-sm">{block?.attributes || "Sem atributos registrados."}</p>}

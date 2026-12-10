@@ -239,7 +239,7 @@ export function MiniSheetCardShell({
   statStrip?: ReactNode;
   quickPeek?: ReactNode;
   campaignId: string;
-  onWhisper: () => void;
+  onWhisper?: () => void;
   onSecret: () => void;
   onAdjustXp: (delta: number) => void;
   children: ReactNode;
@@ -269,19 +269,19 @@ export function MiniSheetCardShell({
       {cornerBrackets ? (
         <>
           <span
-            className="pointer-events-none absolute top-2 left-2 h-2.5 w-2.5 border-t border-l border-cyan-400/45"
+            className="pointer-events-none absolute top-2 left-2 h-2.5 w-2.5 border-t border-l border-[var(--accent)]/55"
             aria-hidden="true"
           />
           <span
-            className="pointer-events-none absolute top-2 right-2 h-2.5 w-2.5 border-t border-r border-cyan-400/45"
+            className="pointer-events-none absolute top-2 right-2 h-2.5 w-2.5 border-t border-r border-[var(--accent)]/55"
             aria-hidden="true"
           />
           <span
-            className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l border-cyan-400/45"
+            className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l border-[var(--accent)]/55"
             aria-hidden="true"
           />
           <span
-            className="pointer-events-none absolute right-2 bottom-2 h-2.5 w-2.5 border-r border-b border-cyan-400/45"
+            className="pointer-events-none absolute right-2 bottom-2 h-2.5 w-2.5 border-r border-b border-[var(--accent)]/55"
             aria-hidden="true"
           />
         </>
@@ -290,8 +290,8 @@ export function MiniSheetCardShell({
       <div className="relative flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="space-y-2.5">
           {/* Header */}
-          <div className="flex items-start justify-between gap-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
+            <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2.5">
               {avatarSrc ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -322,15 +322,15 @@ export function MiniSheetCardShell({
 
             <div className="flex shrink-0 items-center gap-1">
               {extraHeaderActions}
-              <button
+              {onWhisper && <button
                 type="button"
                 onClick={onWhisper}
                 title="Enviar sussurro privado"
                 aria-label={`Sussurro para ${character.name}`}
-                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-cyan-300"
+                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--accent-muted)]"
               >
                 <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
+              </button>}
               <button
                 type="button"
                 onClick={onSecret}

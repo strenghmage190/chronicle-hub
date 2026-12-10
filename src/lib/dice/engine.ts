@@ -200,7 +200,8 @@ export function rollV20Pool(
   poolSize: number,
   difficulty = 6,
   specialty = false,
-  rng: RngFn = Math.random
+  rng: RngFn = Math.random,
+  automaticSuccess = false,
 ): V20RollResult {
   const safePool = Math.max(1, Math.min(30, Math.trunc(poolSize)));
   const safeDiff = Math.max(2, Math.min(10, Math.trunc(difficulty)));
@@ -210,10 +211,10 @@ export function rollV20Pool(
   const ones = dice.filter((d) => d === 1).length;
   const baseSuccesses = dice.filter((d) => d >= safeDiff).length;
   const rawSuccesses = baseSuccesses + (specialty ? tens : 0);
-  const netSuccesses = rawSuccesses - ones;
+  const netSuccesses = Math.max(0, rawSuccesses - ones) + Number(automaticSuccess);
 
   let outcome: V20Outcome;
-  if (rawSuccesses === 0 && ones > 0) {
+  if (!automaticSuccess && rawSuccesses === 0 && ones > 0) {
     outcome = "botch";
   } else if (netSuccesses <= 0) {
     outcome = "failure";
@@ -257,12 +258,13 @@ export function rollOrdemCheck(
   attributeDice: number,
   skillBonus = 0,
   rng: RngFn = Math.random,
-  criticalThreshold = 20
+  criticalThreshold = 20,
+  extraDice = 0,
 ): OrdemRollResult {
   const safeAttr = Math.max(-5, Math.min(10, Math.trunc(attributeDice)));
   const safeBonus = Math.trunc(skillBonus);
   const disadvantage = safeAttr <= 0;
-  const count = disadvantage ? 2 : safeAttr;
+  const count = Math.max(1, (disadvantage ? 2 : safeAttr) + extraDice);
 
   const dice = Array.from({ length: count }, () => rollDie(20, rng));
   const chosen = disadvantage ? Math.min(...dice) : Math.max(...dice);
