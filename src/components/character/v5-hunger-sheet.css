@@ -1,9 +1,16 @@
+@property --vtm-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
 @media screen {
   .v5-hunger-sheet {
     --hunger-wash: transparent;
     --hunger-ink: #dfc8b8;
     --hunger-border: #805052;
     background: radial-gradient(ellipse at top, var(--hunger-wash), transparent 38rem);
+    font-variant-numeric: tabular-nums;
   }
   .v5-hunger-sheet[data-hunger="2"],
   .v5-hunger-sheet[data-hunger="3"] {
@@ -21,6 +28,7 @@
     --hunger-ink: #ffe0df;
     --hunger-border: #e86b7a;
   }
+
   .v5-hunger-status {
     display: inline-flex;
     align-items: center;
@@ -35,19 +43,200 @@
   }
   .v5-hunger-status b { font-variant-numeric: tabular-nums; }
   .v5-hunger-sheet[data-hunger="5"] .v5-hunger-status { background: #631e31; }
+
+  /* 1. SVG Film Grain 3% */
+  .v5-film-grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* 2. Vinheta arterial periférica em Fome 4-5 */
+  .v5-hunger-sheet[data-beast-effects="off"] .v5-hunger-vignette {
+    display: none;
+  }
+  .v5-hunger-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 35;
+    opacity: 0;
+    transition: opacity 280ms ease;
+  }
+  .v5-hunger-sheet[data-hunger="4"][data-beast-effects="on"] .v5-hunger-vignette {
+    opacity: 0.72;
+    box-shadow: inset 0 0 90px rgba(138, 3, 3, 0.28);
+  }
+  .v5-hunger-sheet[data-hunger="5"][data-beast-effects="on"] .v5-hunger-vignette {
+    opacity: 1;
+    box-shadow: inset 0 0 120px rgba(200, 18, 38, 0.36);
+  }
+
+  /* 3. Scrollbars ultrafinas editoriais */
+  .vtm-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 175, 55, 0.25) transparent;
+  }
+  .vtm-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+  .vtm-scroll::-webkit-scrollbar-track { background: transparent; }
+  .vtm-scroll::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.22);
+    border-radius: 999px;
+  }
+  .vtm-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(220, 20, 60, 0.55);
+  }
+
+  /* 4. Acordeão suave sem JS */
+  .vtm-accordion-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .vtm-accordion-body[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
+  .vtm-accordion-inner { overflow: hidden; }
+
+  /* 5. Caixas táteis de dano e Humanidade/Manchas */
+  .vtm-box-aggravated {
+    box-shadow: inset 0 0 8px rgba(220, 20, 60, 0.48), 0 0 8px rgba(220, 38, 38, 0.35);
+  }
+  .vtm-hum-gold {
+    background: linear-gradient(145deg, rgba(212, 175, 55, 0.24), rgba(66, 43, 12, 0.45));
+  }
+  .vtm-hum-stain {
+    background: radial-gradient(circle at center, rgba(139, 92, 246, 0.45), rgba(38, 16, 61, 0.85));
+  }
+  .vtm-hum-collision {
+    box-shadow: 0 0 10px rgba(220, 20, 60, 0.65);
+  }
+
+  /* 6. Dados lapidados + Trava da Besta */
+  .vtm-normal-die {
+    background: linear-gradient(135deg, #1b1820 0%, #09070c 60%, #1d1924 100%);
+  }
+  .vtm-normal-die.vtm-ten-die {
+    box-shadow: 0 0 16px rgba(212, 175, 55, 0.48), inset 0 0 8px rgba(251, 191, 36, 0.25);
+  }
+  .vtm-hunger-die {
+    background: radial-gradient(circle at 35% 30%, rgba(185, 28, 28, 0.35), rgba(20, 5, 9, 0.92));
+  }
+  .vtm-beast-verdict {
+    position: relative;
+    border: 1.5px solid transparent;
+    background-image:
+      linear-gradient(#26090e, #1a060a),
+      conic-gradient(from var(--vtm-angle), #dc143c, #d4af37, #7f1d1d, #dc143c);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+  }
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
   .v5-hunger-status { transition: background-color 200ms, border-color 200ms, color 200ms; }
   .v5-hunger-sheet[data-ritual-arrival] .sheet-cockpit { animation: v5-sheet-arrival 280ms ease-out both; }
+  .v5-hunger-sheet[data-hunger="3"][data-beast-effects="on"] .v5-hunger-card {
+    animation: vtm-card-breath 2.8s ease-in-out infinite;
+  }
+  .v5-hunger-sheet[data-hunger="4"][data-beast-effects="on"] .v5-hunger-vignette,
+  .v5-hunger-sheet[data-hunger="5"][data-beast-effects="on"] .v5-hunger-vignette {
+    animation: vtm-heartbeat 2.2s ease-in-out infinite;
+  }
+  .v5-hunger-sheet[data-hunger="4"][data-beast-effects="on"] [aria-label="Medidor de Fome"] button[aria-pressed="true"],
+  .v5-hunger-sheet[data-hunger="5"][data-beast-effects="on"] [aria-label="Medidor de Fome"] button[aria-pressed="true"] {
+    animation: vtm-blood-drop 2.2s ease-in-out infinite;
+  }
+  .v5-tracker-impaired,
+  .v5-humanity-degenerating {
+    animation: vtm-card-breath 2.4s ease-in-out infinite;
+  }
+  .vtm-box-superficial svg,
+  .vtm-box-superficial img {
+    animation: vtm-slash-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .vtm-hum-stain {
+    animation: vtm-stain-spread 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .vtm-hunger-die.is-reroll-mode:hover {
+    animation: beast-reject 0.22s ease-in-out;
+    box-shadow: 0 0 14px rgba(220, 20, 60, 0.75);
+  }
+  .vtm-beast-verdict {
+    animation: vtm-angle-spin 4s linear infinite;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .v5-hunger-sheet [aria-label="Medidor de Fome"] button { animation: none; }
+  .v5-hunger-sheet [aria-label="Medidor de Fome"] button,
+  .vtm-accordion-body,
+  .v5-hunger-vignette,
+  .vtm-beast-verdict {
+    animation: none !important;
+    transition: none !important;
+  }
 }
+
 @keyframes v5-sheet-arrival { from { opacity: .4; } to { opacity: 1; } }
-.v5-power-editorial{padding:.85rem 1rem;border:1px solid var(--border);border-left:3px solid var(--accent);background:var(--bg-surface);}
-.v5-power-editorial header{display:flex;align-items:baseline;gap:.6rem;}
-.v5-power-editorial header small,.v5-power-editorial dt{font-size:.72rem;color:var(--text-secondary);}
-.v5-power-editorial dl,.v5-power-editorial dl>div{display:flex;flex-wrap:wrap;gap:.4rem;align-items:baseline;}
-.v5-power-editorial dl{gap:1.25rem;margin:.4rem 0;font-size:.84rem;}
-.v5-power-editorial button{min-height:44px;padding:.4rem .65rem;margin:.3rem .3rem 0 0;}
+@keyframes vtm-heartbeat {
+  0%, 100% { box-shadow: inset 0 0 70px rgba(138, 3, 3, 0.16); }
+  12% { box-shadow: inset 0 0 130px rgba(220, 20, 60, 0.42); }
+  24% { box-shadow: inset 0 0 85px rgba(138, 3, 3, 0.22); }
+  36% { box-shadow: inset 0 0 115px rgba(200, 18, 38, 0.34); }
+  55% { box-shadow: inset 0 0 70px rgba(138, 3, 3, 0.16); }
+}
+@keyframes vtm-card-breath {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 20, 60, 0); }
+  50% { box-shadow: 0 0 14px rgba(220, 20, 60, 0.28); }
+}
+@keyframes vtm-blood-drop {
+  0%, 100% { filter: brightness(1); }
+  20% { filter: brightness(1.22); }
+}
+@keyframes vtm-slash-in {
+  from { opacity: 0.25; transform: scale(0.72) rotate(-8deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes vtm-stain-spread {
+  from { opacity: 0.3; transform: scale(0.65); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes beast-reject {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px) rotate(-1.5deg); }
+  75% { transform: translateX(3px) rotate(1.5deg); }
+}
+@keyframes vtm-angle-spin {
+  to { --vtm-angle: 360deg; }
+}
+
+.v5-power-editorial {
+  padding: .85rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-surface);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.v5-power-editorial:hover {
+  border-color: rgba(212, 175, 55, 0.42);
+  box-shadow: 0 0 18px rgba(220, 20, 60, 0.14);
+}
+.v5-power-editorial header { display: flex; align-items: baseline; gap: .6rem; }
+.v5-power-editorial header small, .v5-power-editorial dt { font-size: .72rem; color: var(--text-secondary); }
+.v5-power-editorial dl, .v5-power-editorial dl > div { display: flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; }
+.v5-power-editorial dl { gap: 1.25rem; margin: .4rem 0; font-size: .84rem; }
+
+@media print {
+  .v5-hunger-sheet {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .v5-hunger-vignette,
+  .v5-film-grain,
+  .no-print {
+    display: none !important;
+  }
+}

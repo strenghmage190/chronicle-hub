@@ -131,10 +131,15 @@ export function DiceFace({
       }
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden border bg-[var(--bg-base)] select-none transition-all",
+        isV5 && !isHunger && "vtm-normal-die",
+        isHunger && "vtm-hunger-die",
+        selectable && isHunger && "is-reroll-mode",
+        isTen && isV5 && "vtm-ten-die",
+        isBestialOne && "vtm-bestial-one",
         sizeClass,
         borderTone,
         animate && "animate-dice-tumble",
-        selectable && !isHunger && "cursor-pointer hover:scale-105 hover:border-amber-300",
+        selectable && !isHunger && "cursor-pointer hover:-translate-y-1 hover:border-zinc-300",
         interactiveDisabled && "cursor-not-allowed opacity-85"
       )}
     >
