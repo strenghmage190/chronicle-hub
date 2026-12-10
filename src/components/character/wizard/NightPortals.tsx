@@ -1,5 +1,5 @@
 import { ChevronDown, Link2Off, Sword, Paperclip } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ClanSigil } from "./BloodRitual";
 import "./night-portals.css";
 
@@ -100,9 +100,11 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
   const lawsId = useId();
   const focus = useRef<HTMLButtonElement>(null);
   const previous = useRef(phase);
-  useEffect(() => {
-    if (opening) return;
-    if (phase !== previous.current) focus.current?.focus({preventScroll:true});
+  useLayoutEffect(() => {
+    if (opening || phase === previous.current) return;
+    const target = focus.current;
+    target?.closest(".studio-main")?.scrollTo({ top: 0, behavior: "instant" });
+    target?.focus({ preventScroll: true });
     previous.current = phase;
   }, [phase, opening]);
   useEffect(() => {

@@ -212,15 +212,17 @@
 .mortal-optional { color: #d1b7ad; font-size: 0.7rem; margin-left: 0.25rem; }
 
 @media (max-width: 767px) {
-  .mortal-dossier { grid-template-columns: minmax(0, 1fr); }
+  .mortal-dossier, .mortal-aims { grid-template-columns: minmax(0, 1fr); }
+  .mortal-dossier .mortal-motivation .mortal-motivation-suggestions {
+    position: static;
+    margin-block-start: .25rem;
+  }
+  .mortal-motivation-suggestions button { min-height: 2.75rem; }
   .mortal-dossier :is(.mortal-chips, .mortal-sire-suggestions) button,
   .mortal-dossier .ritual-disclose,
   .mortal-dossier .mortal-portrait button,
   .studio-main .mortal-dossier .input-dark { min-height: 2.75rem; }
   .mortal-legend-actions { top: -2rem; }
-}
-@media (max-width: 380px) {
-  .mortal-identity, .mortal-aims { grid-template-columns: minmax(0, 1fr); }
 }
 
 .mortal-extended { display: grid; gap: .9rem; }

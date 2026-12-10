@@ -516,3 +516,29 @@
   .bw .bw-card[data-origin]::before { outline: 2px dashed #e797a5; outline-offset: 3px; }
   .bw[data-connecting] :is(.bw-list button, .bw-connection button, .bw-dossier-actions button) { min-height: 2.75rem; }
 }
+
+.bw .bw-details-toggle { display: none; }
+.bw-details { display: grid; gap: .3rem; }
+
+@media (max-width: 767px) {
+  .bw .bw-legend {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .bw .bw-legend button { justify-content: start; }
+  .bw .bw-details-toggle {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    min-height: 2.75rem;
+    padding-inline: .65rem;
+    background: #2e2028;
+  }
+  .bw-details-toggle small { color: #dfbe9a; }
+  .bw-details[data-expanded="false"] { display: none; }
+  .bw :is(.bw-name-row button, .bw-heading button, .bw-list button, .bw-dossier-actions button, .bw-details .bw-choices button) {
+    min-height: 2.75rem;
+  }
+  .bw aside :is(input, textarea) { font-size: max(16px, 1rem); }
+}

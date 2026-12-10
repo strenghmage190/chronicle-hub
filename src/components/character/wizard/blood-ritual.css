@@ -636,3 +636,10 @@
   .sanctuary-bonds label:has(:checked) { background: #332128; border-color: #bd916d; }
   .sanctuary-editor :is(input:not([type="radio"]), textarea, .blood-chips button) { min-height: 2.75rem; }
 }
+
+.sanctuary-photo img { max-height: 9rem; }
+@media (max-width: 767px) {
+  .studio-main .sanctuary .sanctuary-editor :is(input:not([type="radio"]), textarea) { font-size: max(16px, 1rem); }
+  .sanctuary-vows { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+  .sanctuary-vows button { text-align: start; }
+}

@@ -225,3 +225,14 @@
   .vitae-before-groups .skill-profile-summary { min-height: 3.25rem; }
   .vitae-tray .vitae-focus button { min-height: 2.75rem; }
 }
+
+@media (max-height: 540px) {
+  .vitae-tray { position: static; }
+}
+
+@media (max-width: 767px) {
+  .vitae-tray-head { margin-bottom: .25rem; }
+  .vitae-tray .specialty-shortcut { margin-top: 0; }
+  .vitae-tray .skill-profile-summary { margin-bottom: .3rem; }
+  .vitae-before-groups .skill-profile-summary { margin-bottom: .25rem; }
+}

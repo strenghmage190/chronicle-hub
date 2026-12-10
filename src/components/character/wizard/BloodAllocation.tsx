@@ -59,7 +59,6 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   const [preferredLevel, setPreferredLevel] = useState<keyof Targets>();
   const [skillCategory, setSkillCategory] = useState<Category>(categories[0]);
   const windowId = useId();
-  const allocation = useRef<HTMLElement>(null);
   const remaining = { ...targets };
   let marked = 0;
   for (const { key } of traits) {
@@ -69,6 +68,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   }
   const nextLevel = preferredLevel && remaining[preferredLevel] > 0
     ? preferredLevel : levels.find(level => remaining[level] > 0);
+  const tray = useRef<HTMLElement>(null);
   const rack = useRef<HTMLDivElement>(null);
   const previousStock = useRef<{ counts: Targets; active: typeof nextLevel } | undefined>(undefined);
   const { 4: apexStock, 3: goodStock, 2: mediumStock, 1: weakStock } = remaining;
@@ -115,11 +115,11 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
     change({ ...values, [key]: level });
   }
 
-  return <section ref={allocation} className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
+  return <section className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
     {skill && <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
       <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
     </div>}
-    <section className="vitae-tray" aria-label="Bandeja de frascos de vitae">
+    <section ref={tray} className="vitae-tray" aria-label="Bandeja de frascos de vitae">
       {trayHeader}
       <div className="vitae-tray-head">
         <h4>{skill ? "Frascos de vitae" : "Frascos de atributos"}</h4>
@@ -153,8 +153,17 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
           <button type="button" key={group} aria-pressed={skillCategory === group}
             aria-controls={windowId + "-" + group}
             onClick={() => {
+              if (skillCategory === group) return;
               setSkillCategory(group);
-              allocation.current?.closest(".studio-main")?.scrollTo({ top: 0 });
+              const rail = tray.current;
+              const stage = rail?.closest<HTMLElement>(".studio-main");
+              if (rail && stage && getComputedStyle(rail).position === "sticky") {
+                const list = rail.parentElement?.querySelector(".vitae-windows");
+                if (list) stage.scrollBy({
+                  top: list.getBoundingClientRect().top - rail.getBoundingClientRect().bottom - 8,
+                  behavior: "instant",
+                });
+              }
             }}>
             {skillGroups[group]} <small>{count}/{members.length}</small>
           </button>
@@ -162,9 +171,15 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
       </div>}
       {trayShortcut}
     </section>
-    <p className="vitae-hint">Clique em um nome para aplicar o frasco ativo. Clique novamente para devolvê-lo.</p>
+    <p className="vitae-hint">Toque ou clique no nome para aplicar ou devolver o frasco.</p>
     {children && <div className="vitae-before-groups">{children}</div>}
-    <div className="vitae-windows">
+    <div className="vitae-windows" onFocus={event => {
+      const rail = tray.current;
+      const target = event.target;
+      if (!rail || !target.matches(":focus-visible") || getComputedStyle(rail).position !== "sticky") return;
+      const hiddenByTray = rail.getBoundingClientRect().bottom - target.getBoundingClientRect().top;
+      if (hiddenByTray > 0) rail.closest(".studio-main")?.scrollBy({ top: -hiddenByTray - 8, behavior: "instant" });
+    }}>
       {groups.map(({ group, members, count }) => {
         return <section className="vitae-window" key={group} id={windowId + "-" + group}
           data-inactive={skill && group !== skillCategory || undefined}

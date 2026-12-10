@@ -105,30 +105,30 @@ export function WizardShell({
   const [showFrame, setShowFrame] = useState(false);
   const immersive = supportsScene && !showFrame;
   const sceneToggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setShowFrame(false);
   }, [act, open]);
   const main = useRef<HTMLElement>(null);
-  const previousAct = useRef<string | undefined>(undefined);
+  const previousAct = useRef<{ id: string; index: number } | undefined>(undefined);
   useLayoutEffect(() => {
     const previous = previousAct.current;
     const current = open && system === "vtm_v5" && mode === "guided" ? act : undefined;
-    previousAct.current = current;
+    previousAct.current = current ? { id: current, index: stepIndex } : undefined;
     const stage = main.current;
-    if (!stage || !previous || !current || previous === current) return;
+    if (!stage || !previous || !current || previous.id === current) return;
     setMobilePreviewOpen(false);
-    stage.scrollTop = 0;
+    stage.scrollTo({ top: 0, behavior: "instant" });
     stage.focus({ preventScroll: true });
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const animation = stage.animate([{ opacity: .6 }, { opacity: 1 }], {
-      duration: 220, easing: "ease-out",
-    });
+    const distance = stepIndex > previous.index ? 6 : -6;
+    const timing = { duration: 200, easing: "cubic-bezier(.2,.65,.3,1)" };
+    const animation = stage.animate([{ opacity: .86 }, { opacity: 1 }], timing);
     const title = stage.querySelector(".studio-heading")?.animate(
-      [{ transform: "translateY(5px)" }, { transform: "translateY(0)" }],
-      { duration: 220, easing: "ease-out" },
+      [{ transform: `translateY(${distance}px)` }, { transform: "translateY(0)" }],
+      timing,
     );
     return () => { animation.cancel(); title?.cancel(); };
-  }, [act, mode, open, system]);
+  }, [act, mode, open, stepIndex, system]);
   const previewCard = useRef<HTMLElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {

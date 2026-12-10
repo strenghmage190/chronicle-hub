@@ -228,16 +228,12 @@
   .hunt-index {
     border: 0;
   }
-  .hunt-catalog {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
+  .hunt-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .hunt-entry {
-    flex: 0 0 78%;
-    scroll-snap-align: start;
-    border-bottom: 1px solid #493a3b;
-  }
+  .hunt-catalog { max-height: min(40dvh, 14rem); }
+  .hunt-entry { min-height: 3.6rem; }
   .hunt-file {
     overflow: visible;
   }
@@ -315,6 +311,7 @@
   .hunt-archive :is(.hunt-mobile-current button, .hunt-filters button, .hunt-picks button, .power-socket) {
     min-height: 2.75rem;
   }
+  .hunt-intro { min-height: 10rem; }
   .hunt-banner { padding: .7rem .8rem; }
   .hunt-banner p { margin-top: .35rem; }
 }

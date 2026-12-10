@@ -268,12 +268,11 @@
   0% { opacity:.63; transform:none; }
   100% { opacity:0; transform:translate3d(calc(-95px * var(--direction)),var(--dy),115px) rotate(var(--spin)) rotateY(18deg); }
 }
-.cathedral-scene { animation:cathedral-arrive 550ms ease-out both; }
-@keyframes cathedral-arrive { from { opacity:.32; transform:translateX(calc(20px * var(--direction,0))) scale(.95); } }
+.cathedral-scene { animation:cathedral-arrive 240ms ease-out both; }
+@keyframes cathedral-arrive { from { opacity:.7; transform:translateX(calc(8px * var(--direction,0))) scale(.99); } }
 @media(prefers-reduced-motion:reduce) {
   .cathedral-fragments { display:none; }
-  .cathedral-scene { animation:cathedral-fade 140ms linear; }
-  @keyframes cathedral-fade { from {opacity:.55} }
+  .cathedral-scene { animation:none; }
 }
 .ritual-studio[data-edition="vtm_v5"] .studio-card { border-radius:50% 50% .6rem .6rem / 3.4rem 3.4rem .6rem .6rem; }
 @media(max-width:700px) {

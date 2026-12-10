@@ -39,8 +39,8 @@
 @keyframes pact-cross { to { transform:scale(1.25); opacity:0; } }
 @keyframes pact-left { to { transform:rotateY(-115deg); } }
 @keyframes pact-right { to { transform:rotateY(115deg); } }
-.pact-letter { margin:12px auto; width:94%; max-width:900px; padding:12px clamp(14px,2.6cqw,27px); font-size:13px; line-height:1.35; animation:pact-lift .46s cubic-bezier(.22,1,.36,1) both; }
-@keyframes pact-lift { from { opacity:0; transform:perspective(1200px) rotateX(18deg) translateY(24px) scale(.88); } }
+.pact-letter { margin:12px auto; width:94%; max-width:900px; padding:12px clamp(14px,2.6cqw,27px); font-size:13px; line-height:1.35; animation:pact-lift .28s cubic-bezier(.22,1,.36,1) both; }
+@keyframes pact-lift { from { opacity:.72; transform:translateY(8px) scale(.985); } }
 .pact-letter header,.pact-letter footer,.pact-treaty { display:flex; align-items:center; gap:12px; }
 .pact-letter header { padding-bottom:8px; border-bottom:1px solid var(--mark); }
 .pact-letter header button,.pact-treaty button { margin-left:auto; font-size:12px; text-decoration:underline; text-underline-offset:3px; }
@@ -227,3 +227,9 @@
   box-shadow: inset 0 -2px #bd965b;
 }
 .pact-letter[data-paper=elisio] .pact-sign { background: #edcc8c; color: #271610; }
+
+@media (max-width: 767px) {
+  .domain-register .v5-domain-options button { min-height: 2.75rem; }
+  .pact-treaty { flex-wrap: wrap; gap: .25rem .5rem; }
+  .pact-treaty > div { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+}

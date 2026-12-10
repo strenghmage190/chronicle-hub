@@ -88,6 +88,8 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     dossier.current?.scrollTo({ top: 0 });
   }, [active]);
   const secretsId = useId();
+  const detailsId = useId();
+  const [detailsFor, setDetailsFor] = useState("");
   const connectionHeading = useRef<HTMLHeadingElement>(null);
   const connectButton = useRef<HTMLButtonElement>(null);
   const restoreConnectFocus = useRef(false);
@@ -627,26 +629,6 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                 {!link && node.note && <p>{node.note}</p>}
                 <fieldset hidden={!!link} disabled={!change}>
                   <legend className="sr-only">Editar vínculo</legend>
-                  {change && node.sourceKey.startsWith("custom:") && (
-                    <div className="bw-choices">
-                      {Object.entries(freeRoles).map(([role, type]) => (
-                        <button
-                          key={role}
-                          type="button"
-                          aria-pressed={node.wireLabel === role}
-                          onClick={() =>
-                            patch(node.id, {
-                              wireLabel: role,
-                              wireType: type,
-                              kind: type === "boon" ? "kindred" : type === "enemy" ? "threat" : "mortal",
-                            })
-                          }
-                        >
-                          {role}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                   <div className="bw-name-row">
                     <label>
                       Nome do vínculo
@@ -670,51 +652,78 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                       </button>
                     )}
                   </div>
-                  <div className="bw-choices">
-                    {types.map((t) => (
-                      <button
-                        type="button"
-                        aria-pressed={node.wireType === t}
-                        key={t}
-                        onClick={() => patch(node.id, { wireType: t })}
-                      >
-                        <i style={{ background: threads[t][1] }} />
-                        {threads[t][0]}
-                      </button>
-                    ))}
-                  </div>
-                  <label>
-                    Etiqueta no fio
-                    <input
-                      maxLength={24}
-                      value={node.wireLabel}
-                      onChange={(e) => patch(node.id, { wireLabel: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Segredo ou gancho
-                    <textarea
-                      maxLength={1200}
-                      value={node.secret}
-                      onChange={(e) => patch(node.id, { secret: e.target.value })}
-                    />
-                  </label>
-                  {change && (
-                    <>
-                      <button className="bw-suggestion-toggle btn-ghost-glass" type="button"
-                        aria-expanded={suggestionsFor === node.id} aria-controls={secretsId}
-                        onClick={() => setSuggestionsFor(suggestionsFor === node.id ? "" : node.id)}>
-                        Sugestões de segredo
-                      </button>
-                      <div className="bw-prompts" id={secretsId} hidden={suggestionsFor !== node.id}>
-                        {secretPrompts(node).map(prompt => (
-                          <button key={prompt} type="button" onClick={() => patch(node.id, { secret: prompt })}>
-                            {prompt}
+                  {change && <button className="bw-details-toggle btn-ghost-glass" type="button"
+                    aria-expanded={detailsFor === node.id} aria-controls={detailsId}
+                    onClick={() => setDetailsFor(detailsFor === node.id ? "" : node.id)}>
+                    Detalhes do fio <small>{threads[node.wireType][0]}{node.secret.trim() && " · Com segredo"}</small>
+                  </button>}
+                  <div className="bw-details" id={detailsId} data-expanded={!change || detailsFor === node.id}>
+                    {change && node.sourceKey.startsWith("custom:") && (
+                      <div className="bw-choices">
+                        {Object.entries(freeRoles).map(([role, type]) => (
+                          <button
+                            key={role}
+                            type="button"
+                            aria-pressed={node.wireLabel === role}
+                            onClick={() =>
+                              patch(node.id, {
+                                wireLabel: role,
+                                wireType: type,
+                                kind: type === "boon" ? "kindred" : type === "enemy" ? "threat" : "mortal",
+                              })
+                            }
+                          >
+                            {role}
                           </button>
                         ))}
                       </div>
-                    </>
-                  )}
+                    )}
+                    <div className="bw-choices">
+                      {types.map((t) => (
+                        <button
+                          type="button"
+                          aria-pressed={node.wireType === t}
+                          key={t}
+                          onClick={() => patch(node.id, { wireType: t })}
+                        >
+                          <i style={{ background: threads[t][1] }} />
+                          {threads[t][0]}
+                        </button>
+                      ))}
+                    </div>
+                    <label>
+                      Etiqueta no fio
+                      <input
+                        maxLength={24}
+                        value={node.wireLabel}
+                        onChange={(e) => patch(node.id, { wireLabel: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Segredo ou gancho
+                      <textarea
+                        maxLength={1200}
+                        value={node.secret}
+                        onChange={(e) => patch(node.id, { secret: e.target.value })}
+                      />
+                    </label>
+                    {change && (
+                      <>
+                        <button className="bw-suggestion-toggle btn-ghost-glass" type="button"
+                          aria-expanded={suggestionsFor === node.id} aria-controls={secretsId}
+                          onClick={() => setSuggestionsFor(suggestionsFor === node.id ? "" : node.id)}>
+                          Sugestões de segredo
+                        </button>
+                        <div className="bw-prompts" id={secretsId} hidden={suggestionsFor !== node.id}>
+                          {secretPrompts(node).map(prompt => (
+                            <button key={prompt} type="button" onClick={() => patch(node.id, { secret: prompt })}>
+                              {prompt}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </fieldset>
                 {!link && web.crossEdges
                   .filter((e) => e.fromId === node.id || e.toId === node.id)
