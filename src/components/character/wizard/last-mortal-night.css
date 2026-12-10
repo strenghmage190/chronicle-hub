@@ -1,0 +1,224 @@
+.mortal-dossier {
+  --mortal-brass: #d5ad71;
+  --mortal-rose: #f0a4af;
+  --mortal-rule: #655044;
+  display: grid;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  gap: 0.8rem;
+  align-items: start;
+}
+.mortal-register,
+.mortal-relics {
+  display: grid;
+  gap: 0.95rem;
+  min-width: 0;
+  padding: clamp(0.75rem, 1.5vw, 1rem);
+  border: 1px solid var(--mortal-rule);
+  background: linear-gradient(145deg, #201216ef, #0f0b0ef5 65%);
+}
+.mortal-register { border-top-color: var(--mortal-brass); }
+.mortal-relics { gap: 0.65rem; border-top-color: #b76a7a; }
+.mortal-dossier :is(fieldset, section) { min-width: 0; }
+.mortal-dossier :is(legend, h3) {
+  font-family: var(--ritual-title);
+  font-size: 1rem;
+  color: #f3dec3;
+  margin: 0 0 0.35rem;
+  padding: 0;
+}
+.mortal-identity,
+.mortal-aims {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0.55rem;
+  align-items: end;
+}
+.mortal-aims { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mortal-dossier .mortal-field {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #efded6;
+}
+.mortal-field > span:first-child:not(.mortal-optional) {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.studio-main .mortal-dossier .input-dark {
+  display: block;
+  width: 100%;
+  min-height: 2.45rem;
+  margin-top: 0.24rem;
+  padding: 0.38rem 0.55rem;
+  border-color: #6d5550;
+}
+.mortal-dossier #v5-identity-name {
+  font-family: var(--font-cinzel), var(--ritual-title);
+  font-size: 1.15rem;
+}
+.mortal-motivation { position: relative; }
+.mortal-motivation[data-tone="gold"] { --motive: var(--mortal-brass); }
+.mortal-motivation[data-tone="crimson"] { --motive: var(--mortal-rose); }
+.mortal-dossier .mortal-motivation label > span { color: var(--motive); }
+.studio-main .mortal-motivation .input-dark { border-inline-start: 2px solid var(--motive); }
+.mortal-dossier .mortal-motivation .mortal-motivation-suggestions {
+  display: none;
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 1;
+  background: #1e1117;
+  border: 1px solid var(--mortal-rule);
+  padding: 0.3rem;
+}
+.mortal-dossier .mortal-motivation:focus-within .mortal-motivation-suggestions { display: grid; }
+.mortal-dossier .mortal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+.mortal-chips button,
+.mortal-sire-suggestions button,
+.mortal-library button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0.24rem 0.48rem;
+  border: 1px solid #6a4e50;
+  border-radius: 0.23rem;
+  background: #261820;
+  color: #f1dfd6;
+  font-size: 0.74rem;
+  line-height: 1.2;
+  text-align: start;
+}
+.mortal-dossier button :is(svg, small) { flex-shrink: 0; }
+:is(.mortal-chips, .mortal-sire-suggestions, .mortal-library) button:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--mortal-brass, #d5ad71);
+  background: #40262c;
+}
+.mortal-dossier :is(.mortal-chips, .mortal-library, .mortal-sire-suggestions) button:focus-visible {
+  outline: 2px solid var(--mortal-brass);
+  outline-offset: 2px;
+}
+.mortal-echoes { position: relative; }
+.mortal-dossier .mortal-echoes legend { max-width: calc(100% - 6rem); }
+.mortal-legend-actions { position: absolute; right: 0; top: -2rem; }
+.mortal-dossier .ritual-disclose {
+  min-height: 2rem;
+  color: #e5bf91;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+}
+.mortal-dossier .ritual-disclose:disabled { opacity: 0.6; }
+.mortal-reflection { margin-top: 0.45rem; }
+.mortal-reflection .mortal-chips,
+.mortal-mark-options,
+.mortal-feelings { margin-top: 0.42rem; }
+.mortal-dossier .mortal-concept {
+  background: transparent;
+  padding: 0;
+  border: 0;
+}
+.mortal-dossier .mortal-concept label { margin: 0; }
+.mortal-lineage-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+.mortal-dossier .mortal-concept .vitae-categories {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 0.2rem;
+  margin-top: 0.4rem;
+}
+.mortal-dossier .mortal-concept .vitae-categories button { flex: none; }
+.mortal-dossier .mortal-concept .mortal-lives {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mortal-dossier .mortal-concept .mortal-lives button {
+  min-height: 2.45rem;
+  padding: 0.35rem;
+}
+.mortal-sire-suggestions {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  margin-top: 0.4rem;
+  padding: 0.2rem;
+}
+.mortal-sire-suggestions button { flex: 0 0 auto; }
+.mortal-sire-suggestions small { display: block; color: #e2b480; }
+.mortal-portrait { display: grid; gap: 0.35rem; }
+.mortal-portrait h3 { margin: 0; }
+.mortal-portrait-arch {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  justify-self: center;
+  width: 6.4rem;
+  height: 7rem;
+  border: 1px solid #c49a62;
+  border-radius: 50% 50% 5px 5px / 36% 36% 5px 5px;
+  background: radial-gradient(ellipse at 50% 25%, #411d28, #140d11 70%);
+  color: var(--mortal-brass);
+}
+.mortal-portrait-arch img { width: 100%; height: 100%; object-fit: cover; }
+.mortal-portrait .ritual-disclose { justify-self: start; }
+.mortal-library {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.mortal-library button { flex-direction: column; text-align: center; padding: 0.25rem; }
+.mortal-library img { width: 100%; aspect-ratio: 4 / 5; height: auto; object-fit: cover; }
+.mortal-shields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.mortal-shields button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.24rem;
+  min-height: 6.5rem;
+  padding: 0.45rem 0.24rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--shield) 55%, #3d2830);
+  border-top-color: var(--shield);
+  border-radius: 0.16rem 0.16rem 48% 48% / 0.16rem 0.16rem 22% 22%;
+  background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--shield) 21%, #211017), #140c11 75%);
+  color: #f4e2d4;
+  font-size: 0.71rem;
+  text-align: center;
+  line-height: 1.2;
+}
+.mortal-shields button[data-tone="amber"] { --shield: #e79455; }
+.mortal-shields button[data-tone="crimson"] { --shield: #ed7f96; }
+.mortal-shields button[data-tone="gold"] { --shield: #f7d280; }
+.mortal-shields button svg { color: var(--shield); }
+.mortal-shields button strong { font-family: var(--ritual-title); font-size: 0.78rem; }
+.mortal-shields button small { color: #e1c9c1; font-size: 0.65rem; }
+.mortal-shields button:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--shield);
+  background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--shield) 36%, #211017), #201018 80%);
+}
+.mortal-shields button[aria-pressed="true"] strong { color: var(--shield); }
+.mortal-optional { color: #d1b7ad; font-size: 0.7rem; margin-left: 0.25rem; }
+
+@media (max-width: 760px) {
+  .mortal-dossier { grid-template-columns: minmax(0, 1fr); }
+  .mortal-dossier :is(.mortal-chips, .mortal-sire-suggestions) button,
+  .mortal-dossier .ritual-disclose,
+  .mortal-dossier .mortal-portrait button,
+  .studio-main .mortal-dossier .input-dark { min-height: 2.75rem; }
+  .mortal-legend-actions { top: -2rem; }
+}
+@media (max-width: 380px) {
+  .mortal-identity, .mortal-aims { grid-template-columns: minmax(0, 1fr); }
+}

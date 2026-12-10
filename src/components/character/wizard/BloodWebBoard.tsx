@@ -11,6 +11,7 @@ import {
   type WebNode,
   type Thread,
 } from "@/lib/v5/bloodWeb";
+import { safeUuid } from "@/lib/utils";
 import { ClanSigil, clanStyle } from "./BloodRitual";
 import "./blood-web.css";
 
@@ -168,7 +169,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
         crossEdges: [
           ...web.crossEdges,
           {
-            id: crypto.randomUUID(),
+            id: safeUuid(),
             fromId: link,
             toId: id,
             label: crossLabel.trim(),
@@ -388,7 +389,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
               disabled={web.nodes.length >= 8}
               onClick={() => {
                 const n = placeFree(
-                  newNode("custom:" + crypto.randomUUID(), "Livre", "Rival", "enemy"),
+                  newNode("custom:" + safeUuid(), "Livre", "Rival", "enemy"),
                   web.nodes,
                   web.nodes.length + 1,
                 );

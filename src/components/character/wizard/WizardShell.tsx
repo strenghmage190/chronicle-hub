@@ -41,6 +41,8 @@ interface WizardShellProps {
   watermarkSrc?: string | null;
   watermarkIsMask?: boolean;
   livePreview?: ReactNode;
+  presentation?: "page" | "dialog";
+  draftStatus?: "saved" | "unavailable";
   children: ReactNode;
 }
 
@@ -89,6 +91,8 @@ export function WizardShell({
   watermarkSrc,
   watermarkIsMask = false,
   livePreview,
+  presentation = "dialog",
+  draftStatus,
   children,
 }: WizardShellProps) {
   const [issuesOpen,setIssuesOpen]=useState(false);
@@ -111,12 +115,12 @@ export function WizardShell({
         if (immersive) {
           setShowFrame(true);
           requestAnimationFrame(() => sceneToggle.current?.focus());
-        } else onClose();
+        } else if (presentation === "dialog") onClose();
       }
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [open, onClose, submitting, immersive]);
+  }, [open, onClose, submitting, immersive, presentation]);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
     if (system==="vtm_v5") setVisited(v=>v.includes(stepIndex)?v:[...v,stepIndex]);
@@ -135,11 +139,13 @@ export function WizardShell({
   }
   return (
     <div
-      role="dialog"
-      aria-modal="true"
+      role={presentation === "dialog" ? "dialog" : undefined}
+      aria-modal={presentation === "dialog" || undefined}
       aria-label={title}
       style={atmosphere}
       data-edition={system}
+      data-presentation={presentation}
+      data-act={guided ? act : undefined}
       data-scene={immersive ? act : undefined}
       className="ritual-studio beyonders-ritual system-surface"
       data-preview-open={mobilePreviewOpen}
@@ -185,6 +191,9 @@ export function WizardShell({
                 </button>
               ))}
             </div>
+            {presentation === "page" && <span className="studio-draft" role="status">
+              {draftStatus === "saved" ? "Rascunho salvo" : draftStatus === "unavailable" ? "Rascunho indisponível" : ""}
+            </span>}
             {guided && (
               <span className="studio-count">
                 {stepIndex + 1} / {steps.length}
@@ -195,7 +204,7 @@ export function WizardShell({
               onClick={onClose}
               disabled={submitting}
               className="studio-exit"
-              aria-label="Sair da criação"
+              aria-label={presentation === "page" ? "Voltar à lista de fichas" : "Sair da criação"}
             >
               <X size={18} />
             </button>

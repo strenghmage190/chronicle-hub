@@ -53,7 +53,7 @@ function CampaignTitleSync({ campaign }: { campaign: Campaign }) {
       label = getSystemMeta(campaign.system).factionLabel;
     }
     if (section === "characters" && rest.length > 1) {
-      label = "Ficha de Personagem";
+      label = rest[1] === "new" ? "Criação de Personagem" : "Ficha de Personagem";
     }
 
     document.title = label

@@ -103,6 +103,7 @@ export function SessionDashboard() {
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
+  const dedicatedCreation = occult || campaignSystem === "vtm_v5";
   const combatOpen = tableTab === "Combate & iniciativa";
   const compactCombat = occult && combatOpen;
   const [fullscreen, setFullscreen] = useState(false);
@@ -497,7 +498,7 @@ export function SessionDashboard() {
             <ShieldSealIcon kind="threat" />
             Ameaça
           </button>
-          <button onClick={() => (occult ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true))}>
+          <button onClick={() => (dedicatedCreation ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true))}>
             <ShieldSealIcon kind="sheet" />
             Nova ficha
           </button>
@@ -670,7 +671,7 @@ export function SessionDashboard() {
                     <button
                       type="button"
                       onClick={() =>
-                        campaignSystem === "beyonders"
+                        dedicatedCreation
                           ? router.push(`/c/${campaign.id}/characters/new`)
                           : setCreateCharOpen(true)
                       }

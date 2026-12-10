@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { characterWeb, emptyWeb, newNode, sources, syncWeb } from "./bloodWeb";
 import type { Advantage, CharacterData } from "./types";
+import { createDefaultCharacterPayload } from "./rules";
 
 const contact: Advantage = { id: "contact", name: "Contatos", description: "", dots: 1, type: "background" };
 const initial = sources("Eva", "Brujah", "Camarilla", [contact], []);
@@ -51,4 +52,20 @@ it("reconstitui fichas antigas e inclui apenas pilares preenchidos", () => {
     "source:touchstone:I",
   ]);
   expect(web.nodes[2].note).toBe("Proteja os vivos");
+});
+
+it("leva o sentimento e a lembrança do Abraço ao fio do Senhor", () => {
+  const web = characterWeb({
+    ...createDefaultCharacterPayload({ campaignId: "c", userId: "u", name: "Celina", playerName: "Clara" }),
+    id: "celina",
+    sire: "Eva",
+    systemData: { sireClan: "Brujah", sireFeeling: "Desaparecido", embraceMemory: "Uma chave no bolso" },
+  });
+  expect(web.nodes[0]).toMatchObject({
+    name: "Eva",
+    wireLabel: "Desaparecido",
+    wireType: "blood",
+    status: "missing",
+    note: "Brujah · Uma chave no bolso",
+  });
 });

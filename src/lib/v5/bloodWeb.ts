@@ -9,6 +9,12 @@ export const threads = {
   coterie: ["Coterie", "#94A3B8"],
 } as const;
 export type Thread = keyof typeof threads;
+export const sireFeelings = ["Lealdade", "Ressentimento", "Desaparecido"] as const;
+export type SireFeeling = (typeof sireFeelings)[number];
+
+export function sireStatus(feeling: SireFeeling | ""): WebNode["status"] {
+  return feeling === "Desaparecido" ? "missing" : "active";
+}
 export interface WebNode {
   id: string;
   sourceKey: string;
@@ -86,8 +92,12 @@ export function sources(
   sect: string,
   purchases: Advantage[],
   anchors: Touchstone[],
+  sireFeeling: SireFeeling | "" = "",
+  embraceMemory = "",
 ) {
-  const nodes = [newNode("source:sire", "Ato I · Senhor", "Senhor", "blood", sire.trim(), sireClan)];
+  const sireNote = [sireClan, embraceMemory.trim()].filter(Boolean).join(" · ");
+  const sireNode = newNode("source:sire", "Ato I · Senhor", sireFeeling || "Senhor", "blood", sire.trim(), sireNote);
+  const nodes = [{ ...sireNode, status: sireStatus(sireFeeling) }];
   const authority = (
     { Camarilla: "Príncipe", Anarquistas: "Barão", Sabá: "Bispo" } as Record<string, string>
   )[sect];
@@ -183,6 +193,8 @@ export function characterWeb(c: CharacterData) {
       String(data.sealedSect ?? data.sect ?? ""),
       c.advantages || [],
       c.touchstones || [],
+      sireFeelings.find(feeling => feeling === data.sireFeeling) ?? "",
+      typeof data.embraceMemory === "string" ? data.embraceMemory : "",
     ),
   );
 }

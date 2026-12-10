@@ -347,6 +347,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const embrace = character.systemData?.embrace;
   const sireClan = typeof character.systemData?.sireClan === "string" ? character.systemData.sireClan : "";
   const embraceMemory = character.systemData?.embraceMemory;
+  const deathMark = character.systemData?.deathMark;
   const clanDef = V5_CLANS.find((c) => c.name === character.clan);
   const clanCompendium = V5_CLAN_COMPENDIUM.find((c) => c.name === character.clan);
   const effectiveCanEdit = canEdit && editMode;
@@ -516,6 +517,9 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   <p className="mt-1 whitespace-pre-wrap break-words">{embraceMemory}</p>
                 </details>
               ) : <p className="mt-1 text-xs text-[var(--text-secondary)]">Abraço · {embrace}</p>
+            )}
+            {typeof deathMark === "string" && deathMark && (
+              <p className="mt-1 break-words text-xs text-[var(--text-secondary)]">Marca da Morte · {deathMark}</p>
             )}
             <div className="mt-1.5 flex flex-wrap gap-1">
               <button
