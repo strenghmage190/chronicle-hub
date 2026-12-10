@@ -1,12 +1,19 @@
 import { BOOK_PATHS, resolveBookPowerId, type BookPower } from '../../../data/pathways/book-ii';
 import type { BookPowerSource, Keystone, Path, SkillNode } from './skillTreeData';
 
-function bookSource(power: BookPower): BookPowerSource {
+function bookSource(power: BookPower, oldPowers: ReadonlyMap<string, SkillNode | Keystone>): BookPowerSource {
+  const legacyCosts = power.legacyIds?.length
+    ? Object.fromEntries(power.legacyIds.flatMap(id => {
+      const oldPower = oldPowers.get(id);
+      return oldPower ? [[id, oldPower.cost]] : [];
+    }))
+    : undefined;
   return {
     page: power.page,
     sequence: power.sequence,
     peCost: power.peCost,
     tablePrerequisite: power.tablePrerequisite,
+    legacyCosts,
   };
 }
 
@@ -52,7 +59,7 @@ export function applyBookPath(path: Path): Path {
         dy: previous?.dy ?? 0,
         branchId: previous?.branchId,
         requires: [power.parent ?? coreId],
-        book: bookSource(power),
+        book: bookSource(power, oldNodes),
       });
     }
 
@@ -76,7 +83,7 @@ export function applyBookPath(path: Path): Path {
       cost: previous?.cost ?? 0,
       legacyCost: previous?.cost,
       requires: power.requires ?? originalLinks,
-      book: bookSource(power),
+      book: bookSource(power, oldKeystones),
     };
   });
   keystones.push(...path.keystones.filter(node => !recorded.has(node.id))
