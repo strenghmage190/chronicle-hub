@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ATTRIBUTE_CATEGORY_LABELS } from "@/lib/v5/constants";
 import { categories, type Category } from "./BloodRitual";
 import { V5PillarEmblem } from "./V5PillarEmblem";
@@ -62,6 +62,32 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   }
   const nextLevel = preferredLevel && remaining[preferredLevel] > 0
     ? preferredLevel : levels.find(level => remaining[level] > 0);
+  const rack = useRef<HTMLDivElement>(null);
+  const previousStock = useRef<{ counts: Targets; active: typeof nextLevel } | undefined>(undefined);
+  const { 4: apexStock, 3: goodStock, 2: mediumStock, 1: weakStock } = remaining;
+
+  useEffect(() => {
+    const counts = { 4: apexStock, 3: goodStock, 2: mediumStock, 1: weakStock };
+    const previous = previousStock.current;
+    previousStock.current = { counts, active: nextLevel };
+    if (!previous || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const level of levels) {
+      const vial = rack.current?.querySelector(`[data-level="${level}"]`);
+      if (counts[level] !== previous.counts[level]) {
+        vial?.querySelector("small")?.animate(
+          [{ transform: "scale(1.15)", color: "#fff1d6" }, { transform: "scale(1)" }],
+          { duration: 240, easing: "ease-out" },
+        );
+      }
+      if (level === nextLevel && level !== previous.active) {
+        vial?.animate(
+          [{ boxShadow: "inset 0 0 12px #e6bc84" }, {}],
+          { duration: 260, easing: "ease-out" },
+        );
+      }
+    }
+  }, [apexStock, goodStock, mediumStock, weakStock, nextLevel]);
+
   const total = levels.reduce((sum, level) => sum + targets[level], 0);
   const complete = marked === total && levels.every(level => remaining[level] === 0);
 
@@ -93,10 +119,10 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
           ? <><Check size={14} aria-hidden="true"/> {skill ? "Todas as perícias distribuídas" : "Todos os 9 atributos consagrados"}</>
           : `${marked}/${total} ${skill ? "marcadas" : "consagrados"}`}</output>
       </div>
-      <div className="vitae-rack" data-attribute-stock={!skill || undefined} role="group" aria-label="Escolher frasco">
+      <div ref={rack} className="vitae-rack" data-attribute-stock={!skill || undefined} role="group" aria-label="Escolher frasco">
         {levels.filter(level => targets[level] > 0).map(level => {
           const stock = Math.max(0, remaining[level]);
-          return <button type="button" key={level} disabled={!stock} aria-pressed={nextLevel === level}
+          return <button type="button" key={level} data-level={level} disabled={!stock} aria-pressed={nextLevel === level}
             aria-label={`Nível ${level} · ${vialNames[level]} · ${stock} ${stock === 1 ? "frasco restante" : "frascos restantes"}`}
             onClick={() => setPreferredLevel(level)}>
             <Vial level={level} stock={!!stock}/>

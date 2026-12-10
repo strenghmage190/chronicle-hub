@@ -447,3 +447,21 @@
     overflow: visible;
   }
 }
+
+.bw-thread-draw { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .bw [data-new-thread] :is(.bw-shadow, .bw-thread-base, .bw-pulse) {
+    animation: bw-thread-reveal 280ms step-end both;
+  }
+  .bw-thread-draw {
+    display: inline;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    pointer-events: none;
+    animation: bw-thread-draw 280ms ease-out both;
+  }
+}
+@keyframes bw-thread-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bw-thread-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

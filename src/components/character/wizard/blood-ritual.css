@@ -562,3 +562,8 @@
 .sanctuary-bonds { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .sanctuary-bonds label { display: inline-flex; align-items: center; min-height: 32px; }
 .sanctuary-bonds input[type="radio"] { width: auto; accent-color: #d5ac79; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sanctuary-photo { transform-origin: 50% 8px; transition: transform 220ms ease-out; }
+  .sanctuary-photo[aria-pressed="true"] { transform: rotate(-3deg) translateY(-2px); }
+}

@@ -87,6 +87,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
   useEffect(() => {
     dossier.current?.scrollTo({ top: 0 });
   }, [active]);
+  const [newEdge, setNewEdge] = useState("");
   const [link, setLink] = useState(""),
     [relation, setRelation] = useState("Rivalidade"),
     [page, setPage] = useState(0);
@@ -160,16 +161,19 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     });
   function pick(id: string) {
     if (
+      change &&
       link &&
       link !== id &&
       !web.crossEdges.some((e) => [e.fromId, e.toId].includes(link) && [e.fromId, e.toId].includes(id))
     ) {
-      change?.({
+      const edgeId = safeUuid();
+      setNewEdge(edgeId);
+      change({
         ...web,
         crossEdges: [
           ...web.crossEdges,
           {
-            id: safeUuid(),
+            id: edgeId,
             fromId: link,
             toId: id,
             label: crossLabel.trim(),
@@ -295,22 +299,27 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
         if (middle) break;
       }
     }
+    const isNew = cross && id === newEdge;
     const lit = !!focus && (focus === to || focus === from);
     return (
       <g
         key={id}
         opacity={(filter && filter !== type) || (focus && !lit) ? 0.32 : 1}
+        data-new-thread={isNew || undefined}
         onPointerEnter={() => impulse(to, 0, 0, 2.2)}
       >
         <path d={path} className="bw-shadow" strokeWidth={4} />
         <path
           d={path}
+          className="bw-thread-base"
           fill="none"
           stroke={threads[type][1]}
           strokeLinecap="round"
           strokeWidth={cross ? 1.6 : 2.5}
           strokeDasharray={type === "enemy" ? "7 4" : type === "secret" ? "1 5" : undefined}
         />
+        {isNew && <path d={path} className="bw-thread-draw" pathLength={1} stroke={threads[type][1]}
+          onAnimationEnd={() => setNewEdge(current => current === id ? "" : current)} />}
         {lit && <path d={path} className="bw-pulse" />}
         {anchor && middle && (
           <line

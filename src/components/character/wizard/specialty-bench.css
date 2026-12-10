@@ -48,3 +48,12 @@
 .skill-profile-cards button { min-height: 6.5rem; }
 .skill-profile-cards svg { width: 2.15rem; height: 2.15rem; }
 .skill-profile-picker p { margin: 0 0 .5rem; color: #d4c2b6; font-size: .85rem; }
+
+.skill-profile-notice:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.skill-profile-notice button { min-height: 44px; padding-inline: .75rem; }
+.skill-profile-dialog .skill-profile-losses { overflow-y: auto; padding: .75rem; }
+.skill-profile-losses ul { display: grid; gap: .45rem; margin-block-start: .6rem; }
+.skill-profile-losses li { overflow-wrap: anywhere; }
+.skill-profile-losses li span { display: block; color: #d8b991; }
+.skill-profile-dialog footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; padding: .75rem; }
+.skill-profile-dialog footer button { min-height: 44px; padding-inline: .75rem; }
