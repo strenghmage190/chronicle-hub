@@ -2056,13 +2056,11 @@ function DisciplinesTab({
                 </div>
               </div>
 
-              <div className="arcana-grid">
+              <div className="space-y-1">
                 {disc.powers.map((power) => (
                   <PowerAccordionRow
                     key={power.id}
-                    cardTheme={{ system: "vtm" }}
-                    icon={<WodSymbol src={getDisciplineSymbolSrc(disc.name)} />}
-                    inscription={disc.name}
+                    icon={<WodSymbol src={getDisciplineSymbolSrc(disc.name)} className="size-4" />}
                     level={power.level}
                     name={power.name}
                     cost={power.cost}
