@@ -606,3 +606,29 @@
 @media (max-width: 550px) {
   .sanctuary-photo img { aspect-ratio: 1; }
 }
+
+.sanctuary-photo { grid-template-rows: auto auto minmax(1.2em, 1fr) auto; }
+.sanctuary-photo-status {
+  width: fit-content;
+  max-width: 100%;
+  padding: .15rem .32rem;
+  margin-block-start: .32rem;
+  border: 1px solid #756254;
+  border-radius: .2rem;
+  font: 650 .71rem/1.15 var(--edition-control), sans-serif;
+  color: #4d3b30;
+}
+.sanctuary-photo-status[data-state="pending"] { color: #6c2535; border-color: #9f5d65; background: #f4dfd7; }
+.sanctuary-photo-status[data-state="complete"] { color: #294736; border-color: #647d65; background: #e0e8d6; }
+.sanctuary-vows-toggle { justify-self: start; min-height: 2.75rem; padding-inline: .65rem; }
+.sanctuary-vows[hidden] { display: none; }
+
+@media (max-width: 550px) {
+  .sanctuary-wall { padding-block: .85rem .65rem; }
+  .sanctuary-photo img { aspect-ratio: 1.35; }
+  .sanctuary-editor { padding: .65rem; }
+  .sanctuary-bonds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+  .sanctuary-bonds label { min-height: 2.75rem; border: 1px solid #745347; border-radius: .25rem; padding-inline: .5rem; }
+  .sanctuary-bonds label:has(:checked) { background: #332128; border-color: #bd916d; }
+  .sanctuary-editor :is(input:not([type="radio"]), textarea, .blood-chips button) { min-height: 2.75rem; }
+}

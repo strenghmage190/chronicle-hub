@@ -132,7 +132,6 @@
 .file-index { display:inline-block; background:#b3bfc1; color:#1a2733; font:bold 10px monospace; padding:3px 8px; text-transform:uppercase; margin-bottom:7px; }
 .file-redaction { background:#0c1014; padding:2px 9px; color:#c0c8cb; font:11px monospace; letter-spacing:.12em; }
 [data-paper=arquivo] .pact-columns { grid-template-columns:1fr 1.35fr; }
-[data-paper=arquivo] .pact-columns>div:first-child { order:2; }
 [data-paper=arquivo] .pact-ranks button { border:0; border-bottom:1px solid #819195; gap:4px; }
 [data-paper=arquivo] .pact-ranks button::before { content:'□'; }
 [data-paper=arquivo] .pact-ranks button[aria-pressed=true]::before { content:'☒'; }
@@ -175,3 +174,47 @@
 }
 @keyframes pact-ink { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
 @keyframes pact-fold { to { opacity:0; transform:translateY(-16px) scale(.95); } }
+
+.pact-context .pact-rules-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  margin-block-start: .25rem;
+  text-decoration: underline;
+  text-underline-offset: .18rem;
+}
+.pact-rules-toggle[aria-expanded="true"] svg { rotate: 180deg; }
+.pact-context .pact-laws { padding: .55rem .65rem; border: 1px solid var(--mark); }
+.pact-context p:empty { display: none; }
+.pact-columns > div { min-width: 0; }
+.pact-letter :is(.pact-sign, .pact-ranks button, .pact-cults button, header button) { min-height: 2.75rem; }
+
+@container (max-width: 620px) {
+  .pact-letter { padding-inline: .85rem; }
+  .pact-letter[data-paper=elisio] .pact-ranks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+  .pact-letter[data-paper=elisio] .pact-ranks button:last-child { grid-column: 1 / -1; }
+  .pact-letter[data-paper=elisio] .pact-ranks button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .15rem .3rem;
+    text-align: start;
+    border-inline-end: 0;
+    border-bottom: 1px solid #9c814966;
+  }
+  .pact-letter[data-paper=elisio] .pact-ranks small { grid-column: 2; }
+  .pact-letter footer { gap: .45rem; }
+  .pact-letter footer div { min-width: 0; }
+  .pact-letter footer .pact-sign { margin-inline-start: auto; }
+}
+
+@media (max-width: 600px) {
+  .ritual-studio[data-act="vantagens"] .domain-ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .35rem .8rem;
+    padding-block: .6rem;
+  }
+  .pact-treaty button { min-height: 2.75rem; }
+  .ritual-studio[data-act="vantagens"] .domain-ledger h3 { grid-column: 1 / -1; }
+}

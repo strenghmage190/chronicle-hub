@@ -219,3 +219,11 @@
   .vitae-window[data-inactive="true"] { display: none; }
   .vitae-name, .vitae-rack button { min-height: 2.75rem; }
 }
+
+.vitae-tray .vitae-focus { margin: .25rem 0 0; }
+.vitae-before-groups { margin-bottom: .65rem; }
+
+@media (max-width: 767px) {
+  .vitae-before-groups .skill-profile-summary { min-height: 3.25rem; }
+  .vitae-tray .vitae-focus button { min-height: 2.75rem; }
+}

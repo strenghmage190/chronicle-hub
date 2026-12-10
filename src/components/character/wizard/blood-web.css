@@ -492,3 +492,27 @@
   from { filter: brightness(2); box-shadow: 0 0 0 3px #dc143c99, 0 0 12px #dc143c; }
   to { filter: brightness(1); }
 }
+
+.bw-connection { display: grid; gap: .5rem; margin-block-end: .65rem; }
+.bw-connection-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.bw-connection-heading button { flex: none; }
+.bw-connection h4 { color: #f2d5a6; font: 600 1.15rem var(--ritual-title), Georgia, serif; }
+.bw-connection p { color: #e6cead; }
+.bw-dossier-body fieldset[hidden] { display: none; }
+
+.bw .bw-card[data-target],
+.bw .bw-list button[data-target] {
+  border-color: #dfb576;
+  box-shadow: 0 0 0 1px #b3824c, 0 0 12px #d7a66c4d;
+}
+.bw-card[data-origin] { border-color: #c57d8d; }
+.bw .bw-list button:disabled { opacity: .55; }
+.bw-list button small { margin-inline-start: auto; color: #e8c89c; }
+.bw .bw-card:disabled { cursor: default; }
+
+@media (max-width: 767px) {
+  .bw .bw-card[data-target] { box-shadow: none; }
+  .bw .bw-card[data-target]::before { outline: 2px solid #edc98c; outline-offset: 3px; }
+  .bw .bw-card[data-origin]::before { outline: 2px dashed #e797a5; outline-offset: 3px; }
+  .bw[data-connecting] :is(.bw-list button, .bw-connection button, .bw-dossier-actions button) { min-height: 2.75rem; }
+}

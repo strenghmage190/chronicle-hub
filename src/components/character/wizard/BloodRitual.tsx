@@ -236,6 +236,7 @@ export function HumanitySanctuary({
   humanity: number;
 }) {
   const bondGroup = useId();
+  const [showVows, setShowVows] = useState(false);
   const [selectedId, select] = useState(anchors[0]?.id);
   const active = anchors.find((anchor) => anchor.id === selectedId) ?? anchors[0];
   const photos = [
@@ -254,22 +255,38 @@ export function HumanitySanctuary({
       </div>
       <meter min={0} max={10} value={humanity} aria-label="Humanidade" />
       <div className="sanctuary-wall" role="group" aria-label="Escolher pilar da humanidade">
-        {anchors.map((anchor, i) => (
-          <button
-            type="button"
-            key={anchor.id}
-            className="sanctuary-photo"
-            aria-pressed={active?.id === anchor.id}
-            onClick={() => select(anchor.id)}
-          >
-            <img alt="" src={photos[i % photos.length]} />
-            <small>Pilar {roman[i]}</small>
-            <strong>{anchor.name.trim() || "Sem nome"}</strong>
-          </button>
-        ))}
+        {anchors.map((anchor, i) => {
+          const hasName = !!anchor.name.trim();
+          const hasConviction = !!anchor.conviction.trim();
+          const complete = hasName && hasConviction;
+          const pending = !complete && (i === 0 || hasName || hasConviction);
+          const status = complete ? "Completo" : pending
+            ? hasName ? "Falta convicção" : "Falta nome"
+            : "Opcional";
+          return (
+            <button
+              type="button"
+              key={anchor.id}
+              className="sanctuary-photo"
+              aria-pressed={active?.id === anchor.id}
+              aria-controls={bondGroup + "-editor"}
+              onClick={() => {
+                if (active?.id !== anchor.id) setShowVows(false);
+                select(anchor.id);
+              }}
+            >
+              <img alt="" src={photos[i % photos.length]} />
+              <small>Pilar {roman[i]}</small>
+              <strong>{anchor.name.trim() || "Sem nome"}</strong>
+              <span className="sanctuary-photo-status" data-state={complete ? "complete" : pending ? "pending" : "optional"}>
+                {status}
+              </span>
+            </button>
+          );
+        })}
       </div>
       {active && (
-        <fieldset className="sanctuary-editor" key={active.id}>
+        <fieldset id={bondGroup + "-editor"} className="sanctuary-editor" key={active.id}>
           <legend>
             Pilar {roman[anchors.indexOf(active)]}{active === anchors[0] ? " · obrigatório" : ""}
           </legend>
@@ -301,7 +318,12 @@ export function HumanitySanctuary({
               onChange={(e) => update({ conviction: e.target.value })}
             />
           </div>
-          <div className="blood-chips" role="group" aria-label="Sugestões de convicção">
+          <button className="sanctuary-vows-toggle btn-ghost-glass" type="button"
+            aria-expanded={showVows} aria-controls={bondGroup + "-vows"} onClick={() => setShowVows(!showVows)}>
+            Sugestões de convicção
+          </button>
+          <div id={bondGroup + "-vows"} className="blood-chips sanctuary-vows" hidden={!showVows}
+            role="group" aria-label="Sugestões de convicção">
             {vows.map((v) => (
               <button type="button" key={v} onClick={() => update({ conviction: v })}>
                 {v}

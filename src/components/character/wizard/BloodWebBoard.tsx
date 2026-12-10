@@ -88,6 +88,9 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     dossier.current?.scrollTo({ top: 0 });
   }, [active]);
   const secretsId = useId();
+  const connectionHeading = useRef<HTMLHeadingElement>(null);
+  const connectButton = useRef<HTMLButtonElement>(null);
+  const restoreConnectFocus = useRef(false);
   const [suggestionsFor, setSuggestionsFor] = useState("");
   const [newEdge, setNewEdge] = useState("");
   const drawing = web.crossEdges.find(edge => edge.id === newEdge);
@@ -95,6 +98,13 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     [relation, setRelation] = useState("Rivalidade"),
     [page, setPage] = useState(0);
   const [crossLabel, setCrossLabel] = useState("Rivalidade");
+  useLayoutEffect(() => {
+    if (link) connectionHeading.current?.focus();
+    if (restoreConnectFocus.current) {
+      restoreConnectFocus.current = false;
+      connectButton.current?.focus();
+    }
+  }, [link]);
   const [drag, setDrag] = useState<({ id: string } & Point) | null>(null);
   const press = useRef<{
     id: string;
@@ -162,13 +172,15 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
           : n,
       ),
     });
+  const eligibleTargets = new Set(web.nodes.filter(n => n.id !== node?.id).map(n => n.id));
+  for (const edge of web.crossEdges) {
+    if (edge.fromId === node?.id) eligibleTargets.delete(edge.toId);
+    if (edge.toId === node?.id) eligibleTargets.delete(edge.fromId);
+  }
+
   function pick(id: string) {
-    if (
-      change &&
-      link &&
-      link !== id &&
-      !web.crossEdges.some((e) => [e.fromId, e.toId].includes(link) && [e.fromId, e.toId].includes(id))
-    ) {
+    if (link && !eligibleTargets.has(id)) return;
+    if (change && link) {
       const edgeId = safeUuid();
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setNewEdge(edgeId);
       change({
@@ -358,15 +370,19 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
   const roster = (
     <nav className={node && !link ? "bw-list mobile-only" : "bw-list"} aria-label="Lista de vínculos">
       {web.nodes.map((n) => (
-        <button key={n.id} type="button" onClick={() => pick(n.id)}>
+        <button key={n.id} type="button" onClick={() => pick(n.id)}
+          disabled={!!link && !eligibleTargets.has(n.id)}
+          data-target={link && eligibleTargets.has(n.id) ? true : undefined}>
           <i style={{ background: threads[n.wireType][1] }} />
           {n.name || n.wireLabel}
+          {link && n.id === link && <small>Origem</small>}
+          {link && n.id !== link && !eligibleTargets.has(n.id) && <small>Já ligado</small>}
         </button>
       ))}
     </nav>
   );
   return (
-    <section className="bw" style={clanStyle(clan)} aria-label="Teia de sangue">
+    <section className="bw" data-connecting={!!link || undefined} style={clanStyle(clan)} aria-label="Teia de sangue">
       <header>
         <div className="bw-legend" aria-label="Filtrar fios">
           {types.map((t) => (
@@ -463,7 +479,12 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                 data-link-end={drawing?.fromId === n.id || drawing?.toId === n.id || undefined}
                 data-kind={n.kind}
                 data-placeholder={!n.name.trim()}
-                data-dim={!!((focus && !neighbors.has(n.id)) || (filter && filter !== n.wireType))}
+                data-target={link && eligibleTargets.has(n.id) ? true : undefined}
+                data-origin={link === n.id || undefined}
+                data-dim={link
+                  ? link !== n.id && !eligibleTargets.has(n.id)
+                  : !!((focus && !neighbors.has(n.id)) || (filter && filter !== n.wireType))}
+                disabled={!!link && !eligibleTargets.has(n.id)}
                 aria-pressed={active === n.id}
                 aria-label={n.name || n.wireLabel}
                 style={
@@ -482,6 +503,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                 onPointerDown={(e) => {
                   if (
                     !change ||
+                    link ||
                     e.button !== 0 ||
                     (stage.current?.parentElement?.clientWidth ?? 0) <= 670 ||
                     window.matchMedia("(max-width:767px)").matches
@@ -524,7 +546,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                     ArrowUp: { x: 0, y: -2 },
                     ArrowDown: { x: 0, y: 2 },
                   };
-                  if (change && delta[e.key]) {
+                  if (change && !link && delta[e.key]) {
                     e.preventDefault();
                     patch(n.id, bounded(n.x + delta[e.key].x, n.y + delta[e.key].y));
                   }
@@ -567,8 +589,43 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                 </button>
               </div>
               <div className="bw-dossier-body" ref={dossier}>
-                {node.note && <p>{node.note}</p>}
-                <fieldset disabled={!change}>
+                {link && (
+                  <section className="bw-connection">
+                    <div className="bw-connection-heading">
+                      <h4 ref={connectionHeading} tabIndex={-1}>Criar ligação</h4>
+                      <button type="button" onClick={() => {
+                        restoreConnectFocus.current = true;
+                        setLink("");
+                      }}>Cancelar ligação</button>
+                    </div>
+                    <p>Escolha a relação e um vínculo destacado no mapa ou na lista.</p>
+                    <div className="bw-choices">
+                      {Object.keys(crossTypes).map((r) => (
+                        <button
+                          type="button"
+                          key={r}
+                          aria-pressed={relation === r}
+                          onClick={() => {
+                            setRelation(r);
+                            setCrossLabel(r);
+                          }}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                    <label>
+                      Etiqueta da ligação
+                      <input
+                        maxLength={24}
+                        value={crossLabel}
+                        onChange={(e) => setCrossLabel(e.target.value)}
+                      />
+                    </label>
+                  </section>
+                )}
+                {!link && node.note && <p>{node.note}</p>}
+                <fieldset hidden={!!link} disabled={!change}>
                   <legend className="sr-only">Editar vínculo</legend>
                   {change && node.sourceKey.startsWith("custom:") && (
                     <div className="bw-choices">
@@ -659,7 +716,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                     </>
                   )}
                 </fieldset>
-                {web.crossEdges
+                {!link && web.crossEdges
                   .filter((e) => e.fromId === node.id || e.toId === node.id)
                   .map((e) => {
                     const other = web.nodes.find((n) => n.id === (e.fromId === node.id ? e.toId : e.fromId));
@@ -683,44 +740,16 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                       </p>
                     );
                   })}
-                {link && (
-                  <>
-                    <p>Escolha a relação e o outro cartão.</p>
-                    <div className="bw-choices">
-                      {Object.keys(crossTypes).map((r) => (
-                        <button
-                          type="button"
-                          key={r}
-                          aria-pressed={relation === r}
-                          onClick={() => {
-                            setRelation(r);
-                            setCrossLabel(r);
-                          }}
-                        >
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                    <label>
-                      Etiqueta da ligação
-                      <input
-                        maxLength={24}
-                        value={crossLabel}
-                        onChange={(e) => setCrossLabel(e.target.value)}
-                      />
-                    </label>
-                  </>
-                )}
                 {roster}
               </div>
-              {change && (
+              {change && !link && (
                 <div className="bw-dossier-actions">
                   <button
                     type="button"
-                    disabled={web.nodes.length < 2}
-                    aria-pressed={!!link}
+                    ref={connectButton}
+                    disabled={eligibleTargets.size === 0}
                     onClick={() => {
-                      setLink(link ? "" : node.id);
+                      setLink(node.id);
                       setHover("");
                     }}
                   >

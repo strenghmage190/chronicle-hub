@@ -1,5 +1,5 @@
-import { Link2Off, Sword, Paperclip } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Link2Off, Sword, Paperclip } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ClanSigil } from "./BloodRitual";
 import "./night-portals.css";
 
@@ -96,6 +96,8 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
   const doc = portals[sect];
   const [opening, setOpening] = useState(false);
   const [signing, setSigning] = useState(false);
+  const [readingLaws, setReadingLaws] = useState(false);
+  const lawsId = useId();
   const focus = useRef<HTMLButtonElement>(null);
   const previous = useRef(phase);
   useEffect(() => {
@@ -128,7 +130,7 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
         const paper = portals[key];
         return <button type="button" key={key} ref={key===sect && !reading ? focus : undefined}
           className="pact-paper pact-cover" data-paper={paper.art} data-held={reading && key===sect}
-          onClick={() => choose(key)}>
+          onClick={() => { setReadingLaws(false); choose(key); }}>
           <PaperArt sect={key}/><Lineage clan={clan} sect={key}/>
           <Seal sect={key}/><small>{paper.name}</small><strong>{paper.title}</strong><i>{paper.call}</i>
           <span className="pact-imprint">{paper.stamp}</span>
@@ -150,15 +152,24 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
       {sect==="Camarilla" ? <p className="court-salute">Por decreto da Corte, convoca-se {characterName.trim() || "o portador deste convite"} · {clan ? "sangue de "+clan : "Linhagem Indefinida"}.</p>
         : <div className="pact-notations"><span className="pact-imprint">{doc.stamp}</span>{sect==="Autarkis" && <span className="file-redaction">[REDIGIDO]</span>}</div>}
       <div className="pact-columns">
-        <div><h4>Doutrina e leis</h4><ul>{doc.laws.map(law=><li key={law}>{law}</li>)}</ul>
-          <p><b>Concede</b> · {doc.gift}</p><p><b>Exige</b> · {doc.price}</p>
-          <h4>Culto ou subfacção <small>opcional</small></h4>
-          <div className="pact-cults">{doc.cults.map(id=><button key={id} type="button" disabled={signing} aria-pressed={faction===id} onClick={()=>setFaction(id)}>{id || "Nenhum / Ortodoxo"}</button>)}</div>
-          <p aria-live="polite">{cults[faction]}</p></div>
         <div><h4>Seu cargo na noite</h4><div className="pact-ranks">{doc.ranks.map((rank,i)=>
           <button key={rank} type="button" disabled={signing} aria-pressed={status===i+1} onClick={()=>setStatus(i+1)}>
             <b>{sect==="Autarkis" ? "NÍVEL 0"+(i+1) : (i+1)+"♦"}</b><span>{rank}</span><small>{i ? i+" pt" : "Gratuito"}</small>
           </button>)}</div></div>
+        <div className="pact-context">
+          <h4>Culto ou subfacção <small>opcional</small></h4>
+          <div className="pact-cults">{doc.cults.map(id=><button key={id} type="button" disabled={signing} aria-pressed={faction===id} onClick={()=>setFaction(id)}>{id || "Nenhum / Ortodoxo"}</button>)}</div>
+          <p aria-live="polite">{faction && cults[faction]}</p>
+          <button className="pact-rules-toggle" type="button" disabled={signing}
+            aria-expanded={readingLaws} aria-controls={lawsId} onClick={() => setReadingLaws(!readingLaws)}>
+            Doutrina e leis <ChevronDown size={14} aria-hidden="true" />
+          </button>
+          <div className="pact-laws" id={lawsId} hidden={!readingLaws}>
+            <ul>{doc.laws.map(law=><li key={law}>{law}</li>)}</ul>
+            <p><b>Concede</b> · {doc.gift}</p>
+            <p><b>Exige</b> · {doc.price}</p>
+          </div>
+        </div>
       </div>
       <footer>{sect==="Camarilla" && <Lineage clan={clan} sect={sect}/>}
         <div><small>{sect==="Sabá" ? "Selado em Vitae por" : "Assinado por"}</small>

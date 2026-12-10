@@ -290,3 +290,42 @@
 .cathedral-rules > p { margin-block:.9rem; }
 .cathedral-rules .clan-lore { display:grid; }
 .cathedral[data-browsing=true] .clan-stage > [role=status] { text-align:center; }
+
+.clan-lancet[data-lit="true"] {
+  border-color: color-mix(in srgb, var(--clan-accent) 60%, #17101b);
+  background: radial-gradient(ellipse at top, var(--clan-secondary), transparent 78%), #1c1520;
+}
+.clan-lancet[data-lit="true"] .glass-dots { color: #ffdf99; filter: drop-shadow(0 0 5px var(--clan-accent)); }
+.clan-lancet[data-lit="true"] .clan-discipline small { color: #fff1d8; }
+.clan-disciplines > p { max-width: 44ch; margin-inline: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .clan-lancet[data-lit="true"] .clan-discipline > :first-child { animation: clan-discipline-light 250ms ease-out; }
+}
+@keyframes clan-discipline-light {
+  from { opacity: .65; filter: drop-shadow(0 0 13px var(--clan-accent)); }
+}
+
+@media (max-width: 600px) {
+  .cathedral-medals button,
+  .cathedral-arrow,
+  .cathedral :is(.cathedral-read, .cathedral-sealed button, .cathedral-nav > button, .power-socket, .register-heading button) {
+    min-height: 2.75rem;
+  }
+  .cathedral-medals button,.cathedral-arrow { min-width: 2.75rem; }
+  .cathedral .clan-lancets { gap: .5rem; }
+  .cathedral .clan-lancet { padding: .25rem .65rem .4rem; border-radius: 44% 44% .25rem .25rem / 1.15rem 1.15rem .25rem .25rem; }
+  .cathedral .clan-discipline {
+    min-height: 4rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    justify-items: start;
+    align-items: center;
+    gap: .15rem .5rem;
+    padding: .6rem .4rem .3rem;
+    text-align: left;
+  }
+  .cathedral .clan-discipline > svg { grid-row: span 2; width: 1.65rem; height: 1.65rem; }
+  .cathedral .clan-discipline .glass-dots { grid-row: span 2; }
+  .cathedral .clan-discipline small { grid-column: 2; }
+  .cathedral .clan-lancet .vitae-slot { margin-block: .15rem; }
+}

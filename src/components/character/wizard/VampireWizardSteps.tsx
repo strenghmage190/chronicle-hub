@@ -289,7 +289,7 @@ export function VampireWizardSteps({
   const profileDialog = useRef<HTMLDialogElement>(null);
   const profileCards = useRef<HTMLDivElement>(null);
   const changeProfileButton = useRef<HTMLButtonElement>(null);
-  const [profilePickerOpen, setProfilePickerOpen] = useState(true);
+  const [profilePickerOpen, setProfilePickerOpen] = useState(false);
   const profileOptionsId = useId();
   const profileDialogTitleId = useId();
 
@@ -1508,7 +1508,7 @@ export function VampireWizardSteps({
             {!browseClan && clan && clanCandidate===clan && (isThinBloodV5 ? <p>Sangue-Ralo começa sem disciplinas de clã.</p> :
               <section className="clan-disciplines"><div className="register-heading"><h4>Disciplinas do clã</h4>
                 {v5Disciplines.length>0 && <button type="button" className="ritual-disclose" onClick={()=>updateDisciplines([])}>Refazer</button>}</div>
-                <p aria-live="polite">{!v5Disciplines.some(d=>d.level===2)?"Escolha a disciplina principal (2 pontos).":!v5Disciplines.some(d=>d.level===1)?"Agora escolha a disciplina secundária (1 ponto).":"Disciplinas definidas · Escolha os poderes dentro de cada janela (ou clique em uma janela para trocar)."}</p>
+                <p aria-live="polite">{!v5Disciplines.some(d=>d.level===2)?"Escolha a disciplina principal (2 pontos).":!v5Disciplines.some(d=>d.level===1)?"Agora escolha a disciplina secundária (1 ponto).":"Disciplinas definidas. Escolha os poderes nas janelas acesas."}</p>
                 {consecrating && <svg className="vitae-channels" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true">
                   {[50,150,250].map(x=><path key={x} pathLength="1" d={`M150 0 C150 12 ${x} 8 ${x} 24`}/>)}
                 </svg>}
@@ -1519,8 +1519,8 @@ export function VampireWizardSteps({
                       if(disc){updateDisciplines(v5Disciplines.filter(d=>d!==disc));return;}
                       const level=v5Disciplines.some(d=>d.level===2)?1:2;
                       updateDisciplines([...v5Disciplines.filter(d=>d.level!==level),{id:makeId(),name,level,powers:[]}]);
-                    }}><DisciplineFace compact name={name}/><span className="glass-dots">{[1,2].map(n=><Diamond key={n} size={13} fill={(disc?.level??0)>=n?"currentColor":"none"}/>)}</span>
-                      <small>{disc?.level===2?"Principal · 2 pontos":disc?"Secundária · 1 ponto":"Escolher disciplina"}</small></button>
+                    }}><DisciplineFace compact name={name}/><span className="glass-dots" aria-hidden="true">{[1,2].map(n=><Diamond key={n} size={13} fill={(disc?.level??0)>=n?"currentColor":"none"}/>)}</span>
+                      <small>{disc?.level===2?"Principal · 2 pontos":disc?"Secundária · 1 ponto":"Disponível"}</small></button>
                     {disc && Array.from({length:disc.level},(_,j)=><PowerSlot key={j} modalTitle={name+" · Poder "+(j+1)} label={"Poder "+(j+1)} value={disc.powers[j]} disabled={j>disc.powers.length}
                       options={powersFor(name,j+1,disc.powers.filter((_,k)=>k!==j))} onChange={power=>{
                         if(!power)return;
@@ -1533,10 +1533,10 @@ export function VampireWizardSteps({
             </ClanAltar>
           </div>
         ) : step === 3 ? (
-          <div className="space-y-4">
+          <BloodAllocation key="atributos" house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS}
+            values={v5Attrs} change={changeAttributes}>
             {skillProfileCards}
-            <BloodAllocation key="atributos" house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={changeAttributes}/>
-          </div>
+          </BloodAllocation>
         ) : step === 4 ? (
           <div className="space-y-4">
             <BloodAllocation key="pericias" house={allowHouseRules} traits={SKILLS} skill

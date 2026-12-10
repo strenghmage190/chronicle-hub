@@ -44,7 +44,7 @@ function Vial({ filledRatio }: { filledRatio: number }) {
   </svg>;
 }
 
-export function BloodAllocation<K extends string>({ traits, targets, values, change, skill = false, house, extra, trayHeader, trayShortcut }: {
+export function BloodAllocation<K extends string>({ traits, targets, values, change, skill = false, house, extra, trayHeader, trayShortcut, children }: {
   traits: readonly Trait<K>[];
   targets: Targets;
   values: Record<K, number>;
@@ -54,6 +54,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   extra?: (key: K) => ReactNode;
   trayHeader?: ReactNode;
   trayShortcut?: ReactNode;
+  children?: ReactNode;
 }) {
   const [preferredLevel, setPreferredLevel] = useState<keyof Targets>();
   const [skillCategory, setSkillCategory] = useState<Category>(categories[0]);
@@ -115,19 +116,15 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   }
 
   return <section ref={allocation} className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
-    <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
-      {!skill && <button type="button" onClick={() => {
-        setPreferredLevel(undefined);
-        change(suggestSpread(traits, targets, values));
-      }}>Sugerir distribuição</button>}
+    {skill && <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
       <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
-    </div>
+    </div>}
     <section className="vitae-tray" aria-label="Bandeja de frascos de vitae">
       {trayHeader}
       <div className="vitae-tray-head">
-        <h4>{skill ? "Frascos de vitae" : "Frascos de Atributos restantes"}</h4>
+        <h4>{skill ? "Frascos de vitae" : "Frascos de atributos"}</h4>
         <output aria-live="polite">{complete
-          ? <><Check size={14} aria-hidden="true"/> {skill ? "Todas as perícias distribuídas" : "Todos os 9 atributos consagrados"}</>
+          ? <><Check size={14} aria-hidden="true"/> {skill ? "Todas as perícias distribuídas" : `${total}/${total} consagrados`}</>
           : `${marked}/${total} ${skill ? "marcadas" : "consagrados"}`}</output>
       </div>
       <div ref={rack} className="vitae-rack" role="group" aria-label="Escolher frasco">
@@ -144,6 +141,13 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
           </button>;
         })}
       </div>
+      {!skill && <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
+        <button type="button" onClick={() => {
+          setPreferredLevel(undefined);
+          change(suggestSpread(traits, targets, values));
+        }}>Sugerir distribuição</button>
+        <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
+      </div>}
       {skill && <div className="skill-category-switcher" role="group" aria-label="Categorias de perícias">
         {groups.map(({ group, count, members }) => (
           <button type="button" key={group} aria-pressed={skillCategory === group}
@@ -159,6 +163,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
       {trayShortcut}
     </section>
     <p className="vitae-hint">Clique em um nome para aplicar o frasco ativo. Clique novamente para devolvê-lo.</p>
+    {children && <div className="vitae-before-groups">{children}</div>}
     <div className="vitae-windows">
       {groups.map(({ group, members, count }) => {
         return <section className="vitae-window" key={group} id={windowId + "-" + group}
