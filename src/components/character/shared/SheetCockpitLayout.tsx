@@ -23,6 +23,7 @@ interface SheetCockpitLayoutProps {
   leftColumn: ReactNode;
   centerColumn: ReactNode;
   rightColumn: ReactNode;
+  lockDesktopViewport?: boolean;
   mobileLabels?: {
     vitals?: string;
     center?: string;
@@ -47,6 +48,7 @@ export function SheetCockpitLayout({
   leftColumn,
   centerColumn,
   rightColumn,
+  lockDesktopViewport = false,
   mobileLabels,
   dialogs,
 }: SheetCockpitLayoutProps) {
@@ -59,7 +61,12 @@ export function SheetCockpitLayout({
   };
 
   return (
-    <div className="sheet-cockpit mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 pb-24 sm:px-5 lg:pb-6">
+    <div
+      className={cn(
+        "sheet-cockpit mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 pb-24 sm:px-5 lg:pb-6",
+        lockDesktopViewport && "lg:h-[100dvh] lg:overflow-hidden lg:pb-3"
+      )}
+    >
       {/* Topbar única de 48px */}
       <header className="no-print flex min-h-[48px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/90 px-3 py-1.5 backdrop-blur-md">
         <div className="flex items-center gap-3">
@@ -164,10 +171,16 @@ export function SheetCockpitLayout({
       </div>
 
       {/* Cockpit Desktop 3 Colunas / Mobile Alternado */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]">
+      <div
+        className={cn(
+          "grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]",
+          lockDesktopViewport && "lg:min-h-0 lg:flex-1 lg:items-stretch"
+        )}
+      >
         <aside
           className={cn(
             "min-w-0 space-y-3",
+            lockDesktopViewport && "vtm-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
             mobilePane !== "vitals" && "hidden lg:block"
           )}
         >
@@ -177,6 +190,7 @@ export function SheetCockpitLayout({
         <main
           className={cn(
             "min-w-0 space-y-3",
+            lockDesktopViewport && "vtm-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
             mobilePane !== "center" && "hidden lg:block"
           )}
         >
@@ -186,6 +200,7 @@ export function SheetCockpitLayout({
         <aside
           className={cn(
             "min-w-0 space-y-3",
+            lockDesktopViewport && "lg:h-full lg:min-h-0 lg:overflow-hidden",
             mobilePane !== "skills" && "hidden lg:block"
           )}
         >

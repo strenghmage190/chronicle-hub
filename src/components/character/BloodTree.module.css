@@ -59,6 +59,12 @@
 .heart::after {content:"";position:absolute;left:var(--trunk);bottom:0;height:18px;border-left:2px solid var(--vein);}
 .heart svg {position:absolute;left:calc(var(--trunk) - 32px);bottom:8px;width:64px;height:68px;max-width:none;}
 
+.heartCentered {margin-inline:auto;width:72px;height:74px;}
+.heartCentered::after {display:none;}
+.heartCentered svg {left:50%;transform:translateX(-50%);bottom:0;}
+.emptyState {display:grid;justify-items:center;gap:.75rem;padding:1.5rem 1rem;text-align:center;}
+.emptyState p {max-width:34ch;font-size:.85rem;color:#b8b0a6;line-height:1.45;}
+.emptyActions {display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;}
 .branchToggle {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;width:100%;text-align:left;color:inherit;}
 .branchToggle svg {margin-inline-start:auto;flex:none;}
 .branchToggle[aria-expanded=true] svg {transform:rotate(180deg);}

@@ -44,6 +44,7 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
   const [evolving,setEvolving] = useState(false);
   const [branch,setBranch] = useState(character.disciplines[0]?.name ?? "Animalismo");
   const [expanded,setExpanded] = useState<string | null>(character.disciplines[0]?.name ?? null);
+  const [branchFilter, setBranchFilter] = useState<string>("all");
   const [selected,select] = useState<{branch:string; id:string; candidate:boolean}>();
   const [hoveredBranch, setHoveredBranch] = useState<string | null>(null);
   const [learned,setLearned] = useState("");
@@ -109,7 +110,11 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
       }}>{terms.reason || (busy ? "Registrando…" : "Confirmar aprendizado")}</button>
     </>}
   </aside>;
-  const branches = growth ? [branch] : character.disciplines.map(d=>d.name);
+  const branches = growth
+    ? [branch]
+    : character.disciplines
+        .map((d) => d.name)
+        .filter((name) => branchFilter === "all" || name === branchFilter);
   const disciplineChoices = Array.from(new Set([...V5_DISCIPLINES, ...character.disciplines.map(d=>d.name)]));
   return <section className={styles.tree} ref={root} data-hunger={character.hunger} style={{ "--pulse-duration": pulseDuration } as CSSProperties} aria-label="Árvore de Sangue">
     <header className={styles.heading}><h3>Árvore de Sangue</h3><div>
@@ -119,6 +124,31 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
         setEvolving(!growth);select(undefined);setLearned("");setMessage("");
       }}>{growth ? "Voltar à ficha" : "Evoluir com XP"}</button>}
     </div></header>
+    {!growth && character.disciplines.length > 1 && (
+      <div className={styles.studyChips} style={{ paddingTop: ".55rem" }} role="group" aria-label="Filtrar disciplinas aprendidas">
+        <button
+          type="button"
+          aria-pressed={branchFilter === "all"}
+          onClick={() => setBranchFilter("all")}
+        >
+          Todas
+        </button>
+        {character.disciplines.map((d) => (
+          <button
+            key={d.name}
+            type="button"
+            aria-pressed={branchFilter === d.name}
+            onClick={() => {
+              setBranchFilter(d.name);
+              setExpanded(d.name);
+              if (d.powers[0]) selectPower(d.name, d.powers[0].id, false);
+            }}
+          >
+            {d.name} {"•".repeat(Math.max(1, Math.min(5, d.level)))}
+          </button>
+        ))}
+      </div>
+    )}
     {growth && <div className={styles.study}><strong className="font-mono-num">{character.xpCurrent} XP disponíveis</strong>
       <div className={styles.studyChips} role="group" aria-label="Escolher disciplina para evoluir">
         {disciplineChoices.map(name=>
@@ -127,8 +157,21 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
           }}>{name}</button>)}
       </div></div>}
     <div className={styles.layout} data-wide={wide && !!choice}>
+      {branches.length === 0 ? (
+        <div className={styles.emptyState}>
+          <div className={`${styles.heart} ${styles.heartCentered}`}><BloodHeart/></div>
+          <p>Nenhuma disciplina despertada ainda. Explore o Compêndio ou evolua com XP para despertar o sangue.</p>
+          <div className={styles.emptyActions}>
+            <button type="button" className="btn-ghost-glass" onClick={onCompendium}><BookOpen size={14}/> Abrir Compêndio</button>
+            {canEdit && (
+              <button type="button" className="btn-accent" onClick={() => { setExpanded(branch); setEvolving(true); select(undefined); }}>
+                Evoluir com XP
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className={`${styles.anatomy} vtm-scroll`}><div className={styles.heart}><BloodHeart/></div>
-        {branches.length===0 && <p>Nenhuma disciplina aprendida. Use o Modo Edição ou &ldquo;Evoluir com XP&rdquo; para despertar o sangue.</p>}
         {branches.map(name=>{
           const discipline = character.disciplines.find(d=>d.name===name);
           const rating = Math.max(0,Math.min(5,discipline?.level ?? 0));
@@ -151,7 +194,8 @@ export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: P
             })}{!nodes.length && <p>Nenhum poder registrado.</p>}</div>}
           </section>;
         })}
-      </div>{wide && inspector}
+      </div>
+      )}{wide && inspector}
     </div><p role="status">{message}</p>
   </section>;
 }

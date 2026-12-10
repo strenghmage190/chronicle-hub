@@ -991,7 +991,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 "inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border px-1.5 text-[10px] font-semibold transition",
                 blushOfLife
                   ? "border-rose-500/70 bg-rose-950/70 text-rose-100"
-                  : "border-[var(--border)] bg-[var(--bg-base)]/80 text-[var(--text-secondary)] hover:border-rose-600/60 hover:text-rose-200"
+                  : "border-rose-500/25 bg-rose-950/20 text-rose-200/90 hover:border-rose-500/60 hover:bg-rose-950/40"
               )}
             >
               <Sparkles className="h-3 w-3 shrink-0 text-rose-400" />
@@ -1002,7 +1002,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               disabled={quickRouseBusy || currentCharacter.healthSuperficial <= 0}
               onClick={() => void runQuickRouse("mend")}
               title={`Curar Dano Superficial (${bpInfo.mending})`}
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/80 px-1.5 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:border-emerald-600/60 hover:text-emerald-200 disabled:opacity-45"
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-emerald-500/25 bg-emerald-950/20 px-1.5 text-[10px] font-semibold text-emerald-200/90 transition hover:border-emerald-500/60 hover:bg-emerald-950/40 disabled:opacity-45"
             >
               <HeartPulse className="h-3 w-3 shrink-0 text-emerald-400" />
               <span className="truncate">Curar</span>
@@ -1012,7 +1012,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               disabled={quickRouseBusy}
               onClick={() => void runQuickRouse("rouse")}
               title="Rouse Check rápido (1d10 direto)"
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/80 px-1.5 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:border-red-600/60 hover:text-red-200"
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-red-500/30 bg-red-950/25 px-1.5 text-[10px] font-semibold text-red-200/90 transition hover:border-red-500/65 hover:bg-red-950/45"
             >
               <Droplet className="h-3 w-3 shrink-0 text-red-400" />
               <span className="truncate">Rouse 1d10</span>
@@ -1159,8 +1159,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   const centerColumn = (
-    <section className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/85 p-4">
-      <div className="vtm-scroll flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[var(--border)]">
+    <section className="v5-panel-surface space-y-4 rounded-xl border border-[var(--border)] p-4">
+      <div className="vtm-scroll sticky top-0 z-10 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015]/95 px-4 pt-3 backdrop-blur-md">
         {(
           [
             { id: "disciplines", label: `Disciplinas (${character.disciplines.length})` },
@@ -1537,7 +1537,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   const rightColumn = (
-    <section className="v5-panel-surface flex flex-col gap-3 rounded-xl border border-[var(--border)] p-3.5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-5.5rem)]">
+    <section className="v5-panel-surface flex flex-col gap-2.5 rounded-xl border border-[var(--border)] p-3.5 lg:h-full">
       <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
         <div className="flex gap-3">
           <button
@@ -1661,13 +1661,22 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
               const normalDice = Math.max(0, totalPool - character.hunger);
               const hungerDice = Math.min(totalPool, character.hunger);
+              const catBarClass =
+                skill.category === "physical"
+                  ? "border-l-rose-500/70"
+                  : skill.category === "social"
+                    ? "border-l-amber-400/75"
+                    : "border-l-indigo-400/75";
 
               return (
                 <div
                   key={skill.key}
                   className={cn(
-                    "group v5-skill-row flex items-center justify-between gap-1.5 rounded-lg px-2 py-0.5 transition hover:bg-white/[0.05]",
-                    skillVal > 0 ? "bg-white/[0.03] border border-amber-500/15" : "border border-transparent"
+                    "group v5-skill-row flex items-center justify-between gap-1.5 rounded-r-lg border border-l-2 px-2 py-0.5 transition hover:bg-white/[0.06]",
+                    catBarClass,
+                    skillVal > 0
+                      ? "border-y-amber-500/15 border-r-amber-500/15 bg-white/[0.035]"
+                      : "border-y-transparent border-r-transparent opacity-50 hover:opacity-90"
                   )}
                 >
                   <button
@@ -1679,7 +1688,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     <span
                       className={cn(
                         "truncate text-xs",
-                        skillVal > 0 ? "font-medium text-[var(--text-primary)]" : "text-[var(--text-muted)]"
+                        skillVal > 0 ? "font-semibold text-zinc-100" : "text-[var(--text-secondary)]"
                       )}
                     >
                       {skill.label}
@@ -1900,6 +1909,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           leftColumn={leftColumn}
           centerColumn={centerColumn}
           rightColumn={rightColumn}
+          lockDesktopViewport
           mobileLabels={{
             vitals: "Vitais & Atrib.",
             center: "Poderes & Ficha",

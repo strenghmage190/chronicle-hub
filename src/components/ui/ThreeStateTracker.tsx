@@ -55,7 +55,7 @@ export function ThreeStateTracker({
           <span
             className={cn(
               "truncate text-[11px] font-semibold tracking-wider uppercase",
-              resolvedVariant === "willpower" ? "text-sky-200/90" : "text-rose-200/90"
+              resolvedVariant === "willpower" ? "text-indigo-300" : "text-rose-300"
             )}
           >
             {label}
