@@ -11,7 +11,7 @@ import { computeFormulaMaxForCharacter } from "../../../../../utils/computeFormu
 import { availableSefirahs as resolveAvailableSefirahs } from '../../../../../data/sefirahs-data';
 import { AgentData } from "../../../../../types";
 import { createPortal } from "react-dom";
-import { AbyssModularBuilder } from "../../../../../components/sheet/modals/AbyssModularBuilder.tsx";
+import { AbyssModularBuilder } from "../../../../../components/sheet/modals/AbyssModularBuilder";
 import { GlossaryInfoButton } from "../../../../../components/ui/GlossaryInfoButton";
 
 
@@ -39,13 +39,13 @@ interface BeyonderTabProps {
 const CINZEL_FONT_STYLE: React.CSSProperties = { fontFamily: "'Cinzel', serif" };
 
 // ──────────────── Skill Tree Cards (DESIGN AAA) ────────────────
-function SkillNodeCard({ node, pathLabel, satellites = [] }: { node: any, pathLabel?: string, satellites?: any[] }) {
+function SkillNodeCard({ node, pathLabel, satellites = [] }: { node: SkillNode; pathLabel?: string; satellites?: SkillNode[] }) {
   const [showSatellites, setShowSatellites] = useState(false);
   const isCore = node.tier === "core";
 
   const wrapperClass = "from-zinc-800/40 via-zinc-900/60 to-zinc-950 border-zinc-700/50 shadow-[inset_0_0_10px_rgba(255,255,255,0.02)] md:shadow-[inset_0_0_15px_rgba(255,255,255,0.02)]";
   const titleClass = "text-zinc-100";
-  const badge = isCore ? "PODER INATO" : "NODO BASE";
+  const badge = isCore ? "PODER INATO" : node.tier === "support" ? "SATÉLITE" : "NODO BASE";
   const badgeClass = "bg-zinc-800/50 border-zinc-600/50 text-zinc-300";
 
   return (
@@ -74,8 +74,9 @@ function SkillNodeCard({ node, pathLabel, satellites = [] }: { node: any, pathLa
 
         <div className="h-px w-full bg-gradient-to-r from-zinc-700/0 via-zinc-700/60 to-zinc-700/0 my-0.5"></div>
 
-        <p className="text-xs text-zinc-300/95 leading-relaxed font-light">{node.description}</p>
-        <GlossaryInfoButton description={node.description} />
+        <p className="text-xs text-zinc-300/95 leading-relaxed font-light whitespace-pre-line">{node.description}</p>
+        {node.book && <p className="text-xs text-zinc-400">Livro II · p. {node.book.page}</p>}
+        <GlossaryInfoButton description={node.description} showBadges={!node.book} />
       </div>
 
       {/* Accordion de Aprimoramentos Ativos */}
@@ -98,7 +99,8 @@ function SkillNodeCard({ node, pathLabel, satellites = [] }: { node: any, pathLa
               {satellites.map((sat) => (
                 <div key={sat.id} className="border-l-2 border-blue-500/40 pl-2.5 py-1 rounded-r-md bg-gradient-to-r from-blue-950/40 via-blue-950/15 to-transparent hover:from-blue-900/45 hover:via-blue-900/20 transition-colors">
                   <p className="text-blue-200 font-semibold text-xs">{sat.label}</p>
-                  <p className="text-[11px] text-blue-200/70 italic leading-relaxed">{sat.description}</p>
+                  <p className="text-[11px] text-blue-200/70 italic leading-relaxed whitespace-pre-line">{sat.description}</p>
+                  {sat.book && <p className="text-xs text-zinc-400">Livro II · p. {sat.book.page}</p>}
                 </div>
               ))}
             </div>
@@ -146,10 +148,11 @@ function KeystoneCard({ keystone, pathLabel }: { keystone: Keystone, pathLabel?:
 
         {/* Descrição e Botões de Regras */}
         <div className="flex flex-col gap-2">
-          <p className="relative text-xs text-zinc-300/95 leading-relaxed font-light">
+          <p className="relative text-xs text-zinc-300/95 leading-relaxed font-light whitespace-pre-line">
             {keystone.description}
           </p>
-          <GlossaryInfoButton description={keystone.description} />
+          {keystone.book && <p className="text-xs text-zinc-400">Livro II · p. {keystone.book.page}</p>}
+          <GlossaryInfoButton description={keystone.description} showBadges={!keystone.book} />
         </div>
       </div>
     </div>
@@ -265,8 +268,11 @@ function mergePathWithInnates(path: Path, powersInatos?: InnatePowerLike[]): Pat
       // 1. Garante que o Core tenha os dados ricos
       if (coreIndex >= 0) {
         coreId = clonedNodes[coreIndex].id;
-        clonedNodes[coreIndex].label = innateData?.nome || clonedNodes[coreIndex].label || "Poder Inato";
-        clonedNodes[coreIndex].description = formatInnateDescription(innateData) || clonedNodes[coreIndex].description || "";
+        const core = clonedNodes[coreIndex];
+        if (!core.book) {
+          core.label = innateData?.nome || core.label || "Poder Inato";
+          core.description = formatInnateDescription(innateData) || core.description;
+        }
       } else {
         clonedNodes.unshift(makeCoreNode(sequence, innateData));
       }
@@ -288,10 +294,15 @@ function mergePathWithInnates(path: Path, powersInatos?: InnatePowerLike[]): Pat
 }
 
 // ──────────────── groupSkillTreeNodes — TOP LEVEL (função pura, estável) ────────────────
-function groupSkillTreeNodes(items: any[]) {
-  const keystones: any[] = [];
-  const baseNodes: any[] = [];
-  const satellitesByBaseId = new Map<string, any[]>();
+type AcquiredPowerLocation = { pathId: string; pathLabel: string };
+type AcquiredNode = SkillNode & AcquiredPowerLocation & { _type: SkillNode['tier'] };
+type AcquiredKeystone = Keystone & AcquiredPowerLocation & { _type: 'keystone' };
+
+function groupSkillTreeNodes(items: (AcquiredNode | AcquiredKeystone)[]) {
+  const keystones: AcquiredKeystone[] = [];
+  const baseNodes: AcquiredNode[] = [];
+  const satellitesByBaseId = new Map<string, AcquiredNode[]>();
+  const acquiredIds = new Set(items.map(item => item?.id));
 
   for (const item of items) {
     if (!item) continue;
@@ -301,7 +312,10 @@ function groupSkillTreeNodes(items: any[]) {
     }
     if (item._type === 'support') {
       const parentBaseId = Array.isArray(item.requires) ? item.requires[0] : undefined;
-      if (!parentBaseId) continue;
+      if (!parentBaseId || !acquiredIds.has(parentBaseId)) {
+        baseNodes.push(item);
+        continue;
+      }
       const list = satellitesByBaseId.get(parentBaseId) ?? [];
       list.push(item);
       satellitesByBaseId.set(parentBaseId, list);
@@ -472,13 +486,14 @@ const PoderInatoCard = memo(function PoderInatoCard({ poder, onRoll }: { poder: 
       </div>
 
       <div className="space-y-2 flex-grow">
+        {poder.bookPage && <p className="text-xs text-zinc-400">Livro II · p. {poder.bookPage}</p>}
         {bonus && (
           <div className="rounded-lg border border-emerald-800/40 bg-emerald-950/25 px-2.5 py-2 group hover:bg-emerald-950/35 transition-colors">
             <div className="flex items-center gap-1.5 mb-1">
                <Zap className="w-3 h-3 text-emerald-400" />
                <span className="text-[9px] font-bold tracking-widest text-emerald-400/80 uppercase">Bônus</span>
             </div>
-            <p className="text-xs text-emerald-100/90 leading-relaxed font-light">{bonus}</p>
+            <p className="text-xs text-emerald-100/90 leading-relaxed font-light whitespace-pre-line">{bonus}</p>
           </div>
         )}
 
@@ -661,27 +676,17 @@ export const BeyonderTab = memo(function BeyonderTab({
   const unlockedTreeNodes = useMemo(() => {
     if (!character?.skillTreeUnlocked || !Array.isArray(character.skillTreeUnlocked)) return [];
 
-    // Index all nodes and keystones by ID in a single Map for fast O(1) lookups
-    const nodeMap = new Map<string, any>();
-    for (const path of mergedAllPaths || []) {
-      if (!path) continue;
-      const sequences = Array.isArray(path.sequences) ? path.sequences : [];
-      for (const seq of sequences) {
-        if (!seq || !Array.isArray(seq.nodes)) continue;
-        for (const node of seq.nodes) {
-          if (!node) continue;
-          nodeMap.set(node.id, { ...node, pathLabel: path.label, _type: node.tier });
-        }
-      }
-      if (Array.isArray(path.keystones)) {
-        for (const ks of path.keystones) {
-          if (!ks) continue;
-          nodeMap.set(ks.id, { ...ks, pathLabel: path.label, _type: 'keystone' });
-        }
-      }
-    }
-    return character.skillTreeUnlocked.map((id: string) => nodeMap.get(id)).filter(Boolean);
-  }, [character, mergedAllPaths]);
+    const acquired = new Set(character.skillTreeUnlocked);
+    return mergedAllPaths.flatMap(path => {
+      const nodes = path.sequences.flatMap(sequence =>
+        sequence.nodes.filter(node => node.tier !== 'core' && acquired.has(node.id))
+          .map(node => ({ ...node, pathId: path.id, pathLabel: path.label, _type: node.tier })),
+      );
+      const keystones = path.keystones.filter(node => acquired.has(node.id))
+        .map(node => ({ ...node, pathId: path.id, pathLabel: path.label, _type: 'keystone' as const }));
+      return [...nodes, ...keystones];
+    });
+  }, [character?.skillTreeUnlocked, mergedAllPaths]);
 
   // Component state and helpers
   const [openAbilitySeq, setOpenAbilitySeq] = useState<string | null>(null);
@@ -780,21 +785,11 @@ export const BeyonderTab = memo(function BeyonderTab({
   const visibleUnlockedTreeNodes = useMemo(() => {
     if (showTodos) return unlockedTreeNodes;
     if (!selectedSkillTreePathId) return [];
-    const selectedPath = mergedAllPaths.find((p) => p.id === selectedSkillTreePathId);
-    if (!selectedPath) return [];
-    const seqNodeIds: string[] = (Array.isArray(selectedPath.sequences) ? selectedPath.sequences : [])
-      .flatMap((seq: any) => (seq && Array.isArray(seq.nodes) ? seq.nodes.map((n: any) => n.id) : []));
-    const keystoneIds: string[] = Array.isArray(selectedPath.keystones) ? selectedPath.keystones.map((k: any) => k.id) : [];
-    const allowedIds = new Set<string>([...seqNodeIds, ...keystoneIds]);
-    return unlockedTreeNodes.filter((item: any) => {
-      const id = String(item?.id || '');
-      return allowedIds.has(id);
-    });
-  }, [showTodos, unlockedTreeNodes, selectedSkillTreePathId, mergedAllPaths]);
-
+    return unlockedTreeNodes.filter(item => item.pathId === selectedSkillTreePathId);
+  }, [showTodos, unlockedTreeNodes, selectedSkillTreePathId]);
 
   const groupedSkillTreeNodes = useMemo(() => {
-    return groupSkillTreeNodes(visibleUnlockedTreeNodes as any[]);
+    return groupSkillTreeNodes(visibleUnlockedTreeNodes);
   }, [visibleUnlockedTreeNodes]);
 
   const visibleSkillTreeCardCount = useMemo(() => {
@@ -803,11 +798,11 @@ export const BeyonderTab = memo(function BeyonderTab({
 
   // Precompute grouped skill tree nodes for each pathway in "Todos" view to eliminate loops in render
   const pathwaysGroupedSkillTreeNodes = useMemo(() => {
-    const result: Record<string, { grouped: any; count: number; allowedIds: Set<string> }> = {};
+    const result: Record<string, { grouped: ReturnType<typeof groupSkillTreeNodes>; count: number; allowedIds: Set<string> }> = {};
     for (const pathName of characterPathways) {
-      const wantedPath = normalizePathTextLoose(pathName);
+      const wantedPath = normalizePathText(pathName);
       const mergedPath = mergedAllPaths.find((p) => {
-        return normalizePathTextLoose(p.id) === wantedPath || normalizePathTextLoose(p.label) === wantedPath;
+        return normalizePathText(p.id) === wantedPath || normalizePathText(p.label) === wantedPath;
       });
 
       if (!mergedPath) {
@@ -820,10 +815,7 @@ export const BeyonderTab = memo(function BeyonderTab({
       const keystoneIds = Array.isArray(mergedPath.keystones) ? mergedPath.keystones.map((k: any) => k.id) : [];
       const allowedIds = new Set<string>([...seqNodeIds, ...keystoneIds]);
 
-      const pathUnlockedTreeNodes = unlockedTreeNodes.filter((item: any) => {
-        const id = String(item?.id || '');
-        return allowedIds.has(id);
-      });
+      const pathUnlockedTreeNodes = unlockedTreeNodes.filter(item => item.pathId === mergedPath.id);
 
       const grouped = groupSkillTreeNodes(pathUnlockedTreeNodes);
       const count = grouped.nestedNodes.length + grouped.keystones.length;
@@ -1416,14 +1408,14 @@ export const BeyonderTab = memo(function BeyonderTab({
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                 {pathGroupedSkillTreeNodes.nestedNodes.map((item) => (
                                   <SkillNodeCard
-                                    key={item.id}
+                                    key={`${item.pathId}/${item.id}`}
                                     node={item}
                                     pathLabel={item.pathLabel}
                                     satellites={item.satellites}
                                   />
                                 ))}
                                 {pathGroupedSkillTreeNodes.keystones.map((item) => (
-                                  <KeystoneCard key={item.id} keystone={item} pathLabel={item.pathLabel} />
+                                  <KeystoneCard key={`${item.pathId}/${item.id}`} keystone={item} pathLabel={item.pathLabel} />
                                 ))}
                               </div>
                             </div>
@@ -1855,7 +1847,8 @@ export const BeyonderTab = memo(function BeyonderTab({
           >
             <div className="space-y-3">
               <div className="p-3 rounded-lg bg-cyan-950/20 border border-cyan-800/30">
-                <p className="text-xs text-cyan-300/70 italic">{(formaMitica as any).disponivel}</p>
+                <p className="text-xs text-cyan-300/70 italic">{formaMitica.disponivel}</p>
+                {formaMitica.bookPage && <p className="text-xs text-zinc-400">Livro II · p. {formaMitica.bookPage}</p>}
               </div>
               {[
                 { label: 'Ativação', value: (formaMitica as any).ativacao },
@@ -1864,7 +1857,7 @@ export const BeyonderTab = memo(function BeyonderTab({
               ].filter((i) => i.value).map((item) => (
                 <div key={item.label} className="p-3 rounded-lg bg-zinc-800/30 border border-zinc-700/30">
                   <span className="text-xs text-cyan-400 block mb-0.5">{item.label}</span>
-                  <p className="text-xs text-zinc-400">{item.value}</p>
+                  <p className="text-xs text-zinc-400 whitespace-pre-line">{item.value}</p>
                 </div>
               ))}
               {(formaMitica as any).poderes?.map((poder: any) => (
@@ -1987,14 +1980,14 @@ export const BeyonderTab = memo(function BeyonderTab({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       {groupedSkillTreeNodes.nestedNodes.map((item) => (
                         <SkillNodeCard
-                          key={item.id}
+                          key={`${item.pathId}/${item.id}`}
                           node={item}
                           pathLabel={item.pathLabel}
                           satellites={item.satellites}
                         />
                       ))}
                       {groupedSkillTreeNodes.keystones.map((item) => (
-                        <KeystoneCard key={item.id} keystone={item} pathLabel={item.pathLabel} />
+                        <KeystoneCard key={`${item.pathId}/${item.id}`} keystone={item} pathLabel={item.pathLabel} />
                       ))}
                     </div>
                   </div>

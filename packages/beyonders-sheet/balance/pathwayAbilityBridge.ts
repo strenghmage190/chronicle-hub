@@ -623,7 +623,7 @@ function nodeToAbility(node: SkillNode): ParsedAbility {
     return {
       id: node.id,
       name: node.label,
-      peCost: override.peCost ?? parsePeCost(node.description),
+      peCost: node.book?.peCost ?? override.peCost ?? parsePeCost(node.description),
       customCost: override.customCost,
       customResourceCost: override.customResourceCost ?? override.customCost,
       hpCost: override.hpCost,
@@ -640,7 +640,7 @@ function nodeToAbility(node: SkillNode): ParsedAbility {
   }
 
   const { simEffect, value } = parseSimEffect(node.description, node.label);
-  const peCost = parsePeCost(node.description);
+  const peCost = node.book?.peCost ?? parsePeCost(node.description);
   const actionType = parseActionType(node.description);
   const triggerChance = actionType === 'passive' || simEffect === 'riposte' ? 0.5 : 1;
 

@@ -549,7 +549,14 @@
   text-shadow: 0 0 20px color-mix(in srgb, var(--path-color) 40%, transparent);
 }
 
+.st-tt-source {
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
 .st-tt-desc {
+  white-space: pre-line;
   font-family: var(--ff-body);
   font-size: 18px;
   color: #e2e8f0;

@@ -1,4 +1,5 @@
 import { getPathwayNodeCost, normalizePathToken } from '../../../lib/pathwayRules';
+import { applyBookPath } from './applyBookPath';
 import { type Path } from './skillTreeData';
 import { VISIONARY_PATH } from '../../../data/pathways/visionario';
 import { FOOL_PATH } from '../../../data/pathways/tolo';
@@ -246,7 +247,7 @@ function ensureCoreAnchors(path: Path): Path {
     sequences: path.sequences.filter(Boolean).map((sequence) => {
       const nodes = sequence.nodes.filter(Boolean).map((node) => {
         if (!isBookPath || (node.tier !== 'base' && node.tier !== 'support')) return { ...node };
-        return { ...node, legacyCost: node.cost, cost: getPathwayNodeCost(sequence.seqNum, node.tier) };
+        return { ...node, legacyCost: node.legacyCost ?? (node.book ? undefined : node.cost), cost: getPathwayNodeCost(sequence.seqNum, node.tier) };
       });
       const hasCore = nodes.some((node) => node.tier === 'core');
 
@@ -294,9 +295,9 @@ function ensureCoreAnchors(path: Path): Path {
     }),
     keystones: path.keystones.map((keystone) => {
       const requires = [...keystone.requires];
-      const rank = Math.min(9, ...requires.map(id => sequenceByNode.get(id) ?? 9));
+      const rank = keystone.book?.sequence ?? Math.min(9, ...requires.map(id => sequenceByNode.get(id) ?? 9));
       return isBookPath
-        ? { ...keystone, requires, legacyCost: keystone.cost, cost: getPathwayNodeCost(rank, 'keystone') }
+        ? { ...keystone, requires, legacyCost: keystone.legacyCost ?? (keystone.book ? undefined : keystone.cost), cost: getPathwayNodeCost(rank, 'keystone') }
         : { ...keystone, requires };
     }),
   };
@@ -334,14 +335,14 @@ const RAW_PATHS: Path[] = [
   RODA_DA_FORTUNA_PATH,
 ];
 
-export const ALL_PATHS = RAW_PATHS.map(ensureCoreAnchors);
+export const ALL_PATHS = RAW_PATHS.map(path => ensureCoreAnchors(applyBookPath(path)));
 
 export function getPathwayBaseNodes(pathway: string, rank: number) {
   const token = normalizePathToken(pathway);
-  const path = RAW_PATHS.find(entry => [entry.id, entry.label].some(key => normalizePathToken(key) === token));
+  const path = ALL_PATHS.find(entry => [entry.id, entry.label].some(key => normalizePathToken(key) === token));
   const sequence = path?.sequences.find(entry => entry?.seqNum === rank);
   const coreIds = new Set(sequence?.nodes.filter(node => node.tier === 'core').map(node => node.id));
   return sequence?.nodes.filter(node =>
-    node.tier === 'base' && node.requires.every(id => coreIds.has(id)),
+    node.tier === 'base' && !node.legacyOnly && node.requires.every(id => coreIds.has(id)),
   ) ?? [];
 }

@@ -14,7 +14,7 @@ export function hasFreePathwayNode(
     unlocked: ReadonlySet<string>,
 ) {
     return sequence.seqNum >= availableSequence
-        && sequence.nodes.some(node => node.tier === 'base' && !unlocked.has(node.id))
+        && sequence.nodes.some(node => node.tier === 'base' && !node.legacyOnly && !unlocked.has(node.id))
         && !sequence.nodes.some(node => node.tier === 'base' && freeNodes.has(node.id) && unlocked.has(node.id));
 }
 
@@ -25,7 +25,7 @@ export function canClaimFreePathwayNode(
     freeNodes: ReadonlySet<string>,
     unlocked: ReadonlySet<string>,
 ) {
-    return node.tier === 'base' && node.requires.every(id => unlocked.has(id))
+    return node.tier === 'base' && !node.legacyOnly && node.requires.every(id => unlocked.has(id))
         && hasFreePathwayNode(sequence, availableSequence, freeNodes, unlocked);
 }
 
