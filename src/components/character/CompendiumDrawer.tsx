@@ -2,6 +2,7 @@
 
 import {
   Check,
+  ChevronDown,
   Flame,
   Plus,
   ShieldAlert,
@@ -23,9 +24,11 @@ import { VampirePowersIndex } from "./VampirePowersIndex";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
-import type { AdvantageType } from "@/lib/v5/types";
+import { SKILLS } from "@/lib/v5/constants";
+import { V5_SPECIALTY_SUGGESTIONS } from "./wizard/SpecialtyBench";
+import type { AdvantageType, SkillKey, SkillsMap } from "@/lib/v5/types";
 
-export type CompendiumMode = "powers" | "advantages" | "clan_predator";
+export type CompendiumMode = "powers" | "advantages" | "clan_predator" | "specialties";
 
 export interface CompendiumPowerSelection {
   discipline: string;
@@ -56,9 +59,12 @@ interface CompendiumDrawerProps {
   ownedAdvantageNames?: string[];
   activeClan?: string;
   activePredator?: string;
+  characterSkills?: SkillsMap;
+  ownedSpecialties?: readonly { skill: SkillKey; label: string }[];
   canEdit: boolean;
   onAddPower?: (power: CompendiumPowerSelection) => void;
   onAddAdvantage?: (advantage: CompendiumAdvantageSelection) => void;
+  onAddSpecialty?: (skill: SkillKey, label: string) => void;
   onCreateCustom?: () => void;
 }
 
@@ -81,23 +87,34 @@ export function CompendiumDrawer({
   ownedAdvantageNames = [],
   activeClan,
   activePredator,
+  characterSkills,
+  ownedSpecialties = [],
   canEdit,
   onAddPower,
   onAddAdvantage,
+  onAddSpecialty,
   onCreateCustom,
 }: CompendiumDrawerProps) {
   const [search, setSearch] = useState("");
   const [dots,setDots] = useState("");
   const [advFilter, setAdvFilter] = useState<"all" | AdvantageType>("all");
   const [clanTab, setClanTab] = useState<"clans" | "predators">("clans");
+  const [expandedLoreId, setExpandedLoreId] = useState<string | null>(null);
+  const [specScope, setSpecScope] = useState<"mine" | "all">("mine");
+  const [customSpecInput, setCustomSpecInput] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!open) return;
     setSearch("");
     if (mode === "advantages") {
       setAdvFilter("all");
       setDots("");
+      setExpandedLoreId(null);
     }
-  }, [open, mode, initialDiscipline, maxDisciplineLevel]);
+    if (mode === "specialties") {
+      const hasAny = characterSkills && Object.values(characterSkills).some((v) => v > 0);
+      setSpecScope(hasAny ? "mine" : "all");
+    }
+  }, [open, mode, initialDiscipline, maxDisciplineLevel, characterSkills]);
 
   const ownedPowerSet = useMemo(
     () => new Set(ownedDisciplines
@@ -113,7 +130,7 @@ export function CompendiumDrawer({
   );
 
   const catalog = useSheetCompendium(system, open);
-  const { powers, advantages } = useMemo(() => vampireSheetCatalog(system, catalog), [system, catalog]);
+  const { powers, advantages, disciplineMeta } = useMemo(() => vampireSheetCatalog(system, catalog), [system, catalog]);
   const filteredAdvantages = useMemo(() => {
     const q = search.trim().toLowerCase();
     return advantages.filter((item) => {
@@ -164,14 +181,16 @@ export function CompendiumDrawer({
       ? "Compêndio de Poderes"
       : mode === "advantages"
         ? "Compêndio de Vantagens"
-        : "Compêndio: Clã & Predador";
+        : mode === "specialties"
+          ? "Guia de Especialidades"
+          : "Compêndio: Clã & Predador";
 
   return (
     <SheetCatalogPanel title={title}
       subtitle={system === "vtm_v5" ? "Vampiro: A Máscara V5" : "Vampiro: A Máscara V20"}
       system={system} onClose={onClose} search={search} onSearch={setSearch}
-      placeholder="Buscar nome ou efeito"
-      footer={canEdit && onCreateCustom && mode !== "clan_predator" ? (
+      placeholder={mode === "specialties" ? "Buscar perícia ou especialidade..." : "Buscar nome ou efeito"}
+      footer={canEdit && onCreateCustom && mode !== "clan_predator" && mode !== "specialties" ? (
         <button type="button" onClick={() => { onClose(); onCreateCustom(); }}
           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border)] text-sm font-semibold">
           <Plus size={16} /> Criar item customizado (Homebrew)
@@ -179,31 +198,178 @@ export function CompendiumDrawer({
       ) : undefined}
     >
       {mode === "powers" ? <VampirePowersIndex key={JSON.stringify([system, initialDiscipline])}
-        system={system} powers={powers} search={search} clearSearch={() => setSearch("")}
+        system={system} powers={powers} disciplineMeta={disciplineMeta} search={search} clearSearch={() => setSearch("")}
         initialDiscipline={initialDiscipline} maxDisciplineLevel={maxDisciplineLevel}
-        owned={ownedPowerSet} canEdit={canEdit} onAddPower={onAddPower} /> : <>
-        <div className="border-b border-[var(--border)] p-4">
-          {mode === "advantages" ? (
-            <div className="flex flex-wrap gap-1.5">
-              <CatalogFilter label="Pontos" values={["1", "2", "3", "4", "5"]} value={dots} onChange={setDots}/>
-              {(["all", "background", "merit", "flaw", ...(system === "vtm_v5" ? ["loresheet"] : [])] as const).map(
-                (t) => (
+        owned={ownedPowerSet} canEdit={canEdit} onAddPower={onAddPower} /> : mode === "specialties" ? (
+          <div className="space-y-4 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+              <div className="flex gap-1.5">
+                {([
+                  { id: "mine", label: "Perícias da Ficha" },
+                  { id: "all", label: "Todas (27)" },
+                ] as const).map((tab) => (
                   <button
-                    key={t}
+                    key={tab.id}
                     type="button"
-                    aria-pressed={advFilter === t}
-                    onClick={() => setAdvFilter(t as "all" | AdvantageType)}
+                    aria-pressed={specScope === tab.id}
+                    onClick={() => setSpecScope(tab.id)}
                     className={cn(
-                      "min-h-11 rounded-lg border px-3 text-[11px] font-medium transition",
-                      advFilter === t
+                      "min-h-9 rounded-lg border px-3 text-xs font-semibold transition",
+                      specScope === tab.id
                         ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
                         : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                     )}
                   >
-                    {t === "all" ? "Todos" : ADVANTAGE_TYPE_LABELS[t as AdvantageType]}
+                    {tab.label}
                   </button>
-                )
+                ))}
+              </div>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                Especialidades adicionam +1 dado em testes específicos
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {SKILLS.filter((skill) => {
+                const rating = characterSkills?.[skill.key] ?? 0;
+                if (specScope === "mine" && characterSkills && rating === 0) return false;
+                const q = search.trim().toLowerCase();
+                if (!q) return true;
+                const suggs = V5_SPECIALTY_SUGGESTIONS[skill.key] ?? "";
+                return (
+                  skill.label.toLowerCase().includes(q) ||
+                  suggs.toLowerCase().includes(q)
+                );
+              }).map((skill) => {
+                const rating = characterSkills?.[skill.key] ?? 0;
+                const suggList = (V5_SPECIALTY_SUGGESTIONS[skill.key] ?? "").split("|").filter(Boolean);
+                const ownedForSkill = ownedSpecialties
+                  .filter((sp) => sp.skill === skill.key)
+                  .map((sp) => sp.label.trim().toLowerCase());
+                const customVal = customSpecInput[skill.key] ?? "";
+
+                return (
+                  <article
+                    key={skill.key}
+                    className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                        {skill.label}
+                      </h3>
+                      <span className="font-mono-num rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
+                        {"●".repeat(rating)}{"○".repeat(Math.max(0, 5 - rating))}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {suggList.map((label) => {
+                        const already = ownedForSkill.includes(label.trim().toLowerCase());
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            disabled={!canEdit || already || !onAddSpecialty}
+                            onClick={() => onAddSpecialty?.(skill.key, label)}
+                            className={cn(
+                              "inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition",
+                              already
+                                ? "border-emerald-700/50 bg-emerald-950/40 text-emerald-300"
+                                : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:opacity-50"
+                            )}
+                          >
+                            {already ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {canEdit && onAddSpecialty ? (
+                      <div className="flex gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          value={customVal}
+                          onChange={(e) =>
+                            setCustomSpecInput((prev) => ({ ...prev, [skill.key]: e.target.value }))
+                          }
+                          placeholder={`Outra especialidade de ${skill.label}...`}
+                          className="input-dark min-h-9 flex-1 rounded-lg px-2.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={!customVal.trim()}
+                          onClick={() => {
+                            const val = customVal.trim();
+                            if (!val) return;
+                            onAddSpecialty(skill.key, val);
+                            setCustomSpecInput((prev) => ({ ...prev, [skill.key]: "" }));
+                          }}
+                          className="btn-accent min-h-9 rounded-lg px-3 text-xs font-semibold disabled:opacity-40"
+                        >
+                          Adicionar
+                        </button>
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ) : <>
+        <div className="border-b border-[var(--border)] p-4">
+          {mode === "advantages" ? (
+            <div className="space-y-2">
+              {system === "vtm_v5" ? (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por pontos">
+                  <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Pontos:
+                  </span>
+                  {[
+                    { value: "", label: "Todos" },
+                    { value: "1", label: "1•" },
+                    { value: "2", label: "2•" },
+                    { value: "3", label: "3•" },
+                    { value: "4", label: "4•" },
+                    { value: "5", label: "5•" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value || "all"}
+                      type="button"
+                      aria-pressed={dots === opt.value}
+                      onClick={() => setDots(opt.value)}
+                      className={cn(
+                        "font-mono-num min-h-9 rounded-lg border px-2.5 text-xs font-semibold transition",
+                        dots === opt.value
+                          ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                          : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <CatalogFilter label="Pontos" values={["1", "2", "3", "4", "5"]} value={dots} onChange={setDots}/>
               )}
+              <div className="flex flex-wrap gap-1.5">
+                {(["all", "background", "merit", "flaw", ...(system === "vtm_v5" ? ["loresheet"] : [])] as const).map(
+                  (t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={advFilter === t}
+                      onClick={() => setAdvFilter(t as "all" | AdvantageType)}
+                      className={cn(
+                        "min-h-10 rounded-lg border px-3 text-[11px] font-medium transition",
+                        advFilter === t
+                          ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                          : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                      )}
+                    >
+                      {t === "all" ? "Todos" : ADVANTAGE_TYPE_LABELS[t as AdvantageType]}
+                    </button>
+                  )
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
@@ -268,9 +434,77 @@ export function CompendiumDrawer({
                         </button>
                       ) : null);
                 if (system === "vtm_v5" && item.type === "loresheet") {
-                  return <CollectibleArcanaCard key={item.id} theme={{system:"vtm"}} title={item.name}
-                    inscription={`Loresheet · ${item.minDots}–${item.maxDots} ●`}
-                    art={<WodSymbol src={getClanSymbolSrc(activeClan)} />} actions={action}>{item.summary}</CollectibleArcanaCard>;
+                  const isOpen = expandedLoreId === item.id;
+                  return (
+                    <CollectibleArcanaCard
+                      key={item.id}
+                      theme={{ system: "vtm" }}
+                      title={item.name}
+                      inscription={`Loresheet · ${item.minDots}–${item.maxDots} ●`}
+                      art={<WodSymbol src={getClanSymbolSrc(activeClan)} />}
+                      actions={
+                        item.levels?.length ? (
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => setExpandedLoreId(isOpen ? null : item.id)}
+                            className="btn-ghost-glass inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+                          >
+                            {isOpen ? "Ocultar níveis" : "Ver 5 níveis"}
+                            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", isOpen && "rotate-180")} />
+                          </button>
+                        ) : action
+                      }
+                    >
+                      <MarkdownContent content={item.summary} />
+                      {item.levels?.length ? (
+                        <div className="vtm-accordion-body mt-2" data-open={isOpen}>
+                          <div className="vtm-accordion-inner space-y-2 border-t border-[var(--border)] pt-2.5">
+                            {item.levels.map((lvl) => {
+                              const levelName = `${item.name} — ${lvl.title}`;
+                              const levelOwned = ownedAdvantageSet.has(levelName.trim().toLowerCase());
+                              return (
+                                <div
+                                  key={lvl.dots}
+                                  className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5 text-xs"
+                                >
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <p className="font-semibold text-[var(--text-primary)]">
+                                      <span className="font-mono-num mr-1.5 text-[var(--accent-muted)]">
+                                        {"●".repeat(lvl.dots)}
+                                      </span>
+                                      {lvl.title}
+                                    </p>
+                                    <MarkdownContent content={lvl.summary} />
+                                  </div>
+                                  {levelOwned ? (
+                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-700/50 bg-emerald-950/40 px-2 py-1 text-[10px] font-semibold text-emerald-300">
+                                      <Check className="h-3 w-3" /> Na ficha
+                                    </span>
+                                  ) : canEdit && !item.private && onAddAdvantage ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onAddAdvantage({
+                                          name: levelName,
+                                          type: "loresheet",
+                                          dots: lvl.dots,
+                                          description: lvl.summary,
+                                        })
+                                      }
+                                      className="btn-accent inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md px-2.5 text-[11px] font-semibold"
+                                    >
+                                      <Plus className="h-3 w-3" /> {lvl.dots}•
+                                    </button>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : null}
+                    </CollectibleArcanaCard>
+                  );
                 }
                 return (
                   <article
@@ -301,9 +535,7 @@ export function CompendiumDrawer({
 
                       {action}
                     </div>
-                    <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {item.summary}
-                    </p>
+                    <MarkdownContent content={item.summary} />
                   </article>
                 );
               })

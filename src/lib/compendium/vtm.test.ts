@@ -27,11 +27,11 @@ import {
 
 describe("V5 Compendium & Creation Validators", () => {
   it("matches the 27 V5 skills and the audited Discipline levels", () => {
-    expect(ATTRIBUTES).toContainEqual(expect.objectContaining({ key: "resolve", label: "Determinação" }));
+    expect(ATTRIBUTES).toContainEqual(expect.objectContaining({ key: "resolve", label: "Perseverança" }));
     expect(SKILLS).toEqual(expect.arrayContaining([
-      expect.objectContaining({ key: "larceny", label: "Ladroagem" }),
-      expect.objectContaining({ key: "academics", label: "Erudição" }),
-      expect.objectContaining({ key: "awareness", label: "Percepção" }),
+      expect.objectContaining({ key: "larceny", label: "Furto" }),
+      expect.objectContaining({ key: "academics", label: "Acadêmicos" }),
+      expect.objectContaining({ key: "awareness", label: "Prontidão" }),
       expect.objectContaining({ key: "science", label: "Ciência" }),
     ]));
     expect(SKILLS).toHaveLength(27);
@@ -42,7 +42,7 @@ describe("V5 Compendium & Creation Validators", () => {
     const keys = V5_DISCIPLINE_POWERS.map((power) => `${power.discipline}/${power.name}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(V5_DISCIPLINE_POWERS).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: "Telepatia", level: 5, dicePool: expect.stringContaining("Determinação + Auspícios") }),
+      expect.objectContaining({ name: "Telepatia", level: 5, dicePool: expect.stringContaining("Perseverança + Auspícios") }),
       expect.objectContaining({ name: "Toque do Espírito", level: 4 }),
       expect.objectContaining({ name: "Mudar de Forma", level: 3 }),
       expect.objectContaining({ name: "Braços de Ahriman", level: 2, amalgam: "Potência 2" }),

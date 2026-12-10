@@ -47,14 +47,29 @@ export function PowerAccordionRow({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
 
-  if (editorial) return <article className="v5-power-editorial">
-    <header><small>Nível {level}</small><h4 className="font-display">{name}</h4></header>
-    <dl><div><dt>Custo</dt><dd>{cost || "A definir"}</dd></div><div><dt>Parada</dt><dd>{dicePool || "Sem parada indicada"}</dd></div></dl>
-    {amalgam && <p>Amálgama · {amalgam}</p>}<MarkdownContent content={description || "Efeito a definir."}/>
-    <div>{canRoll && <button type="button" className="btn-ghost-glass" onClick={onRoll}>Rolar</button>}
-    {isEditMode && <><button className="btn-ghost-glass" type="button" onClick={()=>setEditing(!editing)}>{editing?"Fechar edição":"Editar poder"}</button>
-    <button type="button" className="btn-ghost-glass" onClick={onRemove}>Remover</button></>}</div>
-    {editing && isEditMode && editForm}
+  if (editorial) return <article className="v5-power-editorial rounded-xl">
+    <header>
+      <small className="font-mono-num uppercase tracking-wider text-[var(--accent-muted)]">Nível {level}</small>
+      <h4 className="font-display text-sm font-semibold text-[var(--text-primary)]">{name || "Poder sem nome"}</h4>
+    </header>
+    <dl>
+      <div><dt>Custo</dt><dd className="text-[var(--text-primary)]">{cost || "A definir"}</dd></div>
+      <div><dt>Parada</dt><dd className="font-mono-num text-[var(--text-primary)]">{dicePool || "Sem parada indicada"}</dd></div>
+    </dl>
+    {amalgam && <p className="text-xs text-amber-300">Amálgama · {amalgam}</p>}
+    <MarkdownContent content={description || "Efeito a definir."} />
+    <div className="mt-2.5 flex flex-wrap gap-2">
+      {canRoll && <button type="button" className="btn-accent inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold" onClick={onRoll}><Dices size={14} /> Rolar</button>}
+      {isEditMode && <>
+        <button className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium" type="button" onClick={() => setEditing(!editing)}>
+          <Edit3 size={13} /> {editing ? "Fechar edição" : "Editar poder"}
+        </button>
+        <button type="button" className="btn-danger inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium" onClick={onRemove}>
+          <Trash2 size={13} /> Remover
+        </button>
+      </>}
+    </div>
+    {editing && isEditMode && <div className="mt-3 border-t border-[var(--border)] pt-3">{editForm}</div>}
   </article>;
 
   if (cardTheme && !isEditMode) {

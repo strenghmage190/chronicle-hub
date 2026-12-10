@@ -39,7 +39,7 @@ export const ATTRIBUTES: AttributeDef[] = [
   { key: "composure", label: "Autocontrole", category: "social" },
   { key: "intelligence", label: "Inteligência", category: "mental" },
   { key: "wits", label: "Raciocínio", category: "mental" },
-  { key: "resolve", label: "Determinação", aliases: ["Perseverança"], category: "mental" },
+  { key: "resolve", label: "Perseverança", aliases: ["Determinação"], category: "mental" },
 ];
 
 export const ATTRIBUTE_CATEGORY_LABELS = {
@@ -55,7 +55,7 @@ export const SKILLS: SkillDef[] = [
   { key: "craft", label: "Ofícios", category: "physical" },
   { key: "drive", label: "Condução", category: "physical" },
   { key: "firearms", label: "Armas de Fogo", category: "physical" },
-  { key: "larceny", label: "Ladroagem", aliases: ["Furto"], category: "physical" },
+  { key: "larceny", label: "Furto", aliases: ["Ladroagem"], category: "physical" },
   { key: "melee", label: "Armas Brancas", category: "physical" },
   { key: "stealth", label: "Furtividade", category: "physical" },
   { key: "survival", label: "Sobrevivência", category: "physical" },
@@ -70,8 +70,8 @@ export const SKILLS: SkillDef[] = [
   { key: "streetwise", label: "Manha", category: "social" },
   { key: "subterfuge", label: "Subterfúgio", category: "social" },
   // Mentais
-  { key: "academics", label: "Erudição", aliases: ["Acadêmicos"], category: "mental" },
-  { key: "awareness", label: "Percepção", aliases: ["Prontidão"], category: "mental" },
+  { key: "academics", label: "Acadêmicos", aliases: ["Erudição"], category: "mental" },
+  { key: "awareness", label: "Prontidão", aliases: ["Percepção"], category: "mental" },
   { key: "finance", label: "Finanças", category: "mental" },
   { key: "investigation", label: "Investigação", category: "mental" },
   { key: "medicine", label: "Medicina", category: "mental" },

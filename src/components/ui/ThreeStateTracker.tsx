@@ -41,8 +41,10 @@ export function ThreeStateTracker({
 
   return (
     <div
+      data-impaired={impaired || undefined}
       className={cn(
-        "rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80",
+        "rounded-xl border bg-[var(--bg-surface)]/80 transition-colors",
+        impaired ? "v5-tracker-impaired border-red-600/70" : "border-[var(--border)]",
         compact ? "space-y-1.5 p-2.5" : "space-y-2 p-3"
       )}
     >
@@ -53,9 +55,9 @@ export function ThreeStateTracker({
             {label}
           </span>
           {impaired ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-600/50 bg-red-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-red-300">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-500/70 bg-red-950/85 px-2 py-0.5 text-[10px] font-semibold text-red-200">
               <AlertOctagon className="h-2.5 w-2.5" />
-              -2
+              Debilitado (-2 dados)
             </span>
           ) : null}
         </div>
@@ -70,6 +72,7 @@ export function ThreeStateTracker({
           <button
             key={idx}
             type="button"
+            data-state={state}
             disabled={disabled || !onBoxClick}
             onClick={() => onBoxClick?.(idx, state)}
             aria-label={`${label} caixa ${idx + 1}: ${state}`}
@@ -81,13 +84,13 @@ export function ThreeStateTracker({
                   : "Dano Agravado (clique para Limpar)"
             }
             className={cn(
-              "relative flex items-center justify-center rounded-md border transition-all",
+              "vtm-tracker-box relative flex items-center justify-center rounded-md border transition-all",
               compact ? "h-6 w-6" : "h-7 w-7",
               disabled ? "cursor-default" : "cursor-pointer hover:scale-105 active:scale-95",
               state === "empty" && "border-white/10 bg-black/50 hover:border-white/25",
-              state === "superficial" && "border-amber-500/50 bg-amber-950/35",
+              state === "superficial" && "vtm-box-superficial border-amber-500/50 bg-amber-950/35",
               state === "aggravated" &&
-                "border-red-500/80 bg-red-950/70 shadow-[0_0_8px_rgba(220,38,38,0.4)]"
+                "vtm-box-aggravated border-red-500/80 bg-red-950/70 shadow-[0_0_8px_rgba(220,38,38,0.4)]"
             )}
           >
             <TrackerSymbol

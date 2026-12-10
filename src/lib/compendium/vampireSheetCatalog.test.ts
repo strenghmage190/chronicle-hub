@@ -76,3 +76,12 @@ it("reconhece traduções invertidas nos suplementos e o ritual de Rea dentro do
     titleEn: "Unseen Underground", qualifier: "Ritual de Rea", family: "Rituais", discipline: "Feitiçaria de Sangue", level: 1,
   });
 });
+
+it("filtra entradas meta TIPO das disciplinas, popula 5 níveis de Loresheets e limpa títulos de Alquimia", () => {
+  const { powers, advantages, disciplineMeta } = vampireSheetCatalog("vtm_v5", getOfficialCompendiumItems("vtm_v5"));
+  expect(powers.some(p => /^tipo$/i.test(p.name))).toBe(false);
+  expect(disciplineMeta["Auspícios"]).toContain("Fleumático");
+  expect(powers.some(p => /CADA MÉTODO CONTA/.test(p.section))).toBe(false);
+  const bahari = advantages.find(a => a.type === "loresheet" && a.name.includes("Bahari"));
+  expect(bahari?.levels).toHaveLength(5);
+});

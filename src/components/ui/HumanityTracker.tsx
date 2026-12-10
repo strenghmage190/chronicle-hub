@@ -2,6 +2,7 @@
 
 import { Minus, Plus } from "lucide-react";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
+import { getV5RemorsePool } from "@/lib/v5/rules";
 import type { TrackerField } from "@/lib/v5/types";
 import { cn } from "@/lib/utils";
 
@@ -24,36 +25,41 @@ export function HumanityTracker({
   onAdjust,
   onRollRemorse,
 }: HumanityTrackerProps) {
+  const degenerating = humanityImpaired || humanity + stains > 10;
+  const remorsePool = getV5RemorsePool(humanity, stains);
   const boxes = Array.from({ length: 10 }, (_, idx) => {
     const position = idx + 1;
     const isHumanity = position <= humanity;
-    const isStained = !isHumanity && position > 10 - stains;
-    return { position, isHumanity, isStained };
+    const isStained = position > 10 - stains;
+    const isCollision = isHumanity && isStained;
+    return { position, isHumanity, isStained, isCollision };
   });
 
   return (
     <div
+      data-degenerating={degenerating || undefined}
       className={cn(
-        "rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/80",
+        "rounded-xl border bg-[var(--bg-surface)]/80",
+        degenerating ? "v5-humanity-degenerating border-red-600/70" : "border-[var(--border)]",
         compact ? "space-y-1.5 p-2.5" : "space-y-2.5 p-3"
       )}
     >
       {/* Cabeçalho estilo Humanidade X ◆ Y Manchas */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-mono-num flex items-center gap-1.5 text-[11px] font-semibold">
           <span className="text-amber-200/90 uppercase tracking-wider">Humanidade {humanity}</span>
           <span className="text-[var(--text-muted)]">◆</span>
           <span className="text-violet-300 uppercase tracking-wider">{stains} Manchas</span>
         </div>
 
-        {(stains > 0 || humanityImpaired) && onRollRemorse ? (
+        {(stains > 0 || degenerating) && onRollRemorse ? (
           <button
             type="button"
             onClick={onRollRemorse}
             disabled={disabled}
-            className="btn-ghost-glass min-h-11 px-2 text-xs text-violet-200"
+            className="font-mono-num inline-flex min-h-8 items-center gap-1 rounded-lg border border-violet-500/50 bg-violet-950/60 px-2.5 text-[11px] font-semibold text-violet-100 transition hover:bg-violet-900/70 disabled:opacity-50"
           >
-            Remorso
+            Teste de Remorso ({remorsePool}d10)
           </button>
         ) : null}
       </div>
@@ -83,11 +89,15 @@ export function HumanityTracker({
             <span
               key={box.position}
               className={cn(
-                "flex items-center justify-center rounded-md border",
+                "vtm-hum-box flex items-center justify-center rounded-md border",
                 compact ? "h-6 w-6" : "h-7 w-7",
-                box.isHumanity && "border-amber-400/50 bg-amber-950/30",
-                box.isStained && "border-violet-500/70 bg-violet-950/60",
-                !box.isHumanity && !box.isStained && "border-white/10 bg-black/50"
+                box.isCollision
+                  ? "vtm-hum-collision border-red-500/85 bg-red-950/75"
+                  : box.isHumanity
+                    ? "vtm-hum-gold border-amber-400/50 bg-amber-950/30"
+                    : box.isStained
+                      ? "vtm-hum-stain border-violet-500/70 bg-violet-950/60"
+                      : "border-white/10 bg-black/50"
               )}
             >
               <TrackerSymbol kind={kind} className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
@@ -96,11 +106,11 @@ export function HumanityTracker({
         })}
       </div>
 
-      {humanityImpaired && (
+      {degenerating && (
         <div className="space-y-1 text-xs text-rose-200" role="status">
-          <p>Degeneração · −2 dados até resolver o Remorso.</p>
+          <p className="font-semibold">Degeneração · Humanidade + Manchas ultrapassou 10 (−2 dados até resolver o Remorso).</p>
           {!disabled && onAdjust && (
-            <button type="button" className="btn-ghost-glass min-h-11" onClick={() => onAdjust("renounce_humanity", 0)}>
+            <button type="button" className="btn-ghost-glass min-h-9 px-2.5 text-xs" onClick={() => onAdjust("renounce_humanity", 0)}>
               Perder 1 Humanidade e limpar as Manchas
             </button>
           )}

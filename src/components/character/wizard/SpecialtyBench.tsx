@@ -5,22 +5,36 @@ import { SKILLS } from "@/lib/v5/constants";
 import type { SkillKey, SkillsMap, Specialty } from "@/lib/v5/types";
 import "./specialty-bench.css";
 
-const suggestions: Record<SkillKey, string> = {
-  academics: "História da Arte|Teologia|Direito",
-  animal_ken: "Cães|Cavalos", athletics: "Escalada|Corrida",
-  awareness: "Emboscadas|Escuta", brawl: "Agarrar|Boxe",
-  craft: "Escultura|Alfaiataria", drive: "Motocicletas|Perseguições",
-  etiquette: "Elísios|Alta sociedade", finance: "Investimentos|Contabilidade",
-  firearms: "Pistolas|Rifles", insight: "Motivações|Mentiras",
-  intimidation: "Interrogatório|Ameaças veladas", investigation: "Vestígios|Desaparecimentos",
-  larceny: "Arrombamento|Punga", leadership: "Comando|Inspiração",
-  medicine: "Cirurgia|Primeiros socorros", melee: "Facas|Espadas",
-  occult: "Rituais|Folclore", performance: "Violino|Oratória",
-  persuasion: "Negociação|Sedução", politics: "Eleições|Diplomacia",
-  science: "Química|Astronomia", stealth: "Disfarces|Sombras",
-  streetwise: "Mercado negro|Gangues", subterfuge: "Blefe|Álibis",
-  survival: "Rastreamento|Abrigos", technology: "Eletrônica|Programação",
+export const V5_SPECIALTY_SUGGESTIONS: Record<SkillKey, string> = {
+  academics: "História da Arte|Teologia|Direito|Arquitetura|Literatura Clássica",
+  animal_ken: "Cães|Cavalos|Corvos|Ratos|Gatos",
+  athletics: "Escalada|Corrida|Acrobacia|Natação|Salto",
+  awareness: "Emboscadas|Escuta|Armadilhas|Rastreio Visual",
+  brawl: "Agarrar|Boxe|Mordida|Luta de Rua",
+  craft: "Escultura|Alfaiataria|Falsificação|Armas Brancas",
+  drive: "Motocicletas|Perseguições|Fuga Noturna|Veículos Pesados",
+  etiquette: "Elísios|Alta Sociedade|Corte Anarquista|Corporações",
+  finance: "Investimentos|Contabilidade|Lavagem de Dinheiro|Mercado Negro",
+  firearms: "Pistolas|Rifles|Espingardas|Tiro Rápido",
+  insight: "Motivações|Mentiras|Desejos Ocultos|Interrogatório Social",
+  intimidation: "Interrogatório|Ameaças Veladas|Coação Física|Olhar Predatório",
+  investigation: "Vestígios|Desaparecimentos|Cenas de Crime|Arquivos",
+  larceny: "Arrombamento|Punga|Sistemas de Alarme|Arrombamento de Cofres",
+  leadership: "Comando|Inspiração|Tática de Coterie|Discurso",
+  medicine: "Cirurgia|Primeiros Socorros|Hematologia|Patologia",
+  melee: "Facas|Espadas|Estacas|Bastões",
+  occult: "Rituais|Folclore|Nodismo|Segunda Inquisição",
+  performance: "Violino|Oratória|Teatro|Canto|Dança",
+  persuasion: "Negociação|Sedução|Barganha|Retórica",
+  politics: "Eleições|Diplomacia|Tradições da Camarilla|Baronato Anarquista",
+  science: "Química|Astronomia|Biologia|Física|Toxicologia",
+  stealth: "Disfarces|Sombras|Infiltração Urbana|Silêncio",
+  streetwise: "Mercado Negro|Gangues|Boates|Tráfico de Sangue",
+  subterfuge: "Blefe|Álibis|Sedução Fingida|Identidade Falsa",
+  survival: "Rastreamento|Abrigos|Vida Selvagem|Orientação Noturna",
+  technology: "Eletrônica|Programação|Invasão de Redes|Câmeras e Vigilância",
 };
+const suggestions = V5_SPECIALTY_SUGGESTIONS;
 
 const aliases: Partial<Record<SkillKey, string>> = { academics: "Acadêmicos", science: "Ciências", larceny: "Furto" };
 

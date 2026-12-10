@@ -29,6 +29,7 @@ export interface DiceRollRequest {
   v5Hunger?: number;
   v5BloodPotency?: number;
   v5WillpowerAvailable?: number;
+  v5OpenOracle?: boolean;
   autoRoll?: boolean;
   v20Pool?: number;
   v20Diff?: number;

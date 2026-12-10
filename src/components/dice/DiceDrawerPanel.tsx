@@ -61,6 +61,7 @@ import {
   recordAssimilationTestResult,
   spendAssimilacaoRollPoints,
   subscribeCharacter,
+  updateCharacter,
 } from "@/lib/firebase/characters";
 import {
   deleteDiceLog,
@@ -164,6 +165,7 @@ function StandardDiceDrawer({
   const [v5Pool, setV5Pool] = useState(5);
   const [v5Mode,setV5Mode]=useState("Padrão");
   const [oracle,setOracle]=useState(false);
+  const [v5SkillCat, setV5SkillCat] = useState<"all" | "physical" | "social" | "mental">("all");
   const [specialty,setSpecialty]=useState(false);
   const [tribute,setTribute]=useState<"hunger"|"stains"|undefined>();
   const [v5Hunger, setV5Hunger] = useState(1);
@@ -424,7 +426,7 @@ function StandardDiceDrawer({
     const { detail, seq } = rollRequest;
     if (appliedRequest.current === seq) return;
     appliedRequest.current = seq;
-    if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false);setSpecialty(false);setOracle(false);setV5Mode(detail.v5Mode ?? "Padrão"); }
+    if (system === "vtm_v5") { setTrayResult(null); setPlanWillpower(false);setSpecialty(false);setOracle(detail.v5OpenOracle === true);setV5Mode(detail.v5Mode ?? "Padrão"); }
     setAttributeKey(detail.attributeKey ?? "");
     setSkillKey(detail.skillKey ?? "");
     if (system === "assimilacao") {
@@ -973,15 +975,106 @@ function StandardDiceDrawer({
             )}
             {system === "vtm_v5" ? (
               <>
-              {<div hidden={!oracle}><ResonanceOracle campaignId={campaign.id} uid={member.uid} canProject={isStoryteller}/></div>}
+              {<div hidden={!oracle}>
+                <ResonanceOracle
+                  campaignId={campaign.id}
+                  uid={member.uid}
+                  canProject={isStoryteller}
+                  characterName={currentSheet?.name ?? characterName}
+                  onApplyResonance={currentSheet ? async (resonance) => {
+                    await updateCharacter(campaign.id, currentSheet.id, {
+                      systemData: {
+                        ...(currentSheet.systemData ?? {}),
+                        activeResonance: resonance,
+                      },
+                    });
+                    pushToast({
+                      title: `Ressonância ${resonance.humor} aplicada`,
+                      description: resonance.bonus,
+                      variant: "blood",
+                    });
+                  } : undefined}
+                />
+              </div>}
               <div hidden={oracle || trayResult?.kind==="v5" && !trayResult.confirmed} className="space-y-3">
                 <h3 className="font-display text-lg">I · Construir a parada</h3>
                 <div className="blood-chips">{["Padrão","Despertar o Sangue","Frenesi","Remorso"].map(m=><button type="button" key={m} aria-pressed={v5Mode===m} onClick={()=>setV5Mode(m)}>{m}</button>)}</div>
                 {v5Mode!=="Padrão"?<div className="space-y-2">{v5Mode==="Frenesi"&&<label>Dificuldade <input type="number" min={1} max={15} value={v5Diff} onChange={e=>setV5Diff(Math.max(1,Math.min(15,Number(e.target.value))))}/></label>}<button type="button" className="blood-seal" disabled={rolling||(v5Mode==="Remorso"&&(!currentSheet || (!currentSheet.stains && !currentSheet.humanityImpaired)))||(v5Mode==="Frenesi"&&!currentSheet)} onClick={()=>v5Mode==="Despertar o Sangue"?void handleRouseCheck():void executeV5Roll()}>{v5Mode==="Despertar o Sangue"?"Testar o sangue · 1d10":v5Mode+" · "+resistancePool+"d10 normais"}</button>{v5Mode==="Remorso" && !currentSheet?.stains && !currentSheet?.humanityImpaired &&<p>O teste exige uma ficha com Manchas.</p>}</div>:<>
-                {options && <div className="grid grid-cols-2 gap-2">{([["Atributos",options.attrs],["Perícias",options.skills]] as const).map(([label,traits],i)=>
-                  <fieldset key={label} className="max-h-44 overflow-auto rounded-lg border border-white/15 p-2"><legend>{label}</legend>
-                    {traits.map(t=><button type="button" key={t.key} className="codex-filter mb-1 w-full justify-between" aria-pressed={t.key===(i?skillKey:attributeKey)}
-                      onClick={()=>chooseTraits(i?attributeKey:t.key,i?t.key:skillKey)}>{t.label}<b>{t.value}</b></button>)}</fieldset>)}</div>}
+                {options && (
+                  <div className="space-y-2.5">
+                    <fieldset className="rounded-lg border border-white/15 p-2.5">
+                      <legend className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Atributos (9)
+                      </legend>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {options.attrs.map((t) => (
+                          <button
+                            type="button"
+                            key={t.key}
+                            className="codex-filter justify-between px-2 py-1 text-xs"
+                            aria-pressed={t.key === attributeKey}
+                            onClick={() => chooseTraits(t.key, skillKey)}
+                          >
+                            <span className="truncate">{t.label}</span>
+                            <b className="font-mono-num shrink-0">{t.value}</b>
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <fieldset className="rounded-lg border border-white/15 p-2.5">
+                      <legend className="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Perícias
+                      </legend>
+                      <div className="mb-2 flex flex-wrap gap-1">
+                        {([
+                          { id: "all", label: "Todas" },
+                          { id: "physical", label: "Físicas" },
+                          { id: "social", label: "Sociais" },
+                          { id: "mental", label: "Mentais" },
+                        ] as const).map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            aria-pressed={v5SkillCat === cat.id}
+                            onClick={() => setV5SkillCat(cat.id)}
+                            className={cn(
+                              "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                              v5SkillCat === cat.id
+                                ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
+                                : "border-white/15 text-[var(--text-muted)]"
+                            )}
+                          >
+                            {cat.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="vtm-scroll grid max-h-52 grid-cols-2 gap-1 overflow-y-auto pr-1 sm:grid-cols-3">
+                        {options.skills
+                          .filter((_, idx) =>
+                            v5SkillCat === "all"
+                              ? true
+                              : v5SkillCat === "physical"
+                                ? idx < 9
+                                : v5SkillCat === "social"
+                                  ? idx >= 9 && idx < 18
+                                  : idx >= 18
+                          )
+                          .map((t) => (
+                            <button
+                              type="button"
+                              key={t.key}
+                              className="codex-filter justify-between px-2 py-1 text-xs"
+                              aria-pressed={t.key === skillKey}
+                              onClick={() => chooseTraits(attributeKey, t.key)}
+                            >
+                              <span className="truncate">{t.label}</span>
+                              <b className="font-mono-num shrink-0">{t.value}</b>
+                            </button>
+                          ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                )}
                 <input
                   type="text"
                   value={v5Label}
@@ -1414,7 +1507,7 @@ function StandardDiceDrawer({
                         "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5",
                         trayResult.res.outcome === "messy_critical" ||
                           trayResult.res.outcome === "bestial_failure"
-                          ? "border-red-600/80 bg-red-950/70 text-red-100"
+                          ? "vtm-beast-verdict border-red-600/80 bg-red-950/70 text-red-100"
                           : trayResult.res.outcome === "critical"
                             ? "border-amber-400/70 bg-amber-950/50 text-amber-100"
                             : trayResult.res.outcome === "success"
@@ -1468,7 +1561,7 @@ function StandardDiceDrawer({
                           kind="v5-hunger"
                           animate
                           delayMs={(trayResult.res.normalDice.length + idx) * 45}
-                          selectable={false}
+                          selectable={willpowerMode}
                         />
                       ))}
                     </div>

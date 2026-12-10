@@ -1,12 +1,13 @@
 "use client";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ChevronDown, Dices } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { BookOpen, ChevronDown, Dices, Droplet } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
 import { purchaseBloodNode } from "@/lib/firebase/characters";
 import { bloodPurchase } from "@/lib/v5/bloodTree";
 import { getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
+import { V5_DISCIPLINES } from "@/lib/v5/constants";
 import type { CharacterData, Discipline } from "@/lib/v5/types";
 import { useSheetCompendium } from "./useSheetCompendium";
 import { BloodHeart } from "./BloodHeart";
@@ -25,10 +26,11 @@ interface Props {
   character: CharacterData;
   canEdit: boolean;
   onRoll: (disc: Discipline, name: string, pool: string) => void;
+  onRouse?: (label: string) => void;
   onCompendium: () => void;
 }
 
-export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
+export function BloodTree({character, canEdit, onRoll, onRouse, onCompendium}: Props) {
   const items = useSheetCompendium("vtm_v5", true);
   const catalog = useMemo(()=>vampireSheetCatalog("vtm_v5",items).powers.flatMap(p=>{
     if (p.private || p.level===null) return [];
@@ -42,6 +44,7 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
   const [branch,setBranch] = useState(character.disciplines[0]?.name ?? "Animalismo");
   const [expanded,setExpanded] = useState<string | null>(character.disciplines[0]?.name ?? null);
   const [selected,select] = useState<{branch:string; id:string; candidate:boolean}>();
+  const [hoveredBranch, setHoveredBranch] = useState<string | null>(null);
   const [learned,setLearned] = useState("");
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
@@ -49,36 +52,48 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
   const [wide,setWide] = useState(false);
   useEffect(()=>{
     if (!root.current) return;
-    const observer = new ResizeObserver(([entry])=>setWide(entry.contentRect.width>=680));
+    const observer = new ResizeObserver(([entry])=>setWide(entry.contentRect.width>=620));
     observer.observe(root.current);
     return ()=>observer.disconnect();
   },[]);
   const growth = evolving && canEdit;
-  const disc = character.disciplines.find(d=>d.name===selected?.branch);
-  const owned = selected?.candidate ? undefined : disc?.powers.find(p=>p.id===selected?.id);
-  const match = catalog.find(p=>p.discipline===selected?.branch && (selected?.candidate ? p.id===selected.id :
+  const firstDiscWithPower = character.disciplines.find(d => d.powers.length > 0);
+  const activeSelection = selected ?? (wide && !growth && firstDiscWithPower
+    ? { branch: firstDiscWithPower.name, id: firstDiscWithPower.powers[0].id, candidate: false }
+    : undefined);
+  const disc = character.disciplines.find(d=>d.name===activeSelection?.branch);
+  const owned = activeSelection?.candidate ? undefined : disc?.powers.find(p=>p.id===activeSelection?.id);
+  const match = catalog.find(p=>p.discipline===activeSelection?.branch && (activeSelection?.candidate ? p.id===activeSelection.id :
     owned && ([p.id,"power:"+p.id,"ritual:"+p.id].includes(owned.id) || p.name===owned.name || p.aliases?.includes(owned.name))));
   const choice = owned || (growth && match);
   const terms = match && bloodPurchase(character,match);
   const formula = (owned?.dicePool || match?.dicePool || "").trim();
+  const costText = (choice && (choice.cost || match?.cost)) || "";
+  const needsRouse = /checagem|sangue|rouse/i.test(costText) && !/^gr[aá]tis|^gratuito/i.test(costText);
   const rollable = formula && !/^(?:nenhum[a]?|não se aplica|n\/a|[-—–])\.?$/i.test(formula);
   function selectPower(name:string,id:string,candidate=false) {
     select({branch:name,id,candidate});
     setMessage("");
   }
+  const pulseDuration = character.hunger >= 4 ? "1.3s" : character.hunger >= 2 ? "2.2s" : "3.8s";
   const inspector = choice && <aside className={styles.inspector} aria-label={"Detalhes de "+choice.name}>
-    <small>{selected?.branch} · Nível {choice.level}</small>
+    <small className="font-mono-num">{activeSelection?.branch} · Nível {choice.level}</small>
     <h4>{choice.name}</h4>
-    {(choice.cost || match?.cost) && <p>Custo de uso · {choice.cost || match?.cost}</p>}
+    {costText && <p>Custo de uso · {costText}</p>}
     {match?.duration && <p>Duração · {match.duration}</p>}
     {(owned?.amalgam || match?.amalgam) && <p>Amálgama · {owned?.amalgam || match?.amalgam}</p>}
     {match?.prerequisite && <p>Requer {match.prerequisite}</p>}
     {owned && disc?.name === "Fortitude" && match?.name === "Resiliência" && <p>Vitalidade · +{disc.level} pela Fortitude</p>}
     <MarkdownContent content={choice.description || match?.summary || "Descrição pendente na ficha."}/>
-    {rollable && <p>Parada · {formula}</p>}
-    {owned && disc && rollable && <button type="button" className="btn-accent" onClick={()=>onRoll(disc,owned.name,formula)}><Dices size={16}/> Rolar</button>}
-    {selected?.candidate && growth && match && terms && <>
-      <p>Aprendizado · {terms.xp} XP</p>
+    {rollable && <p className="font-mono-num">Parada · {formula}</p>}
+    {(owned && disc && (rollable || needsRouse)) && (
+      <div className="flex flex-wrap gap-2">
+        {rollable && <button type="button" className="btn-accent" onClick={()=>onRoll(disc,owned.name,formula)}><Dices size={16}/> Rolar</button>}
+        {needsRouse && onRouse && canEdit && <button type="button" className="btn-ghost-glass" onClick={()=>onRouse(`${disc.name}: ${owned.name}`)}><Droplet size={15}/> Checagem de Sangue</button>}
+      </div>
+    )}
+    {activeSelection?.candidate && growth && match && terms && <>
+      <p className="font-mono-num">Aprendizado · {terms.xp} XP</p>
       <button className="btn-accent" type="button" disabled={busy || !!terms.reason} onClick={async()=>{
         setBusy(true);
         try {
@@ -94,7 +109,8 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
     </>}
   </aside>;
   const branches = growth ? [branch] : character.disciplines.map(d=>d.name);
-  return <section className={styles.tree} ref={root} aria-label="Árvore de Sangue">
+  const disciplineChoices = Array.from(new Set([...V5_DISCIPLINES, ...character.disciplines.map(d=>d.name)]));
+  return <section className={styles.tree} ref={root} data-hunger={character.hunger} style={{ "--pulse-duration": pulseDuration } as CSSProperties} aria-label="Árvore de Sangue">
     <header className={styles.heading}><h3>Árvore de Sangue</h3><div>
       <button type="button" onClick={onCompendium}><BookOpen size={15}/> Compêndio</button>
       {canEdit && <button type="button" disabled={busy} aria-pressed={growth} onClick={()=>{
@@ -102,20 +118,23 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
         setEvolving(!growth);select(undefined);setLearned("");setMessage("");
       }}>{growth ? "Voltar à ficha" : "Evoluir com XP"}</button>}
     </div></header>
-    {growth && <div className={styles.study}><strong>{character.xpCurrent} XP disponíveis</strong>
-      <details><summary>Escolher disciplina · {branch}</summary><div>{Array.from(new Set([...character.disciplines.map(d=>d.name),...catalog.map(p=>p.discipline)])).sort().map(name=>
-        <button type="button" key={name} disabled={busy} aria-pressed={branch===name} onClick={e=>{
-          setExpanded(name);setBranch(name);select(undefined);setMessage("");e.currentTarget.closest("details")?.removeAttribute("open");
-        }}>{name}</button>)}</div></details></div>}
+    {growth && <div className={styles.study}><strong className="font-mono-num">{character.xpCurrent} XP disponíveis</strong>
+      <div className={styles.studyChips} role="group" aria-label="Escolher disciplina para evoluir">
+        {disciplineChoices.map(name=>
+          <button type="button" key={name} disabled={busy} aria-pressed={branch===name} onClick={()=>{
+            setExpanded(name);setBranch(name);select(undefined);setMessage("");
+          }}>{name}</button>)}
+      </div></div>}
     <div className={styles.layout} data-wide={wide && !!choice}>
       <div className={styles.anatomy}><div className={styles.heart}><BloodHeart/></div>
-        {branches.length===0 && <p>Nenhuma disciplina aprendida.</p>}
+        {branches.length===0 && <p>Nenhuma disciplina aprendida. Use o Modo Edição ou &ldquo;Evoluir com XP&rdquo; para despertar o sangue.</p>}
         {branches.map(name=>{
           const discipline = character.disciplines.find(d=>d.name===name);
           const rating = Math.max(0,Math.min(5,discipline?.level ?? 0));
           const candidates = growth ? catalog.filter(p=>p.discipline===name && bloodPurchase(character,p).reason!=="Já aprendido").sort((a,b)=>a.level-b.level) : [];
           const nodes = [...(discipline?.powers ?? []).map(p=>({power:p,candidate:false})),...candidates.map(p=>({power:p,candidate:true}))];
-          return <section key={name} className={styles.branch} data-learned={learned===name}>
+          const isLit = hoveredBranch === name || activeSelection?.branch === name;
+          return <section key={name} className={styles.branch} data-learned={learned===name} data-lit={isLit || undefined}>
             <Vessels name={name}/><h4><button className={styles.branchToggle} type="button" disabled={busy}
               aria-expanded={expanded===name} onClick={()=>{
                 setExpanded(expanded===name ? null : name);
@@ -123,8 +142,9 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
               }}><WodSymbol src={getDisciplineSymbolSrc(name)}/>{name}
               <small aria-label={rating+" de 5 pontos"}>{"●".repeat(rating)}{"○".repeat(5-rating)}</small><ChevronDown size={16} aria-hidden="true"/></button></h4>
             {expanded===name && <div className={styles.nodes}>{nodes.map(({power,candidate})=>{
-              const active = selected?.branch===name && selected?.id===power.id && selected?.candidate===candidate;
+              const active = activeSelection?.branch===name && activeSelection?.id===power.id && activeSelection?.candidate===candidate;
               return <Fragment key={String(candidate)+power.id}><button type="button" disabled={busy} data-candidate={candidate} aria-expanded={active}
+                onMouseEnter={()=>setHoveredBranch(name)} onMouseLeave={()=>setHoveredBranch(null)}
                 onClick={()=>active ? select(undefined) : selectPower(name,power.id,candidate)}><i/>{power.name}{candidate && <small>Nv. {power.level}</small>}</button>
                 {!wide && active && inspector}</Fragment>;
             })}{!nodes.length && <p>Nenhum poder registrado.</p>}</div>}

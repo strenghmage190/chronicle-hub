@@ -38,16 +38,17 @@
 .limit { min-height: 2.75rem; font-size: .85rem; }
 .count { margin: 1.2rem 0 .6rem; }
 .section { margin-bottom: .45rem; border: 1px solid var(--line); border-inline-start: 2px solid var(--highlight); background: var(--bg-surface); }
-.section summary { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; gap: .8rem; cursor: pointer; list-style: none; }
-.section summary::-webkit-details-marker { display: none; }
-.section summary strong, .section em { display: block; }
-.section summary strong, .itemHeading h3 { font-family: var(--font-display, Georgia), serif; font-size: 1.05rem; font-weight: 650; }
-.section em { color: var(--muted); font: italic .93rem Georgia, serif; }
+.sectionToggle { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: .85rem 1rem; gap: .8rem; cursor: pointer; text-align: left; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+.sectionToggle:hover { background: var(--bg-surface-elevated) !important; }
+.sectionHeader strong, .sectionHeader em, .titleEn { display: block; }
+.sectionToggle strong, .itemHeading h3 { font-family: var(--font-display, Georgia), serif; font-size: 1.05rem; font-weight: 650; }
+.sectionHeader em, .titleEn { color: var(--muted); font-style: italic; font-size: .88rem; }
+.metaBanner { padding: .65rem 1rem; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--highlight) 8%, var(--bg-base)); font-size: .78rem; color: var(--muted); }
 .sectionMeta { display: flex; gap: .35rem; align-items: center; font-size: .8125rem; color: var(--muted); }
 .sourceBadge { max-width: 8rem; text-align: end; color: var(--catalog-highlight); font-size: .75rem; }
 @media (max-width: 420px) { .sourceBadge { display: none; } }
 .sectionMeta svg { transition: transform .24s cubic-bezier(.22,1,.36,1); }
-.section[open] > summary .sectionMeta svg { transform: rotate(180deg); }
+.section[data-open="true"] .sectionMeta svg { transform: rotate(180deg); }
 .section article { padding: 1rem; border-top: 1px solid var(--line); background: var(--bg-base); }
 .itemHeading { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .itemHeading span { flex-shrink: 0; font-size: .75rem; color: var(--muted); }

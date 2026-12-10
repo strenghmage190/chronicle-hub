@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { Link2, Plus, RotateCcw, X, Sparkles } from "lucide-react";
+import { Link2, Maximize2, Plus, RotateCcw, X, Sparkles } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
 import {
   threads,
   newNode,
@@ -70,6 +71,14 @@ const crossTypes: Record<string, Thread> = {
 };
 type Point = { x: number; y: number };
 type Spring = Point & { vx: number; vy: number };
+const WEB_NODE_STATUSES: { value: WebNode["status"]; label: string }[] = [
+  { value: "active", label: "Ativo" },
+  { value: "threatened", label: "Ameaçado" },
+  { value: "missing", label: "Desaparecido" },
+  { value: "dead", label: "Morto" },
+  { value: "betrayed", label: "Traído" },
+];
+
 interface Props {
   web: BloodWeb;
   change?: (web: BloodWeb) => void;
@@ -78,8 +87,10 @@ interface Props {
   avatar?: string | null;
   initialSelection?: string;
   onChooseBackground?: () => void;
+  expandable?: boolean;
 }
-export function BloodWebBoard({ web, change, name, clan, avatar, initialSelection = "", onChooseBackground }: Props) {
+export function BloodWebBoard({ web, change, name, clan, avatar, initialSelection = "", onChooseBackground, expandable = false }: Props) {
+  const [expandedModal, setExpandedModal] = useState(false);
   const [active, select] = useState(initialSelection),
     [hover, setHover] = useState(""),
     [pinnedFilter, setFilter] = useState<Thread | null>(null);
@@ -414,39 +425,48 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
             </button>
           ))}
         </div>
-        {change && (
+        {(change || expandable) && (
           <div>
-            {onChooseBackground && <button type="button" className="btn-ghost-glass" onClick={onChooseBackground}><Plus/> Escolher antecedente</button>}
-            <button
-              type="button"
-              disabled={web.nodes.length >= 8}
-              onClick={() => {
-                const n = placeFree(
-                  newNode("custom:" + safeUuid(), "Livre", "Rival", "enemy"),
-                  web.nodes,
-                  web.nodes.length + 1,
-                );
-                change({ ...web, nodes: [...web.nodes, n] });
-                select(n.id);
-                setLink("");
-              }}
-            >
-              <Plus /> Vínculo livre {web.nodes.length >= 8 && <span className="bw-capacity">8/8</span>}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                change({
-                  ...web,
-                  nodes: web.nodes.map((n, i) => ({
-                    ...n,
-                    ...radial(i % 8, Math.min(8, web.nodes.length - 8 * Math.floor(i / 8))),
-                  })),
-                })
-              }
-            >
-              <RotateCcw /> Reorganizar teia
-            </button>
+            {expandable && (
+              <button type="button" onClick={() => setExpandedModal(true)}>
+                <Maximize2 /> Expandir Mapa
+              </button>
+            )}
+            {change && onChooseBackground && <button type="button" className="btn-ghost-glass" onClick={onChooseBackground}><Plus/> Escolher antecedente</button>}
+            {change && (
+              <>
+                <button
+                  type="button"
+                  disabled={web.nodes.length >= 8}
+                  onClick={() => {
+                    const n = placeFree(
+                      newNode("custom:" + safeUuid(), "Livre", "Rival", "enemy"),
+                      web.nodes,
+                      web.nodes.length + 1,
+                    );
+                    change({ ...web, nodes: [...web.nodes, n] });
+                    select(n.id);
+                    setLink("");
+                  }}
+                >
+                  <Plus /> Vínculo livre {web.nodes.length >= 8 && <span className="bw-capacity">8/8</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    change({
+                      ...web,
+                      nodes: web.nodes.map((n, i) => ({
+                        ...n,
+                        ...radial(i % 8, Math.min(8, web.nodes.length - 8 * Math.floor(i / 8))),
+                      })),
+                    })
+                  }
+                >
+                  <RotateCcw /> Reorganizar teia
+                </button>
+              </>
+            )}
           </div>
         )}
       </header>
@@ -483,6 +503,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
                 className="bw-card"
                 data-link-end={drawing?.fromId === n.id || drawing?.toId === n.id || undefined}
                 data-kind={n.kind}
+                data-status={n.status}
                 data-placeholder={!n.name.trim()}
                 data-target={link && eligibleTargets.has(n.id) ? true : undefined}
                 data-origin={link === n.id || undefined}
@@ -694,6 +715,18 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
                         </button>
                       ))}
                     </div>
+                    <div className="bw-choices" role="group" aria-label="Estado do vínculo">
+                      {WEB_NODE_STATUSES.map((st) => (
+                        <button
+                          key={st.value}
+                          type="button"
+                          aria-pressed={node.status === st.value}
+                          onClick={() => patch(node.id, { status: st.value })}
+                        >
+                          {st.label}
+                        </button>
+                      ))}
+                    </div>
                     <label>
                       Etiqueta no fio
                       <input
@@ -800,6 +833,25 @@ export function BloodWebBoard({ web, change, name, clan, avatar, initialSelectio
           )}
         </aside>
       </div>
+      {expandable && (
+        <Modal
+          open={expandedModal}
+          onClose={() => setExpandedModal(false)}
+          title="Teia de Sangue — Visão Expandida"
+          subtitle={name || "Personagem"}
+          maxWidthClass="max-w-6xl"
+        >
+          <BloodWebBoard
+            web={web}
+            change={change}
+            name={name}
+            clan={clan}
+            avatar={avatar}
+            initialSelection={active}
+            onChooseBackground={onChooseBackground}
+          />
+        </Modal>
+      )}
     </section>
   );
 }

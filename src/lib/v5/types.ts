@@ -99,13 +99,25 @@ export const InventoryItemSchema = z.object({
 });
 export type InventoryItem = z.infer<typeof InventoryItemSchema>;
 
+export const TouchstoneStatusSchema = z.enum(["intact", "threatened", "injured", "destroyed"]);
+export type TouchstoneStatus = z.infer<typeof TouchstoneStatusSchema>;
+
 export const TouchstoneSchema = z.object({
   bond: z.string().max(80).optional(),
   id: z.string(),
   name: z.string().min(1).max(120),
   conviction: z.string().max(300),
+  status: TouchstoneStatusSchema.optional(),
 });
 export type Touchstone = z.infer<typeof TouchstoneSchema>;
+
+export interface V5ActiveResonance {
+  humor: string;
+  intensity: string;
+  disciplines: string;
+  bonus: string;
+  vessel?: string;
+}
 
 export type TrackerField =
   | "hunger"

@@ -167,9 +167,9 @@ export const SYSTEM_PRESETS: Record<CampaignSystem, SystemPreset> = {
       "Item",
       "Antagonista",
     ],
-    attributes: ["Força", "Destreza", "Vigor", "Carisma", "Manipulação", "Autocontrole", "Inteligência", "Raciocínio", "Determinação"],
+    attributes: ["Força", "Destreza", "Vigor", "Carisma", "Manipulação", "Autocontrole", "Inteligência", "Raciocínio", "Perseverança"],
     skills: [
-      "Atletismo", "Briga", "Condução", "Armas de Fogo", "Armas Brancas", "Furtividade", "Ladroagem", "Sobrevivência",
+      "Atletismo", "Briga", "Condução", "Armas de Fogo", "Armas Brancas", "Furtividade", "Furto", "Sobrevivência",
       "Empatia com Animais", "Etiqueta", "Intimidação", "Liderança", "Performance", "Persuasão", "Manha", "Subterfúgio",
       "Acadêmicos", "Prontidão", "Finanças", "Investigação", "Medicina", "Ocultismo", "Política", "Ciências", "Tecnologia",
     ],
