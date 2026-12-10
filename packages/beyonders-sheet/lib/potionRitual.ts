@@ -1,3 +1,4 @@
+import { resolveBookPowerId, resolveBookPowerIds } from '../data/pathways/book-ii';
 import { getPathwayBaseNodes } from '../styles/css/skiltreepa/skillTreeRegistry';
 import { canonicalPathwayName } from '../data/pathwayChoices';
 import PATHWAYS_DATA from '../data/pathways';
@@ -66,10 +67,12 @@ export function potionTransition(agent: Sheet, pathway: string, allocated = agen
         acquisitionMethod: 'free', isInnate: true, description: [power.desc, power.bonus, power.burden].filter(Boolean).join('\n\n') });
   }
   const baseNodes = getPathwayBaseNodes(pathway, sequence);
-  const freeNode = baseNodes.find(node => node.id === freeNodeId);
-  if (freeNode && !(ch.skillTreeUnlocked ?? []).includes(freeNode.id)) {
-    const freeIds = ch.skillTreeFreeUnlockedIds ?? ch.skillTreeFreeUnlockedNodeIds ?? [];
-    character.skillTreeUnlocked = [...(ch.skillTreeUnlocked ?? []), freeNode.id];
+  const chosenId = freeNodeId === undefined ? undefined : resolveBookPowerId(freeNodeId);
+  const freeNode = baseNodes.find(node => node.id === chosenId);
+  const unlockedIds = resolveBookPowerIds(ch.skillTreeUnlocked ?? []);
+  if (freeNode && !unlockedIds.has(freeNode.id)) {
+    const freeIds = resolveBookPowerIds(ch.skillTreeFreeUnlockedIds ?? ch.skillTreeFreeUnlockedNodeIds ?? []);
+    character.skillTreeUnlocked = [...unlockedIds, freeNode.id];
     character.skillTreeFreeUnlockedIds = [...freeIds, freeNode.id];
     character.skillTreeFreeUnlockedNodeIds = character.skillTreeFreeUnlockedIds;
   }

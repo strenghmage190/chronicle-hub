@@ -33,6 +33,7 @@ export interface BookPower {
   parent?: string;
   requires?: string[];
   tablePrerequisite?: boolean;
+  legacyIds?: string[];
 }
 
 interface BookPath {
@@ -66,3 +67,30 @@ export const BOOK_PATHS = {
   'black-emperor': path20,
   'roda-da-fortuna': path21,
 } as unknown as Record<string, BookPath | undefined>;
+
+const powerIdsByLegacyId = new Map<string, string>();
+const legacyIdsByPowerId = new Map<string, string[]>();
+for (const path of Object.values(BOOK_PATHS)) {
+  for (const power of path?.powers ?? []) {
+    if (!power.legacyIds?.length) continue;
+    legacyIdsByPowerId.set(power.id, power.legacyIds);
+    for (const legacyId of power.legacyIds) {
+      powerIdsByLegacyId.set(legacyId, power.id);
+    }
+  }
+}
+
+export function resolveBookPowerId(id: string): string {
+  return powerIdsByLegacyId.get(id) ?? id;
+}
+
+export function resolveBookPowerIds(ids: Iterable<string>): Set<string> {
+  return new Set(Array.from(ids, resolveBookPowerId));
+}
+
+export function getBookPowerReceipt(id: string, paidCosts?: Readonly<Record<string, number>>): number | undefined {
+  if (!paidCosts) return undefined;
+  const receipt = paidCosts[id];
+  if (receipt != null) return receipt;
+  return legacyIdsByPowerId.get(id)?.map(legacyId => paidCosts[legacyId]).find(cost => cost != null);
+}
