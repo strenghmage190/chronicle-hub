@@ -23,14 +23,9 @@
 .specialty-pills button, .specialty-inheritance span { font-size: .7rem; line-height: 1.2; padding: .33rem .56rem; border: 1px solid #685a50; border-radius: 1rem; color: #dfd2c2; }
 .specialty-skills { margin-bottom: .65rem; }
 .specialty-pills button:hover, .specialty-pills button[aria-pressed=true] { color: #ffdb96; background: #42301f; border-color: #ad8753; }
-.specialty-bench :is(button,input):focus-visible, .specialty-pending:focus-visible, .skill-spreads button:focus-visible { outline: 2px solid #f7d18e; outline-offset: 2px; }
+.specialty-bench :is(button,input):focus-visible, .specialty-pending:focus-visible { outline: 2px solid #f7d18e; outline-offset: 2px; }
 .specialty-inheritance span { display: inline-flex; border-color: #836639; color: #eac783; }
 .specialty-pending { white-space: nowrap; border: 1px solid #9a774a; border-radius: 1rem; color: #f2d296; background: #32271f; padding: .2rem .4rem; font-size: .65rem; line-height: 1; }
-.skill-spreads { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; }
-.skill-spreads button { text-align: left; min-width: 0; display: grid; align-content: center; gap: .18rem; padding: .65rem clamp(.45rem, 1.5vw, .95rem); border: 1px solid #65544b; border-radius: .4rem; background: #1a1719; }
-.skill-spreads strong { font-family: var(--font-display), Georgia, serif; color: #eee2d0; font-size: .95rem; }
-.skill-spreads small { font-size: .7rem; color: #c9bfb3; }
-.skill-spreads button[aria-pressed=true] { border-color: #b0905e; background: linear-gradient(110deg, #393027, #241c1e); box-shadow: inset 0 -2px #b0905e; }
 @media (max-width: 900px) {
   .specialty-field { grid-template-columns: minmax(6rem,.65fr) 1fr; }
   .specialty-field .specialty-pills { grid-column: 2; }
@@ -39,7 +34,6 @@
   .specialty-field { grid-template-columns: minmax(0,1fr); }
   .specialty-field .specialty-pills { grid-column: auto; }
   .specialty-field input { font-size: 1rem; }
-  .skill-spreads strong { font-size: .82rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .specialty-pending { animation: specialty-pulse 2.4s ease-in-out 3; }
@@ -47,3 +41,9 @@
 }
 @keyframes specialty-pulse { 50% { border-color: #f3cb82; box-shadow: 0 0 5px #eabb643e; } }
 @keyframes effigy-stat-flash { 15%, 32% { color: #ffe1a2; text-shadow: 0 0 7px #ffc95d; } }
+
+.skill-profile-cards strong { font-size: clamp(.75rem, 2.8vw, 1.15rem); }
+.skill-profile-cards small { font-variant-numeric: tabular-nums; }
+.skill-profile-picker h3 { margin: 0 0 .4rem; font-size: 1.15rem; }
+.skill-profile-cards button { min-height: 6.5rem; }
+.skill-profile-cards svg { width: 2.15rem; height: 2.15rem; }

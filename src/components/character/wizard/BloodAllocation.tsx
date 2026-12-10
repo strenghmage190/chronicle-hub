@@ -26,7 +26,6 @@ export function fitSkillSpread<K extends string>(traits: readonly Trait<K>[], ta
   return next;
 }
 
-const ranks = ["I · Primária", "II · Secundária", "III · Terciária"];
 const skillGroups = { physical: "Físicas", social: "Sociais", mental: "Mentais" };
 const vialNames = ["", "Fraco", "Médio", "Bom", "Ápice"];
 const skillRanks = ["Destreinado", "Iniciado", "Proficiente", "Veterano", "Mestre", "Excepcional"];
@@ -44,13 +43,11 @@ function Vial({ level, stock }: { level: number; stock: boolean }) {
   </svg>;
 }
 
-export function BloodAllocation<K extends string>({ traits, targets, values, change, order, setOrder, skill = false, house, extra }: {
+export function BloodAllocation<K extends string>({ traits, targets, values, change, skill = false, house, extra }: {
   traits: readonly Trait<K>[];
   targets: Targets;
   values: Record<K, number>;
   change: (values: Record<K, number>) => void;
-  order: Category[];
-  setOrder: (next: Category[]) => void;
   skill?: boolean;
   house: boolean;
   extra?: (key: K) => ReactNode;
@@ -68,13 +65,6 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   const total = levels.reduce((sum, level) => sum + targets[level], 0);
   const complete = marked === total && levels.every(level => remaining[level] === 0);
 
-  function suggestByPriority() {
-    const weights = { ...values };
-    for (const trait of traits) weights[trait.key] = categories.length - order.indexOf(trait.category);
-    setPreferredLevel(undefined);
-    change(suggestSpread(traits, targets, weights));
-  }
-
   function clear() {
     const next = { ...values };
     for (const { key } of traits) next[key] = 0;
@@ -89,21 +79,11 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   }
 
   return <section className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
-    {order.length < 3 ? <>
-      <h3 className="priority-heading" aria-live="polite">{order.length ? "Escolha a carta secundária" : "Escolha a carta primária"}</h3>
-      <div className="v5-priority-cards" role="group" aria-label="Prioridade das categorias">
-        {categories.map(group => <button type="button" key={group} aria-pressed={order[0] === group}
-          onClick={() => setOrder(!order.length ? [group] : order[0] === group ? [] :
-            [order[0], group, ...categories.filter(c => c !== order[0] && c !== group)])}>
-          <V5PillarEmblem category={group} skill={skill}/>
-          <strong>{(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}</strong>
-          <small>{order[0] === group ? ranks[0] : traits.filter(t => t.category === group).slice(0, 2).map(t => ritualLabels[t.key] ?? t.label).join(" · ")}</small>
-        </button>)}
-      </div>
-    </> : <>
-    <div className="vitae-focus" role="group" aria-label="Prioridades da distribuição">
-      <button type="button" onClick={() => setOrder([])}>Reordenar cartas</button>
-      <button type="button" onClick={suggestByPriority}>Sugerir por prioridade</button>
+    <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
+      {!skill && <button type="button" onClick={() => {
+        setPreferredLevel(undefined);
+        change(suggestSpread(traits, targets, values));
+      }}>Sugerir distribuição</button>}
       <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
     </div>
     <section className="vitae-tray" aria-label="Bandeja de frascos de vitae">
@@ -127,14 +107,14 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
     </section>
     <p className="vitae-hint">Clique em um nome para aplicar o frasco ativo. Clique novamente para devolvê-lo.</p>
     <div className="vitae-windows">
-      {order.map((group, index) => {
+      {categories.map(group => {
         const members = traits.filter(trait => trait.category === group);
         const count = members.filter(trait => values[trait.key] > 0).length;
         return <section className="vitae-window" key={group} aria-label={(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}>
           <header>
             <V5PillarEmblem category={group} skill={skill}/>
             <div><h4>{(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}</h4>
-              <small>{ranks[index]} · {skill ? `${count} ${count === 1 ? "marcada" : "marcadas"}` : `${count} / ${members.length}`}</small>
+              <small>{skill ? `${count} ${count === 1 ? "marcada" : "marcadas"}` : `${count} / ${members.length}`}</small>
             </div>
           </header>
           {members.map(({ key, label }) => {
@@ -165,6 +145,5 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
         </section>;
       })}
     </div>
-    </>}
   </section>;
 }

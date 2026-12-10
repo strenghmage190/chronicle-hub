@@ -1,6 +1,6 @@
 "use client";
 
-import { Diamond, Droplet, Check, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { Network, Scale, Focus, Diamond, Droplet, Check, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
 import { NightPortals, type Sect, type PortalPhase } from "./NightPortals";
@@ -48,6 +48,8 @@ import {
   type V20SystemData,
 } from "@/lib/systems/v20";
 import {
+  matchesV5PredatorSpecialty,
+  resolveV5PredatorSpecialty,
   swapV20Priority,
   validateV20Creation,
   validateV5Creation,
@@ -89,7 +91,7 @@ const essentials = [
   ["Comunicação & Máscara", "Celular descartável", "Documentos falsos", "Rádio de bolso"],
   ["Relíquia da Vida Mortal", "Fotografia antiga", "Aliança", "Carta dobrada"],
 ];
-import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman, type Category } from "./BloodRitual";
+import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -112,6 +114,8 @@ function makeId(): string {
 const initialHunt: HuntChoice = {
   name: "", spec: -1, disc: -1, contacts: 2, power: undefined,
 };
+
+const skillSpreadIcons = { jack_of_all_trades: Network, balanced: Scale, specialist: Focus };
 
 const V5_STEPS: readonly WizardStepDef[] = [
   { id: "identidade", label: "O último suspiro mortal" },
@@ -257,8 +261,6 @@ export function VampireWizardSteps({
   const [bloodPotency, setBloodPotency] = useState(1);
   const [ambition, setAmbition] = useState("");
   const [desire, setDesire] = useState("");
-  const [attributeOrder, setAttributeOrder] = useState<Category[]>([]);
-  const [skillOrder, setSkillOrder] = useState<Category[]>([]);
   const specialtyBenchId = useId();
   const [statPulse, setStatPulse] = useState({ health: 0, willpower: 0 });
   const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() =>
@@ -596,6 +598,14 @@ export function VampireWizardSteps({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStep(3);
     else setHuntConfirmed(true);
   }
+  const predatorSpecialty = !isThinBloodV5 && predatorName
+    ? v5Predator.specialtyOptions[predatorSpecIdx] ?? v5Predator.specialtyOptions[0]
+    : undefined;
+  const predatorSkillBenefit = resolveV5PredatorSpecialty(v5Skills, predatorSpecialty);
+  const predatorSkillBenefitLabel = predatorSkillBenefit && (predatorSkillBenefit.kind === "dot"
+    ? "+1 ponto em " + specialtySkillLabel(predatorSkillBenefit.skill)
+    : predatorSkillBenefit.label.includes("(") ? predatorSkillBenefit.label
+      : specialtySkillLabel(predatorSkillBenefit.skill) + " · " + predatorSkillBenefit.label);
   const v5CreationValidation = useMemo(
     () =>
       validateV5Creation({
@@ -607,6 +617,7 @@ export function VampireWizardSteps({
         skillSpread,
         skills: v5Skills,
         specialties: v5Specialties,
+        predatorSpecialty,
         predatorDiscipline: chosenPredatorDiscipline,
         disciplines: disciplinesWithHunt,
         advantages: v5Advantages,
@@ -624,6 +635,7 @@ export function VampireWizardSteps({
       skillSpread,
       v5Skills,
       v5Specialties,
+      predatorSpecialty,
       chosenPredatorDiscipline,
       disciplinesWithHunt,
       v5Advantages,
@@ -914,20 +926,16 @@ export function VampireWizardSteps({
 
       if (!isV20) {
         const applyPredator = !isThinBloodV5;
-        const chosenPredSpec = applyPredator
-          ? (v5Predator.specialtyOptions[predatorSpecIdx] ?? v5Predator.specialtyOptions[0])
-          : undefined;
+        const finalSkills = { ...v5Skills };
         const finalSpecialties: Specialty[] = [...v5Specialties];
-        if (
-          chosenPredSpec &&
-          !finalSpecialties.some(
-            (s) => s.skill === chosenPredSpec.skill && s.label === chosenPredSpec.label
-          )
-        ) {
+        if (predatorSkillBenefit?.kind === "dot") {
+          finalSkills[predatorSkillBenefit.skill] = 1;
+        } else if (predatorSkillBenefit &&
+          !finalSpecialties.some(spec => matchesV5PredatorSpecialty(spec, predatorSkillBenefit))) {
           finalSpecialties.push({
             id: makeId(),
-            skill: chosenPredSpec.skill,
-            label: chosenPredSpec.label,
+            skill: predatorSkillBenefit.skill,
+            label: predatorSkillBenefit.label,
           });
         }
 
@@ -981,7 +989,7 @@ export function VampireWizardSteps({
             bloodPotency: finalBp,
             humanity,
             attributes: v5Attrs,
-            skills: v5Skills,
+            skills: finalSkills,
             specialties: finalSpecialties.slice(0, 100),
             disciplines: finalDisciplines.slice(0, 50),
             advantages: finalAdvantages,
@@ -1183,6 +1191,32 @@ export function VampireWizardSteps({
     </div>
   );
 
+  const skillProfileCards = (
+    <section className="skill-profile-picker" aria-label="Perfil de perícias">
+      <h3>Perfil de perícias</h3>
+      <div className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
+        {V5_SKILL_SPREADS.map(spread => {
+          const Icon = skillSpreadIcons[spread.id];
+          return (
+            <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
+              onClick={() => {
+                if (spread.id === skillSpread) return;
+                setSkillSpread(spread.id);
+                if (!allowHouseRules) changeSkills(fitSkillSpread(SKILLS, spread.targets, v5Skills));
+              }}>
+              <Icon aria-hidden="true"/>
+              <strong>{spread.label}</strong>
+              <small>{([4, 3, 2, 1] as const).flatMap(level => {
+                const count = spread.targets[level];
+                return count ? [count + "×" + level] : [];
+              }).join(", ")}</small>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+
   return (
     <WizardShell
       open={open}
@@ -1347,32 +1381,21 @@ export function VampireWizardSteps({
           </div>
         ) : step === 3 ? (
           <div className="space-y-4">
-            <BloodAllocation order={attributeOrder} setOrder={setAttributeOrder} house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={changeAttributes}/>
+            {skillProfileCards}
+            <BloodAllocation key="atributos" house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={changeAttributes}/>
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
-            <div className="skill-spreads" role="group" aria-label="Arquétipo de distribuição das perícias">
-              {V5_SKILL_SPREADS.map(spread => <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
-                onClick={() => {
-                  if (spread.id === skillSpread) return;
-                  setSkillSpread(spread.id);
-                  if (!allowHouseRules) changeSkills(fitSkillSpread(SKILLS, spread.targets, v5Skills));
-                }}>
-                <strong>{spread.label}</strong><small>{([4, 3, 2, 1] as const).flatMap(level => {
-                  const count = spread.targets[level];
-                  return count ? [count + "×" + level] : [];
-                }).join(", ")}</small>
-              </button>)}
-            </div>
-            <BloodAllocation order={skillOrder} setOrder={setSkillOrder} house={allowHouseRules} traits={SKILLS} skill
+            {skillProfileCards}
+            <BloodAllocation key="pericias" house={allowHouseRules} traits={SKILLS} skill
               targets={V5_SKILL_SPREADS.find(spread => spread.id === skillSpread)!.targets} values={v5Skills} change={changeSkills}
               extra={key => v5Skills[key] > 0 && V5_FREE_SPECIALTY_SKILLS.includes(key) && !hasRequiredSpecialty(v5Specialties, key)
                 ? <button className="specialty-pending" type="button" aria-controls={specialtyBenchId + "-" + key}
                     aria-label={"Definir especialidade de " + specialtySkillLabel(key)}
                     onClick={() => document.getElementById(specialtyBenchId + "-" + key)?.focus()}>✦ Definir</button>
                 : null} />
-            {skillOrder.length === 3 && <SpecialtyBench id={specialtyBenchId} skills={v5Skills} specialties={v5Specialties} onChange={setV5Specialties}
-              inherited={!isThinBloodV5 && predatorName ? v5Predator.specialtyOptions[predatorSpecIdx] : undefined} />}
+            <SpecialtyBench id={specialtyBenchId} skills={v5Skills} specialties={v5Specialties} onChange={setV5Specialties}
+              inherited={predatorSkillBenefitLabel} />
           </div>
         ) : step === 2 ? (
           <section className="vitae-page">
@@ -1436,7 +1459,7 @@ export function VampireWizardSteps({
               {predatorName ? <><h4>{v5Predator.name}</h4>
               <ul>{inheritedAdvantages.map(a => <li key={a.id}><strong>{a.name}</strong> · {a.dots} em {a.type==="flaw"?"Defeitos":"Vantagens"}</li>)}
               {chosenPredatorDiscipline && <li>{chosenPredatorDiscipline} +1{predatorPower && " · "+predatorPower.name}</li>}
-              {v5Predator.specialtyOptions[predatorSpecIdx] && <li>Especialidade · {v5Predator.specialtyOptions[predatorSpecIdx].label}</li>}
+              {predatorSkillBenefitLabel && <li>{predatorSkillBenefitLabel}</li>}
               {!!v5Predator.humanityDelta && <li>Humanidade {v5Predator.humanityDelta>0?"+":""}{v5Predator.humanityDelta}</li>}
               {!!v5Predator.bloodPotencyDelta && <li>Potência do Sangue +{v5Predator.bloodPotencyDelta}</li>}</ul></> :
               <p>Confirme seu predador no Ato III para ver os benefícios herdados.</p>}
