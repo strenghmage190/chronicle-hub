@@ -1,11 +1,20 @@
 export type NodeTier = 'core' | 'base' | 'support' | 'special';
 
+export interface BookPowerSource {
+  page: number;
+  sequence: number;
+  peCost?: number;
+  tablePrerequisite?: boolean;
+}
+
 export interface SkillNode {
   id: string;
   label: string;
   tier: NodeTier;
   cost: number;
   legacyCost?: number;
+  legacyOnly?: boolean;
+  book?: BookPowerSource;
   requires: string[];
   description: string;
   dx: number; // offset relativo ao centro da Sequence (cx, cy)
@@ -31,6 +40,8 @@ export interface Keystone {
   label: string;
   cost: number;
   legacyCost?: number;
+  legacyOnly?: boolean;
+  book?: BookPowerSource;
   requires: string[]; // dois ou mais node ids
   description: string;
   dxOffset?: number; // offsets agora opcionais

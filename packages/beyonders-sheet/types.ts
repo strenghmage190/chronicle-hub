@@ -645,6 +645,7 @@ export interface MecanicaUnica {
 }
 
 export interface PoderInato {
+    bookPage?: number;
     seq: any;
     nome: string;
     desc?: string; // Mantido para compatibilidade, mas preferivelmente use bonus/burden
@@ -659,6 +660,7 @@ export interface PoderFormaMitica {
 }
 
 export interface FormaMitica {
+    bookPage?: number;
     nome: string;
     disponivel: string;
     ativacao: string;

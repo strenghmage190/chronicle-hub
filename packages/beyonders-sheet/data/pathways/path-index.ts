@@ -12,5 +12,8 @@ for (const path of ALL_PATHS) {
     PATHS_BY_NAME['CAMINHO DO DEMÔNIO'] = path;
     PATHS_BY_NAME['CAMINHO DA DEMONIA'] = path;
   }
-  if (path.id === 'padre-vermelho') PATHS_BY_NAME['CAMINHO DO PADRE VERMELHO'] = path;
+  if (path.id === 'padre-vermelho') {
+    PATHS_BY_NAME['CAMINHO DO PADRE VERMELHO'] = path;
+    PATHS_BY_NAME['CAMINHO DO CAÇADOR'] = path;
+  }
 }

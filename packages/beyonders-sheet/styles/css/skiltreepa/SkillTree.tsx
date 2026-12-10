@@ -1,7 +1,7 @@
 import { canClaimFreePathwayNode, hasFreePathwayNode, normalizePathToken } from '../../../lib/pathwayRules';
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import "./SkillTree.css";
-import { type Path, type SkillNode, type Keystone, type Sequence, type NodeTier } from "./skillTreeData";
+import { type Path, type SkillNode, type Keystone, type Sequence, type NodeTier, type BookPowerSource } from "./skillTreeData";
 import { ALL_PATHS } from "./skillTreeRegistry";
 import { GlossaryInfoButton } from "../../../components/ui/GlossaryInfoButton";
 import { GlossaryModal } from "../../../components/ui/GlossaryModal";
@@ -280,12 +280,12 @@ function findNode(path: Path, nodeId: string): { node: SkillNode; seq: Sequence 
 /** Verifica se um node pode ser desbloqueado */
 function canUnlock(nodeId: string, path: Path, unlocked: Set<string>): boolean {
   const found = findNode(path, nodeId);
-  if (!found) return false;
+  if (!found || found.node.legacyOnly) return false;
   return found.node.requires.every((r) => unlocked.has(r));
 }
 
 function canUnlockKeystone(k: Keystone, unlocked: Set<string>): boolean {
-  return k.requires.every((r) => unlocked.has(r));
+  return !k.legacyOnly && k.requires.every((r) => unlocked.has(r));
 }
 
 /** Todos os core ids para um path */
@@ -302,6 +302,7 @@ interface TooltipData {
   tier: string;
   cost: number;
   description: string;
+  book?: BookPowerSource;
   requires: string[];
   unlocked: boolean;
   pathColor: string;
@@ -375,8 +376,11 @@ function mergePathWithInnates(path: Path, powersInatos?: InnatePowerLike[]): Pat
       // 1. Garante que o Core tenha os dados ricos
       if (coreIndex >= 0) {
         coreId = clonedNodes[coreIndex].id;
-        clonedNodes[coreIndex].label = innateData?.nome || clonedNodes[coreIndex].label || "Poder Inato";
-        clonedNodes[coreIndex].description = formatInnateDescription(innateData) || clonedNodes[coreIndex].description || "";
+        const core = clonedNodes[coreIndex];
+        if (!core.book) {
+          core.label = innateData?.nome || core.label || "Poder Inato";
+          core.description = formatInnateDescription(innateData) || core.description;
+        }
       } else {
         clonedNodes.unshift(makeCoreNode(sequence, innateData));
       }
@@ -643,7 +647,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
     const found = findNode(path, nodeId);
     if (!found) return;
     const { node } = found;
-    if (node.tier === "core") return;
+    if (node.tier === "core" || (node.legacyOnly && !unlocked.has(node.id))) return;
 
     if (isMonsterMode) {
       if (freeUnlockedNodeIdsSet.has(nodeId)) {
@@ -752,6 +756,8 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
   }
 
   function toggleKeystone(k: Keystone) {
+    if (k.legacyOnly && !unlocked.has(k.id)) return;
+    if (k.book && k.book.sequence < sequenceLevel) return;
     if (isMonsterMode) {
       if (freeUnlockedNodeIdsSet.has(k.id)) {
         const nextFree = new Set(freeUnlockedNodeIdsSet);
@@ -1120,12 +1126,14 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
 
   const visibleKeystones = useMemo(() => {
     return path.keystones.filter((k) => {
+      if (k.legacyOnly && !unlocked.has(k.id)) return false;
+      if (k.book && k.book.sequence < sequenceLevel) return false;
       return k.requires.every((reqId) => {
         const found = findNode(path, reqId);
         return !!found && found.seq.seqNum >= sequenceLevel;
       });
     });
-  }, [path, sequenceLevel]);
+  }, [path, sequenceLevel, unlocked]);
 
   const keystonePositions = useMemo(() => {
     const positions = new Map<string, { x: number; y: number }>();
@@ -1223,12 +1231,8 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
   // Linhas dos keystones
   const keystoneEdgeGeom = useMemo(() => {
     const keyR = 18;
-    return path.keystones.flatMap((k) => {
-      const allReqVisible = k.requires.every(reqId => {
-        const f = nodeLookup.get(reqId);
-        return !!f && f.seq.seqNum >= sequenceLevel;
-      });
-      if (!allReqVisible) return [];
+    return visibleKeystones.flatMap((k) => {
+
       const posK = keystonePositions.get(k.id) ?? keystonePos(k, path);
       return k.requires.map((reqId) => {
         const found = nodeLookup.get(reqId);
@@ -1238,7 +1242,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
         return { x1:pos.x, y1:pos.y, x2:posK.x, y2:posK.y, r1: getNodeRadius(found.node.tier), r2: keyR, t1: found.node.tier as NodeTier, t2: 'keystone', key:`k-${reqId}-${k.id}`, reqId, keystoneId: k.id };
       }).filter((x): x is { x1:number; y1:number; x2:number; y2:number; r1:number; r2:number; t1:NodeTier; t2:string; key:string; reqId:string; keystoneId:string } => !!x);
     });
-  }, [path, sequenceLevel, keystonePositions, nodePositions, nodeLookup, getNodeRadius, keystonePos]);
+  }, [path, visibleKeystones, sequenceLevel, keystonePositions, nodePositions, nodeLookup, getNodeRadius, keystonePos]);
 
   const panToKeystone = useCallback((keystoneId: string) => {
     const pos = keystonePositions.get(keystoneId);
@@ -1361,6 +1365,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
               tier: meta.node.tier,
               cost: meta.node.cost,
               description: meta.node.description,
+              book: meta.node.book,
               requires: meta.node.requires,
               unlocked: unlockedRef.current.has(id),
               pathColor: pathRef.current.color,
@@ -1378,6 +1383,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
               tier: 'keystone',
               cost: k.cost,
               description: k.description,
+              book: k.book,
               requires: k.requires,
               unlocked: unlockedRef.current.has(id),
               pathColor: pathRef.current.color,
@@ -1764,14 +1770,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
           })}
 
           {/* ── 4. Renderização Física das Keystones como Estrelas Diamantadas */}
-          {path.keystones && path.keystones.map((k) => {
-            // hide keystones that connect to future sequences
-            const allReqVisible = k.requires.every(reqId => {
-              const f = findNode(path, reqId);
-              return !!f && f.seq.seqNum >= sequenceLevel;
-            });
-            if (!allReqVisible) return null;
-
+          {visibleKeystones.map((k) => {
             const isUn = unlocked.has(k.id);
             const canUn = canUnlockKeystone(k, unlocked);
             const isHoverLinked = !!hoveredNodeId && hoveredNodeLinks.relatedKeystoneIds.has(k.id);
@@ -1850,7 +1849,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
           {path.sequences.map((seq) => {
             // hide all nodes for sequences that are in the future
             if (seq.seqNum < sequenceLevel) return null;
-            return seq.nodes.map((node) => {
+            return seq.nodes.filter(node => !node.legacyOnly || unlocked.has(node.id)).map((node) => {
               const pos      = nodeAbs(path.id, seq, node);
               const isUn     = unlocked.has(node.id);
               const isFreeUnlockAvailable = canClaimFreePathwayNode(node, seq, sequenceLevel, freeUnlockedNodeIdsSet, unlocked);
@@ -2066,20 +2065,12 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                 if (!seq || seq.seqNum < sequenceLevel) return null;
 
                 // Busca as keystones que pertencem a esta sequência
-                const seqKeystones = path.keystones.filter(k => {
+                const seqKeystones = visibleKeystones.filter(k => {
                   const reqSeqs = k.requires.map(reqId => findNode(path, reqId)?.seq.seqNum || 9);
-                  return Math.min(...reqSeqs) === num;
+                  return (k.book?.sequence ?? Math.min(...reqSeqs)) === num;
                 });
 
-                // Filtra apenas as que estão visíveis no nível atual
-                const visibleKeystones = seqKeystones.filter(k => {
-                  return k.requires.every(reqId => {
-                    const f = findNode(path, reqId);
-                    return !!f && f.seq.seqNum >= sequenceLevel;
-                  });
-                });
-
-                if (visibleKeystones.length === 0) return null;
+                if (seqKeystones.length === 0) return null;
 
                 return (
                   <div key={`seq-group-${num}`} className="st-km-section">
@@ -2089,7 +2080,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                     </div>
 
                     <div className="st-km-grid">
-                      {visibleKeystones.map((k) => {
+                      {seqKeystones.map((k) => {
                         const isUn = unlocked.has(k.id);
                         const canUn = canUnlockKeystone(k, unlocked);
 
@@ -2115,7 +2106,11 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
                             {/* Requisitos (Oculto se já estiver comprada) */}
                             {!isUn && (
                               <div className="st-km-card-reqs">
-                                <span className="st-km-reqs-label">Requisitos:</span>
+                                <span className="st-km-reqs-label">
+                                  {k.book?.tablePrerequisite
+                                    ? `Valide os pré-requisitos com o Mestre · Livro II, p. ${k.book.page}`
+                                    : 'Requisitos:'}
+                                </span>
                                 <div className="st-km-reqs-list">
                                   {k.requires.map(reqId => {
                                     const reqFound = findNode(path, reqId);
@@ -2178,7 +2173,13 @@ function Tooltip({ data }: { data: TooltipData }) {
       <div className={`st-tt-tier tt-${data.tier}`}>{tierLabel[data.tier] ?? data.tier}</div>
       <div className="st-tt-name">{data.label}</div>
       <div className="st-tt-desc">{data.description}</div>
-      <GlossaryInfoButton description={data.description} />
+      {data.book && (
+        <p className="st-tt-source">
+          Livro II · p. {data.book.page}
+          {data.book.tablePrerequisite && ' · Valide os pré-requisitos com o Mestre'}
+        </p>
+      )}
+      <GlossaryInfoButton description={data.description} showBadges={!data.book} />
       <div style={{ fontSize: '0.72rem', color: '#c5a059', marginTop: '6px', fontStyle: 'italic', opacity: 0.9 }}>
         🖱️ Botão direito no nodo para abrir o Glossário de Regras
       </div>
@@ -2237,7 +2238,10 @@ function diamondPoints(r: number): string {
    *  - k.dxOffset != 0 controla o LADO: positivo = esquerda, negativo = direita
    */
   function keystonePos(k: Keystone, path: Path): { x: number; y: number } {
-    if (!k.requires || k.requires.length === 0) return { x: 0, y: 0 };
+    if (!k.requires.length) {
+      const sequence = path.sequences.find(entry => entry.seqNum === k.book?.sequence);
+      return sequence ? { x: sequence.cx, y: sequence.cy - 460 } : { x: 0, y: 0 };
+    }
 
     const foundNodes = k.requires
       .map(id => findNode(path, id))
