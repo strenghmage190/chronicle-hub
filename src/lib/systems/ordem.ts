@@ -48,7 +48,7 @@ export const ORDEM_PATENTES = [
   "Agente de Elite",
 ] as const;
 
-export const ORDEM_ORIGENS = [
+export const ORDEM_ORIGENS_BASE = [
   "Acadêmico",
   "Agente de Saúde",
   "Amnésico",
@@ -75,6 +75,34 @@ export const ORDEM_ORIGENS = [
   "Trambiqueiro",
   "Universitário",
   "Vítima",
+] as const;
+
+export const ORDEM_ORIGENS_SURVIVOR = [
+  "Amigo dos Animais",
+  "Astronauta",
+  "Chef do Outro Lado",
+  "Colegial",
+  "Cosplayer",
+  "Diplomata",
+  "Experimento",
+  "Explorador",
+  "Fanático por Criaturas",
+  "Fotógrafo",
+  "Inventor Paranormal",
+  "Jovem Místico",
+  "Legista do Turno da Noite",
+  "Mateiro",
+  "Mergulhador",
+  "Motorista",
+  "Nerd Entusiasta",
+  "Profetizado",
+  "Psicólogo",
+  "Repórter Investigativo",
+] as const;
+
+export const ORDEM_ORIGENS = [
+  ...ORDEM_ORIGENS_BASE,
+  ...ORDEM_ORIGENS_SURVIVOR,
 ] as const;
 
 export const ORDEM_ITEM_CATEGORIES: OrdemItemCategory[] = ["0", "I", "II", "III", "IV"];
@@ -213,12 +241,30 @@ export interface OrdemInventoryItem {
   notes: string;
 }
 
+export interface OrdemOptionalRules {
+  nexAndXp?: boolean;
+  determinationPoints?: boolean;
+  ammoTracking?: boolean;
+}
+
+export interface OrdemDossierMeta {
+  protocolNumber?: string;
+  appearance?: string;
+  personality?: string;
+  backstory?: string;
+  goal?: string;
+  signature?: string;
+}
+
 export interface OrdemSystemData {
   classe: OrdemClass;
   trilha: string;
   origem: string;
   patente: string;
   nex: number;
+  survivorStage?: number;
+  optionalRules?: OrdemOptionalRules;
+  affinity?: Exclude<OrdemElement, "Nenhum"> | "";
   defense: number;
   movement: string;
   pvCurrent: number;
@@ -227,26 +273,32 @@ export interface OrdemSystemData {
   sanMax: number;
   peCurrent: number;
   peMax: number;
+  pdCurrent?: number;
+  pdMax?: number;
   maxLoadOverride?: number | null;
   attributes: Record<OrdemAttributeKey, number>;
   skills: Record<string, OrdemTrainingBonus>;
   rituals: OrdemRitual[];
   abilities: OrdemAbility[];
   ordemInventory: OrdemInventoryItem[];
+  dossierMeta?: OrdemDossierMeta;
 }
 
 export function calcOrdemStats(
   classe: OrdemClass,
   nex: number,
   vig: number,
-  pre: number
+  pre: number,
+  survivorStage = 1
 ): { pvMax: number; sanMax: number; peMax: number; peLimit: number } {
   if (classe === "Sobrevivente" || nex === 0) {
+    const stage = Math.max(1, Math.min(5, Math.trunc(survivorStage || 1)));
+    const extraStages = stage - 1;
     return {
-      pvMax: Math.max(1, 8 + vig),
-      sanMax: 8,
-      peMax: Math.max(1, 2 + pre),
-      peLimit: 1,
+      pvMax: Math.max(1, 8 + vig + extraStages * (2 + vig)),
+      sanMax: 8 + extraStages * 2,
+      peMax: Math.max(1, 2 + pre + extraStages * (2 + pre)),
+      peLimit: stage,
     };
   }
   const steps = getOrdemExposureSteps(nex);
@@ -275,6 +327,66 @@ export function calcOrdemStats(
   };
 }
 
+export function calcOrdemPdMax(
+  classe: OrdemClass,
+  nex: number,
+  pre: number,
+  survivorStage = 1
+): number {
+  if (classe === "Sobrevivente" || nex === 0) {
+    const stage = Math.max(1, Math.min(5, Math.trunc(survivorStage || 1)));
+    const extraStages = stage - 1;
+    return Math.max(1, 4 + pre + extraStages * (2 + pre));
+  }
+  const steps = getOrdemExposureSteps(nex);
+  const extraSteps = Math.max(0, steps - 1);
+  if (classe === "Combatente") {
+    return Math.max(1, 6 + pre + extraSteps * (3 + pre));
+  }
+  if (classe === "Ocultista") {
+    return Math.max(1, 10 + pre + extraSteps * (5 + pre));
+  }
+  return Math.max(1, 8 + pre + extraSteps * (4 + pre));
+}
+
+export function calcOrdemFullStats(
+  classe: OrdemClass,
+  nex: number,
+  vig: number,
+  pre: number,
+  survivorStage = 1
+) {
+  return {
+    ...calcOrdemStats(classe, nex, vig, pre, survivorStage),
+    pdMax: calcOrdemPdMax(classe, nex, pre, survivorStage),
+  };
+}
+
+export function calcParanormalCost(peSpent: number): {
+  dt: number;
+  sanLossOnFail: number;
+  permanentLossMargin: number;
+} {
+  const spent = Math.max(0, Math.trunc(peSpent));
+  return {
+    dt: 20 + spent,
+    sanLossOnFail: spent,
+    permanentLossMargin: 5,
+  };
+}
+
+export const ORDEM_PATENTE_LIMITS: Record<string, Record<Exclude<OrdemItemCategory, "0">, number>> = {
+  Recruta: { I: 2, II: 0, III: 0, IV: 0 },
+  Operador: { I: 3, II: 1, III: 0, IV: 0 },
+  "Agente Especial": { I: 3, II: 2, III: 1, IV: 0 },
+  "Oficial de Operações": { I: 3, II: 3, III: 2, IV: 1 },
+  "Agente de Elite": { I: 3, II: 3, III: 3, IV: 2 },
+};
+
+export function getOrdemCategoryLimits(patente: string): Record<Exclude<OrdemItemCategory, "0">, number> {
+  return ORDEM_PATENTE_LIMITS[patente] ?? ORDEM_PATENTE_LIMITS.Recruta;
+}
+
 export function changeOrdemAttribute(sheet: OrdemSystemData, key: OrdemAttributeKey, value: number): Partial<OrdemSystemData> {
   const delta = value - sheet.attributes[key];
   if (!delta) return {};
@@ -282,17 +394,26 @@ export function changeOrdemAttribute(sheet: OrdemSystemData, key: OrdemAttribute
   if (key === "agi") return { attributes, defense: Math.max(0, sheet.defense + delta) };
   if (key !== "vig" && key !== "pre") return { attributes };
 
-  const before = calcOrdemStats(sheet.classe, sheet.nex, sheet.attributes.vig, sheet.attributes.pre);
-  const after = calcOrdemStats(sheet.classe, sheet.nex, attributes.vig, attributes.pre);
+  const stage = sheet.survivorStage ?? 1;
+  const before = calcOrdemStats(sheet.classe, sheet.nex, sheet.attributes.vig, sheet.attributes.pre, stage);
+  const after = calcOrdemStats(sheet.classe, sheet.nex, attributes.vig, attributes.pre, stage);
   const maximum = key === "vig" ? "pvMax" : "peMax";
   const current = key === "vig" ? "pvCurrent" : "peCurrent";
   // Apply only the attribute contribution so equipment and manual bonuses survive.
   const max = Math.max(1, sheet[maximum] + after[maximum] - before[maximum]);
-  return {
+  const result: Partial<OrdemSystemData> = {
     attributes,
     [maximum]: max,
     ...(sheet[current] > max && { [current]: max }),
   };
+  if (key === "pre" && sheet.optionalRules?.determinationPoints && typeof sheet.pdMax === "number") {
+    const pdBefore = calcOrdemPdMax(sheet.classe, sheet.nex, sheet.attributes.pre, stage);
+    const pdAfter = calcOrdemPdMax(sheet.classe, sheet.nex, attributes.pre, stage);
+    const pdMax = Math.max(1, sheet.pdMax + pdAfter - pdBefore);
+    result.pdMax = pdMax;
+    if ((sheet.pdCurrent ?? pdMax) > pdMax) result.pdCurrent = pdMax;
+  }
+  return result;
 }
 
 export function calcOrdemMaxLoad(forAttribute: number, override?: number | null): number {
@@ -329,6 +450,15 @@ export function createDefaultOrdemData(): OrdemSystemData {
     sanMax: 16,
     peCurrent: 4,
     peMax: 4,
+    pdCurrent: 10,
+    pdMax: 10,
+    survivorStage: 1,
+    optionalRules: {
+      nexAndXp: true,
+      determinationPoints: false,
+      ammoTracking: false,
+    },
+    affinity: "",
     maxLoadOverride: null,
     attributes: {
       agi: 2,
@@ -370,20 +500,26 @@ export function changeOrdemNex(sheet: OrdemSystemData, value: number): Partial<O
   const nex = Math.max(0, Math.min(99, Math.trunc(value)));
   if (nex === sheet.nex) return {};
   const { vig, pre } = sheet.attributes;
-  const before = calcOrdemStats(sheet.classe, sheet.nex, vig, pre);
-  const after = calcOrdemStats(sheet.classe, nex, vig, pre);
+  const stage = sheet.survivorStage ?? 1;
+  const before = calcOrdemStats(sheet.classe, sheet.nex, vig, pre, stage);
+  const after = calcOrdemStats(sheet.classe, nex, vig, pre, stage);
   const pvMax = Math.max(1, sheet.pvMax + after.pvMax - before.pvMax);
   const sanMax = Math.max(1, sheet.sanMax + after.sanMax - before.sanMax);
   const peMax = Math.max(1, sheet.peMax + after.peMax - before.peMax);
+  const pdBefore = calcOrdemPdMax(sheet.classe, sheet.nex, pre, stage);
+  const pdAfter = calcOrdemPdMax(sheet.classe, nex, pre, stage);
+  const pdBaseMax = sheet.pdMax ?? pdBefore;
+  const pdMax = Math.max(1, pdBaseMax + pdAfter - pdBefore);
   return {
-    nex, pvMax, sanMax, peMax,
+    nex, pvMax, sanMax, peMax, pdMax,
     pvCurrent: Math.min(sheet.pvCurrent, pvMax),
     sanCurrent: Math.min(sheet.sanCurrent, sanMax),
     peCurrent: Math.min(sheet.peCurrent, peMax),
+    pdCurrent: Math.min(sheet.pdCurrent ?? pdMax, pdMax),
   };
 }
 
-export type OrdemResourceField = "pv" | "san" | "pe" | "nex";
+export type OrdemResourceField = "pv" | "san" | "pe" | "pd" | "nex";
 
 export function applyOrdemResourceDelta(
   data: OrdemSystemData,
@@ -406,6 +542,15 @@ export function applyOrdemResourceDelta(
         ...data,
         peCurrent: Math.max(0, Math.min(data.peMax, data.peCurrent + delta)),
       };
+    case "pd": {
+      const max = data.pdMax ?? calcOrdemPdMax(data.classe, data.nex, data.attributes.pre, data.survivorStage ?? 1);
+      const cur = data.pdCurrent ?? max;
+      return {
+        ...data,
+        pdMax: max,
+        pdCurrent: Math.max(0, Math.min(max, cur + delta)),
+      };
+    }
     case "nex":
       return { ...data, ...changeOrdemNex(data, data.nex + delta) };
   }

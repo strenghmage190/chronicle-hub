@@ -22,11 +22,15 @@ import {
 } from "@/lib/systems/assimilacao";
 import type { GenericSystemData } from "@/lib/systems/generic";
 import {
+  calcOrdemMaxLoad,
+  calcOrdemUsedLoad,
+  getOrdemCategoryLimits,
   getOrdemExposureSteps,
   ORDEM_ATTRIBUTES,
   ORDEM_RITUAL_CIRCLE_NEX,
   type OrdemAttributeKey,
   type OrdemClass,
+  type OrdemInventoryItem,
   type OrdemRitual,
   type OrdemSkillName,
 } from "@/lib/systems/ordem";
@@ -758,12 +762,15 @@ export function getOrdemRitualAllowance(
 
 export interface ValidateOrdemCreationInput {
   nex: number;
+  survivorStage?: number;
   classe: OrdemClass;
   trilha: string;
+  patente?: string;
   attributes: Record<OrdemAttributeKey, number>;
   originSkills: OrdemSkillName[];
   selectedSkills: OrdemSkillName[];
   selectedRituals: OrdemRitual[];
+  selectedEquipment?: OrdemInventoryItem[];
 }
 
 export interface OrdemValidationResult extends WizardValidationResult {
@@ -805,7 +812,17 @@ export function validateOrdemCreation(
   }
 
   // Classe & Trilha
-  if (input.nex < 10 && input.trilha.trim().length > 0) {
+  const survivorStage = Math.max(1, Math.min(5, Math.trunc(input.survivorStage ?? 1)));
+  if (input.classe === "Sobrevivente") {
+    if (survivorStage < 2 && input.trilha.trim().length > 0) {
+      addStepError(
+        stepErrors,
+        errors,
+        "classe",
+        "Trilha de Sobrevivente só é desbloqueada a partir do Estágio 2."
+      );
+    }
+  } else if (input.nex < 10 && input.trilha.trim().length > 0) {
     addStepError(
       stepErrors,
       errors,
@@ -942,6 +959,38 @@ export function validateOrdemCreation(
       const selected = input.selectedRituals.filter((ritual) => ritual.circle >= circle).length;
       if (selected > available) {
         addStepError(stepErrors, errors, "treinamento", `Em NEX ${input.nex}% é possível aprender até ${available} ritual(is) de ${circle}º círculo ou superior pela classe.`);
+      }
+    }
+  }
+
+  if (input.selectedEquipment && input.selectedEquipment.length > 0) {
+    const maxLoad = calcOrdemMaxLoad(input.attributes.for);
+    const usedLoad = calcOrdemUsedLoad(input.selectedEquipment);
+    if (usedLoad > maxLoad) {
+      addStepError(
+        stepErrors,
+        errors,
+        "treinamento",
+        `Carga (${usedLoad}) excede a capacidade máxima (${maxLoad} espaços).`
+      );
+    }
+    if (input.patente) {
+      const limits = getOrdemCategoryLimits(input.patente);
+      const counts = { I: 0, II: 0, III: 0, IV: 0 };
+      for (const item of input.selectedEquipment) {
+        if (item.prestigeCategory !== "0") {
+          counts[item.prestigeCategory] += Math.max(1, item.quantity || 1);
+        }
+      }
+      for (const cat of ["I", "II", "III", "IV"] as const) {
+        if (counts[cat] > limits[cat]) {
+          addStepError(
+            stepErrors,
+            errors,
+            "treinamento",
+            `Patente ${input.patente} permite até ${limits[cat]} item(ns) de Categoria ${cat} (selecionados: ${counts[cat]}).`
+          );
+        }
       }
     }
   }

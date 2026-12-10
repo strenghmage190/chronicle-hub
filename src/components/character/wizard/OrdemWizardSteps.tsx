@@ -1,8 +1,7 @@
 "use client";
 
-import { Check, Plus, Search, ShieldAlert, Sparkles } from "lucide-react";
-import { useMemo, useState } from "react";
-import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
+import { Check, ChevronLeft, ChevronRight, FileText, Sparkles, UserCheck, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ordemRitualFromCompendium } from "@/lib/compendium/ordemElement";
@@ -10,38 +9,46 @@ import { useWizardCatalog } from "@/lib/compendium/wizardCatalog";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createCharacter } from "@/lib/firebase/characters";
 import {
+  calcOrdemFullStats,
   calcOrdemMaxLoad,
-  calcOrdemStats,
+  calcOrdemUsedLoad,
   createDefaultOrdemData,
-  getOrdemExposureSteps,
   getOrdemMaxRitualCircle,
   getOrdemStartingTrainingBonus,
   ORDEM_ATTRIBUTES,
   ORDEM_CLASSES,
-  ORDEM_ELEMENTS,
   ORDEM_ORIGENS,
   ORDEM_PATENTES,
   ORDEM_SKILLS,
-  ORDEM_TRILHAS_BY_CLASS,
   type OrdemAbility,
   type OrdemAttributeKey,
   type OrdemClass,
+  type OrdemDossierMeta,
   type OrdemElement,
+  type OrdemInventoryItem,
+  type OrdemOptionalRules,
   type OrdemRitual,
   type OrdemSkillName,
   type OrdemTrainingBonus,
 } from "@/lib/systems/ordem";
-import { getOrdemElementSymbolSrc, ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
+import { ORDEM_BRAND_ASSETS } from "@/lib/systems/ordemAssets";
+import { ORDEM_ORIGIN_DETAILS, ORDEM_STARTER_GEAR } from "@/lib/systems/ordemCatalogData";
 import {
   getOrdemAttrRules,
-  getOrdemRitualAllowance,
   getOrdemSkillRules,
   ORDEM_VALID_NEX,
   validateOrdemCreation,
 } from "@/lib/systems/wizardRules";
-import { cn } from "@/lib/utils";
+import { safeUuid } from "@/lib/utils";
 import type { Campaign } from "@/lib/v5/types";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
+import { OrdemStepAttributes } from "./ordem/OrdemStepAttributes";
+import { OrdemStepAuth } from "./ordem/OrdemStepAuth";
+import { OrdemStepClass } from "./ordem/OrdemStepClass";
+import { OrdemStepIntro } from "./ordem/OrdemStepIntro";
+import { OrdemStepOrigins, type OrdemOriginEntry } from "./ordem/OrdemStepOrigins";
+import { OrdemStepTrainingGear } from "./ordem/OrdemStepTrainingGear";
+import "./ordem-dossier.css";
 
 interface OrdemWizardStepsProps {
   open: boolean;
@@ -54,166 +61,14 @@ interface OrdemWizardStepsProps {
   initialMode?: WizardMode;
 }
 
-const STEPS: readonly WizardStepDef[] = [
-  { id: "dossie", label: "Dossiê & Origem" },
+const DOSSIER_STEPS: readonly WizardStepDef[] = [
+  { id: "intro", label: "Introdução" },
   { id: "atributos", label: "Atributos" },
-  { id: "classe", label: "Classe & Trilha" },
-  { id: "treinamento", label: "Treinamento & Rituais" },
-  { id: "patente", label: "Patente, Carga & Revisão" },
+  { id: "origem", label: "Origem" },
+  { id: "classe", label: "Classe" },
+  { id: "treinamento", label: "Treino & Rituais" },
+  { id: "autenticacao", label: "Autenticação" },
 ];
-
-interface OrigemInfo {
-  name: string;
-  skills: OrdemSkillName[];
-  powerName: string;
-  powerDesc: string;
-  origem: "oficial" | "homebrew";
-}
-
-const OFFICIAL_ORIGEM_DETAILS: Record<
-  string,
-  { skills: OrdemSkillName[]; powerName: string; powerDesc: string }
-> = {
-  Acadêmico: {
-    skills: ["Ciências", "Investigação"],
-    powerName: "Saber é Poder",
-    powerDesc: "Pode gastar 2 PE para receber +5 em testes de Intelecto.",
-  },
-  "Agente de Saúde": {
-    skills: ["Intuição", "Medicina"],
-    powerName: "Técnica Medicinal",
-    powerDesc: "Adiciona seu Intelecto ao total de PV curados por habilidades e itens.",
-  },
-  Amnésico: {
-    skills: [],
-    powerName: "Vislumbres do Passado",
-    powerDesc: "Uma vez por sessão, teste Intelecto (DT 10) para reconhecer alguém ou algum lugar do seu passado. Se passar, ganha 1d4 PE temporários e pode receber uma pista do mestre.",
-  },
-  Artista: {
-    skills: ["Artes", "Enganação"],
-    powerName: "Magnum Opus",
-    powerDesc: "Recebe +5 em testes de Diplomacia, Enganação ou Intimidação com fãs/público.",
-  },
-  Atleta: {
-    skills: ["Acrobacia", "Atletismo"],
-    powerName: "110%",
-    powerDesc: "Pode gastar 2 PE para receber +5 em testes de Força ou Agilidade.",
-  },
-  Chef: {
-    skills: ["Fortitude", "Profissão"],
-    powerName: "Ingrediente Secreto",
-    powerDesc: "Prepara refeições especiais que concedem bônus temporários em descanso.",
-  },
-  Criminoso: {
-    skills: ["Crime", "Furtividade"],
-    powerName: "O Crime Compensa",
-    powerDesc: "No fim da missão, pode escolher um item encontrado para manter na próxima.",
-  },
-  "Cultista Arrependido": {
-    skills: ["Ocultismo", "Religião"],
-    powerName: "Traços do Outro Lado",
-    powerDesc: "Começa com 1 poder paranormal adicional (reduz Sanidade inicial pela metade).",
-  },
-  Desgarrado: {
-    skills: ["Fortitude", "Sobrevivência"],
-    powerName: "Calejado",
-    powerDesc: "Recebe +1 PV por 5% de NEX.",
-  },
-  Engenheiro: {
-    skills: ["Profissão", "Tecnologia"],
-    powerName: "Ferramentas Favoritas",
-    powerDesc: "Reduz em I a categoria de um equipamento escolhido.",
-  },
-  Executivo: {
-    skills: ["Diplomacia", "Profissão"],
-    powerName: "Processo Otimizado",
-    powerDesc: "Pode gastar 2 PE para receber +5 em testes estendidos ou burocráticos.",
-  },
-  Investigador: {
-    skills: ["Investigação", "Percepção"],
-    powerName: "Faro para Pistas",
-    powerDesc: "Pode gastar 1 PE para refazer um teste de Investigação ou Percepção.",
-  },
-  Lutador: {
-    skills: ["Luta", "Reflexos"],
-    powerName: "Mão Pesada",
-    powerDesc: "Recebe +2 em rolagens de dano corpo a corpo.",
-  },
-  Magnata: {
-    skills: ["Diplomacia", "Pilotagem"],
-    powerName: "Patrocinador da Ordem",
-    powerDesc: "Seu limite de crédito é considerado sempre um nível acima.",
-  },
-  Mercenário: {
-    skills: ["Iniciativa", "Intimidação"],
-    powerName: "Posição de Combate",
-    powerDesc: "No primeiro turno de combate, pode gastar 2 PE para ganhar 1 ação de movimento.",
-  },
-  Militar: {
-    skills: ["Pontaria", "Tática"],
-    powerName: "Para Bellum",
-    powerDesc: "Recebe +2 em rolagens de dano com armas de fogo.",
-  },
-  Operário: {
-    skills: ["Fortitude", "Profissão"],
-    powerName: "Ferramenta de Trabalho",
-    powerDesc: "Escolhe uma arma simples/tática como ferramenta e recebe +1 em ataque e dano.",
-  },
-  Policial: {
-    skills: ["Percepção", "Pontaria"],
-    powerName: "Patrulha",
-    powerDesc: "Recebe +2 na Defesa.",
-  },
-  Religioso: {
-    skills: ["Religião", "Vontade"],
-    powerName: "Acalentar",
-    powerDesc: "Recebe +5 em testes de Religião para acalmar aliados e cura sanidade.",
-  },
-  "Servidor Público": {
-    skills: ["Intuição", "Vontade"],
-    powerName: "Espírito Cívico",
-    powerDesc: "Pode gastar 1 PE para aumentar o bônus da ação Ajudar para +2.",
-  },
-  "Teórico da Conspiração": {
-    skills: ["Investigação", "Ocultismo"],
-    powerName: "Eu Já Sabia",
-    powerDesc: "Recebe resistência a dano mental igual ao seu Intelecto.",
-  },
-  "T.I.": {
-    skills: ["Investigação", "Tecnologia"],
-    powerName: "Motor de Busca",
-    powerDesc: "Pode usar Tecnologia no lugar de outras perícias quando tiver acesso à internet.",
-  },
-  "Trabalhador Rural": {
-    skills: ["Adestramento", "Sobrevivência"],
-    powerName: "Desbravador",
-    powerDesc: "Não sofre penalidade de deslocamento por terreno difícil natural.",
-  },
-  Trambiqueiro: {
-    skills: ["Crime", "Enganação"],
-    powerName: "Impostor",
-    powerDesc: "Pode gastar 2 PE para usar Enganação no lugar de outra perícia social.",
-  },
-  Universitário: {
-    skills: ["Atualidades", "Investigação"],
-    powerName: "Dedicação",
-    powerDesc: "Recebe +1 PE adicional e +1 no limite de PE por turno em níveis ímpares.",
-  },
-  Vítima: {
-    skills: ["Reflexos", "Vontade"],
-    powerName: "Cicatrizes Psicológicas",
-    powerDesc: "Recebe +1 de Sanidade por 5% de NEX.",
-  },
-};
-
-const PATENTE_CATEGORY_LIMITS: Record<string, string> = {
-  Recruta: "Cat. I: 2 · Cat. II: 0 · Cat. III: 0 · Cat. IV: 0",
-  Operador: "Cat. I: 3 · Cat. II: 1 · Cat. III: 0 · Cat. IV: 0",
-  "Agente Especial": "Cat. I: 3 · Cat. II: 2 · Cat. III: 1 · Cat. IV: 0",
-  "Oficial de Operações": "Cat. I: 3 · Cat. II: 3 · Cat. III: 2 · Cat. IV: 1",
-  "Agente de Elite": "Cat. I: 3 · Cat. II: 3 · Cat. III: 3 · Cat. IV: 2",
-};
-
 
 export function OrdemWizardSteps({
   open,
@@ -228,148 +83,171 @@ export function OrdemWizardSteps({
   const { pushToast } = useToast();
   const [mode, setMode] = useState<WizardMode>(initialMode);
   const [stepIndex, setStepIndex] = useState(0);
+  const [allowHouseRules, setAllowHouseRules] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [stampedApproved, setStampedApproved] = useState(false);
+  const [mobileCredentialOpen, setMobileCredentialOpen] = useState(false);
 
+  const [protocolNumber] = useState(() => {
+    const a = Math.floor(100000 + Math.random() * 899999);
+    const b = Math.floor(100 + Math.random() * 899);
+    return `${a}/${b}`;
+  });
+
+  // Core agent state
   const [name, setName] = useState("");
   const [playerName, setPlayerName] = useState(defaultPlayerName);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [nex, setNex] = useState<number>(5);
-  const [origem, setOrigem] = useState<string>(ORDEM_ORIGENS[0]);
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [nex, setNex] = useState(5);
+  const [survivorStage, setSurvivorStage] = useState(1);
+  const [optionalRules, setOptionalRules] = useState<OrdemOptionalRules>({
+    nexAndXp: true,
+    determinationPoints: false,
+    ammoTracking: false,
+  });
+
+  const [origem, setOrigem] = useState<string>("");
+  const [amnesicoSkills, setAmnesicoSkills] = useState<[OrdemSkillName, OrdemSkillName]>([
+    "Intuição",
+    "Percepção",
+  ]);
   const [classe, setClasse] = useState<OrdemClass>("Especialista");
-  const [trilha, setTrilha] = useState<string>("");
+  const [trilha, setTrilha] = useState("");
+  const [affinity, setAffinity] = useState<Exclude<OrdemElement, "Nenhum"> | "">("");
   const [patente, setPatente] = useState<string>("Recruta");
 
   const [attributes, setAttributes] = useState<Record<OrdemAttributeKey, number>>({
-    agi: 1,
+    agi: 2,
     for: 1,
-    int: 1,
-    pre: 1,
+    int: 2,
+    pre: 2,
     vig: 1,
   });
 
-  const [amnesiacSkills, setAmnesiacSkills] = useState<OrdemSkillName[]>([]);
   const [manualSkills, setManualSkills] = useState<OrdemSkillName[]>([]);
-  const [veteranSkills, setVeteranSkills] = useState<OrdemSkillName[]>([]);
-  const [rank70Skills, setRank70Skills] = useState<OrdemSkillName[]>([]);
+  const [improvedAt35, setImprovedAt35] = useState(false);
+  const [improvedAt70, setImprovedAt70] = useState(false);
   const [selectedRituals, setSelectedRituals] = useState<OrdemRitual[]>([]);
-  const [ritualElementFilter, setRitualElementFilter] = useState<string>("Todos");
-  const [ritualSearch, setRitualSearch] = useState("");
-  const [allowHouseRules, setAllowHouseRules] = useState(false);
-
-  const strict = mode === "guided" && !allowHouseRules;
+  const [selectedEquipment, setSelectedEquipment] = useState<OrdemInventoryItem[]>([]);
+  const [dossierMeta, setDossierMeta] = useState<OrdemDossierMeta>({
+    protocolNumber,
+    appearance: "",
+    personality: "",
+    backstory: "",
+    goal: "",
+    signature: "",
+  });
 
   const { items: catalogItems } = useWizardCatalog({
     campaignId: campaign.id,
     system: "ordem_paranormal",
     isStoryteller,
-    allowPlayerHomebrew: campaign.allowPlayerHomebrew,
   });
 
-  const origemOptions = useMemo<OrigemInfo[]>(() => {
-    const official: OrigemInfo[] = ORDEM_ORIGENS.map((origName) => {
-      const info = OFFICIAL_ORIGEM_DETAILS[origName];
+  const origensCatalog = useMemo<OrdemOriginEntry[]>(() => {
+    const base: OrdemOriginEntry[] = ORDEM_ORIGENS.map((oName) => {
+      const detail = ORDEM_ORIGIN_DETAILS[oName];
       return {
-        name: origName,
-        skills: info?.skills ?? ["Investigação", "Percepção"],
-        powerName: info?.powerName ?? `Poder de ${origName}`,
-        powerDesc: info?.powerDesc ?? "Habilidade característica da origem.",
-        origem: "oficial",
+        name: oName,
+        collection: detail?.collection ?? "livro_base",
+        skills: detail?.skills ?? [],
+        powerName: detail?.powerName ?? "Talento de Origem",
+        powerDesc: detail?.powerDesc ?? "",
+        summary: detail?.summary ?? "",
       };
     });
 
-    const homebrew: OrigemInfo[] = catalogItems
-      .filter((item) => item.origem === "homebrew" && /origem/i.test(item.categoria))
-      .map((item) => ({
+    const known = new Set(base.map((o) => o.name.toLowerCase()));
+    const homebrew: OrdemOriginEntry[] = [];
+    for (const item of catalogItems) {
+      const cat = item.categoria.toLowerCase();
+      if (!cat.includes("origem")) continue;
+      if (known.has(item.nome.toLowerCase())) continue;
+      known.add(item.nome.toLowerCase());
+      const itemSkills = (item.tags ?? []).filter((t): t is OrdemSkillName =>
+        (ORDEM_SKILLS as readonly string[]).includes(t)
+      );
+      homebrew.push({
         name: item.nome,
-        skills: ["Investigação", "Percepção"],
-        powerName: item.nome,
-        powerDesc: item.descricao,
-        origem: "homebrew",
-      }));
-
-    return [...homebrew, ...official];
+        collection: "homebrew",
+        skills: itemSkills.slice(0, 2),
+        powerName: item.subcategoria || "Poder de Origem",
+        powerDesc: item.descricao || "",
+        summary: item.descricao || "Origem personalizada da campanha.",
+      });
+    }
+    return [...base, ...homebrew];
   }, [catalogItems]);
 
   const currentOrigem = useMemo(
-    () => origemOptions.find((o) => o.name === origem) ?? origemOptions[0],
-    [origemOptions, origem]
+    () => origensCatalog.find((o) => o.name === origem) ?? null,
+    [origensCatalog, origem]
   );
 
-  const ritualCatalog = useMemo(() => {
-    const rituals = new Map<string, OrdemRitual & { origem: "oficial" | "homebrew" }>();
-    for (const item of catalogItems) {
-      if (!/^ritual$/i.test(item.categoria) && !(item.origem === "homebrew" && /ritual/i.test(item.categoria))) continue;
-      const ritual = ordemRitualFromCompendium(item);
-      const key = [ritual.name.toLocaleLowerCase("pt-BR"), ritual.element, ritual.circle].join("|");
-      if (!rituals.has(key)) rituals.set(key, { ...ritual, origem: item.origem });
-    }
-    return Array.from(rituals.values()).filter((ritual) =>
-      (ritualElementFilter === "Todos" || ritual.element === ritualElementFilter)
-      && ritual.name.toLocaleLowerCase("pt-BR").includes(ritualSearch.trim().toLocaleLowerCase("pt-BR"))
-    ).sort((a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"));
-  }, [catalogItems, ritualElementFilter, ritualSearch]);
+  const originSkills = useMemo<OrdemSkillName[]>(() => {
+    if (!currentOrigem) return [];
+    if (currentOrigem.name === "Amnésico") return amnesicoSkills;
+    return currentOrigem.skills;
+  }, [currentOrigem, amnesicoSkills]);
 
-  const derivedStats = useMemo(
-    () => calcOrdemStats(classe, nex, attributes.vig, attributes.pre),
-    [classe, nex, attributes.vig, attributes.pre]
-  );
-  const maxLoad = calcOrdemMaxLoad(attributes.for);
-
-  const chooseAmnesiacSkills = currentOrigem?.name === "Amnésico" && currentOrigem.origem === "oficial";
-  const originSkills = useMemo(
-    () => chooseAmnesiacSkills ? amnesiacSkills : currentOrigem?.skills ?? [],
-    [amnesiacSkills, chooseAmnesiacSkills, currentOrigem]
-  );
   const skillRules = useMemo(
     () => getOrdemSkillRules(classe, attributes.int),
     [classe, attributes.int]
   );
-  const attrRules = useMemo(() => getOrdemAttrRules(classe, nex), [classe, nex]);
-  const ritualAllowance = useMemo(() => getOrdemRitualAllowance(classe, nex), [classe, nex]);
 
-  const selectedSkills = useMemo(() => {
-    const merged = new Set<OrdemSkillName>(originSkills);
-    if (strict) {
-      for (const req of skillRules.mandatoryFixed) {
-        merged.add(req);
-      }
+  const selectedSkills = useMemo<OrdemSkillName[]>(() => {
+    const set = new Set<OrdemSkillName>([
+      ...originSkills,
+      ...skillRules.mandatoryFixed,
+      ...manualSkills,
+    ]);
+    return [...set];
+  }, [originSkills, skillRules.mandatoryFixed, manualSkills]);
+
+  const maxRitualCircle = useMemo(
+    () => (allowHouseRules ? 4 : getOrdemMaxRitualCircle(nex)),
+    [allowHouseRules, nex]
+  );
+
+  const availableRituals = useMemo<OrdemRitual[]>(() => {
+    const seen = new Set<string>();
+    const list: OrdemRitual[] = [];
+    for (const item of catalogItems) {
+      if (!item.categoria.toLowerCase().includes("ritual")) continue;
+      const ritual = ordemRitualFromCompendium(item);
+      if (ritual.circle > maxRitualCircle) continue;
+      const key = ritual.name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push(ritual);
     }
-    for (const sk of manualSkills) {
-      merged.add(sk);
-    }
-    return Array.from(merged);
-  }, [originSkills, strict, skillRules.mandatoryFixed, manualSkills]);
+    return list.sort((a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"));
+  }, [catalogItems, maxRitualCircle]);
+
+  const derivedStats = useMemo(
+    () => calcOrdemFullStats(classe, nex, attributes.vig, attributes.pre, survivorStage),
+    [classe, nex, attributes.vig, attributes.pre, survivorStage]
+  );
 
   const validation = useMemo(
     () =>
       validateOrdemCreation({
         nex,
+        survivorStage,
         classe,
         trilha,
+        patente,
         attributes,
         originSkills,
         selectedSkills,
         selectedRituals,
+        selectedEquipment,
       }),
-    [nex, classe, trilha, attributes, originSkills, selectedSkills, selectedRituals]
+    [nex, survivorStage, classe, trilha, patente, attributes, originSkills, selectedSkills, selectedRituals, selectedEquipment]
   );
 
-  const { attrRemaining, zeroedCount, nonOriginTrainedCount: extraTrainedCount, skillTarget: classSkillTarget } =
-    validation;
-
-  const qualifiedVeterans = nex >= 35 ? veteranSkills.filter((skill) => selectedSkills.includes(skill)) : [];
-  const qualifiedRank70 = nex >= 70 ? rank70Skills.filter((skill) => selectedSkills.includes(skill)) : [];
-  const rankTarget = (classe === "Combatente" ? 2 : classe === "Especialista" ? 5 : 3) + attributes.int;
-  const incompleteRanks = strict && (
-    (nex >= 35 && qualifiedVeterans.length !== rankTarget) ||
-    (nex >= 70 && qualifiedRank70.length !== rankTarget)
-  );
-
-  const needsOriginSkills = chooseAmnesiacSkills && amnesiacSkills.length !== 2;
-
-  const handleSelectOrigem = (nextOrigemName: string) => {
-    setOrigem(nextOrigemName);
-  };
+  const strict = !(isStoryteller && allowHouseRules);
+  const usePd = Boolean(optionalRules.determinationPoints);
 
   const handleNexChange = (nextNex: number) => {
     setNex(nextNex);
@@ -378,15 +256,11 @@ export function OrdemWizardSteps({
       setTrilha("");
       if (strict) setSelectedRituals([]);
     } else {
-      if (classe === "Sobrevivente") {
-        setClasse("Especialista");
-      }
-      if (nextNex < 10) {
-        setTrilha("");
-      }
+      if (classe === "Sobrevivente") setClasse("Especialista");
+      if (nextNex < 10) setTrilha("");
     }
     if (strict) {
-      const { maxAttr } = getOrdemAttrRules(nextNex === 0 ? "Sobrevivente" : "Especialista", nextNex);
+      const { maxAttr } = getOrdemAttrRules(nextNex === 0 ? "Sobrevivente" : classe, nextNex);
       setAttributes((prev) => ({
         agi: Math.min(maxAttr, prev.agi),
         for: Math.min(maxAttr, prev.for),
@@ -410,27 +284,68 @@ export function OrdemWizardSteps({
     }
   };
 
-  const handleSubmit = async () => {
+  const handleToggleSkill = (skill: OrdemSkillName) => {
+    if (originSkills.includes(skill)) return;
+    setManualSkills((prev) =>
+      prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]
+    );
+  };
+
+  const handleToggleRitual = (ritual: OrdemRitual) => {
+    setSelectedRituals((prev) => {
+      const exists = prev.some((r) => r.name === ritual.name);
+      if (exists) return prev.filter((r) => r.name !== ritual.name);
+      if (strict && validation.ritualAllowance.max > 0 && prev.length >= validation.ritualAllowance.max) {
+        return prev;
+      }
+      return [...prev, ritual];
+    });
+  };
+
+  const handleToggleEquipment = (templateId: string) => {
+    const tpl = ORDEM_STARTER_GEAR.find((g) => g.id === templateId);
+    if (!tpl) return;
+    setSelectedEquipment((prev) => {
+      const exists = prev.some((item) => item.name === tpl.name);
+      if (exists) return prev.filter((item) => item.name !== tpl.name);
+      return [
+        ...prev,
+        {
+          id: safeUuid(),
+          name: tpl.name,
+          prestigeCategory: tpl.prestigeCategory,
+          spaces: tpl.spaces,
+          quantity: 1,
+          notes: tpl.notes,
+        },
+      ];
+    });
+  };
+
+  const handleSubmit = async (withStamp = false) => {
     const cleanName = name.trim();
     if (!cleanName) {
       pushToast({ title: "Informe o nome do Agente", variant: "error" });
       return;
     }
 
-    if (needsOriginSkills || incompleteRanks) return;
+    if (withStamp) {
+      setStampedApproved(true);
+      await new Promise((resolve) => setTimeout(resolve, 460));
+    }
 
     setSubmitting(true);
     try {
       const defaults = createDefaultOrdemData();
       const skillsMap: Record<string, OrdemTrainingBonus> = { ...defaults.skills };
       for (const sk of selectedSkills) {
-        skillsMap[sk] = getOrdemStartingTrainingBonus(nex, qualifiedVeterans.includes(sk), qualifiedRank70.includes(sk));
+        skillsMap[sk] = getOrdemStartingTrainingBonus(nex, improvedAt35, improvedAt70);
       }
 
       const abilities: OrdemAbility[] = [];
       if (currentOrigem) {
         abilities.push({
-          id: `orig-${Date.now().toString(36)}`,
+          id: `orig-${safeUuid()}`,
           name: `${currentOrigem.powerName} (Origem: ${currentOrigem.name})`,
           kind: "habilidade",
           costPe: "—",
@@ -442,9 +357,12 @@ export function OrdemWizardSteps({
         ...defaults,
         classe,
         trilha: trilha.trim(),
-        origem,
+        origem: origem || "Desconhecida",
         patente,
         nex,
+        survivorStage: classe === "Sobrevivente" ? survivorStage : 1,
+        optionalRules,
+        affinity: nex >= 50 ? affinity : "",
         defense: 10 + attributes.agi,
         pvCurrent: derivedStats.pvMax,
         pvMax: derivedStats.pvMax,
@@ -452,10 +370,18 @@ export function OrdemWizardSteps({
         sanMax: derivedStats.sanMax,
         peCurrent: derivedStats.peMax,
         peMax: derivedStats.peMax,
+        pdCurrent: derivedStats.pdMax,
+        pdMax: derivedStats.pdMax,
         attributes,
         skills: skillsMap,
         rituals: selectedRituals,
         abilities,
+        ordemInventory: selectedEquipment,
+        dossierMeta: {
+          ...dossierMeta,
+          protocolNumber,
+          signature: dossierMeta.signature?.trim() || cleanName,
+        },
       };
 
       const id = await createCharacter({
@@ -464,769 +390,497 @@ export function OrdemWizardSteps({
         name: cleanName,
         playerName: playerName.trim() || defaultPlayerName,
         clan: classe,
-        concept: origem,
+        concept: origem || "Agente da Ordo Realitas",
         system: "ordem_paranormal",
         initialCharacter: {
           avatarUrl: avatarUrl || null,
+          systemData,
         },
-        initialSystemData: systemData as unknown as Record<string, unknown>,
       });
 
-      pushToast({ title: "Dossiê de Agente criado!", variant: "success" });
-      onClose();
+      pushToast({ title: "Dossiê arquivado na Ordo Realitas", variant: "success" });
       onCreated(id);
-    } catch (err) {
-      pushToast({
-        title: "Erro ao criar ficha",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
+    } catch (error) {
+      pushToast({ title: formatFirebaseError(error), variant: "error" });
     } finally {
       setSubmitting(false);
+      setStampedApproved(false);
     }
   };
 
-  const elementWatermark =
-    ritualElementFilter !== "Todos" ? getOrdemElementSymbolSrc(ritualElementFilter) : null;
+  useEffect(() => {
+    if (!open || mode !== "guided") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, mode, onClose]);
 
-  const amnesiacSkillFields = chooseAmnesiacSkills ? (
-    <fieldset className="space-y-1.5">
-      <legend className="text-xs font-medium">Perícias da origem Amnésico (escolha do mestre)</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {[0, 1].map((index) => (
-          <select
-            key={index}
-            aria-label={`Perícia da origem ${index + 1}`}
-            className="input-dark min-w-0 rounded-xl px-3 py-2 text-xs"
-            value={amnesiacSkills[index] ?? ""}
-            disabled={index === 1 && !amnesiacSkills[0]}
-            onChange={(event) => {
-              const skill = event.target.value as OrdemSkillName;
-              setAmnesiacSkills((previous) => {
-                const next = [...previous];
-                if (skill) next[index] = skill;
-                else next.splice(index, 1);
-                return next.filter(Boolean);
-              });
-            }}
-          >
-            <option value="">Escolha uma perícia</option>
-            {ORDEM_SKILLS.filter((skill) => skill !== amnesiacSkills[1 - index]).map((skill) => (
-              <option key={skill} value={skill}>{skill}</option>
-            ))}
-          </select>
-        ))}
-      </div>
-    </fieldset>
-  ) : null;
+  if (!open) return null;
 
-  const ordemLivePreview = (
-    <div className="space-y-3 text-xs">
-      <div className="studio-identity flex items-center gap-3">
-        {avatarUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={avatarUrl}
-            alt={name || "Agente"}
-            className="h-14 w-14 shrink-0 rounded-xl border border-emerald-500/35 object-cover"
-          />
-        ) : (
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-950/40 font-mono text-lg font-bold text-emerald-200">
-            {(name || "?").slice(0, 1).toUpperCase()}
+  // === MODO RÁPIDO (Mantido intacto via WizardShell) ===
+  if (mode === "quick") {
+    return (
+      <WizardShell
+        open={open}
+        onClose={onClose}
+        system="ordem_paranormal"
+        title="Novo Agente — Criação Rápida"
+        subtitle={campaign.name}
+        mode={mode}
+        onModeChange={setMode}
+        steps={DOSSIER_STEPS}
+        stepIndex={stepIndex}
+        onStepChange={setStepIndex}
+        isStoryteller={isStoryteller}
+        allowHouseRules={allowHouseRules}
+        onToggleHouseRules={setAllowHouseRules}
+        canSubmit={name.trim().length > 0 && (!strict || validation.isValid)}
+        submitting={submitting}
+        submitLabel="Criar Agente"
+        onSubmit={() => void handleSubmit(false)}
+      >
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-secondary)]">Nome do Agente *</span>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="min-h-11 w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-secondary)]">Jogador</span>
+              <input
+                type="text"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                className="min-h-11 w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              />
+            </label>
           </div>
+
+          <div className="grid gap-3 sm:grid-cols-4">
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-secondary)]">Classe</span>
+              <select
+                value={classe}
+                onChange={(e) => handleClassChange(e.target.value as OrdemClass)}
+                className="min-h-11 w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
+              >
+                {ORDEM_CLASSES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-secondary)]">Origem</span>
+              <select
+                value={origem}
+                onChange={(e) => setOrigem(e.target.value)}
+                className="min-h-11 w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
+              >
+                <option value="">Selecione...</option>
+                {origensCatalog.map((o) => (
+                  <option key={o.name} value={o.name}>{o.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-secondary)]">NEX</span>
+              <select
+                value={nex}
+                onChange={(e) => handleNexChange(Number(e.target.value))}
+                className="min-h-11 w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
+              >
+                {ORDEM_VALID_NEX.map((n) => (
+                  <option key={n} value={n}>{n}%</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-secondary)]">Patente</span>
+              <select
+                value={patente}
+                onChange={(e) => setPatente(e.target.value)}
+                className="min-h-11 w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
+              >
+                {ORDEM_PATENTES.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <ImageUpload label="Foto do Agente" value={avatarUrl} onChange={(url) => setAvatarUrl(url ?? "")} />
+        </div>
+      </WizardShell>
+    );
+  }
+
+  // === MODO GUIADO: DOSSIÊ CONFIDENCIAL ORDO REALITAS ===
+  const usedLoad = calcOrdemUsedLoad(selectedEquipment);
+  const maxLoad = calcOrdemMaxLoad(attributes.for);
+  const canProceed = name.trim().length > 0 && (stepIndex < DOSSIER_STEPS.length - 1 || !strict || validation.isValid);
+
+  const credentialCard = (
+    <div className="ordem-credential-badge rounded-md p-4">
+      <div className="ordem-brass-clip mx-auto -mt-6 mb-2" aria-hidden="true" />
+      <div className="flex items-center justify-between border-b border-dashed border-[#141311]/30 pb-2">
+        <div>
+          <p className="ordem-typewriter text-[10px] uppercase tracking-widest text-[#8f131b]">
+            Credencial do Agente
+          </p>
+          <p className="ordem-typewriter text-sm font-bold text-[#141311]">
+            {name.trim() || "Agente Não Identificado"}
+          </p>
+        </div>
+        <span className="ordem-typewriter rounded bg-[#141311] px-2 py-0.5 text-[10px] font-bold text-[#e3dac9]">
+          {classe === "Sobrevivente" ? `EST. ${survivorStage}` : `${nex}%`}
+        </span>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+        <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
+          <span className="ordem-typewriter block text-[10px] text-[#4b453b]">PV</span>
+          <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.pvMax}</strong>
+        </div>
+        {usePd ? (
+          <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
+            <span className="ordem-typewriter block text-[10px] text-[#8f131b]">PD</span>
+            <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.pdMax}</strong>
+          </div>
+        ) : (
+          <>
+            <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
+              <span className="ordem-typewriter block text-[10px] text-[#4b453b]">SAN</span>
+              <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.sanMax}</strong>
+            </div>
+            <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
+              <span className="ordem-typewriter block text-[10px] text-[#4b453b]">PE</span>
+              <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.peMax}</strong>
+            </div>
+          </>
         )}
-        <div className="min-w-0">
-          <p className="truncate font-mono text-sm font-bold text-emerald-100">
-            {name.trim() || "RECRUTA // SEM NOME"}
-          </p>
-          <p className="truncate text-[11px] text-emerald-300/85">
-            {classe}
-            {trilha ? ` · ${trilha}` : ""} · NEX {nex}%
-          </p>
-          <p className="truncate text-[11px] text-[var(--text-muted)]">
-            {origem} · {patente}
-          </p>
+        <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
+          <span className="ordem-typewriter block text-[10px] text-[#4b453b]">Limite PE</span>
+          <strong className="font-mono-num text-sm text-[#141311]">{derivedStats.peLimit}/turno</strong>
+        </div>
+        <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
+          <span className="ordem-typewriter block text-[10px] text-[#4b453b]">Defesa</span>
+          <strong className="font-mono-num text-sm text-[#141311]">{10 + attributes.agi}</strong>
+        </div>
+        <div className="rounded border border-[#141311]/20 bg-[#ddd3c0]/60 p-2">
+          <span className="ordem-typewriter block text-[10px] text-[#4b453b]">Carga</span>
+          <strong className="font-mono-num text-sm text-[#141311]">
+            {usedLoad}/{maxLoad}
+          </strong>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-emerald-500/20 bg-black/40 p-2.5 text-center font-mono">
-        <div>
-          <p className="text-[10px] text-[var(--text-muted)]">PV MÁX</p>
-          <p className="text-sm font-bold text-red-300">{derivedStats.pvMax}</p>
-        </div>
-        <div>
-          <p className="text-[10px] text-[var(--text-muted)]">SAN MÁX</p>
-          <p className="text-sm font-bold text-sky-300">{derivedStats.sanMax}</p>
-        </div>
-        <div>
-          <p className="text-[10px] text-[var(--text-muted)]">PE MÁX</p>
-          <p className="text-sm font-bold text-amber-300">{derivedStats.peMax}</p>
-        </div>
-        <div>
-          <p className="text-[10px] text-[var(--text-muted)]">LIMITE PE</p>
-          <p className="text-sm font-bold text-emerald-300">{derivedStats.peLimit}/turno</p>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 font-mono text-[11px]">
-        <span>Defesa: {10 + attributes.agi}</span>
-        <span>Carga: {maxLoad} esp.</span>
-        <span>Rituais: {selectedRituals.length}</span>
-      </div>
-
-      <div className="space-y-1">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Perícias da Origem
+      <div className="mt-3 border-t border-dashed border-[#141311]/25 pt-2.5 text-[11px]">
+        <p className="ordem-typewriter text-[#4b453b]">
+          Origem: <strong className="text-[#141311]">{origem || "—"}</strong>
         </p>
-        <p className="text-[11px] text-emerald-200">{originSkills.join(" · ")}</p>
+        <p className="ordem-typewriter mt-0.5 text-[#4b453b]">
+          Classe: <strong className="text-[#141311]">{classe}{trilha ? ` · ${trilha}` : ""}</strong>
+        </p>
+        {originSkills.length > 0 ? (
+          <p className="mt-1 text-[#4b453b]">
+            Perícias Origem: <strong className="text-[#141311]">{originSkills.join(", ")}</strong>
+          </p>
+        ) : null}
       </div>
+
+      <ul className="mt-3 space-y-1 border-t border-dashed border-[#141311]/25 pt-2.5 text-[11px]">
+        {DOSSIER_STEPS.map((st, idx) => {
+          const done = idx < stepIndex;
+          const active = idx === stepIndex;
+          return (
+            <li key={st.id} className="flex items-center gap-1.5">
+              <span
+                className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${
+                  done
+                    ? "bg-[#141311] text-[#e3dac9]"
+                    : active
+                      ? "bg-[#8f131b] text-[#f8f3eb]"
+                      : "border border-[#141311]/35 text-[#4b453b]"
+                }`}
+              >
+                {done ? <Check className="h-2.5 w-2.5" /> : idx + 1}
+              </span>
+              <button
+                type="button"
+                onClick={() => setStepIndex(idx)}
+                className={`ordem-typewriter text-left ${
+                  active ? "font-bold text-[#8f131b]" : "text-[#4b453b] hover:text-[#141311]"
+                }`}
+              >
+                {st.label}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 
   return (
-    <WizardShell
-      open={open}
-      onClose={onClose}
-      system="ordem_paranormal"
-      title="Dossiê Ordo Realitas"
-      subtitle="Ordem Paranormal RPG — Registro tático de agente ou sobrevivente."
-      mode={mode}
-      onModeChange={setMode}
-      steps={STEPS}
-      stepIndex={stepIndex}
-      onStepChange={setStepIndex}
-      ruleErrors={mode === "guided" ? [
-        ...validation.errors,
-        ...(needsOriginSkills ? ["Escolha as duas perícias da origem Amnésico."] : []),
-        ...(incompleteRanks ? ["Complete as escolhas de grau de treinamento do seu NEX."] : []),
-      ] : []}
-      stepErrors={mode === "guided" ? {
-        ...validation.stepErrors,
-        ...(needsOriginSkills ? { dossie: ["Escolha as duas perícias da origem Amnésico."] } : {}),
-        ...(incompleteRanks ? { treinamento: [
-          ...(validation.stepErrors.treinamento ?? []),
-          "Complete as escolhas de grau de treinamento do seu NEX.",
-        ] } : {}),
-      } : undefined}
-      isStoryteller={isStoryteller}
-      allowHouseRules={allowHouseRules}
-      onToggleHouseRules={setAllowHouseRules}
-      canSubmit={Boolean(name.trim()) && !needsOriginSkills && !incompleteRanks && (mode === "quick" || allowHouseRules || validation.isValid)}
-      submitting={submitting}
-      submitLabel="Arquivar Dossiê"
-      onSubmit={handleSubmit}
-      watermarkSrc={elementWatermark}
-      livePreview={ordemLivePreview}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Dossiê Confidencial Ordo Realitas"
+      className="ordem-dossier-desk fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-2 sm:p-4 lg:p-6"
     >
-      {mode === "quick" ? (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Nome do Agente *
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Arthur Cervero"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+      <div className="flex max-h-[94vh] w-full max-w-6xl gap-5">
+        {/* Folha Principal em Papel Manila */}
+        <div className="ordem-dossier-sheet flex min-h-0 flex-1 flex-col overflow-hidden rounded-md">
+          {/* Cabeçalho Oficial */}
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#141311]/25 bg-[#cfc3ad]/55 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <img
+                src={ORDEM_BRAND_ASSETS.ordoLogo}
+                alt="Ordo Realitas"
+                className="h-9 w-auto shrink-0 object-contain"
               />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Jogador
-              </label>
-              <input
-                type="text"
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Classe
-              </label>
-              <select
-                value={classe}
-                onChange={(e) => handleClassChange(e.target.value as OrdemClass)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              >
-                {ORDEM_CLASSES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Origem (2 perícias automáticas)
-              </label>
-              <select
-                value={origem}
-                onChange={(e) => handleSelectOrigem(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              >
-                {origemOptions.map((o) => (
-                  <option key={o.name} value={o.name}>
-                    {o.name} {o.origem === "homebrew" ? "(Homebrew)" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {amnesiacSkillFields}
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                NEX inicial (%)
-              </label>
-              <select
-                value={nex}
-                onChange={(e) => handleNexChange(Number(e.target.value))}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              >
-                {ORDEM_VALID_NEX.map((n) => (
-                  <option key={n} value={n}>
-                    {n}% {n === 0 ? "(Sobrevivente)" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Patente
-              </label>
-              <select
-                value={patente}
-                onChange={(e) => setPatente(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              >
-                {ORDEM_PATENTES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-3 text-center font-mono text-xs">
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">PV MÁX</p>
-              <p className="font-bold text-red-300">{derivedStats.pvMax}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">SAN MÁX</p>
-              <p className="font-bold text-sky-300">{derivedStats.sanMax}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">PE MÁX</p>
-              <p className="font-bold text-amber-300">{derivedStats.peMax}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">LIMITE PE</p>
-              <p className="font-bold text-emerald-300">{derivedStats.peLimit}/turno</p>
-            </div>
-          </div>
-        </div>
-      ) : stepIndex === 0 ? (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Nome do Agente *
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Arthur Cervero"
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Jogador
-              </label>
-              <input
-                type="text"
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                NEX Inicial (%)
-              </label>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleNexChange(0)}
-                  className={cn(
-                    "min-h-[40px] rounded-xl border px-3 text-xs font-semibold transition",
-                    nex === 0
-                      ? "border-emerald-400 bg-emerald-500/15 text-emerald-200"
-                      : "border-white/10 bg-black/30 text-[var(--text-secondary)]"
-                  )}
-                >
-                  0% (Sobrevivente)
-                </button>
-                <select
-                  value={nex}
-                  onChange={(e) => handleNexChange(Number(e.target.value))}
-                  className="input-dark w-28 rounded-xl px-3 py-2 text-center font-mono text-sm"
-                >
-                  {ORDEM_VALID_NEX.map((n) => (
-                    <option key={n} value={n}>
-                      {n}%
-                    </option>
-                  ))}
-                </select>
+              <div className="min-w-0">
+                <p className="ordem-typewriter truncate text-xs font-bold tracking-[0.2em] text-[#141311]">
+                  ORDO REALITAS
+                </p>
+                <p className="ordem-typewriter truncate text-[11px] text-[#8f131b]">
+                  Documento oficial nº {protocolNumber} · CONFIDENCIAL
+                </p>
               </div>
             </div>
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Origem
-              </label>
-              <select
-                value={origem}
-                onChange={(e) => handleSelectOrigem(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMode("quick")}
+                className="ordem-stamp-btn ordem-typewriter min-h-10 rounded px-2.5 py-1 text-[11px] font-bold"
               >
-                {origemOptions.map((o) => (
-                  <option key={o.name} value={o.name}>
-                    {o.name} {o.origem === "homebrew" ? "(Homebrew)" : ""}
-                  </option>
-                ))}
-              </select>
+                Modo Rápido
+              </button>
+              <button
+                type="button"
+                aria-label="Fechar Dossiê"
+                onClick={onClose}
+                className="flex h-10 w-10 items-center justify-center rounded border border-[#141311]/30 text-[#141311] hover:bg-[#141311]/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            {amnesiacSkillFields}
-          </div>
+          </header>
 
-          {currentOrigem ? (
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-3.5 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-emerald-200">
-                  Poder da Origem: {currentOrigem.powerName}
-                </span>
-                <span className="rounded-full border border-emerald-400/30 bg-black/35 px-2 py-0.5 text-[10px] uppercase text-emerald-300">
-                  {currentOrigem.origem}
-                </span>
-              </div>
-              <p className="text-xs text-[var(--text-secondary)]">{currentOrigem.powerDesc}</p>
-              <p className="text-[11px] font-medium text-emerald-300">
-                Perícias marcadas automaticamente: {currentOrigem.skills.join(" e ")}
-              </p>
-            </div>
-          ) : null}
-
-          <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Foto do Dossiê" showPreview />
-        </div>
-      ) : stepIndex === 1 ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-3 font-mono text-xs">
-            <span className="font-semibold text-emerald-200">
-              Pontos restantes: {attrRemaining} / {attrRules.budget}
-            </span>
-            <span className="text-[11px] text-[var(--text-secondary)]">
-              Base 1 · Teto {attrRules.maxAttr} (NEX {nex}%) · Pode zerar 1 atributo para +1 pt
-            </span>
-          </div>
-
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {ORDEM_ATTRIBUTES.map((attr) => {
-              const val = attributes[attr.key];
-              const disableMinus = val <= 0 || (strict && val === 1 && zeroedCount >= 1);
-              const disablePlus =
-                val >= (strict ? attrRules.maxAttr : 5) || (strict && attrRemaining <= 0);
+          {/* Barra Horizontal de 6 Etapas */}
+          <nav
+            aria-label="Etapas do Dossiê"
+            className="flex gap-1 overflow-x-auto border-b border-dashed border-[#141311]/30 bg-[#ddd3c0]/80 px-4 py-2 sm:px-6"
+          >
+            {DOSSIER_STEPS.map((st, idx) => {
+              const active = idx === stepIndex;
               return (
-                <div
-                  key={attr.key}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-3.5 py-2.5"
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStepIndex(idx)}
+                  className={`ordem-typewriter shrink-0 whitespace-nowrap rounded px-3 py-1.5 text-xs font-bold transition ${
+                    active
+                      ? "bg-[#8f131b] text-[#f8f3eb]"
+                      : idx < stepIndex
+                        ? "bg-[#141311]/12 text-[#141311]"
+                        : "text-[#4b453b] hover:bg-[#141311]/8"
+                  }`}
                 >
-                  <div>
-                    <span className="font-mono text-xs font-bold text-emerald-300">
-                      {attr.short}
-                    </span>
-                    <p className="text-xs text-[var(--text-secondary)]">{attr.label}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={disableMinus}
-                      onClick={() =>
-                        setAttributes((prev) => ({
-                          ...prev,
-                          [attr.key]: Math.max(0, prev[attr.key] - 1),
-                        }))
-                      }
-                      className="btn-ghost-glass h-9 w-9 rounded-lg text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      −
-                    </button>
-                    <span className="w-7 text-center font-mono text-base font-bold text-white">
-                      {val}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={disablePlus}
-                      onClick={() =>
-                        setAttributes((prev) => ({
-                          ...prev,
-                          [attr.key]: Math.min(strict ? attrRules.maxAttr : 5, prev[attr.key] + 1),
-                        }))
-                      }
-                      className="btn-ghost-glass h-9 w-9 rounded-lg text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
+                  {idx + 1}. {st.label}
+                </button>
               );
             })}
-          </div>
-        </div>
-      ) : stepIndex === 2 ? (
-        <div className="space-y-4">
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {ORDEM_CLASSES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => handleClassChange(c)}
-                className={cn(
-                  "rounded-xl border p-3.5 text-left transition",
-                  classe === c
-                    ? "border-emerald-400 bg-emerald-500/15"
-                    : "border-white/10 bg-black/30 hover:border-white/25"
-                )}
-              >
-                <p className="font-mono text-sm font-bold text-white">{c}</p>
-                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                  {c === "Combatente"
-                    ? "Linha de frente, resistência e combate."
-                    : c === "Especialista"
-                      ? "Versatilidade, perícias e suporte tático."
-                      : c === "Ocultista"
-                        ? "Rituais, paranormal e alto PE."
-                        : "NEX 0%, sobrevivência antes do recrutamento."}
-                </p>
-              </button>
-            ))}
+          </nav>
+
+          {/* Corpo Rolável do Papel */}
+          <div className="ordem-dossier-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+            {stepIndex === 0 ? (
+              <OrdemStepIntro
+                name={name}
+                playerName={playerName}
+                protocolNumber={protocolNumber}
+                nex={nex}
+                survivorStage={survivorStage}
+                optionalRules={optionalRules}
+                onNameChange={setName}
+                onPlayerNameChange={setPlayerName}
+                onNexChange={handleNexChange}
+                onSurvivorStageChange={setSurvivorStage}
+                onToggleOptionalRule={(key) =>
+                  setOptionalRules((prev) => ({ ...prev, [key]: !prev[key] }))
+                }
+              />
+            ) : null}
+
+            {stepIndex === 1 ? (
+              <OrdemStepAttributes
+                attributes={attributes}
+                budget={validation.attrBudget}
+                remaining={validation.attrRemaining}
+                maxAttr={validation.maxAttr}
+                zeroedCount={validation.zeroedCount}
+                onChange={(key, val) => setAttributes((prev) => ({ ...prev, [key]: val }))}
+                onReset={() =>
+                  setAttributes({ agi: 1, for: 1, int: 1, pre: 1, vig: 1 })
+                }
+              />
+            ) : null}
+
+            {stepIndex === 2 ? (
+              <OrdemStepOrigins
+                origins={origensCatalog}
+                selectedOrigin={origem}
+                amnesicoSkills={amnesicoSkills}
+                onSelectOrigin={setOrigem}
+                onChangeAmnesicoSkill={(slot, sk) =>
+                  setAmnesicoSkills((prev) =>
+                    slot === 0 ? [sk, prev[1]] : [prev[0], sk]
+                  )
+                }
+              />
+            ) : null}
+
+            {stepIndex === 3 ? (
+              <OrdemStepClass
+                classe={classe}
+                trilha={trilha}
+                nex={nex}
+                survivorStage={survivorStage}
+                usePd={usePd}
+                affinity={affinity}
+                onSelectClass={handleClassChange}
+                onSelectTrilha={setTrilha}
+                onSelectAffinity={setAffinity}
+              />
+            ) : null}
+
+            {stepIndex === 4 ? (
+              <OrdemStepTrainingGear
+                classe={classe}
+                nex={nex}
+                forAttr={attributes.for}
+                patente={patente}
+                originSkills={originSkills}
+                selectedSkills={selectedSkills}
+                skillTarget={validation.skillTarget}
+                nonOriginTrainedCount={validation.nonOriginTrainedCount}
+                improvedAt35={improvedAt35}
+                improvedAt70={improvedAt70}
+                ritualAllowance={validation.ritualAllowance}
+                availableRituals={availableRituals}
+                selectedRituals={selectedRituals}
+                selectedEquipment={selectedEquipment}
+                onToggleSkill={handleToggleSkill}
+                onToggleImproved35={() => setImprovedAt35((v) => !v)}
+                onToggleImproved70={() => setImprovedAt70((v) => !v)}
+                onToggleRitual={handleToggleRitual}
+                onSelectPatente={setPatente}
+                onToggleEquipment={handleToggleEquipment}
+              />
+            ) : null}
+
+            {stepIndex === 5 ? (
+              <OrdemStepAuth
+                name={name}
+                nex={nex}
+                survivorStage={survivorStage}
+                origem={origem}
+                classe={classe}
+                trilha={trilha}
+                patente={patente}
+                avatarUrl={avatarUrl}
+                attributes={attributes}
+                dossierMeta={dossierMeta}
+                stampedApproved={stampedApproved}
+                onAvatarChange={setAvatarUrl}
+                onMetaChange={(field, value) =>
+                  setDossierMeta((prev) => ({ ...prev, [field]: value }))
+                }
+              />
+            ) : null}
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-[var(--text-secondary)]">
-              Trilha ({nex >= 10 ? "Disponível" : "Desbloqueada apenas em NEX 10%"})
-            </label>
-            <select
-              value={trilha}
-              disabled={strict && nex < 10}
-              onChange={(e) => setTrilha(e.target.value)}
-              className="input-dark w-full rounded-xl px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="">Sem trilha definida</option>
-              {ORDEM_TRILHAS_BY_CLASS[classe].map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-3.5 text-center font-mono sm:grid-cols-4">
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">PV MÁX</p>
-              <p className="text-lg font-bold text-red-300">{derivedStats.pvMax}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">SAN MÁX</p>
-              <p className="text-lg font-bold text-sky-300">{derivedStats.sanMax}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">PE MÁX</p>
-              <p className="text-lg font-bold text-amber-300">{derivedStats.peMax}</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-[var(--text-muted)]">LIMITE PE / TURNO</p>
-              <p className="text-lg font-bold text-emerald-300">{derivedStats.peLimit}</p>
-            </div>
-          </div>
-        </div>
-      ) : stepIndex === 3 ? (
-        <div className="space-y-5">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-950/20 px-4 py-2.5 text-xs">
-              <span className="font-mono font-semibold text-emerald-200">
-                Perícias Treinadas (+5): {extraTrainedCount} / {classSkillTarget} (Classe + INT)
-              </span>
-              <span className="text-[11px] text-[var(--text-secondary)]">
-                +2 da Origem ({originSkills.join(", ")})
-                {skillRules.mandatoryFixed.length > 0
-                  ? ` · Obrigatórias: ${skillRules.mandatoryFixed.join(", ")}`
-                  : skillRules.mandatoryGroups.length > 0
-                    ? ` · Obrigatórias: ${skillRules.mandatoryGroups.map((g) => g.join(" ou ")).join(" + ")}`
-                    : ""}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-              {ORDEM_SKILLS.map((sk) => {
-                const isOrigin = originSkills.includes(sk);
-                const isMandatoryFixed = strict && skillRules.mandatoryFixed.includes(sk);
-                const isSelected = selectedSkills.includes(sk);
-                const locked = isOrigin || isMandatoryFixed;
-                const atLimit = strict && !isSelected && extraTrainedCount >= classSkillTarget;
-                return (
-                  <button
-                    key={sk}
-                    type="button"
-                    disabled={locked || atLimit}
-                    onClick={() => {
-                      if (locked) return;
-                      if (isSelected) {
-                        setVeteranSkills((previous) => previous.filter((skill) => skill !== sk));
-                        setRank70Skills((previous) => previous.filter((skill) => skill !== sk));
-                      }
-                      setManualSkills((prev) => {
-                        if (prev.includes(sk)) return prev.filter((item) => item !== sk);
-                        if (strict && extraTrainedCount >= classSkillTarget) return prev;
-                        return [...prev, sk];
-                      });
-                    }}
-                    className={cn(
-                      "flex min-h-[38px] items-center justify-between rounded-lg border px-2.5 text-xs transition disabled:cursor-not-allowed",
-                      locked
-                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
-                        : isSelected
-                          ? "border-sky-400/60 bg-sky-500/15 text-sky-100"
-                          : atLimit
-                            ? "border-white/5 bg-black/20 text-[var(--text-muted)] opacity-50"
-                            : "border-white/10 bg-black/30 text-[var(--text-secondary)] hover:border-white/25"
-                    )}
-                  >
-                    <span className="truncate">{sk}</span>
-                    {isSelected ? <Check className="h-3.5 w-3.5 shrink-0" /> : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {nex >= 35 ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <fieldset className="space-y-1 rounded-xl border border-white/10 p-2.5">
-                <legend className="text-xs font-semibold">Aumento em NEX 35% (+10) · {qualifiedVeterans.length}/{rankTarget}</legend>
-                {selectedSkills.map((skill) => (
-                  <label className="flex items-center gap-2 text-xs" key={skill}>
-                    <input
-                      type="checkbox"
-                      checked={qualifiedVeterans.includes(skill)}
-                      disabled={strict && qualifiedVeterans.length >= rankTarget && !qualifiedVeterans.includes(skill)}
-                      onChange={(event) => {
-                        setVeteranSkills(event.target.checked
-                          ? [...qualifiedVeterans, skill]
-                          : qualifiedVeterans.filter((value) => value !== skill));
-                      }}
-                    />
-                    {skill}
-                  </label>
-                ))}
-              </fieldset>
-              {nex >= 70 ? (
-                <fieldset className="space-y-1 rounded-xl border border-white/10 p-2.5">
-                  <legend className="text-xs font-semibold">Aumento em NEX 70% · {qualifiedRank70.length}/{rankTarget}</legend>
-                  {selectedSkills.map((skill) => (
-                    <label className="flex items-center gap-2 text-xs" key={skill}>
-                      <input
-                        type="checkbox"
-                        checked={qualifiedRank70.includes(skill)}
-                        disabled={strict && qualifiedRank70.length >= rankTarget && !qualifiedRank70.includes(skill)}
-                        onChange={(event) => setRank70Skills(event.target.checked
-                          ? [...qualifiedRank70, skill]
-                          : qualifiedRank70.filter((value) => value !== skill))}
-                      />
-                      {skill} ({qualifiedVeterans.includes(skill) ? "+10 → +15" : "+5 → +10"})
-                    </label>
-                  ))}
-                </fieldset>
-              ) : null}
+          {/* Drawer Mobile de Credencial (sem sobrepor navegação) */}
+          {mobileCredentialOpen ? (
+            <div className="border-t border-[#141311]/25 bg-[#cfc3ad] p-3 lg:hidden">
+              {credentialCard}
             </div>
           ) : null}
 
-          {/* Rituals section */}
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                Rituais Iniciais ({selectedRituals.length}
-                {strict
-                  ? ritualAllowance.max > 0
-                    ? ` / ${ritualAllowance.max}`
-                    : " — exclusivo de Ocultista"
-                  : ""}
-                )
-              </h3>
-              <div className="relative w-full sm:w-56">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
-                <input
-                  type="text"
-                  value={ritualSearch}
-                  onChange={(e) => setRitualSearch(e.target.value)}
-                  placeholder="Filtrar ritual..."
-                  className="input-dark w-full rounded-xl py-1.5 pl-8 pr-3 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {["Todos", "Sangue", "Morte", "Conhecimento", "Energia", "Medo"].map((el) => (
-                <button
-                  key={el}
-                  type="button"
-                  onClick={() => setRitualElementFilter(el)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
-                    ritualElementFilter === el
-                      ? "border-emerald-400 bg-emerald-500/20 text-white"
-                      : "border-white/10 bg-black/30 text-[var(--text-secondary)]"
-                  )}
-                >
-                  {el !== "Todos" ? <OrdemElementSymbol element={el} size="sm" /> : null}
-                  {el}
-                </button>
-              ))}
-            </div>
-
-            <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
-              {ritualCatalog.map((r) => {
-                const selected = selectedRituals.some((item) => item.id === r.id);
-                const ritualLocked =
-                  strict && !selected && (selectedRituals.length >= ritualAllowance.max || r.circle > getOrdemMaxRitualCircle(nex));
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    disabled={ritualLocked}
-                    onClick={() =>
-                      setSelectedRituals((prev) =>
-                        selected
-                          ? prev.filter((item) => item.id !== r.id)
-                          : [
-                              ...prev,
-                              {
-                                id: r.id,
-                                name: r.name,
-                                element: r.element,
-                                circle: r.circle,
-                                costPe: r.costPe,
-                                execution: r.execution,
-                                range: r.range,
-                                description: r.description,
-                              },
-                            ]
-                      )
-                    }
-                    className={cn(
-                      "w-full rounded-xl border p-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-45",
-                      selected
-                        ? "border-emerald-400/60 bg-emerald-500/15"
-                        : "border-white/10 bg-black/30 hover:border-white/25"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <OrdemElementSymbol element={r.element} size="md" />
-                        <span className="text-xs font-semibold text-white">{r.name}</span>
-                        <span
-                          className={cn(
-                            "rounded-full border px-2 py-0.5 text-[10px] uppercase",
-                            r.origem === "homebrew"
-                              ? "border-purple-400/40 bg-purple-950/50 text-purple-200"
-                              : "border-white/15 bg-white/5 text-[var(--text-secondary)]"
-                          )}
-                        >
-                          {r.origem === "homebrew" ? "Homebrew" : "Oficial"}
-                        </span>
-                      </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300">
-                        {selected ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                        {r.circle}º círculo · {r.costPe} PE
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                      {r.description}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div
-          className="relative space-y-4 overflow-hidden rounded-xl border border-emerald-500/25 bg-[#0c120f] p-4"
-          style={{
-            backgroundImage: `linear-gradient(rgba(10,16,13,0.9), rgba(10,16,13,0.92)), url(${ORDEM_PAPERS[0]})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                Patente na Ordem
-              </label>
-              <select
-                value={patente}
-                onChange={(e) => setPatente(e.target.value)}
-                className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+          {/* Rodapé de Navegação */}
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#141311]/25 bg-[#cfc3ad]/75 px-4 py-3 sm:px-6">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={stepIndex === 0}
+                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+                className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1 rounded px-3 py-1.5 text-xs font-bold disabled:opacity-35"
               >
-                {ORDEM_PATENTES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-black/50 p-3 font-mono text-xs">
-              <p className="text-[10px] uppercase text-[var(--text-muted)]">
-                Limites de Categoria ({patente})
-              </p>
-              <p className="mt-1 font-semibold text-emerald-200">
-                {PATENTE_CATEGORY_LIMITS[patente] ?? PATENTE_CATEGORY_LIMITS.Recruta}
-              </p>
-            </div>
-          </div>
+                <ChevronLeft className="h-4 w-4" />
+                Anterior
+              </button>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-white/10 bg-black/50 p-3 font-mono text-xs">
-              <p className="text-[10px] uppercase text-[var(--text-muted)]">Carga Máxima</p>
-              <p className="mt-1 text-base font-bold text-white">
-                {maxLoad} espaços{" "}
-                <span className="text-[11px] font-normal text-[var(--text-secondary)]">
-                  (FOR {attributes.for} × 5)
-                </span>
-              </p>
+              <button
+                type="button"
+                onClick={() => setMobileCredentialOpen((v) => !v)}
+                className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold lg:hidden"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#8f131b]" />
+                {mobileCredentialOpen ? "Ocultar Credencial" : "Credencial"}
+              </button>
             </div>
-            <div className="rounded-xl border border-white/10 bg-black/50 p-3 font-mono text-xs">
-              <p className="text-[10px] uppercase text-[var(--text-muted)]">Defesa & Resumo</p>
-              <p className="mt-1 text-xs text-emerald-200">
-                Defesa {10 + attributes.agi} · {selectedSkills.length} Perícias ·{" "}
-                {selectedRituals.length} Rituais
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-black/45 px-3 py-2 text-[11px] text-[var(--text-secondary)]">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-emerald-400" />
-            <span>
-              Dossiê pronto: {name || "Agente"} · {classe} ({nex}%) · Origem {origem}.
-            </span>
-          </div>
+            <div className="flex items-center gap-2">
+              {isStoryteller ? (
+                <button
+                  type="button"
+                  data-active={allowHouseRules}
+                  onClick={() => setAllowHouseRules((v) => !v)}
+                  className="ordem-stamp-btn hidden min-h-11 items-center gap-1 rounded px-3 py-1.5 text-[11px] font-semibold sm:inline-flex"
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  Modo Mestre
+                </button>
+              ) : null}
+
+              {stepIndex < DOSSIER_STEPS.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setStepIndex((i) => Math.min(DOSSIER_STEPS.length - 1, i + 1))}
+                  className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1 rounded bg-[#141311] px-4 py-1.5 text-xs font-bold text-[#e3dac9] hover:bg-[#8f131b]"
+                >
+                  Próxima Etapa
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={submitting || !canProceed}
+                  onClick={() => void handleSubmit(true)}
+                  className="ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded bg-[#8f131b] px-4 py-2 text-xs font-bold text-[#f8f3eb] shadow-md transition hover:bg-[#991b1b] disabled:opacity-45"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {submitting ? "Arquivando..." : "Autenticar e Arquivar Dossiê"}
+                </button>
+              )}
+            </div>
+          </footer>
         </div>
-      )}
-    </WizardShell>
+
+        {/* Sidebar Direita: Credencial do Agente (Desktop) */}
+        <aside className="hidden w-72 shrink-0 self-start pt-4 lg:block">
+          {credentialCard}
+        </aside>
+      </div>
+    </div>
   );
 }

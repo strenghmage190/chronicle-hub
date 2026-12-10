@@ -54,6 +54,20 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
+const specialElite = localFont({
+  src: "../../node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2",
+  variable: "--font-typewriter",
+  weight: "400",
+  display: "swap",
+});
+
+const caveat = localFont({
+  src: "../../node_modules/@fontsource/caveat/files/caveat-latin-600-normal.woff2",
+  variable: "--font-signature",
+  weight: "600",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   applicationName: "Chronicle Hub",
   title: {
@@ -90,7 +104,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${inter.variable} ${cinzel.variable} ${cormorant.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${fraunces.variable} ${newsreader.variable} dark`}
+      className={`${inter.variable} ${cinzel.variable} ${cormorant.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${fraunces.variable} ${newsreader.variable} ${specialElite.variable} ${caveat.variable} dark`}
       suppressHydrationWarning
     >
       <body

@@ -20,7 +20,7 @@ import type {
   AssimilacaoKnowledgeKey,
   AssimilacaoPracticeKey,
 } from "./assimilacao";
-import { calcOrdemStats, changeOrdemNex, createDefaultOrdemData, getOrdemExposureSteps, getOrdemStartingTrainingBonus, type OrdemAttributeKey } from "./ordem";
+import { calcOrdemPdMax, calcOrdemStats, calcParanormalCost, changeOrdemNex, createDefaultOrdemData, getOrdemExposureSteps, getOrdemStartingTrainingBonus, type OrdemAttributeKey } from "./ordem";
 
 function makeValidV5Input() {
   const attrs = {
@@ -405,6 +405,36 @@ describe("wizardRules", () => {
       expect(withEarlyTrilha.isValid).toBe(false);
       expect(withEarlyTrilha.stepErrors.classe?.length).toBeGreaterThan(0);
       expect(withEarlyTrilha.stepErrors.treinamento?.length).toBeGreaterThan(0);
+    });
+
+    it("calculates PD, Sobrevivente stages 1..5, and Custo do Paranormal DT", () => {
+      expect(calcOrdemStats("Sobrevivente", 0, 2, 1, 1)).toEqual({
+        pvMax: 10,
+        sanMax: 8,
+        peMax: 3,
+        peLimit: 1,
+      });
+      expect(calcOrdemStats("Sobrevivente", 0, 2, 1, 3)).toEqual({
+        pvMax: 18,
+        sanMax: 12,
+        peMax: 9,
+        peLimit: 3,
+      });
+      expect(calcOrdemPdMax("Sobrevivente", 0, 2, 3)).toBe(14);
+      expect(calcOrdemPdMax("Ocultista", 5, 2)).toBe(12);
+      expect(calcParanormalCost(3)).toEqual({ dt: 23, sanLossOnFail: 3, permanentLossMargin: 5 });
+
+      const survStage2 = validateOrdemCreation({
+        nex: 0,
+        survivorStage: 2,
+        classe: "Sobrevivente",
+        trilha: "Esperto",
+        attributes: { agi: 2, for: 1, int: 2, pre: 2, vig: 1 },
+        originSkills: ["Adestramento", "Percepção"],
+        selectedSkills: ["Adestramento", "Percepção", "Investigação", "Furtividade", "Reflexos"],
+        selectedRituals: [],
+      });
+      expect(survStage2.isValid).toBe(true);
     });
   });
 
