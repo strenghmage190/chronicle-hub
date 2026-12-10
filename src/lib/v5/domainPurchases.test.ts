@@ -4,6 +4,16 @@ import { describe, expect, it } from "vitest";
 import { purchaseTotals, withinPurchaseBudget, setHavenPurchase, toggleLore } from "./domainPurchases";
 
 describe("Compras do domínio", () => {
+  it("bloqueia a compra de um posto médico de 3 pontos num rascunho com 25/9", () => {
+    let rows = setHavenPurchase([], "Refúgio", 3);
+    for (const name of ["Arsenal oculto", "Proteção mística", "Guardas", "Sistema de segurança", "Passagem secreta"]) {
+      rows = setHavenPurchase(rows, name, 4);
+    }
+    const current = purchaseTotals(rows, 3);
+    const next = purchaseTotals(setHavenPurchase(rows, "Posto médico", 3), 3);
+    expect([current.advDots, next.advDots]).toEqual([25, 28]);
+    expect(withinPurchaseBudget(current, next, true)).toBe(false);
+  });
   it("inclui Status no saldo e permite corrigir rascunhos acima do limite", () => {
     const rows = setHavenPurchase(setHavenPurchase([], "Refúgio", 3), "Biblioteca", 3);
     const current = purchaseTotals(rows, 4);

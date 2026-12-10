@@ -1181,10 +1181,10 @@ export function VampireWizardSteps({
   const excessAdvantages = v5CreationValidation.advDots - (ancilla ? 9 : 7);
   const purchaseBudget = (
     <section className="domain-ledger" aria-label="Orçamento pessoal">
-              <h3>Compras pessoais</h3><div aria-live="polite"><strong>{v5CreationValidation.advDots} / {ancilla?9:7}</strong>
+              <h3>Orçamento do personagem</h3><div aria-live="polite"><strong>{v5CreationValidation.advDots} / {ancilla?9:7}</strong>
               <span>Vantagens e Antecedentes</span>{excessAdvantages > 0 && <small className={havenStyles.overBudget}>{excessAdvantages} {excessAdvantages === 1 ? "ponto acima" : "pontos acima"} do limite</small>}</div>
               <div aria-live="polite"><strong>{v5CreationValidation.flawDots} / {ancilla?4:2}</strong><span>Defeitos pessoais</span></div>
-              <details className={havenStyles.expenses}><summary>Ver gastos ({v5Advantages.length + Number(status > 1)})</summary><div className="ritual-budget-chips">{status>1 && <button className="btn-ghost-glass" type="button" onClick={()=>setStatus(1)}>Status · {status-1} ×</button>}
+              <details className={havenStyles.expenses}><summary>{excessAdvantages > 0 ? "Revisar gastos" : "Ver gastos"} ({v5Advantages.length + Number(status > 1)})</summary><div className="ritual-budget-chips">{status>1 && <button className="btn-ghost-glass" type="button" onClick={()=>setStatus(1)}>Status · {status-1} ×</button>}
               {v5Advantages.map(a=><button className="btn-ghost-glass" type="button" key={a.id} aria-label={(a.name==="Refúgio"?"Ajustar ":"Remover ")+a.name+" · "+a.dots}
                 onClick={()=>adjustBudget(a)}>{a.name} · {a.dots} {a.name==="Refúgio"?"↗":"×"}</button>)}</div></details>
             </section>
@@ -1432,15 +1432,16 @@ export function VampireWizardSteps({
     </dialog>
   );
 
-  const personalCatalog = ((step === 5 && purchaseTab === "compras") || (step === 6 && webCatalog)) && <>
+  const webPurchases = v5Advantages.filter(item => item.name !== "Refúgio" && !item.id.startsWith("haven:"));
+  const personalCatalog = step === 6 && webCatalog && <>
             {/* Added advantages */}
-            {v5Advantages.length > 0 ? (
+            {webPurchases.length > 0 ? (
               <div className="space-y-2 rounded-xl border border-amber-500/25 bg-black/35 p-3">
                 <span className="text-xs font-semibold text-amber-200">
-                  Compras pessoais ({v5Advantages.length})
+                  Escolhas na teia ({webPurchases.length})
                 </span>
                 <div className="space-y-1.5">
-                  {v5Advantages.map((adv) => (
+                  {webPurchases.map((adv) => (
                     <div
                       key={adv.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs"
@@ -1922,7 +1923,7 @@ export function VampireWizardSteps({
         ) : step === 5 ? (
           <div className="space-y-4">
             <nav className={havenStyles.tabs} aria-label="Ato VI">
-              {([["pacto", "Pacto da Corte"], ["refugio", "Refúgio"], ["compras", "Compras e pertences"]] as const).map(([key,label]) =>
+              {([["pacto", "Pacto da Corte"], ["refugio", "Refúgio"], ["compras", "Pertences"]] as const).map(([key,label]) =>
                 <button key={key} type="button" className="btn-ghost-glass" aria-pressed={purchaseTab === key} onClick={() => setPurchaseTab(key)}>{label}</button>)}
             </nav>
             {purchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
@@ -1981,10 +1982,9 @@ export function VampireWizardSteps({
               <p>Confirme seu predador no Ato III para ver os benefícios herdados.</p>}
             </section>}
             <section className="predator-bequest ritual-belongings"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}><strong>{item}</strong><small>{itemDetails[item]}</small></button>)}
-              {i===2 && <label>Nome da relíquia (opcional)<input className="input-dark" maxLength={100} disabled={!inventorySlots[2]} value={relicName} onChange={e=>setRelicName(e.target.value)}/></label>}</fieldset>)}</section>
+              {i===2 && inventorySlots[2] && <label>Nome da relíquia (opcional)<input className="input-dark" maxLength={100} value={relicName} onChange={e=>setRelicName(e.target.value)}/></label>}</fieldset>)}</section>
 
-            {personalCatalog}
-            <button className="blood-seal" type="button" onClick={()=>{setWebCatalog(false);setStep(6);}}><Check className="inline-block size-4" aria-hidden="true" /> Continuar para a teia</button>
+            <button className="blood-seal" type="button" onClick={()=>{setWebCatalog(false);setStep(6);}}><Check className="inline-block size-4" aria-hidden="true" /> Continuar para a Teia de Sangue</button>
             </>}
             </>}
           </div>
