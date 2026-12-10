@@ -51,7 +51,7 @@ function SpecialtyField({ id, skill, label, value, onChange }: {
 
 export function SpecialtyBench({ id, skills, specialties, onChange, inherited }: {
   id: string; skills: SkillsMap; specialties: Specialty[]; onChange: (next: Specialty[]) => void;
-  inherited?: Pick<Specialty, "skill" | "label">;
+  inherited?: string;
 }) {
   const [selectedSkill, selectSkill] = useState<SkillKey>();
   const available = SKILLS.filter(skill => skills[skill.key] > 0);
@@ -89,7 +89,7 @@ export function SpecialtyBench({ id, skills, specialties, onChange, inherited }:
     </div>
     {inherited && <div className="specialty-block specialty-inheritance">
       <h4>Herança do predador</h4>
-      <span><Sparkles aria-hidden="true" size={12} />{inherited.label.includes("(") ? inherited.label : specialtySkillLabel(inherited.skill) + " · " + inherited.label}</span>
+      <span><Sparkles aria-hidden="true" size={12} />{inherited}</span>
     </div>}
   </section>;
 }

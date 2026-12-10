@@ -5,6 +5,7 @@ import {
   getOrdemAttrRules,
   getOrdemRitualAllowance,
   getOrdemSkillRules,
+  resolveV5PredatorSpecialty,
   swapV20Priority,
   validateAssimilacaoCreation,
   validateGenericCreation,
@@ -213,6 +214,32 @@ describe("wizardRules", () => {
       expect(validateV5Creation({ ...base, specialties: [base.specialties[0], duplicate] }).stepErrors.pericias).toEqual([
         expect.stringContaining("repetida"),
       ]);
+    });
+
+    it("counts the Predator specialty toward the skill rating cap", () => {
+      const base = makeValidV5Input();
+      const predatorSpecialty = { skill: "academics" as const, label: "Acadêmicos (Linguística)" };
+      expect(validateV5Creation({ ...base, predatorSpecialty }).stepErrors.pericias)
+        .toEqual([expect.stringContaining("permite até 1 especialidade")]);
+      expect(validateV5Creation({
+        ...base, predatorSpecialty: { ...predatorSpecialty, label: "Acadêmicos (história)" },
+      }).stepErrors.pericias).toBeUndefined();
+
+      const skills = { ...base.skills, academics: 0, craft: 1 };
+      const specialties = [{ ...base.specialties[0], skill: "craft" as const }, base.specialties[1]];
+      expect(validateV5Creation({
+        ...base, skills, specialties,
+        predatorSpecialty: { skill: "craft", label: "Escultura" },
+      }).stepErrors.pericias).toBeUndefined();
+    });
+
+    it("converts the Predator specialty into a dot only at skill rating zero", () => {
+      const base = makeValidV5Input();
+      const choice = { skill: "survival" as const, label: "Caça" };
+      expect(resolveV5PredatorSpecialty(base.skills, choice)).toEqual({ kind: "dot", skill: "survival" });
+      expect(resolveV5PredatorSpecialty({ ...base.skills, survival: 1 }, choice))
+        .toEqual({ kind: "specialty", ...choice });
+      expect(base.skills.survival).toBe(0);
     });
 
     it("requires the thin-blood Alchemist merit for a starting formula", () => {

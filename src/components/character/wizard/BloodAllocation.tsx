@@ -44,13 +44,13 @@ function Vial({ level, stock }: { level: number; stock: boolean }) {
   </svg>;
 }
 
-export function BloodAllocation<K extends string>({ traits, targets, values, change, order, setOrder, skill = false, house, extra }: {
+export function BloodAllocation<K extends string>({ traits, targets, values, change, order = categories, setOrder, skill = false, house, extra }: {
   traits: readonly Trait<K>[];
   targets: Targets;
   values: Record<K, number>;
   change: (values: Record<K, number>) => void;
-  order: Category[];
-  setOrder: (next: Category[]) => void;
+  order?: readonly Category[];
+  setOrder?: (next: Category[]) => void;
   skill?: boolean;
   house: boolean;
   extra?: (key: K) => ReactNode;
@@ -89,7 +89,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   }
 
   return <section className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
-    {order.length < 3 ? <>
+    {setOrder && order.length < 3 ? <>
       <h3 className="priority-heading" aria-live="polite">{order.length ? "Escolha a carta secundária" : "Escolha a carta primária"}</h3>
       <div className="v5-priority-cards" role="group" aria-label="Prioridade das categorias">
         {categories.map(group => <button type="button" key={group} aria-pressed={order[0] === group}
@@ -102,8 +102,10 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
       </div>
     </> : <>
     <div className="vitae-focus" role="group" aria-label="Prioridades da distribuição">
-      <button type="button" onClick={() => setOrder([])}>Reordenar cartas</button>
-      <button type="button" onClick={suggestByPriority}>Sugerir por prioridade</button>
+      {setOrder && <>
+        <button type="button" onClick={() => setOrder([])}>Reordenar cartas</button>
+        <button type="button" onClick={suggestByPriority}>Sugerir por prioridade</button>
+      </>}
       <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
     </div>
     <section className="vitae-tray" aria-label="Bandeja de frascos de vitae">
@@ -134,7 +136,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
           <header>
             <V5PillarEmblem category={group} skill={skill}/>
             <div><h4>{(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}</h4>
-              <small>{ranks[index]} · {skill ? `${count} ${count === 1 ? "marcada" : "marcadas"}` : `${count} / ${members.length}`}</small>
+              <small>{!skill && ranks[index] + " · "}{skill ? `${count} ${count === 1 ? "marcada" : "marcadas"}` : `${count} / ${members.length}`}</small>
             </div>
           </header>
           {members.map(({ key, label }) => {

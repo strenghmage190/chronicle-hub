@@ -65,6 +65,23 @@ function addStepError(
 // VAMPIRO: A MÁSCARA V5
 // ============================================================================
 
+type SpecialtyChoice = Pick<Specialty, "skill" | "label">;
+
+export function resolveV5PredatorSpecialty(skills: SkillsMap, choice?: SpecialtyChoice) {
+  if (!choice) return undefined;
+  if (skills[choice.skill] === 0 || skills[choice.skill] === undefined) {
+    return { kind: "dot" as const, skill: choice.skill };
+  }
+  return { kind: "specialty" as const, skill: choice.skill, label: choice.label };
+}
+
+export function matchesV5PredatorSpecialty(personal: SpecialtyChoice, predator: SpecialtyChoice) {
+  const normalized = (label: string) => label.trim().toLocaleLowerCase("pt-BR");
+  if (personal.skill !== predator.skill) return false;
+  const shortLabel = predator.label.match(/\((.+)\)$/)?.[1] ?? predator.label;
+  return [predator.label, shortLabel].some(label => normalized(personal.label) === normalized(label));
+}
+
 export interface ValidateV5CreationInput {
   clan: string;
   clanDisciplines: string[];
@@ -74,6 +91,7 @@ export interface ValidateV5CreationInput {
   skillSpread: V5SkillSpreadId;
   skills: SkillsMap;
   specialties: Specialty[];
+  predatorSpecialty?: SpecialtyChoice;
   predatorDiscipline?: string | null;
   disciplines: Discipline[];
   advantages: Advantage[];
@@ -171,10 +189,14 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
   }
 
   const distinctSpecialties = new Set<string>();
+  const specialtyCounts = new Map<SkillKey, number>();
   for (const spec of input.specialties) {
     const key = `${spec.skill}:${spec.label.trim().toLocaleLowerCase("pt-BR")}`;
     if (distinctSpecialties.has(key)) {
       addStepError(stepErrors, errors, "pericias", `A especialidade "${spec.label}" está repetida.`);
+    }
+    if (spec.label.trim() && !distinctSpecialties.has(key)) {
+      specialtyCounts.set(spec.skill, (specialtyCounts.get(spec.skill) ?? 0) + 1);
     }
     distinctSpecialties.add(key);
     if ((input.skills[spec.skill] ?? 0) < 1) {
@@ -185,6 +207,19 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
         "pericias",
         `Especialidade "${spec.label}" exige ao menos 1● em ${label}.`
       );
+    }
+  }
+
+  const predatorBenefit = resolveV5PredatorSpecialty(input.skills, isThinBlood ? undefined : input.predatorSpecialty);
+  if (predatorBenefit?.kind === "specialty" &&
+      !input.specialties.some(spec => matchesV5PredatorSpecialty(spec, predatorBenefit))) {
+    specialtyCounts.set(predatorBenefit.skill, (specialtyCounts.get(predatorBenefit.skill) ?? 0) + 1);
+  }
+  for (const [skill, count] of specialtyCounts) {
+    const dots = input.skills[skill] ?? 0;
+    if (skill !== "craft" && dots > 0 && count > dots) {
+      const label = SKILLS.find(s => s.key === skill)?.label ?? skill;
+      addStepError(stepErrors, errors, "pericias", `${label} permite até ${dots} ${dots === 1 ? "especialidade" : "especialidades"}, incluindo a do Predador.`);
     }
   }
 
