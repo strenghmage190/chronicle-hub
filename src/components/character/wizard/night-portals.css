@@ -218,3 +218,12 @@
   .pact-treaty button { min-height: 2.75rem; }
   .ritual-studio[data-act="vantagens"] .domain-ledger h3 { grid-column: 1 / -1; }
 }
+
+
+.pact-letter[data-paper=elisio] .pact-columns h4 { color: #fae7ba; }
+.pact-letter[data-paper=elisio] :is(.pact-ranks, .pact-cults) [aria-pressed="true"] {
+  background: #e6c07526;
+  color: #ffe7b6;
+  box-shadow: inset 0 -2px #bd965b;
+}
+.pact-letter[data-paper=elisio] .pact-sign { background: #edcc8c; color: #271610; }

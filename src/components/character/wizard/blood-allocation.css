@@ -171,8 +171,6 @@
   .vitae-vial-liquid { transition: transform 200ms ease-out; }
 }
 
-.vitae-tray:has(.skill-profile-options:not([hidden])) { position: relative; }
-
 .skill-category-switcher { display: none; }
 
 .vitae-trait:has(.vitae-name:focus-visible) .vitae-dot[data-preview] svg {

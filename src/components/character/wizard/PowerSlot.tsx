@@ -21,21 +21,34 @@ export function DisciplineFace({name, compact=false}: {name:string;compact?:bool
   const [Icon,phrase]=emblems[name as keyof typeof emblems] ?? [Sparkles,"Disciplina da crônica."];
   return <><Icon aria-hidden="true"/><strong>{name}</strong>{!compact && <small>{phrase}</small>}</>;
 }
-export function PowerSlot({ label, options, value, onChange, disabled, modalTitle }: {
+export function PowerSlot({ label, options, value, onChange, disabled, modalTitle, clanPower }: {
   label: string; options: SlotPower[]; value?: SlotPower;
-  onChange: (power?: SlotPower) => void; disabled?: boolean; modalTitle?: string;
+  onChange: (power?: SlotPower) => void; disabled?: boolean; modalTitle?: string; clanPower?: boolean;
 }) {
   const [open,setOpen]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const socket = useRef<HTMLButtonElement>(null);
+  const next = clanPower && !value && !disabled;
+  function choose(power: SlotPower) {
+    onChange(power);
+    dialog.current?.close();
+    setOpen(false);
+    if (clanPower && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      socket.current?.animate(
+        [{ boxShadow: "0 0 12px var(--clan-accent), inset 0 0 0 2px #f3ce91" }, {}],
+        { duration: 260, easing: "ease-out" },
+      );
+    }
+  }
   const choices = <div className="power-candidates">{options.map(p=><button type="button" key={p.id}
-      aria-pressed={value?.name===p.name} onClick={()=>{onChange(p);dialog.current?.close();setOpen(false);}}>
+      aria-pressed={value?.name===p.name} onClick={()=>choose(p)}>
       <strong>{p.name}</strong><small>Nível {p.level} · {p.cost || "Custo não informado"} · {p.dicePool || "Sem parada indicada"}</small>
       <span>{p.description}</span></button>)}
       {!options.length && <p>Nenhum poder elegível no catálogo para este espaço.</p>}
     </div>;
   return <div className="vitae-slot">
-    <button type="button" className="power-socket" disabled={disabled} aria-expanded={open && !disabled} aria-haspopup={modalTitle ? "dialog" : undefined} onClick={()=>{if(modalTitle)dialog.current?.showModal();setOpen(!open);}}>
-      <Sparkles aria-hidden="true"/><span><small>{label}</small><strong>{value?.name ?? "Escolher poder"}</strong></span>
+    <button type="button" className="power-socket" ref={socket} data-next={next || undefined} disabled={disabled} aria-expanded={open && !disabled} aria-haspopup={modalTitle ? "dialog" : undefined} onClick={()=>{if(modalTitle)dialog.current?.showModal();setOpen(!open);}}>
+      <Sparkles aria-hidden="true"/><span><small>{label}</small><strong>{value?.name ?? (next ? "Escolher próximo poder" : "Escolher poder")}</strong></span>
     </button>
     {value && <p>{value.cost || "Custo não informado"} · {value.dicePool || "Sem parada indicada"}</p>}
     {modalTitle ? <dialog ref={dialog} className="cathedral-power-dialog" aria-label={modalTitle} onClose={()=>setOpen(false)}>

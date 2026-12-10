@@ -189,7 +189,6 @@
 .glass-dots { display:inline-flex; gap:.2rem; color:#f1c382 }
 .clan-discipline > svg { height:2.2rem; width:2.2rem }
 .glass-list { text-align:center; color:#f4e8d9 }
-.clan-stage .register-heading { justify-content:center; gap:.8rem }
 @media(hover:hover) {
   [data-glass-condition="shattered-prism"] .clan-emblem:hover { filter:drop-shadow(-2px 0 #83f5ea) drop-shadow(2px 0 #f397db) }
 }
@@ -214,7 +213,7 @@
 .cathedral-medals button { flex:none; display:grid; place-items:center; width:2rem; height:2rem; border:1px solid transparent; border-radius:50%; color:#ddc9a6; }
 .cathedral-medals button[aria-pressed=true] { border-color:#dec399; background:#20171b; }
 .cathedral-medals .vitae-sigil { width:1.25rem; height:1.25rem; }
-.cathedral-nav > button,.cathedral-sealed button { display:flex; align-items:center; gap:.35rem; white-space:nowrap; padding:.35rem .6rem; color:#f4ddb7; }
+.cathedral-nav > button { display:flex; align-items:center; gap:.35rem; white-space:nowrap; padding:.35rem .6rem; color:#f4ddb7; }
 .cathedral-scene { display:grid; justify-items:center; gap:.25rem; }
 .cathedral .clan-window { min-height:0; width:min(190px,32vw); }
 .cathedral .clan-rose { width:100%; }
@@ -237,15 +236,32 @@
 .cathedral-arrow .vitae-sigil,.cathedral-directory .vitae-sigil { width:1.25rem; height:1.25rem; }
 .cathedral-directory { margin:auto; width:min(34rem,92vw); max-height:85dvh; overflow:auto; padding:1rem; background:#131017f5; color:#f3dfc5; border:3px double #ab9273; }
 .cathedral-directory::backdrop { background:#08060bb8; backdrop-filter:blur(5px); }
-.cathedral-directory header,.cathedral-directory button,.cathedral-sealed { display:flex; align-items:center; gap:.7rem; }
+.cathedral-directory header,.cathedral-directory button { display:flex; align-items:center; gap:.7rem; }
 .cathedral-directory header { justify-content:space-between; }
 .cathedral-directory > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.25rem; }
 .cathedral-directory button { padding:.5rem; }
 .cathedral-directory [aria-pressed=true] { background:#ffffff15; }
-.cathedral-sealed { justify-content:center; }
-.cathedral-sealed > .vitae-sigil { width:3rem; height:3rem; }
-.cathedral-sealed h3 { margin:0; }
-.cathedral-sealed button { border-bottom:1px solid #a78e67; }
+.cathedral-sealed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem .7rem;
+  padding: .55rem .75rem;
+  border: 1px solid #b2946766;
+  background: #181319ed;
+}
+.cathedral-sealed > .vitae-sigil { flex: none; width: 2.5rem; height: 2.5rem; color: #edcc99; }
+.cathedral-sealed-name { flex: 1 1 5rem; min-width: 0; color: #f2dfc4; }
+.cathedral-sealed-name small { color: #d8b892; }
+.ritual-studio .cathedral .cathedral-sealed h3 { margin: 0; font-size: 1.4rem; line-height: 1.12; overflow-wrap: anywhere; }
+.cathedral-sealed-actions { display: flex; flex-wrap: wrap; gap: .3rem; margin-inline-start: auto; }
+.cathedral-sealed-actions button { min-height: 2.75rem; padding-inline: .55rem; font-size: .83rem; }
+.cathedral .clan-lancet .power-socket[data-next] {
+  border-color: #f0bf85;
+  background: #342229;
+  color: #ffebca;
+  box-shadow: inset 2px 0 #dfa163;
+}
 .cathedral-fragments { position:absolute; inset:0; overflow:hidden; pointer-events:none; perspective:900px; }
 .cathedral-fragments i { position:absolute; inset:0; opacity:0; background:linear-gradient(135deg,color-mix(in srgb,var(--previous),#fff),var(--previous) 35%,transparent 110%); animation:cathedral-break 520ms ease-out both; }
 @keyframes cathedral-break {
@@ -309,7 +325,7 @@
 @media (max-width: 600px) {
   .cathedral-medals button,
   .cathedral-arrow,
-  .cathedral :is(.cathedral-read, .cathedral-sealed button, .cathedral-nav > button, .power-socket, .register-heading button) {
+  .cathedral :is(.cathedral-read, .cathedral-sealed button, .cathedral-nav > button, .power-socket) {
     min-height: 2.75rem;
   }
   .cathedral-medals button,.cathedral-arrow { min-width: 2.75rem; }

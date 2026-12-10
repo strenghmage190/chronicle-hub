@@ -442,8 +442,12 @@
 .power-tray { align-items:start }
 
 /* Feedback de confirmação do Abraço V5. */
-.cathedral .cathedral-sealed .vitae-vessel {
-  width: clamp(6rem, 20dvh, 12rem);
+.cathedral .clan-stage > .vitae-vessel { display: none; }
+.ritual-studio[data-scene="cla"] .cathedral .clan-stage > .vitae-vessel {
+  display: grid;
+  justify-self: center;
+  width: clamp(4.5rem, 16dvh, 9rem);
+  min-height: 0;
   aspect-ratio: 1;
   border-radius: 50%;
   isolation: isolate;

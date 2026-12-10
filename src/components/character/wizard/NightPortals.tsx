@@ -162,7 +162,7 @@ export function NightPortals({ clan, characterName, sect, status, faction, phase
           <p aria-live="polite">{faction && cults[faction]}</p>
           <button className="pact-rules-toggle" type="button" disabled={signing}
             aria-expanded={readingLaws} aria-controls={lawsId} onClick={() => setReadingLaws(!readingLaws)}>
-            Doutrina e leis <ChevronDown size={14} aria-hidden="true" />
+            {readingLaws ? "Recolher doutrina" : "Ler doutrina"} <ChevronDown size={14} aria-hidden="true" />
           </button>
           <div className="pact-laws" id={lawsId} hidden={!readingLaws}>
             <ul>{doc.laws.map(law=><li key={law}>{law}</li>)}</ul>

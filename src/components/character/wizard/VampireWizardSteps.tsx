@@ -287,11 +287,13 @@ export function VampireWizardSteps({
   const [profileToConfirm, setProfileToConfirm] = useState<V5SkillSpreadId>();
   const [profileToRestore, setProfileToRestore] = useState<SkillProfileSnapshot>();
   const profileDialog = useRef<HTMLDialogElement>(null);
+  const skillProfileDialog = useRef<HTMLDialogElement>(null);
   const profileCards = useRef<HTMLDivElement>(null);
   const changeProfileButton = useRef<HTMLButtonElement>(null);
   const [profilePickerOpen, setProfilePickerOpen] = useState(false);
   const profileOptionsId = useId();
   const profileDialogTitleId = useId();
+  const skillProfileDialogTitleId = useId();
 
   const firstDiscipline = useRef<HTMLButtonElement>(null);
   const [clanCandidate, setClanCandidate] = useState(clan || "Brujah");
@@ -1251,6 +1253,7 @@ export function VampireWizardSteps({
   const CurrentProfileIcon = skillSpreadIcons[currentProfile.id];
 
   function closeSkillProfilePicker() {
+    skillProfileDialog.current?.close();
     setProfilePickerOpen(false);
     requestAnimationFrame(() => changeProfileButton.current?.focus({ preventScroll: true }));
   }
@@ -1290,14 +1293,15 @@ export function VampireWizardSteps({
     closeSkillProfilePicker();
   }
 
-  const skillProfileCards = (
+  const inlineProfileOpen = step === 3 && profilePickerOpen;
+  const skillProfileSummary = (
     <section className="skill-profile-picker" aria-labelledby={skillProfileTitleId}>
       <div className="skill-profile-summary">
         <div className="skill-profile-current">
-          {!profilePickerOpen && <CurrentProfileIcon aria-hidden="true"/>}
+          {!inlineProfileOpen && <CurrentProfileIcon aria-hidden="true"/>}
           <div>
             <h3 id={skillProfileTitleId}>{step === 3 ? "Perfil de Perícias · Ato V" : "Perfil de Perícias"}</h3>
-            {!profilePickerOpen && <>
+            {!inlineProfileOpen && <>
               <strong>{currentProfile.label}</strong>
               <small>{formatSkillSpread(currentProfile.targets)}</small>
             </>}
@@ -1308,61 +1312,70 @@ export function VampireWizardSteps({
             {profileToRestore && <button className="btn-ghost-glass" type="button" onClick={undoSkillProfile}>Desfazer troca</button>}
           </span>
           <button className="btn-ghost-glass" type="button" ref={changeProfileButton}
-            aria-expanded={profilePickerOpen} aria-controls={profileOptionsId}
+            aria-expanded={step === 3 ? inlineProfileOpen : undefined} aria-controls={profileOptionsId}
+            aria-haspopup={step === 4 ? "dialog" : undefined}
             onClick={() => {
-              setProfilePickerOpen(!profilePickerOpen);
-              if (!profilePickerOpen) requestAnimationFrame(() => profileCards.current
-                ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus());
+              if (step === 4) {
+                skillProfileDialog.current?.showModal();
+                profileCards.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+              } else {
+                setProfilePickerOpen(!inlineProfileOpen);
+                if (!inlineProfileOpen) requestAnimationFrame(() => profileCards.current
+                  ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus());
+              }
             }}>
-            {profilePickerOpen ? "Recolher" : "Trocar perfil"}
+            {inlineProfileOpen ? "Recolher" : "Trocar perfil"}
           </button>
         </div>
       </div>
-      <div className="skill-profile-options" id={profileOptionsId} hidden={!profilePickerOpen}>
-        {step === 3 && <p>Escolha como vai distribuir as Perícias no Ato V.</p>}
-        <div ref={profileCards} className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
-          {V5_SKILL_SPREADS.map(spread => {
-            const Icon = skillSpreadIcons[spread.id];
-            return (
-              <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
-                onClick={() => selectSkillProfile(spread)}>
-                <Icon aria-hidden="true"/>
-                <strong>{spread.label}</strong>
-                <small>{formatSkillSpread(spread.targets)}</small>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <dialog className="cathedral-power-dialog skill-profile-dialog" ref={profileDialog}
-        aria-labelledby={profileDialogTitleId} onClose={() => setProfileToConfirm(undefined)}>
-        <header><h4 id={profileDialogTitleId}>Trocar para {pendingProfile?.label}?</h4></header>
-        <div className="skill-profile-losses">
-          <p>Confira os níveis e as especialidades afetados pela troca.</p>
-          <ul>
-            {affectedSkills.map(({ key }) => (
-              <li key={key}>
-                <div className="skill-profile-loss-row">
-                  <strong>{specialtySkillLabel(key)}</strong>
-                  <span aria-label={`Nível ${v5Skills[key]} para ${pendingSkills?.[key]}`}>
-                    {v5Skills[key]} → <b>{pendingSkills?.[key]}</b>
-                  </span>
-                </div>
-                {v5Specialties.filter(specialty => specialty.skill === key && !pendingSkills?.[key]).map(specialty => (
-                  <span className="skill-profile-lost-specialty" key={specialty.id}>
-                    <span aria-hidden="true">↳ </span>Especialidade perdida · <strong>{specialty.label}</strong>
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <footer>
-          <button className="btn-ghost-glass" type="button" autoFocus onClick={() => profileDialog.current?.close()}>Manter perfil</button>
-          <button className="btn-accent" type="button" onClick={confirmSkillProfile}>Confirmar troca</button>
-        </footer>
-      </dialog>
     </section>
+  );
+
+  const skillProfileOptions = (
+    <div ref={profileCards} className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
+      {V5_SKILL_SPREADS.map(spread => {
+        const Icon = skillSpreadIcons[spread.id];
+        return (
+          <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
+            onClick={() => selectSkillProfile(spread)}>
+            <Icon aria-hidden="true"/>
+            <strong>{spread.label}</strong>
+            <small>{formatSkillSpread(spread.targets)}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const skillProfileWarning = (
+    <dialog className="cathedral-power-dialog skill-profile-dialog" ref={profileDialog}
+      aria-labelledby={profileDialogTitleId} onClose={() => setProfileToConfirm(undefined)}>
+      <header><h4 id={profileDialogTitleId}>Trocar para {pendingProfile?.label}?</h4></header>
+      <div className="skill-profile-losses">
+        <p>Confira os níveis e as especialidades afetados pela troca.</p>
+        <ul>
+          {affectedSkills.map(({ key }) => (
+            <li key={key}>
+              <div className="skill-profile-loss-row">
+                <strong>{specialtySkillLabel(key)}</strong>
+                <span aria-label={`Nível ${v5Skills[key]} para ${pendingSkills?.[key]}`}>
+                  {v5Skills[key]} → <b>{pendingSkills?.[key]}</b>
+                </span>
+              </div>
+              {v5Specialties.filter(specialty => specialty.skill === key && !pendingSkills?.[key]).map(specialty => (
+                <span className="skill-profile-lost-specialty" key={specialty.id}>
+                  <span aria-hidden="true">↳ </span>Especialidade perdida · <strong>{specialty.label}</strong>
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <footer>
+        <button className="btn-ghost-glass" type="button" autoFocus onClick={() => profileDialog.current?.close()}>Manter perfil</button>
+        <button className="btn-accent" type="button" onClick={confirmSkillProfile}>Confirmar troca</button>
+      </footer>
+    </dialog>
   );
 
   return (
@@ -1501,13 +1514,16 @@ export function VampireWizardSteps({
           </LastMortalNight>
         ) : step === 1 ? (
           <div className="vitae-page">
-            <ClanAltar consecrating={consecrating} clans={v5ClanOptions} candidate={clanCandidate} browsing={browseClan || clanCandidate!==clan} onReopen={()=>{setConsecrating(false);setBrowseClan(true);}} onInspect={setClanCandidate}>
+            <ClanAltar consecrating={consecrating} clans={v5ClanOptions} candidate={clanCandidate} browsing={browseClan || clanCandidate!==clan} onReopen={()=>{setConsecrating(false);setBrowseClan(true);}} onInspect={setClanCandidate}
+              onResetDisciplines={v5Disciplines.length > 0 && !isThinBloodV5 ? () => {
+                updateDisciplines([]);
+                firstDiscipline.current?.focus();
+              } : undefined}>
             {clanCandidate!==clan && v5Disciplines.some(d=>!clanDiscOptions(clanCandidate).includes(d.name)) &&
               <p role="status">Ao consagrar, serão removidas as disciplinas incompatíveis e seus poderes: {v5Disciplines.filter(d=>!clanDiscOptions(clanCandidate).includes(d.name)).map(d=>d.name).join(", ")}.</p>}
             {clanCandidate==="Sangue-Ralo" && clan!==clanCandidate && predatorName && <p role="status">Consagrar Sangue-Ralo remove a predação {predatorName} e os benefícios da caça.</p>}
             {!browseClan && clan && clanCandidate===clan && (isThinBloodV5 ? <p>Sangue-Ralo começa sem disciplinas de clã.</p> :
-              <section className="clan-disciplines"><div className="register-heading"><h4>Disciplinas do clã</h4>
-                {v5Disciplines.length>0 && <button type="button" className="ritual-disclose" onClick={()=>updateDisciplines([])}>Refazer</button>}</div>
+              <section className="clan-disciplines"><h4>Disciplinas do clã</h4>
                 <p aria-live="polite">{!v5Disciplines.some(d=>d.level===2)?"Escolha a disciplina principal (2 pontos).":!v5Disciplines.some(d=>d.level===1)?"Agora escolha a disciplina secundária (1 ponto).":"Disciplinas definidas. Escolha os poderes nas janelas acesas."}</p>
                 {consecrating && <svg className="vitae-channels" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true">
                   {[50,150,250].map(x=><path key={x} pathLength="1" d={`M150 0 C150 12 ${x} 8 ${x} 24`}/>)}
@@ -1521,7 +1537,7 @@ export function VampireWizardSteps({
                       updateDisciplines([...v5Disciplines.filter(d=>d.level!==level),{id:makeId(),name,level,powers:[]}]);
                     }}><DisciplineFace compact name={name}/><span className="glass-dots" aria-hidden="true">{[1,2].map(n=><Diamond key={n} size={13} fill={(disc?.level??0)>=n?"currentColor":"none"}/>)}</span>
                       <small>{disc?.level===2?"Principal · 2 pontos":disc?"Secundária · 1 ponto":"Disponível"}</small></button>
-                    {disc && Array.from({length:disc.level},(_,j)=><PowerSlot key={j} modalTitle={name+" · Poder "+(j+1)} label={"Poder "+(j+1)} value={disc.powers[j]} disabled={j>disc.powers.length}
+                    {disc && Array.from({length:disc.level},(_,j)=><PowerSlot key={j} clanPower modalTitle={name+" · Poder "+(j+1)} label={"Poder "+(j+1)} value={disc.powers[j]} disabled={j>disc.powers.length}
                       options={powersFor(name,j+1,disc.powers.filter((_,k)=>k!==j))} onChange={power=>{
                         if(!power)return;
                         const powers=[...disc.powers]; powers[j]=power;
@@ -1535,12 +1551,17 @@ export function VampireWizardSteps({
         ) : step === 3 ? (
           <BloodAllocation key="atributos" house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS}
             values={v5Attrs} change={changeAttributes}>
-            {skillProfileCards}
+            {skillProfileSummary}
+            <div className="skill-profile-options" id={profileOptionsId} hidden={!inlineProfileOpen}>
+              <p>Escolha como vai distribuir as Perícias no Ato V.</p>
+              {skillProfileOptions}
+            </div>
+            {skillProfileWarning}
           </BloodAllocation>
         ) : step === 4 ? (
           <div className="space-y-4">
             <BloodAllocation key="pericias" house={allowHouseRules} traits={SKILLS} skill
-              trayHeader={skillProfileCards}
+              trayHeader={skillProfileSummary}
               trayShortcut={<button type="button" className="specialty-shortcut" aria-controls={specialtyBenchId}
                 onClick={() => showSpecialtyTarget(specialtyBenchId)}>
                 {pendingSpecialties ? <ArrowDown size={15} aria-hidden="true"/> : <Check size={15} aria-hidden="true"/>}
@@ -1559,6 +1580,15 @@ export function VampireWizardSteps({
                 setV5Specialties(next);
               }}
               inherited={predatorSkillBenefitLabel} />
+            <dialog id={profileOptionsId} className="cathedral-power-dialog skill-profile-select-dialog" ref={skillProfileDialog}
+              aria-labelledby={skillProfileDialogTitleId}>
+              <header>
+                <h4 id={skillProfileDialogTitleId}>Escolha o Perfil de Perícias</h4>
+                <button type="button" className="btn-ghost-glass" onClick={() => skillProfileDialog.current?.close()}>Fechar</button>
+              </header>
+              {skillProfileOptions}
+            </dialog>
+            {skillProfileWarning}
           </div>
         ) : step === 2 ? (
           <section className="vitae-page">

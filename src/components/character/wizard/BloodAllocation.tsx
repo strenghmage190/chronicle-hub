@@ -189,7 +189,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
                 {[1, 2, 3, 4, 5].map(level => {
                   const next = level === value ? 0 : level;
                   return <button type="button" className="vitae-dot" key={level} data-filled={level <= value}
-                    data-preview={skill && !value && nextLevel !== undefined && level <= nextLevel || undefined}
+                    data-preview={!value && nextLevel !== undefined && level <= nextLevel || undefined}
                     disabled={!house && !!next && !(remaining[next as keyof Targets] > 0)}
                     aria-label={next ? `Atribuir ${next} a ${name}` : `Drenar ${name}`}
                     aria-pressed={level === value} onClick={() => assign(key, next)}>

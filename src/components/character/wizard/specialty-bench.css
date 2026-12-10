@@ -42,12 +42,12 @@
 @keyframes specialty-pulse { 50% { border-color: #f3cb82; box-shadow: 0 0 5px #eabb643e; } }
 @keyframes effigy-stat-flash { 15%, 32% { color: #ffe1a2; text-shadow: 0 0 7px #ffc95d; } }
 
-.skill-profile-cards strong { font-size: clamp(.75rem, 2.8vw, 1.15rem); }
+.v5-priority-cards.skill-profile-cards strong { font-size: clamp(.78rem, 3.6vw, 1.15rem); overflow-wrap: anywhere; }
 .skill-profile-cards small { font-variant-numeric: tabular-nums; }
 .skill-profile-picker h3 { margin: 0 0 .4rem; font-size: 1.15rem; }
 .skill-profile-cards button { min-height: 6.5rem; }
 .skill-profile-cards svg { width: 2.15rem; height: 2.15rem; }
-.skill-profile-picker p { margin: 0 0 .5rem; color: #d4c2b6; font-size: .85rem; }
+.skill-profile-options > p { margin: 0 0 .5rem; color: #d4c2b6; font-size: .85rem; }
 
 .skill-profile-summary {
   display: flex;
@@ -117,3 +117,9 @@
   .vitae-tray .skill-profile-actions { flex-wrap: wrap; justify-content: flex-end; }
   .specialty-bench :is(button,input) { min-height: 2.75rem; }
 }
+
+
+.skill-profile-select-dialog { max-height: min(80dvh, 25rem); }
+.skill-profile-select-dialog header { gap: .5rem; }
+.skill-profile-select-dialog header button { min-height: 2.75rem; }
+.skill-profile-select-dialog .skill-profile-cards { margin-block: .5rem 0; }

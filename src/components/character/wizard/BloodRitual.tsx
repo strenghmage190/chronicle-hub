@@ -141,8 +141,9 @@ export function AwakeningVeil({ clan, name }: { clan: string; name: string }) {
   );
 }
 
-export function ClanAltar({clans, candidate, browsing, consecrating, onReopen, onInspect, children}: {
+export function ClanAltar({clans, candidate, browsing, consecrating, onReopen, onInspect, onResetDisciplines, children}: {
   clans: Clan[]; candidate: string; browsing: boolean; consecrating: boolean; onReopen: ()=>void;
+  onResetDisciplines?: () => void;
   onInspect: (name:string)=>void; children?:ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -205,14 +206,24 @@ export function ClanAltar({clans, candidate, browsing, consecrating, onReopen, o
         </dialog>
         {travel && <div key={travel.key} aria-hidden="true" className="cathedral-fragments" style={{"--previous":glassTheme(travel.previous)[0],"--direction":travel.direction} as CSSProperties}>
           {fragments.map((polygon,i)=><i key={polygon} style={{clipPath:"polygon("+polygon+")","--dy":(i%2?1:-1)*(35+i*12)+"px","--spin":(i-2)*8+"deg"} as CSSProperties}/>)}</div>}
-      </> : <header className="cathedral-sealed">{consecrating ? <div className="clan-window vitae-vessel">
-        <RoseWindow angle={index*12}/><div className="clan-emblem"><ClanSigil name={candidate}/></div>
-        <svg className="vitae-liquid" viewBox="0 0 100 100" aria-hidden="true">
-          <g><path d="M-20 9 Q0 -1 20 8 T60 8 T100 8 T140 8 V120 H-20Z"/>
-            <path className="vitae-meniscus" d="M-20 9 Q0 -1 20 8 T60 8 T100 8 T140 8"/>
-            <circle cx="34" cy="15" r="1.4"/><circle cx="69" cy="21" r=".9"/></g>
-        </svg></div> : <ClanSigil name={candidate}/>}<div><small>Clã consagrado</small><h3>{clan.name}</h3></div>
-        <button type="button" onClick={onReopen}>Trocar clã</button></header>}
+      </> : <>
+        <header className="cathedral-sealed">
+          <ClanSigil name={candidate}/>
+          <div className="cathedral-sealed-name"><small>Clã consagrado</small><h3>{clan.name}</h3></div>
+          <div className="cathedral-sealed-actions">
+            {onResetDisciplines && <button type="button" className="btn-ghost-glass" onClick={onResetDisciplines}>Refazer</button>}
+            <button type="button" className="btn-ghost-glass" onClick={onReopen}>Trocar clã</button>
+          </div>
+        </header>
+        {consecrating && <div className="clan-window vitae-vessel" aria-hidden="true">
+          <RoseWindow angle={index*12}/><div className="clan-emblem"><ClanSigil name={candidate}/></div>
+          <svg className="vitae-liquid" viewBox="0 0 100 100">
+            <g><path d="M-20 9 Q0 -1 20 8 T60 8 T100 8 T140 8 V120 H-20Z"/>
+              <path className="vitae-meniscus" d="M-20 9 Q0 -1 20 8 T60 8 T100 8 T140 8"/>
+              <circle cx="34" cy="15" r="1.4"/><circle cx="69" cy="21" r=".9"/></g>
+          </svg>
+        </div>}
+      </>}
       {consecrating && <div className="vitae-scene-seal" aria-hidden="true">
         <span className="vitae-wax" data-impact><ClanSigil name={candidate}/></span>
       </div>}
