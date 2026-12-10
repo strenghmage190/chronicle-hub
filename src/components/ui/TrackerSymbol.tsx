@@ -24,7 +24,7 @@ interface TrackerSymbolProps {
   className?: string;
 }
 
-export const TrackerArtwork = createContext<"image" | "svg">("svg");
+export const TrackerArtwork = createContext<"image" | "svg">("image");
 
 export function TrackerSymbol({ kind, className }: TrackerSymbolProps) {
   const [imgFailed, setImgFailed] = useState(false);
