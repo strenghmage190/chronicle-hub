@@ -126,7 +126,7 @@ const specs = [
     file: "Signature",
     refs: [
       "LiveCardSummary, Step5Bloodline, TotemTable, Step9Anchors",
-      "WodSymbol, PredatorEmblem",
+      "WodSymbol, PredatorEmblem, DomainPanel e HavenDrawing",
       "WodSymbol",
       "OrdemElementSymbol, ORDEM_PAPERS",
       "AssimilationRuleText, ASSIMILACAO_ART_GALLERY",
@@ -225,7 +225,7 @@ const titles: Record<CampaignSystem, string[]> = {
     "Tarô e medalhões",
   ],
   vtm_v5: [
-    "Clã e predador",
+    "Clã, predador e refúgio",
     "Fome, dano e manchas",
     "Parada de Fome",
     "Heráldica da Máscara",

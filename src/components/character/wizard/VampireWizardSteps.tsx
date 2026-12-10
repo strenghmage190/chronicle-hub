@@ -4,6 +4,8 @@ import { ArrowDown, Network, Scale, Focus, Diamond, Droplet, Check, Minus, Plus,
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
 import { NightPortals, type Sect, type PortalPhase } from "./NightPortals";
+import { havenTotals, resolveHavenPlan } from "@/lib/v5/havenPlans";
+import havenStyles from "./HavenStudio.module.css";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
 import { LastMortalNight, bloodAges, EmbraceEchoes } from "./LastMortalNight";
@@ -340,6 +342,8 @@ export function VampireWizardSteps({
     if (step !== 5 && portalPhase === "open") setPortalPhase("table");
   }, [step, portalPhase]);
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(3).fill(""));
+  const [purchaseTab, setPurchaseTab] = useState<"compras" | "refugio">("compras");
+  const [havenName, setHavenName] = useState("");
   const [havenSite,setHavenSite]=useState("");
   const [savedWeb,setSavedWeb]=useState(emptyWeb);
   const [expandedLore,setExpandedLore]=useState("");
@@ -456,6 +460,7 @@ export function VampireWizardSteps({
     sealedSect: draftField(sealedSect, setSealedSect),
     portalPhase: draftField(portalPhase, setPortalPhase),
     inventorySlots: draftField(inventorySlots, setInventorySlots),
+    havenName: draftField(havenName, setHavenName),
     havenSite: draftField(havenSite, setHavenSite),
     savedWeb: draftField(savedWeb, setSavedWeb),
     tenets: draftField(tenets, setTenets),
@@ -574,6 +579,9 @@ export function VampireWizardSteps({
         : node),
     });
   }
+
+  const havenPlan = resolveHavenPlan(havenDots, havenSite);
+  const havenBudget = havenTotals(v5Advantages);
 
   function changeHaven(name: string, dots: number) {
     setV5Advantages(old => setHavenPurchase(old, name, dots));
@@ -1023,7 +1031,7 @@ export function VampireWizardSteps({
             advantages: finalAdvantages,
             touchstones: v5Touchstones.filter(t=>t.name.trim()),
             xpCurrent: startingXp, xpTotal: startingXp, hunger: 1,
-            systemData: {...embraceData, bloodWeb, havenSite:havenDots ? havenSite : "", ...(isThinBloodV5 && {thinBloodTraits}), age, faction, sealedSect, havenModules:havenOptions.filter(o => v5Advantages.some(a => a.id === havenId(o.name))).map(o => o.name), sect, status, crest:clan, tenets:tenets.filter(Boolean)},
+            systemData: {...embraceData, bloodWeb, havenSite: havenPlan?.id ?? "", havenName: havenPlan ? havenName.trim() : "", ...(isThinBloodV5 && {thinBloodTraits}), age, faction, sealedSect, havenModules:havenOptions.filter(o => v5Advantages.some(a => a.id === havenId(o.name))).map(o => o.name), sect, status, crest:clan, tenets:tenets.filter(Boolean)},
             inventory: inventorySlots.flatMap((name,i)=>name ? [{id:makeId(),name,category:essentials[i][0],quantity:1,notes:""}] : []),
             healthMax: calcDerivedHealthMax(v5Attrs.stamina),
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
@@ -1620,6 +1628,13 @@ export function VampireWizardSteps({
               <span>Vantagens e Antecedentes</span></div>
               <div aria-live="polite"><strong>{v5CreationValidation.flawDots} / {ancilla?4:2}</strong><span>Defeitos pessoais</span></div>
             </section>
+            <nav className={havenStyles.tabs} aria-label="Seções de compras">
+              <button type="button" className="btn-ghost-glass" aria-pressed={purchaseTab === "compras"} onClick={() => setPurchaseTab("compras")}>Compras</button>
+              <button type="button" className="btn-ghost-glass" aria-pressed={purchaseTab === "refugio"} onClick={() => setPurchaseTab("refugio")}>Refúgio</button>
+            </nav>
+            {purchaseTab === "refugio" ? <DomainPanel purchases={v5Advantages} haven={havenDots}
+              setHaven={level => { changeHaven("Refúgio", level); setHavenSite(resolveHavenPlan(level, "")?.id ?? ""); }}
+              setModule={changeHaven} site={havenSite} setSite={setHavenSite} name={havenName} setName={setHavenName}/> : <>
             {isThinBloodV5 && <section className="predator-bequest"><h3>Traços de Sangue-Ralo</h3><p>Escolha de um a três pares. Cada par custa zero pontos do orçamento pessoal.</p>
               {(["merit","flaw"] as const).map(type=><fieldset key={type}><legend>{type==="merit"?"Méritos":"Defeitos"} · {thinBloodTraits[type].length} de 3</legend>
                 <div className="ritual-picks">{(type==="merit"?
@@ -1657,10 +1672,11 @@ export function VampireWizardSteps({
               {!!v5Predator.bloodPotencyDelta && <li>Potência do Sangue +{v5Predator.bloodPotencyDelta}</li>}</ul></> :
               <p>Confirme seu predador no Ato III para ver os benefícios herdados.</p>}
             </section>}
-            <DomainPanel purchases={v5Advantages}
-              setModule={changeHaven} haven={havenDots} setHaven={dots => changeHaven("Refúgio", dots)}
-            />
-            {havenDots>0 && <fieldset className="pact-dots"><legend>Tipo de local</legend>{["Cobertura","Cripta","Galpão","Clube"].map(site=><button type="button" key={site} aria-pressed={havenSite===site} onClick={()=>setHavenSite(havenSite===site?"":site)}>{site}</button>)}</fieldset>}
+            <section className={havenStyles.summary} aria-label="Resumo do refúgio">
+              <div><strong className="font-display">{havenPlan ? havenName.trim() || havenPlan.name : "Refúgio"}</strong>
+                <small>{havenPlan ? (havenName.trim() ? havenPlan.name + " · " : "") + havenBudget.cost + " em Vantagens · " + havenBudget.flaws + " em Defeitos" : "Sem pontos investidos"}</small></div>
+              <button type="button" className="btn-ghost-glass" onClick={() => setPurchaseTab("refugio")}>{havenPlan ? "Editar refúgio" : "Configurar refúgio"}</button>
+            </section>
             <section className="predator-bequest"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}>{item}</button>)}</fieldset>)}</section>
             {/* Added advantages */}
             {v5Advantages.length > 0 ? (
@@ -1705,12 +1721,12 @@ export function VampireWizardSteps({
                         <button
                           type="button"
                           onClick={() =>
-                            adv.name === "Refúgio" ? changeHaven("Refúgio", 0) : setV5Advantages((prev) => prev.filter((a) => a.id !== adv.id))
+                            adv.name === "Refúgio" ? setPurchaseTab("refugio") : setV5Advantages((prev) => prev.filter((a) => a.id !== adv.id))
                           }
                           className="p-1 text-zinc-400 hover:text-red-400"
-                          aria-label={`Remover ${adv.name}`}
+                          aria-label={adv.name === "Refúgio" ? "Editar base do refúgio" : `Remover ${adv.name}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          {adv.name === "Refúgio" ? "Editar" : <Trash2 className="h-3.5 w-3.5" />}
                         </button>
                       </div>
                     </div>
@@ -1780,7 +1796,7 @@ export function VampireWizardSteps({
                           setStatus(customAdvDots); setCustomAdvOpen(false); return;
                         }
                         if (customAdvName.trim() === "Refúgio") {
-                          changeHaven("Refúgio", customAdvDots);
+                          setPurchaseTab("refugio");
                           setCustomAdvOpen(false);
                           return;
                         }
@@ -1928,6 +1944,7 @@ export function VampireWizardSteps({
               </div>
             </div>
 
+            </>}
             <button className="blood-seal" type="button" onClick={()=>setStep(6)}><Check className="inline-block size-4" aria-hidden="true" /> Continuar para a teia</button>
             </>}
           </div>
