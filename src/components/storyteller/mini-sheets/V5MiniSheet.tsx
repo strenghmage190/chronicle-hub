@@ -246,7 +246,7 @@ export function V5MiniSheet({
             ) : null}
             {char.stains > 0 ? (
               <StatusBadge tone="info">
-                {char.stains} {char.stains === 1 ? "Mácula" : "Máculas"}
+                {char.stains} {char.stains === 1 ? "Mancha" : "Manchas"}
               </StatusBadge>
             ) : null}
           </>
@@ -254,9 +254,9 @@ export function V5MiniSheet({
       }
       statStrip={
         <div className="flex flex-wrap gap-1.5 text-xs">
-          <span className="rounded-md border border-rose-400/25 px-2 py-1 text-rose-200">Potência <b className="font-mono-num">{char.bloodPotency}</b></span>
-          <span className="rounded-md border border-amber-400/25 px-2 py-1 text-amber-200">Hum. <b className="font-mono-num">{char.humanity}/10</b></span>
-          {char.predatorType && <span className="min-w-0 rounded-md border border-white/15 px-2 py-1 wrap-anywhere" title={char.predatorType}>{char.predatorType.replace(/\s+\([^)]*\)?$/, "")}</span>}
+          <span className="whitespace-nowrap rounded-md border border-rose-400/25 px-2 py-1 text-rose-200">Potência <b className="font-mono-num">{char.bloodPotency}</b></span>
+          <span className="whitespace-nowrap rounded-md border border-amber-400/25 px-2 py-1 text-amber-200">Hum. <b className="font-mono-num">{char.humanity}/10</b></span>
+          {char.predatorType && <span className="min-w-0 whitespace-nowrap rounded-md border border-white/15 px-2 py-1" title={char.predatorType}>{char.predatorType.replace(/\s*\([^)]*\)?$/, "")}</span>}
         </div>
       }
       quickPeek={
@@ -386,13 +386,13 @@ export function V5MiniSheet({
               ({healthLeft}/{char.healthMax})
             </span>
           </p>
-          <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
+          <div className="flex items-center gap-1 rounded-lg border border-white/[0.12] bg-black/55 p-0.5 text-[10px] font-semibold">
             <button
               type="button"
               aria-pressed={damageMode.health === "superficial"}
               onClick={() => onSetMode("health", "superficial")}
               className={cn(
-                "btn-ghost-glass min-h-11 min-w-11 whitespace-nowrap rounded-md px-2",
+                "btn-ghost-glass min-h-8 whitespace-nowrap rounded-md px-2.5",
                 damageMode.health === "superficial"
                   ? "bg-amber-950/90 text-amber-200"
                   : "text-[var(--text-muted)]"
@@ -405,7 +405,7 @@ export function V5MiniSheet({
               aria-pressed={damageMode.health === "aggravated"}
               onClick={() => onSetMode("health", "aggravated")}
               className={cn(
-                "btn-ghost-glass min-h-11 min-w-11 whitespace-nowrap rounded-md px-2",
+                "btn-ghost-glass min-h-8 whitespace-nowrap rounded-md px-2.5",
                 damageMode.health === "aggravated"
                   ? "bg-rose-800 text-white"
                   : "text-[var(--text-muted)]"
@@ -465,13 +465,13 @@ export function V5MiniSheet({
               ({wpLeft}/{char.willpowerMax})
             </span>
           </p>
-          <div className="flex rounded-lg border border-white/[0.08] bg-black/50 p-0.5 text-[10px] font-semibold">
+          <div className="flex items-center gap-1 rounded-lg border border-white/[0.12] bg-black/55 p-0.5 text-[10px] font-semibold">
             <button
               type="button"
               aria-pressed={damageMode.willpower === "superficial"}
               onClick={() => onSetMode("willpower", "superficial")}
               className={cn(
-                "btn-ghost-glass min-h-11 min-w-11 whitespace-nowrap rounded-md px-2",
+                "btn-ghost-glass min-h-8 whitespace-nowrap rounded-md px-2.5",
                 damageMode.willpower === "superficial"
                   ? "bg-amber-950/90 text-amber-200"
                   : "text-[var(--text-muted)]"
@@ -484,7 +484,7 @@ export function V5MiniSheet({
               aria-pressed={damageMode.willpower === "aggravated"}
               onClick={() => onSetMode("willpower", "aggravated")}
               className={cn(
-                "btn-ghost-glass min-h-11 min-w-11 whitespace-nowrap rounded-md px-2",
+                "btn-ghost-glass min-h-8 whitespace-nowrap rounded-md px-2.5",
                 damageMode.willpower === "aggravated"
                   ? "bg-violet-800 text-white"
                   : "text-[var(--text-muted)]"
@@ -582,12 +582,12 @@ export function V5MiniSheet({
             </button>
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-[var(--text-muted)]">Máculas</span>
+            <span className="text-[var(--text-muted)]">Manchas</span>
             <button
               type="button"
               onClick={() => onAdjustV5("stains", -1)}
               disabled={char.stains <= 0}
-              aria-label="Reduzir Máculas"
+              aria-label="Reduzir Manchas"
               className="btn-ghost-glass flex h-6 w-6 items-center justify-center rounded disabled:opacity-35"
             >
               <Minus className="h-3 w-3" />
@@ -596,7 +596,7 @@ export function V5MiniSheet({
               type="button"
               onClick={() => onAdjustV5("stains", 1)}
               disabled={char.stains >= Math.max(0, 10 - char.humanity)}
-              aria-label="Adicionar Mácula"
+              aria-label="Adicionar Mancha"
               className="btn-ghost-glass flex h-6 w-6 items-center justify-center rounded text-violet-300 disabled:opacity-35"
             >
               <Plus className="h-3 w-3" />
@@ -609,9 +609,11 @@ export function V5MiniSheet({
         {activeLinks.length ? (
           <ul className="flex flex-wrap gap-1.5">
             {activeLinks.map(node => (
-              <li key={node.id} className="inline-flex min-w-0 items-start gap-1.5 rounded-md border border-white/10 px-2 py-1 text-xs">
-                <span aria-hidden="true" className="mt-1 size-1.5 shrink-0 rounded-full" style={{ background: threads[node.wireType]?.[1] }} />
+              <li key={node.id} className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-white/10 bg-black/35 px-2 py-1 text-xs">
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: threads[node.wireType]?.[1] }} />
                 <span className="wrap-anywhere">{node.name} · {node.wireLabel}</span>
+                {node.status === "threatened" && <span className="text-[10px] text-amber-300">(Ameaçado)</span>}
+                {node.status === "betrayed" && <span className="text-[10px] text-violet-300">(Traído)</span>}
               </li>
             ))}
           </ul>

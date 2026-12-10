@@ -632,6 +632,11 @@
 .ritual-studio[data-scene] :is(.studio-bar,.studio-footer,.studio-card,.studio-heading) { display:none; }
 .ritual-studio[data-scene] .studio-body { display:block; width:100%; max-width:none; }
 .ritual-studio[data-scene] .studio-main { display:block; height:100%; padding:0; }
+@media (max-width: 760px) {
+  .ritual-studio[data-scene] .studio-main {
+    padding-top: calc(3.35rem + env(safe-area-inset-top));
+  }
+}
 .studio-scene-menu { position:absolute; z-index:4; top:max(.65rem,env(safe-area-inset-top)); right:max(.75rem,env(safe-area-inset-right)); display:flex; align-items:center; gap:.45rem; padding:.48rem .8rem; border:1px solid #aa9166; border-radius:4px; background:#191413ed; color:#efe2ca; font-size:.8rem; }
 .studio-scene-menu:focus-visible { outline:2px solid #ffdc98; }
 .ritual-studio[data-scene] .studio-heading { display:none; }

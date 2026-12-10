@@ -1804,26 +1804,46 @@ export function VampireWizardSteps({
                 className="input-dark w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 sm:col-span-2">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 Clã
               </label>
-              <div className="flex items-center gap-2">
-                <ClanCrestBadge clanName={clan} />
-                <select
-                  value={clan}
-                  onChange={(e) =>
-                    isV20 ? handleSelectV20Clan(e.target.value) : handleSelectV5Clan(e.target.value)
-                  }
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                >
-                  {(isV20 ? v20ClanOptions : v5ClanOptions).map((c) => (
-                    <option key={c.name} value={c.name}>
-                      {c.name} {c.origem === "homebrew" ? "(Homebrew)" : ""}
-                    </option>
+              {isV20 ? (
+                <div className="flex items-center gap-2">
+                  <ClanCrestBadge clanName={clan} />
+                  <select
+                    value={clan}
+                    onChange={(e) => handleSelectV20Clan(e.target.value)}
+                    className="input-dark w-full rounded-xl px-3 py-2 text-sm"
+                  >
+                    {v20ClanOptions.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name} {c.origem === "homebrew" ? "(Homebrew)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="group" aria-label="Escolher clã">
+                  {v5ClanOptions.map((c) => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      aria-pressed={clan === c.name}
+                      onClick={() => handleSelectV5Clan(c.name)}
+                      className={cn(
+                        "flex min-h-10 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs transition",
+                        clan === c.name
+                          ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
+                          : "border-[var(--border)] bg-[var(--bg-base)]/70 text-[var(--text-secondary)] hover:border-[var(--accent)]/50"
+                      )}
+                    >
+                      <WodSymbol src={getClanSymbolSrc(c.name)} className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" />
+                      <span className="truncate">{c.name}</span>
+                    </button>
                   ))}
-                </select>
-              </div>
+                </div>
+              )}
             </div>
             <div className="space-y-1.5">
               <label className="block text-xs font-medium text-[var(--text-secondary)]">
@@ -1962,7 +1982,7 @@ export function VampireWizardSteps({
                 aria-pressed={pactSealed ? undefined : activePurchaseTab === "pacto"} onClick={openCourt}>
                 {pactSealed ? "Rever pacto" : "Pacto da Corte"}
               </button>
-              {([["refugio", "Refúgio"], ["compras", "Pertences"]] as const).map(([key,label]) =>
+              {([["refugio", "Refúgio"], ["compras", "Antecedentes & Pertences"]] as const).map(([key,label]) =>
                 <button key={key} type="button" className="btn-ghost-glass" aria-pressed={activePurchaseTab === key} onClick={() => setPurchaseTab(key)}>{label}</button>)}
             </nav>
             {activePurchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
@@ -2023,21 +2043,16 @@ export function VampireWizardSteps({
             <section className="predator-bequest ritual-belongings"><h3>O Que Você Carrega na Noite</h3>{essentials.map(([label,...items],i)=><fieldset className="pact-dots" key={label}><legend>{label}</legend>{items.map(item=><button key={item} type="button" aria-pressed={inventorySlots[i]===item} onClick={()=>setInventorySlots(old=>old.map((v,j)=>i===j?(v===item?"":item):v))}><strong>{item}</strong><small>{itemDetails[item]}</small></button>)}
               {i===2 && inventorySlots[2] && <label>Nome da relíquia (opcional)<input className="input-dark" maxLength={100} value={relicName} onChange={e=>setRelicName(e.target.value)}/></label>}</fieldset>)}</section>
 
+            {personalCatalog}
+
             <button className="blood-seal" type="button" onClick={()=>{setWebCatalog(false);setStep(6);}}><Check className="inline-block size-4" aria-hidden="true" /> Continuar para a Teia de Sangue</button>
             </>}
             </>}
           </div>
         ) : step===6 ? (
           <div className="space-y-4">
-            <nav className={havenStyles.tabs} aria-label="Teia de Sangue">
-              <button type="button" className="btn-ghost-glass" aria-pressed={!webCatalog} onClick={() => setWebCatalog(false)}>Mapa de vínculos</button>
-              <button type="button" className="btn-ghost-glass" aria-pressed={webCatalog} onClick={openWebCatalog}>Antecedentes e vantagens</button>
-            </nav>
-            {webCatalog ? <>
-              {purchaseBudget}
-              {personalCatalog}
-            </> : <BloodWebBoard web={bloodWeb} change={setSavedWeb} name={name} clan={clan} avatar={avatarUrl}
-              initialSelection={webSelection} onChooseBackground={openWebCatalog}/>}
+            <BloodWebBoard web={bloodWeb} change={setSavedWeb} name={name} clan={clan} avatar={avatarUrl}
+              initialSelection={webSelection} onChooseBackground={()=>{setPurchaseTab("compras");setStep(5);}}/>
           </div>
         ) : (
           <div className="space-y-4">
