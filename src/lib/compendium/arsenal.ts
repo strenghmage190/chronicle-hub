@@ -219,6 +219,10 @@ export function gearStats(item: CompendiumItem) {
   };
 }
 
+export function formatSpaces(spaces: number): string {
+  return `${spaces} ${spaces === 1 ? "espaço" : "espaços"}`;
+}
+
 export function gearSummary(item: CompendiumItem) {
   const stats = gearStats(item),
     f = item.equipamento?.campos ?? {};
@@ -239,7 +243,7 @@ export function gearSummary(item: CompendiumItem) {
   return [
     item.sistema === "ordem_paranormal" &&
       "Categoria " + (prestige[stats.tier] ?? stats.tier),
-    f.Espaços && stats.spaces + " espaços",
+    f.Espaços && formatSpaces(stats.spaces),
     w && (f["Efeito no conflito"] || damage + " " + w.tipoDano),
     f.Escassez && "Escassez " + f.Escassez,
     f.Características,
