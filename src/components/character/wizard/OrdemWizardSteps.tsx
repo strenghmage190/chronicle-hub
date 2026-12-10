@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, FileText, Sparkles, UserCheck, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, FileText, Sparkles, UserCheck, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -525,6 +525,26 @@ export function OrdemWizardSteps({
   const usedLoad = calcOrdemUsedLoad(selectedEquipment);
   const maxLoad = calcOrdemMaxLoad(attributes.for);
   const canProceed = name.trim().length > 0 && (stepIndex < DOSSIER_STEPS.length - 1 || !strict || validation.isValid);
+  const stepErrorsByIndex: Record<number, string[]> = {
+    0: [
+      ...(name.trim().length === 0 ? ["Informe o nome do agente na etapa 1. Introdução."] : []),
+      ...(validation.stepErrors.dossie ?? []),
+    ],
+    1: validation.stepErrors.atributos ?? [],
+    2: !origem ? ["Selecione uma Origem na etapa 3."] : [],
+    3: validation.stepErrors.classe ?? [],
+    4: validation.stepErrors.treinamento ?? [],
+  };
+  const pendingItems = strict
+    ? [
+        ...(name.trim().length === 0 ? [{ step: 0, text: "Informe o nome do agente." }] : []),
+        ...(validation.stepErrors.dossie ?? []).map((text) => ({ step: 0, text })),
+        ...(validation.stepErrors.atributos ?? []).map((text) => ({ step: 1, text })),
+        ...(!origem ? [{ step: 2, text: "Selecione uma Origem." }] : []),
+        ...(validation.stepErrors.classe ?? []).map((text) => ({ step: 3, text })),
+        ...(validation.stepErrors.treinamento ?? []).map((text) => ({ step: 4, text })),
+      ]
+    : [];
 
   const credentialCard = (
     <div className="ordem-credential-badge rounded-md p-4">
@@ -597,26 +617,33 @@ export function OrdemWizardSteps({
 
       <ul className="mt-3 space-y-1 border-t border-dashed border-[#141311]/25 pt-2.5 text-[11px]">
         {DOSSIER_STEPS.map((st, idx) => {
-          const done = idx < stepIndex;
+          const hasErr = strict && (stepErrorsByIndex[idx]?.length ?? 0) > 0;
+          const done = idx < stepIndex && !hasErr;
           const active = idx === stepIndex;
           return (
             <li key={st.id} className="flex items-center gap-1.5">
               <span
                 className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${
-                  done
-                    ? "bg-[#141311] text-[#e3dac9]"
-                    : active
-                      ? "bg-[#8f131b] text-[#f8f3eb]"
-                      : "border border-[#141311]/35 text-[#4b453b]"
+                  hasErr
+                    ? "bg-[#8f131b]/15 text-[#8f131b] ring-1 ring-[#8f131b]"
+                    : done
+                      ? "bg-[#141311] text-[#e3dac9]"
+                      : active
+                        ? "bg-[#8f131b] text-[#f8f3eb]"
+                        : "border border-[#141311]/35 text-[#4b453b]"
                 }`}
               >
-                {done ? <Check className="h-2.5 w-2.5" /> : idx + 1}
+                {hasErr ? "!" : done ? <Check className="h-2.5 w-2.5" /> : idx + 1}
               </span>
               <button
                 type="button"
                 onClick={() => setStepIndex(idx)}
                 className={`ordem-typewriter text-left ${
-                  active ? "font-bold text-[#8f131b]" : "text-[#4b453b] hover:text-[#141311]"
+                  active
+                    ? "font-bold text-[#8f131b]"
+                    : hasErr
+                      ? "font-semibold text-[#8f131b] hover:underline"
+                      : "text-[#4b453b] hover:text-[#141311]"
                 }`}
               >
                 {st.label}
@@ -789,23 +816,59 @@ export function OrdemWizardSteps({
             ) : null}
 
             {stepIndex === 5 ? (
-              <OrdemStepAuth
-                name={name}
-                nex={nex}
-                survivorStage={survivorStage}
-                origem={origem}
-                classe={classe}
-                trilha={trilha}
-                patente={patente}
-                avatarUrl={avatarUrl}
-                attributes={attributes}
-                dossierMeta={dossierMeta}
-                stampedApproved={stampedApproved}
-                onAvatarChange={setAvatarUrl}
-                onMetaChange={(field, value) =>
-                  setDossierMeta((prev) => ({ ...prev, [field]: value }))
-                }
-              />
+              <div className="space-y-4">
+                <OrdemStepAuth
+                  name={name}
+                  nex={nex}
+                  survivorStage={survivorStage}
+                  origem={origem}
+                  classe={classe}
+                  trilha={trilha}
+                  patente={patente}
+                  avatarUrl={avatarUrl}
+                  attributes={attributes}
+                  dossierMeta={dossierMeta}
+                  stampedApproved={stampedApproved}
+                  onAvatarChange={setAvatarUrl}
+                  onMetaChange={(field, value) =>
+                    setDossierMeta((prev) => ({ ...prev, [field]: value }))
+                  }
+                />
+
+                {pendingItems.length > 0 ? (
+                  <div
+                    role="alert"
+                    className="rounded border border-[#8f131b]/45 bg-[#8f131b]/10 p-3 text-xs text-[#141311]"
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-[#8f131b]">
+                      <AlertTriangle className="h-4 w-4 shrink-0" />
+                      <span>Pendências para autenticar o dossiê:</span>
+                    </div>
+                    <ul className="mt-2 space-y-1.5">
+                      {pendingItems.map((item, idx) => (
+                        <li
+                          key={idx}
+                          className="flex flex-wrap items-center justify-between gap-2 border-t border-[#8f131b]/15 pt-1.5"
+                        >
+                          <span>{item.text}</span>
+                          <button
+                            type="button"
+                            onClick={() => setStepIndex(item.step)}
+                            className="ordem-typewriter shrink-0 rounded border border-[#8f131b]/40 bg-[#f8f3eb] px-2 py-0.5 text-[11px] font-bold text-[#8f131b] hover:bg-[#8f131b] hover:text-[#f8f3eb]"
+                          >
+                            Corrigir ({idx === 0 && item.step === 0 ? "Etapa 1" : `Etapa ${item.step + 1}`})
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {isStoryteller ? (
+                      <p className="mt-2 text-[11px] text-[#4b453b]">
+                        Como Mestre, você também pode ativar o <strong>Modo Mestre</strong> abaixo para liberar o arquivamento com regras da casa.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             ) : null}
           </div>
 
