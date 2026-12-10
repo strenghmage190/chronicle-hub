@@ -1,6 +1,16 @@
 "use client";
 
 import "../../../../packages/beyonders-sheet/styles/css/novo/styles/index.css";
+// Load scene styles with the campaign, before the client-only wizard is opened.
+import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
+import "@/components/character/wizard/blood-ritual.css";
+import "@/components/character/wizard/clan-altar.css";
+import "@/components/character/wizard/night-portals.css";
+import "@/components/character/wizard/blood-web.css";
+import "@/components/character/wizard/hunt-archive.css";
+import "@/components/character/wizard/blood-allocation.css";
+import "@/components/character/wizard/specialty-bench.css";
+import "@/components/character/wizard/ritual-studio.css";
 
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
