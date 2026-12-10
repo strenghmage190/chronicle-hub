@@ -4,6 +4,7 @@ import { MecanicaUnicaSection } from "./MecanicaUnicaSection";
 import { RecursoUnicoTracker } from "./RecursoUnicoTracker";
 import { BeyonderAbility, PathwayData, Character, InfernalAspect, PoderInato } from "../../../../../types";
 import { SkillNode, Keystone, Path } from "../../../skiltreepa/skillTreeData";
+import { getPathwayPowerSource } from "../../../../../lib/pathwayPowerSource";
 import { resolveBookPowerIds } from "../../../../../data/pathways/book-ii";
 import { ALL_PATHS } from "../../../skiltreepa/skillTreeRegistry";
 import { getPathwayClassName } from '../../../../../utils/pathway-styles';
@@ -35,6 +36,11 @@ interface BeyonderTabProps {
   allowedSefirahIds?: string[];
   agent: AgentData;
   onUpdateAgent: (updatedAgent: Partial<AgentData>) => void;
+}
+
+function PowerSource({ power }: { power: SkillNode | Keystone }) {
+  const source = getPathwayPowerSource(power);
+  return source ? <p className="text-xs text-zinc-400">{source}</p> : null;
 }
 
 const CINZEL_FONT_STYLE: React.CSSProperties = { fontFamily: "'Cinzel', serif" };
@@ -76,7 +82,7 @@ function SkillNodeCard({ node, pathLabel, satellites = [] }: { node: SkillNode; 
         <div className="h-px w-full bg-gradient-to-r from-zinc-700/0 via-zinc-700/60 to-zinc-700/0 my-0.5"></div>
 
         <p className="text-xs text-zinc-300/95 leading-relaxed font-light whitespace-pre-line">{node.description}</p>
-        {node.book && <p className="text-xs text-zinc-400">Livro II · p. {node.book.page}</p>}
+        <PowerSource power={node} />
         <GlossaryInfoButton description={node.description} showBadges={!node.book} />
       </div>
 
@@ -101,7 +107,7 @@ function SkillNodeCard({ node, pathLabel, satellites = [] }: { node: SkillNode; 
                 <div key={sat.id} className="border-l-2 border-blue-500/40 pl-2.5 py-1 rounded-r-md bg-gradient-to-r from-blue-950/40 via-blue-950/15 to-transparent hover:from-blue-900/45 hover:via-blue-900/20 transition-colors">
                   <p className="text-blue-200 font-semibold text-xs">{sat.label}</p>
                   <p className="text-[11px] text-blue-200/70 italic leading-relaxed whitespace-pre-line">{sat.description}</p>
-                  {sat.book && <p className="text-xs text-zinc-400">Livro II · p. {sat.book.page}</p>}
+                  <PowerSource power={sat} />
                 </div>
               ))}
             </div>
@@ -152,7 +158,7 @@ function KeystoneCard({ keystone, pathLabel }: { keystone: Keystone, pathLabel?:
           <p className="relative text-xs text-zinc-300/95 leading-relaxed font-light whitespace-pre-line">
             {keystone.description}
           </p>
-          {keystone.book && <p className="text-xs text-zinc-400">Livro II · p. {keystone.book.page}</p>}
+          <PowerSource power={keystone} />
           <GlossaryInfoButton description={keystone.description} showBadges={!keystone.book} />
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { resolveBookPowerId, resolveBookPowerIds } from '../data/pathways/book-ii';
+import { preserveOwnedBookPowerIds, resolveBookPowerId, resolveBookPowerIds } from '../data/pathways/book-ii';
 import { getPathwayBaseNodes } from '../styles/css/skiltreepa/skillTreeRegistry';
 import { canonicalPathwayName } from '../data/pathwayChoices';
 import PATHWAYS_DATA from '../data/pathways';
@@ -72,7 +72,7 @@ export function potionTransition(agent: Sheet, pathway: string, allocated = agen
   const unlockedIds = resolveBookPowerIds(ch.skillTreeUnlocked ?? []);
   if (freeNode && !unlockedIds.has(freeNode.id)) {
     const freeIds = resolveBookPowerIds(ch.skillTreeFreeUnlockedIds ?? ch.skillTreeFreeUnlockedNodeIds ?? []);
-    character.skillTreeUnlocked = [...unlockedIds, freeNode.id];
+    character.skillTreeUnlocked = preserveOwnedBookPowerIds([...unlockedIds, freeNode.id], ch.skillTreeUnlocked ?? []);
     character.skillTreeFreeUnlockedIds = [...freeIds, freeNode.id];
     character.skillTreeFreeUnlockedNodeIds = character.skillTreeFreeUnlockedIds;
   }

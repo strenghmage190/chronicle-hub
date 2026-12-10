@@ -5,6 +5,7 @@ export interface BookPowerSource {
   sequence: number;
   peCost?: number;
   tablePrerequisite?: boolean;
+  legacyCosts?: Readonly<Record<string, number>>;
 }
 
 export interface SkillNode {

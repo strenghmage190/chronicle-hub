@@ -94,3 +94,13 @@ export function getBookPowerReceipt(id: string, paidCosts?: Readonly<Record<stri
   if (receipt != null) return receipt;
   return legacyIdsByPowerId.get(id)?.map(legacyId => paidCosts[legacyId]).find(cost => cost != null);
 }
+
+/** Keep the ID already stored for an owned power while applying a change to the canonical set. */
+export function preserveOwnedBookPowerIds(next: Iterable<string>, previous: Iterable<string>): string[] {
+  const existing = new Map<string, string>();
+  for (const id of previous) {
+    const canonicalId = resolveBookPowerId(id);
+    if (id === canonicalId || !existing.has(canonicalId)) existing.set(canonicalId, id);
+  }
+  return Array.from(resolveBookPowerIds(next), id => existing.get(id) ?? id);
+}

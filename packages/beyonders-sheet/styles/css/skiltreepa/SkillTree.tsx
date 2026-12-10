@@ -1,4 +1,5 @@
-import { getBookPowerReceipt, resolveBookPowerIds } from '../../../data/pathways/book-ii';
+import { getBookPowerReceipt, preserveOwnedBookPowerIds, resolveBookPowerIds } from '../../../data/pathways/book-ii';
+import { getPathwayPowerSource } from '../../../lib/pathwayPowerSource';
 import { canClaimFreePathwayNode, hasFreePathwayNode, normalizePathToken } from '../../../lib/pathwayRules';
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import "./SkillTree.css";
@@ -304,6 +305,7 @@ interface TooltipData {
   cost: number;
   description: string;
   book?: BookPowerSource;
+  source?: string;
   requires: string[];
   unlocked: boolean;
   pathColor: string;
@@ -613,7 +615,11 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
   const localPaidNodeCosts = useRef<Record<string, number>>({});
 
   function paidCost(item: SkillNode | Keystone) {
-    return localPaidNodeCosts.current[item.id] ?? getBookPowerReceipt(item.id, paidNodeCosts) ?? item.legacyCost ?? item.cost;
+    const [savedId] = preserveOwnedBookPowerIds([item.id], propUnlockedIds ?? []);
+    const savedCost = savedId === item.id
+      ? getBookPowerReceipt(item.id, paidNodeCosts)
+      : paidNodeCosts?.[savedId] ?? item.book?.legacyCosts?.[savedId];
+    return localPaidNodeCosts.current[item.id] ?? savedCost ?? item.legacyCost ?? item.cost;
   }
 
   function rememberPayment(item: SkillNode | Keystone) {
@@ -710,7 +716,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       const next = new Set(unlocked);
       next.delete(nodeId);
       const nextIds = Array.from(next);
-      onUnlockedChange?.(nextIds);
+      onUnlockedChange?.(preserveOwnedBookPowerIds(nextIds, propUnlockedIds ?? []));
       setUnlocked(new Set(nextIds));
       const wasFreeUnlocked = freeUnlockedNodeIdsSet.has(nodeId);
 
@@ -732,7 +738,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       const next = new Set(unlocked);
       next.add(nodeId);
       const nextIds = Array.from(next);
-      onUnlockedChange?.(nextIds);
+      onUnlockedChange?.(preserveOwnedBookPowerIds(nextIds, propUnlockedIds ?? []));
       setUnlocked(new Set(nextIds));
 
       // 🌟 Shockwave VFX
@@ -786,7 +792,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       const next = new Set(unlocked);
       next.delete(k.id);
       const nextIds = Array.from(next);
-      onUnlockedChange?.(nextIds);
+      onUnlockedChange?.(preserveOwnedBookPowerIds(nextIds, propUnlockedIds ?? []));
       setUnlocked(new Set(nextIds));
       const newPa = pa + paidCost(k);
       const delta = newPa - pa;
@@ -799,7 +805,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       const next = new Set(unlocked);
       next.add(k.id);
       const nextIds = Array.from(next);
-      onUnlockedChange?.(nextIds);
+      onUnlockedChange?.(preserveOwnedBookPowerIds(nextIds, propUnlockedIds ?? []));
       setUnlocked(new Set(nextIds));
 
       // 🌟 Shockwave VFX
@@ -1368,6 +1374,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
               cost: meta.node.cost,
               description: meta.node.description,
               book: meta.node.book,
+              source: getPathwayPowerSource(meta.node),
               requires: meta.node.requires,
               unlocked: unlockedRef.current.has(id),
               pathColor: pathRef.current.color,
@@ -1386,6 +1393,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
               cost: k.cost,
               description: k.description,
               book: k.book,
+              source: getPathwayPowerSource(k),
               requires: k.requires,
               unlocked: unlockedRef.current.has(id),
               pathColor: pathRef.current.color,
@@ -2175,10 +2183,10 @@ function Tooltip({ data }: { data: TooltipData }) {
       <div className={`st-tt-tier tt-${data.tier}`}>{tierLabel[data.tier] ?? data.tier}</div>
       <div className="st-tt-name">{data.label}</div>
       <div className="st-tt-desc">{data.description}</div>
-      {data.book && (
+      {data.source && (
         <p className="st-tt-source">
-          Livro II · p. {data.book.page}
-          {data.book.tablePrerequisite && ' · Valide os pré-requisitos com o Mestre'}
+          {data.source}
+          {data.book?.tablePrerequisite && ' · Valide os pré-requisitos com o Mestre'}
         </p>
       )}
       <GlossaryInfoButton description={data.description} showBadges={!data.book} />

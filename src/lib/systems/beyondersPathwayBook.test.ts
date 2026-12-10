@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import PATHWAYS_DATA from '../../../packages/beyonders-sheet/data/pathways';
-import { BOOK_PATHS, getBookPowerReceipt, resolveBookPowerId, resolveBookPowerIds } from '../../../packages/beyonders-sheet/data/pathways/book-ii';
+import { BOOK_PATHS, getBookPowerReceipt, preserveOwnedBookPowerIds, resolveBookPowerId, resolveBookPowerIds } from '../../../packages/beyonders-sheet/data/pathways/book-ii';
 import { createBeyondersAgent } from '../../../packages/beyonders-sheet/model';
 import { potionTransition } from '../../../packages/beyonders-sheet/lib/potionRitual';
+import { getPathwayPowerSource } from '../../../packages/beyonders-sheet/lib/pathwayPowerSource';
 import { getPathwayNodeCost, canClaimFreePathwayNode } from '../../../packages/beyonders-sheet/lib/pathwayRules';
 import { ALL_PATHS, getPathwayBaseNodes } from '../../../packages/beyonders-sheet/styles/css/skiltreepa/skillTreeRegistry';
 
@@ -65,19 +66,19 @@ describe('Poderes do Livro II', () => {
       .toContain('Adulterar Memória - Seq. 3');
   });
 
-  it('resolve as 88 correspondências manuais sem duplicar compras nem perder o recibo de PA', () => {
+  it('resolve as 90 correspondências manuais sem duplicar compras nem perder o recibo de PA', () => {
     const recovered = bookPaths.flatMap(path => [
       ...BOOK_PATHS[path.id]!.powers.flatMap(power => power.legacyIds ?? []),
       ...['tor_1_s24', 'dem_8_b1_2_e1', 'h5-r1-3'].filter(id =>
         BOOK_PATHS[path.id]!.powers.some(power => power.id === id),
       ),
     ]);
-    expect(new Set(recovered).size).toBe(88);
+    expect(new Set(recovered).size).toBe(90);
     const unmatched = bookPaths.flatMap(path => [
       ...path.sequences.flatMap(sequence => sequence.nodes),
       ...path.keystones,
     ]).filter(power => power.legacyOnly);
-    expect(unmatched).toHaveLength(156);
+    expect(unmatched).toHaveLength(154);
 
     const jetId = resolveBookPowerId('tir_7_b3');
     expect(jetId).not.toBe('tir_7_b3');
@@ -116,6 +117,45 @@ describe('Poderes do Livro II', () => {
     const duplicate = potionTransition(saved, pathway, {}, oldId)!;
     expect(duplicate.patch.character.skillTreeUnlocked).toEqual([oldId]);
     expect(duplicate.patch.character.skillTreeFreeUnlockedIds ?? []).toHaveLength(0);
+  });
+
+  it('atribui as três variantes da Roda à fonte do Padre Vermelho sem compartilhar compras', () => {
+    const roda = bookPaths.find(path => path.id === 'roda-da-fortuna')!;
+    const padre = bookPaths.find(path => path.id === 'padre-vermelho')!;
+    const pairs = [
+      ['kwf-key38', 'kh-key28', 1183],
+      ['kwf-key39', 'kh-key29', 1183],
+      ['kwf-key40', 'kh-key30', 1184],
+    ] as const;
+    for (const [oldId, publishedId, page] of pairs) {
+      const variant = roda.keystones.find(power => power.id === oldId)!;
+      const original = padre.keystones.find(power => power.id === publishedId)!;
+      expect(variant.legacyOnly).toBe(true);
+      expect(resolveBookPowerId(oldId)).toBe(oldId);
+      expect(getPathwayPowerSource(variant)).toContain(`Padre Vermelho, Livro II, p. ${page}`);
+      expect(getPathwayPowerSource(original)).toBe(`Livro II · p. ${page}`);
+    }
+    expect(roda.keystones.find(power => power.id === 'kwf-key39')?.description).toContain('Serpente Mítica');
+    expect(padre.keystones.find(power => power.id === 'kh-key29')?.description).toContain('Gigante da Calamidade');
+  });
+
+  it('atualiza as Angulares do Acorrentado e Enforcado e conserva os valores antigos sem recibo', () => {
+    const pairs = [
+      ['acorrentado', 'kac2-k6', 'kac3-k2', 1741, 50, 'Tensão zera'],
+      ['hanged', 'enf_key42', 'enf_key36', 728, 65, '50%'],
+    ] as const;
+    for (const [pathId, oldId, bookId, page, cost, effect] of pairs) {
+      const path = bookPaths.find(entry => entry.id === pathId)!;
+      const power = path.keystones.find(entry => entry.id === bookId)!;
+      const acquired = resolveBookPowerIds([oldId]);
+      expect(acquired.has(bookId)).toBe(true);
+      expect(path.keystones.some(entry => entry.id === oldId)).toBe(false);
+      expect(power.book).toMatchObject({ page, legacyCosts: { [oldId]: cost } });
+      expect(power.description).toContain(effect);
+      expect(preserveOwnedBookPowerIds([...acquired, 'nova-compra'], [oldId]))
+        .toEqual([oldId, 'nova-compra']);
+      expect(preserveOwnedBookPowerIds([], [oldId])).toEqual([]);
+    }
   });
 
   it('preserva os identificadores legados ao vedar novas compras de nodos sem correspondência', () => {
