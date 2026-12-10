@@ -128,7 +128,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
             <Vial level={level} stock={!!stock}/>
             <span>
               <strong>{level} <i>·</i> {vialNames[level]}</strong>
-              <small>{!skill ? `${stock} de ${targets[level]}`
+              <small>{!skill ? <span><b>{stock}</b> de {targets[level]}</span>
                 : stock ? `× ${stock}` : <><Check size={12} aria-hidden="true"/> 0</>}</small>
             </span>
           </button>;

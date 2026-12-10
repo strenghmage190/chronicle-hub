@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Link2, Plus, RotateCcw, X, Sparkles } from "lucide-react";
 import {
   threads,
@@ -87,7 +87,10 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
   useEffect(() => {
     dossier.current?.scrollTo({ top: 0 });
   }, [active]);
+  const secretsId = useId();
+  const [suggestionsFor, setSuggestionsFor] = useState("");
   const [newEdge, setNewEdge] = useState("");
+  const drawing = web.crossEdges.find(edge => edge.id === newEdge);
   const [link, setLink] = useState(""),
     [relation, setRelation] = useState("Rivalidade"),
     [page, setPage] = useState(0);
@@ -167,7 +170,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
       !web.crossEdges.some((e) => [e.fromId, e.toId].includes(link) && [e.fromId, e.toId].includes(id))
     ) {
       const edgeId = safeUuid();
-      setNewEdge(edgeId);
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setNewEdge(edgeId);
       change({
         ...web,
         crossEdges: [
@@ -457,6 +460,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                 key={n.id}
                 type="button"
                 className="bw-card"
+                data-link-end={drawing?.fromId === n.id || drawing?.toId === n.id || undefined}
                 data-kind={n.kind}
                 data-placeholder={!n.name.trim()}
                 data-dim={!!((focus && !neighbors.has(n.id)) || (filter && filter !== n.wireType))}
@@ -639,13 +643,20 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                     />
                   </label>
                   {change && (
-                    <div className="bw-prompts">
-                      {secretPrompts(node).map((s) => (
-                        <button key={s} type="button" onClick={() => patch(node.id, { secret: s })}>
-                          {s}
-                        </button>
-                      ))}
-                    </div>
+                    <>
+                      <button className="bw-suggestion-toggle btn-ghost-glass" type="button"
+                        aria-expanded={suggestionsFor === node.id} aria-controls={secretsId}
+                        onClick={() => setSuggestionsFor(suggestionsFor === node.id ? "" : node.id)}>
+                        Sugestões de segredo
+                      </button>
+                      <div className="bw-prompts" id={secretsId} hidden={suggestionsFor !== node.id}>
+                        {secretPrompts(node).map(prompt => (
+                          <button key={prompt} type="button" onClick={() => patch(node.id, { secret: prompt })}>
+                            {prompt}
+                          </button>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </fieldset>
                 {web.crossEdges

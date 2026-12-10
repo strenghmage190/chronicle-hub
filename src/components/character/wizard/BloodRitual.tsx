@@ -252,18 +252,15 @@ export function HumanitySanctuary({
             onClick={() => select(anchor.id)}
           >
             <img alt="" src={photos[i % photos.length]} />
-            <small>
-              Pilar {roman[i]}
-              {i === 0 ? " · obrigatório" : ""}
-            </small>
-            <strong>{anchor.name.trim() || "Mortal sem nome"}</strong>
+            <small>Pilar {roman[i]}</small>
+            <strong>{anchor.name.trim() || "Sem nome"}</strong>
           </button>
         ))}
       </div>
       {active && (
-        <fieldset className="sanctuary-editor">
+        <fieldset className="sanctuary-editor" key={active.id}>
           <legend>
-            Pilar {roman[anchors.indexOf(active)]} · {active.name.trim() || "Mortal sem nome"}
+            Pilar {roman[anchors.indexOf(active)]}{active === anchors[0] ? " · obrigatório" : ""}
           </legend>
           <label>
             Mortal vivo

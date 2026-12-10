@@ -280,6 +280,9 @@ export function VampireWizardSteps({
   const [profileToRestore, setProfileToRestore] = useState<SkillProfileSnapshot>();
   const profileDialog = useRef<HTMLDialogElement>(null);
   const profileCards = useRef<HTMLDivElement>(null);
+  const changeProfileButton = useRef<HTMLButtonElement>(null);
+  const [profilePickerOpen, setProfilePickerOpen] = useState(true);
+  const profileOptionsId = useId();
   const profileDialogTitleId = useId();
 
   const firstDiscipline = useRef<HTMLButtonElement>(null);
@@ -421,6 +424,7 @@ export function VampireWizardSteps({
     desire: draftField(desire, setDesire),
     v5Attrs: draftField(v5Attrs, setV5Attrs),
     skillSpread: draftField(skillSpread, setSkillSpread),
+    profilePickerOpen: draftField(profilePickerOpen, setProfilePickerOpen),
     v5Skills: draftField(v5Skills, setV5Skills),
     v5Specialties: draftField(v5Specialties, setV5Specialties),
     clanCandidate: draftField(clanCandidate, setClanCandidate),
@@ -1206,8 +1210,19 @@ export function VampireWizardSteps({
   const pendingSkills = pendingProfile && fitSkillSpread(SKILLS, pendingProfile.targets, v5Skills);
   const affectedSkills = pendingSkills ? SKILLS.filter(({ key }) => v5Skills[key] > pendingSkills[key]) : [];
 
+  const currentProfile = V5_SKILL_SPREADS.find(profile => profile.id === skillSpread) ?? V5_SKILL_SPREADS[1];
+  const CurrentProfileIcon = skillSpreadIcons[currentProfile.id];
+
+  function closeSkillProfilePicker() {
+    setProfilePickerOpen(false);
+    requestAnimationFrame(() => changeProfileButton.current?.focus({ preventScroll: true }));
+  }
+
   function selectSkillProfile(profile: (typeof V5_SKILL_SPREADS)[number]) {
-    if (profile.id === skillSpread) return;
+    if (profile.id === skillSpread) {
+      closeSkillProfilePicker();
+      return;
+    }
     const fitted = allowHouseRules ? v5Skills : fitSkillSpread(SKILLS, profile.targets, v5Skills);
     if (SKILLS.some(({ key }) => fitted[key] < v5Skills[key])) {
       setProfileToConfirm(profile.id);
@@ -1216,6 +1231,7 @@ export function VampireWizardSteps({
     }
     setProfileToRestore(undefined);
     setSkillSpread(profile.id);
+    closeSkillProfilePicker();
   }
 
   function confirmSkillProfile() {
@@ -1225,6 +1241,7 @@ export function VampireWizardSteps({
     setV5Skills(pendingSkills);
     setV5Specialties(v5Specialties.filter(specialty => pendingSkills[specialty.skill] > 0));
     profileDialog.current?.close();
+    closeSkillProfilePicker();
   }
 
   function undoSkillProfile() {
@@ -1233,34 +1250,52 @@ export function VampireWizardSteps({
     setV5Skills(profileToRestore.skills);
     setV5Specialties(profileToRestore.specialties);
     setProfileToRestore(undefined);
-    requestAnimationFrame(() => profileCards.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }));
+    closeSkillProfilePicker();
   }
 
   const skillProfileCards = (
     <section className="skill-profile-picker" aria-labelledby={skillProfileTitleId}>
-      <h3 id={skillProfileTitleId}>{step === 3 ? "Perfil de Perícias · Ato V" : "Perfil de Perícias"}</h3>
-      {step === 3 && <p>Escolha como vai distribuir as Perícias no Ato V.</p>}
-      <div ref={profileCards} className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
-        {V5_SKILL_SPREADS.map(spread => {
-          const Icon = skillSpreadIcons[spread.id];
-          return (
-            <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
-              onClick={() => selectSkillProfile(spread)}>
-              <Icon aria-hidden="true"/>
-              <strong>{spread.label}</strong>
-              <small>{([4, 3, 2, 1] as const).flatMap(level => {
-                const count = spread.targets[level];
-                return count ? [count + "×" + level] : [];
-              }).join(", ")}</small>
-            </button>
-          );
-        })}
+      <div className="skill-profile-summary">
+        <div className="skill-profile-current">
+          {!profilePickerOpen && <CurrentProfileIcon aria-hidden="true"/>}
+          <div>
+            <h3 id={skillProfileTitleId}>{step === 3 ? "Perfil de Perícias · Ato V" : "Perfil de Perícias"}</h3>
+            {!profilePickerOpen && <strong>{currentProfile.label}</strong>}
+          </div>
+        </div>
+        <div className="skill-profile-actions">
+          <span className="skill-profile-notice" aria-live="polite">
+            {profileToRestore && <button className="btn-ghost-glass" type="button" onClick={undoSkillProfile}>Desfazer troca</button>}
+          </span>
+          <button className="btn-ghost-glass" type="button" ref={changeProfileButton}
+            aria-expanded={profilePickerOpen} aria-controls={profileOptionsId}
+            onClick={() => {
+              setProfilePickerOpen(!profilePickerOpen);
+              if (!profilePickerOpen) requestAnimationFrame(() => profileCards.current
+                ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus());
+            }}>
+            {profilePickerOpen ? "Recolher" : "Trocar perfil"}
+          </button>
+        </div>
       </div>
-      <div className="skill-profile-notice" aria-live="polite">
-        {profileToRestore && <>
-          <span>Perfil alterado.</span>
-          <button className="btn-ghost-glass" type="button" onClick={undoSkillProfile}>Desfazer troca</button>
-        </>}
+      <div id={profileOptionsId} hidden={!profilePickerOpen}>
+        {step === 3 && <p>Escolha como vai distribuir as Perícias no Ato V.</p>}
+        <div ref={profileCards} className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
+          {V5_SKILL_SPREADS.map(spread => {
+            const Icon = skillSpreadIcons[spread.id];
+            return (
+              <button key={spread.id} type="button" aria-pressed={skillSpread === spread.id}
+                onClick={() => selectSkillProfile(spread)}>
+                <Icon aria-hidden="true"/>
+                <strong>{spread.label}</strong>
+                <small>{([4, 3, 2, 1] as const).flatMap(level => {
+                  const count = spread.targets[level];
+                  return count ? [count + "×" + level] : [];
+                }).join(", ")}</small>
+              </button>
+            );
+          })}
+        </div>
       </div>
       <dialog className="cathedral-power-dialog skill-profile-dialog" ref={profileDialog}
         aria-labelledby={profileDialogTitleId} onClose={() => setProfileToConfirm(undefined)}>
@@ -1270,9 +1305,12 @@ export function VampireWizardSteps({
           <ul>
             {affectedSkills.map(({ key }) => (
               <li key={key}>
-                <strong>{specialtySkillLabel(key)}</strong> · nível {v5Skills[key]} → {pendingSkills?.[key]}
+                <div className="skill-profile-loss-row">
+                  <strong>{specialtySkillLabel(key)}</strong>
+                  <span aria-label={`Nível ${v5Skills[key]} para ${pendingSkills?.[key]}`}>{v5Skills[key]} → {pendingSkills?.[key]}</span>
+                </div>
                 {v5Specialties.filter(specialty => specialty.skill === key && !pendingSkills?.[key]).map(specialty => (
-                  <span key={specialty.id}>{specialty.label}</span>
+                  <span className="skill-profile-lost-specialty" key={specialty.id}>{specialty.label}</span>
                 ))}
               </li>
             ))}
