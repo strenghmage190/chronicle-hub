@@ -1096,22 +1096,24 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 }
 .assim-health [data-band="rust"] { --band: var(--assim-amber); }
 .assim-health [data-band="blood"] { --band: var(--assim-rust); }
-.assim-drop { width: 16px; height: 18px; background: transparent; border: 0; cursor: pointer; padding: 0; }
+.assim-drop { width: 12px; height: 15px; background: transparent; border: 0; cursor: pointer; padding: 0; }
 .assim-drop:disabled { cursor: default; }
 .assim-drop::before {
   display: block;
   content: "";
-  width: 10px;
-  height: 12px;
+  width: 9px;
+  height: 11px;
   margin: auto;
   border-radius: 75% 0 67% 50%;
   transform: rotate(-34deg);
-  border: 1.5px solid color-mix(in srgb, var(--band) 65%, #d6d3c4);
-  transition: background 150ms ease, transform 150ms ease;
+  border: 1.5px solid color-mix(in srgb, var(--band) 45%, #5f6658);
+  background: rgb(9 14 11 / 55%);
+  transition: background 150ms ease, transform 150ms ease, border-color 150ms ease;
 }
 .assim-drop[aria-pressed="true"]::before {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--band) 70%, white), var(--band) 60%);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--band) 72%, white), var(--band) 60%);
   border-color: var(--band);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--band) 45%, transparent);
 }
 .assim-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
 .assim-tabs button {
@@ -1182,15 +1184,33 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   0%, 100% { opacity: 0.35; }
   50% { opacity: 0.68; }
 }
+@keyframes assim-lantern-flicker {
+  0%, 100% { box-shadow: 0 0 18px rgb(217 155 38 / 12%); border-color: rgb(217 155 38 / 38%); }
+  35% { box-shadow: 0 0 8px rgb(217 155 38 / 5%); border-color: rgb(217 155 38 / 20%); }
+  65% { box-shadow: 0 0 22px rgb(217 155 38 / 18%); border-color: rgb(217 155 38 / 45%); }
+}
+@keyframes assim-assimilate-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(132 204 22 / 65%); }
+  50% { box-shadow: 0 0 34px 8px rgb(82 183 136 / 38%); }
+  100% { box-shadow: 0 0 0 0 rgb(132 204 22 / 0%); }
+}
 .assim-spore-dot {
   animation: assim-spore-float var(--spore-dur, 11s) linear var(--spore-delay, 0s) infinite;
 }
 .assim-mycelium-pulse {
   animation: assim-mycelium-pulse 3.6s ease-in-out infinite;
 }
+.assim-det-low-card {
+  animation: assim-lantern-flicker 2.8s ease-in-out infinite;
+}
+.assim-pulse-burst {
+  animation: assim-assimilate-pulse 750ms ease-out 1;
+}
 @media (prefers-reduced-motion: reduce) {
   .assim-spore-dot,
-  .assim-mycelium-pulse {
+  .assim-mycelium-pulse,
+  .assim-det-low-card,
+  .assim-pulse-burst {
     animation: none !important;
   }
   .assim-vines-layer,

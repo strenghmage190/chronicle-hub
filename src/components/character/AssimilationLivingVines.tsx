@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 
 interface AssimilationLivingVinesProps {
   assimilationLevel: number;
+  determinationPoints?: number;
   enabled: boolean;
 }
 
@@ -20,110 +21,109 @@ const SPORE_PARTICLES = [
   { left: "81%", dur: "14.5s", delay: "2.8s", size: 3 },
 ];
 
-function getGrowthPercent(level: number): number {
-  const clamped = Math.max(0, Math.min(10, level));
-  if (clamped === 0) return 0;
-  if (clamped <= 2) return 15;
-  if (clamped <= 5) return 55;
-  if (clamped <= 8) return 85;
+const STAGES = [
+  { id: 1, src: "/images/assimilacao/scenes/stage-1-shelter.webp" },
+  { id: 2, src: "/images/assimilacao/scenes/stage-2-overgrown.webp" },
+  { id: 3, src: "/images/assimilacao/scenes/stage-3-mycelium.webp" },
+  { id: 4, src: "/images/assimilacao/scenes/stage-4-apex.webp" },
+];
+
+function getActiveStage(level: number): number {
+  if (level <= 2) return 1;
+  if (level <= 5) return 2;
+  if (level <= 8) return 3;
+  return 4;
+}
+
+function getVineHeightPercent(level: number): number {
+  if (level <= 0) return 0;
+  if (level <= 2) return 28;
+  if (level <= 5) return 58;
+  if (level <= 8) return 85;
   return 100;
 }
 
 /**
- * Camada orgânica reativa ao nível de Assimilação (1..10).
- * Combina overlay botânico, trilhas SVG de vinhas/raízes laterais e esporos bioluminescentes.
+ * Camada ambiental viva de 4 estágios com crossfade suave (1.1s) conforme a
+ * Assimilação sobe e a Determinação atual cai, sem cortes retos nem linhas artificiais.
  */
 export function AssimilationLivingVines({
   assimilationLevel,
+  determinationPoints = 5,
   enabled,
 }: AssimilationLivingVinesProps) {
-  if (!enabled || assimilationLevel <= 0) return null;
-
-  const growthPercent = getGrowthPercent(assimilationLevel);
-  const clipTop = Math.max(0, 100 - growthPercent);
-  const pathLength = 1200;
-  const dashOffset = Math.round(pathLength * (1 - growthPercent / 100));
-  const showSpores = assimilationLevel >= 6;
-  const showPulse = assimilationLevel >= 9;
+  const activeStage = getActiveStage(assimilationLevel);
+  const vineHeight = getVineHeightPercent(assimilationLevel);
+  const showSpores = enabled && assimilationLevel >= 6;
+  const showPulse = enabled && assimilationLevel >= 9;
+  const detLow = enabled && determinationPoints > 0 && determinationPoints <= 2;
+  const detZero = enabled && determinationPoints === 0;
 
   return (
     <div
       aria-hidden="true"
-      className="assim-vines-layer no-print pointer-events-none fixed inset-0 z-[1] overflow-hidden"
+      className="assim-vines-layer no-print pointer-events-none fixed inset-0 z-[1] overflow-hidden bg-[#090e0b]"
     >
-      {/* Overlay de vinhas fotorealistas nas bordas com blend screen */}
+      {/* 4 Estágios de Fundo em Crossfade Suave */}
+      {STAGES.map((stage) => {
+        const isCurrent = enabled ? stage.id === activeStage : stage.id === 1;
+        return (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={stage.id}
+            src={stage.src}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            style={{
+              opacity: isCurrent ? 0.72 : 0,
+              transition: "opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          />
+        );
+      })}
+
+      {/* Vinheta central escura para legibilidade impecável da UI */}
       <div
-        className="absolute inset-0 transition-[clip-path,opacity] duration-700 ease-out"
+        className="absolute inset-0"
         style={{
-          clipPath: `inset(${clipTop}% 0 0 0)`,
-          opacity: Math.min(0.82, 0.28 + assimilationLevel * 0.055),
+          background:
+            "radial-gradient(ellipse at 50% 42%, rgb(9 14 11 / 42%) 0%, rgb(9 14 11 / 78%) 100%)",
         }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/images/assimilacao/scenes/vines-frame-overlay.png"
-          alt=""
-          className="h-full w-full object-cover mix-blend-screen"
-        />
-      </div>
+      />
 
-      {/* Trilha SVG Esquerda */}
-      <svg
-        viewBox="0 0 120 900"
-        preserveAspectRatio="none"
-        className="absolute inset-y-0 left-0 h-full w-16 opacity-80 sm:w-24"
-      >
-        <path
-          d="M18 900 C24 810, 6 730, 26 640 C46 550, 12 460, 30 370 C44 290, 14 200, 28 110 C36 60, 16 25, 22 0"
-          fill="none"
-          stroke="#52b788"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeDasharray={pathLength}
-          strokeDashoffset={dashOffset}
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
-        />
-        <path
-          d="M6 900 C10 830, 34 770, 14 690 C2 620, 36 530, 16 440 C4 360, 34 270, 14 170 C6 105, 24 45, 10 0"
-          fill="none"
-          stroke="#84cc16"
-          strokeOpacity="0.65"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeDasharray={pathLength}
-          strokeDashoffset={Math.min(pathLength, dashOffset + 90)}
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
-        />
-      </svg>
+      {/* Vinhas emergindo organicamente da base com máscara gradiente suave (zero corte reto) */}
+      {enabled && assimilationLevel > 0 ? (
+        <div
+          className="absolute inset-x-0 bottom-0 transition-[height,opacity] duration-1000 ease-out"
+          style={{
+            height: `${vineHeight}%`,
+            opacity: Math.min(0.75, 0.24 + assimilationLevel * 0.05),
+            maskImage:
+              "linear-gradient(to top, black 0%, black 52%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to top, black 0%, black 52%, transparent 100%)",
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/assimilacao/scenes/vines-frame-overlay.png"
+            alt=""
+            className="h-full w-full object-cover object-bottom mix-blend-screen"
+          />
+        </div>
+      ) : null}
 
-      {/* Trilha SVG Direita */}
-      <svg
-        viewBox="0 0 120 900"
-        preserveAspectRatio="none"
-        className="absolute inset-y-0 right-0 h-full w-16 opacity-80 sm:w-24"
-      >
-        <path
-          d="M102 900 C94 805, 114 725, 92 635 C72 545, 108 455, 88 365 C74 285, 106 195, 92 105 C84 55, 104 20, 98 0"
-          fill="none"
-          stroke="#52b788"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeDasharray={pathLength}
-          strokeDashoffset={dashOffset}
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
+      {/* Reação em tempo real à Determinação baixa / zerada */}
+      {detLow || detZero ? (
+        <div
+          className="absolute inset-0 transition-opacity duration-700"
+          style={{
+            boxShadow: detZero
+              ? "inset 0 0 95px rgba(82, 183, 136, 0.28), inset 0 0 140px rgba(196, 69, 54, 0.16)"
+              : "inset 0 0 75px rgba(82, 183, 136, 0.18)",
+          }}
         />
-        <path
-          d="M114 900 C110 825, 86 765, 106 685 C118 615, 84 525, 104 435 C116 355, 86 265, 106 165 C114 100, 96 40, 110 0"
-          fill="none"
-          stroke="#84cc16"
-          strokeOpacity="0.65"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeDasharray={pathLength}
-          strokeDashoffset={Math.min(pathLength, dashOffset + 90)}
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
-        />
-      </svg>
+      ) : null}
 
       {/* Esporos Bioluminescentes (Nível 6+) */}
       {showSpores
@@ -152,7 +152,7 @@ export function AssimilationLivingVines({
           className="assim-mycelium-pulse absolute inset-0"
           style={{
             boxShadow:
-              "inset 0 0 70px rgba(82, 183, 136, 0.22), inset 0 0 120px rgba(196, 69, 54, 0.14)",
+              "inset 0 0 85px rgba(82, 183, 136, 0.26), inset 0 0 130px rgba(196, 69, 54, 0.2)",
           }}
         />
       ) : null}
