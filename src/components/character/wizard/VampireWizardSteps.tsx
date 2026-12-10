@@ -368,6 +368,14 @@ export function VampireWizardSteps({
   const [relicName,setRelicName]=useState("");
   const [inventorySlots,setInventorySlots]=useState<string[]>(()=>Array(3).fill(""));
   const [purchaseTab, setPurchaseTab] = useState<"pacto" | "compras" | "refugio">("pacto");
+  const pactSealed = portalPhase === "sealed";
+  const activePurchaseTab = pactSealed && purchaseTab === "pacto" ? "refugio" : purchaseTab;
+
+  function openCourt() {
+    if (pactSealed) setPortalPhase("table");
+    setPurchaseTab("pacto");
+  }
+
   const [havenName, setHavenName] = useState("");
   const [havenSite,setHavenSite]=useState("");
   const [savedWeb,setSavedWeb]=useState(emptyWeb);
@@ -1577,7 +1585,7 @@ export function VampireWizardSteps({
                           return;
                         }
                         if (customAdvType==="background" && customAdvName.trim()==="Status") {
-                          setStatus(customAdvDots); setPurchaseTab("pacto"); setStep(5); setCustomAdvOpen(false); return;
+                          setStatus(customAdvDots); openCourt(); setStep(5); setCustomAdvOpen(false); return;
                         }
                         if (customAdvName.trim() === "Refúgio") {
                           setPurchaseTab("refugio");
@@ -1950,10 +1958,14 @@ export function VampireWizardSteps({
         ) : step === 5 ? (
           <div className="space-y-4">
             <nav className={havenStyles.tabs} aria-label="Ato VI">
-              {([["pacto", "Pacto da Corte"], ["refugio", "Refúgio"], ["compras", "Pertences"]] as const).map(([key,label]) =>
-                <button key={key} type="button" className="btn-ghost-glass" aria-pressed={purchaseTab === key} onClick={() => setPurchaseTab(key)}>{label}</button>)}
+              <button type="button" className="btn-ghost-glass"
+                aria-pressed={pactSealed ? undefined : activePurchaseTab === "pacto"} onClick={openCourt}>
+                {pactSealed ? "Rever pacto" : "Pacto da Corte"}
+              </button>
+              {([["refugio", "Refúgio"], ["compras", "Pertences"]] as const).map(([key,label]) =>
+                <button key={key} type="button" className="btn-ghost-glass" aria-pressed={activePurchaseTab === key} onClick={() => setPurchaseTab(key)}>{label}</button>)}
             </nav>
-            {purchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
+            {activePurchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}
               setPhase={setPortalPhase} canSetStatus={rank => canSpend(rank - status)} setStatus={rank => { if (canSpend(rank - status)) setStatus(rank); }} setFaction={setFaction}
               choose={next => {
                 if (next !== sect) {
@@ -1965,7 +1977,7 @@ export function VampireWizardSteps({
               }}
             /> : <>
             {purchaseBudget}
-            {purchaseTab === "refugio" ? <DomainPanel canBuy={canBuyHaven} purchases={v5Advantages} haven={havenDots}
+            {activePurchaseTab === "refugio" ? <DomainPanel canBuy={canBuyHaven} purchases={v5Advantages} haven={havenDots}
               setHaven={level => { changeHaven("Refúgio", level); setHavenSite(resolveHavenPlan(level, "")?.id ?? ""); }}
               place={(name, dots, room, annex, offset) => setV5Advantages(rows => setHavenPlacement(setHavenPurchase(rows, name, dots), havenPlan!.id, name, room, annex, offset))}
               residents={havenResidents} people={[...inheritedAdvantages,...v5Advantages]}
