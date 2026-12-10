@@ -102,7 +102,7 @@ interface VampireWizardStepsProps {
   defaultPlayerName: string;
   isStoryteller: boolean;
   system: "vtm_v5" | "vtm_v20";
-  onCreated: (characterId: string) => void;
+  onCreated: (characterId: string, awakened?: boolean) => void;
   initialMode?: WizardMode;
   presentation?: "page" | "dialog";
 }
@@ -213,6 +213,7 @@ export function VampireWizardSteps({
   const [huntConfirmed, setHuntConfirmed] = useState(false);
   const [humanityChange, setHumanityChange] = useState(0);
   const [awakening, setAwakening] = useState(false);
+  const submitLock = useRef(false);
   useEffect(() => {
     if (!consecrating) return;
     if (!open || step !== 1 || mode !== "guided") {
@@ -467,6 +468,8 @@ export function VampireWizardSteps({
 
   useEffect(() => {
     if (!open || presentation === "page") return;
+    setAwakening(false);
+    submitLock.current = false;
     setMode(initialMode);
     setStep(0);
     setPlayerName(defaultPlayerName);
@@ -877,17 +880,18 @@ export function VampireWizardSteps({
     );
   };
 
-  function finishCreation(id: string) {
+  function finishCreation(id: string, awakened = false) {
     draft.clear();
     if (presentation === "dialog") onClose();
-    onCreated(id);
+    onCreated(id, awakened);
   }
 
   const handleSubmit = async () => {
-    if (!name.trim() || saving || portraitUploading || (strict && !activeValidation.isValid)) return;
+    if (!name.trim() || submitLock.current || saving || portraitUploading || (strict && !activeValidation.isValid)) return;
     if (!isV20 && mode === "guided" && (!clan || (!isThinBloodV5 && (!predatorName || huntPending)))) return;
     if (!isV20 && mode === "guided" && Object.values(v5Attrs).some(n => n < 1)) return;
 
+    submitLock.current = true;
     setSaving(true);
     try {
       if (mode === "quick") {
@@ -1022,13 +1026,11 @@ export function VampireWizardSteps({
             willpowerMax: calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve),
           },
         });
+        setAwakening(true);
         if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          setAwakening(true);
-          await new Promise<void>(resolve => window.setTimeout(resolve, 700));
-          setAwakening(false);
+          await new Promise<void>(resolve => window.setTimeout(resolve, 640));
         }
-        pushToast({ title: `${name.trim()} entrou na crônica!`, variant: "success" });
-        finishCreation(id);
+        finishCreation(id, true);
       } else {
         const defaults = createDefaultV20Data(v20EffectiveGeneration);
         const finalPath = clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10);
@@ -1088,6 +1090,8 @@ export function VampireWizardSteps({
         finishCreation(id);
       }
     } catch (err) {
+      submitLock.current = false;
+      setAwakening(false);
       pushToast({
         title: "Erro ao criar ficha",
         description: formatFirebaseError(err),
@@ -1364,14 +1368,14 @@ export function VampireWizardSteps({
       allowHouseRules={allowHouseRules}
       onToggleHouseRules={setAllowHouseRules}
       canSubmit={Boolean(name.trim()) && (isV20 || mode === "quick" || (Boolean(clan) && (isThinBloodV5 || (Boolean(predatorName) && !huntPending)) && Object.values(v5Attrs).every(n => n >= 1))) && (mode === "quick" || allowHouseRules || activeValidation.isValid)}
-      submitting={saving || portraitUploading}
+      submitting={saving || awakening || portraitUploading}
       submitLabel="Concluir Abraço"
       onSubmit={handleSubmit}
       watermarkSrc={getClanSymbolSrc(clan)}
       watermarkIsMask
       livePreview={vampireLivePreview}
     >
-      {awakening && <AwakeningVeil clan={clan}/>}
+      {awakening && <AwakeningVeil clan={clan} name={name.trim()}/>}
       {mode === "quick" ? (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">

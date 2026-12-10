@@ -166,7 +166,7 @@
 .vitae-rack small { white-space: nowrap; color: #e9cda9; }
 .vitae-rack small b { font-size: 1rem; color: #fff1d6; }
 
-.vitae-liquid { transform-origin: 0 43px; }
+.vitae-vial-liquid { transform-origin: 0 43px; }
 @media (prefers-reduced-motion: no-preference) {
-  .vitae-liquid { transition: transform 200ms ease-out; }
+  .vitae-vial-liquid { transition: transform 200ms ease-out; }
 }

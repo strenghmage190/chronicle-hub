@@ -1,5 +1,6 @@
 "use client";
 
+import "./v5-hunger-sheet.css";
 import { BloodWebBoard } from "./wizard/BloodWebBoard";
 import { characterWeb } from "@/lib/v5/bloodWeb";
 import {
@@ -28,7 +29,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   CompendiumDrawer,
   type CompendiumMode,
@@ -262,6 +263,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       unsubMembers();
     };
   }, [campaign.id, characterId, isStoryteller, pushToast]);
+
+  const [arrivalFor, setArrivalFor] = useState<string>();
+  const hasCharacter = character?.id === characterId;
+  useLayoutEffect(() => {
+    if (loading || !hasCharacter) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("despertar") !== "1") return;
+    setArrivalFor(characterId);
+    url.searchParams.delete("despertar");
+    window.history.replaceState(window.history.state, "", url);
+  }, [characterId, hasCharacter, loading]);
 
   const canEdit = Boolean(
     character && (isStoryteller || (user && character.userId === user.uid))
@@ -680,7 +692,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         onQuickDelta={(kind, delta) => handleTrackerQuickDelta("willpower", kind, delta)}
       />
 
-      {/* Fome (apenas 1 selo Fome Máxima) */}
+      {/* Fome */}
       <div
         className={cn(
           "space-y-1.5 rounded-xl border bg-[var(--bg-surface)]/80 p-2.5",
@@ -693,11 +705,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             <span className="text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
               Fome ({character.hunger}/5)
             </span>
-            {character.hunger >= 5 ? (
-              <span className="rounded-full border border-red-600/70 bg-red-950/70 px-1.5 py-0.5 text-[10px] font-bold text-red-200">
-                Fome Máxima
-              </span>
-            ) : null}
+
           </div>
           <button
             type="button"
@@ -1202,13 +1210,21 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   return (
-    <div data-edition="vtm_v5" data-system="vtm" className="system-surface edition-sheet print:max-w-none print:p-0">
+    <div data-edition="vtm_v5" data-system="vtm" data-hunger={character.hunger}
+      data-ritual-arrival={arrivalFor === characterId || undefined}
+      className="system-surface edition-sheet v5-hunger-sheet print:max-w-none print:p-0">
       <div className="print:hidden">
         <SheetCockpitLayout
           weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
           backHref={`/c/${campaign.id}/characters`}
           backLabel="Fichas"
           saveStatusText={saveState === "saving" ? "Salvando..." : "Salvo"}
+          headerStatus={
+            <span className="v5-hunger-status" role="status">
+              <Droplet aria-hidden="true" size={14}/>
+              {character.hunger === 5 ? "Fome máxima" : "Fome"} <b>{character.hunger}/5</b>
+            </span>
+          }
           canEdit={canEdit}
           isEditMode={editMode}
           onToggleEditMode={() => setEditMode((v) => !v)}

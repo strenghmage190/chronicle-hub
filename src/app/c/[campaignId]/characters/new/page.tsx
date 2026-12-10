@@ -37,7 +37,7 @@ export default function NewCharacterPage() {
         isStoryteller={isStoryteller}
         system="vtm_v5"
         onClose={() => router.push(list)}
-        onCreated={id => router.replace(list + "/" + id)}
+        onCreated={(id, awakened) => router.replace(list + "/" + id + (awakened ? "?despertar=1" : ""))}
       />
     );
   }

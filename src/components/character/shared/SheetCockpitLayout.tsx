@@ -12,6 +12,7 @@ interface SheetCockpitLayoutProps {
   weaponsHref?: string;
   backLabel?: string;
   saveStatusText?: string;
+  headerStatus?: ReactNode;
   canEdit?: boolean;
   isEditMode?: boolean;
   onToggleEditMode?: () => void;
@@ -35,6 +36,7 @@ export function SheetCockpitLayout({
   weaponsHref,
   backLabel = "Fichas",
   saveStatusText = "Salvo",
+  headerStatus,
   canEdit = false,
   isEditMode = false,
   onToggleEditMode,
@@ -73,6 +75,7 @@ export function SheetCockpitLayout({
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             {saveStatusText}
           </span>
+          {headerStatus}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

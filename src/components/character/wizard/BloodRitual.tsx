@@ -106,17 +106,19 @@ const fragments = [
   "44% 42%,68% 100%,31% 100%", "100% 65%,100% 100%,68% 100%",
 ];
 
-export function AwakeningVeil({clan}: {clan: string}) {
+export function AwakeningVeil({ clan, name }: { clan: string; name: string }) {
   const overlay = useRef<HTMLDivElement>(null);
+  const crest = useRef<HTMLDivElement>(null);
   const [threads, setThreads] = useState<string[]>([]);
   useLayoutEffect(() => {
     const studio = overlay.current?.closest(".ritual-studio");
-    if (!studio || !overlay.current) return;
+    if (!studio || !overlay.current || !crest.current ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const bounds = overlay.current.getBoundingClientRect();
-    const portrait = studio.querySelector(".studio-card .blood-portrait")?.getBoundingClientRect();
-    const endX = portrait?.width ? portrait.x + portrait.width / 2 - bounds.x : bounds.width / 2;
-    const endY = portrait?.height ? portrait.y + portrait.height / 2 - bounds.y : bounds.height / 2;
-    const sources = studio.querySelectorAll(".studio-bar h1, .blood-pillars fieldset");
+    const target = crest.current.getBoundingClientRect();
+    const endX = target.x + target.width / 2 - bounds.x;
+    const endY = target.y + target.height / 2 - bounds.y;
+    const sources = studio.querySelectorAll(".studio-bar h1, .sanctuary-photo");
     setThreads(Array.from(sources, source => {
       const rect = source.getBoundingClientRect();
       const x = rect.x + rect.width / 2 - bounds.x;
@@ -124,10 +126,19 @@ export function AwakeningVeil({clan}: {clan: string}) {
       return `M${x} ${y} Q${(x + endX) / 2} ${y} ${endX} ${endY}`;
     }));
   }, []);
-  return <div ref={overlay} className="vitae-awakening" aria-hidden="true">
-    <svg>{threads.map((path, i) => <path key={i} d={path} pathLength="1"/>)}</svg>
-    <ClanSigil name={clan}/>
-  </div>;
+  return (
+    <div ref={overlay} className="vitae-awakening" role="status">
+      <svg className="vitae-awakening-threads" aria-hidden="true">
+        {threads.map((path, i) => <path key={i} d={path} pathLength="1"/>)}
+      </svg>
+      <div className="vitae-awakening-caption">
+        <div ref={crest}><ClanSigil name={clan}/></div>
+        <p className="ritual-inscription">O Despertar</p>
+        <strong>{name}</strong>
+        <span>Abrindo a ficha…</span>
+      </div>
+    </div>
+  );
 }
 
 export function ClanAltar({clans, candidate, browsing, consecrating, onReopen, onInspect, children}: {

@@ -1,7 +1,7 @@
 "use client";
 
 import { Minimize2, Maximize2, ListChecks, Check, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
 import "./ritual-studio.css";
@@ -107,6 +107,26 @@ export function WizardShell({
     setShowFrame(false);
   }, [act, open]);
   const main = useRef<HTMLElement>(null);
+  const previousAct = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const previous = previousAct.current;
+    const current = open && system === "vtm_v5" && mode === "guided" ? act : undefined;
+    previousAct.current = current;
+    const stage = main.current;
+    if (!stage || !previous || !current || previous === current) return;
+    setMobilePreviewOpen(false);
+    stage.scrollTop = 0;
+    stage.focus({ preventScroll: true });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = stage.animate([{ opacity: .6 }, { opacity: 1 }], {
+      duration: 220, easing: "ease-out",
+    });
+    const title = stage.querySelector(".studio-heading")?.animate(
+      [{ transform: "translateY(5px)" }, { transform: "translateY(0)" }],
+      { duration: 220, easing: "ease-out" },
+    );
+    return () => { animation.cancel(); title?.cancel(); };
+  }, [act, mode, open, system]);
   const cardId = useId();
   useEffect(() => {
     if (!open) return;

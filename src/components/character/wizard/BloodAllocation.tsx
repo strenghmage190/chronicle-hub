@@ -36,7 +36,7 @@ const ritualLabels: Partial<Record<string, string>> = {
 function Vial({ filledRatio }: { filledRatio: number }) {
   return <svg viewBox="0 0 28 46" className="vitae-vial" aria-hidden="true">
     <path d="M10 4h8v9l5 5v18a9 9 0 0 1-18 0V18l5-5Z" fill="#261e26" stroke="#bd9c88"/>
-    <path className="vitae-liquid" d="M7 20q3-2 7 0t7 0v16a7 7 0 0 1-14 0Z" fill="#bc3e55"
+    <path className="vitae-vial-liquid" d="M7 20q3-2 7 0t7 0v16a7 7 0 0 1-14 0Z" fill="#bc3e55"
       style={{ transform: `scaleY(${filledRatio})` }}/>
     <path d="M9 19v14" stroke="#f4ded3" strokeLinecap="round" opacity=".72"/>
     <rect x="9" y="3" width="10" height="5" rx="1" fill="#a27a53" stroke="#e4bd83"/>

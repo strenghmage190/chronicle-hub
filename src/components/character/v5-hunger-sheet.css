@@ -1,0 +1,47 @@
+@media screen {
+  .v5-hunger-sheet {
+    --hunger-wash: transparent;
+    --hunger-ink: #dfc8b8;
+    --hunger-border: #805052;
+    background: radial-gradient(ellipse at top, var(--hunger-wash), transparent 38rem);
+  }
+  .v5-hunger-sheet[data-hunger="2"],
+  .v5-hunger-sheet[data-hunger="3"] {
+    --hunger-wash: #8a243326;
+    --hunger-ink: #ffcdc9;
+    --hunger-border: #a05b61;
+  }
+  .v5-hunger-sheet[data-hunger="4"] {
+    --hunger-wash: #9f243e42;
+    --hunger-ink: #ffb8bb;
+    --hunger-border: #b94e60;
+  }
+  .v5-hunger-sheet[data-hunger="5"] {
+    --hunger-wash: #a926444f;
+    --hunger-ink: #ffe0df;
+    --hunger-border: #e86b7a;
+  }
+  .v5-hunger-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .25rem .5rem;
+    border: 1px solid var(--hunger-border);
+    border-radius: .4rem;
+    background: #26161e;
+    color: var(--hunger-ink);
+    font-size: .81rem;
+    white-space: nowrap;
+  }
+  .v5-hunger-status b { font-variant-numeric: tabular-nums; }
+  .v5-hunger-sheet[data-hunger="5"] .v5-hunger-status { background: #631e31; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .v5-hunger-status { transition: background-color 200ms, border-color 200ms, color 200ms; }
+  .v5-hunger-sheet[data-ritual-arrival] .sheet-cockpit { animation: v5-sheet-arrival 280ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v5-hunger-sheet [aria-label="Medidor de Fome"] button { animation: none; }
+}
+@keyframes v5-sheet-arrival { from { opacity: .4; } to { opacity: 1; } }
