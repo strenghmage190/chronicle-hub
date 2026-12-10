@@ -1965,13 +1965,13 @@ function StandardDiceDrawer({
                       return (
                         <>
                           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-                            <span className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-emerald-300">
+                            <span className="rounded-lg border border-lime-500/45 bg-lime-950/40 px-2.5 py-1 text-lime-300">
                               <AssimilationGlyph kind="sucesso" /> {sumS} Sucesso{sumS === 1 ? "" : "s"}
                             </span>
-                            <span className="rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-amber-300">
+                            <span className="rounded-lg border border-sky-400/45 bg-sky-950/40 px-2.5 py-1 text-sky-300">
                               <AssimilationGlyph kind="adaptacao" /> {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
                             </span>
-                            <span className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-2.5 py-1 text-rose-300">
+                            <span className="rounded-lg border border-rose-500/45 bg-rose-950/40 px-2.5 py-1 text-rose-300">
                               <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
                             </span>
                           </div>
@@ -2011,9 +2011,9 @@ function StandardDiceDrawer({
                                     className={cn(
                                       "mt-0.5 text-sm font-bold tracking-wider",
                                       d.sucesso > 0
-                                        ? "text-emerald-300"
+                                        ? "text-lime-300"
                                         : d.adaptacao > 0
-                                          ? "text-amber-300"
+                                          ? "text-sky-300"
                                           : d.pressao > 0
                                             ? "text-rose-300"
                                             : "text-[var(--text-muted)]"
@@ -2065,6 +2065,22 @@ function StandardDiceDrawer({
                                   ⚠ Perda Definitiva! Pressões acumuladas atingiram {trayResult.testOutcome.projectedPressures}/10 — o personagem foi perdido para a Assimilação.
                                 </p>
                               ) : null}
+                            </div>
+                          )}
+                          {!trayResult.isAssimilationTest && (sumA > 0 || sumP > 0) && (
+                            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5 text-[11px] space-y-1.5">
+                              {sumA > 0 && (
+                                <p className="text-sky-200">
+                                  <strong className="text-sky-300">Cervo ({sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}):</strong>{" "}
+                                  Ajudar aliado · Reduzir desgaste · Melhorar posição na cena.
+                                </p>
+                              )}
+                              {sumP > 0 && (
+                                <p className="text-rose-200">
+                                  <strong className="text-rose-300">Coruja ({sumP} Press{sumP === 1 ? "ão" : "ões"}):</strong>{" "}
+                                  Complicação imediata ou custo narrativo para o Assimilador.
+                                </p>
+                              )}
                             </div>
                           )}
                         </>

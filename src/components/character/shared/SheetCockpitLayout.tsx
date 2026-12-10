@@ -203,7 +203,7 @@ export function SheetCockpitLayout({
         <aside
           className={cn(
             "min-w-0 space-y-3",
-            lockDesktopViewport && "lg:h-full lg:min-h-0 lg:overflow-hidden",
+            lockDesktopViewport && "vtm-scroll lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1",
             mobilePane !== "skills" && "hidden lg:block"
           )}
         >
