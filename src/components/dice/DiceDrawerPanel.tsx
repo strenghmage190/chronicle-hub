@@ -518,12 +518,12 @@ function StandardDiceDrawer({
     const skill = options.skills.find(s => matches(s, traits.skill));
     setAttributeKey(attr?.key ?? "");
     setSkillKey(skill?.key ?? "");
-    const sum = (attr?.value ?? 0) + (skill?.value ?? 0);
+    const sum = (attr?.value ?? 0) + (skill?.value ?? 0) + (traits.bonus ?? 0);
     if (system === "vtm_v5") setV5Pool(Math.max(1, sum));
     if (system === "vtm_v20") setV20Pool(Math.max(1, sum));
     if (system === "ordem_paranormal") {
       setOrdemAttr(attr?.value ?? 1);
-      setOrdemBonus(skill?.value ?? 0);
+      setOrdemBonus((skill?.value ?? 0) + (traits.bonus ?? 0));
     }
     if (system === "generic") setGenMod(sum);
   }, [rollRequest, options, system]);

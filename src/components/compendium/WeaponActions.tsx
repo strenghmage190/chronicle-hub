@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { gearStats } from "@/lib/compendium/arsenal";
 import { Dices } from "lucide-react";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import {
@@ -25,6 +26,8 @@ export function WeaponActions({
   const [strength, setStrength] = useState(1);
   const [critical, setCritical] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [expanded,setExpanded] = useState(false);
+  const stats = gearStats(item);
   const weapon = item.arma!;
   const v5 = item.sistema === "vtm_v5";
   const v20 = item.sistema === "vtm_v20";
@@ -35,15 +38,16 @@ export function WeaponActions({
       ? `${weapon.somaForca ? "Força + " : ""}${weapon.danoBase} + sucessos adicionais (d10)`
       : item.sistema === "assimilacao"
         ? weapon.danoBase
-        : weapon.formula;
+        : stats.formula;
   function attack() {
     requestDiceRoll({
       label: `${item.nome} · ${roll.atributo} + ${roll.pericia}`,
       characterId,
       ordemWeapon: item.sistema === "ordem_paranormal"
-        ? { criticalThreshold: roll.margemCritico, onAttackResult: setCritical }
+        ? { criticalThreshold: stats.threshold, onAttackResult: setCritical }
         : undefined,
-      weaponTraits: { attribute: roll.atributo, skill: roll.pericia },
+      weaponTraits: { attribute: roll.atributo, skill: roll.pericia, bonus: stats.attack },
+      v20Diff: v20 ? Number(item.equipamento?.campos.Dificuldade || 6) : undefined,
       assimInstinct: ASSIMILACAO_INSTINCTS.find(
         (i) => i.label === roll.atributo,
       )?.key,
@@ -60,8 +64,8 @@ export function WeaponActions({
       <button className="codex-filter" onClick={attack}>
         <Dices size={16} /> Rolar ataque
       </button>
-      <details>
-        <summary className="cursor-pointer">Resolver dano após acerto</summary>
+      <button type="button" className="codex-filter" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Dano</button>
+      {expanded && (
         <form
           className="compendium-filter-fields mt-3 flex flex-wrap items-end gap-3"
           onSubmit={async (e) => {
@@ -110,7 +114,7 @@ export function WeaponActions({
                 checked={critical}
                 onChange={(e) => setCritical(e.target.checked)}
               />{" "}
-              Crítico ({roll.margemCritico}+ no dado, ×
+              Crítico ({stats.threshold}+ no dado, ×
               {roll.multiplicadorCritico})
             </label>
           )}
@@ -118,7 +122,7 @@ export function WeaponActions({
             Publicar dano na mesa
           </button>
         </form>
-      </details>
+      )}
     </div>
   );
 }
