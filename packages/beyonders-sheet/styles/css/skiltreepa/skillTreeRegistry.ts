@@ -1,4 +1,5 @@
 import { getPathwayNodeCost, normalizePathToken } from '../../../lib/pathwayRules';
+import { applyBoonBook } from './applyBoonBook';
 import { applyBookPath } from './applyBookPath';
 import { type Path } from './skillTreeData';
 import { VISIONARY_PATH } from '../../../data/pathways/visionario';
@@ -335,7 +336,7 @@ const RAW_PATHS: Path[] = [
   RODA_DA_FORTUNA_PATH,
 ];
 
-export const ALL_PATHS = RAW_PATHS.map(path => ensureCoreAnchors(applyBookPath(path)));
+export const ALL_PATHS = RAW_PATHS.map(path => ensureCoreAnchors(applyBoonBook(applyBookPath(path))));
 
 export function getPathwayBaseNodes(pathway: string, rank: number) {
   const token = normalizePathToken(pathway);

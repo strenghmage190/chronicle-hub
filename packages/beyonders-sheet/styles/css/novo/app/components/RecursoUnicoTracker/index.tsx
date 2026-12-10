@@ -801,7 +801,7 @@ function AbismoBody({ value, max, onChange }: { value: number; max: number; onCh
   );
 }
 
-// ── PATRIARCA — Murmurios Parasitas ───────────────────────────────
+// ── PATRIARCA — Murmúrios Parasitas ───────────────────────────────
 function PatriarcaBody({
   value,
   max,
@@ -818,7 +818,7 @@ function PatriarcaBody({
     <>
       <div className="murmurioCounter">
         <div className="murmurioDisplay">
-          <span className="murmurioLabel">Murmurios Parasitas</span>
+          <span className="murmurioLabel">Murmúrios Parasitas</span>
           <span className="murmurioValue">{value}<span className="murmurioMax">/{max}</span></span>
         </div>
         <PipTrack value={value} max={max} accentText="#a8d5a8" accent="rgba(74, 124, 47, 0.5)" onChange={onChange} showNumeric={false} />
@@ -833,25 +833,32 @@ function PatriarcaBody({
       {tab === "coleta" && (
         <>
           <div className="patriarca-info-box">
-            <strong>Atuacao Bizarra:</strong> se bem-sucedida, gera +1 Murmurio.
+            Ganhe 1 Murmúrio após Atuação Bizarra bem-sucedida, falha inimiga contra a Tagarelice ou o gatilho de A Fome Satisfeita.
           </div>
-          <button className="patriarca-action-btn" onClick={() => onChange(clamp(value + 1))}>+ Gerar Murmurio</button>
+          <button className="patriarca-action-btn" onClick={() => onChange(clamp(value + 1))}>+ Registrar Murmúrio</button>
         </>
       )}
 
       {tab === "controle" && (
         <>
           <div className="patriarca-info-box">
-            <strong>Impor o Roteiro:</strong> alvo recebe papel roteirizado.
+            <strong>Impor o Roteiro:</strong> a falha em Vontade impõe um papel por 1d3 rodadas.
           </div>
           <button className="patriarca-action-btn" disabled={value < 2} onClick={() => onChange(clamp(value - 2))}>Gastar 2 (Roteiro)</button>
+          <div className="patriarca-info-box">
+            <strong>Raízes da Árvore Mãe:</strong> reação ao desejo intenso. Gaste 1 a 3 Murmúrios para limitar a recuperação de PV ou PE.
+          </div>
+          {[1, 2, 3].map(cost => (
+            <button key={cost} className="patriarca-action-btn" disabled={value < cost}
+              onClick={() => onChange(clamp(value - cost))}>Raízes · gastar {cost}</button>
+          ))}
         </>
       )}
 
       {tab === "ruptura" && (
         <>
           <div className="patriarca-info-box warning">
-            Despojar a Razao transforma a area em um hospicio cognitivo.
+            Despojar a Razão afeta uma aura de 10 m por 1d3 rodadas.
           </div>
           <button className="patriarca-action-btn drain" disabled={value < 4} onClick={() => onChange(clamp(value - 4))}>Gastar 4 (Ruptura)</button>
         </>
@@ -860,7 +867,7 @@ function PatriarcaBody({
   );
 }
 
-// ── DEVORADOR — Fosso Gastrico ─────────────────────────────────────
+// ── DEVORADOR — Fosso Gástrico ─────────────────────────────────────
 function DevoradorBody({
   value,
   max,
@@ -875,16 +882,16 @@ function DevoradorBody({
 
   const actions = {
     colher: [
-      { n: "Mordida Abissal", c: -1, d: "Arranca ingrediente conceitual" },
-      { n: "Fagocitose Reativa", c: -1, d: "Engole magia/projetil" },
+      { n: "Mordida Abissal", c: -1, d: "Registre após causar dano letal com a ação de 1 PE" },
+      { n: "Fagocitose Reativa", c: -1, d: "Registre após zerar a potência com a reação de 1 PE" },
     ],
     processar: [
-      { n: "Privacao Sadica", c: 2, d: "Bloqueia habilidade engolida" },
-      { n: "Fermentacao Acida", c: 1, d: "Conter ingrediente por turno" },
+      { n: "Privação Sádica", c: 0, d: "A habilidade fica bloqueada enquanto o ingrediente estiver no Fosso." },
+      { n: "Fermentação Ácida", c: 0, d: "A cada turno, 1 PE ou 1d6 agravado por ingrediente que continuar retido." },
     ],
     servir: [
-      { n: "Metabolismo Quimerico", c: 3, d: "Buff e mutacao temporaria" },
-      { n: "Convergencia Gastrica", c: 2, d: "Regurgita efeito hibrido" },
+      { n: "Metabolismo Quimérico", c: 1, d: "Ação de Movimento para mutação adaptativa" },
+      { n: "Convergência Gástrica", c: 2, d: "Ação Principal, 1 PE e dois ingredientes diferentes" },
     ],
   };
 
@@ -892,7 +899,7 @@ function DevoradorBody({
     <>
       <div className="fossoCounter">
         <div className="fossoHeader">
-          <span className="fossoLabel">Fosso Gastrico</span>
+          <span className="fossoLabel">Fosso Gástrico</span>
           <span className="fossoValue">{value}<span className="fossoMax">/{max}</span></span>
         </div>
         <PipTrack value={value} max={max} accentText="#fdba74" accent="rgba(124, 45, 18, 0.5)" onChange={onChange} showNumeric={false} />
@@ -908,7 +915,13 @@ function DevoradorBody({
         {actions[mode].map((a) => {
           const isGain = a.c < 0;
           const absCost = Math.abs(a.c);
-          const canUse = isGain || value >= absCost;
+          if (!a.c) return (
+            <div key={a.n} className="devorador-action">
+              <span className="devorador-action-name">{a.n}</span>
+              <span className="devorador-action-desc">{a.d}</span>
+            </div>
+          );
+          const canUse = isGain ? value < max : value >= absCost;
           return (
             <button
               key={a.n}

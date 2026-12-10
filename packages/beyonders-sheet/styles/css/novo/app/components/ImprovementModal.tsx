@@ -1,9 +1,9 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import "./ImprovementModal.css";
 import "./_ascension-modal.css";
 import { X, ChevronRight, Sparkles, TrendingUp, BookOpen, Users, Flame, ShieldAlert, Zap, Save } from "lucide-react";
-import { SequenceAdvancementModal } from "../../../../../components/advancement/SequenceAdvancementModal";
+import { BOON_CONTRACT_RULES } from "../../../../../lib/boonRules";
 
 interface Attribute {
   name: string;
@@ -60,59 +60,48 @@ export const ImprovementModal = React.memo(function ImprovementModal({
   const [activeSection, setActiveSection] = useState<string>("atributos");
   const [localPaSpent, setLocalPaSpent] = useState(0);
   const [pendingUpdates, setPendingUpdates] = useState<any>({});
-  const [isAdvancementModalOpen, setIsAdvancementModalOpen] = useState(false);
-
-  // Normalize data for the integrated advancement modal
-  const effectiveAgent = useMemo(() => {
-    if (!characterData) return null;
-    const flatAttrs: any = {};
-    Object.values(characterData.attributes || {}).forEach((cat: any) => {
-      if (Array.isArray(cat)) {
-        cat.forEach((a: any) => {
-          if (a && a.name) flatAttrs[a.name.toLowerCase().replace(/ç/g, 'c').replace(/ã/g, 'a')] = a.value;
-        });
-      }
-    });
-
-    const paDisponivel = isBoon
-      ? (characterData?.character?.boonPaAvailable ?? 0)
-      : (characterData.pa?.available ?? 0);
-    const paTotalGasto = isBoon
-      ? (characterData?.character?.boonPaSpent ?? 0)
-      : (characterData.pa?.spent ?? 0);
-    const activeSeq = isBoon
-      ? (characterData?.character?.boonSequence ?? 9)
-      : (characterData.sequence ?? 9);
-
-    return {
-      ...characterData,
-      attributes: {
-        ...flatAttrs,
-        vigor: flatAttrs.vigor || 0,
-        autocontrole: flatAttrs.autocontrole || 0,
-      },
-      habilidades: {
-        gerais: characterData.skillsGerais || [],
-        sociais: characterData.skillsSociais || [],
-        investigativas: characterData.skillsInvestigativas || [],
-      },
-      character: {
-        // spread characterData so misc character fields flow through
-        ...characterData,
-        // override with the correct PA fields the SequenceAdvancementModal needs
-        paDisponivel,
-        paTotalGasto,
-        sequence: activeSeq,
-      },
-    };
-  }, [characterData, isBoon]);
-
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [isOpen]);
 
   if (!isOpen || !characterData) return null;
+
+  if (isBoon) {
+    const sequence = characterData.character?.boonSequence ?? 9;
+    const heresy = characterData.character?.boonPaAvailable ?? 0;
+    return createPortal(
+      <div className="st-modal-overlay" onClick={onClose}>
+        <div className="st-modal-container" role="dialog" aria-modal="true" aria-labelledby="boon-contract-title"
+          onClick={event => event.stopPropagation()}>
+          <header className="st-modal-header">
+            <div className="st-modal-title">
+              <Sparkles className="h-6 w-6 text-purple-300" />
+              <h2 id="boon-contract-title">Contrato da Bênção</h2>
+            </div>
+            <button className="st-btn st-btn-ghost" aria-label="Fechar" onClick={onClose}><X className="h-5 w-5" /></button>
+          </header>
+          <main className="st-main-area overflow-y-auto p-4">
+            <p className="font-mono-num text-purple-200">Sequência {sequence} · {heresy} PH disponíveis</p>
+            <p className="mt-2 text-sm text-zinc-300">Use os PH para comprar poderes na Árvore da Alma.</p>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-zinc-300">
+              {BOON_CONTRACT_RULES.map(rule => <li key={rule}>{rule}</li>)}
+            </ul>
+            <p className="mt-3 text-xs text-zinc-400">Boons · pp. 4–9</p>
+          </main>
+          <footer className="st-modal-footer">
+            <button className="st-btn st-btn-ghost" onClick={onClose}>Fechar</button>
+            <button className="st-btn st-btn-primary" disabled={sequence <= 1} onClick={() => {
+              onUpdateCharacter({ sequence: sequence - 1, isBoon: true });
+              onClose();
+            }}>Registrar ascensão concedida</button>
+          </footer>
+        </div>
+      </div>,
+      document.querySelector(".beyonders-sheet") ?? document.body
+    );
+  }
+
 
   const {
     pa = { available: 0, spent: 0 },
@@ -149,17 +138,7 @@ export const ImprovementModal = React.memo(function ImprovementModal({
   const potionTotal = potionSpent + potionAvailable;
   const potionProgress = Math.min(100, Math.floor((potionTotal / potionTarget) * 100));
 
-  const boonAvailable = characterData?.character?.boonPaAvailable ?? 0;
-  const boonSpent = characterData?.character?.boonPaSpent ?? 0;
-  const boonSequence = characterData?.character?.boonSequence ?? 9;
-  const boonTarget = paRequirementsBySequence[boonSequence] || 100;
-  const boonTotal = boonSpent + boonAvailable;
-  const boonProgress = Math.min(100, Math.floor((boonTotal / boonTarget) * 100));
 
-  // Only show boon track if this character actually has boon fields stored
-  const hasBoonTrack = (characterData?.character?.boonPaAvailable !== undefined)
-    || (characterData?.character?.boonSequence !== undefined)
-    || isBoon;
 
   /* ── handlers ───────────────────────────────────────────────────────────── */
   const getAttrs = (cat: string): Attribute[] => pendingUpdates.attributes?.[cat] || attributes[cat] || [];
@@ -522,90 +501,6 @@ export const ImprovementModal = React.memo(function ImprovementModal({
                   </div>
                 </div>
 
-                {/* Bênção Track — only visible for boon characters */}
-                {hasBoonTrack && (
-                  <div style={{
-                    borderRadius: '0.875rem',
-                    border: isBoon
-                      ? '1px solid rgba(168,85,247,0.4)'
-                      : '1px solid rgba(255,255,255,0.06)',
-                    background: isBoon
-                      ? 'linear-gradient(135deg, rgba(88,28,135,0.25), rgba(0,0,0,0.3))'
-                      : 'rgba(0,0,0,0.2)',
-                    padding: '0.875rem',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    transition: 'all 0.3s',
-                  }}>
-                    {/* Glow when active */}
-                    {isBoon && (
-                      <div style={{
-                        position: 'absolute', inset: 0,
-                        background: 'radial-gradient(circle at top left, rgba(168,85,247,0.08), transparent 60%)',
-                        pointerEvents: 'none',
-                      }} />
-                    )}
-                    {isBoon && (
-                      <div style={{
-                        position: 'absolute', top: '0.5rem', right: '0.5rem',
-                        fontSize: '0.55rem', color: '#c084fc', textTransform: 'uppercase',
-                        letterSpacing: '0.1em', fontWeight: 700,
-                        background: 'rgba(168,85,247,0.15)', border: '1px solid rgba(168,85,247,0.35)',
-                        borderRadius: '0.25rem', padding: '1px 5px',
-                      }}>ativo</div>
-                    )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', position: 'relative' }}>
-                      <span style={{ fontSize: '1rem' }}>🔮</span>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                          <span style={{
-                            fontFamily: "'Cinzel', serif",
-                            fontSize: '0.7rem', fontWeight: 700,
-                            color: isBoon ? '#c084fc' : '#555',
-                            textTransform: 'uppercase', letterSpacing: '0.08em',
-                          }}>Bênção (PH)</span>
-                          <span style={{
-                            fontFamily: "'Cinzel', serif",
-                            fontSize: '1rem', fontWeight: 700,
-                            color: isBoon ? '#e9d5ff' : '#555',
-                          }}>Seq {boonSequence}</span>
-                        </div>
-                      </div>
-                    </div>
-                    {/* Progress bar */}
-                    <div style={{
-                      height: '6px', borderRadius: '99px',
-                      background: 'rgba(255,255,255,0.06)',
-                      overflow: 'hidden', marginBottom: '0.4rem',
-                    }}>
-                      <div style={{
-                        height: '100%', borderRadius: '99px',
-                        width: `${boonProgress}%`,
-                        background: isBoon
-                          ? 'linear-gradient(90deg, #4c1d95, #7c3aed, #c084fc)'
-                          : 'rgba(100,100,100,0.3)',
-                        boxShadow: isBoon ? '0 0 10px rgba(192,132,252,0.5)' : 'none',
-                        transition: 'width 0.5s ease',
-                      }} />
-                    </div>
-                    <div style={{
-                      display: 'flex', justifyContent: 'space-between',
-                      fontSize: '0.65rem',
-                      color: isBoon ? '#7c3aed' : '#444',
-                    }}>
-                      <span>{boonTotal} / {boonTarget} PH</span>
-                      <span style={{ fontWeight: 700, color: isBoon ? '#a855f7' : '#444' }}>{boonProgress}%</span>
-                    </div>
-                    {isBoon && boonProgress >= 100 && (
-                      <div style={{
-                        marginTop: '0.5rem', fontSize: '0.65rem',
-                        color: '#c084fc', display: 'flex', alignItems: 'center', gap: '4px',
-                      }}>
-                        <span>✨</span> Pronto para Evolução da Bênção!
-                      </div>
-                    )}
-                  </div>
-                )}
 
               </div>
             </div>
@@ -656,8 +551,8 @@ export const ImprovementModal = React.memo(function ImprovementModal({
             {isBoon ? 'Confirmar Gasto de PH' : 'Confirmar Melhorias'}
           </button>
 
-          {(isBoon || onPotionRitual) && <button
-            onClick={isBoon ? () => setIsAdvancementModalOpen(true) : onPotionRitual}
+          {onPotionRitual && <button
+            onClick={onPotionRitual}
             disabled={sequence <= 1}
             title={
               progressPercent < 100
@@ -689,60 +584,6 @@ export const ImprovementModal = React.memo(function ImprovementModal({
           </button>}
         </footer>
 
-        {isAdvancementModalOpen && effectiveAgent && (
-          <SequenceAdvancementModal
-            open={isAdvancementModalOpen}
-            onClose={() => setIsAdvancementModalOpen(false)}
-            agent={effectiveAgent as any}
-            isBoon={isBoon}
-            onAdvance={(result) => {
-              const isSuccess = ['sovereign', 'divine', 'tainted', 'tainted_survival'].includes(result.verdict);
-              const willPointsSpent = (result as any).willPointsSpent || 0;
-              const currentWillPoints = characterData.willpower?.current ?? characterData.willPoints ?? 0;
-              const newWillPoints = Math.max(0, currentWillPoints - willPointsSpent);
-
-              if (isSuccess) {
-                const newSeq = (sequence || 9) - 1;
-                const reqPa = paRequirementsBySequence[sequence] || 100;
-                const currentPA = (paSpent || 0) + (paAvailable || 0);
-                const leftoverPA = Math.max(0, currentPA - reqPa);
-
-                onUpdateCharacter({
-                  sequence: newSeq,
-                  willPoints: newWillPoints,
-                  digestion: {
-                    ...digestion,
-                    current: leftoverPA,
-                    target: isBoon ? 100 : (paRequirementsBySequence[newSeq] || 100)
-                  },
-                  pa: {
-                    available: leftoverPA, // Keep only the leftover PA that exceeded the digestion requirement
-                    spent: 0
-                  },
-                  isBoon,
-                });
-                setIsAdvancementModalOpen(false);
-                onClose();
-              } else if (result.verdict === 'fail') {
-                const physicalDamage = (result as any).physicalDamage || 0;
-                const newVitality = Math.max(0, (characterData.vitality ?? 0) - physicalDamage);
-                onUpdateCharacter({
-                  vitality: newVitality,
-                  willPoints: newWillPoints
-                });
-                setIsAdvancementModalOpen(false);
-                onClose();
-              } else {
-                // Rampager ou A Queda (perda de controle permanente)
-                onUpdateCharacter({
-                  willPoints: newWillPoints
-                });
-                setIsAdvancementModalOpen(false);
-                onClose();
-              }
-            }}
-          />
-        )}
       </div>
     </div>,
     document.querySelector(".beyonders-sheet") ?? document.body
