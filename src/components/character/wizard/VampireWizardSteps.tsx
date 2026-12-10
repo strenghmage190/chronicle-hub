@@ -406,8 +406,6 @@ export function VampireWizardSteps({
     bloodPotency: draftField(bloodPotency, setBloodPotency),
     ambition: draftField(ambition, setAmbition),
     desire: draftField(desire, setDesire),
-    attributeOrder: draftField(attributeOrder, setAttributeOrder),
-    skillOrder: draftField(skillOrder, setSkillOrder),
     v5Attrs: draftField(v5Attrs, setV5Attrs),
     skillSpread: draftField(skillSpread, setSkillSpread),
     v5Skills: draftField(v5Skills, setV5Skills),
