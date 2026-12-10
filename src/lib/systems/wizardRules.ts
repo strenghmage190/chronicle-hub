@@ -9,6 +9,7 @@ import {
   validateV5SkillSpread,
   type V5SkillSpreadId,
 } from "@/lib/compendium/vtm-v5";
+import { ASSIMILACAO_TRAITS_CATALOG } from "@/lib/compendium/assimilacao";
 import { validateV20Priorities } from "@/lib/compendium/vtm-v20";
 import {
   ASSIMILACAO_INSTINCTS,
@@ -21,7 +22,9 @@ import {
 } from "@/lib/systems/assimilacao";
 import type { GenericSystemData } from "@/lib/systems/generic";
 import {
+  getOrdemExposureSteps,
   ORDEM_ATTRIBUTES,
+  ORDEM_RITUAL_CIRCLE_NEX,
   type OrdemAttributeKey,
   type OrdemClass,
   type OrdemRitual,
@@ -480,6 +483,8 @@ export interface ValidateV20CreationInput {
   abilities: Record<string, number>;
   bonusAttributes?: Partial<Record<V20AttributeKey, number>>;
   bonusAbilities?: Partial<Record<string, number>>;
+  bonusHumanity?: number;
+  bonusWillpower?: number;
   disciplines: Discipline[];
   virtues: { conscience: number; selfControl: number; courage: number };
   backgrounds: V20NamedTrait[];
@@ -644,13 +649,23 @@ export function validateV20Creation(input: ValidateV20CreationInput): V20Validat
     );
   }
   const meritsTotal = input.merits.reduce((sum, m) => sum + m.rating, 0);
+  for (const { label, bonus, base, cost } of [
+    { label: "Humanidade", bonus: input.bonusHumanity ?? 0, base: input.virtues.conscience + input.virtues.selfControl, cost: 2 },
+    { label: "Força de Vontade", bonus: input.bonusWillpower ?? 0, base: input.virtues.courage, cost: 1 },
+  ]) {
+    if (!Number.isInteger(bonus) || bonus < 0 || base + bonus > 10) {
+      addStepError(stepErrors, errors, "vantagens", `O bônus de ${label} deve respeitar o máximo de 10 pontos.`);
+    } else {
+      freebieTraitCost += bonus * cost;
+    }
+  }
   const maxMeritsAllowed = 15 + Math.min(7, flawsTotal);
   if (meritsTotal + freebieTraitCost > maxMeritsAllowed) {
     addStepError(
       stepErrors,
       errors,
       "vantagens",
-      `Atributos, Habilidades e Qualidades somam ${meritsTotal + freebieTraitCost} Pontos de Bônus. Disponíveis: ${maxMeritsAllowed}.`
+      `A compra de pontos e Qualidades soma ${meritsTotal + freebieTraitCost} Pontos de Bônus. Disponíveis: ${maxMeritsAllowed}.`
     );
   }
 
@@ -737,8 +752,8 @@ export function getOrdemRitualAllowance(
   if (classe !== "Ocultista" || nex < 5) {
     return { min: 0, max: 0 };
   }
-  const max = 3 + Math.max(0, Math.floor(nex / 5) - 1);
-  return { min: Math.min(3, max), max };
+  const max = 2 + getOrdemExposureSteps(nex);
+  return { min: max, max };
 }
 
 export interface ValidateOrdemCreationInput {
@@ -905,7 +920,7 @@ export function validateOrdemCreation(
       stepErrors,
       errors,
       "treinamento",
-      `Ocultista inicia com ao menos ${ritualAllowance.min} rituais de 1º círculo (atual: ${input.selectedRituals.length}).`
+      `A classe Ocultista concede ${ritualAllowance.min} rituais até NEX ${input.nex}% (selecionados: ${input.selectedRituals.length}).`
     );
   }
   if (input.selectedRituals.length > ritualAllowance.max) {
@@ -917,6 +932,18 @@ export function validateOrdemCreation(
         ? `Classe ${input.classe} não inicia com rituais sem poder paranormal específico.`
         : `Rituais selecionados (${input.selectedRituals.length}) excedem o limite para NEX ${input.nex}% (${ritualAllowance.max}).`
     );
+  }
+
+  if (ritualAllowance.max > 0) {
+    for (let index = 1; index < ORDEM_RITUAL_CIRCLE_NEX.length; index++) {
+      const circle = index + 1;
+      const unlockNex = ORDEM_RITUAL_CIRCLE_NEX[index];
+      const available = input.nex < unlockNex ? 0 : getOrdemExposureSteps(input.nex) - getOrdemExposureSteps(unlockNex) + 1;
+      const selected = input.selectedRituals.filter((ritual) => ritual.circle >= circle).length;
+      if (selected > available) {
+        addStepError(stepErrors, errors, "treinamento", `Em NEX ${input.nex}% é possível aprender até ${available} ritual(is) de ${circle}º círculo ou superior pela classe.`);
+      }
+    }
   }
 
   return {
@@ -958,6 +985,7 @@ export interface ValidateAssimilacaoCreationInput {
   selectedTraits: AssimilacaoTraitItem[];
   aptitudeUpgrades?: Partial<Record<AssimilacaoAptitudeKey, number>>;
   determinationLevel: number;
+  startingDeterminationLevel?: number;
   hasAdvancedStage: boolean;
 }
 
@@ -1040,6 +1068,23 @@ export function validateAssimilacaoCreation(
     }
   }
 
+  const ratings = new Map<string, number>([
+    ["Assimilação", 10 - input.determinationLevel],
+    ...ASSIMILACAO_INSTINCTS.map(({ key, label }) => [label, input.instincts[key]] as const),
+    ...aptitudes.map(({ key, label, base = 0 }) => [label, base + (input.aptitudeUpgrades?.[key] ?? 0)] as const),
+  ]);
+  for (const trait of input.selectedTraits) {
+    const requirement = ASSIMILACAO_TRAITS_CATALOG.find(({ id }) => id === trait.id)?.requirement;
+    if (!requirement) continue;
+    const meetsRequirements = requirement.split(" e ").every((clause) => {
+      const match = clause.match(/^(.+) (\d+)\+$/);
+      return match && match[1].split(" ou ").some((label) => (ratings.get(label) ?? 0) >= Number(match[2]));
+    });
+    if (!meetsRequirements) {
+      addStepError(stepErrors, errors, "propositos", `${trait.name} exige ${requirement}.`);
+    }
+  }
+
   const traitsCostTotal = input.selectedTraits.reduce((sum, t) => sum + Math.max(0, t.cost || 0), 0);
   const xpRemaining = ASSIMILACAO_STARTING_XP - traitsCostTotal - aptitudeXp;
   if (aptitudeXp > ASSIMILACAO_STARTING_XP) {
@@ -1049,7 +1094,8 @@ export function validateAssimilacaoCreation(
   }
 
   // Cabo de Guerra
-  const expectedDetermination = input.hasAdvancedStage ? 8 : 9;
+  const startingDetermination = Math.max(1, Math.min(9, input.startingDeterminationLevel ?? 9));
+  const expectedDetermination = startingDetermination - Number(input.hasAdvancedStage);
   if (input.determinationLevel !== expectedDetermination) {
     addStepError(
       stepErrors,

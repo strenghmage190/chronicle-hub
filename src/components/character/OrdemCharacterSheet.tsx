@@ -63,6 +63,7 @@ import {
   ORDEM_TRILHAS_BY_CLASS,
   calcOrdemMaxLoad,
   changeOrdemAttribute,
+  changeOrdemNex,
   calcOrdemUsedLoad,
   normalizeOrdemData,
   type OrdemClass,
@@ -484,7 +485,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 max={99}
                 value={ordem.nex}
                 onChange={(e) =>
-                  updateOrdem({ nex: Math.max(0, Math.min(99, Number(e.target.value) || 0)) })
+                  updateOrdem(changeOrdemNex(ordem, Number(e.target.value) || 0))
                 }
                 className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-bold text-cyan-300"
               />

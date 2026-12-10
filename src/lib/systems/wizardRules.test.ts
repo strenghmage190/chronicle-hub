@@ -20,7 +20,7 @@ import type {
   AssimilacaoKnowledgeKey,
   AssimilacaoPracticeKey,
 } from "./assimilacao";
-import { getOrdemExposureSteps, getOrdemStartingTrainingBonus, type OrdemAttributeKey } from "./ordem";
+import { calcOrdemStats, changeOrdemNex, createDefaultOrdemData, getOrdemExposureSteps, getOrdemStartingTrainingBonus, type OrdemAttributeKey } from "./ordem";
 
 function makeValidV5Input() {
   const attrs = {
@@ -294,6 +294,13 @@ describe("wizardRules", () => {
       expect(validateV20Creation({ ...base, bonusAbilities: { alertness: 3 } }).stepErrors.habilidades).toBeDefined();
     });
 
+    it("buys Humanity for two points and Willpower for one, up to ten dots", () => {
+      const base = makeValidV20Input();
+      expect(validateV20Creation({ ...base, bonusHumanity: 1, bonusWillpower: 2 }))
+        .toMatchObject({ isValid: true, freebieTraitCost: 4 });
+      expect(validateV20Creation({ ...base, bonusWillpower: 10 }).stepErrors.vantagens).toBeDefined();
+    });
+
     it("accepts a valid V20 character", () => {
       const res = validateV20Creation(makeValidV20Input());
       expect(res.isValid).toBe(true);
@@ -349,6 +356,10 @@ describe("wizardRules", () => {
     it("uses 20 exposure levels at NEX 99 and increases only selected skill ranks", () => {
       expect(getOrdemExposureSteps(95)).toBe(19);
       expect(getOrdemExposureSteps(99)).toBe(20);
+      expect(calcOrdemStats("Combatente", 99, 1, 1)).toEqual({ pvMax: 116, sanMax: 69, peMax: 60, peLimit: 20 });
+      expect(getOrdemRitualAllowance("Ocultista", 99).max).toBe(22);
+      const sheet = { ...createDefaultOrdemData(), nex: 95, pvMax: 100, sanMax: 90, peMax: 80 };
+      expect(changeOrdemNex(sheet, 99)).toMatchObject({ nex: 99, pvMax: 104, sanMax: 94, peMax: 85 });
       expect(getOrdemStartingTrainingBonus(5, true, true)).toBe(5);
       expect(getOrdemStartingTrainingBonus(35, true, true)).toBe(10);
       expect(getOrdemStartingTrainingBonus(70, false, true)).toBe(10);
@@ -453,6 +464,19 @@ describe("wizardRules", () => {
       expect(validateAssimilacaoCreation({ ...base, aptitudeUpgrades: { manufaturas: 2 } })).toMatchObject({
         isValid: true, aptitudeXp: 6, xpRemaining: 1,
       });
+    });
+
+    it("checks official trait prerequisites against the final Aptitude ratings", () => {
+      const input = {
+        instincts: baseInstincts,
+        knowledges: { ...baseKnowledges, geografia: 0, medicina: 1 },
+        practices: basePractices,
+        selectedTraits: [{ id: "agricultor", name: "Agricultor", cost: 1, requirement: "Geografia 1+", description: "" }],
+        determinationLevel: 9,
+        hasAdvancedStage: false,
+      };
+      expect(validateAssimilacaoCreation(input).stepErrors.propositos).toContain("Agricultor exige Geografia 1+.");
+      expect(validateAssimilacaoCreation({ ...input, aptitudeUpgrades: { geografia: 1 } }).isValid).toBe(true);
     });
 
     it("rejects XP overflow and aptitude > 2", () => {

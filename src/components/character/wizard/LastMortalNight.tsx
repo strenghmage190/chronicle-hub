@@ -55,6 +55,7 @@ export function EmbraceEchoes({ embrace, memory, onEmbrace, onMemory }: {
 
 export const bloodAges = [
   { name: "Sangue-Ralo", generations: [14, 15, 16], starting: 14, xp: 0, tone: "amber", effects: "Potência 0", icon: Droplet },
+  { name: "Recém-abraçado", generations: [12, 13], starting: 13, xp: 0, tone: "crimson", effects: "Potência 1 · sem Predador", icon: Droplet },
   { name: "Neófito", generations: [12, 13], starting: 13, xp: 15, tone: "crimson", effects: "Potência 1", icon: HeartPulse },
   { name: "Ancilla", generations: [10, 11], starting: 11, xp: 35, tone: "gold", effects: "−1 Hum. · +2 Vant. · +2 Def.", icon: Crown },
 ] as const;
@@ -117,7 +118,7 @@ export function LastMortalNight({
   onUploadingChange: (uploading: boolean) => void;
   age: string;
   generation: number;
-  onGeneration: (value: number) => void;
+  onGeneration: (value: number, selectedAge?: typeof bloodAges[number]["name"]) => void;
   onInspiration: () => void;
   embraceSummary: string;
   children: ReactNode;
@@ -198,7 +199,7 @@ export function LastMortalNight({
             <div className="mortal-shields">
               {bloodAges.map(({ name, generations, starting, xp, tone, effects, icon: Icon }) => (
                 <button type="button" key={name} data-tone={tone} aria-pressed={age === name} onClick={() => {
-                  onGeneration(starting);
+                  onGeneration(starting, name);
                   setAdjust(false);
                 }}>
                   <Icon size={19} aria-hidden="true" />

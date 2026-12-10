@@ -9,7 +9,7 @@ import { SheetCatalogPanel } from "./SheetCatalogPanel";
 import { useSheetCompendium } from "./useSheetCompendium";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { CatalogFilter } from "@/components/compendium/CatalogFilter";
-import { ordemElement } from "@/lib/compendium/ordemElement";
+import { ordemElement, ordemRitualFromCompendium } from "@/lib/compendium/ordemElement";
 import type { OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol, getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
@@ -44,18 +44,6 @@ interface OrdemCompendiumDrawerProps {
   canEdit: boolean;
   onAddRitual: (ritual: OrdemCompendiumRitualSelection) => void;
   onAddAbility: (ability: OrdemCompendiumAbilitySelection) => void;
-}
-
-function parseCircle(item: CompendiumItem): number {
-  const m = item.nivelOuCirculo.match(/\d+/);
-  if (m) return Math.max(1, Math.min(4, Number(m[0])));
-  return 1;
-}
-
-function parseCostPeNumber(item: CompendiumItem): number {
-  if (item.custos.length > 0) return Math.max(0, item.custos[0].quantidade);
-  const circle = parseCircle(item);
-  return circle * (circle + 1) / 2;
 }
 
 export function OrdemCompendiumDrawer({
@@ -229,13 +217,8 @@ export function OrdemCompendiumDrawer({
                         onClick={() => {
                           if (tab === "rituals") {
                             onAddRitual({
-                              name: item.nome,
+                              ...ordemRitualFromCompendium(item),
                               element: element === "Nenhum" ? "Conhecimento" : element,
-                              circle: parseCircle(item),
-                              costPe: parseCostPeNumber(item),
-                              execution: item.acao && item.acao !== "passivo" ? item.acao : "Padrão",
-                              range: item.alcance || "Curto",
-                              description: item.descricao,
                             });
                           } else {
                             onAddAbility({

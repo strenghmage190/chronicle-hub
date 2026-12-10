@@ -736,20 +736,23 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 </span>
               </div>
               <div className="mt-1.5 flex items-center justify-between gap-1">
-                <div className="flex gap-1">
+                <div className="grid min-w-0 grid-cols-5 gap-0.5">
                   {Array.from({ length: 10 }, (_, idx) => (
                     <button
                       key={idx}
                       type="button"
                       disabled={!canEdit}
-                      onClick={() => updateV20({ pathRating: idx + 1 }, true)}
-                      className={cn(
+                      onClick={() => updateV20({ pathRating: idx + 1 === v20.pathRating ? idx : idx + 1 }, true)}
+                      aria-label={`Definir ${v20.pathName} em ${idx + Number(idx + 1 !== v20.pathRating)}`}
+                      className="btn-ghost-glass grid min-h-11 min-w-11 place-items-center"
+                    >
+                      <span aria-hidden="true" className={cn(
                         "h-3.5 w-3.5 rounded-full border",
                         idx < v20.pathRating
                           ? "border-amber-400 bg-amber-500"
                           : "border-[var(--border)] bg-[var(--bg-surface)]"
-                      )}
-                    />
+                      )} />
+                    </button>
                   ))}
                 </div>
               </div>

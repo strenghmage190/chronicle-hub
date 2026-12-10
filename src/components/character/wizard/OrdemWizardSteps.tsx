@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { useToast } from "@/components/ui/ToastProvider";
+import { ordemRitualFromCompendium } from "@/lib/compendium/ordemElement";
 import { useWizardCatalog } from "@/lib/compendium/wizardCatalog";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createCharacter } from "@/lib/firebase/characters";
@@ -13,6 +14,7 @@ import {
   calcOrdemStats,
   createDefaultOrdemData,
   getOrdemExposureSteps,
+  getOrdemMaxRitualCircle,
   getOrdemStartingTrainingBonus,
   ORDEM_ATTRIBUTES,
   ORDEM_CLASSES,
@@ -204,30 +206,6 @@ const OFFICIAL_ORIGEM_DETAILS: Record<
   },
 };
 
-const OFFICIAL_FIRST_CIRCLE_RITUALS: Array<{
-  id: string;
-  name: string;
-  element: OrdemElement;
-  costPe: number;
-  execution: string;
-  range: string;
-  description: string;
-}> = [
-  { id: "r-arma-atroz", name: "Arma Atroz", element: "Sangue", costPe: 1, execution: "Padrão", range: "Toque", description: "Arma corpo a corpo recebe +2 em ataque e margem de ameaça." },
-  { id: "r-corpo-adaptado", name: "Corpo Adaptado", element: "Sangue", costPe: 1, execution: "Padrão", range: "Toque", description: "Alvo fica imune a calor, frio e respira em ambientes hostis." },
-  { id: "r-decadencia", name: "Decadência", element: "Morte", costPe: 1, execution: "Padrão", range: "Toque", description: "Causa 2d8+2 de dano de Morte (Fortitude reduz à metade)." },
-  { id: "r-cicatrizacao", name: "Cicatrização", element: "Morte", costPe: 1, execution: "Padrão", range: "Toque", description: "Cura 3d8+3 PV ao custo de envelhecimento acelerado." },
-  { id: "r-espirais-perdicao", name: "Espirais da Perdição", element: "Morte", costPe: 1, execution: "Padrão", range: "Curto", description: "Inimigo sofre -1d20 em ataques." },
-  { id: "r-amaldicoar-arma", name: "Amaldiçoar Arma", element: "Conhecimento", costPe: 1, execution: "Padrão", range: "Toque", description: "Arma causa +1d6 de dano paranormal do elemento escolhido." },
-  { id: "r-compreensao", name: "Compreensão Paranormal", element: "Conhecimento", costPe: 1, execution: "Padrão", range: "Toque", description: "Entende qualquer idioma escrito ou falado." },
-  { id: "r-pertubacao", name: "Perturbação", element: "Conhecimento", costPe: 1, execution: "Padrão", range: "Curto", description: "Obriga o alvo a cumprir uma ordem simples (Vontade anula)." },
-  { id: "r-terceiro-olho", name: "Terceiro Olho", element: "Conhecimento", costPe: 1, execution: "Padrão", range: "Pessoal", description: "Enxerga auras paranormais e manifestações do Outro Lado." },
-  { id: "r-eletrocussao", name: "Eletrocussão", element: "Energia", costPe: 1, execution: "Padrão", range: "Curto", description: "Causa 3d6 de dano de Energia e pode deixar vulnerável." },
-  { id: "r-embaralhar", name: "Embaralhar", element: "Energia", costPe: 1, execution: "Padrão", range: "Pessoal", description: "Cria 3 cópias ilusórias concedendo +6 na Defesa." },
-  { id: "r-coincidencia-forcada", name: "Coincidência Forçada", element: "Energia", costPe: 1, execution: "Padrão", range: "Curto", description: "Aliados recebem +2 em testes de perícia." },
-  { id: "r-cineraria", name: "Cinerária", element: "Medo", costPe: 1, execution: "Padrão", range: "Curto", description: "Névoa que fortalece rituais na área (+2 DT e dano máximo)." },
-];
-
 const PATENTE_CATEGORY_LIMITS: Record<string, string> = {
   Recruta: "Cat. I: 2 · Cat. II: 0 · Cat. III: 0 · Cat. IV: 0",
   Operador: "Cat. I: 3 · Cat. II: 1 · Cat. III: 0 · Cat. IV: 0",
@@ -318,35 +296,17 @@ export function OrdemWizardSteps({
   );
 
   const ritualCatalog = useMemo(() => {
-    const official = OFFICIAL_FIRST_CIRCLE_RITUALS.map((r) => ({
-      ...r,
-      origem: "oficial" as const,
-    }));
-    const homebrew = catalogItems
-      .filter((item) => item.origem === "homebrew" && /ritual/i.test(item.categoria))
-      .map((item) => {
-        const elMatch = ORDEM_ELEMENTS.find((el) =>
-          (item.subcategoria || item.tags.join(" ")).toLowerCase().includes(el.toLowerCase())
-        );
-        return {
-          id: item.id,
-          name: item.nome,
-          element: (elMatch ?? "Medo") as OrdemElement,
-          costPe: item.custos[0]?.quantidade ?? 1,
-          execution: "Padrão",
-          range: item.alcance || "Curto",
-          description: item.descricao,
-          origem: "homebrew" as const,
-        };
-      });
-
-    return [...homebrew, ...official].filter((r) => {
-      if (ritualElementFilter !== "Todos" && r.element !== ritualElementFilter) return false;
-      if (ritualSearch.trim() && !r.name.toLowerCase().includes(ritualSearch.toLowerCase())) {
-        return false;
-      }
-      return true;
-    });
+    const rituals = new Map<string, OrdemRitual & { origem: "oficial" | "homebrew" }>();
+    for (const item of catalogItems) {
+      if (!/^ritual$/i.test(item.categoria) && !(item.origem === "homebrew" && /ritual/i.test(item.categoria))) continue;
+      const ritual = ordemRitualFromCompendium(item);
+      const key = [ritual.name.toLocaleLowerCase("pt-BR"), ritual.element, ritual.circle].join("|");
+      if (!rituals.has(key)) rituals.set(key, { ...ritual, origem: item.origem });
+    }
+    return Array.from(rituals.values()).filter((ritual) =>
+      (ritualElementFilter === "Todos" || ritual.element === ritualElementFilter)
+      && ritual.name.toLocaleLowerCase("pt-BR").includes(ritualSearch.trim().toLocaleLowerCase("pt-BR"))
+    ).sort((a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"));
   }, [catalogItems, ritualElementFilter, ritualSearch]);
 
   const derivedStats = useMemo(
@@ -1103,7 +1063,7 @@ export function OrdemWizardSteps({
                 Rituais Iniciais ({selectedRituals.length}
                 {strict
                   ? ritualAllowance.max > 0
-                    ? ` / ${ritualAllowance.max} · mín. ${ritualAllowance.min}`
+                    ? ` / ${ritualAllowance.max}`
                     : " — exclusivo de Ocultista"
                   : ""}
                 )
@@ -1143,7 +1103,7 @@ export function OrdemWizardSteps({
               {ritualCatalog.map((r) => {
                 const selected = selectedRituals.some((item) => item.id === r.id);
                 const ritualLocked =
-                  strict && !selected && selectedRituals.length >= ritualAllowance.max;
+                  strict && !selected && (selectedRituals.length >= ritualAllowance.max || r.circle > getOrdemMaxRitualCircle(nex));
                 return (
                   <button
                     key={r.id}
@@ -1159,7 +1119,7 @@ export function OrdemWizardSteps({
                                 id: r.id,
                                 name: r.name,
                                 element: r.element,
-                                circle: 1,
+                                circle: r.circle,
                                 costPe: r.costPe,
                                 execution: r.execution,
                                 range: r.range,
@@ -1192,7 +1152,7 @@ export function OrdemWizardSteps({
                       </div>
                       <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300">
                         {selected ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                        {r.costPe} PE
+                        {r.circle}º círculo · {r.costPe} PE
                       </span>
                     </div>
                     <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">

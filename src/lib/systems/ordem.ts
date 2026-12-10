@@ -162,6 +162,12 @@ export function getOrdemExposureSteps(nex: number): number {
   return nex === 99 ? 20 : Math.max(1, Math.floor(nex / 5));
 }
 
+export const ORDEM_RITUAL_CIRCLE_NEX = [5, 25, 55, 85] as const;
+
+export function getOrdemMaxRitualCircle(nex: number): number {
+  return ORDEM_RITUAL_CIRCLE_NEX.filter((threshold) => nex >= threshold).length;
+}
+
 export const ORDEM_TRAINED_ONLY_SKILLS: ReadonlySet<string> = new Set([
   "Adestramento", "Artes", "Ciências", "Crime", "Ocultismo",
   "Pilotagem", "Profissão", "Religião", "Tática", "Tecnologia",
@@ -243,7 +249,7 @@ export function calcOrdemStats(
       peLimit: 1,
     };
   }
-  const steps = Math.max(1, Math.floor(nex / 5));
+  const steps = getOrdemExposureSteps(nex);
   const extraSteps = Math.max(0, steps - 1);
   if (classe === "Combatente") {
     return {
@@ -360,6 +366,23 @@ export function normalizeOrdemData(raw?: Record<string, unknown>): OrdemSystemDa
   };
 }
 
+export function changeOrdemNex(sheet: OrdemSystemData, value: number): Partial<OrdemSystemData> {
+  const nex = Math.max(0, Math.min(99, Math.trunc(value)));
+  if (nex === sheet.nex) return {};
+  const { vig, pre } = sheet.attributes;
+  const before = calcOrdemStats(sheet.classe, sheet.nex, vig, pre);
+  const after = calcOrdemStats(sheet.classe, nex, vig, pre);
+  const pvMax = Math.max(1, sheet.pvMax + after.pvMax - before.pvMax);
+  const sanMax = Math.max(1, sheet.sanMax + after.sanMax - before.sanMax);
+  const peMax = Math.max(1, sheet.peMax + after.peMax - before.peMax);
+  return {
+    nex, pvMax, sanMax, peMax,
+    pvCurrent: Math.min(sheet.pvCurrent, pvMax),
+    sanCurrent: Math.min(sheet.sanCurrent, sanMax),
+    peCurrent: Math.min(sheet.peCurrent, peMax),
+  };
+}
+
 export type OrdemResourceField = "pv" | "san" | "pe" | "nex";
 
 export function applyOrdemResourceDelta(
@@ -384,10 +407,7 @@ export function applyOrdemResourceDelta(
         peCurrent: Math.max(0, Math.min(data.peMax, data.peCurrent + delta)),
       };
     case "nex":
-      return {
-        ...data,
-        nex: Math.max(0, Math.min(99, data.nex + delta)),
-      };
+      return { ...data, ...changeOrdemNex(data, data.nex + delta) };
   }
 }
 

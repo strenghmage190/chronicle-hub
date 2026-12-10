@@ -38,6 +38,7 @@ import {
   V5_ATTRIBUTE_TARGETS,
   type V5SkillSpreadId,
 } from "@/lib/compendium/vtm-v5";
+import { rollGenericDice } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createCharacter } from "@/lib/firebase/characters";
 import {
@@ -352,6 +353,7 @@ export function VampireWizardSteps({
   const [customAdvDesc, setCustomAdvDesc] = useState("");
   const [v5Touchstones,setV5Touchstones] = useState<Touchstone[]>(()=>roman.slice(0,3).map(id=>({id,name:"",conviction:"",bond:"Família"})));
   const [age,setAge]=useState("Neófito");
+  const [fledglingHumanityBonus, setFledglingHumanityBonus] = useState(false);
   const [thinBloodTraits,setThinBloodTraits]=useState<{merit:string[];flaw:string[]}>({merit:[],flaw:[]});
   const [faction,setFaction]=useState("");
 
@@ -415,6 +417,8 @@ export function VampireWizardSteps({
     knowledges: 0 | 1 | 2;
   }>({ talents: 0, skills: 1, knowledges: 2 });
   const [v20BonusAttributes, setV20BonusAttributes] = useState<Partial<Record<V20AttributeKey, number>>>({});
+  const [v20BonusHumanity, setV20BonusHumanity] = useState(0);
+  const [v20BonusWillpower, setV20BonusWillpower] = useState(0);
   const [v20BonusAbilities, setV20BonusAbilities] = useState<Record<string, number>>({});
   const [v20Abilities, setV20Abilities] = useState<Record<string, number>>(() => {
     const m: Record<string, number> = {};
@@ -426,6 +430,10 @@ export function VampireWizardSteps({
     selfControl: 1,
     courage: 1,
   });
+  useEffect(() => {
+    setV20BonusHumanity(bonus => Math.min(bonus, 10 - v20Virtues.conscience - v20Virtues.selfControl));
+    setV20BonusWillpower(bonus => Math.min(bonus, 10 - v20Virtues.courage));
+  }, [v20Virtues]);
   const [v20Disciplines, setV20Disciplines] = useState<Discipline[]>([
     { id: "v20d-1", name: "Rapidez", level: 2, powers: [] },
     { id: "v20d-2", name: "Potência", level: 1, powers: [] },
@@ -475,6 +483,7 @@ export function VampireWizardSteps({
     v5Advantages: draftField(v5Advantages, updatePurchases),
     v5Touchstones: draftField(v5Touchstones, setV5Touchstones),
     age: draftField(age, setAge),
+    fledglingHumanityBonus: draftField(fledglingHumanityBonus, setFledglingHumanityBonus),
     thinBloodTraits: draftField(thinBloodTraits, setThinBloodTraits),
     faction: draftField(faction, setFaction),
     sect: draftField(sect, setSect),
@@ -506,6 +515,7 @@ export function VampireWizardSteps({
     setStep(0);
     setPlayerName(defaultPlayerName);
     setGeneration(13); setAge("Neófito");
+    setFledglingHumanityBonus(false);
     setBloodPotency(1);
     const initialClan=isV20 || initialMode==="quick" ? "Brujah" : "";
     setClan(initialClan); setClanCandidate(initialClan || "Brujah"); setBrowseClan(true); setV5Disciplines([]);
@@ -576,7 +586,10 @@ export function VampireWizardSteps({
 
   const v5Predator=selectedPredator.name==="Extorsionário" ? {...selectedPredator,grantsAdvantages:[...selectedPredator.grantsAdvantages,...[["Contatos",contacts],["Recursos",3-contacts]].map(([name,dots])=>({name:String(name),dots:Number(dots),type:"background" as const,description:"Rede da predação"})).filter(a=>a.dots>0)]}:selectedPredator;
   const isThinBloodV5 = !isV20 && clan === "Sangue-Ralo";
-  const inheritedAdvantages: Advantage[] = isThinBloodV5 ? [] : v5Predator.grantsAdvantages.map((g, i) => ({
+  const isFledglingV5 = !isV20 && age === "Recém-abraçado";
+  const canChoosePredator = !isV20 && !isThinBloodV5 && !isFledglingV5;
+  const baseHumanity = 7 - Number(ancilla) + Number(isFledglingV5 && isStoryteller && fledglingHumanityBonus);
+  const inheritedAdvantages: Advantage[] = !canChoosePredator ? [] : v5Predator.grantsAdvantages.map((g, i) => ({
     ...g, id: "predator:" + v5Predator.name + ":" + i,
     description: g.description + " (Predador: " + v5Predator.name + ")",
   }));
@@ -616,11 +629,11 @@ export function VampireWizardSteps({
     return "";
   }
   const chosenPredatorDiscipline =
-    !isV20 && !isThinBloodV5
+    canChoosePredator
       ? (v5Predator?.disciplineOptions[predatorDiscIdx] ?? null)
       : null;
 
-  const humanity = clamp(7 - Number(ancilla) + (isThinBloodV5 ? 0 : v5Predator.humanityDelta),0,10);
+  const humanity = clamp(baseHumanity + (canChoosePredator ? v5Predator.humanityDelta : 0), 0, 10);
   const disciplinesWithHunt = useMemo(()=>{
     if (!chosenPredatorDiscipline) return v5Disciplines;
     const base = v5Disciplines.find(d=>d.name===chosenPredatorDiscipline);
@@ -650,13 +663,13 @@ export function VampireWizardSteps({
   const remainingPowers = Math.max(0,3-v5Disciplines.reduce((total,d)=>total+d.powers.length,0));
   function confirmHunt() {
     if (!huntReady || !inspectedHunt) return;
-    setHumanityChange(clamp(7 - Number(ancilla) + inspectedHunt.humanityDelta, 0, 10) - humanity);
+    setHumanityChange(clamp(baseHumanity + inspectedHunt.humanityDelta, 0, 10) - humanity);
     setPredatorName(hunt.name); setPredatorDiscIdx(hunt.disc); setPredatorSpecIdx(hunt.spec);
     setContacts(hunt.contacts); setPredatorPower(hunt.power);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setStep(3);
     else setHuntConfirmed(true);
   }
-  const predatorSpecialty = !isThinBloodV5 && predatorName
+  const predatorSpecialty = canChoosePredator && predatorName
     ? v5Predator.specialtyOptions[predatorSpecIdx] ?? v5Predator.specialtyOptions[0]
     : undefined;
   const predatorSkillBenefit = resolveV5PredatorSpecialty(v5Skills, predatorSpecialty);
@@ -776,6 +789,8 @@ export function VampireWizardSteps({
         abilities: v20Abilities,
         bonusAttributes: strict ? v20BonusAttributes : undefined,
         bonusAbilities: strict ? v20BonusAbilities : undefined,
+        bonusHumanity: strict ? v20BonusHumanity : 0,
+        bonusWillpower: strict ? v20BonusWillpower : 0,
         disciplines: v20Disciplines,
         virtues: v20Virtues,
         backgrounds: v20Backgrounds,
@@ -792,6 +807,8 @@ export function VampireWizardSteps({
       strict,
       v20BonusAttributes,
       v20BonusAbilities,
+      v20BonusHumanity,
+      v20BonusWillpower,
       v20Disciplines,
       v20Virtues,
       v20Backgrounds,
@@ -803,7 +820,7 @@ export function VampireWizardSteps({
   const stepErrors = {...v5CreationValidation.stepErrors};
   if(!name.trim()) stepErrors.identidade=["Dê um nome ao personagem.",...(stepErrors.identidade??[])];
   if(!clan) stepErrors.cla=["Consagre seu clã.",...(stepErrors.cla??[])];
-  if(!isThinBloodV5 && (!predatorName || !predatorPower || huntPending))
+  if(canChoosePredator && (!predatorName || !predatorPower || huntPending))
     stepErrors.predador=["Confirme a predação, a especialidade e o poder."];
   if(clanCandidate!==clan) stepErrors.cla=["Confirme o clã inspecionado.",...(stepErrors.cla??[])];
   const errors=Object.values(stepErrors).flat();
@@ -852,7 +869,7 @@ export function VampireWizardSteps({
     }
   }
 
-  const renderV20Bonus = (label: string, base: number, dots: number, cost: number, onChange: (dots: number) => void) => (
+  const renderV20Bonus = (label: string, base: number, dots: number, cost: number, onChange: (dots: number) => void, max = 5) => (
     <select
       aria-label={`Pontos de Bônus para ${label}`}
       className="input-dark rounded px-1.5 py-0.5 text-[10px]"
@@ -860,11 +877,14 @@ export function VampireWizardSteps({
       onChange={(event) => onChange(Number(event.target.value))}
     >
       <option value={0}>Sem bônus</option>
-      {Array.from({ length: 5 - base }, (_, index) => index + 1).map((bonus) => (
+      {Array.from({ length: max - base }, (_, index) => index + 1).map((bonus) => (
         <option key={bonus} value={bonus}>{base + bonus}● · {bonus * cost} pts</option>
       ))}
     </select>
   );
+  const v20BaseHumanity = clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10);
+  const v20StartingHumanity = clamp(v20BaseHumanity + (strict ? v20BonusHumanity : 0), 0, 10);
+  const v20StartingWillpower = clamp(v20Virtues.courage + (strict ? v20BonusWillpower : 0), 1, 10);
   const v20BonusRemaining = v20CreationValidation.maxMeritsAllowed -
     v20CreationValidation.meritsTotal - v20CreationValidation.freebieTraitCost;
 
@@ -922,7 +942,7 @@ export function VampireWizardSteps({
 
   const handleSubmit = async () => {
     if (!name.trim() || submitLock.current || saving || portraitUploading || (strict && !activeValidation.isValid)) return;
-    if (!isV20 && mode === "guided" && (!clan || (!isThinBloodV5 && (!predatorName || huntPending)))) return;
+    if (!isV20 && mode === "guided" && (!clan || (canChoosePredator && (!predatorName || huntPending)))) return;
     if (!isV20 && mode === "guided" && Object.values(v5Attrs).some(n => n < 1)) return;
 
     submitLock.current = true;
@@ -949,6 +969,7 @@ export function VampireWizardSteps({
               systemData: embraceData,
               sire: sire.trim(),
               bloodPotency: quickBp,
+              predatorType: "",
               healthMax: calcDerivedHealthMax(quickAttrs.stamina),
               willpowerMax: calcDerivedWillpowerMax(quickAttrs.composure, quickAttrs.resolve),
             },
@@ -960,6 +981,9 @@ export function VampireWizardSteps({
           const defaults = createDefaultV20Data(generation);
           const quickSystemData: V20SystemData = {
             ...defaults,
+            bloodPoolCurrent: rollGenericDice(1, 10).total,
+            willpowerPerm: defaults.virtues.courage,
+            willpowerTemp: defaults.virtues.courage,
             attributes: isNosferatuV20 ? { ...defaults.attributes, appearance: 0 } : defaults.attributes,
             weakness: v20ClanInfo.weakness,
           };
@@ -984,7 +1008,7 @@ export function VampireWizardSteps({
       }
 
       if (!isV20) {
-        const applyPredator = !isThinBloodV5;
+        const applyPredator = canChoosePredator;
         const finalSkills = { ...v5Skills };
         const finalSpecialties: Specialty[] = [...v5Specialties];
         if (predatorSkillBenefit?.kind === "dot") {
@@ -1067,8 +1091,8 @@ export function VampireWizardSteps({
         finishCreation(id, true);
       } else {
         const defaults = createDefaultV20Data(v20EffectiveGeneration);
-        const finalPath = clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10);
-        const finalWp = clamp(v20Virtues.courage, 1, 10);
+        const finalPath = v20StartingHumanity;
+        const finalWp = v20StartingWillpower;
         const attributes = { ...v20Attrs };
         const abilities = { ...v20Abilities };
         if (strict) {
@@ -1082,7 +1106,7 @@ export function VampireWizardSteps({
           demeanor: v20Demeanor,
           attributes,
           abilities,
-          bloodPoolCurrent: v20GenRules.bloodPoolMax,
+          bloodPoolCurrent: rollGenericDice(1, 10).total,
           bloodPoolMax: v20GenRules.bloodPoolMax,
           willpowerPerm: finalWp,
           willpowerTemp: finalWp,
@@ -1144,8 +1168,11 @@ export function VampireWizardSteps({
     </>
   );
 
-  function changeGeneration(next: number) {
-    const selected = bloodAges.find(option => option.generations.some(value => value === next));
+  function changeGeneration(next: number, selectedAge = age) {
+    const matchesGeneration = (option: typeof bloodAges[number]) => option.generations.some(value => value === next);
+    const selected = bloodAges.find(option => option.name === selectedAge && matchesGeneration(option))
+      ?? bloodAges.find(option => option.name === "Neófito" && matchesGeneration(option))
+      ?? bloodAges.find(matchesGeneration);
     if (!selected) return;
     setAge(selected.name);
     setGeneration(next);
@@ -1194,7 +1221,7 @@ export function VampireWizardSteps({
     <div className="space-y-3 text-xs">
       {!isV20 && <div className="blood-ritual">
         <div className="blood-portrait" data-clan={clan} style={clanStyle(clan)}>{avatarUrl && <img src={avatarUrl} alt={name || "Retrato"}/>}<span key={clan} data-impact={consecrating || undefined} className={clan ? "vitae-wax" : "vitae-empty"} style={clanStyle(clan)}><ClanSigil name={clan}/></span><strong>{name || clan || "Sem nome"}</strong>{concept && <small>{concept}</small>}</div>
-        <p>{generation}ª · {age} · Potência {clamp(bloodPotency + (isThinBloodV5 ? 0 : v5Predator?.bloodPotencyDelta ?? 0),0,10)}</p>
+        <p>{generation}ª · {age} · Potência {clamp(bloodPotency + (canChoosePredator ? (v5Predator.bloodPotencyDelta ?? 0) : 0),0,10)}</p>
         {step===6 && unnamedLinks>0 && <p>{unnamedLinks} {unnamedLinks===1?"vínculo":"vínculos"} sem nome na teia</p>}
         {(sire || sireClan) && <p>Senhor · {sire || "Desconhecido"}{sireClan && " · " + sireClan}</p>}
         {embrace && <p>Abraço · {embrace}</p>}
@@ -1236,7 +1263,7 @@ export function VampireWizardSteps({
           <p className="text-[10px] text-[var(--text-muted)]">Força de Vont.</p>
           <p key={statPulse.willpower} className={cn("font-mono font-bold text-amber-200", statPulse.willpower > 0 && "effigy-stat-pulse")}>
             {isV20
-              ? clamp(v20Virtues.courage, 1, 10)
+              ? v20StartingWillpower
               : calcDerivedWillpowerMax(v5Attrs.composure, v5Attrs.resolve)}
           </p>
         </div>
@@ -1244,14 +1271,14 @@ export function VampireWizardSteps({
           <p className="text-[10px] text-[var(--text-muted)]">Humanidade</p>
           <p className="font-mono font-bold text-sky-200" data-humanity-change={humanityChange ? (humanityChange > 0 ? "gain" : "loss") : undefined}>
             {isV20
-              ? clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10)
+              ? v20StartingHumanity
               : humanity}
             {!!humanityChange && <small className="vitae-delta">{humanityChange > 0 ? "+" : ""}{humanityChange}</small>}
           </p>
         </div>
       </div>
 
-      {!isV20 && !isThinBloodV5 && predatorName ? (
+      {canChoosePredator && predatorName ? (
         <div className="rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[11px]">
           <span className="text-[var(--text-muted)]">Predador: </span>
           <span className="font-semibold text-amber-200">{v5Predator.name}</span>
@@ -1723,7 +1750,7 @@ export function VampireWizardSteps({
         {label:"Consagrar este sangue", disabled:!clanCandidate, run:confirmClan} :
         step===1 && !isThinBloodV5 && remainingPowers>0 && strict ?
         {label:"Falta"+(remainingPowers===1?" 1 poder":"m "+remainingPowers+" poderes"),disabled:true,run:()=>{}} :
-        step===2 && !isThinBloodV5 && (huntPending || huntConfirmed) ? {label:"Assumir esta predação",disabled:!huntReady || huntConfirmed,run:confirmHunt} : undefined : undefined}
+        step===2 && canChoosePredator && (huntPending || huntConfirmed) ? {label:"Assumir esta predação",disabled:!huntReady || huntConfirmed,run:confirmHunt} : undefined : undefined}
       atmosphere={!isV20 && mode==="guided" ? clanStyle(step===1 ? clanCandidate : clan) : undefined}
       steps={steps}
       stepIndex={step}
@@ -1733,7 +1760,7 @@ export function VampireWizardSteps({
       isStoryteller={isStoryteller}
       allowHouseRules={allowHouseRules}
       onToggleHouseRules={setAllowHouseRules}
-      canSubmit={Boolean(name.trim()) && (isV20 || mode === "quick" || (Boolean(clan) && (isThinBloodV5 || (Boolean(predatorName) && !huntPending)) && Object.values(v5Attrs).every(n => n >= 1))) && (mode === "quick" || allowHouseRules || activeValidation.isValid)}
+      canSubmit={Boolean(name.trim()) && (isV20 || mode === "quick" || (Boolean(clan) && (!canChoosePredator || (Boolean(predatorName) && !huntPending)) && Object.values(v5Attrs).every(n => n >= 1))) && (mode === "quick" || allowHouseRules || activeValidation.isValid)}
       submitting={saving || awakening || portraitUploading}
       submitLabel="Concluir Abraço"
       onSubmit={handleSubmit}
@@ -1911,7 +1938,7 @@ export function VampireWizardSteps({
           </div>
         ) : step === 2 ? (
           <section className="vitae-page">
-            {isThinBloodV5 ? <p>Sangue-Ralo começa sem tipo de predador. Você pode seguir para os atributos.</p> :
+            {!canChoosePredator ? <p>{isThinBloodV5 ? "Sangue-Ralo" : "Recém-abraçado"} começa sem Tipo de Predador.</p> :
               <HuntArchive entries={v5PredatorOptions} selected={inspectedHunt ?? v5PredatorOptions[0]} hunt={hunt}
                 disciplines={v5Disciplines} powers={huntPowers} confirmedName={predatorName} sealed={huntConfirmed}
                 ready={huntReady} change={setHunt} inspect={name=>{
@@ -1972,7 +1999,7 @@ export function VampireWizardSteps({
                     value={discipline.powers[0]} onChange={power=>pick(discipline.name,power?[power]:[])}/>}
                 </fieldset>;
               })}</section>}
-            {!isThinBloodV5 && <section className="predator-bequest"><header><Droplet/><h3>Herança da caça</h3><b>0 pontos pessoais</b></header>
+            {canChoosePredator && <section className="predator-bequest"><header><Droplet/><h3>Herança da caça</h3><b>0 pontos pessoais</b></header>
               {predatorName ? <><h4>{v5Predator.name}</h4>
               <ul>{inheritedAdvantages.map(a => <li key={a.id}><strong>{a.name}</strong> · {a.dots} em {a.type==="flaw"?"Defeitos":"Vantagens"}</li>)}
               {chosenPredatorDiscipline && <li>{chosenPredatorDiscipline} +1{predatorPower && " · "+predatorPower.name}</li>}
@@ -2002,6 +2029,12 @@ export function VampireWizardSteps({
           </div>
         ) : (
           <div className="space-y-4">
+            {isFledglingV5 && isStoryteller && (
+              <button type="button" className="btn-ghost-glass min-h-11" aria-pressed={fledglingHumanityBonus}
+                onClick={() => setFledglingHumanityBonus(value => !value)}>
+                Começar com Humanidade 8
+              </button>
+            )}
             <HumanitySanctuary humanity={humanity} anchors={v5Touchstones} onChange={setV5Touchstones}/>
             <section className="blood-ritual ritual-tenets"><h4>Princípios da crônica</h4><div className="blood-chips">{["Proteja os inocentes","Respeite o domínio alheio","Nunca traia a coterie"].map(v=><button key={v} type="button" disabled={tenets.includes(v)||tenets.every(t=>t.trim())} onClick={()=>setTenets(old=>old.map((t,i)=>i===old.findIndex(x=>!x.trim())?v:t))}>{v}</button>)}</div>{tenets.map((value,i)=><input key={i} placeholder={`Princípio ${i+1}`} aria-label={`Princípio ${i+1}`} maxLength={300} value={value} onChange={e=>setTenets(tenets.map((v,j)=>i===j?e.target.value:v))}/>)}</section>
           </div>
@@ -2361,6 +2394,17 @@ export function VampireWizardSteps({
                 Qualidades: {v20CreationValidation.meritsTotal} / {v20CreationValidation.maxMeritsAllowed} pts · Defeitos: {v20CreationValidation.flawsTotal} / 7 pts máx
               </span>
             </div>
+            {strict && (
+              <fieldset className="flex flex-wrap gap-3 rounded-xl border border-white/10 bg-black/30 p-3">
+                <legend className="text-xs text-amber-200">Pontos de Bônus · {v20BonusRemaining} disponíveis</legend>
+                <label className="flex items-center gap-2 text-xs">
+                  Humanidade {renderV20Bonus("Humanidade", v20BaseHumanity, v20BonusHumanity, 2, setV20BonusHumanity, 10)}
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  Força de Vontade {renderV20Bonus("Força de Vontade", v20Virtues.courage, v20BonusWillpower, 1, setV20BonusWillpower, 10)}
+                </label>
+              </fieldset>
+            )}
             <div className="space-y-2 rounded-xl border border-white/10 bg-black/30 p-3">
               <span className="text-xs font-semibold text-amber-200">
                 Antecedentes ({v20CreationValidation.backgroundsTotal} / 5●)

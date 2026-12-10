@@ -477,7 +477,7 @@ function StandardDiceDrawer({
         pool: detail.v5Pool ?? v5Pool,
         hunger: detail.v5Hunger ?? v5Hunger,
         label: detail.label,
-        mode: detail.v5Mode,
+        mode: detail.v5Mode === "Remorso" ? detail.v5Mode : undefined,
         impaired: detail.npcRoll ? false : detail.v5HumanityImpaired,
         surge: detail.v5Mode === "Remorso" || detail.npcRoll ? false : undefined,
       });

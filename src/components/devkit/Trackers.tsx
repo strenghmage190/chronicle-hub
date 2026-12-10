@@ -11,7 +11,8 @@ import type { CampaignSystem } from "@/lib/systems/types";
 import { StatusBar } from "../../../packages/beyonders-sheet/styles/css/novo/app/components/StatusBar";
 import { TrackerArtwork, TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { ThreeStateTracker } from "@/components/ui/ThreeStateTracker";
-import { applyCharacterTrackerField, createDefaultCharacterPayload } from "@/lib/v5/rules";
+import { applyCharacterTrackerField, createDefaultCharacterPayload, getV5RemorsePool, resolveV5Remorse } from "@/lib/v5/rules";
+import { rollV5Pool } from "@/lib/dice/engine";
 import { HumanityTracker } from "@/components/ui/HumanityTracker";
 import { HungerTracker } from "@/components/ui/HungerTracker";
 import { V20HealthTrack } from "@/components/character/shared/V20HealthTrack";
@@ -82,7 +83,10 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
     Array(7).fill(critical ? "aggravated" : "none"),
   );
   const [wounds, setWounds] = useState({ superficial: critical ? 0 : 1, aggravated: critical ? 6 : 0 }),
-    [human, setHuman] = useState(() => ({ ...createDefaultCharacterPayload({ campaignId: "devkit", userId: "devkit", name: "Demonstração", playerName: "" }), stains: 1 }));
+    [human, setHuman] = useState(() => {
+      const sheet = createDefaultCharacterPayload({ campaignId: "devkit", userId: "devkit", name: "Demonstração", playerName: "" });
+      return { ...sheet, ...applyCharacterTrackerField(sheet, "stains", critical ? 4 : 1) };
+    });
   if (stress === "Vazio" && system !== "generic")
     return <p className="dk-empty">Nenhum recurso registrado.</p>;
   if (system === "vtm_v5")
@@ -104,8 +108,17 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
             )
           }
         />
-        <HumanityTracker humanity={human.humanity} stains={human.stains} humanityImpaired={human.humanityImpaired}
-          onAdjust={(field, delta) => setHuman((current) => ({ ...current, ...applyCharacterTrackerField(current, field, delta) }))} />
+        <HumanityTracker
+          humanity={human.humanity}
+          stains={human.stains}
+          humanityImpaired={human.humanityImpaired}
+          disabled={stress === "Desabilitado"}
+          onAdjust={(field, delta) => setHuman((current) => ({ ...current, ...applyCharacterTrackerField(current, field, delta) }))}
+          onRollRemorse={() => {
+            const { successes } = rollV5Pool(getV5RemorsePool(human.humanity, human.stains), 0);
+            setHuman({ ...human, ...resolveV5Remorse(human, successes > 0) });
+          }}
+        />
       </div>
     );
   if (system === "vtm_v20")

@@ -261,6 +261,9 @@ export function AssimilacaoWizardSteps({
   const hasAdvancedStage = selectedTraits.some(
     (t) => isAdvancedStageTrait(t.id) || isAdvancedStageTrait(t.name)
   );
+  const canAdjustDetermination = !strict || isStoryteller;
+  const minDetermination = strict && !hasAdvancedStage ? 1 : 0;
+  const maxDetermination = strict ? 9 - Number(hasAdvancedStage) : 10;
   const validation = useMemo(
     () =>
       validateAssimilacaoCreation({
@@ -270,9 +273,10 @@ export function AssimilacaoWizardSteps({
         selectedTraits,
         aptitudeUpgrades: strict ? aptitudeUpgrades : undefined,
         determinationLevel,
+        startingDeterminationLevel: isStoryteller ? determinationLevel + Number(hasAdvancedStage) : undefined,
         hasAdvancedStage,
       }),
-    [instincts, knowledges, practices, selectedTraits, strict, aptitudeUpgrades, determinationLevel, hasAdvancedStage]
+    [instincts, knowledges, practices, selectedTraits, strict, aptitudeUpgrades, determinationLevel, hasAdvancedStage, isStoryteller]
   );
   const {
     instinctSpent,
@@ -319,11 +323,7 @@ export function AssimilacaoWizardSteps({
     setSelectedTraits(next);
 
     if (isAdvancedStageTrait(trait.id) || isAdvancedStageTrait(trait.name)) {
-      if (!exists) {
-        setDeterminationLevel((prev) => Math.min(prev, 8));
-      } else {
-        setDeterminationLevel(9);
-      }
+      setDeterminationLevel((previous) => exists ? Math.min(10, previous + 1) : Math.max(0, previous - 1));
     }
   };
 
@@ -1017,26 +1017,31 @@ export function AssimilacaoWizardSteps({
             <div className="flex items-center justify-between gap-2 text-xs">
               <button
                 type="button"
-                disabled={strict}
-                onClick={() => setDeterminationLevel((prev) => Math.max(0, prev - 1))}
+                disabled={!canAdjustDetermination || determinationLevel <= minDetermination}
+                onClick={() => setDeterminationLevel((prev) => Math.max(minDetermination, prev - 1))}
                 className="btn-ghost-glass min-h-[36px] rounded-lg px-3 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 −1 Determinação
               </button>
               <span className="text-center text-[11px] text-[var(--text-muted)]">
                 {strict
-                  ? "Regra inicial: 9/1 (ou 8/2 com Estágio Avançado)"
+                  ? "Início recomendado em 9/1. Estágio Avançado reduz a Determinação em 1."
                   : "Soma sempre igual a 10"}
               </span>
               <button
                 type="button"
-                disabled={strict}
-                onClick={() => setDeterminationLevel((prev) => Math.min(10, prev + 1))}
+                disabled={!canAdjustDetermination || determinationLevel >= maxDetermination}
+                onClick={() => setDeterminationLevel((prev) => Math.min(maxDetermination, prev + 1))}
                 className="btn-ghost-glass min-h-[36px] rounded-lg px-3 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 +1 Determinação
               </button>
             </div>
+            {tugOfWar.assimilationLevel > 1 && (
+              <p className="text-xs text-[var(--text-secondary)]">
+                Antes de jogar, faça o Teste de Assimilação na ficha para definir as mutações iniciais.
+              </p>
+            )}
           </div>
 
           {/* 3 Health Bands */}

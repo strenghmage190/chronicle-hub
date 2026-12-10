@@ -722,9 +722,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 label: "Teste de Sangue (Rouse Check)",
                 characterId: character.id,
                 characterName: character.name,
-                v5Pool: 1,
+                v5Mode: "Despertar o Sangue",
                 v5Hunger: character.hunger,
-                v5HumanityImpaired: character.humanityImpaired ?? false,
                 v5BloodPotency: character.bloodPotency,
                 v5WillpowerAvailable: willpowerAvailable,
               })

@@ -116,7 +116,7 @@ export async function createCharacter(params: {
     clan: (mergedInit.clan ?? basePayload.clan).trim().slice(0, 80) || basePayload.clan,
     concept: (mergedInit.concept ?? basePayload.concept).trim().slice(0, 200),
     sire: (mergedInit.sire ?? basePayload.sire).trim().slice(0, 120),
-    predatorType: (mergedInit.predatorType ?? basePayload.predatorType).trim().slice(0, 80),
+    predatorType: system === "vtm_v5" ? (mergedInit.predatorType ?? "").trim().slice(0, 80) : "",
     ambition: (mergedInit.ambition ?? basePayload.ambition).trim().slice(0, 300),
     desire: (mergedInit.desire ?? basePayload.desire).trim().slice(0, 300),
   };
@@ -547,15 +547,19 @@ export async function adjustOrdemResource(
     const snap = await transaction.get(charRef);
     if (!snap.exists()) throw new Error("Ficha não encontrada.");
     const current = snap.data() as CharacterData;
+    if (current.system && current.system !== "ordem_paranormal") throw new Error("Esta ação exige uma ficha de Ordem Paranormal.");
     const ordemData = normalizeOrdemData(current.systemData);
     if (requireFullCost && field === "pe" && ordemData.peCurrent + delta < 0) {
       throw new Error("PE insuficientes para esse custo.");
     }
     const nextOrdem = applyOrdemResourceDelta(ordemData, field, delta);
-    transaction.update(charRef, {
-      systemData: nextOrdem as unknown as Record<string, unknown>,
-      updatedAt: serverTimestamp(),
-    });
+    const updates = Object.fromEntries(
+      (Object.keys(nextOrdem) as (keyof typeof nextOrdem)[])
+        .filter((key) => nextOrdem[key] !== ordemData[key])
+        .map((key) => [`systemData.${key}`, nextOrdem[key]]),
+    );
+    if (!Object.keys(updates).length) return;
+    transaction.update(charRef, { ...updates, updatedAt: serverTimestamp() });
   });
 }
 
