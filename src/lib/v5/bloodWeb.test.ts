@@ -69,3 +69,9 @@ it("leva o sentimento e a lembrança do Abraço ao fio do Senhor", () => {
     note: "Brujah · Uma chave no bolso",
   });
 });
+
+it("abre vínculos para antecedentes próprios e reserva o Refúgio e o Status ao domínio", () => {
+  const rows = ["Rede portuária", "Refúgio", "Status"].map(name => ({ ...contact, id: name, name }));
+  const nodes = sources("", "", "", rows, []);
+  expect(nodes.slice(1)).toMatchObject([{ sourceKey: "source:merit:Rede portuária", wireType: "network", originLabel: "Ato VII · 1•" }]);
+});

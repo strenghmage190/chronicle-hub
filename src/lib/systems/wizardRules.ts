@@ -385,10 +385,10 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
 
   // Vantagens & Defeitos + Pilares
   const sheets = new Set(input.advantages.filter(a => a.type === "loresheet").map(a => a.name));
-  if (sheets.size > 1) addStepError(stepErrors, errors, "vantagens", "Escolha benefícios de uma única loresheet.");
+  if (sheets.size > 1) addStepError(stepErrors, errors, "teia", "Escolha benefícios de uma única loresheet.");
   for (const name of sheets) {
     if (loreClans[name] && loreClans[name] !== input.clan) {
-      addStepError(stepErrors, errors, "vantagens", name + " requer o clã " + loreClans[name] + ".");
+      addStepError(stepErrors, errors, "teia", name + " requer o clã " + loreClans[name] + ".");
     }
   }
   if (input.pactSealed === false) {
@@ -412,7 +412,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
     addStepError(
       stepErrors,
       errors,
-      "vantagens",
+      "teia",
       `Vantagens/Antecedentes devem somar exatamente ${input.ancilla ? 9 : 7}● (atual: ${advDots}●).`
     );
   }
@@ -420,7 +420,7 @@ export function validateV5Creation(input: ValidateV5CreationInput): V5Validation
     addStepError(
       stepErrors,
       errors,
-      "vantagens",
+      "teia",
       `Defeitos devem somar exatamente ${input.ancilla ? 4 : 2}● na criação (atual: ${flawDots}●).`
     );
   }

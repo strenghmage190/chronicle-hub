@@ -104,15 +104,16 @@ export function sources(
   if (authority) nodes.push(newNode("source:sect-authority", "Ato VI · Seita", authority, "boon", "", sect));
   for (const row of purchases) {
     const match = relations.find(([pattern]) => pattern.test(row.name));
-    if (!match || row.dots < 1) continue;
+    const background = row.type === "background" && !["Refúgio", "Status"].includes(row.name);
+    if ((!match && !background) || row.dots < 1) continue;
     const predator = row.id.startsWith("predator:");
     const id = "source:" + (predator ? row.id : "merit:" + row.id);
     nodes.push(
       newNode(
         id,
-        predator ? "Ato III · Caça" : "Ato VI · " + row.dots + "•",
-        (match[2] || row.name.split(" (")[0]) + " · " + row.dots + "•",
-        match[1],
+        predator ? "Ato III · Caça" : "Ato VII · " + row.dots + "•",
+        (match?.[2] || row.name.split(" (")[0]) + " · " + row.dots + "•",
+        match?.[1] ?? "network",
         "",
         row.description,
       ),

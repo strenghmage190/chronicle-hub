@@ -76,9 +76,11 @@ interface Props {
   name: string;
   clan: string;
   avatar?: string | null;
+  initialSelection?: string;
+  onChooseBackground?: () => void;
 }
-export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
-  const [active, select] = useState(""),
+export function BloodWebBoard({ web, change, name, clan, avatar, initialSelection = "", onChooseBackground }: Props) {
+  const [active, select] = useState(initialSelection),
     [hover, setHover] = useState(""),
     [pinnedFilter, setFilter] = useState<Thread | null>(null);
   const [previewFilter, preview] = useState<Thread | null>(null);
@@ -98,7 +100,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
   const drawing = web.crossEdges.find(edge => edge.id === newEdge);
   const [link, setLink] = useState(""),
     [relation, setRelation] = useState("Rivalidade"),
-    [page, setPage] = useState(0);
+    [page, setPage] = useState(() => Math.max(0, Math.floor(web.nodes.findIndex(n => n.id === initialSelection) / 8)));
   const [crossLabel, setCrossLabel] = useState("Rivalidade");
   useLayoutEffect(() => {
     if (link) connectionHeading.current?.focus();
@@ -414,6 +416,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
         </div>
         {change && (
           <div>
+            {onChooseBackground && <button type="button" className="btn-ghost-glass" onClick={onChooseBackground}><Plus/> Escolher antecedente</button>}
             <button
               type="button"
               disabled={web.nodes.length >= 8}
@@ -428,7 +431,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                 setLink("");
               }}
             >
-              <Plus /> Novo vínculo {web.nodes.length >= 8 && <span className="bw-capacity">8/8</span>}
+              <Plus /> Vínculo livre {web.nodes.length >= 8 && <span className="bw-capacity">8/8</span>}
             </button>
             <button
               type="button"
