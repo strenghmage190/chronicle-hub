@@ -188,6 +188,8 @@ function StandardDiceDrawer({
   const [ordemPeCost, setOrdemPeCost] = useState<number>(0);
   const payingRequest = useRef(false);
   const [ordemExtraDice, setOrdemExtraDice] = useState(0);
+  const [ordemExtraBonus, setOrdemExtraBonus] = useState(0);
+  const [ordemAttackMode, setOrdemAttackMode] = useState(false);
   const [ordemThreatRange, setOrdemThreatRange] = useState(20);
   const [ordemCritMult, setOrdemCritMult] = useState(2);
   const [ordemPeSpent, setOrdemPeSpent] = useState(false);
@@ -336,11 +338,11 @@ function StandardDiceDrawer({
   );
 
   const ordemWeapon = rollRequest?.detail.ordemWeapon;
-  const executeOrdemRoll = useCallback(async (attribute: number, bonus: number, requestedLabel: string, name: string, extraDice = 0) => {
+  const executeOrdemRoll = useCallback(async (attribute: number, bonus: number, requestedLabel: string, name: string, extraDice = 0, threatRange?: number) => {
     if (!user) return;
     setRolling(true);
     try {
-      const res = rollOrdemCheck(attribute, bonus, Math.random, ordemWeapon?.criticalThreshold, extraDice);
+      const res = rollOrdemCheck(attribute, bonus, Math.random, ordemWeapon?.criticalThreshold ?? threatRange ?? 20, extraDice);
       ordemWeapon?.onAttackResult(res.outcome === "critical");
       const label = requestedLabel.trim() || `${attribute}d20 + ${bonus}`;
       setTrayResult({ kind: "ordem", label, res });
@@ -463,6 +465,9 @@ function StandardDiceDrawer({
     setOrdemPeCost(detail.ordemPeCost ?? 0);
     setOrdemPeSpent(false);
     setOrdemExtraDice(0);
+    setOrdemExtraBonus(0);
+    setOrdemAttackMode(Boolean(detail.ordemWeapon));
+    if (detail.ordemWeapon) setOrdemThreatRange(detail.ordemWeapon.criticalThreshold);
     setV20Willpower(false);
     if (detail.assimD6 !== undefined) setAssimD6(Math.max(0, detail.assimD6));
     if (detail.assimD10 !== undefined) setAssimD10(Math.max(0, detail.assimD10));
@@ -964,13 +969,11 @@ function StandardDiceDrawer({
               mobileTab !== "tray" && "hidden"
             )}
           >
-            {options && system !== "beyonders" && system !== "vtm_v5" && (
+            {options && system !== "beyonders" && system !== "vtm_v5" && system !== "ordem_paranormal" && (
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <TraitChips label="Atributos" options={system === "ordem_paranormal"
-                  ? options.attrs.map(attr => ({ ...attr, label: ORDEM_ATTRIBUTES.find(item => item.key === attr.key)?.short ?? attr.label }))
-                  : options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />
-                <TraitChips label={system === "vtm_v20" ? "Habilidades" : "Perícias"} showBonus={system === "ordem_paranormal"} options={options.skills} value={skillKey} onChange={key => {
-                  chooseTraits(system === "ordem_paranormal" && key && !attributeKey ? ORDEM_SKILL_ATTRIBUTE[key] ?? "int" : attributeKey, key);
+                <TraitChips label="Atributos" options={options.attrs} value={attributeKey} onChange={key => chooseTraits(key, skillKey)} />
+                <TraitChips label={system === "vtm_v20" ? "Habilidades" : "Perícias"} options={options.skills} value={skillKey} onChange={key => {
+                  chooseTraits(attributeKey, key);
                 }} />
                 {system === "generic" && <p className="col-span-2 text-[var(--text-muted)]">Os valores inteiros selecionados somam ao modificador da rolagem.</p>}
               </div>
@@ -1231,117 +1234,227 @@ function StandardDiceDrawer({
                 </button>
               </div>
             ) : system === "ordem_paranormal" ? (
-              <div className="space-y-3">
-                {/* Todos os 5 Atributos (AGI, FOR, INT, PRE, VIG) sem corte */}
-                <div className="grid grid-cols-5 gap-1">
-                  {([
-                    { key: "agi", short: "AGI" },
-                    { key: "for", short: "FOR" },
-                    { key: "int", short: "INT" },
-                    { key: "pre", short: "PRE" },
-                    { key: "vig", short: "VIG" },
-                  ] as const).map((attr) => {
-                    const sheetAttrs = (currentSheet?.systemData as { attributes?: Record<string, number> } | undefined)?.attributes;
-                    const val = typeof sheetAttrs?.[attr.key] === "number" ? sheetAttrs[attr.key] : undefined;
-                    return (
-                      <button
-                        key={attr.key}
-                        type="button"
-                        onClick={() => {
-                          if (typeof val === "number") setOrdemAttr(val);
-                          setOrdemLabel(attr.short);
-                        }}
-                        className="flex min-h-11 flex-col items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-1 py-1 text-center transition hover:border-[var(--accent)]"
-                      >
-                        <span className="text-[9px] font-bold tracking-wider text-[var(--text-muted)]">
-                          {attr.short}
-                        </span>
-                        <span className="font-mono-num text-xs font-bold text-[var(--text-primary)]">
-                          {val ?? "—"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="space-y-2">
+                {/* Linha 1: 5 Atributos + Livre + Contador inline de d20 */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="grid flex-1 grid-cols-6 gap-1">
+                    {([
+                      { key: "agi", short: "AGI" },
+                      { key: "for", short: "FOR" },
+                      { key: "int", short: "INT" },
+                      { key: "pre", short: "PRE" },
+                      { key: "vig", short: "VIG" },
+                    ] as const).map((attr) => {
+                      const sheetAttrs = (currentSheet?.systemData as { attributes?: Record<string, number> } | undefined)?.attributes;
+                      const val = typeof sheetAttrs?.[attr.key] === "number" ? sheetAttrs[attr.key] : undefined;
+                      const active = attributeKey === attr.key;
+                      return (
+                        <button
+                          key={attr.key}
+                          type="button"
+                          onClick={() => {
+                            setAttributeKey(attr.key);
+                            if (typeof val === "number") setOrdemAttr(val);
+                            if (!skillKey) setOrdemLabel(attr.short);
+                          }}
+                          className={cn(
+                            "flex h-9 flex-col items-center justify-center rounded-lg border px-1 text-center transition",
+                            active
+                              ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[#ece7de]"
+                              : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] hover:border-[var(--accent)]/60"
+                          )}
+                        >
+                          <span className="text-[8px] font-bold tracking-wider opacity-80">{attr.short}</span>
+                          <span className="font-mono-num text-[11px] font-bold leading-none">{val ?? "—"}</span>
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAttributeKey("");
+                        setSkillKey("");
+                      }}
+                      className={cn(
+                        "flex h-9 items-center justify-center rounded-lg border px-1 text-[10px] font-semibold",
+                        !attributeKey
+                          ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[#ece7de]"
+                          : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
+                      )}
+                    >
+                      Livre
+                    </button>
+                  </div>
 
-                <input
-                  type="text"
-                  value={ordemLabel}
-                  onChange={(e) => setOrdemLabel(e.target.value)}
-                  placeholder="Ex.: Investigação, Pontaria, Ocultismo..."
-                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
-                />
-                <div className="grid gap-2">
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <div className="flex items-center justify-between px-1">
-                      <label className="text-[10px] text-[var(--accent-muted)] uppercase">
-                        Dados Atributo (d20)
-                      </label>
-                      {ordemAttr === 0 ? (
-                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
-                          Atributo 0 → 2d20 (menor)
-                        </span>
-                      ) : null}
-                    </div>
-                    <input
-                      type="number"
-                      min={0}
-                      max={8}
-                      value={ordemAttr}
-                      onChange={(e) =>
-                        setOrdemAttr(Math.max(0, Math.min(8, Number(e.target.value) || 0)))
-                      }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--accent-muted)]"
-                    />
+                  {/* Stepper inline compacto */}
+                  <div className="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-1.5">
+                    <button
+                      type="button"
+                      aria-label="Menos 1 dado"
+                      onClick={() => setOrdemAttr((v) => Math.max(0, v - 1))}
+                      className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold text-[var(--text-secondary)] hover:bg-white/5"
+                    >
+                      −
+                    </button>
+                    <span className="font-mono-num min-w-[44px] text-center text-xs font-bold text-[#e6dfd3]">
+                      {ordemAttr <= 0 ? "2d20↓" : `${ordemAttr}d20`}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Mais 1 dado"
+                      onClick={() => setOrdemAttr((v) => Math.min(8, v + 1))}
+                      className="flex h-6 w-6 items-center justify-center rounded text-xs font-bold text-[var(--text-secondary)] hover:bg-white/5"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
-                <ChoiceChips label="Bônus de perícia" value={ordemBonus}
-                  choices={[0, 5, 10, 15].map(value => ({ value, label: "+" + value }))}
-                  onChange={setOrdemBonus}
-                />
-                <ChoiceChips label="Modificador de dados" value={ordemExtraDice}
-                  choices={[{ value: -1, label: "−1d20" }, { value: 0, label: "Sem ajuste" }, { value: 1, label: "+1d20" }]}
-                  onChange={setOrdemExtraDice}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <ChoiceChips
-                    label="Margem Ameaça"
-                    value={ordemThreatRange}
-                    choices={[20, 19, 18, 17].map((v) => ({ value: v, label: `${v}+` }))}
-                    onChange={setOrdemThreatRange}
+
+                {/* Linha 2: Perícia / Rótulo compacto + Pílulas de perícias treinadas */}
+                <div className="space-y-1">
+                  <input
+                    type="text"
+                    value={ordemLabel}
+                    onChange={(e) => setOrdemLabel(e.target.value)}
+                    placeholder="Perícia ou teste (ex.: Investigação, Pontaria)..."
+                    className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
-                  <ChoiceChips
-                    label="Crítico"
-                    value={ordemCritMult}
-                    choices={[2, 3, 4].map((v) => ({ value: v, label: `×${v}` }))}
-                    onChange={setOrdemCritMult}
-                  />
+                  {options?.skills && options.skills.length > 0 ? (
+                    <div className="flex flex-wrap gap-1">
+                      {options.skills
+                        .filter((sk) => {
+                          const q = ordemLabel.trim().toLowerCase();
+                          if (q && sk.label.toLowerCase().includes(q)) return true;
+                          return (sk.value ?? 0) > 0;
+                        })
+                        .slice(0, 8)
+                        .map((sk) => (
+                          <button
+                            key={sk.key}
+                            type="button"
+                            onClick={() => {
+                              const attr = ORDEM_SKILL_ATTRIBUTE[sk.key] ?? "int";
+                              chooseTraits(attr, sk.key);
+                              setOrdemLabel(sk.label);
+                              setOrdemBonus(sk.value ?? 0);
+                            }}
+                            className={cn(
+                              "rounded border px-2 py-0.5 text-[10px] font-medium transition",
+                              skillKey === sk.key
+                                ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[#ece7de]"
+                                : "border-[var(--border)] bg-[var(--bg-base)]/70 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            )}
+                          >
+                            {sk.label} {sk.value ? `+${sk.value}` : ""}
+                          </button>
+                        ))}
+                    </div>
+                  ) : null}
                 </div>
-                <button
-                  type="button"
-                  disabled={rolling}
-                  onClick={() => {
-                    const critTag =
-                      ordemThreatRange < 20 || ordemCritMult > 2
-                        ? ` (${ordemThreatRange}/×${ordemCritMult})`
-                        : "";
-                    void executeOrdemRoll(
-                      ordemAttr,
-                      ordemBonus,
-                      `${ordemLabel || "Teste"}${critTag}`,
-                      rollerName,
-                      ordemExtraDice
-                    );
-                  }}
-                  className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
-                >
-                  Rolar {Math.max(1, (ordemAttr <= 0 ? 2 : ordemAttr) + ordemExtraDice) + (ordemAttr <= 0 ? "d20 (menor)" : "d20 (maior)")} +{" "}
-                  {ordemBonus}
-                </button>
-                {currentSheet && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {ordemElement && ordemElement !== "Nenhum" && <OrdemElementSymbol element={ordemElement} size="md" />}
-                    <button type="button" className="btn-ghost-glass min-h-11 px-3 text-xs"
+
+                {/* Linha 3: Modificador de Dados & Treinamento/Bônus lado a lado */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      Modificador
+                    </span>
+                    <div className="grid grid-cols-3 gap-1">
+                      {[
+                        { value: -1, label: "−1d20" },
+                        { value: 0, label: "Normal" },
+                        { value: 1, label: "+1d20" },
+                      ].map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setOrdemExtraDice(opt.value)}
+                          className={cn(
+                            "h-8 rounded-lg border text-[11px] font-semibold transition",
+                            ordemExtraDice === opt.value
+                              ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[#ece7de]"
+                              : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Treino & Extra
+                      </span>
+                      <span className="font-mono-num text-[10px] font-bold text-[#d4af37]">
+                        {ordemExtraBonus >= 0 ? `+${ordemExtraBonus}` : ordemExtraBonus} extra
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <div className="grid flex-1 grid-cols-4 gap-1">
+                        {[0, 5, 10, 15].map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setOrdemBonus(value)}
+                            className={cn(
+                              "font-mono-num h-8 rounded-lg border text-[11px] font-semibold transition",
+                              ordemBonus === value
+                                ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[#ece7de]"
+                                : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
+                            )}
+                          >
+                            +{value}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setOrdemExtraBonus((b) => b - 1)}
+                        className="h-8 w-7 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold text-[var(--text-secondary)]"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOrdemExtraBonus((b) => b + 1)}
+                        className="h-8 w-7 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold text-[var(--text-secondary)]"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Linha 4: Ação Principal + Gastar PE inline + Toggle Ataque/Crítico */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={rolling}
+                    onClick={() => {
+                      const totalBonus = ordemBonus + ordemExtraBonus;
+                      const critTag =
+                        ordemAttackMode && (ordemThreatRange < 20 || ordemCritMult > 2)
+                          ? ` (${ordemThreatRange}/×${ordemCritMult})`
+                          : "";
+                      void executeOrdemRoll(
+                        ordemAttr,
+                        totalBonus,
+                        `${ordemLabel || "Teste"}${critTag}`,
+                        rollerName,
+                        ordemExtraDice,
+                        ordemAttackMode ? ordemThreatRange : 20
+                      );
+                    }}
+                    className="btn-accent min-h-9 flex-1 rounded-lg px-3 text-xs font-bold"
+                  >
+                    Rolar {Math.max(1, (ordemAttr <= 0 ? 2 : ordemAttr) + ordemExtraDice) + (ordemAttr <= 0 ? "d20↓" : "d20")} {ordemBonus + ordemExtraBonus >= 0 ? `+ ${ordemBonus + ordemExtraBonus}` : `− ${Math.abs(ordemBonus + ordemExtraBonus)}`}
+                  </button>
+
+                  {currentSheet && (
+                    <button
+                      type="button"
+                      className="btn-ghost-glass inline-flex h-9 items-center gap-1 px-2.5 text-xs"
                       disabled={ordemPeSpent || rolling}
                       onClick={async () => {
                         if (payingRequest.current) return;
@@ -1359,17 +1472,77 @@ function StandardDiceDrawer({
                           payingRequest.current = false;
                         }
                       }}
-                    >{ordemPeSpent ? "PE gasto" : "Gastar " + (ordemPeCost || 1) + " PE"}</button>
+                    >
+                      {ordemElement && ordemElement !== "Nenhum" ? <OrdemElementSymbol element={ordemElement} size="sm" className="h-3.5 w-3.5" /> : null}
+                      {ordemPeSpent ? "PE gasto" : `-${ordemPeCost || 1} PE`}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    aria-pressed={ordemAttackMode}
+                    onClick={() => setOrdemAttackMode((v) => !v)}
+                    className={cn(
+                      "h-9 rounded-lg border px-2.5 text-[11px] font-semibold transition",
+                      ordemAttackMode
+                        ? "border-rose-500/60 bg-rose-950/45 text-rose-200"
+                        : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    )}
+                  >
+                    ⚔️ Ataque
+                  </button>
+                </div>
+
+                {ordemAttackMode ? (
+                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 p-2">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] text-[var(--text-muted)]">Margem</span>
+                      {[20, 19, 18, 17].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setOrdemThreatRange(v)}
+                          className={cn(
+                            "font-mono-num h-7 flex-1 rounded border text-[10px] font-bold",
+                            ordemThreatRange === v
+                              ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[#ece7de]"
+                              : "border-[var(--border)] text-[var(--text-muted)]"
+                          )}
+                        >
+                          {v}+
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] text-[var(--text-muted)]">Crítico</span>
+                      {[2, 3, 4].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setOrdemCritMult(v)}
+                          className={cn(
+                            "font-mono-num h-7 flex-1 rounded border text-[10px] font-bold",
+                            ordemCritMult === v
+                              ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[#ece7de]"
+                              : "border-[var(--border)] text-[var(--text-muted)]"
+                          )}
+                        >
+                          ×{v}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                )}
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                ) : null}
+
+                {/* Linha 5: Dados Livres Compactos */}
+                <div className="grid grid-cols-6 gap-1 pt-0.5">
                   {[4, 6, 8, 10, 12, 100].map((s) => (
                     <button
                       key={s}
                       type="button"
                       disabled={rolling}
                       onClick={() => handleRollGeneric(1, s, 0, `Dano / Rolagem 1d${s}`)}
-                      className="font-mono-num min-h-[36px] rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-3 text-xs text-[var(--text-secondary)] hover:border-cyan-500"
+                      className="font-mono-num h-8 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-[11px] font-semibold text-[var(--text-secondary)] hover:border-[var(--accent)]"
                     >
                       1d{s}
                     </button>

@@ -18,7 +18,7 @@ interface OrdemAttributeSigilProps {
   affinity?: Exclude<OrdemElement, "Nenhum"> | "";
   isEditMode?: boolean;
   canEdit?: boolean;
-  onRollAttribute: (key: OrdemAttributeKey, label: string, value: number) => void;
+  onRollAttribute: (key: OrdemAttributeKey, label: string, value: number, shiftKey?: boolean) => void;
   onChangeAttribute?: (key: OrdemAttributeKey, nextValue: number) => void;
 }
 
@@ -192,8 +192,12 @@ export function OrdemAttributeSigil({
 
               <button
                 type="button"
-                onClick={() => onRollAttribute(v.key, label, val)}
-                title={`Rolar ${label} (${diceBadge})`}
+                onClick={(e) => onRollAttribute(v.key, label, val, e.shiftKey)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  onRollAttribute(v.key, label, val, true);
+                }}
+                title={`Rolar ${label} (${diceBadge}) · Shift+Clique ou botão direito para modificadores`}
                 className={cn(
                   "group relative flex h-12 w-12 flex-col items-center justify-center rounded-full border-2 bg-[#141418] shadow-lg transition-transform duration-150",
                   isHovered

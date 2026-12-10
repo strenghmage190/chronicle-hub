@@ -15,6 +15,7 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Zap,
 } from "lucide-react";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 import { ritualPeOptions } from "@/lib/systems/ordem";
@@ -27,6 +28,11 @@ import {
 } from "@/components/character/OrdemCompendiumDrawer";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { OrdemAttributeSigil } from "@/components/character/OrdemAttributeSigil";
+import {
+  OrdemDirectRollToast,
+  OrdemModifierPopover,
+  type OrdemDirectRollResult,
+} from "@/components/character/OrdemQuickRoll";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
 import { SheetCockpitLayout } from "@/components/character/shared/SheetCockpitLayout";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -41,7 +47,9 @@ import { OrdemBar } from "./shared/OrdemBar";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { rollOrdemCheck } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
 import { useCharacterAutoSave } from "./useCharacterAutoSave";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import {
@@ -108,6 +116,14 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [skillSearch, setSkillSearch] = useState("");
   const [ritualElementFilter, setRitualElementFilter] = useState<OrdemElement | "Todos">("Todos");
   const [ritualSearch, setRitualSearch] = useState("");
+  const [directRollMode, setDirectRollMode] = useState(true);
+  const [directRollToast, setDirectRollToast] = useState<OrdemDirectRollResult | null>(null);
+  const [modifierTarget, setModifierTarget] = useState<{
+    label: string;
+    subtitle: string;
+    attrVal: number;
+    bonus: number;
+  } | null>(null);
   const [compendiumOpen, setCompendiumOpen] = useState(false);
   const [compendiumTab, setCompendiumTab] = useState<OrdemCompendiumTab>("rituals");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
@@ -336,6 +352,57 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     void adjustOrdemResource(campaign.id, character.id, field, delta).catch(err => pushToast({
       title: "Erro ao atualizar recurso", description: formatFirebaseError(err), variant: "error",
     }));
+  };
+
+  const executeDirectOrdemRoll = (opts: {
+    label: string;
+    subtitle: string;
+    attrVal: number;
+    bonus: number;
+    extraDice?: number;
+    extraBonus?: number;
+    secret?: boolean;
+  }) => {
+    const extraDice = opts.extraDice ?? 0;
+    const extraBonus = opts.extraBonus ?? 0;
+    const secret = Boolean(opts.secret && isStoryteller);
+    const res = rollOrdemCheck(opts.attrVal, opts.bonus + extraBonus, Math.random, 20, extraDice);
+    setDirectRollToast({
+      id: makeId(),
+      label: opts.label,
+      subtitle: opts.subtitle,
+      attrVal: opts.attrVal,
+      bonus: opts.bonus,
+      extraDice,
+      extraBonus,
+      secret,
+      res,
+    });
+
+    if (!user) return;
+    const payload = {
+      rollerUid: user.uid,
+      rollerName: character.name,
+      system: "ordem_paranormal" as const,
+      rollType: "ordem_check",
+      label: `${opts.label} (${opts.subtitle})`,
+      summary: res.summary,
+      details: {
+        dice: res.dice,
+        chosen: res.chosen,
+        bonus: res.bonus,
+        total: res.total,
+      },
+      outcome: res.outcome,
+    };
+    const fn = secret ? logSecretDiceRoll : logDiceRoll;
+    void fn(campaign.id, payload).catch((err) =>
+      pushToast({
+        title: "Erro ao registrar rolagem",
+        description: formatFirebaseError(err),
+        variant: "error",
+      })
+    );
   };
 
   const handleDelete = async () => {
@@ -835,17 +902,23 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           affinity={ordem.affinity}
           isEditMode={isEditMode}
           canEdit={canEdit}
-          onRollAttribute={(attrKey, label, val) =>
-            requestDiceRoll({
+          onRollAttribute={(attrKey, label, val, shiftKey) => {
+            if (shiftKey || !directRollMode) {
+              setModifierTarget({
+                label,
+                subtitle: attrKey.toUpperCase(),
+                attrVal: val,
+                bonus: 0,
+              });
+              return;
+            }
+            executeDirectOrdemRoll({
               label,
-              characterId,
-              characterName: character.name,
-              attributeKey: attrKey,
-              ordemAttr: val,
-              ordemBonus: 0,
-              autoRoll: true,
-            })
-          }
+              subtitle: attrKey.toUpperCase(),
+              attrVal: val,
+              bonus: 0,
+            });
+          }}
           onChangeAttribute={(attrKey, nextValue) =>
             updateOrdem(changeOrdemAttribute(ordem, attrKey, nextValue), true)
           }
@@ -1788,31 +1861,48 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
           Perícias ({ORDEM_SKILLS.length})
         </h2>
-        <div className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px]">
+        <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setSkillFilter("all")}
+            aria-pressed={directRollMode}
+            onClick={() => setDirectRollMode((v) => !v)}
+            title="Quando ativo, clicar na perícia ou atributo rola imediatamente (Shift+Clique ou ± abre modificadores)"
             className={cn(
-              "rounded px-2 py-0.5 font-semibold transition",
-              skillFilter === "all"
-                ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
-                : "text-[var(--text-muted)]"
+              "inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold transition",
+              directRollMode
+                ? "border-[var(--accent)]/60 bg-[var(--accent)]/18 text-[#e6dfd3]"
+                : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
             )}
           >
-            Todas
+            <Zap className="h-2.5 w-2.5 text-[var(--accent)]" />
+            Direto
           </button>
-          <button
-            type="button"
-            onClick={() => setSkillFilter("trained")}
-            className={cn(
-              "rounded px-2 py-0.5 font-semibold transition",
-              skillFilter === "trained"
-                ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
-                : "text-[var(--text-muted)]"
-            )}
-          >
-            Treinadas
-          </button>
+          <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px]">
+            <button
+              type="button"
+              onClick={() => setSkillFilter("all")}
+              className={cn(
+                "rounded px-1.5 py-0.5 font-semibold transition",
+                skillFilter === "all"
+                  ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
+                  : "text-[var(--text-muted)]"
+              )}
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              onClick={() => setSkillFilter("trained")}
+              className={cn(
+                "rounded px-1.5 py-0.5 font-semibold transition",
+                skillFilter === "trained"
+                  ? "bg-[var(--accent)]/25 text-[#e6dfd3]"
+                  : "text-[var(--text-muted)]"
+              )}
+            >
+              Treinadas
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1843,26 +1933,41 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             <div
               key={skill}
               className={cn(
-                "flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 px-2 py-1.5 transition",
-                bonus === 0 && !isEditMode && "opacity-50 hover:opacity-90"
+                "group flex items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 px-2 py-1.5 transition",
+                bonus === 0 && !isEditMode && "opacity-50 hover:opacity-95"
               )}
             >
               <span aria-hidden="true" className={cn("w-1 shrink-0 self-stretch rounded-full", stripeClass)} />
               <button
                 type="button"
-                onClick={() =>
-                  requestDiceRoll({
+                onClick={(e) => {
+                  const attrVal = ordem.attributes[attrKey] ?? 1;
+                  if (e.shiftKey || !directRollMode) {
+                    setModifierTarget({
+                      label: skill,
+                      subtitle: attrKey.toUpperCase(),
+                      attrVal,
+                      bonus,
+                    });
+                    return;
+                  }
+                  executeDirectOrdemRoll({
                     label: skill,
-                    attributeKey: attrKey,
-                    skillKey: skill,
-                    characterId,
-                    characterName: character.name,
-                    ordemAttr: ordem.attributes[attrKey] ?? 1,
-                    ordemBonus: bonus,
-                    autoRoll: true,
-                  })
-                }
-                title={`Rolar ${skill} (${attrKey.toUpperCase()} + ${bonus})`}
+                    subtitle: attrKey.toUpperCase(),
+                    attrVal,
+                    bonus,
+                  });
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setModifierTarget({
+                    label: skill,
+                    subtitle: attrKey.toUpperCase(),
+                    attrVal: ordem.attributes[attrKey] ?? 1,
+                    bonus,
+                  });
+                }}
+                title={`Rolar ${skill} (${attrKey.toUpperCase()} + ${bonus}) · Shift+Clique para modificadores`}
                 className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-[var(--text-primary)] transition hover:text-[#e6dfd3]"
               >
                 <Dices className="no-print h-3 w-3 shrink-0 text-[var(--text-muted)]" />
@@ -1904,20 +2009,38 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   ))}
                 </div>
               ) : (
-                <span
-                  className={cn(
-                    "font-mono-num shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold",
-                    bonus >= 15
-                      ? "border-rose-500/60 bg-rose-600/20 text-rose-200"
-                      : bonus >= 10
-                        ? "border-[#d4af37]/50 bg-[#d4af37]/15 text-[#f3d478]"
-                        : bonus >= 5
-                          ? "border-zinc-400/40 bg-zinc-200/10 text-zinc-100"
-                          : "border-transparent text-zinc-500"
-                  )}
-                >
-                  {bonus === 15 ? "Expert +15" : bonus === 10 ? "Veterano +10" : bonus === 5 ? "Treinado +5" : "Destreinado"}
-                </span>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={`Modificadores de ${skill}`}
+                    title="Abrir modificadores (±1d20, bônus, secreta)"
+                    onClick={() =>
+                      setModifierTarget({
+                        label: skill,
+                        subtitle: attrKey.toUpperCase(),
+                        attrVal: ordem.attributes[attrKey] ?? 1,
+                        bonus,
+                      })
+                    }
+                    className="no-print flex h-5 w-5 items-center justify-center rounded border border-[var(--border)] bg-black/30 text-[10px] font-bold text-[#b8b0a2] opacity-70 transition hover:border-[var(--accent)] hover:text-[#ece7de] group-hover:opacity-100"
+                  >
+                    ±
+                  </button>
+                  <span
+                    className={cn(
+                      "font-mono-num shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold",
+                      bonus >= 15
+                        ? "border-rose-500/60 bg-rose-600/20 text-rose-200"
+                        : bonus >= 10
+                          ? "border-[#d4af37]/50 bg-[#d4af37]/15 text-[#f3d478]"
+                          : bonus >= 5
+                            ? "border-zinc-400/40 bg-zinc-200/10 text-zinc-100"
+                            : "border-transparent text-zinc-500"
+                    )}
+                  >
+                    {bonus === 15 ? "Expert +15" : bonus === 10 ? "Veterano +10" : bonus === 5 ? "Treinado +5" : "Destreinado"}
+                  </span>
+                </div>
               )}
             </div>
           );
@@ -2012,6 +2135,26 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           }}
         />
       }
+    />
+    <OrdemModifierPopover
+      target={modifierTarget}
+      isStoryteller={isStoryteller}
+      onClose={() => setModifierTarget(null)}
+      onRoll={({ extraDice, extraBonus, secret }) => {
+        if (!modifierTarget) return;
+        executeDirectOrdemRoll({
+          ...modifierTarget,
+          extraDice,
+          extraBonus,
+          secret,
+        });
+        setModifierTarget(null);
+      }}
+    />
+    <OrdemDirectRollToast
+      roll={directRollToast}
+      onClose={() => setDirectRollToast(null)}
+      onReroll={(prev) => executeDirectOrdemRoll(prev)}
     />
     </div>
   );
