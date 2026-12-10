@@ -196,7 +196,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     initialDiscipline?: string;
     maxLevel?: number;
   }>({ open: false, mode: "powers" });
-  const [treeOpen,setTreeOpen]=useState(false);
   const [bpModalOpen, setBpModalOpen] = useState(false);
 
   // Realtime visual feedback animations
@@ -857,13 +856,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         })}
       </div>
 
-      {activeTab === "disciplines" ? (
+      {activeTab === "disciplines" && !effectiveCanEdit && <BloodTree character={character} canEdit={canEdit}
+        onRoll={(disc, name, pool) => rollDisciplinePower(character, disc, name, pool)}
+        onCompendium={() => setCompendium({open:true, mode:"powers"})}/>}
+      {activeTab === "disciplines" && effectiveCanEdit ? (
         <DisciplinesTab
           character={character}
           disciplines={character.disciplines}
           canEdit={effectiveCanEdit}
           onChange={(disciplines) => queuePatch({ disciplines }, true)}
-          onOpenTree={()=>setTreeOpen(true)}
           onOpenCompendium={(disciplineName, level) =>
             setCompendium({
               open: true,
@@ -1435,7 +1436,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       </div>
 
       {/* Navigable Compendium Drawer */}
-      {treeOpen && <BloodTree character={character} canEdit={canEdit} onClose={()=>setTreeOpen(false)}/>}
       <CompendiumDrawer
         open={compendium.open}
         onClose={() => setCompendium((s) => ({ ...s, open: false }))}
@@ -1898,19 +1898,29 @@ function AttributesAndSkillsTab({
   );
 }
 
+function rollDisciplinePower(character: CharacterData, discipline: Discipline, name: string, pool: string) {
+  requestDiceRoll({
+    label: `${discipline.name}: ${name || "Poder"} (${pool})`,
+    characterId: character.id,
+    characterName: character.name,
+    v5Pool: estimateV5PoolFromFormula(pool, character, discipline.level),
+    v5Hunger: character.hunger,
+    v5BloodPotency: character.bloodPotency,
+    v5WillpowerAvailable: Math.max(0, character.willpowerMax - character.willpowerSuperficial - character.willpowerAggravated),
+  });
+}
+
 function DisciplinesTab({
   character,
   disciplines,
   canEdit,
   onChange,
-  onOpenTree,
   onOpenCompendium,
 }: {
   character: CharacterData;
   disciplines: Discipline[];
   canEdit: boolean;
   onChange: (next: Discipline[]) => void;
-  onOpenTree:()=>void;
   onOpenCompendium: (disciplineName?: string, level?: number) => void;
 }) {
   const [newDiscipline, setNewDiscipline] = useState<string>(V5_DISCIPLINES[0]);
@@ -1976,7 +1986,7 @@ function DisciplinesTab({
           <BookOpen className="h-4 w-4 text-[var(--accent)]" />
           Compêndio de Poderes
         </button>
-        <button type="button" className="codex-filter" onClick={onOpenTree}>✦ Abrir Árvore de Sangue</button>
+
 
         {canEdit ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -2080,26 +2090,7 @@ function DisciplinesTab({
                     dicePool={pool}
                     description={power.description.trim() || entry?.summary}
                     canRoll={Boolean(pool)}
-                    onRoll={() =>
-                      requestDiceRoll({
-                        label: `${disc.name}: ${power.name || "Poder"} (${pool})`,
-                        characterId: character.id,
-                        characterName: character.name,
-                        v5Pool: estimateV5PoolFromFormula(
-                          pool,
-                          character,
-                          disc.level
-                        ),
-                        v5Hunger: character.hunger,
-                        v5BloodPotency: character.bloodPotency,
-                        v5WillpowerAvailable: Math.max(
-                          0,
-                          character.willpowerMax -
-                            character.willpowerSuperficial -
-                            character.willpowerAggravated
-                        ),
-                      })
-                    }
+                    onRoll={() => rollDisciplinePower(character, disc, power.name, pool)}
                     isEditMode={canEdit}
                     onRemove={() =>
                       onChange(

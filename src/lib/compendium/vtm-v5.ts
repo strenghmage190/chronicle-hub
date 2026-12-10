@@ -405,7 +405,7 @@ export function getV5PowersByDiscipline(
 }
 
 export function getV5PowerRequirementIssues(
-  power: Pick<V5DisciplinePowerEntry, "discipline" | "amalgam" | "prerequisite">,
+  power: Pick<V5DisciplinePowerEntry, "amalgam" | "prerequisite"> & { discipline: string },
   disciplines: readonly Pick<Discipline, "name" | "level" | "powers">[],
 ): string[] {
   const issues: string[] = [];

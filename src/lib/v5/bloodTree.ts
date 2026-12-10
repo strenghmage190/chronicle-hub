@@ -1,3 +1,4 @@
+import { getV5PowerRequirementIssues } from "../compendium/vtm-v5";
 import { V5_CLANS } from "./constants";
 import type { CharacterData, Discipline } from "./types";
 
@@ -11,6 +12,8 @@ export interface BloodNode {
   cost?: string;
   dicePool?: string;
   amalgam?: string;
+  prerequisite?: string;
+  aliases?: readonly string[];
 }
 export function bloodPurchase(
   character: Pick<CharacterData, "disciplines" | "xpCurrent" | "clan">,
@@ -22,7 +25,7 @@ export function bloodPurchase(
   const rating = discipline?.level ?? 0;
   const owned = discipline?.powers.some(
     (p) =>
-      p.name === node.name ||
+      p.name === node.name || node.aliases?.includes(p.name) ||
       p.id === node.id ||
       p.id === (node.ritual ? "ritual:" : "power:") + node.id,
   );
@@ -65,6 +68,7 @@ export function bloodPurchase(
     )
       reason = `Requer amálgama · ${node.amalgam}`;
   }
+  if (!reason && node.prerequisite) reason = getV5PowerRequirementIssues(node, character.disciplines)[0] ?? "";
   if (!reason && character.xpCurrent < xp) reason = "XP insuficiente";
   return { xp, reason, nextLevel };
 }
