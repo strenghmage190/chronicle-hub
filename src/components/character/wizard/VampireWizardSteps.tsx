@@ -88,7 +88,7 @@ const essentials = [
   ["Comunicação & Máscara", "Celular descartável", "Documentos falsos", "Rádio de bolso"],
   ["Relíquia da Vida Mortal", "Fotografia antiga", "Aliança", "Carta dobrada"],
 ];
-import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman } from "./BloodRitual";
+import { AwakeningVeil, ClanAltar, ClanSigil, clanStyle, HumanitySanctuary, roman, type Category } from "./BloodRitual";
 import { WizardShell, type WizardMode, type WizardStepDef } from "./WizardShell";
 
 interface VampireWizardStepsProps {
@@ -257,6 +257,8 @@ export function VampireWizardSteps({
   const [bloodPotency, setBloodPotency] = useState(1);
   const [ambition, setAmbition] = useState("");
   const [desire, setDesire] = useState("");
+  const [attributeOrder, setAttributeOrder] = useState<Category[]>([]);
+  const [skillOrder, setSkillOrder] = useState<Category[]>([]);
   const specialtyBenchId = useId();
   const [statPulse, setStatPulse] = useState({ health: 0, willpower: 0 });
   const [v5Attrs, setV5Attrs] = useState<AttributesMap>(() =>
@@ -1332,7 +1334,7 @@ export function VampireWizardSteps({
           </div>
         ) : step === 3 ? (
           <div className="space-y-4">
-            <BloodAllocation house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={changeAttributes}/>
+            <BloodAllocation order={attributeOrder} setOrder={setAttributeOrder} house={allowHouseRules} traits={ATTRIBUTES} targets={V5_ATTRIBUTE_TARGETS} values={v5Attrs} change={changeAttributes}/>
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
@@ -1349,15 +1351,15 @@ export function VampireWizardSteps({
                 }).join(", ")}</small>
               </button>)}
             </div>
-            <BloodAllocation house={allowHouseRules} traits={SKILLS} skill
+            <BloodAllocation order={skillOrder} setOrder={setSkillOrder} house={allowHouseRules} traits={SKILLS} skill
               targets={V5_SKILL_SPREADS.find(spread => spread.id === skillSpread)!.targets} values={v5Skills} change={changeSkills}
               extra={key => v5Skills[key] > 0 && V5_FREE_SPECIALTY_SKILLS.includes(key) && !hasRequiredSpecialty(v5Specialties, key)
                 ? <button className="specialty-pending" type="button" aria-controls={specialtyBenchId + "-" + key}
                     aria-label={"Definir especialidade de " + specialtySkillLabel(key)}
                     onClick={() => document.getElementById(specialtyBenchId + "-" + key)?.focus()}>✦ Definir</button>
                 : null} />
-            <SpecialtyBench id={specialtyBenchId} skills={v5Skills} specialties={v5Specialties} onChange={setV5Specialties}
-              inherited={!isThinBloodV5 && predatorName ? v5Predator.specialtyOptions[predatorSpecIdx] : undefined} />
+            {skillOrder.length === 3 && <SpecialtyBench id={specialtyBenchId} skills={v5Skills} specialties={v5Specialties} onChange={setV5Specialties}
+              inherited={!isThinBloodV5 && predatorName ? v5Predator.specialtyOptions[predatorSpecIdx] : undefined} />}
           </div>
         ) : step === 2 ? (
           <section className="vitae-page">

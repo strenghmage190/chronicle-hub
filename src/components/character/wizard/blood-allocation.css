@@ -155,3 +155,9 @@
   .vitae-focus { gap: .2rem; }
   .vitae-focus button { padding: .3rem .46rem; }
 }
+
+.vitae-allocation .priority-heading {
+  margin-bottom: .65rem;
+  font: 600 1.3rem var(--edition-heading), Georgia, serif;
+  color: var(--vitae-brass);
+}
