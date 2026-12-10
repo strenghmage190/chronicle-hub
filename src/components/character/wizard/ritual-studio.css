@@ -640,3 +640,10 @@
 .ritual-studio[data-scene="cla"] .clan-stage { min-height:100dvh; padding-block:3.4rem 4.2rem; border:0; }
 .ritual-studio[data-scene="cla"] .clan-window { width:clamp(175px,min(38dvh,52vw),370px); }
 .ritual-studio[data-scene="cla"] .clan-lore { width:min(100%,65rem); margin-inline:auto; }
+
+/* Leave the Next development indicator its own space beside the preview control. */
+@media (max-width: 600px) {
+  .studio-footer[data-dev-indicator] .studio-footer-inner {
+    padding-inline-start: max(3.75rem, env(safe-area-inset-left));
+  }
+}

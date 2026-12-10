@@ -281,7 +281,7 @@ export function WizardShell({
           )}
         </aside>
       </div>
-      <footer className="studio-footer">
+      <footer className="studio-footer" data-dev-indicator={process.env.NODE_ENV === "development" || undefined}>
         <div className="studio-footer-inner">
           <button
             className="studio-mobile-card"

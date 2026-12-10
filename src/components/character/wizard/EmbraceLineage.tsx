@@ -26,7 +26,7 @@ interface Props {
 export function EmbraceLineage({ campaignId, clans, sire, sireClan, onName, onClan }: Props) {
   const [open,setOpen]=useState(false);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
-  useEffect(() => subscribeCampaignNpcs(campaignId, false, setNpcs), [campaignId]);
+  useEffect(() => campaignId ? subscribeCampaignNpcs(campaignId, false, setNpcs) : undefined, [campaignId]);
 
   function choose(name: string, clan?: string) {
     onName(name);

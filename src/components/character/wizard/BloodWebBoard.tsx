@@ -82,7 +82,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     [pinnedFilter, setFilter] = useState<Thread | null>(null);
   const [previewFilter, preview] = useState<Thread | null>(null);
   const filter = previewFilter ?? pinnedFilter;
-  const dossier = useRef<HTMLElement>(null);
+  const dossier = useRef<HTMLDivElement>(null);
   useEffect(() => {
     dossier.current?.scrollTo({ top: 0 });
   }, [active]);
@@ -91,7 +91,13 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     [page, setPage] = useState(0);
   const [crossLabel, setCrossLabel] = useState("Rivalidade");
   const [drag, setDrag] = useState<({ id: string } & Point) | null>(null);
-  const press = useRef<{ id: string; start: Point; origin: Point; last: Point; moved: boolean } | null>(null);
+  const press = useRef<{
+    id: string;
+    start: Point;
+    origin: Point;
+    last: Point;
+    moved: boolean;
+  } | null>(null);
   const stage = useRef<HTMLDivElement>(null),
     [size, setSize] = useState({ w: 720, h: 430 });
   const springs = useRef(new Map<string, Spring>()),
@@ -142,7 +148,13 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     change?.({
       ...web,
       nodes: web.nodes.map((n) =>
-        n.id === id ? { ...n, ...fields, isPlaceholderName: !(fields.name ?? n.name).trim() } : n,
+        n.id === id
+          ? {
+              ...n,
+              ...fields,
+              isPlaceholderName: !(fields.name ?? n.name).trim(),
+            }
+          : n,
       ),
     });
   function pick(id: string) {
@@ -180,7 +192,10 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
       y = 48 + (100 * radius * Math.sin(angle)) / size.h;
     }
     const inset = Math.max(10, Math.min(24, 7900 / size.w));
-    return { x: Math.max(inset, Math.min(100 - inset, x)), y: Math.max(16, Math.min(84, y)) };
+    return {
+      x: Math.max(inset, Math.min(100 - inset, x)),
+      y: Math.max(16, Math.min(84, y)),
+    };
   }
   function move(e: PointerEvent<HTMLButtonElement>) {
     const p = press.current;
@@ -191,13 +206,33 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     p.moved = true;
     impulse(p.id, (p.last.x - e.clientX) * 0.45, (p.last.y - e.clientY) * 0.45);
     p.last = { x: e.clientX, y: e.clientY };
-    setDrag({ id: p.id, ...bounded(p.origin.x + (dx * 100) / size.w, p.origin.y + (dy * 100) / size.h) });
+    setDrag({
+      id: p.id,
+      ...bounded(p.origin.x + (dx * 100) / size.w, p.origin.y + (dy * 100) / size.h),
+    });
   }
   const center = { x: size.w * 0.5, y: size.h * 0.48 };
   const pin = (n: WebNode) => {
     const p = drag?.id === n.id ? drag : n;
     return { x: (p.x * size.w) / 100, y: (p.y * size.h) / 100 };
   };
+  // Include the pin, the tilted card corners and a little space around each label.
+  const cardHalfWidth = Math.min(76, Math.max(50, (size.w / 0.68) * 0.08)) + 8;
+  const occupied = visible.map((n) => {
+    const { x, y } = pin(n);
+    return {
+      left: x - cardHalfWidth,
+      right: x + cardHalfWidth,
+      top: y - 12,
+      bottom: y + 64,
+    };
+  });
+  occupied.push({
+    left: center.x - 47,
+    right: center.x + 47,
+    top: center.y - 52,
+    bottom: center.y + 47,
+  });
   function wire(
     id: string,
     a: Point,
@@ -217,8 +252,48 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
       (spring?.y || 0) +
       (other?.y || 0);
     const path = "M " + a.x + " " + a.y + " Q " + cx + " " + cy + " " + b.x + " " + b.y;
-    const middle = { x: (a.x + 2 * cx + b.x) / 4, y: (a.y + 2 * cy + b.y) / 4 };
-    const tagWidth = label.length * 5.5 + 8;
+    const tagWidth = label.length * 5.5 + 10;
+    let middle: Point | undefined;
+    let anchor: Point | undefined;
+    if (label) {
+      for (const [dx, dy] of [
+        [0, 0],
+        [0, -14],
+        [0, 14],
+        [0, -28],
+        [0, 28],
+        [-40, 0],
+        [40, 0],
+        [-70, 0],
+        [70, 0],
+        [-94, 0],
+        [94, 0],
+      ]) {
+        for (const t of [0.58, 0.48, 0.68, 0.38, 0.78, 0.28, 0.88, 0.18]) {
+          const u = 1 - t;
+          const x = u * u * a.x + 2 * u * t * cx + t * t * b.x + dx;
+          const y = u * u * a.y + 2 * u * t * cy + t * t * b.y + dy;
+          const box = {
+            left: x - tagWidth / 2 - 2,
+            right: x + tagWidth / 2 + 2,
+            top: y - 9,
+            bottom: y + 9,
+          };
+          if (box.left < 0 || box.right > size.w || box.top < 0 || box.bottom > size.h) continue;
+          if (
+            occupied.some(
+              (r) => box.left < r.right && box.right > r.left && box.top < r.bottom && box.bottom > r.top,
+            )
+          )
+            continue;
+          occupied.push(box);
+          middle = { x, y };
+          if (dx || dy) anchor = { x: x - dx, y: y - dy };
+          break;
+        }
+        if (middle) break;
+      }
+    }
     const lit = !!focus && (focus === to || focus === from);
     return (
       <g
@@ -231,19 +306,30 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
           d={path}
           fill="none"
           stroke={threads[type][1]}
+          strokeLinecap="round"
           strokeWidth={cross ? 1.6 : 2.5}
-          strokeDasharray={type === "enemy" ? "7 4" : type === "secret" ? "3 5" : undefined}
+          strokeDasharray={type === "enemy" ? "7 4" : type === "secret" ? "1 5" : undefined}
         />
         {lit && <path d={path} className="bw-pulse" />}
-        {label && (
-          <g transform={`translate(${middle.x} ${middle.y})`} pointerEvents="none">
+        {anchor && middle && (
+          <line
+            x1={anchor.x}
+            y1={anchor.y}
+            x2={middle.x}
+            y2={middle.y}
+            stroke={threads[type][1]}
+            strokeOpacity=".65"
+          />
+        )}
+        {middle && (
+          <g className="bw-wire-label" transform={`translate(${middle.x} ${middle.y})`} pointerEvents="none">
             <rect
               x={-tagWidth / 2}
               y={-7}
               width={tagWidth}
               height={14}
               rx={2}
-              fill="#151016"
+              fill="#0b090d"
               stroke={threads[type][1]}
               strokeOpacity=".55"
             />
@@ -256,6 +342,16 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
     );
   }
   const pending = web.nodes.filter((n) => !n.name.trim()).length;
+  const roster = (
+    <nav className={node && !link ? "bw-list mobile-only" : "bw-list"} aria-label="Lista de vínculos">
+      {web.nodes.map((n) => (
+        <button key={n.id} type="button" onClick={() => pick(n.id)}>
+          <i style={{ background: threads[n.wireType][1] }} />
+          {n.name || n.wireLabel}
+        </button>
+      ))}
+    </nav>
+  );
   return (
     <section className="bw" style={clanStyle(clan)} aria-label="Teia de sangue">
       <header>
@@ -272,7 +368,15 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                 preview(null);
               }}
             >
-              <i style={{ background: threads[t][1] }} />
+              <svg aria-hidden="true" viewBox="0 0 22 8">
+                <path
+                  d="M2 4h18"
+                  stroke={threads[t][1]}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeDasharray={t === "enemy" ? "5 4" : t === "secret" ? "1 5" : undefined}
+                />
+              </svg>
               {threads[t][0]}
             </button>
           ))}
@@ -293,7 +397,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                 setLink("");
               }}
             >
-              <Plus /> Novo vínculo
+              <Plus /> Novo vínculo {web.nodes.length >= 8 && <span className="bw-capacity">8/8</span>}
             </button>
             <button
               type="button"
@@ -327,7 +431,11 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
               return a && b && wire(e.id, pin(a), pin(b), e.wireType, e.label, a.id, b.id, true);
             })}
           </svg>
-          <div className="bw-center">
+          <div
+            className="bw-center"
+            role="img"
+            aria-label={[name || "Sem nome", clan].filter(Boolean).join(" · ")}
+          >
             {avatar ? <img alt="" src={avatar} /> : <ClanSigil name={clan} />}
             <strong>{name || "Sem nome"}</strong>
             <small>{clan}</small>
@@ -418,7 +526,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
             );
           })}
         </div>
-        <aside ref={dossier}>
+        <aside className={node ? "is-editing" : undefined}>
           {web.nodes.length > 8 && (
             <div className="bw-choices">
               {Array.from({ length: Math.ceil(web.nodes.length / 8) }, (_, i) => (
@@ -431,6 +539,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
           {node ? (
             <>
               <div className="bw-heading">
+                <h3>Mini-dossiê</h3>
                 <small>{node.originLabel}</small>
                 <button
                   type="button"
@@ -443,111 +552,148 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                   <X />
                 </button>
               </div>
-              <h3>Mini-dossiê</h3>
-              {node.note && <p>{node.note}</p>}
-              <fieldset disabled={!change}>
-                <legend className="sr-only">Editar vínculo</legend>
-                {change && node.sourceKey.startsWith("custom:") && (
-                  <div className="bw-choices">
-                    {Object.entries(freeRoles).map(([role, type]) => (
-                      <button
-                        key={role}
-                        type="button"
-                        aria-pressed={node.wireLabel === role}
-                        onClick={() =>
-                          patch(node.id, {
-                            wireLabel: role,
-                            wireType: type,
-                            kind: type === "boon" ? "kindred" : type === "enemy" ? "threat" : "mortal",
-                          })
-                        }
-                      >
-                        {role}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <label>
-                  Nome do vínculo
-                  <input
-                    maxLength={120}
-                    value={node.name}
-                    onChange={(e) => patch(node.id, { name: e.target.value })}
-                  />
-                </label>
-                {change && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const options = prompts[node.wireType][0].filter((n) => n !== node.name);
-                      patch(node.id, { name: options[Math.floor(Math.random() * options.length)] });
-                    }}
-                  >
-                    <Sparkles /> Sugerir nome
-                  </button>
-                )}
-                <div className="bw-choices">
-                  {types.map((t) => (
-                    <button
-                      type="button"
-                      aria-pressed={node.wireType === t}
-                      key={t}
-                      onClick={() => patch(node.id, { wireType: t })}
-                    >
-                      <i style={{ background: threads[t][1] }} />
-                      {threads[t][0]}
-                    </button>
-                  ))}
-                </div>
-                <label>
-                  Etiqueta no fio
-                  <input
-                    maxLength={24}
-                    value={node.wireLabel}
-                    onChange={(e) => patch(node.id, { wireLabel: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Segredo ou gancho
-                  <textarea
-                    maxLength={1200}
-                    value={node.secret}
-                    onChange={(e) => patch(node.id, { secret: e.target.value })}
-                  />
-                </label>
-                {change && (
-                  <div className="bw-prompts">
-                    {secretPrompts(node).map((s) => (
-                      <button key={s} type="button" onClick={() => patch(node.id, { secret: s })}>
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </fieldset>
-              {web.crossEdges
-                .filter((e) => e.fromId === node.id || e.toId === node.id)
-                .map((e) => {
-                  const other = web.nodes.find((n) => n.id === (e.fromId === node.id ? e.toId : e.fromId));
-                  return (
-                    <p key={e.id}>
-                      {e.label} · {other?.name || other?.wireLabel}{" "}
-                      {change && (
+              <div className="bw-dossier-body" ref={dossier}>
+                {node.note && <p>{node.note}</p>}
+                <fieldset disabled={!change}>
+                  <legend className="sr-only">Editar vínculo</legend>
+                  {change && node.sourceKey.startsWith("custom:") && (
+                    <div className="bw-choices">
+                      {Object.entries(freeRoles).map(([role, type]) => (
                         <button
+                          key={role}
                           type="button"
-                          aria-label="Desfazer ligação"
+                          aria-pressed={node.wireLabel === role}
                           onClick={() =>
-                            change({ ...web, crossEdges: web.crossEdges.filter((edge) => edge.id !== e.id) })
+                            patch(node.id, {
+                              wireLabel: role,
+                              wireType: type,
+                              kind: type === "boon" ? "kindred" : type === "enemy" ? "threat" : "mortal",
+                            })
                           }
                         >
-                          <X />
+                          {role}
                         </button>
-                      )}
-                    </p>
-                  );
-                })}
+                      ))}
+                    </div>
+                  )}
+                  <div className="bw-name-row">
+                    <label>
+                      Nome do vínculo
+                      <input
+                        maxLength={120}
+                        value={node.name}
+                        onChange={(e) => patch(node.id, { name: e.target.value })}
+                      />
+                    </label>
+                    {change && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const options = prompts[node.wireType][0].filter((n) => n !== node.name);
+                          patch(node.id, {
+                            name: options[Math.floor(Math.random() * options.length)],
+                          });
+                        }}
+                      >
+                        <Sparkles /> Sugerir
+                      </button>
+                    )}
+                  </div>
+                  <div className="bw-choices">
+                    {types.map((t) => (
+                      <button
+                        type="button"
+                        aria-pressed={node.wireType === t}
+                        key={t}
+                        onClick={() => patch(node.id, { wireType: t })}
+                      >
+                        <i style={{ background: threads[t][1] }} />
+                        {threads[t][0]}
+                      </button>
+                    ))}
+                  </div>
+                  <label>
+                    Etiqueta no fio
+                    <input
+                      maxLength={24}
+                      value={node.wireLabel}
+                      onChange={(e) => patch(node.id, { wireLabel: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Segredo ou gancho
+                    <textarea
+                      maxLength={1200}
+                      value={node.secret}
+                      onChange={(e) => patch(node.id, { secret: e.target.value })}
+                    />
+                  </label>
+                  {change && (
+                    <div className="bw-prompts">
+                      {secretPrompts(node).map((s) => (
+                        <button key={s} type="button" onClick={() => patch(node.id, { secret: s })}>
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </fieldset>
+                {web.crossEdges
+                  .filter((e) => e.fromId === node.id || e.toId === node.id)
+                  .map((e) => {
+                    const other = web.nodes.find((n) => n.id === (e.fromId === node.id ? e.toId : e.fromId));
+                    return (
+                      <p key={e.id}>
+                        {e.label} · {other?.name || other?.wireLabel}{" "}
+                        {change && (
+                          <button
+                            type="button"
+                            aria-label="Desfazer ligação"
+                            onClick={() =>
+                              change({
+                                ...web,
+                                crossEdges: web.crossEdges.filter((edge) => edge.id !== e.id),
+                              })
+                            }
+                          >
+                            <X />
+                          </button>
+                        )}
+                      </p>
+                    );
+                  })}
+                {link && (
+                  <>
+                    <p>Escolha a relação e o outro cartão.</p>
+                    <div className="bw-choices">
+                      {Object.keys(crossTypes).map((r) => (
+                        <button
+                          type="button"
+                          key={r}
+                          aria-pressed={relation === r}
+                          onClick={() => {
+                            setRelation(r);
+                            setCrossLabel(r);
+                          }}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                    <label>
+                      Etiqueta da ligação
+                      <input
+                        maxLength={24}
+                        value={crossLabel}
+                        onChange={(e) => setCrossLabel(e.target.value)}
+                      />
+                    </label>
+                  </>
+                )}
+                {roster}
+              </div>
               {change && (
-                <>
+                <div className="bw-dossier-actions">
                   <button
                     type="button"
                     disabled={web.nodes.length < 2}
@@ -559,34 +705,6 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                   >
                     <Link2 /> Conectar a outro vínculo
                   </button>
-                  {link && (
-                    <>
-                      <p>Escolha a relação e o outro cartão.</p>
-                      <div className="bw-choices">
-                        {Object.keys(crossTypes).map((r) => (
-                          <button
-                            type="button"
-                            key={r}
-                            aria-pressed={relation === r}
-                            onClick={() => {
-                              setRelation(r);
-                              setCrossLabel(r);
-                            }}
-                          >
-                            {r}
-                          </button>
-                        ))}
-                      </div>
-                      <label>
-                        Etiqueta da ligação
-                        <input
-                          maxLength={24}
-                          value={crossLabel}
-                          onChange={(e) => setCrossLabel(e.target.value)}
-                        />
-                      </label>
-                    </>
-                  )}
                   {node.sourceKey.startsWith("custom:") && (
                     <button
                       type="button"
@@ -604,7 +722,7 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                       Remover vínculo
                     </button>
                   )}
-                </>
+                </div>
               )}
             </>
           ) : (
@@ -615,16 +733,9 @@ export function BloodWebBoard({ web, change, name, clan, avatar }: Props) {
                   ? pending + " sem nome · podem ser definidos em jogo."
                   : "Todos os vínculos estão nomeados."}
               </p>
+              {roster}
             </>
           )}
-          <nav className={node && !link ? "bw-list mobile-only" : "bw-list"} aria-label="Lista de vínculos">
-            {web.nodes.map((n) => (
-              <button key={n.id} type="button" onClick={() => pick(n.id)}>
-                <i style={{ background: threads[n.wireType][1] }} />
-                {n.name || n.wireLabel}
-              </button>
-            ))}
-          </nav>
         </aside>
       </div>
     </section>
