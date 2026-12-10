@@ -55,6 +55,22 @@
 }
 
 /* Reatividade Elemental (50%+ NEX) */
+.system-surface[data-edition="ordem_paranormal"][data-affinity] {
+  position: relative;
+  isolation: isolate;
+}
+.system-surface[data-edition="ordem_paranormal"][data-affinity]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.28;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0.92) 85%);
+}
 .system-surface[data-edition="ordem_paranormal"][data-affinity="sangue"] {
   --bg-base: #140a0c;
   --bg-surface: #220e12;
@@ -62,19 +78,26 @@
   --accent: #b91c1c;
   box-shadow: inset 0 0 80px rgba(185, 28, 28, 0.14);
 }
+.system-surface[data-edition="ordem_paranormal"][data-affinity="sangue"]::before {
+  background-image: url("/images/ordem/scenes/affinity-sangue.webp");
+}
 .system-surface[data-edition="ordem_paranormal"][data-affinity="morte"] {
   --bg-base: #0d0d0f;
   --bg-surface: #18181b;
   --bg-surface-elevated: #27272a;
   --accent: #a1a1aa;
-  background-image: radial-gradient(circle at 85% 15%, rgba(161, 161, 170, 0.08), transparent 45%);
+}
+.system-surface[data-edition="ordem_paranormal"][data-affinity="morte"]::before {
+  background-image: url("/images/ordem/scenes/affinity-morte.webp");
 }
 .system-surface[data-edition="ordem_paranormal"][data-affinity="conhecimento"] {
   --bg-base: #110f0a;
   --bg-surface: #1b1811;
   --bg-surface-elevated: #2b2519;
   --accent: #d4af37;
-  background-image: linear-gradient(125deg, transparent 42%, rgba(212, 175, 55, 0.07) 42.6%, transparent 43.2%);
+}
+.system-surface[data-edition="ordem_paranormal"][data-affinity="conhecimento"]::before {
+  background-image: url("/images/ordem/scenes/affinity-conhecimento.webp");
 }
 .system-surface[data-edition="ordem_paranormal"][data-affinity="energia"] {
   --bg-base: #0c0d16;
@@ -82,6 +105,9 @@
   --bg-surface-elevated: #22253f;
   --accent: #06b6d4;
   box-shadow: inset 2px 0 0 rgba(217, 70, 239, 0.16), inset -2px 0 0 rgba(6, 182, 212, 0.18);
+}
+.system-surface[data-edition="ordem_paranormal"][data-affinity="energia"]::before {
+  background-image: url("/images/ordem/scenes/affinity-energia.webp");
 }
 .system-surface[data-edition="ordem_paranormal"][data-affinity="medo"] {
   --bg-base: #070709;

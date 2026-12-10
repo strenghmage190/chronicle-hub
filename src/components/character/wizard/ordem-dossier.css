@@ -20,8 +20,9 @@
   --dossier-border: rgba(20, 19, 17, 0.28);
 
   background:
-    radial-gradient(ellipse at 50% 20%, rgba(44, 34, 24, 0.32), transparent 68%),
-    radial-gradient(circle at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.72) 100%),
+    radial-gradient(ellipse at 50% 20%, rgba(44, 34, 24, 0.28), transparent 68%),
+    radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.78) 100%),
+    url("/images/ordem/scenes/ordo-desk.webp") center/cover no-repeat,
     #111012;
 }
 
@@ -29,9 +30,12 @@
   position: relative;
   background-color: var(--dossier-paper);
   background-image:
-    radial-gradient(circle at 12% 14%, rgba(255, 250, 238, 0.35), transparent 45%),
+    linear-gradient(rgba(221, 211, 192, 0.72), rgba(221, 211, 192, 0.78)),
+    radial-gradient(circle at 12% 14%, rgba(255, 250, 238, 0.25), transparent 45%),
     radial-gradient(circle at 88% 85%, rgba(128, 108, 78, 0.14), transparent 50%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+    url("/images/ordem/scenes/manila-dossier-paper.webp");
+  background-size: cover;
+  background-position: center;
   color: var(--dossier-ink);
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.65),

@@ -4,6 +4,15 @@ export const ORDEM_BRAND_ASSETS = {
   thumb: "/images/ordem/op-thumb.png",
 } as const;
 
+export const ORDEM_SCENES = {
+  desk: "/images/ordem/scenes/ordo-desk.webp",
+  manilaPaper: "/images/ordem/scenes/manila-dossier-paper.webp",
+  affinitySangue: "/images/ordem/scenes/affinity-sangue.webp",
+  affinityMorte: "/images/ordem/scenes/affinity-morte.webp",
+  affinityConhecimento: "/images/ordem/scenes/affinity-conhecimento.webp",
+  affinityEnergia: "/images/ordem/scenes/affinity-energia.webp",
+} as const;
+
 export const ORDEM_ELEMENT_SYMBOLS = {
   Sangue: "/images/ordem/elements/sangue-symbol.webp",
   Morte: "/images/ordem/elements/morte-symbol.webp",

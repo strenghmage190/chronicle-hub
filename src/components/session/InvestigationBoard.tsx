@@ -5,6 +5,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { createTimelineEvent, subscribeTimelineEvents, updateTimelineEvent } from "@/lib/firebase/timeline";
 import { subscribeCampaignLocations, subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import type { TimelineEvent, NpcComposite, CampaignLocation } from "@/lib/v5/types";
+import { ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import { cn } from "@/lib/utils";
 import { useSceneAction } from "./useSceneAction";
 import "../live/encounter.css";
@@ -69,7 +70,13 @@ export function InvestigationBoard() {
   const shown = clues.filter((c) => (!filter || c.era === prefix + filter) && (!review || !c.isVisible));
 
   return (
-    <section className="scene-tool scene-form investigation-board space-y-4" aria-label="Mesa Tática de Pistas">
+    <section
+      className="scene-tool scene-form investigation-board space-y-4 rounded-2xl border border-[var(--border)] bg-cover bg-center p-4"
+      style={{
+        backgroundImage: `linear-gradient(rgba(17, 16, 18, 0.72), rgba(17, 16, 18, 0.86)), url(${ORDEM_SCENES.desk})`,
+      }}
+      aria-label="Mesa Tática de Pistas"
+    >
       <header className="investigation-head">
         <Fingerprint aria-hidden="true" size={32} />
         <div>
