@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 370">
+<defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#77633d" opacity=".15" stroke-width=".6"/></pattern>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
+<linearGradient id="sun" x2=".35" y2="1"><stop stop-color="#dc9a32" stop-opacity=".74"/><stop offset="1" stop-color="#efd798" stop-opacity="0"/></linearGradient></defs>
+<rect width="620" height="370" fill="#ddcba7"/><rect width="620" height="370" filter="url(#grain)" opacity=".11"/><rect width="620" height="370" fill="url(#grid)"/>
+<g fill="none" stroke="#67583f" opacity=".65"><path d="M20 33V20h13m554 0h13v13M20 337v13h13m554 0h13v-13 M75 45h470m-470 -5v10m470 -10v10" stroke-width="1"/>
+<path d="M579 99V61l-5 14 5-4 5 4z" fill="#554736"/></g>
+<text x="579" y="56" text-anchor="middle" font-family="serif" font-size="11" fill="#493e30">N</text>
+<path d="M88 72H552V294H355V325H88Z" fill="#ebdfc4" fill-opacity=".58" fill-rule="evenodd" stroke="#443a2e" stroke-width="7" stroke-linejoin="miter"/>
+<path d="M88 72H552V294H355V325H88Z" fill="none" stroke="#d6bf95" stroke-width="2"/>
+<path d="M155 72h72l30 100h-72z" fill="url(#sun)"/>
+<path d="M355 72V157 M355 195V294 M355 201H454 M491 201H552" fill="none" stroke="#4b4234" stroke-width="5"/>
+<path d="M155 72h72" stroke="#f6e9c7" stroke-width="7"/><path d="M155 72h72" stroke="#765d3a" stroke-width="1.3"/>
+<path d="M355 157h38 M355 195a38 38 0 0 0 38 -38" fill="none" stroke="#7d694e" stroke-width="1.3"/>
+<g transform="translate(103 90)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="48" height="20"/><path d="M4 4h40v12H4z M12 5v9m20-9v9"/></g>
+<g transform="translate(103 272)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="80" height="33" rx="9"/><path d="M16 3l6 5h33l8-5m-47 27 6-5h33l8 5M19 7v19m40-19v19"/></g>
+<g transform="translate(492 217)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="37" height="47"/><rect x="4" y="4" width="29" height="10" rx="2"/><path d="M1 18h35"/></g>
+<text x="203" y="176" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">SALÃO DE SERVIÇO</text>
+<text x="452" y="144" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">DEPÓSITO</text>
+<text x="448" y="276" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">FUNDOS</text>
+<path d="M43 340h64m-64-4v8m16-8v8m16-8v8m16-8v8m16-8v8" fill="none" stroke="#65563e"/></svg>

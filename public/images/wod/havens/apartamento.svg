@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 370">
+<defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#77633d" opacity=".15" stroke-width=".6"/></pattern>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
+<linearGradient id="sun" x2=".35" y2="1"><stop stop-color="#dc9a32" stop-opacity=".74"/><stop offset="1" stop-color="#efd798" stop-opacity="0"/></linearGradient></defs>
+<rect width="620" height="370" fill="#ddcba7"/><rect width="620" height="370" filter="url(#grain)" opacity=".11"/><rect width="620" height="370" fill="url(#grid)"/>
+<g fill="none" stroke="#67583f" opacity=".65"><path d="M20 33V20h13m554 0h13v13M20 337v13h13m554 0h13v-13 M75 45h470m-470 -5v10m470 -10v10" stroke-width="1"/>
+<path d="M579 99V61l-5 14 5-4 5 4z" fill="#554736"/></g>
+<text x="579" y="56" text-anchor="middle" font-family="serif" font-size="11" fill="#493e30">N</text>
+<path d="M115 65H507V319H115V240H83V147H115Z" fill="#ebdfc4" fill-opacity=".58" fill-rule="evenodd" stroke="#443a2e" stroke-width="7" stroke-linejoin="miter"/>
+<path d="M115 65H507V319H115V240H83V147H115Z" fill="none" stroke="#d6bf95" stroke-width="2"/>
+<path d="M334 65h60l30 100h-60z" fill="url(#sun)"/>
+<path d="M115 151H244 M279 151H507 M290 65V151 M115 231H205 M240 231H507 M333 231V319" fill="none" stroke="#4b4234" stroke-width="5"/>
+<path d="M334 65h60" stroke="#f6e9c7" stroke-width="7"/><path d="M334 65h60" stroke="#765d3a" stroke-width="1.3"/>
+<path d="M244 151v-35 M279 151a35 35 0 0 0 -35 -35" fill="none" stroke="#7d694e" stroke-width="1.3"/>
+<g transform="translate(129 79)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="37" height="47"/><rect x="4" y="4" width="29" height="10" rx="2"/><path d="M1 18h35"/></g>
+<g transform="translate(369 251)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="58" height="23" rx="4"/><path d="M5 3v15h48V3M29 4v13"/></g>
+<g transform="translate(126 261)" fill="none" stroke="#7e7056" stroke-width="1.4"><rect width="48" height="20"/><path d="M4 4h40v12H4z M12 5v9m20-9v9"/></g>
+<text x="220" y="128" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">QUARTO</text>
+<text x="394" y="126" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">COZINHA</text>
+<text x="290" y="200" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">CORREDOR</text>
+<text x="413" y="301" text-anchor="middle" font-family="monospace" letter-spacing="1.6" font-size="9" fill="#726145">SALA</text>
+<path d="M43 340h64m-64-4v8m16-8v8m16-8v8m16-8v8m16-8v8" fill="none" stroke="#65563e"/></svg>
