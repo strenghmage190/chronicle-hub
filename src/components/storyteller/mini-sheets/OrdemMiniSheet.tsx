@@ -1,5 +1,6 @@
 "use client";
 
+import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { AlertOctagon } from "lucide-react";
 import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
@@ -54,8 +55,8 @@ export function OrdemMiniSheet({
     <MiniSheetCardShell
       character={char}
       campaignId={campaignId}
-      accentBarClass="from-cyan-500/85 via-violet-500/45 to-transparent"
-      cardClassName="ring-1 ring-inset ring-cyan-500/15"
+      accentBarClass="from-[#b08d57] via-[#876b45] to-transparent"
+      cardClassName="ring-1 ring-inset ring-[#b08d57]/25"
       cornerBrackets
       alertClassName={
         isDying || isInsane ? "border-rose-500/65" : undefined
@@ -94,7 +95,7 @@ export function OrdemMiniSheet({
       }
       statStrip={
         <div className="grid grid-cols-4 gap-1">
-          <StatPill label="DEF" value={ordem.defense} tone="cyan" />
+          <StatPill label="DEF" value={ordem.defense} tone="amber" />
           <StatPill label="DESL" value={ordem.movement || "9m"} />
           <StatPill label="PE/Tr" value={pePerTurn} tone="amber" />
           <StatPill label="Carga" value={`${usedLoad}/${maxLoad}`} />
@@ -157,10 +158,17 @@ export function OrdemMiniSheet({
           ) : null}
         </>
       }
-      onWhisper={onWhisper}
       onSecret={onSecret}
       onAdjustXp={onAdjustXp}
     >
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs"
+          onClick={() => requestDiceRoll({ label: "Teste de Sanidade · Vontade", characterId: char.id, characterName: char.name,
+            attributeKey: "pre", skillKey: "Vontade", ordemAttr: ordem.attributes.pre, ordemBonus: ordem.skills.Vontade ?? 0 })}>Teste de Sanidade</button>
+        {[1, 2].map(cost => <button key={cost} type="button" className="btn-ghost-glass min-h-11 px-2 text-xs"
+          disabled={ordem.sanCurrent <= 0} onClick={() => onAdjustOrdem("san", -cost)}>Dano mental −{cost}</button>)}
+        <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onWhisper}>Sussurrar</button>
+      </div>
       <GaugeResourceRow
         label="PV"
         icon={<TrackerSymbol kind="ordem-pv" className="h-3.5 w-3.5" />}
@@ -183,7 +191,7 @@ export function OrdemMiniSheet({
         icon={<TrackerSymbol kind="ordem-san" className="h-3.5 w-3.5" />}
         current={ordem.sanCurrent}
         max={ordem.sanMax}
-        color="cyan"
+        color="amber"
         step5
         statusTag={
           isInsane

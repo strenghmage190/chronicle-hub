@@ -8,6 +8,7 @@ import {
 } from "firebase/firestore";
 import { requireFirebaseDb } from "@/lib/firebase/config";
 import { formatFirebaseError } from "@/lib/firebase/auth";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { Modal } from "@/components/ui/Modal";
 import { nightThreats, triggerNightThreat } from "@/lib/firebase/dice";
 export function MasqueradeTension({
@@ -64,6 +65,8 @@ export function MasqueradeTension({
       setBusy(false);
     }
   }
+  const stage = points >= 9 ? "Caçada Aberta" : points >= 6 ? "Rastreio FIRSTLIGHT"
+    : points >= 3 ? "Vigilância Local" : "Máscara Intacta";
   return (
     <section className="rounded-xl border border-rose-900/60 bg-[#170d12] p-4">
       <h2 className="font-display text-xl text-amber-100">
@@ -71,9 +74,13 @@ export function MasqueradeTension({
       </h2>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <strong>Tensão da Máscara · {points}/10</strong>
-        <meter aria-label="Tensão da Máscara" value={points} min={0} max={10} />
+        <span className="rounded-full border border-rose-300/30 bg-rose-950/70 px-2.5 py-1 text-xs text-rose-100">{stage}</span>
+        <span className="grid min-w-20 flex-1 grid-cols-10 gap-0.5" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, index) => <span key={index} data-filled={index < points}
+            className="h-1.5 rounded-sm bg-rose-200/20 data-[filled=true]:bg-rose-400" />)}
+        </span>
         <button
-          className="codex-filter"
+          className="codex-filter min-h-11 min-w-11"
           disabled={busy || points === 0}
           onClick={() => void adjust(-1)}
           aria-label="Reduzir tensão"
@@ -81,7 +88,7 @@ export function MasqueradeTension({
           −
         </button>
         <button
-          className="codex-filter"
+          className="codex-filter min-h-11 min-w-11"
           disabled={busy || points === 10}
           onClick={() => void adjust(1)}
           aria-label="Aumentar tensão"
@@ -90,7 +97,7 @@ export function MasqueradeTension({
         </button>
         <button
           type="button"
-          className="codex-filter"
+          className="codex-filter min-h-11"
           onClick={() => {
             setError("");
             setOpen(true);
@@ -104,17 +111,9 @@ export function MasqueradeTension({
           title="Quebra de Máscara"
           subtitle={points + " pontos de tensão"}
         >
-          <label>
-            Ficha afetada
-            <select value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Escolher membro</option>
-              {characters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ChoiceChips label="Ficha afetada" value={target} onChange={setTarget} scroll
+            choices={[{ value: "", label: "Sem alvo" }, ...characters.map(character => ({ value: character.id, label: character.name }))]}
+          />
           <div className="grid gap-2">
             {nightThreats.map((t, i) => (
               <button

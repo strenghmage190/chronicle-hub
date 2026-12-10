@@ -1,4 +1,5 @@
 "use client";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { SceneJournal } from "@/components/live/SceneJournal";
 import type { SceneRecord } from "@/lib/firebase/sceneJournal";
 import { ShieldWorkspace } from "./ShieldWorkspace";
@@ -71,6 +72,7 @@ export default function BeyondersCombatArena({
   selectPane(pane: string): void;
   onForce: (c: CharacterData) => void;
 }) {
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
   const [sessions, setSessions] = useState<BeyondersCombatSession[]>([]),
     [selection, select] = useState("");
   const [creatures, setCreatures] = useState<Enemy[]>([]),
@@ -93,8 +95,9 @@ export default function BeyondersCombatArena({
         (list) => {
           list.forEach((s) => arenaResources.observe(`campaigns/${campaignId}/combatSessions/${s.id}`, s));
           setSessions(list);
+          setSessionsLoaded(true);
         },
-        fail,
+        error => { fail(error); setSessionsLoaded(true); },
       ),
       subscribeBeyondersCreatures(campaignId, setCreatures, fail),
       subscribeCampaignPendingChallenges(campaignId, setDecrees, fail),
@@ -239,6 +242,9 @@ export default function BeyondersCombatArena({
       [primary.currentCorruption, primary.targetCorruption],
     ].filter(([, target]) => target > 0).map(([current, target]) => `${current}/${target}`).join(" · "),
   };
+  if (!sessionsLoaded) {
+    return <p className="lotm-arena-scope rounded-lg border border-[var(--border)] p-3 text-sm" role="status">Carregando combate…</p>;
+  }
   return (
     <>{journal && <SceneJournal characters={pcs} campaignId={campaignId} scene={journal} close={()=>setJournal(null)}/>}<section className="lotm-arena-scope lotm-arena-stage font-sans grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-[var(--text-primary)]">
       {!session && <header className="flex flex-wrap items-center gap-3"><h2 className="font-display mr-auto">Arena de Combate</h2>{sceneActions}{fullscreenButton}</header>}
@@ -499,52 +505,23 @@ export default function BeyondersCombatArena({
           </nav>}
           {libraryVisible && <div hidden={addTab !== "library"}>{libraryPanel}</div>}
           {addTab === "quick" && <fieldset disabled={session.status !== "active" || busy}>
-            <div className="grid min-w-0 gap-2 [&_select]:w-full">
-              <select
-                value=""
-                className="input-dark"
-                aria-label="Adicionar personagem"
-                onChange={(e) => {
-                  const pc = pcs.find((c) => c.id === e.target.value);
-                  if (pc) run(() => importPcs([pc]));
-                }}
-              >
-                <option value="">Adicionar personagem…</option>
-                {pcs
-                  .filter((pc) => !session.combatants.some((c) => c.internalId === pc.id))
-                  .map((pc) => (
-                    <option value={pc.id} key={pc.id}>
-                      {pc.name}
-                    </option>
-                  ))}
-              </select>
+            <div className="grid min-w-0 gap-2">
+              <ChoiceChips label="Personagens da mesa" scroll
+                choices={pcs.filter(pc => !session.combatants.some(c => c.internalId === pc.id))
+                  .map(pc => ({ value: pc.id, label: pc.name }))}
+                onChange={id => { const pc = pcs.find(character => character.id === id); if (pc) run(() => importPcs([pc])); }}
+              />
               <button
-                className="btn-ghost-glass"
-                disabled={!pcs.some((pc) => !session.combatants.some((c) => c.internalId === pc.id))}
-                onClick={() =>
-                  run(() =>
-                    importPcs(pcs.filter((pc) => !session.combatants.some((c) => c.internalId === pc.id))),
-                  )
-                }
+                className="btn-ghost-glass min-h-11"
+                disabled={!pcs.some(pc => !session.combatants.some(c => c.internalId === pc.id))}
+                onClick={() => run(() => importPcs(pcs.filter(pc => !session.combatants.some(c => c.internalId === pc.id))))}
               >
-                Importar PCs
+                Importar todos os PCs disponíveis
               </button>
-              <select
-                value=""
-                className="input-dark"
-                aria-label="Adicionar criatura"
-                onChange={(e) => {
-                  const creature = creatures.find((c) => c.id === e.target.value);
-                  if (creature) run(() => addEnemy(creature));
-                }}
-              >
-                <option value="">Adicionar criatura salva…</option>
-                {creatures.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <ChoiceChips label="Criaturas salvas" scroll
+                choices={creatures.map(creature => ({ value: creature.id, label: creature.name }))}
+                onChange={id => { const creature = creatures.find(entry => entry.id === id); if (creature) run(() => addEnemy(creature)); }}
+              />
               <form
                 className="flex min-w-0 flex-wrap gap-1"
                 onSubmit={(e) => {

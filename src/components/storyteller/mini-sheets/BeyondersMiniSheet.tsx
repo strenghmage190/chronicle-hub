@@ -190,20 +190,20 @@ export function BeyondersMiniSheetView({
               <div className="h-full bg-cyan-400" style={{ width: `${stats.values.humanity * 10}%` }} />
             </div>
           </div>
-          <div className="flex items-center justify-between text-[11px]">
-            <span>
-              <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.values.points}</span> {stats.unit} livres · Digestão <span className="font-mono-num tabular-nums whitespace-nowrap">{stats.digestion}/{stats.target ?? "—"}</span>
-            </span>
-            <button
-              className="inline-flex h-6 items-center rounded px-1 text-amber-200 hover:bg-white/10"
-              onClick={() => adjust("points", 1)}
-            >
-              <Plus size={11} />1 {stats.unit}
-            </button>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+              <span><strong className="font-mono-num">{stats.values.points}</strong> {stats.unit} livres</span>
+              <button className="btn-ghost-glass inline-flex min-h-11 items-center rounded px-2 text-amber-200"
+                onClick={() => adjust("points", 1)}>
+                <Plus size={11} />1 {stats.unit}
+              </button>
+            </div>
+            <div className="flex flex-wrap justify-between gap-1 text-[11px] text-amber-100">
+              <span>Digestão <strong className="font-mono-num">{stats.digestion}/{stats.target ?? "—"}</strong></span>
+              {stats.target && <span className="font-mono-num">{Math.min(100, Math.floor(100 * stats.digestion / stats.target))}%</span>}
+            </div>
+            {stats.target && <CrystalMeter label="Digestão" value={stats.digestion} max={stats.target} />}
           </div>
-          {stats.target && (
-            <CrystalMeter label="Digestão" value={stats.digestion} max={stats.target}/>
-          )}
         </>
       ) : (
         <p role="status">{error ? "Ficha indisponível." : "Carregando recursos…"}</p>

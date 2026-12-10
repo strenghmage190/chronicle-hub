@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
 import { NarrativeDiceRoller } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeDiceRoller";
 import type { NarrativeRollResult } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/types";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { RollFeed } from "@/components/storyteller/SessionRollFeed";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useActiveCharacter } from "@/lib/dice/activeCharacter";
@@ -58,13 +59,11 @@ export function BeyondersDicePanel(props: DiceDrawerPanelProps) {
       secret={secret}
       setSecret={setSecret}
       selector={!sheetId && !request?.challengeId && (
-        <select className="loom-sheet-select" aria-label="Ficha para rolagem" value={characterId ?? ""} onChange={event => setSelection(event.target.value)}>
-          <option value="">{props.campaign.storytellerId === props.member.uid ? "Mesa livre (Mestre)" : "Mesa livre"}</option>
-          {characters.filter(character => character.system === "beyonders" &&
-            (props.campaign.storytellerId === props.member.uid || character.userId === props.member.uid)).map(character => (
-            <option key={character.id} value={character.id}>{character.name}</option>
-          ))}
-        </select>
+        <ChoiceChips label="Ficha para rolagem" value={characterId ?? ""} onChange={setSelection}
+          choices={[{ value: "", label: "Mesa livre" }, ...characters.filter(character => character.system === "beyonders" &&
+            (props.campaign.storytellerId === props.member.uid || character.userId === props.member.uid))
+            .map(character => ({ value: character.id, label: character.name }))]}
+        />
       )}
     />
   );
@@ -263,7 +262,7 @@ export function BeyondersDiceFrame({ campaignId, logs, secretRoll, onSecretChang
   return cloneElement(children, {
     toolbar,
     alternateContent: tab === "tarot" ? <div className="loom-drawer-view"><TarotOracle modal secret={secretRoll} onSecretChange={onSecretChange} /></div> :
-      tab === "history" ? <div className="loom-drawer-view"><RollFeed modal secretFilter={storyteller} title="Histórico da Mesa" entries={storyteller ? [...publicLogs, ...secretLogs] : publicLogs} /></div> :
+      tab === "history" ? <div className="loom-drawer-view"><RollFeed system="beyonders" modal secretFilter={storyteller} title="Histórico da Mesa" entries={storyteller ? [...publicLogs, ...secretLogs] : publicLogs} /></div> :
       children.props.alternateContent,
   });
 }

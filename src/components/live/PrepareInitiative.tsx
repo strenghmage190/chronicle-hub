@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { Modal } from "@/components/ui/Modal";
 import {
   initiativeOptions,
@@ -40,16 +41,7 @@ export function PrepareInitiative({
       }}
     >
       <div className="scene-form">
-        <label>
-          Método
-          <select value={method} onChange={(e) => apply(e.target.value as InitiativeMethod)}>
-            {options.map(([m, l]) => (
-              <option value={m} key={m}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ChoiceChips label="Método" value={method} choices={options.map(([value, label]) => ({ value, label }))} onChange={apply} />
         {method === "roll" && (
           <button className="btn-ghost-glass" onClick={() => apply(method)}>
             Rolar novamente
