@@ -123,6 +123,12 @@ type SkillProfileSnapshot = {
 
 const skillSpreadIcons = { jack_of_all_trades: Network, balanced: Scale, specialist: Focus };
 
+function formatSkillSpread(targets: (typeof V5_SKILL_SPREADS)[number]["targets"]) {
+  return ([4, 3, 2, 1] as const).flatMap(level =>
+    targets[level] ? [`${targets[level]}×${level}`] : [],
+  ).join(", ");
+}
+
 const V5_STEPS: readonly WizardStepDef[] = [
   { id: "identidade", label: "O último suspiro mortal" },
   { id: "cla", label: "O altar dos clãs" },
@@ -1260,7 +1266,10 @@ export function VampireWizardSteps({
           {!profilePickerOpen && <CurrentProfileIcon aria-hidden="true"/>}
           <div>
             <h3 id={skillProfileTitleId}>{step === 3 ? "Perfil de Perícias · Ato V" : "Perfil de Perícias"}</h3>
-            {!profilePickerOpen && <strong>{currentProfile.label}</strong>}
+            {!profilePickerOpen && <>
+              <strong>{currentProfile.label}</strong>
+              <small>{formatSkillSpread(currentProfile.targets)}</small>
+            </>}
           </div>
         </div>
         <div className="skill-profile-actions">
@@ -1288,10 +1297,7 @@ export function VampireWizardSteps({
                 onClick={() => selectSkillProfile(spread)}>
                 <Icon aria-hidden="true"/>
                 <strong>{spread.label}</strong>
-                <small>{([4, 3, 2, 1] as const).flatMap(level => {
-                  const count = spread.targets[level];
-                  return count ? [count + "×" + level] : [];
-                }).join(", ")}</small>
+                <small>{formatSkillSpread(spread.targets)}</small>
               </button>
             );
           })}
@@ -1307,10 +1313,14 @@ export function VampireWizardSteps({
               <li key={key}>
                 <div className="skill-profile-loss-row">
                   <strong>{specialtySkillLabel(key)}</strong>
-                  <span aria-label={`Nível ${v5Skills[key]} para ${pendingSkills?.[key]}`}>{v5Skills[key]} → {pendingSkills?.[key]}</span>
+                  <span aria-label={`Nível ${v5Skills[key]} para ${pendingSkills?.[key]}`}>
+                    {v5Skills[key]} → <b>{pendingSkills?.[key]}</b>
+                  </span>
                 </div>
                 {v5Specialties.filter(specialty => specialty.skill === key && !pendingSkills?.[key]).map(specialty => (
-                  <span className="skill-profile-lost-specialty" key={specialty.id}>{specialty.label}</span>
+                  <span className="skill-profile-lost-specialty" key={specialty.id}>
+                    <span aria-hidden="true">↳ </span>Especialidade perdida · <strong>{specialty.label}</strong>
+                  </span>
                 ))}
               </li>
             ))}

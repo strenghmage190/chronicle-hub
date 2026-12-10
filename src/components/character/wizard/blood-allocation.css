@@ -161,7 +161,12 @@
   font: 600 1.3rem var(--edition-heading), Georgia, serif;
   color: var(--vitae-brass);
 }
-.vitae-rack[data-attribute-stock] button:disabled { opacity: 1; }
-.vitae-rack[data-attribute-stock] button:disabled .vitae-vial { opacity: .52; }
-.vitae-rack[data-attribute-stock] small { white-space: nowrap; color: #e9cda9; }
-.vitae-rack[data-attribute-stock] small b { font-size: 1rem; color: #fff1d6; }
+.vitae-rack button:disabled { opacity: 1; background: #1b151a; }
+.vitae-rack button:disabled .vitae-vial { opacity: .52; }
+.vitae-rack small { white-space: nowrap; color: #e9cda9; }
+.vitae-rack small b { font-size: 1rem; color: #fff1d6; }
+
+.vitae-liquid { transform-origin: 0 43px; }
+@media (prefers-reduced-motion: no-preference) {
+  .vitae-liquid { transition: transform 200ms ease-out; }
+}

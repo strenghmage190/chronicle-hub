@@ -33,10 +33,11 @@ const ritualLabels: Partial<Record<string, string>> = {
   academics: "Acadêmicos", science: "Ciências", resolve: "Perseverança", larceny: "Furto",
 };
 
-function Vial({ level, stock }: { level: number; stock: boolean }) {
+function Vial({ filledRatio }: { filledRatio: number }) {
   return <svg viewBox="0 0 28 46" className="vitae-vial" aria-hidden="true">
     <path d="M10 4h8v9l5 5v18a9 9 0 0 1-18 0V18l5-5Z" fill="#261e26" stroke="#bd9c88"/>
-    {stock && <path d={`M7 ${29-level*2}q3-2 7 0t7 0v${7+level*2}a7 7 0 0 1-14 0Z`} fill="#bc3e55"/>}
+    <path className="vitae-liquid" d="M7 20q3-2 7 0t7 0v16a7 7 0 0 1-14 0Z" fill="#bc3e55"
+      style={{ transform: `scaleY(${filledRatio})` }}/>
     <path d="M9 19v14" stroke="#f4ded3" strokeLinecap="round" opacity=".72"/>
     <rect x="9" y="3" width="10" height="5" rx="1" fill="#a27a53" stroke="#e4bd83"/>
     <path d="M9 10h10" stroke="#e4bd83"/>
@@ -119,17 +120,16 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
           ? <><Check size={14} aria-hidden="true"/> {skill ? "Todas as perícias distribuídas" : "Todos os 9 atributos consagrados"}</>
           : `${marked}/${total} ${skill ? "marcadas" : "consagrados"}`}</output>
       </div>
-      <div ref={rack} className="vitae-rack" data-attribute-stock={!skill || undefined} role="group" aria-label="Escolher frasco">
+      <div ref={rack} className="vitae-rack" role="group" aria-label="Escolher frasco">
         {levels.filter(level => targets[level] > 0).map(level => {
           const stock = Math.max(0, remaining[level]);
           return <button type="button" key={level} data-level={level} disabled={!stock} aria-pressed={nextLevel === level}
             aria-label={`Nível ${level} · ${vialNames[level]} · ${stock} ${stock === 1 ? "frasco restante" : "frascos restantes"}`}
             onClick={() => setPreferredLevel(level)}>
-            <Vial level={level} stock={!!stock}/>
+            <Vial filledRatio={stock / targets[level]}/>
             <span>
               <strong>{level} <i>·</i> {vialNames[level]}</strong>
-              <small>{!skill ? <span><b>{stock}</b> de {targets[level]}</span>
-                : stock ? `× ${stock}` : <><Check size={12} aria-hidden="true"/> 0</>}</small>
+              <small><span><b>{stock}</b> de {targets[level]}</span></small>
             </span>
           </button>;
         })}

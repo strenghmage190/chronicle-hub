@@ -239,7 +239,7 @@ export function HumanitySanctuary({
     <section className="blood-ritual sanctuary">
       <div className="blood-tension">
         <span>A alma mortal · {humanity}</span>
-        <span>A Besta Interior</span>
+        <span>A Besta Interior · {10 - humanity}</span>
       </div>
       <meter min={0} max={10} value={humanity} aria-label="Humanidade" />
       <div className="sanctuary-wall" role="group" aria-label="Escolher pilar da humanidade">

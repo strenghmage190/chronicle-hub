@@ -489,6 +489,6 @@
   }
 }
 @keyframes bw-link-pin {
-  from { filter: brightness(2); box-shadow: 0 0 10px #edc598; }
+  from { filter: brightness(2); box-shadow: 0 0 0 3px #dc143c99, 0 0 12px #dc143c; }
   to { filter: brightness(1); }
 }

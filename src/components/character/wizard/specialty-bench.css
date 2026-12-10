@@ -64,6 +64,7 @@
 .skill-profile-current, .skill-profile-actions { display: flex; align-items: center; gap: .35rem; }
 .skill-profile-current { min-width: 0; font-size: .88rem; overflow-wrap: anywhere; }
 .skill-profile-current h3 { margin: 0; font-size: .8rem; }
+.skill-profile-current small { display: block; color: #e6c9a6; font: .73rem var(--font-jetbrains), monospace; }
 .skill-profile-current svg { flex: none; width: 1rem; height: 1rem; color: #e3ba84; }
 .skill-profile-actions button { min-height: 44px; padding-inline: .4rem; font-size: .8rem; white-space: nowrap; }
 .skill-profile-notice button { color: #f4ce96; }
@@ -78,9 +79,10 @@
 }
 .skill-profile-loss-row { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
 .skill-profile-loss-row span { flex: none; color: #f4c5bd; font-weight: 600; font-variant-numeric: tabular-nums; }
+.skill-profile-loss-row b { color: #ff9daa; }
 .skill-profile-lost-specialty { display: block; color: #e0c6a8; }
 @media (prefers-reduced-motion: no-preference) {
-  .skill-profile-notice button { animation: skill-profile-undo-in 150ms ease-out; }
+  .skill-profile-notice button { animation: skill-profile-undo-in 150ms cubic-bezier(.16, 1, .3, 1); }
 }
 @keyframes skill-profile-undo-in {
   from { opacity: 0; transform: translateY(3px); }
@@ -89,5 +91,5 @@
 .skill-profile-dialog footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; padding: .75rem; }
 .skill-profile-dialog footer button { min-height: 44px; padding-inline: .75rem; }
 @media (max-width: 480px) {
-  .skill-profile-summary { min-height: 58px; }
+  .skill-profile-summary { min-height: 74px; }
 }

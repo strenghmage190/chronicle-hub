@@ -583,12 +583,19 @@
   height: .6rem;
   border: 1px solid #765738;
   border-radius: .2rem;
-  background: #21151b;
+  background: #390d16;
 }
-.sanctuary meter::-webkit-meter-bar { border: 0; border-radius: .15rem; background: #21151b; }
+.sanctuary meter::-webkit-meter-bar { border: 0; border-radius: .15rem; background: #390d16; }
 .sanctuary meter::-webkit-meter-optimum-value { background: linear-gradient(90deg, #8c6137, #c9a063); }
 .sanctuary meter::-moz-meter-bar { background: linear-gradient(90deg, #8c6137, #c9a063); }
 @media (prefers-reduced-motion: no-preference) {
-  .sanctuary-editor { animation: sanctuary-editor-in 180ms ease-out; }
+  .sanctuary-editor { animation: sanctuary-editor-in 160ms ease-out; }
 }
-@keyframes sanctuary-editor-in { from { opacity: .65; } to { opacity: 1; } }
+@keyframes sanctuary-editor-in {
+  from { opacity: .65; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sanctuary .blood-tension span:last-child { color: #ef9eaa; }
+@media (max-width: 550px) {
+  .sanctuary-photo img { aspect-ratio: 1; }
+}
