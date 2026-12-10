@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Droplet, EyeOff, Feather, Flame, Gavel, Handshake, HeartCrack, HeartPulse, Images, Star, UserRound, Zap } from "lucide-react";
+import { ChevronDown, Crown, Droplet, EyeOff, Feather, Flame, Gavel, Handshake, HeartCrack, HeartPulse, Images, Star, UserRound, Zap } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { MortalConceptPicker } from "./MortalConceptPicker";
@@ -84,8 +84,27 @@ const portraits = [
 ] as const;
 const marks = ["Olhar que não pisca", "Frio de mármore", "Cheiro de chuva e ferro"];
 
+function CollapsibleDossier({ title, summary, children }: {
+  title: string;
+  summary: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mortal-disclosure" data-expanded={open}>
+      <button type="button" className="mortal-disclosure-toggle btn-ghost-glass"
+        aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        <span><strong>{title}</strong><small>{summary}</small></span>
+        <ChevronDown size={16} aria-hidden="true"/>
+      </button>
+      <div id={id} className="mortal-disclosure-content">{children}</div>
+    </div>
+  );
+}
+
 export function LastMortalNight({
-  name, player, ambition, desire, concept, deathMark, avatar, onAvatar, onUploadingChange, age, generation, onGeneration, children,
+  name, player, ambition, desire, concept, deathMark, avatar, onAvatar, onUploadingChange, age, generation, onGeneration, onInspiration, embraceSummary, children,
 }: {
   name: Field;
   player: Field;
@@ -99,6 +118,8 @@ export function LastMortalNight({
   age: string;
   generation: number;
   onGeneration: (value: number) => void;
+  onInspiration: () => void;
+  embraceSummary: string;
   children: ReactNode;
 }) {
   const [adjust, setAdjust] = useState(false);
@@ -116,80 +137,89 @@ export function LastMortalNight({
             <input id="v5-identity-name" className="input-dark font-display" required
               value={name.value} placeholder="Ex.: Marcus Vale" onChange={event => name.change(event.target.value)} />
           </label>
-          <label className="mortal-field">
-            Jogador
-            <input className="input-dark" value={player.value} onChange={event => player.change(event.target.value)} />
-          </label>
         </div>
-        <div className="mortal-aims">
-          <Motivation label="Ambição · Longo prazo" field={ambition} tone="gold"
-            suggestions={["Descobrir quem realmente foi meu Senhor", "Recuperar o nome da minha família"]} />
-          <Motivation label="Desejo · Esta noite" field={desire} tone="crimson"
-            suggestions={["Sobreviver à caçada do Xerife", "Rever alguém da minha vida mortal"]} />
-        </div>
-        <MortalConceptPicker value={concept.value} onChange={concept.change} />
-        {children}
+        <MortalConceptPicker value={concept.value} onChange={concept.change} onInspiration={onInspiration} />
+        <CollapsibleDossier title="Detalhes do Abraço" summary={embraceSummary}>
+          <div className="mortal-extended">
+            <label className="mortal-field">
+              Jogador
+              <input className="input-dark" value={player.value} onChange={event => player.change(event.target.value)} />
+            </label>
+            <div className="mortal-aims">
+              <Motivation label="Ambição · Longo prazo" field={ambition} tone="gold"
+                suggestions={["Descobrir quem realmente foi meu Senhor", "Recuperar o nome da minha família"]} />
+              <Motivation label="Desejo · Esta noite" field={desire} tone="crimson"
+                suggestions={["Sobreviver à caçada do Xerife", "Rever alguém da minha vida mortal"]} />
+            </div>
+            {children}
+          </div>
+        </CollapsibleDossier>
       </section>
       <section className="mortal-relics" aria-label="Retrato e idade no sangue">
-        <div className="mortal-portrait">
-          <h3>Retrato</h3>
-          <div className="mortal-portrait-arch">
-            {portraitReady ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatar} alt="Retrato do vampiro" onError={() => setFailedPortrait(avatar)} />
-            ) : <UserRound size={32} aria-hidden="true" />}
+        <CollapsibleDossier title="Retrato e Marca da Morte"
+          summary={[portraitReady && "Retrato definido", deathMark.value.trim()].filter(Boolean).join(" · ") || "Retrato opcional"}>
+          <div className="mortal-portrait">
+            <h3>Retrato</h3>
+            <div className="mortal-portrait-arch">
+              {portraitReady ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatar} alt="Retrato do vampiro" onError={() => setFailedPortrait(avatar)} />
+              ) : <UserRound size={32} aria-hidden="true" />}
+            </div>
+            <ImageUpload value={avatar} onChange={onAvatar} onUploadingChange={onUploadingChange}
+              label="" placeholder="URL do retrato" aspect={3 / 4} />
+            <button type="button" className="ritual-disclose" aria-expanded={library} aria-controls={libraryId}
+              onClick={() => setLibrary(!library)}><Images size={15} aria-hidden="true" />Biblioteca da Noite</button>
+            {library && <div id={libraryId} className="mortal-library" aria-label="Retratos da Biblioteca da Noite">
+              {portraits.map(([label, id]) => {
+                const src = "/images/wod/mortais/" + id + ".webp";
+                return (
+                  <button type="button" key={id} aria-pressed={avatar === src} onClick={() => { onAvatar(src); setLibrary(false); }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img alt="" src={src} loading="lazy" width={96} height={104} /><span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>}
           </div>
-          <ImageUpload value={avatar} onChange={onAvatar} onUploadingChange={onUploadingChange}
-            label="" placeholder="URL do retrato" aspect={3 / 4} />
-          <button type="button" className="ritual-disclose" aria-expanded={library} aria-controls={libraryId}
-            onClick={() => setLibrary(!library)}><Images size={15} aria-hidden="true" />Biblioteca da Noite</button>
-          {library && <div id={libraryId} className="mortal-library" aria-label="Retratos da Biblioteca da Noite">
-            {portraits.map(([label, id]) => {
-              const src = "/images/wod/mortais/" + id + ".webp";
-              return (
-                <button type="button" key={id} aria-pressed={avatar === src} onClick={() => { onAvatar(src); setLibrary(false); }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img alt="" src={src} loading="lazy" width={96} height={104} /><span>{label}</span>
+          <div>
+            <label className="mortal-field">
+              Marca da Morte <span className="mortal-optional">Opcional</span>
+              <input className="input-dark" maxLength={120} value={deathMark.value} onChange={event => deathMark.change(event.target.value)} />
+            </label>
+            <div className="mortal-chips mortal-mark-options">
+              {marks.map(mark => <button type="button" key={mark} onClick={() => deathMark.change(mark)}>{mark}</button>)}
+            </div>
+          </div>
+        </CollapsibleDossier>
+        <CollapsibleDossier title="Idade no Sangue" summary={`${age} · ${generation}ª geração`}>
+          <fieldset className="mortal-age">
+            <legend>Idade no sangue</legend>
+            <div className="mortal-shields">
+              {bloodAges.map(({ name, generations, starting, xp, tone, effects, icon: Icon }) => (
+                <button type="button" key={name} data-tone={tone} aria-pressed={age === name} onClick={() => {
+                  onGeneration(starting);
+                  setAdjust(false);
+                }}>
+                  <Icon size={19} aria-hidden="true" />
+                  <strong>{name}</strong>
+                  <span>{generations[0]}ª–{generations.at(-1)}ª · {xp} XP</span>
+                  <small>{effects}</small>
                 </button>
-              );
-            })}
-          </div>}
-        </div>
-        <fieldset className="mortal-age">
-          <legend>Idade no sangue</legend>
-          <div className="mortal-shields">
-            {bloodAges.map(({ name, generations, starting, xp, tone, effects, icon: Icon }) => (
-              <button type="button" key={name} data-tone={tone} aria-pressed={age === name} onClick={() => {
-                onGeneration(starting);
-                setAdjust(false);
-              }}>
-                <Icon size={19} aria-hidden="true" />
-                <strong>{name}</strong>
-                <span>{generations[0]}ª–{generations.at(-1)}ª · {xp} XP</span>
-                <small>{effects}</small>
-              </button>
-            ))}
-          </div>
-          <button type="button" className="ritual-disclose" aria-expanded={adjust} aria-controls={generationId}
-            onClick={() => setAdjust(!adjust)}>Ajustar geração · {generation}ª</button>
-          {adjust && <div id={generationId} className="mortal-chips" aria-label="Geração">
-            {[10, 11, 12, 13, 14, 15, 16].map(value => (
-              <button key={value} type="button" aria-pressed={generation === value} onClick={() => {
-                onGeneration(value);
-                setAdjust(false);
-              }}>{value}ª</button>
-            ))}
-          </div>}
-        </fieldset>
-        <div>
-          <label className="mortal-field">
-            Marca da Morte <span className="mortal-optional">Opcional</span>
-            <input className="input-dark" maxLength={120} value={deathMark.value} onChange={event => deathMark.change(event.target.value)} />
-          </label>
-          <div className="mortal-chips mortal-mark-options">
-            {marks.map(mark => <button type="button" key={mark} onClick={() => deathMark.change(mark)}>{mark}</button>)}
-          </div>
-        </div>
+              ))}
+            </div>
+            <button type="button" className="ritual-disclose" aria-expanded={adjust} aria-controls={generationId}
+              onClick={() => setAdjust(!adjust)}>Ajustar geração · {generation}ª</button>
+            {adjust && <div id={generationId} className="mortal-chips" aria-label="Geração">
+              {[10, 11, 12, 13, 14, 15, 16].map(value => (
+                <button key={value} type="button" aria-pressed={generation === value} onClick={() => {
+                  onGeneration(value);
+                  setAdjust(false);
+                }}>{value}ª</button>
+              ))}
+            </div>}
+          </fieldset>
+        </CollapsibleDossier>
       </section>
     </div>
   );

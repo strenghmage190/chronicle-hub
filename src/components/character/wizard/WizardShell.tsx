@@ -41,6 +41,7 @@ interface WizardShellProps {
   watermarkSrc?: string | null;
   watermarkIsMask?: boolean;
   livePreview?: ReactNode;
+  previewPulse?: number;
   presentation?: "page" | "dialog";
   draftStatus?: "saved" | "unavailable";
   children: ReactNode;
@@ -91,6 +92,7 @@ export function WizardShell({
   watermarkSrc,
   watermarkIsMask = false,
   livePreview,
+  previewPulse = 0,
   presentation = "dialog",
   draftStatus,
   children,
@@ -127,6 +129,15 @@ export function WizardShell({
     );
     return () => { animation.cancel(); title?.cancel(); };
   }, [act, mode, open, system]);
+  const previewCard = useRef<HTMLElement>(null);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!previewPulse || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animations = [previewCard.current?.querySelector(".blood-portrait"), previewButton.current].map(
+      target => target?.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }),
+    );
+    return () => animations.forEach(animation => animation?.cancel());
+  }, [previewPulse]);
   const cardId = useId();
   useEffect(() => {
     if (!open) return;
@@ -246,7 +257,7 @@ export function WizardShell({
           </div>
           {children}
         </main>
-        <aside id={cardId} className="studio-card" aria-label={cardTitle}>
+        <aside ref={previewCard} id={cardId} className="studio-card" aria-label={cardTitle}>
           <div className="studio-card-content">
             <p className="ritual-inscription">{cardTitle}</p>
             {watermarkSrc && !watermarkIsMask && (
@@ -313,6 +324,7 @@ export function WizardShell({
       <footer className="studio-footer" data-dev-indicator={process.env.NODE_ENV === "development" || undefined}>
         <div className="studio-footer-inner">
           <button
+            ref={previewButton}
             className="studio-mobile-card"
             type="button"
             aria-expanded={mobilePreviewOpen}

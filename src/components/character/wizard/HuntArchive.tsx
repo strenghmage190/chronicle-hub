@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useId, useRef, useState, type CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { PredatorEmblem } from "@/components/rpg/PredatorEmblem";
 import type { V5PredatorEntry } from "@/lib/compendium/vtm-v5";
@@ -10,6 +10,7 @@ import "./hunt-archive.css";
 type Entry = Omit<V5PredatorEntry, "name"> & { name: string };
 type Style = "Violentos" | "Sociais" | "Discretos";
 type Scene = { group: Style; color: string; art: string; method: string; scene: string };
+const atmosphere: Record<Style, string> = { Violentos: "#871e335e", Sociais: "#88604452", Discretos: "#2d557958" };
 const scenes: Record<string, Scene> = {
   Beco: {
     group: "Violentos",
@@ -136,14 +137,25 @@ export function HuntArchive({
   change,
 }: Props) {
   const [filter, setFilter] = useState<(typeof filters)[number]>("Todos");
+  const [pickerOpen, setPickerOpen] = useState(!hunt.name);
+  const catalogId = useId();
+  const choices = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const shown = entries.filter((entry) => filter === "Todos" || sceneFor(entry)?.group === filter);
   function choose(name: string) {
     inspect(name);
     panel.current?.scrollTo({ top: 0 });
+    setPickerOpen(false);
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      requestAnimationFrame(() => {
+        choices.current?.focus({ preventScroll: true });
+        choices.current?.closest(".studio-main")?.scrollTo({ top: 0 });
+      });
+    }
   }
   const scene = sceneFor(selected);
+  const tint = scene ? atmosphere[scene.group] : "#17101855";
   const en =
     selected.name.match(/\((.+)\)$/)?.[1] ??
     ({ Sandman: "Sandman", Extorsionário: "Extortionist" } as Record<string, string>)[selected.name];
@@ -155,7 +167,21 @@ export function HuntArchive({
   ].filter(Boolean);
   return (
     <section className="hunt-archive" inert={sealed} aria-label="Os arquivos da caçada">
-      <aside className="hunt-index">
+      {hunt.name && <div className="hunt-mobile-current">
+        <div>
+          <PredatorEmblem name={selected.name} />
+          <span><small>Predador selecionado</small><strong>{title(selected.name)}</strong></span>
+        </div>
+        <button type="button" aria-expanded={pickerOpen} aria-controls={catalogId} onClick={() => {
+          setPickerOpen(!pickerOpen);
+          if (!pickerOpen) {
+            setFilter("Todos");
+            requestAnimationFrame(() => list.current
+              ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus());
+          }
+        }}>{pickerOpen ? "Recolher lista" : "Trocar"}</button>
+      </div>}
+      <aside id={catalogId} className="hunt-index" data-collapsed={!!hunt.name && !pickerOpen}>
         <div className="hunt-filters" role="group" aria-label="Estilo de caça">
           {filters.map((f) => (
             <button
@@ -164,10 +190,6 @@ export function HuntArchive({
               aria-pressed={filter === f}
               onClick={() => {
                 setFilter(f);
-                if (f !== "Todos" && (!hunt.name || scene?.group !== f)) {
-                  const first = entries.find((entry) => sceneFor(entry)?.group === f);
-                  if (first) choose(first.name);
-                }
                 list.current?.scrollTo({ left: 0, top: 0 });
               }}
             >
@@ -211,8 +233,9 @@ export function HuntArchive({
         >
           <header
             className="hunt-banner"
+            key={hunt.name}
             style={{
-              backgroundImage: `linear-gradient(90deg,#100b10ef 0%,#100b10a8 48%,#100b1020),url("/images/v5/hunt/${scene?.art ?? "alley"}.webp")`,
+              backgroundImage: `linear-gradient(90deg,#100b10ef 0%,#100b10a8 48%,#100b1020),linear-gradient(${tint},${tint}),url("/images/v5/hunt/${scene?.art ?? "alley"}.webp")`,
             }}
           >
             <small>O método da caçada</small>
@@ -222,34 +245,7 @@ export function HuntArchive({
           </header>
           <div className="hunt-sheet">
             <section>
-              <h4>Você recebe</h4>
-              <ul className="hunt-yields">
-                {selected.grantsAdvantages.map((g) => (
-                  <li key={g.name} data-kind={g.type === "flaw" ? "loss" : "gain"} title={g.description}>
-                    {g.type === "flaw" ? "Defeito" : "Vantagem"} · {g.name} · {g.dots}•
-                  </li>
-                ))}
-                {selected.name === "Extorsionário" && (
-                  <>
-                    {hunt.contacts > 0 && <li>Contatos · {hunt.contacts}•</li>}
-                    {hunt.contacts < 3 && <li>Recursos · {3 - hunt.contacts}•</li>}
-                  </>
-                )}
-                {!!selected.humanityDelta && (
-                  <li data-kind={selected.humanityDelta < 0 ? "loss" : "gain"}>
-                    Humanidade {delta(selected.humanityDelta)}
-                  </li>
-                )}
-                {!!selected.bloodPotencyDelta && (
-                  <li>Potência do Sangue {delta(selected.bloodPotencyDelta)}</li>
-                )}
-                {!selected.grantsAdvantages.length &&
-                  !selected.humanityDelta &&
-                  !selected.bloodPotencyDelta && <li>Disciplina +1•</li>}
-              </ul>
-            </section>
-            <section>
-              <h4>Você escolhe</h4>
+              <h4 ref={choices} tabIndex={-1}>Você escolhe</h4>
               {selected.name === "Extorsionário" && (
                 <fieldset>
                   <legend>Contatos e Recursos · 3/3•</legend>
@@ -318,6 +314,33 @@ export function HuntArchive({
                   onChange={(power) => change({ ...hunt, power })}
                 />
               )}
+            </section>
+            <section>
+              <h4>Você recebe</h4>
+              <ul className="hunt-yields">
+                {selected.grantsAdvantages.map((g) => (
+                  <li key={g.name} data-kind={g.type === "flaw" ? "loss" : "gain"} title={g.description}>
+                    {g.type === "flaw" ? "Defeito" : "Vantagem"} · {g.name} · {g.dots}•
+                  </li>
+                ))}
+                {selected.name === "Extorsionário" && (
+                  <>
+                    {hunt.contacts > 0 && <li>Contatos · {hunt.contacts}•</li>}
+                    {hunt.contacts < 3 && <li>Recursos · {3 - hunt.contacts}•</li>}
+                  </>
+                )}
+                {!!selected.humanityDelta && (
+                  <li data-kind={selected.humanityDelta < 0 ? "loss" : "gain"}>
+                    Humanidade {delta(selected.humanityDelta)}
+                  </li>
+                )}
+                {!!selected.bloodPotencyDelta && (
+                  <li>Potência do Sangue {delta(selected.bloodPotencyDelta)}</li>
+                )}
+                {!selected.grantsAdvantages.length &&
+                  !selected.humanityDelta &&
+                  !selected.bloodPotencyDelta && <li>Disciplina +1•</li>}
+              </ul>
             </section>
           </div>
           <p className="hunt-status" role="status">

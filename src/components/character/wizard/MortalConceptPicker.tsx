@@ -89,9 +89,10 @@ const groups = [
   ] },
 ];
 
-export function MortalConceptPicker({ value, onChange }: {
+export function MortalConceptPicker({ value, onChange, onInspiration }: {
   value: string;
   onChange: (value: string) => void;
+  onInspiration?: () => void;
 }) {
   const [category,setCategory] = useState(0);
   const [open,setOpen]=useState(false);
@@ -107,6 +108,6 @@ export function MortalConceptPicker({ value, onChange }: {
       }} onClick={()=>setCategory(i)}><Icon size={18}/>{g.title}</button>})}
     </div><div className="mortal-lives" role="tabpanel" id="concept-panel" aria-labelledby={"concept-tab-"+category}>{groups[category].lives.map(({label,icon:Icon})=>
       <button key={label} type="button" aria-pressed={value===label} onClick={()=>{
-        onChange(label); setOpen(false); input.current?.focus();
+        onChange(label); onInspiration?.(); setOpen(false); input.current?.focus();
       }}><Icon aria-hidden="true" size={21}/>{label}</button>)}</div></>}</fieldset>;
 }

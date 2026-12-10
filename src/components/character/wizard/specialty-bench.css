@@ -93,3 +93,27 @@
 @media (max-width: 480px) {
   .skill-profile-summary { min-height: 74px; }
 }
+
+.specialty-shortcut {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  margin-top: .25rem;
+  padding-inline: .5rem;
+  color: #f4ce96;
+  font-size: .8rem;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
+.specialty-shortcut:focus-visible, .specialty-bench:focus-visible {
+  outline: 2px solid #f7d18e;
+  outline-offset: -2px;
+}
+@media (max-width: 1023px) {
+  .vitae-tray .skill-profile-summary { min-height: 2.75rem; }
+  .vitae-tray .skill-profile-current strong { font-size: .81rem; }
+  .vitae-tray .skill-profile-current small { display: none; }
+  .vitae-tray .skill-profile-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .specialty-bench :is(button,input) { min-height: 2.75rem; }
+}

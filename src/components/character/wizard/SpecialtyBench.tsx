@@ -62,7 +62,7 @@ export function SpecialtyBench({ id, skills, specialties, onChange, inherited }:
     const rest = specialties.filter(spec => spec.id !== slot);
     onChange(label ? [...rest, { id: slot, skill: key, label }] : rest);
   }
-  return <section className="specialty-bench" aria-labelledby={id + "-heading"}>
+  return <section id={id} tabIndex={-1} className="specialty-bench" aria-labelledby={id + "-heading"}>
     <header><Feather size={18} aria-hidden="true"/><h3 id={id + "-heading"}>Bancada de especialidades</h3></header>
     {required.length > 0 && <div className="specialty-block">
       <h4>Especialidades obrigatórias</h4>

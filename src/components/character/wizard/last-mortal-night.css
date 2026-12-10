@@ -211,7 +211,7 @@
 .mortal-shields button[aria-pressed="true"] strong { color: var(--shield); }
 .mortal-optional { color: #d1b7ad; font-size: 0.7rem; margin-left: 0.25rem; }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .mortal-dossier { grid-template-columns: minmax(0, 1fr); }
   .mortal-dossier :is(.mortal-chips, .mortal-sire-suggestions) button,
   .mortal-dossier .ritual-disclose,
@@ -222,3 +222,40 @@
 @media (max-width: 380px) {
   .mortal-identity, .mortal-aims { grid-template-columns: minmax(0, 1fr); }
 }
+
+.mortal-extended { display: grid; gap: .9rem; }
+.mortal-disclosure-toggle { display: none; }
+.mortal-identity { grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 767px) {
+  .mortal-disclosure {
+    border: 1px solid var(--mortal-rule);
+    border-radius: .35rem;
+    background: #21151b;
+  }
+  .mortal-disclosure-toggle {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    justify-content: space-between;
+    align-items: center;
+    gap: .65rem;
+    padding: .5rem .7rem;
+    text-align: left;
+  }
+  .mortal-disclosure-toggle strong, .mortal-disclosure-toggle small { display: block; }
+  .mortal-disclosure-toggle small { color: #d5b9a9; overflow-wrap: anywhere; }
+  .mortal-disclosure-toggle svg { flex: none; color: var(--mortal-brass); }
+  .mortal-disclosure[data-expanded="true"] .mortal-disclosure-toggle svg { rotate: 180deg; }
+  .mortal-disclosure-content { padding: .7rem; }
+  .mortal-disclosure[data-expanded="false"] .mortal-disclosure-content { display: none; }
+  .mortal-disclosure-content .mortal-portrait > h3 { display: none; }
+  .mortal-dossier .mortal-concept :is(.mortal-lives, .vitae-categories) button { min-height: 44px; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .mortal-disclosure-toggle svg { transition: rotate 180ms ease-out; }
+  .mortal-disclosure[data-expanded="true"] .mortal-disclosure-content {
+    animation: mortal-disclosure-in 180ms ease-out;
+  }
+}
+@keyframes mortal-disclosure-in { from { opacity: .55; translate: 0 -3px; } to { opacity: 1; translate: 0 0; } }

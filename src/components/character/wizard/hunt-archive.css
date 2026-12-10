@@ -275,3 +275,46 @@
   max-width: 34ch;
   color: #ebdfd1;
 }
+
+.hunt-mobile-current { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hunt-banner { animation: hunt-light-in 260ms ease-out; }
+  @keyframes hunt-light-in {
+    from { filter: brightness(.7) saturate(.7); }
+  }
+}
+
+@media (max-width: 767px) {
+  .hunt-index[data-collapsed="true"] { display: none; }
+  .hunt-mobile-current,
+  .hunt-mobile-current > div {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+  }
+  .hunt-mobile-current {
+    justify-content: space-between;
+    padding: .35rem .65rem;
+    background: #21191b;
+    border-bottom: 1px solid #594849;
+  }
+  .hunt-mobile-current div > svg { flex: none; width: 1.65rem; height: 1.65rem; color: #dec39b; }
+  .hunt-mobile-current small,
+  .hunt-mobile-current strong { display: block; }
+  .hunt-mobile-current small { font-size: .76rem; color: #d3beb0; }
+  .hunt-mobile-current strong { color: #f4e0c6; line-height: 1.15; }
+  .hunt-mobile-current button {
+    flex: none;
+    padding: .35rem .65rem;
+    border: 1px solid #8b7060;
+    border-radius: .2rem;
+    color: #f1d2a5;
+  }
+  .hunt-archive :is(.hunt-mobile-current button, .hunt-filters button, .hunt-picks button, .power-socket) {
+    min-height: 2.75rem;
+  }
+  .hunt-banner { padding: .7rem .8rem; }
+  .hunt-banner p { margin-top: .35rem; }
+}

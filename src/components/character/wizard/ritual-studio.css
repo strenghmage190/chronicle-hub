@@ -665,3 +665,16 @@
     grid-template-columns: minmax(0, 1fr) 16rem;
   }
 }
+
+@media (max-width: 480px) {
+  .ritual-studio[data-act="predador"][data-edition="vtm_v5"] .studio-footer-inner { gap: .45rem; }
+  .ritual-studio[data-act="predador"][data-edition="vtm_v5"] .studio-actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .4rem;
+  }
+  .ritual-studio[data-act="predador"][data-edition="vtm_v5"] .studio-next {
+    min-width: 0;
+    line-height: 1.15;
+  }
+}

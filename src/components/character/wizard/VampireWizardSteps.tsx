@@ -1,6 +1,6 @@
 "use client";
 
-import { Network, Scale, Focus, Diamond, Droplet, Check, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDown, Network, Scale, Focus, Diamond, Droplet, Check, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
 import { NightPortals, type Sect, type PortalPhase } from "./NightPortals";
@@ -212,6 +212,7 @@ export function VampireWizardSteps({
   const [consecrating, setConsecrating] = useState(false);
   const [huntConfirmed, setHuntConfirmed] = useState(false);
   const [humanityChange, setHumanityChange] = useState(0);
+  const [effigyPulse, setEffigyPulse] = useState(0);
   const [awakening, setAwakening] = useState(false);
   const submitLock = useRef(false);
   useEffect(() => {
@@ -1221,6 +1222,32 @@ export function VampireWizardSteps({
   const affectedSkills = pendingSkills ? SKILLS.filter(({ key }) => v5Skills[key] > pendingSkills[key]) : [];
 
   const currentProfile = V5_SKILL_SPREADS.find(profile => profile.id === skillSpread) ?? V5_SKILL_SPREADS[1];
+  const pendingSpecialties = V5_FREE_SPECIALTY_SKILLS.filter(key =>
+    v5Skills[key] > 0 && !hasRequiredSpecialty(v5Specialties, key),
+  ).length + Number(!v5Specialties.some(specialty =>
+    specialty.id === "livre" && specialty.label.trim() && v5Skills[specialty.skill] > 0,
+  ));
+
+  function showSpecialtyTarget(id: string) {
+    const target = document.getElementById(id);
+    const stage = target?.closest<HTMLElement>(".studio-main");
+    if (!target || !stage) return;
+    const tray = stage.querySelector<HTMLElement>(".vitae-tray");
+    const offset = tray && getComputedStyle(tray).position === "sticky" ? tray.offsetHeight : 0;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stage.scrollTo({
+      top: stage.scrollTop + target.getBoundingClientRect().top - stage.getBoundingClientRect().top - offset - 12,
+      behavior: reduceMotion ? "instant" : "smooth",
+    });
+    target.focus({ preventScroll: true });
+    if (!reduceMotion && id === specialtyBenchId) {
+      target.animate([{ borderColor: "#f4cb88", boxShadow: "0 0 16px #d6a75c66" }, {}], {
+        duration: 760,
+        easing: "ease-out",
+      });
+    }
+  }
+
   const CurrentProfileIcon = skillSpreadIcons[currentProfile.id];
 
   function closeSkillProfilePicker() {
@@ -1291,7 +1318,7 @@ export function VampireWizardSteps({
           </button>
         </div>
       </div>
-      <div id={profileOptionsId} hidden={!profilePickerOpen}>
+      <div className="skill-profile-options" id={profileOptionsId} hidden={!profilePickerOpen}>
         {step === 3 && <p>Escolha como vai distribuir as Perícias no Ato V.</p>}
         <div ref={profileCards} className="v5-priority-cards skill-profile-cards" role="group" aria-label="Arquétipo de distribuição das perícias">
           {V5_SKILL_SPREADS.map(spread => {
@@ -1374,6 +1401,7 @@ export function VampireWizardSteps({
       watermarkSrc={getClanSymbolSrc(clan)}
       watermarkIsMask
       livePreview={vampireLivePreview}
+      previewPulse={effigyPulse}
     >
       {awakening && <AwakeningVeil clan={clan} name={name.trim()}/>}
       {mode === "quick" ? (
@@ -1464,6 +1492,10 @@ export function VampireWizardSteps({
             age={age}
             generation={generation}
             onGeneration={changeGeneration}
+            onInspiration={() => setEffigyPulse(count => count + 1)}
+            embraceSummary={[
+              sire && "Senhor · " + sire, embrace, ambition && "Ambição definida", desire && "Desejo definido",
+            ].filter(Boolean).join(" · ") || "Senhor, Ambição e Desejo"}
           >
             {embracePicker}
           </LastMortalNight>
@@ -1507,13 +1539,20 @@ export function VampireWizardSteps({
           </div>
         ) : step === 4 ? (
           <div className="space-y-4">
-            {skillProfileCards}
             <BloodAllocation key="pericias" house={allowHouseRules} traits={SKILLS} skill
-              targets={V5_SKILL_SPREADS.find(spread => spread.id === skillSpread)!.targets} values={v5Skills} change={changeSkills}
+              trayHeader={skillProfileCards}
+              trayShortcut={<button type="button" className="specialty-shortcut" aria-controls={specialtyBenchId}
+                onClick={() => showSpecialtyTarget(specialtyBenchId)}>
+                {pendingSpecialties ? <ArrowDown size={15} aria-hidden="true"/> : <Check size={15} aria-hidden="true"/>}
+                <span>{pendingSpecialties
+                  ? `${pendingSpecialties} ${pendingSpecialties === 1 ? "especialidade pendente" : "especialidades pendentes"}`
+                  : "Especialidades preenchidas"}</span>
+              </button>}
+              targets={currentProfile.targets} values={v5Skills} change={changeSkills}
               extra={key => v5Skills[key] > 0 && V5_FREE_SPECIALTY_SKILLS.includes(key) && !hasRequiredSpecialty(v5Specialties, key)
                 ? <button className="specialty-pending" type="button" aria-controls={specialtyBenchId + "-" + key}
                     aria-label={"Definir especialidade de " + specialtySkillLabel(key)}
-                    onClick={() => document.getElementById(specialtyBenchId + "-" + key)?.focus()}>✦ Definir</button>
+                    onClick={() => showSpecialtyTarget(specialtyBenchId + "-" + key)}>✦ Definir</button>
                 : null} />
             <SpecialtyBench id={specialtyBenchId} skills={v5Skills} specialties={v5Specialties} onChange={next => {
                 setProfileToRestore(undefined);

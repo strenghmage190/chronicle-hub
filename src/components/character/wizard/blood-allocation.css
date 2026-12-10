@@ -170,3 +170,52 @@
 @media (prefers-reduced-motion: no-preference) {
   .vitae-vial-liquid { transition: transform 200ms ease-out; }
 }
+
+.vitae-tray:has(.skill-profile-options:not([hidden])) { position: relative; }
+
+.skill-category-switcher { display: none; }
+
+.vitae-trait:has(.vitae-name:focus-visible) .vitae-dot[data-preview] svg {
+  opacity: 1;
+  fill: #743549;
+  stroke: #eda6b3;
+}
+@media (hover: hover) {
+  .vitae-trait:has(.vitae-name:hover) .vitae-dot[data-preview] svg {
+    opacity: 1;
+    fill: #743549;
+    stroke: #eda6b3;
+  }
+}
+
+@media (max-width: 1023px) {
+  .skill-category-switcher {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .25rem;
+    margin-top: .4rem;
+  }
+  .skill-category-switcher button {
+    min-height: 2.75rem;
+    border: 1px solid #765856;
+    border-radius: .25rem;
+    color: var(--vitae-ink);
+    background: #261b21;
+    font-size: .81rem;
+  }
+  .skill-category-switcher button[aria-pressed="true"] {
+    border-color: var(--vitae-brass);
+    color: #ffdb9c;
+    background: #42282d;
+  }
+  .skill-category-switcher small { margin-inline-start: .12rem; font-variant-numeric: tabular-nums; }
+  .vitae-allocation:has(.skill-category-switcher) .vitae-windows { grid-template-columns: minmax(0, 1fr); }
+  .vitae-allocation:has(.skill-category-switcher) .vitae-trait {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto;
+  }
+  .vitae-allocation:has(.skill-category-switcher) .vitae-rating { grid-area: 1 / 3; }
+  .vitae-allocation:has(.skill-category-switcher) .specialty-pending { grid-area: 1 / 2; min-height: 2.75rem; }
+  .vitae-window[data-inactive="true"] { display: none; }
+  .vitae-name, .vitae-rack button { min-height: 2.75rem; }
+}

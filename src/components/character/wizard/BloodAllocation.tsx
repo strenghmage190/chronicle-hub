@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ATTRIBUTE_CATEGORY_LABELS } from "@/lib/v5/constants";
 import { categories, type Category } from "./BloodRitual";
 import { V5PillarEmblem } from "./V5PillarEmblem";
@@ -44,7 +44,7 @@ function Vial({ filledRatio }: { filledRatio: number }) {
   </svg>;
 }
 
-export function BloodAllocation<K extends string>({ traits, targets, values, change, skill = false, house, extra }: {
+export function BloodAllocation<K extends string>({ traits, targets, values, change, skill = false, house, extra, trayHeader, trayShortcut }: {
   traits: readonly Trait<K>[];
   targets: Targets;
   values: Record<K, number>;
@@ -52,8 +52,13 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
   skill?: boolean;
   house: boolean;
   extra?: (key: K) => ReactNode;
+  trayHeader?: ReactNode;
+  trayShortcut?: ReactNode;
 }) {
   const [preferredLevel, setPreferredLevel] = useState<keyof Targets>();
+  const [skillCategory, setSkillCategory] = useState<Category>(categories[0]);
+  const windowId = useId();
+  const allocation = useRef<HTMLElement>(null);
   const remaining = { ...targets };
   let marked = 0;
   for (const { key } of traits) {
@@ -89,6 +94,10 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
     }
   }, [apexStock, goodStock, mediumStock, weakStock, nextLevel]);
 
+  const groups = categories.map(group => {
+    const members = traits.filter(trait => trait.category === group);
+    return { group, members, count: members.filter(trait => values[trait.key] > 0).length };
+  });
   const total = levels.reduce((sum, level) => sum + targets[level], 0);
   const complete = marked === total && levels.every(level => remaining[level] === 0);
 
@@ -105,7 +114,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
     change({ ...values, [key]: level });
   }
 
-  return <section className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
+  return <section ref={allocation} className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
     <div className="vitae-focus" role="group" aria-label="Ações de distribuição">
       {!skill && <button type="button" onClick={() => {
         setPreferredLevel(undefined);
@@ -114,6 +123,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
       <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
     </div>
     <section className="vitae-tray" aria-label="Bandeja de frascos de vitae">
+      {trayHeader}
       <div className="vitae-tray-head">
         <h4>{skill ? "Frascos de vitae" : "Frascos de Atributos restantes"}</h4>
         <output aria-live="polite">{complete
@@ -134,13 +144,26 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
           </button>;
         })}
       </div>
+      {skill && <div className="skill-category-switcher" role="group" aria-label="Categorias de perícias">
+        {groups.map(({ group, count, members }) => (
+          <button type="button" key={group} aria-pressed={skillCategory === group}
+            aria-controls={windowId + "-" + group}
+            onClick={() => {
+              setSkillCategory(group);
+              allocation.current?.closest(".studio-main")?.scrollTo({ top: 0 });
+            }}>
+            {skillGroups[group]} <small>{count}/{members.length}</small>
+          </button>
+        ))}
+      </div>}
+      {trayShortcut}
     </section>
     <p className="vitae-hint">Clique em um nome para aplicar o frasco ativo. Clique novamente para devolvê-lo.</p>
     <div className="vitae-windows">
-      {categories.map(group => {
-        const members = traits.filter(trait => trait.category === group);
-        const count = members.filter(trait => values[trait.key] > 0).length;
-        return <section className="vitae-window" key={group} aria-label={(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}>
+      {groups.map(({ group, members, count }) => {
+        return <section className="vitae-window" key={group} id={windowId + "-" + group}
+          data-inactive={skill && group !== skillCategory || undefined}
+          aria-label={(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}>
           <header>
             <V5PillarEmblem category={group} skill={skill}/>
             <div><h4>{(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}</h4>
@@ -161,6 +184,7 @@ export function BloodAllocation<K extends string>({ traits, targets, values, cha
                 {[1, 2, 3, 4, 5].map(level => {
                   const next = level === value ? 0 : level;
                   return <button type="button" className="vitae-dot" key={level} data-filled={level <= value}
+                    data-preview={skill && !value && nextLevel !== undefined && level <= nextLevel || undefined}
                     disabled={!house && !!next && !(remaining[next as keyof Targets] > 0)}
                     aria-label={next ? `Atribuir ${next} a ${name}` : `Drenar ${name}`}
                     aria-pressed={level === value} onClick={() => assign(key, next)}>
