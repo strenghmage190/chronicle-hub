@@ -1,8 +1,9 @@
-import { Droplet, Undo2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ATTRIBUTE_CATEGORY_LABELS } from "@/lib/v5/constants";
 import { categories, type Category } from "./BloodRitual";
 import { V5PillarEmblem } from "./V5PillarEmblem";
+import "./blood-allocation.css";
 
 type Trait<K> = { key: K; category: Category; label: string };
 type Targets = Record<1 | 2 | 3 | 4, number>;
@@ -25,112 +26,130 @@ export function fitSkillSpread<K extends string>(traits: readonly Trait<K>[], ta
   return next;
 }
 
-export function BloodAllocation<K extends string>({ traits, targets, values, change, order, setOrder, skill = false, house, extra }: {
+const focusLabels = { physical: "Físico", social: "Social", mental: "Mental" };
+const skillGroups = { physical: "Físicas", social: "Sociais", mental: "Mentais" };
+const vialNames = ["", "Fraco", "Médio", "Bom", "Ápice"];
+const skillRanks = ["Destreinado", "Iniciado", "Proficiente", "Veterano", "Mestre", "Excepcional"];
+const ritualLabels: Partial<Record<string, string>> = {
+  academics: "Acadêmicos", science: "Ciências", resolve: "Perseverança", larceny: "Furto",
+};
+
+function Vial({ level, stock }: { level: number; stock: boolean }) {
+  return <svg viewBox="0 0 28 46" className="vitae-vial" aria-hidden="true">
+    <path d="M10 4h8v9l5 5v18a9 9 0 0 1-18 0V18l5-5Z" fill="#261e26" stroke="#bd9c88"/>
+    {stock && <path d={`M7 ${29-level*2}q3-2 7 0t7 0v${7+level*2}a7 7 0 0 1-14 0Z`} fill="#bc3e55"/>}
+    <path d="M9 19v14" stroke="#f4ded3" strokeLinecap="round" opacity=".72"/>
+    <rect x="9" y="3" width="10" height="5" rx="1" fill="#a27a53" stroke="#e4bd83"/>
+    <path d="M9 10h10" stroke="#e4bd83"/>
+  </svg>;
+}
+
+export function BloodAllocation<K extends string>({ traits, targets, values, change, skill = false, house, extra }: {
   traits: readonly Trait<K>[];
   targets: Targets;
   values: Record<K, number>;
   change: (values: Record<K, number>) => void;
-  order: Category[];
-  setOrder: (next: Category[]) => void;
   skill?: boolean;
   house: boolean;
   extra?: (key: K) => ReactNode;
 }) {
-  const [activeCategory, setActiveCategory] = useState<Category | null>(null);
   const [preferredLevel, setPreferredLevel] = useState<keyof Targets>();
-  const ready = order.length === categories.length;
-  const category = activeCategory ?? order[0];
   const remaining = { ...targets };
-  for (const trait of traits) {
-    const level = values[trait.key];
+  let marked = 0;
+  for (const { key } of traits) {
+    const level = values[key];
+    if (level > 0) marked++;
     if (level >= 1 && level <= 4) remaining[level as keyof Targets]--;
   }
   const nextLevel = preferredLevel && remaining[preferredLevel] > 0
     ? preferredLevel : levels.find(level => remaining[level] > 0);
-  const left = levels.reduce((sum, level) => sum + Math.max(0, remaining[level]), 0);
+  const total = levels.reduce((sum, level) => sum + targets[level], 0);
+  const complete = marked === total && levels.every(level => remaining[level] === 0);
+
+  function applyFocus(group: Category) {
+    const weights = { ...values };
+    for (const trait of traits) weights[trait.key] = Number(trait.category === group);
+    setPreferredLevel(undefined);
+    change(suggestSpread(traits, targets, weights));
+  }
+
+  function clear() {
+    const next = { ...values };
+    for (const { key } of traits) next[key] = 0;
+    setPreferredLevel(undefined);
+    change(next);
+  }
 
   function assign(key: K, level: number) {
     if (level && !house && !(remaining[level as keyof Targets] > 0)) return;
-    change({ ...values, [key]: level });
     if (level === preferredLevel && remaining[preferredLevel] === 1) setPreferredLevel(undefined);
+    change({ ...values, [key]: level });
   }
-  function selectCard(cat: Category) {
-    if (ready) return setActiveCategory(cat);
-    if (!order.length) return setOrder([cat]);
-    if (order[0] === cat) return;
-    setOrder([order[0], cat, ...categories.filter(c => c !== cat && c !== order[0])]);
-    setActiveCategory(order[0]);
-  }
-  return (
-    <section className="blood-ritual">
-      <div className="flex items-center justify-between gap-2">
-        <h3 aria-live="polite">{ready ? "Distribua os níveis" : order.length ? "Escolha a carta secundária" : "Escolha a carta primária"}</h3>
-        {order.length > 0 && <button className="codex-filter" type="button" onClick={() => { setOrder([]); setActiveCategory(null); }}>Reordenar</button>}
+
+  return <section className="vitae-allocation" aria-label={skill ? "Distribuição de perícias" : "Distribuição de atributos"}>
+    {!skill && <div className="vitae-focus" role="group" aria-label="Sugestão por foco">
+      <span>Sugestão por foco</span>
+      {categories.map(group => <button type="button" key={group} onClick={() => applyFocus(group)}>{focusLabels[group]}</button>)}
+      <button type="button" className="vitae-clear" disabled={!marked} onClick={clear}>Limpar</button>
+    </div>}
+    <section className="vitae-tray" aria-label="Bandeja de frascos de vitae">
+      <div className="vitae-tray-head">
+        <h4>Frascos de vitae</h4>
+        <output aria-live="polite">{complete
+          ? <><Check size={14} aria-hidden="true"/> {skill ? "Todas as perícias distribuídas" : "Todos os 9 atributos consagrados"}</>
+          : `${marked}/${total} ${skill ? "marcadas" : "consagrados"}`}</output>
       </div>
-      <div className="v5-priority-cards" aria-label="Ordem das categorias" role="group">
-        {(ready ? order : categories).map(cat => {
-          const rank = order.indexOf(cat);
-          return <button type="button" key={cat} data-rank={rank}
-            disabled={!ready && rank === 0} aria-pressed={ready ? cat === category : rank === 0}
-            onClick={() => selectCard(cat)}>
-            <V5PillarEmblem category={cat} skill={skill} />
-            <strong>{ATTRIBUTE_CATEGORY_LABELS[cat]}</strong>
-            {rank >= 0 && <small>{["I · Primária", "II · Secundária", "III · Terciária"][rank]}</small>}
+      <div className="vitae-rack" role="group" aria-label="Escolher frasco">
+        {levels.filter(level => targets[level] > 0).map(level => {
+          const stock = Math.max(0, remaining[level]);
+          return <button type="button" key={level} disabled={!stock} aria-pressed={nextLevel === level}
+            aria-label={`Nível ${level} · ${vialNames[level]} · ${stock} ${stock === 1 ? "frasco restante" : "frascos restantes"}`}
+            onClick={() => setPreferredLevel(level)}>
+            <Vial level={level} stock={!!stock}/>
+            <span><strong>{level} <i>·</i> {vialNames[level]}</strong><small>{stock ? `× ${stock}` : <><Check size={12} aria-hidden="true"/> 0</>}</small></span>
           </button>;
         })}
       </div>
-      {ready && <>
-      <section className="v5-token-tray" aria-label="Bandeja de tokens">
-        <header><strong>Tokens de {skill ? "perícias" : "atributos"}</strong>
-          <output aria-live="polite">{left ? left + " por atribuir" : "Todos distribuídos"}</output>
-        </header>
-        <div className="v5-token-rack" role="group" aria-label="Escolher nível para atribuir">
-          {levels.map(level => {
-            const stock = Math.max(0, remaining[level]);
-            return <button type="button" key={level} aria-pressed={nextLevel === level} disabled={!stock}
-              onClick={() => setPreferredLevel(level)}>
-              <span className="v5-token-face"><Droplet aria-hidden="true"/><b>{level}</b></span>
-              <span><strong>Nível {level}</strong><small>{stock} de {targets[level]} {stock===1?"restante":"restantes"}</small></span>
-            </button>;
-          })}
-        </div>
-      </section>
-      <div className="v5-token-actions">
-        <p>{nextLevel ? "Clique no nome para atribuir o nível "+nextLevel+". Clique em um nome preenchido para devolver o token." : "Clique em um nome preenchido para devolver o token."}</p>
-        <button type="button" onClick={() => change(suggestSpread(traits, targets, values))}>Sugerir distribuição</button>
-      </div>
-      <div className="v5-distribution">
-        {order.map(group => <fieldset key={group} data-active={category === group}>
-          <legend>{ATTRIBUTE_CATEGORY_LABELS[group]}</legend>
-        {traits.filter(t => t.category === group).map(t => (
-          <div className="v5-rating" key={t.key}>
-            <button className="v5-trait-name" type="button" disabled={!values[t.key] && !nextLevel}
-              aria-label={values[t.key] ? "Devolver nível "+values[t.key]+" de "+t.label : nextLevel ? "Atribuir nível "+nextLevel+" a "+t.label : t.label+" sem token disponível"}
-              onClick={() => assign(t.key, values[t.key] ? 0 : nextLevel ?? 0)}>
-              {t.label}<span>{values[t.key] ? <Undo2 aria-hidden="true"/> : nextLevel ? <Droplet aria-hidden="true"/> : null}<b>{values[t.key]}</b></span>
-            </button>
-            <div role="group" aria-label={t.label}>
-              {[1, 2, 3, 4, 5].map(level => {
-                const next = level === values[t.key] ? 0 : level;
-                return (
-                  <button key={level} type="button"
-                    disabled={!house && next !== 0 && !(remaining[next as keyof Targets] > 0)}
-                    aria-label={t.label + " · " + next} aria-pressed={level <= values[t.key]}
-                    onClick={() => assign(t.key, next)}>
-                    <svg viewBox="0 0 20 26" aria-hidden="true">
-                      <path d="M10 2C8 8 2 13 2 17a8 8 0 0 0 16 0C18 13 12 7 10 2Z" />
-                      <path className="v5-drop-glint" d="M5.5 16.5q-.7 3.5 2.8 4.7" />
-                    </svg>
-                  </button>
-                );
-              })}
-            </div>
-            {extra?.(t.key)}
-          </div>
-        ))}
-        </fieldset>)}
-      </div>
-      </>}
     </section>
-  );
+    <p className="vitae-hint">Clique em um nome para aplicar o frasco ativo. Clique novamente para devolvê-lo.</p>
+    <div className="vitae-windows">
+      {categories.map(group => {
+        const members = traits.filter(trait => trait.category === group);
+        const count = members.filter(trait => values[trait.key] > 0).length;
+        return <section className="vitae-window" key={group} aria-label={(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}>
+          <header>
+            <V5PillarEmblem category={group} skill={skill}/>
+            <div><h4>{(skill ? skillGroups : ATTRIBUTE_CATEGORY_LABELS)[group]}</h4>
+              <small>{skill ? `${count} ${count === 1 ? "marcada" : "marcadas"}` : `${count} / ${members.length}`}</small>
+            </div>
+          </header>
+          {members.map(({ key, label }) => {
+            const name = ritualLabels[key] ?? label;
+            const value = values[key] || 0;
+            return <div className="vitae-trait" key={key} data-level={value}>
+              <button type="button" className="vitae-name" disabled={!value && !nextLevel}
+                aria-label={value ? `Devolver nível ${value} de ${name}` : `Atribuir nível ${nextLevel ?? 0} a ${name}`}
+                onClick={() => assign(key, value ? 0 : nextLevel ?? 0)}>
+                <strong>{name}</strong>
+                {skill ? <small>{skillRanks[value]}</small> : value === 4 ? <small>Excepcional</small> : null}
+              </button>
+              <div className="vitae-rating" role="group" aria-label={`${name}, nível ${value}`}>
+                {[1, 2, 3, 4, 5].map(level => {
+                  const next = level === value ? 0 : level;
+                  return <button type="button" className="vitae-dot" key={level} data-filled={level <= value}
+                    disabled={!house && !!next && !(remaining[next as keyof Targets] > 0)}
+                    aria-label={next ? `Atribuir ${next} a ${name}` : `Drenar ${name}`}
+                    aria-pressed={level === value} onClick={() => assign(key, next)}>
+                    <svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 2C8 8 2 13 2 17a8 8 0 0 0 16 0C18 13 12 7 10 2Z"/>
+                      <path className="vitae-glint" d="M5.5 16.5q-.7 3.5 2.8 4.7"/></svg>
+                  </button>;
+                })}
+              </div>
+              {extra?.(key)}
+            </div>;
+          })}
+        </section>;
+      })}
+    </div>
+  </section>;
 }

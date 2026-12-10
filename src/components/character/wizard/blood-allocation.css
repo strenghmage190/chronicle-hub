@@ -1,0 +1,157 @@
+.vitae-allocation {
+  --vitae-ink: #f0e3d4;
+  --vitae-muted: #c0a99d;
+  --vitae-brass: #deba83;
+  --vitae-edge: #684a49;
+  color: var(--vitae-ink);
+  container-type: inline-size;
+}
+
+.vitae-allocation button:focus-visible {
+  outline: 2px solid #ffda9d;
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.vitae-focus,
+.vitae-tray-head,
+.vitae-tray-head output,
+.vitae-rack button,
+.vitae-window header {
+  display: flex;
+  align-items: center;
+}
+
+.vitae-focus {
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-bottom: .7rem;
+  color: var(--vitae-muted);
+  font-size: .83rem;
+}
+
+.vitae-focus span { margin-right: .35rem; }
+.vitae-focus button {
+  padding: .35rem .75rem;
+  border: 1px solid var(--vitae-edge);
+  border-radius: 2rem;
+  background: #20171b;
+  color: var(--vitae-ink);
+}
+.vitae-focus button:enabled:hover { border-color: var(--vitae-brass); }
+.vitae-focus .vitae-clear { margin-left: auto; background: transparent; border-color: transparent; text-decoration: underline; }
+.vitae-clear:disabled { opacity: .55; }
+
+.vitae-tray {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: .65rem .8rem .75rem;
+  border: 1px solid #775a4c;
+  border-radius: .4rem;
+  background: linear-gradient(115deg, #302026, #1a141a 77%);
+  box-shadow: inset 0 1px #eac18a24, 0 .25rem .6rem #120d1455;
+}
+.vitae-tray-head { justify-content: space-between; gap: .5rem; margin-bottom: .42rem; }
+.vitae-tray-head h4, .vitae-window h4 { margin: 0; font: 600 1.16rem/1.1 var(--edition-heading), Georgia, serif; color: var(--vitae-ink); }
+.vitae-tray-head output { gap: .2rem; color: var(--vitae-brass); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.vitae-rack { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .35rem; }
+.vitae-rack button {
+  justify-content: center;
+  gap: .5rem;
+  border: 1px solid #654b4d;
+  border-radius: .25rem;
+  padding: .2rem .4rem;
+  background: #261a20;
+  text-align: left;
+  color: var(--vitae-ink);
+}
+.vitae-rack button[aria-pressed=true] {
+  border-color: #e6bc84;
+  background: linear-gradient(110deg, #5c2935, #33202a);
+  box-shadow: inset 0 -2px #c69760;
+}
+.vitae-rack button:enabled:hover { border-color: #e6bc84; }
+.vitae-rack button:disabled { opacity: .52; }
+.vitae-vial { flex: none; width: 1.5rem; height: 2.45rem; }
+.vitae-rack strong { display: block; font-size: .85rem; font-weight: 600; }
+.vitae-rack i { color: var(--vitae-muted); font-style: normal; }
+.vitae-rack small { display: flex; align-items: center; gap: .2rem; color: var(--vitae-brass); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.vitae-hint { margin: .55rem 0 .8rem; font-size: .8rem; color: var(--vitae-muted); }
+
+.vitae-windows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .66rem; }
+.vitae-window {
+  min-width: 0;
+  padding: .3rem;
+  border: 1px solid #725750;
+  border-radius: 50% 50% .3rem .3rem / 1.8rem 1.8rem .3rem .3rem;
+  background: radial-gradient(ellipse 100% 6.5rem at 50% 0%, #48303a, transparent), #1b141a;
+  box-shadow: inset 0 0 0 2px #292227, inset 0 0 0 3px #a47b543e;
+}
+.vitae-window header { justify-content: center; gap: .5rem; min-height: 4.1rem; padding-top: .35rem; color: var(--vitae-brass); text-align: left; }
+.vitae-window header svg { width: 2.3rem; height: 2.3rem; }
+.vitae-window header small { font-size: .74rem; color: var(--vitae-muted); }
+.vitae-trait {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: minmax(2.25rem, auto) 1.85rem;
+  align-items: center;
+  column-gap: .3rem;
+  padding: .25rem .6rem;
+  border-top: 1px solid #543e424d;
+  border-left: 2px solid transparent;
+}
+.vitae-trait[data-level="3"] { border-left-color: #b94158; background: linear-gradient(90deg, #96344714, transparent); }
+.vitae-trait[data-level="4"] { border-left-color: #ce9d60; background: linear-gradient(90deg, #aa703124, transparent); }
+.vitae-trait:has(.vitae-name:enabled:hover) { background-color: #382630; }
+.vitae-name {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .05rem .35rem;
+  width: 100%;
+  text-align: left;
+}
+.vitae-name::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+.vitae-name strong { font: 600 .97rem/1.15 var(--edition-heading), Georgia, serif; color: var(--vitae-ink); }
+.vitae-name small { font-size: .68rem; color: var(--vitae-muted); }
+.vitae-trait[data-level="4"] .vitae-name small { color: var(--vitae-brass); }
+.vitae-trait[data-level="0"] .vitae-name strong { color: #baa9a9; }
+.vitae-rating { display: flex; width: fit-content; position: relative; }
+.vitae-dot { display: grid; place-items: center; width: 1.5rem; height: 1.75rem; }
+.vitae-dot svg { width: .85rem; height: 1.2rem; fill: #271c23; stroke: #a38982; stroke-width: 1.2; }
+.vitae-dot .vitae-glint { fill: none; stroke: transparent; stroke-width: 1.65; stroke-linecap: round; }
+.vitae-dot[data-filled=true] svg { fill: #a5334b; stroke: #f2a1a1; }
+.vitae-dot[data-filled=true] .vitae-glint { stroke: #ffccd0; }
+.vitae-dot:disabled[data-filled=false] svg { opacity: .43; }
+.vitae-trait > :nth-child(3) { justify-self: end; position: relative; }
+@media (hover: hover) {
+  .vitae-rating:where(:has(.vitae-dot:enabled:hover)) .vitae-dot svg { fill: #271c23; stroke: #a38982; }
+  .vitae-rating .vitae-dot:enabled:hover svg,
+  .vitae-rating .vitae-dot:has(~ .vitae-dot:enabled:hover) svg { fill: #c84762; stroke: #ffbec5; }
+}
+@container (max-width: 44rem) {
+  .vitae-windows { gap: .4rem; }
+  .vitae-trait { padding-inline: .35rem; }
+  .vitae-name { align-content: center; flex-direction: column; }
+}
+@container (max-width: 36rem) {
+  .vitae-windows { grid-template-columns: 1fr; gap: .8rem; }
+  .vitae-window header { min-height: 3.5rem; }
+  .vitae-trait { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto; min-height: 3.2rem; padding: .3rem .6rem; }
+  .vitae-name { grid-column: 1; }
+  .vitae-rating { grid-column: 3; grid-row: 1; }
+  .vitae-trait > :nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; }
+  .vitae-tray { padding: .42rem; }
+  .vitae-tray-head h4 { font-size: 1rem; }
+  .vitae-rack { gap: .2rem; }
+  .vitae-rack button { padding: .2rem; gap: .15rem; }
+  .vitae-rack strong { font-size: .72rem; }
+  .vitae-vial { width: 1rem; height: 1.85rem; }
+  .vitae-focus { gap: .2rem; }
+  .vitae-focus button { padding: .3rem .46rem; }
+}

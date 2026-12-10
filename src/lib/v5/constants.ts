@@ -55,8 +55,8 @@ export const SKILLS: SkillDef[] = [
   { key: "craft", label: "Ofícios", category: "physical" },
   { key: "drive", label: "Condução", category: "physical" },
   { key: "firearms", label: "Armas de Fogo", category: "physical" },
-  { key: "melee", label: "Armas Brancas", category: "physical" },
   { key: "larceny", label: "Ladroagem", aliases: ["Furto"], category: "physical" },
+  { key: "melee", label: "Armas Brancas", category: "physical" },
   { key: "stealth", label: "Furtividade", category: "physical" },
   { key: "survival", label: "Sobrevivência", category: "physical" },
   // Sociais
