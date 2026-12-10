@@ -117,6 +117,7 @@ export function ImageUpload({
           <input
             type="text"
             inputMode="url"
+            aria-label={label || placeholder || "URL da imagem"}
             disabled={disabled || uploading}
             value={value ?? ""}
             onChange={(e) => onChange(e.target.value.trim() || null)}

@@ -1,12 +1,13 @@
 "use client";
 
-import { Diamond, Droplet, Check, CircleHelp, Crown, EyeOff, Feather, Gavel, Handshake, HeartPulse, HeartCrack, Zap, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { Diamond, Droplet, Check, Minus, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { DisciplineFace, PowerSlot, type SlotPower } from "./PowerSlot";
 import { NightPortals, type Sect, type PortalPhase } from "./NightPortals";
 import { DomainPanel } from "./DomainPanel";
 import { EmbraceLineage } from "./EmbraceLineage";
-import { MortalConceptPicker } from "./MortalConceptPicker";
+import { LastMortalNight, bloodAges, EmbraceEchoes } from "./LastMortalNight";
+import { draftField, useRitualDraft } from "./useRitualDraft";
 import { HuntArchive, type HuntChoice } from "./HuntArchive";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { DotRating } from "@/components/ui/DotRating";
@@ -81,7 +82,7 @@ import { BloodAllocation, fitSkillSpread } from "./BloodAllocation";
 import { havenId, havenOptions, loreClans, loreId, setHavenPurchase, toggleLore } from "@/lib/v5/domainPurchases";
 import { chronicleLore } from "@/lib/v5/chronicleLore";
 import { BloodWebBoard } from "./BloodWebBoard";
-import { emptyWeb, sources, syncWeb } from "@/lib/v5/bloodWeb";
+import { emptyWeb, sireStatus, sources, syncWeb, type SireFeeling } from "@/lib/v5/bloodWeb";
 
 const essentials = [
   ["Sob o Casaco", "Chave mestra", "Lanterna", "Canivete"],
@@ -101,22 +102,12 @@ interface VampireWizardStepsProps {
   system: "vtm_v5" | "vtm_v20";
   onCreated: (characterId: string) => void;
   initialMode?: WizardMode;
+  presentation?: "page" | "dialog";
 }
 
 function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
-
-const embraceScenes = [
-  { title: "Um pacto", prompt: "Você pediu o Abraço. O que prometeu em troca?", icon: Handshake },
-  { title: "A última chance", prompt: "Você estava morrendo. Quem decidiu que aquela não seria sua última noite?", icon: HeartPulse },
-  { title: "Uma traição", prompt: "Alguém em quem você confiava tirou sua vida mortal. Por quê?", icon: HeartCrack },
-  { title: "Uma sucessão", prompt: "Seu senhor passou anos preparando você. Que lugar espera que você ocupe?", icon: Crown },
-  { title: "Uma punição", prompt: "Seu senhor queria que você vivesse com uma consequência. Qual?", icon: Gavel },
-  { title: "Por impulso", prompt: "Seu senhor ofereceu o próprio sangue num instante de arrependimento. O que aconteceu entre vocês?", icon: Zap },
-  { title: "Sem testemunhas", prompt: "Você despertou com fome e sem seu senhor por perto. Qual foi a primeira pista?", icon: EyeOff },
-  { title: "Outra história", prompt: "Como foi sua última noite entre os vivos?", icon: Feather },
-];
 
 const initialHunt: HuntChoice = {
   name: "", spec: -1, disc: -1, contacts: 2, power: undefined,
@@ -194,6 +185,7 @@ export function VampireWizardSteps({
   system,
   onCreated,
   initialMode = "guided",
+  presentation = "dialog",
 }: VampireWizardStepsProps) {
   const { pushToast } = useToast();
   const isV20 = system === "vtm_v20";
@@ -243,12 +235,20 @@ export function VampireWizardSteps({
   // Shared identity state
   const [name, setName] = useState("");
   const [playerName, setPlayerName] = useState(defaultPlayerName);
+  const [portraitUploading, setPortraitUploading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [concept, setConcept] = useState("");
   const [embrace, setEmbrace] = useState("");
   const [embraceMemory, setEmbraceMemory] = useState("");
   const [sireClan, setSireClan] = useState("");
-  const embraceData = { ...(embrace && { embrace, embraceMemory: embraceMemory.trim() }), ...(sireClan && { sireClan }) };
+  const [deathMark, setDeathMark] = useState("");
+  const [sireFeeling, setSireFeeling] = useState<SireFeeling | "">("");
+  const embraceData = {
+    ...(embrace && { embrace, embraceMemory: embraceMemory.trim() }),
+    ...(sireClan && { sireClan }),
+    ...(sireFeeling && { sireFeeling }),
+    ...(deathMark.trim() && { deathMark: deathMark.trim() }),
+  };
   const [sire, setSire] = useState("");
   const [clan, setClan] = useState(isV20 || initialMode==="quick" ? "Brujah" : "");
   const [generation, setGeneration] = useState(13);
@@ -301,7 +301,6 @@ export function VampireWizardSteps({
   const [customAdvDots, setCustomAdvDots] = useState(1);
   const [customAdvDesc, setCustomAdvDesc] = useState("");
   const [v5Touchstones,setV5Touchstones] = useState<Touchstone[]>(()=>roman.slice(0,3).map(id=>({id,name:"",conviction:"",bond:"Família"})));
-  const [adjustGeneration,setAdjustGeneration]=useState(false);
   const [age,setAge]=useState("Neófito");
   const [thinBloodTraits,setThinBloodTraits]=useState<{merit:string[];flaw:string[]}>({merit:[],flaw:[]});
   const [faction,setFaction]=useState("");
@@ -385,6 +384,57 @@ export function VampireWizardSteps({
   const [v20Merits, setV20Merits] = useState<V20NamedTrait[]>([]);
   const [v20Flaws, setV20Flaws] = useState<V20NamedTrait[]>([]);
 
+  const draft = useRitualDraft(presentation === "page"
+    ? `chronicle:v5-ritual:v1:${campaign.id}:${userId}`
+    : null, {
+    mode: draftField(mode, setMode),
+    step: draftField(step, value => setStep(clamp(Math.trunc(value), 0, V5_STEPS.length - 1))),
+    name: draftField(name, setName),
+    playerName: draftField(playerName, setPlayerName),
+    avatarUrl: draftField(avatarUrl, setAvatarUrl),
+    concept: draftField(concept, setConcept),
+    embrace: draftField(embrace, setEmbrace),
+    embraceMemory: draftField(embraceMemory, setEmbraceMemory),
+    sire: draftField(sire, setSire),
+    sireClan: draftField(sireClan, setSireClan),
+    sireFeeling: draftField(sireFeeling, setSireFeeling),
+    deathMark: draftField(deathMark, setDeathMark),
+    clan: draftField(clan, setClan),
+    generation: draftField(generation, setGeneration),
+    bloodPotency: draftField(bloodPotency, setBloodPotency),
+    ambition: draftField(ambition, setAmbition),
+    desire: draftField(desire, setDesire),
+    attributeOrder: draftField(attributeOrder, setAttributeOrder),
+    skillOrder: draftField(skillOrder, setSkillOrder),
+    v5Attrs: draftField(v5Attrs, setV5Attrs),
+    skillSpread: draftField(skillSpread, setSkillSpread),
+    v5Skills: draftField(v5Skills, setV5Skills),
+    v5Specialties: draftField(v5Specialties, setV5Specialties),
+    clanCandidate: draftField(clanCandidate, setClanCandidate),
+    browseClan: draftField(browseClan, setBrowseClan),
+    predatorName: draftField(predatorName, setPredatorName),
+    predatorSpecIdx: draftField(predatorSpecIdx, setPredatorSpecIdx),
+    predatorDiscIdx: draftField(predatorDiscIdx, setPredatorDiscIdx),
+    contacts: draftField(contacts, setContacts),
+    predatorPower: draftField(predatorPower, setPredatorPower),
+    hunt: draftField(hunt, setHunt),
+    v5Disciplines: draftField(v5Disciplines, setV5Disciplines),
+    v5Advantages: draftField(v5Advantages, updatePurchases),
+    v5Touchstones: draftField(v5Touchstones, setV5Touchstones),
+    age: draftField(age, setAge),
+    thinBloodTraits: draftField(thinBloodTraits, setThinBloodTraits),
+    faction: draftField(faction, setFaction),
+    sect: draftField(sect, setSect),
+    status: draftField(status, setStatus),
+    sealedSect: draftField(sealedSect, setSealedSect),
+    portalPhase: draftField(portalPhase, setPortalPhase),
+    inventorySlots: draftField(inventorySlots, setInventorySlots),
+    havenSite: draftField(havenSite, setHavenSite),
+    savedWeb: draftField(savedWeb, setSavedWeb),
+    tenets: draftField(tenets, setTenets),
+    allowHouseRules: draftField(allowHouseRules, value => setAllowHouseRules(isStoryteller && value)),
+  });
+
   const { homebrewItems } = useWizardCatalog({
     campaignId: campaign.id,
     system,
@@ -393,17 +443,17 @@ export function VampireWizardSteps({
   });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || presentation === "page") return;
     setMode(initialMode);
     setStep(0);
     setPlayerName(defaultPlayerName);
-    setGeneration(13); setAge("Neófito"); setAdjustGeneration(false);
+    setGeneration(13); setAge("Neófito");
     setBloodPotency(1);
     const initialClan=isV20 || initialMode==="quick" ? "Brujah" : "";
     setClan(initialClan); setClanCandidate(initialClan || "Brujah"); setBrowseClan(true); setV5Disciplines([]);
     setPredatorName(""); setPredatorPower(undefined);
     setHunt(initialHunt);
-  }, [open, initialMode, defaultPlayerName,isV20]);
+  }, [open, initialMode, defaultPlayerName, isV20, presentation]);
 
   // Homebrew integrations
   const homebrewClans = useMemo(
@@ -474,7 +524,10 @@ export function VampireWizardSteps({
   }));
   const havenDots = v5Advantages.find(a => a.name === "Refúgio")?.dots ?? 0;
   if (portalPhase === "sealed" && sealedSect !== sect) setSealedSect(sect);
-  const webSources = sources(sire,sireClan,sealedSect,[...inheritedAdvantages,...v5Advantages],v5Touchstones);
+  const webSources = sources(
+    sire, sireClan, sealedSect, [...inheritedAdvantages, ...v5Advantages], v5Touchstones,
+    sireFeeling, embrace ? embraceMemory : "",
+  );
   const sourceVersion = JSON.stringify(webSources);
   const [lastSources,setLastSources] = useState("");
   const bloodWeb = syncWeb(savedWeb, webSources);
@@ -483,6 +536,16 @@ export function VampireWizardSteps({
     setLastSources(sourceVersion);
     setSavedWeb(bloodWeb);
   }
+  function changeSireFeeling(feeling: SireFeeling | "") {
+    setSireFeeling(feeling);
+    setSavedWeb({
+      ...bloodWeb,
+      nodes: bloodWeb.nodes.map(node => node.sourceKey === "source:sire"
+        ? { ...node, status: sireStatus(feeling) }
+        : node),
+    });
+  }
+
   function changeHaven(name: string, dots: number) {
     setV5Advantages(old => setHavenPurchase(old, name, dots));
   }
@@ -781,8 +844,14 @@ export function VampireWizardSteps({
     );
   };
 
+  function finishCreation(id: string) {
+    draft.clear();
+    if (presentation === "dialog") onClose();
+    onCreated(id);
+  }
+
   const handleSubmit = async () => {
-    if (!name.trim() || saving || (strict && !activeValidation.isValid)) return;
+    if (!name.trim() || saving || portraitUploading || (strict && !activeValidation.isValid)) return;
     if (!isV20 && mode === "guided" && (!clan || (!isThinBloodV5 && (!predatorName || huntPending)))) return;
     if (!isV20 && mode === "guided" && Object.values(v5Attrs).some(n => n < 1)) return;
 
@@ -814,8 +883,7 @@ export function VampireWizardSteps({
             },
           });
           pushToast({ title: "Ficha criada!", variant: "success" });
-          onClose();
-          onCreated(id);
+          finishCreation(id);
           return;
         } else {
           const defaults = createDefaultV20Data(generation);
@@ -839,8 +907,7 @@ export function VampireWizardSteps({
             },
           });
           pushToast({ title: "Ficha criada!", variant: "success" });
-          onClose();
-          onCreated(id);
+          finishCreation(id);
           return;
         }
       }
@@ -932,8 +999,7 @@ export function VampireWizardSteps({
           setAwakening(false);
         }
         pushToast({ title: `${name.trim()} entrou na crônica!`, variant: "success" });
-        onClose();
-        onCreated(id);
+        finishCreation(id);
       } else {
         const defaults = createDefaultV20Data(v20EffectiveGeneration);
         const finalPath = clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10);
@@ -990,8 +1056,7 @@ export function VampireWizardSteps({
           },
         });
         pushToast({ title: `${name.trim()} entrou na crônica!`, variant: "success" });
-        onClose();
-        onCreated(id);
+        finishCreation(id);
       }
     } catch (err) {
       pushToast({
@@ -1005,30 +1070,25 @@ export function VampireWizardSteps({
   };
 
   const embracePicker = (
-    <fieldset className="blood-ritual">
-      <legend>Como aconteceu seu Abraço?</legend>
-      <div className="mortal-lives">
-        {embraceScenes.map(({ title, icon: Icon }) => (
-          <button key={title} type="button" aria-pressed={embrace === title} onClick={() => setEmbrace(title)}>
-            <Icon size={20} aria-hidden="true" />{title}
-          </button>
-        ))}
-        <button type="button" aria-pressed={!embrace} onClick={() => setEmbrace("")}>
-          <CircleHelp size={20} aria-hidden="true" />Decidir depois
-        </button>
-      </div>
-      {embrace && (
-        <label className="grid gap-1">
-          {embraceScenes.find(scene => scene.title === embrace)?.prompt}
-          <textarea className="input-dark rounded-xl px-3 py-2" rows={2} maxLength={1800}
-            placeholder="Conte o que seu personagem lembra (opcional)"
-            value={embraceMemory} onChange={(event) => setEmbraceMemory(event.target.value)} />
-        </label>
-      )}
+    <>
+      <EmbraceEchoes embrace={embrace} memory={embraceMemory} onEmbrace={setEmbrace} onMemory={setEmbraceMemory} />
       <EmbraceLineage campaignId={campaign.id} clans={v5ClanOptions} sire={sire} sireClan={sireClan}
-        onName={setSire} onClan={setSireClan} />
-    </fieldset>
+        onName={setSire} onClan={setSireClan} feeling={sireFeeling} onFeeling={changeSireFeeling} />
+    </>
   );
+
+  function changeGeneration(next: number) {
+    const selected = bloodAges.find(option => option.generations.some(value => value === next));
+    if (!selected) return;
+    setAge(selected.name);
+    setGeneration(next);
+    const preset = V5_GENERATION_PRESETS.find(option => option.generation === next);
+    setBloodPotency(preset?.bloodPotency ?? 1);
+    const thinBlood = selected.name === "Sangue-Ralo";
+    if ((clan && thinBlood !== isThinBloodV5) || (!clan && (thinBlood || clanCandidate === "Sangue-Ralo"))) {
+      setClanCandidate(thinBlood ? "Sangue-Ralo" : "Brujah");
+    }
+  }
 
   const vampireLivePreview = (
     <div className="space-y-3 text-xs">
@@ -1038,6 +1098,7 @@ export function VampireWizardSteps({
         {step===6 && unnamedLinks>0 && <p>{unnamedLinks} {unnamedLinks===1?"vínculo":"vínculos"} sem nome na teia</p>}
         {(sire || sireClan) && <p>Senhor · {sire || "Desconhecido"}{sireClan && " · " + sireClan}</p>}
         {embrace && <p>Abraço · {embrace}</p>}
+        {deathMark.trim() && <p className="break-words">Marca da Morte · {deathMark.trim()}</p>}
         <p>Fome 1/5 · 0 Manchas</p>
       </div>}
       {isV20 && <div className="studio-identity flex items-center gap-3">
@@ -1126,6 +1187,8 @@ export function VampireWizardSteps({
     <WizardShell
       open={open}
       onClose={onClose}
+      presentation={presentation}
+      draftStatus={draft.status}
       system={system}
       title={isV20 ? "Ritual do Abraço (V20)" : "Ritual do Abraço (V5)"}
       subtitle={
@@ -1150,7 +1213,7 @@ export function VampireWizardSteps({
       allowHouseRules={allowHouseRules}
       onToggleHouseRules={setAllowHouseRules}
       canSubmit={Boolean(name.trim()) && (isV20 || mode === "quick" || (Boolean(clan) && (isThinBloodV5 || (Boolean(predatorName) && !huntPending)) && Object.values(v5Attrs).every(n => n >= 1))) && (mode === "quick" || allowHouseRules || activeValidation.isValid)}
-      submitting={saving}
+      submitting={saving || portraitUploading}
       submitLabel="Concluir Abraço"
       onSubmit={handleSubmit}
       watermarkSrc={getClanSymbolSrc(clan)}
@@ -1233,72 +1296,22 @@ export function VampireWizardSteps({
       ) : !isV20 ? (
         // ================= V5 GUIDED STEPS =================
         step === 0 ? (
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label htmlFor="v5-identity-name" className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Nome do Vampiro *
-                </label>
-                <input id="v5-identity-name" required
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ex.: Marcus Vale"
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Jogador
-                </label>
-                <input
-                  type="text"
-                  aria-label="Jogador" value={playerName}
-                  onChange={(e) => setPlayerName(e.target.value)}
-                  className="input-dark w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">
-                  Ambição / Desejo
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    aria-label="Ambição" value={ambition}
-                    onChange={(e) => setAmbition(e.target.value)}
-                    placeholder="Ambição"
-                    className="input-dark rounded-xl px-2.5 py-2 text-xs"
-                  />
-                  <input
-                    type="text"
-                    aria-label="Desejo" value={desire}
-                    onChange={(e) => setDesire(e.target.value)}
-                    placeholder="Desejo"
-                    className="input-dark rounded-xl px-2.5 py-2 text-xs"
-                  />
-                </div>
-              </div>
-            </div>
-            <fieldset className="age-register"><legend>Idade no sangue</legend>
-              <div className="age-cards">{["Sangue-Ralo","Neófito","Ancilla"].map((item,i)=>{
-                const Icon=[Droplet,HeartPulse,Crown][i];
-                return <button type="button" key={item} aria-pressed={age===item} onClick={()=>{
-                  const g=[14,13,11][i];
-                  setAge(item); setGeneration(g); setBloodPotency([0,1,2][i]); setAdjustGeneration(false);
-                  if(clan && (item==="Sangue-Ralo")!==isThinBloodV5) setClanCandidate(item==="Sangue-Ralo"?"Sangue-Ralo":"Brujah");
-                }}><Icon/><span>{item}</span><small>{["14ª–16ª","12ª–13ª","10ª–11ª"][i]} geração</small></button>;
-              })}</div>
-              <button type="button" className="ritual-disclose" aria-expanded={adjustGeneration} onClick={()=>setAdjustGeneration(!adjustGeneration)}>Ajustar geração · {generation}ª</button>
-              {adjustGeneration && <div className="ritual-picks">{(age==="Sangue-Ralo"?[14,15,16]:age==="Ancilla"?[10,11]:[12,13]).map(g=>
-                <button key={g} type="button" aria-pressed={generation===g} onClick={()=>{setGeneration(g);setAdjustGeneration(false);}}>{g}ª geração</button>)}</div>}
-            </fieldset>
-            <MortalConceptPicker value={concept} onChange={setConcept}/>
+          <LastMortalNight
+            name={{ value: name, change: setName }}
+            player={{ value: playerName, change: setPlayerName }}
+            ambition={{ value: ambition, change: setAmbition }}
+            desire={{ value: desire, change: setDesire }}
+            concept={{ value: concept, change: setConcept }}
+            deathMark={{ value: deathMark, change: setDeathMark }}
+            avatar={avatarUrl}
+            onAvatar={setAvatarUrl}
+            onUploadingChange={setPortraitUploading}
+            age={age}
+            generation={generation}
+            onGeneration={changeGeneration}
+          >
             {embracePicker}
-            <ImageUpload value={avatarUrl} onChange={setAvatarUrl} label="Retrato" showPreview />
-          </div>
+          </LastMortalNight>
         ) : step === 1 ? (
           <div className="vitae-page">
             <ClanAltar consecrating={consecrating} clans={v5ClanOptions} candidate={clanCandidate} browsing={browseClan || clanCandidate!==clan} onReopen={()=>{setConsecrating(false);setBrowseClan(true);}} onInspect={setClanCandidate}>

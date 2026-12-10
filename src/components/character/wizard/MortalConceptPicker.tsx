@@ -96,9 +96,9 @@ export function MortalConceptPicker({ value, onChange }: {
   const [category,setCategory] = useState(0);
   const [open,setOpen]=useState(false);
   const input = useRef<HTMLInputElement>(null);
-  return <fieldset className="mortal-picker"><legend>Quem você era antes do Abraço?</legend>
-    <label>Conceito mortal<input ref={input} className="input-dark" value={value} onChange={e=>onChange(e.target.value)} placeholder="Como você ganhava a vida?"/></label>
-    <button className="ritual-disclose" type="button" aria-expanded={open} onClick={()=>setOpen(!open)}><BookOpen/>Buscar inspiração</button>
+  return <fieldset className="mortal-picker mortal-concept"><legend>Quem você era antes do Abraço?</legend><div className="mortal-lineage-input">
+    <label><span className="sr-only">Conceito mortal</span><input ref={input} className="input-dark" value={value} onChange={e=>onChange(e.target.value)} placeholder="Conceito mortal"/></label>
+    <button className="ritual-disclose" type="button" aria-expanded={open} onClick={()=>setOpen(!open)}><BookOpen size={15} aria-hidden="true"/>Buscar inspiração</button></div>
     {open && <>
     <div className="vitae-categories" role="tablist" aria-label="Categorias de conceitos">
       {groups.map((g,i)=>{const Icon=g.lives[0].icon;return <button key={g.title} type="button" role="tab" aria-selected={category===i} tabIndex={category===i?0:-1} id={"concept-tab-"+i} aria-controls="concept-panel" onKeyDown={e=>{

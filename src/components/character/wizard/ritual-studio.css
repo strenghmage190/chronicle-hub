@@ -647,3 +647,21 @@
     padding-inline-start: max(3.75rem, env(safe-area-inset-left));
   }
 }
+
+.ritual-studio[data-presentation="page"] {
+  position: relative;
+  z-index: auto;
+  background-color: #07050a;
+}
+.studio-draft {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+.ritual-studio[data-act="identidade"][data-edition="vtm_v5"] .studio-heading {
+  margin-bottom: 0.7rem;
+}
+@media (min-width: 1024px) {
+  .ritual-studio[data-act="identidade"][data-edition="vtm_v5"] .studio-body {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+}
