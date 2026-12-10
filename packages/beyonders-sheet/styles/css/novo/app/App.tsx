@@ -184,7 +184,7 @@ function SheetTabs({ activeTabs, renderTabContent, openCombat }: {
   );
 }
 
-export default function App({ catalogAction, openCombat, openWorkshopRoll, saveWorkshop, openDiceRequested, commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
+export default function App({ inventoryArsenal, catalogAction, openCombat, openWorkshopRoll, saveWorkshop, openDiceRequested, commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -1536,7 +1536,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
         } : undefined; // se não há partículas salvas, passa undefined → Modo Livre como padrão
 
         return (
-          <InventoryTabContent
+          <>{inventoryArsenal}<InventoryTabContent
             items={invItems}
             diagrams={invDiagrams}
             artifacts={invArtifacts}
@@ -1556,7 +1556,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
               intelligence={inteligenciaVal} occultism={ocultismoPts} roll={openWorkshopRoll} save={saveWorkshop} />}
             saveWorkshop={saveWorkshop}
             characterId={agent.id}
-          />
+          /></>
         );
       }
       case "skilltree":
@@ -1718,7 +1718,7 @@ export default function App({ catalogAction, openCombat, openWorkshopRoll, saveW
               <span className="text-xs text-zinc-500">Pronto</span></>
             )}
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
             {catalogAction}
             {onSecretRollChange && (
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-200">

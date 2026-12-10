@@ -31,7 +31,7 @@ const normalizeToken = (value?: string) =>
     .toLowerCase()
     .trim();
 
-const qualityBonus = (quality?: Attack['quality']) => (quality === 'Obra-Prima' ? 2 : quality === 'Superior' ? 1 : 0);
+export const qualityBonus = (quality?: string) => (quality === 'Obra-Prima' ? 2 : quality === 'Superior' ? 1 : 0);
 
 const shouldApplyBuffToAttack = (buff: ActiveCombatBuff, attack: Attack): boolean => {
   if (!buff.isActive) return false;

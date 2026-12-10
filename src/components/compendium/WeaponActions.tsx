@@ -25,8 +25,9 @@ export function WeaponActions({
   const [margin, setMargin] = useState(0);
   const [strength, setStrength] = useState(1);
   const [critical, setCritical] = useState(false);
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [expanded,setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const stats = gearStats(item);
   const weapon = item.arma!;
   const v5 = item.sistema === "vtm_v5";
@@ -43,11 +44,23 @@ export function WeaponActions({
     requestDiceRoll({
       label: `${item.nome} · ${roll.atributo} + ${roll.pericia}`,
       characterId,
-      ordemWeapon: item.sistema === "ordem_paranormal"
-        ? { criticalThreshold: stats.threshold, onAttackResult: setCritical }
+      ordemWeapon:
+        item.sistema === "ordem_paranormal"
+          ? { criticalThreshold: stats.threshold, onAttackResult: setCritical }
+          : undefined,
+      attackFormula: item.sistema === "generic" ? roll.formulaDados : undefined,
+      damageFormula: item.sistema === "beyonders" ? stats.formula : undefined,
+      beyondersModifier:
+        item.sistema === "beyonders" ? stats.attack : undefined,
+      weaponTraits: {
+        attribute: roll.atributo,
+        skill: roll.pericia,
+        secondaryAttribute: item.equipamento?.campos["Atributo secundário"],
+        bonus: stats.attack,
+      },
+      v20Diff: v20
+        ? Number(item.equipamento?.campos.Dificuldade || 6)
         : undefined,
-      weaponTraits: { attribute: roll.atributo, skill: roll.pericia, bonus: stats.attack },
-      v20Diff: v20 ? Number(item.equipamento?.campos.Dificuldade || 6) : undefined,
       assimInstinct: ASSIMILACAO_INSTINCTS.find(
         (i) => i.label === roll.atributo,
       )?.key,
@@ -62,9 +75,16 @@ export function WeaponActions({
         {item.alcance} · Dano {base} ({weapon.tipoDano})
       </p>
       <button className="codex-filter" onClick={attack}>
-        <Dices size={16} /> Rolar ataque
+        <Dices size={16} /> Atacar
       </button>
-      <button type="button" className="codex-filter" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>Dano</button>
+      <button
+        type="button"
+        className="codex-filter"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        Dano
+      </button>
       {expanded && (
         <form
           className="compendium-filter-fields mt-3 flex flex-wrap items-end gap-3"
@@ -75,6 +95,10 @@ export function WeaponActions({
               await onDamage(
                 resolveWeaponDamage(item, margin, strength, critical),
                 critical,
+              );
+            } catch (err) {
+              setError(
+                err instanceof Error ? err.message : "Falha ao publicar dano.",
               );
             } finally {
               setBusy(false);
@@ -94,7 +118,7 @@ export function WeaponActions({
               />
             </label>
           )}
-          {v20 && weapon.somaForca && (
+          {(v20 || item.sistema === "ordem_paranormal") && weapon.somaForca && (
             <label>
               Força
               <input
@@ -114,10 +138,10 @@ export function WeaponActions({
                 checked={critical}
                 onChange={(e) => setCritical(e.target.checked)}
               />{" "}
-              Crítico ({stats.threshold}+ no dado, ×
-              {roll.multiplicadorCritico})
+              Crítico ({stats.threshold}+ no dado, ×{stats.multiplier})
             </label>
           )}
+          {error && <p role="alert">{error}</p>}
           <button disabled={busy} className="codex-filter">
             Publicar dano na mesa
           </button>

@@ -786,6 +786,8 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
         {children}
       </main>
 
+      <div id="campaign-modal-root" className="contents" />
+
       {/* Global Multi-System Realtime Dice Roller & Feed */}
       <DiceDrawer
         campaign={campaign}

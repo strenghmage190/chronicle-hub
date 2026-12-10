@@ -1,5 +1,7 @@
 "use client";
 
+import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
@@ -1263,6 +1265,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       {/* Equipamentos e notas */}
       {tab === "equipamentos" ? (
         <div className="grid gap-4">
+          <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
           <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1386,6 +1389,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     >
                       <option value="Intacto">Intacto</option>
                       <option value="Desgastado">Desgastado</option>
+                      <option value="Danificado">Danificado</option>
                       <option value="Quebrado">Quebrado</option>
                     </select>
                     {canEdit ? (
@@ -1599,7 +1603,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   return (
     <div className="system-surface edition-sheet assim-sheet" data-edition="assimilacao" data-system="assimilacao" style={{ "--infection": data.assimilationLevel / 10 } as React.CSSProperties}>
       <SheetCockpitLayout
-        weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
+        arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
         backHref={`/c/${campaign.id}/characters`}
         saveStatusText={saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
         mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}

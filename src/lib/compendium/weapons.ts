@@ -89,8 +89,14 @@ export function resolveWeaponDamage(
   }
   if (item.sistema === "assimilacao")
     return { total: base, summary: String(base) };
-  return evaluateDiceFormula(gearStats(item).formula, {
-    criticalMultiplier: critical ? item.rolagem.multiplicadorCritico : 1,
+  const formula = gearStats(item).formula + (item.sistema === "ordem_paranormal" && weapon.somaForca ? "+" + strength : "");
+  const result = evaluateDiceFormula(formula, {
+    criticalMultiplier: critical ? gearStats(item).multiplier : 1,
     rng,
   });
+  if (item.sistema === "ordem_paranormal" && item.equipamento?.campos["Munição equipada"] === "Explosiva") {
+    const extra = evaluateDiceFormula("2d6",{rng});
+    return {...result,total:result.total+extra.total,summary:result.summary+" · Munição " + extra.summary + " · Total " + (result.total+extra.total)};
+  }
+  return result;
 }

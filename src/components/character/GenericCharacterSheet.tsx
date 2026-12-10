@@ -1,5 +1,7 @@
 "use client";
 
+import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
@@ -301,8 +303,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
         </Link>
 
-        <div className="no-print flex flex-wrap items-center gap-2.5">
-          <Link className="codex-filter" href={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}>Armas</Link>
+        <div className="no-print flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
+          <Arsenal characterId={characterId} canEdit={canEdit}/>
           <SheetReferenceCatalog system="generic" entries={[
             ...generic.abilities.map(ability => ({
               id: "poder-" + ability.id, name: ability.name, family: "Poderes", section: "Poderes da ficha",
@@ -318,7 +320,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             })),
           ]} />
           {isStoryteller && members.length > 0 ? (
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
+            <label className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
               <span className="text-zinc-500">Dono:</span>
               <select
                 value={character.userId}
@@ -333,7 +335,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                     true
                   );
                 }}
-                className="bg-transparent font-medium text-zinc-100 focus:outline-none"
+                className="min-w-0 max-w-full truncate bg-transparent font-medium text-zinc-100 focus:outline-none"
               >
                 {members.map((m) => (
                   <option key={m.uid} value={m.uid} className="bg-zinc-900">
@@ -560,7 +562,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         </div>
 
         {activeTab === "stats" ? (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Custom Attributes */}
             <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
               <div className="flex items-center justify-between">
@@ -601,7 +603,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="flex-1 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-sm text-zinc-100"
+                      className="min-w-0 flex-1 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-sm text-zinc-100"
                     />
                     <input
                       type="text"
@@ -679,7 +681,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="flex-1 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-sm text-zinc-100"
+                      className="min-w-0 flex-1 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-sm text-zinc-100"
                     />
                     <input
                       type="text"
@@ -815,7 +817,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         ) : null}
 
         {activeTab === "inventory" ? (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="lg:col-span-2"><InventoryArsenal characterId={characterId} canEdit={canEdit}/></div>
             <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-display text-base font-semibold text-zinc-200">

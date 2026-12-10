@@ -31,9 +31,12 @@ import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { Arsenal } from "./Arsenal";
+import { gearKind } from "@/lib/compendium/arsenal";
 import { WeaponActions } from "./WeaponActions";
 import { WeaponEditor } from "./WeaponEditor";
 import { createWeapon, weaponModels } from "@/lib/compendium/weapons";
+import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { CatalogFilter } from "./CatalogFilter";
 import { ordemElement } from "@/lib/compendium/ordemElement";
 import { OrdemCollectionFilter, ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
@@ -437,7 +440,7 @@ function CampaignCompendium() {
             <Download className="h-3.5 w-3.5" />
             Exportar Homebrew
           </button>
-          {campaignSystem !== "beyonders" && <button className="codex-filter" onClick={() => openWeapon()}><Plus size={16}/>Nova arma</button>}
+          <Arsenal key={weaponCharacterId ?? "campaign"} characterId={weaponCharacterId} initiallyOpen={!!weaponCharacterId}/>
           <button
             type="button"
             onClick={handleNewHomebrew}
@@ -500,19 +503,11 @@ function CampaignCompendium() {
               {filtersOpen && <div className="compendium-filter-fields grid grid-cols-2 gap-2">
                 {ordem ? <OrdemCollectionFilter items={allItems} value={collection} onChange={value => {
                   resetDetails(); setCollection(value); setCategoryFilter("Todas"); setSelectedItem(null); setVisibleCount(120);
-                }}/> : <label>Origem
-                  <select value={originFilter} onChange={e => { resetDetails(); setOriginFilter(e.target.value as OriginFilter); }}>
-                    <option value="todos">Todos</option>
-                    <option value="oficial">Oficial</option>
-                    <option value="homebrew">Homebrew</option>
-                  </select>
-                </label>}
-                <label>Categoria
-                  <select value={categoryFilter} onChange={e => { resetDetails(); setCategoryFilter(e.target.value); }}>
-                    {categories.filter(cat => cat === "Todas" || categoryCounts.has(cat) || cat === categoryFilter).map(cat =>
-                      <option key={cat} value={cat}>{cat} ({cat === "Todas" ? [...categoryCounts.values()].reduce((a,b) => a+b, 0) : categoryCounts.get(cat) ?? 0})</option>)}
-                  </select>
-                </label>
+                }}/> : <ChoiceChips label="Origem" value={originFilter} choices={[{value:"todos",label:"Todos"},{value:"oficial",label:"Oficial"},{value:"homebrew",label:"Homebrew"}]}
+                  onChange={value => {resetDetails();setOriginFilter(value as OriginFilter);}}/>}
+                <ChoiceChips label="Categoria" value={categoryFilter} scroll choices={categories.filter(cat => cat === "Todas" || categoryCounts.has(cat) || cat === categoryFilter).map(cat =>
+                  ({value:cat,label:cat + " (" + (cat === "Todas" ? [...categoryCounts.values()].reduce((a,b) => a+b,0) : categoryCounts.get(cat) ?? 0) + ")"}))}
+                  onChange={value => {resetDetails();setCategoryFilter(value);}}/>
                 <CatalogFilter label={ordem ? "Elemento" : "Subcategoria"} values={categoryItems.map(detailOf)} value={detail}
                   onChange={value => { setDetail(value); setVisibleCount(120); }}/>
                 <CatalogFilter label={ordem ? "Círculo / nível" : assim ? "Custo / nível" : "Nível / pontos"} values={categoryItems.map(item => item.nivelOuCirculo)} value={level}
@@ -579,7 +574,7 @@ function CampaignCompendium() {
         </RpgPanel>
       </div>
       {/* Modal Editor 5 Abas */}
-      {editingItem?.arma && editorOpen ? <WeaponEditor initial={editingItem} isNew={!editingItem.clonedFromId && !homebrewItems.some(i => i.id === editingItem.id)}
+      {editingItem && gearKind(editingItem) && editorOpen ? <WeaponEditor initial={editingItem} isNew={!editingItem.clonedFromId && !homebrewItems.some(i => i.id === editingItem.id)}
         storyteller={isStoryteller} onClose={() => setEditorOpen(false)} onSave={handleSaveHomebrew}/> : <HomebrewEditorModal
         open={editorOpen}
         canSetVisibility={isStoryteller}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+
 import { readResidents } from "@/lib/v5/havenLedger";
 import { HavenDrawing } from "./wizard/HavenBlueprint";
 import { resolveHavenPlan } from "@/lib/v5/havenPlans";
@@ -942,13 +944,15 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       ) : null}
 
       {activeTab === "inventory" ? (
+        <>
+          <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
         <InventoryAndNotesTab
           inventory={character.inventory}
           personalNotes={character.personalNotes}
           canEdit={effectiveCanEdit}
           onInventoryChange={(inventory) => queuePatch({ inventory }, true)}
           onNotesChange={(personalNotes) => queuePatch({ personalNotes })}
-        />
+        /></>
       ) : null}
 
       {activeTab === "secrets" && isStoryteller ? (
@@ -1231,7 +1235,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       className="system-surface edition-sheet v5-hunger-sheet print:max-w-none print:p-0">
       <div className="print:hidden">
         <SheetCockpitLayout
-          weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
+          arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
           backLabel="Fichas"
           saveStatusText={saveState === "saving" ? "Salvando..." : "Salvo"}
