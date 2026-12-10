@@ -57,9 +57,8 @@ export function HavenDrawing({plan,purchases,name,selected,onSpace,eligible,resi
       onClick: enabled ? ()=>onSpace(space) : undefined, onKeyDown: enabled ? (e:KeyboardEvent)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSpace(space);}} : undefined};
   }
   return <figure className={styles.sheet}>
-    <figcaption><div><small style={{color:accent}}>{havenBases[plan.base]} · {plan.name}</small><strong>{name.trim() || plan.name}</strong></div><div className={styles.controls} role="group" aria-label="Iluminação da planta">
-      <button className="btn-ghost-glass" type="button" aria-pressed={!day} onClick={()=>setDay(false)}>Noite</button>
-      <button className="btn-ghost-glass" type="button" aria-pressed={day} onClick={()=>setDay(true)}>Dia · Teste de segurança</button></div><button type="button" className="btn-ghost-glass" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?"Reduzir":"Ampliar"}</button></figcaption>
+    <figcaption><div><small style={{color:accent}}>{havenBases[plan.base]}{name.trim() && " · " + plan.name}</small><strong>{name.trim() || plan.name}</strong></div><div className={styles.controls} role="group" aria-label="Iluminação da planta">
+      <button className="btn-ghost-glass" type="button" aria-pressed={day} onClick={()=>setDay(!day)}>Simular dia</button><button type="button" className="btn-ghost-glass" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{zoom?"Reduzir":"Ampliar"}</button></div></figcaption>
     <div className={styles.viewport} data-zoom={zoom}>
     <svg viewBox="0 0 760 442" role={onSpace?"group":"img"} aria-label={"Planta modular · "+plan.name}>
       <defs><pattern id={uid+"grid"} width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#66808e" opacity=".17" strokeWidth=".8"/></pattern>

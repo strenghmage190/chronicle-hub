@@ -1161,14 +1161,15 @@ export function VampireWizardSteps({
     else if (row.id.startsWith("haven:")) changeHaven(row.id.slice(6),0);
     else setV5Advantages(old=>old.filter(a=>a.id!==row.id));
   }
+  const excessAdvantages = v5CreationValidation.advDots - (ancilla ? 9 : 7);
   const purchaseBudget = (
     <section className="domain-ledger" aria-label="Orçamento pessoal">
               <h3>Compras pessoais</h3><div aria-live="polite"><strong>{v5CreationValidation.advDots} / {ancilla?9:7}</strong>
-              <span>Vantagens e Antecedentes</span></div>
+              <span>Vantagens e Antecedentes</span>{excessAdvantages > 0 && <small className={havenStyles.overBudget}>{excessAdvantages} {excessAdvantages === 1 ? "ponto acima" : "pontos acima"} do limite</small>}</div>
               <div aria-live="polite"><strong>{v5CreationValidation.flawDots} / {ancilla?4:2}</strong><span>Defeitos pessoais</span></div>
-              <div className="ritual-budget-chips">{status>1 && <button className="btn-ghost-glass" type="button" onClick={()=>setStatus(1)}>Status · {status-1} ×</button>}
+              <details className={havenStyles.expenses}><summary>Ver gastos ({v5Advantages.length + Number(status > 1)})</summary><div className="ritual-budget-chips">{status>1 && <button className="btn-ghost-glass" type="button" onClick={()=>setStatus(1)}>Status · {status-1} ×</button>}
               {v5Advantages.map(a=><button className="btn-ghost-glass" type="button" key={a.id} aria-label={(a.name==="Refúgio"?"Ajustar ":"Remover ")+a.name+" · "+a.dots}
-                onClick={()=>adjustBudget(a)}>{a.name} · {a.dots} {a.name==="Refúgio"?"↗":"×"}</button>)}</div>
+                onClick={()=>adjustBudget(a)}>{a.name} · {a.dots} {a.name==="Refúgio"?"↗":"×"}</button>)}</div></details>
             </section>
   );
 
@@ -1904,7 +1905,7 @@ export function VampireWizardSteps({
         ) : step === 5 ? (
           <div className="space-y-4">
             <nav className={havenStyles.tabs} aria-label="Ato VI">
-              {([["pacto", "Pacto da Corte"], ["refugio", "O Arquiteto do Refúgio"], ["compras", "Antecedentes, Loresheets & Pertences"]] as const).map(([key,label]) =>
+              {([["pacto", "Pacto da Corte"], ["refugio", "Refúgio"], ["compras", "Compras e pertences"]] as const).map(([key,label]) =>
                 <button key={key} type="button" className="btn-ghost-glass" aria-pressed={purchaseTab === key} onClick={() => setPurchaseTab(key)}>{label}</button>)}
             </nav>
             {purchaseTab === "pacto" ? <NightPortals clan={clan} characterName={name} sect={sect} status={status} faction={faction} phase={portalPhase}

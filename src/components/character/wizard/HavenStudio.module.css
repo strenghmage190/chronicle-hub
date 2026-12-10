@@ -54,3 +54,36 @@
 .tactics dl{display:grid;gap:.45rem;margin:.6rem 0;}
 .tactics dt{color:var(--gold);font-size:.82rem;font-weight:600;}
 .tactics dd,.tactics small{font-size:.78rem;color:#b8c9cb;}
+
+.studio .propertyToggle,.fold summary,.roomList summary,.expenses summary {
+  display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+  min-height:44px; cursor:pointer; color:var(--gold,#d6bd92);
+}
+.fold summary,.roomList summary,.expenses summary { list-style:none; }
+.fold summary::-webkit-details-marker,.roomList summary::-webkit-details-marker,.expenses summary::-webkit-details-marker {display:none;}
+.fold[open]>summary svg,.propertyToggle[aria-expanded=true] svg {transform:rotate(180deg);}
+.fold {border-top:1px solid var(--line);}
+.fold[open] {padding-bottom:.7rem;}
+.studio .catalog {gap:0;}
+.catalog header {margin-bottom:1rem;}
+.catalog header p {margin-top:.3rem;color:#bed0d1;}
+.fold summary {font-weight:550;}
+.fold .tactics {border:0;padding:0;}
+.propertyToggle {margin-left:auto;}
+.workspace {margin-top:.5rem;}
+.name {margin-bottom:1rem;max-width:35rem;}
+.roomList {display:none;}
+.expenses summary {text-decoration:underline;text-underline-offset:.2em;}
+.expenses[open] {flex-basis:100%;}
+.overBudget {color:#f2a6b7;}
+.studio :is(summary,button):focus-visible,.expenses summary:focus-visible {outline:2px solid #e0bd88;outline-offset:2px;}
+@media(max-width:760px){.roomList{display:block;}.roomList summary{justify-content:start;text-decoration:underline;}}
+.tabs[aria-label="Ato VI"] button {
+  border:0; border-bottom:2px solid transparent; background:transparent; border-radius:0;
+}
+.tabs[aria-label="Ato VI"] button[aria-pressed=true] {border-bottom-color:#d6bd92;color:#f2dfba;}
+@media(max-width:760px){
+  .expenses {grid-column:1/-1;}
+  .sheet figcaption>div:first-child {width:100%;}
+  .sheet .controls {gap:.5rem;}
+}

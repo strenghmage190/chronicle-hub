@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DraftingCompass } from "lucide-react";
+import { ChevronDown, DraftingCompass } from "lucide-react";
 import { havenId, havenOptions, havenLevels, setHavenPurchase } from "@/lib/v5/domainPurchases";
 import { annexTitles, havenLayouts, placementTarget, type Space } from "@/lib/v5/havenRooms";
 import { havenBases, havenPlans, havenTotals, resolveHavenPlan } from "@/lib/v5/havenPlans";
@@ -26,6 +26,7 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
   const [selected, select] = useState("");
   const [tool, setTool] = useState("");
   const [dots, setDots] = useState(1);
+  const [editingSite, setEditingSite] = useState(false);
   const [moving, move] = useState(false);
   const plan = resolveHavenPlan(haven,site);
   const budget = havenTotals(purchases);
@@ -50,7 +51,10 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
     select(target.name);setTool(key);setDots(level);move(false);
   }
   function chooseSpace(s:Space) {
-    if (moving && tool && compatible(s,tool)) { install(tool,dots,s); return; }
+    if (moving && tool) {
+      if (compatible(s,tool)) install(tool,dots,s);
+      return;
+    }
     select(s.name);move(false);
     const first=installed(s)[0];
     setTool(first?.id.slice(6) ?? "");setDots(first?.dots ?? 1);
@@ -66,9 +70,12 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
   return <section className={styles.studio} aria-label="Planta do refúgio">
     <header className={styles.heading}><div><DraftingCompass/><h3 className="font-display">O Arquiteto do Refúgio</h3></div>
       <span>{budget.cost} em Vantagens · {budget.flaws} em Defeitos</span></header>
-    <div className={styles.bases} role="group" aria-label="Porte do refúgio">{havenBases.map((label,n)=>
+    {plan && <button className={styles.propertyToggle} type="button" aria-expanded={editingSite} onClick={()=>{
+      setEditingSite(!editingSite); setPending(null);
+    }}>{editingSite ? "Fechar edição do imóvel" : "Editar imóvel"} <ChevronDown size={16}/></button>}
+    {(!plan || editingSite) && <><div className={styles.bases} role="group" aria-label="Porte do refúgio">{havenBases.map((label,n)=>
       <button key={label} type="button" className="btn-ghost-glass" aria-pressed={haven===n} onClick={()=>{
-        setPending(null);if(n<haven) setPending(n);else if(n!==haven){reset();setHaven(n);}
+        setPending(null);if(n<haven) setPending(n);else if(n!==haven){reset();setEditingSite(true);setHaven(n);}
       }}>{label} <small>{n} pt</small></button>)}</div>
     {pending !== null && <section className={styles.confirm} aria-label="Confirmar redução">
       <p role="status">Reduzir para {havenBases[pending]} devolve {budget.cost - preview.cost} em Vantagens e remove {budget.flaws - preview.flaws} pontos de Defeitos.
@@ -76,21 +83,24 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
       <button type="button" className="btn-danger" onClick={() => {reset();setHaven(pending); setPending(null);}}>Confirmar redução</button>
       <button type="button" className="btn-ghost-glass" onClick={() => setPending(null)}>Cancelar</button>
     </section>}
-    {!plan || !layout ? <p className={styles.empty}>Escolha um porte para abrir o projeto do seu refúgio.</p> : <>
+    {plan && <>
     <div className={styles.properties} role="group" aria-label="Imóvel">{havenPlans.filter(p=>p.base===haven).map(p=>
-      <button type="button" className="btn-ghost-glass" key={p.id} aria-pressed={p.id===plan.id} onClick={()=>{reset();setSite(p.id);}}>
+      <button type="button" className="btn-ghost-glass" key={p.id} aria-pressed={p.id===plan.id} onClick={()=>{reset();setSite(p.id);setEditingSite(false);}}>
         <svg viewBox="140 80 480 280" aria-hidden="true">{havenLayouts[p.id].rooms.map(r=>
           <rect key={r.name} x={r.x} y={r.y} width={r.w} height={r.h} fill={havenLayouts[p.id].floor} stroke={havenLayouts[p.id].accent} strokeWidth="9"/>)}</svg>{p.name}</button>)}</div>
+      <label className={styles.name}>Nome do refúgio<input className="input-dark" placeholder={plan.name} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
+    </>}</>}
+    {!plan || !layout ? <p className={styles.empty}>Escolha um porte para abrir a planta.</p> : <>
     <div className={styles.workspace}><div className={styles.desk}>
       <HavenDrawing plan={plan} purchases={purchases} name={name} residents={residents} people={people} selected={selected} onSpace={chooseSpace}
         eligible={moving && tool ? s=>compatible(s,tool) : undefined}/>
-      <div className={styles.mobileRooms} role="group" aria-label="Selecionar espaço por nome">
+      <details className={styles.roomList}><summary>Selecionar espaço pelo nome</summary><div className={styles.chips}>
         {[...layout.rooms,...layout.slots].filter(s=>!moving||compatible(s,tool)).map(s=><button key={s.name} type="button" className="btn-ghost-glass" aria-pressed={s.name===selected} onClick={()=>chooseSpace(s)}>{s.name}</button>)}
-      </div>
-      <label className={styles.name}>Nome do refúgio<input className="input-dark" placeholder={plan.name} maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label>
+      </div></details>
+
     </div><aside className={styles.catalog}>
-      <header><h4 className="font-display">{space?.name || "Mesa de desenho"}</h4>
-        <p role="status">{moving ? "Clique em "+(annexTitles[tool]?"uma expansão livre":"um ambiente")+" para posicionar "+tool+"." : space ? installed(space).map(a=>a.id.slice(6)+" · "+a.dots+" pt").join(" / ") || "Espaço disponível." : "Selecione um ambiente na planta ou uma instalação abaixo."}</p></header>
+      <header><h4 className="font-display">{space?.name || "Editar planta"}</h4>
+        <p role="status">{moving ? "Clique em "+(annexTitles[tool]?"uma expansão livre":"um ambiente")+" para posicionar "+tool+"." : space ? installed(space).map(a=>a.id.slice(6)+" · "+a.dots+" pt").join(" / ") || "Espaço disponível." : "Escolha uma sala para editá-la ou toque em + para construir um anexo."}</p></header>
       {option && <fieldset className={styles.inspector}><legend>{tool}</legend>
         <div className={styles.chips} role="group" aria-label={"Nível de "+tool}>{havenLevels(option,haven).map(n=>
           <button type="button" className="btn-ghost-glass" key={n} aria-pressed={dots===n} onClick={()=>{
@@ -104,15 +114,15 @@ export function DomainPanel({ haven, setHaven, purchases, setModule, place, site
       </fieldset>}
       {["Anexos","Melhorias","Defeitos"].map(group=>{
         const options=havenOptions.filter(o=>(o.flaw?"Defeitos":annexTitles[o.name]?"Anexos":"Melhorias")===group && (!space || moving || Boolean(space.side)===Boolean(annexTitles[o.name])));
-        return options.length>0 && <fieldset key={group}><legend>{group}</legend><div className={styles.chips}>{options.map(o=>
+        return options.length>0 && <details className={styles.fold} key={[group,selected,tool].join("/")} open={Boolean(space && !tool && group===(space.side?"Anexos":"Melhorias"))}><summary>{group}<ChevronDown size={16}/></summary><div className={styles.chips}>{options.map(o=>
           <button type="button" className="btn-ghost-glass" key={o.name} disabled={haven<o.minHaven} aria-pressed={tool===o.name}
-            onClick={()=>chooseTool(o.name)}>{o.name}{purchases.some(a=>a.id===havenId(o.name))?" ✓":haven<o.minHaven?" · "+o.minHaven+"•":""}</button>)}</div></fieldset>;
+            onClick={()=>chooseTool(o.name)}>{o.name}{purchases.some(a=>a.id===havenId(o.name))?" ✓":haven<o.minHaven?" · "+o.minHaven+"•":""}</button>)}</div></details>;
       })}
       {space && !option && <button type="button" className="btn-ghost-glass" onClick={reset}>Ver todas as instalações</button>}
-      <section className={styles.tactics}><h4>Resumo tático</h4><dl>{havenBenefits(haven,purchases).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><small>V5 · Livro Básico, pp. 188–189</small></section>
-      {assign && havenPeople(people).length>0 && <fieldset><legend>Ocupantes do refúgio</legend>{havenPeople(people).map(person=>
+      <details className={styles.fold}><summary>Resumo tático<ChevronDown size={16}/></summary><div className={styles.tactics}><dl>{havenBenefits(haven,purchases).filter(([,value])=>!value.startsWith("+0 ")).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><small>V5 · Livro Básico, pp. 188–189</small></div></details>
+      {assign && havenPeople(people).length>0 && <details className={styles.fold}><summary>Ocupantes do refúgio<ChevronDown size={16}/></summary>{havenPeople(people).map(person=>
         <fieldset key={person.id}><legend>{person.name.replace("Refúgio · ","")}</legend><div className={styles.chips}>{["",...havenResidentPlaces(plan.id,purchases)].map(room=>
-        <button className="btn-ghost-glass" type="button" key={room} aria-pressed={(residents[plan.id]?.[person.id]??"")===room} onClick={()=>assign(plan.id,person.id,room)}>{room.replace("haven:","")||"Sem posto"}</button>)}</div></fieldset>)}</fieldset>}
+        <button className="btn-ghost-glass" type="button" key={room} aria-pressed={(residents[plan.id]?.[person.id]??"")===room} onClick={()=>assign(plan.id,person.id,room)}>{room.replace("haven:","")||"Sem posto"}</button>)}</div></fieldset>)}</details>}
     </aside></div></>}
   </section>;
 }
