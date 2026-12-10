@@ -11,6 +11,7 @@ interface SheetCockpitLayoutProps {
   backHref: string;
   weaponsHref?: string;
   backLabel?: string;
+  onRetrySave?: () => void;
   saveStatusText?: string;
   headerStatus?: ReactNode;
   canEdit?: boolean;
@@ -35,6 +36,7 @@ export function SheetCockpitLayout({
   backHref,
   weaponsHref,
   backLabel = "Fichas",
+  onRetrySave,
   saveStatusText = "Salvo",
   headerStatus,
   canEdit = false,
@@ -62,7 +64,7 @@ export function SheetCockpitLayout({
     <div className="sheet-cockpit mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-3 py-3 pb-24 sm:px-5 lg:pb-6">
       {/* Topbar única de 48px */}
       <header className="no-print flex min-h-[48px] flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/90 px-3 py-1.5 backdrop-blur-md">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href={backHref}
             className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
@@ -71,10 +73,11 @@ export function SheetCockpitLayout({
             <span>{backLabel}</span>
           </Link>
           <span className="h-3.5 w-px bg-[var(--border)]" aria-hidden="true" />
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <span role="status" className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+            <span className={cn("h-1.5 w-1.5 rounded-full", onRetrySave ? "bg-red-400" : "bg-current")} />
             {saveStatusText}
           </span>
+          {onRetrySave && <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onRetrySave}>Tentar novamente</button>}
           {headerStatus}
         </div>
 

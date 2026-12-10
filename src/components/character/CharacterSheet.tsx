@@ -200,6 +200,23 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [flashEffect, setFlashEffect] = useState<"none" | "damage" | "xp">("none");
   const prevSnapshotRef = useRef<CharacterData | null>(null);
 
+  const canEdit = Boolean(
+    character && (isStoryteller || (user && character.userId === user.uid))
+  );
+
+  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
+    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
+
+  const { saveState, queuePatch, flushPending, overlay } = useCharacterAutoSave({
+    campaignId: campaign.id,
+    characterId,
+    canEdit: canEdit && character?.id === characterId,
+    currentSystemData: character?.systemData,
+    onOptimisticPatch: handleOptimisticPatch,
+    pushToast,
+  });
+
   useEffect(() => {
     setLoading(true);
     const unsub = subscribeCharacter(
@@ -242,7 +259,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         }
 
         prevSnapshotRef.current = incoming;
-        setCharacter(incoming);
+        setCharacter(overlay(incoming));
       },
       (err) => {
         setLoading(false);
@@ -262,7 +279,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       unsub();
       unsubMembers();
     };
-  }, [campaign.id, characterId, isStoryteller, pushToast]);
+  }, [campaign.id, characterId, isStoryteller, pushToast, overlay]);
 
   const [arrivalFor, setArrivalFor] = useState<string>();
   const hasCharacter = character?.id === characterId;
@@ -274,10 +291,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     url.searchParams.delete("despertar");
     window.history.replaceState(window.history.state, "", url);
   }, [characterId, hasCharacter, loading]);
-
-  const canEdit = Boolean(
-    character && (isStoryteller || (user && character.userId === user.uid))
-  );
 
   useEffect(() => {
     if (!character) return;
@@ -300,19 +313,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       clearActiveCharacter(characterId);
     };
   }, [characterId]);
-
-  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
-    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-  }, []);
-
-  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
-    campaignId: campaign.id,
-    characterId: character?.id,
-    canEdit,
-    currentSystemData: character?.systemData,
-    onOptimisticPatch: handleOptimisticPatch,
-    pushToast,
-  });
 
   const handleDeleteCharacter = async () => {
     if (!character || !canEdit) return;
@@ -369,10 +369,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   // Use the latest optimistic values so rapid +/- clicks never overwrite each other.
-  const currentCharacter = {
-    ...character,
-    ...pendingRef.current,
-  } as CharacterData;
+  const currentCharacter = overlay(character);
 
   const handleTrackerQuickDelta = (
     target: "health" | "willpower",
@@ -1218,7 +1215,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           weaponsHref={`/c/${campaign.id}/compendium?categoria=Arma&ficha=${encodeURIComponent(characterId)}`}
           backHref={`/c/${campaign.id}/characters`}
           backLabel="Fichas"
-          saveStatusText={saveState === "saving" ? "Salvando..." : "Salvo"}
+          saveStatusText={saveState === "error" ? "Falha ao salvar" : saveState === "saving" ? "Salvando…" : "Salvo"}
+          onRetrySave={canEdit && saveState === "error" ? flushPending : undefined}
           headerStatus={
             <span className="v5-hunger-status" role="status">
               <Droplet aria-hidden="true" size={14}/>
