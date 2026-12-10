@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import PATHWAYS_DATA from '../../../packages/beyonders-sheet/data/pathways';
-import { BOOK_PATHS } from '../../../packages/beyonders-sheet/data/pathways/book-ii';
+import { BOOK_PATHS, getBookPowerReceipt, resolveBookPowerId, resolveBookPowerIds } from '../../../packages/beyonders-sheet/data/pathways/book-ii';
+import { createBeyondersAgent } from '../../../packages/beyonders-sheet/model';
+import { potionTransition } from '../../../packages/beyonders-sheet/lib/potionRitual';
 import { getPathwayNodeCost, canClaimFreePathwayNode } from '../../../packages/beyonders-sheet/lib/pathwayRules';
 import { ALL_PATHS, getPathwayBaseNodes } from '../../../packages/beyonders-sheet/styles/css/skiltreepa/skillTreeRegistry';
 
@@ -61,6 +63,59 @@ describe('Poderes do Livro II', () => {
       .toContain('Vontade (DT 1)');
     expect(PATHWAYS_DATA['CAMINHO DO TOLO'].formaMitica?.poderes.map(power => power.nome))
       .toContain('Adulterar Memória - Seq. 3');
+  });
+
+  it('resolve as 88 correspondências manuais sem duplicar compras nem perder o recibo de PA', () => {
+    const recovered = bookPaths.flatMap(path => [
+      ...BOOK_PATHS[path.id]!.powers.flatMap(power => power.legacyIds ?? []),
+      ...['tor_1_s24', 'dem_8_b1_2_e1', 'h5-r1-3'].filter(id =>
+        BOOK_PATHS[path.id]!.powers.some(power => power.id === id),
+      ),
+    ]);
+    expect(new Set(recovered).size).toBe(88);
+    const unmatched = bookPaths.flatMap(path => [
+      ...path.sequences.flatMap(sequence => sequence.nodes),
+      ...path.keystones,
+    ]).filter(power => power.legacyOnly);
+    expect(unmatched).toHaveLength(156);
+
+    const jetId = resolveBookPowerId('tir_7_b3');
+    expect(jetId).not.toBe('tir_7_b3');
+    expect([...resolveBookPowerIds(['tir_7_b3', jetId, 'ab4-r1-2'])]).toEqual([jetId, 'ab4-r1-2']);
+    expect(getBookPowerReceipt(jetId, { tir_7_b3: 14 })).toBe(14);
+    expect(getBookPowerReceipt(jetId, { tir_7_b3: 14, [jetId]: 0 })).toBe(0);
+    const tyrant = bookPaths.find(path => path.id === 'tyrant')!;
+    const seq7 = tyrant.sequences.find(sequence => sequence.seqNum === 7)!;
+    expect(seq7.nodes.find(node => node.id === jetId)?.description).toMatch(/Força \+ Esportes.*2d8.*3 metros/s);
+    expect(seq7.nodes.find(node => node.id === resolveBookPowerId('tir_7_s5'))?.requires).toEqual([jetId]);
+  });
+
+  it('recupera o título da Angular da Morte e mantém suas duas ligações do Livro II', () => {
+    const death = bookPaths.find(path => path.id === 'morte')!;
+    const throne = death.keystones.find(keystone => keystone.id === resolveBookPowerId('mor_key12'))!;
+    expect(throne.label).toContain('O COMANDO DO IMPERADOR PÁLIDO');
+    expect(throne.book).toMatchObject({ sequence: 6, page: 869 });
+    expect(throne.requires).toContain(resolveBookPowerId('mor_6_b2'));
+
+    const father = bookPaths.find(path => path.id === 'padre-vermelho')!;
+    const rank5 = father.sequences.find(sequence => sequence.seqNum === 5)!;
+    expect(rank5.nodes.find(node => node.id === 'h5-r1-3a')?.requires).toEqual(['h5-r1-3']);
+    expect(rank5.nodes.find(node => node.id === 'h5-r1-3')?.description).toContain('dano triplicado');
+  });
+
+  it('aceita o ID salvo no próximo ritual sem conceder o mesmo nodo novamente', () => {
+    const oldId = 'tir_7_b3';
+    const pathway = 'CAMINHO DO TIRANO';
+    const agent = createBeyondersAgent('Marta', 'Mesa') as { character: Record<string, unknown> };
+    const character = { ...agent.character, pathway, isMundane: false, sequence: 8 };
+    const next = potionTransition({ ...agent, character }, pathway, {}, oldId)!;
+    expect(next.freeNode?.id).toBe(resolveBookPowerId(oldId));
+    expect(next.patch.character.skillTreeUnlocked).toEqual([resolveBookPowerId(oldId)]);
+
+    const saved = { ...agent, character: { ...character, skillTreeUnlocked: [oldId] } };
+    const duplicate = potionTransition(saved, pathway, {}, oldId)!;
+    expect(duplicate.patch.character.skillTreeUnlocked).toEqual([oldId]);
+    expect(duplicate.patch.character.skillTreeFreeUnlockedIds ?? []).toHaveLength(0);
   });
 
   it('preserva os identificadores legados ao vedar novas compras de nodos sem correspondência', () => {

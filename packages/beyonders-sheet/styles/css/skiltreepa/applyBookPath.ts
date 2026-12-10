@@ -1,4 +1,4 @@
-import { BOOK_PATHS, type BookPower } from '../../../data/pathways/book-ii';
+import { BOOK_PATHS, resolveBookPowerId, type BookPower } from '../../../data/pathways/book-ii';
 import type { BookPowerSource, Keystone, Path, SkillNode } from './skillTreeData';
 
 function bookSource(power: BookPower): BookPowerSource {
@@ -14,7 +14,7 @@ export function applyBookPath(path: Path): Path {
   const book = BOOK_PATHS[path.id];
   if (!book) return path;
 
-  const recorded = new Set(book.powers.map(power => power.id));
+  const recorded = new Set(book.powers.flatMap(power => [power.id, ...(power.legacyIds ?? [])]));
   const oldNodes = new Map(path.sequences.flatMap(sequence =>
     sequence?.nodes.filter(Boolean).map(node => [node.id, node] as const) ?? [],
   ));
@@ -40,7 +40,7 @@ export function applyBookPath(path: Path): Path {
     const nodes: SkillNode[] = [core];
     for (const power of book.powers) {
       if (power.sequence !== rank || power.tier === 'keystone') continue;
-      const previous = oldNodes.get(power.id);
+      const previous = oldNodes.get(power.id) ?? oldNodes.get(power.legacyIds?.[0] ?? "");
       nodes.push({
         id: power.id,
         label: power.label,
@@ -59,7 +59,7 @@ export function applyBookPath(path: Path): Path {
     // Keep historical IDs available for sheets and refunds.
     nodes.push(...sequence.nodes
       .filter(node => node.tier !== 'core' && !recorded.has(node.id))
-      .map(node => ({ ...node, legacyOnly: true })));
+      .map(node => ({ ...node, legacyOnly: true, requires: [...new Set(node.requires.map(resolveBookPowerId))] })));
     return { ...sequence, nodes };
   });
 
@@ -67,8 +67,8 @@ export function applyBookPath(path: Path): Path {
     sequence.nodes.filter(node => !node.legacyOnly).map(node => node.id),
   ));
   const keystones: Keystone[] = book.powers.filter(power => power.tier === 'keystone').map(power => {
-    const previous = oldKeystones.get(power.id);
-    const originalLinks = previous?.requires.filter(id => availableNodes.has(id)) ?? [];
+    const previous = oldKeystones.get(power.id) ?? oldKeystones.get(power.legacyIds?.[0] ?? "");
+    const originalLinks = previous?.requires.map(resolveBookPowerId).filter(id => availableNodes.has(id)) ?? [];
     return {
       id: power.id,
       label: power.label,
@@ -80,6 +80,6 @@ export function applyBookPath(path: Path): Path {
     };
   });
   keystones.push(...path.keystones.filter(node => !recorded.has(node.id))
-    .map(node => ({ ...node, legacyOnly: true })));
+    .map(node => ({ ...node, legacyOnly: true, requires: [...new Set(node.requires.map(resolveBookPowerId))] })));
   return { ...path, sequences, keystones };
 }

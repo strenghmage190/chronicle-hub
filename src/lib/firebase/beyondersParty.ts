@@ -1,6 +1,7 @@
 import { doc, getDoc } from "firebase/firestore";
 import { requireFirebaseDb } from "./config";
 import { decodeAgent } from "../systems/beyonders";
+import { resolveBookPowerIds } from "../../../packages/beyonders-sheet/data/pathways/book-ii";
 import { combatResources } from "../../../packages/beyonders-sheet/combat";
 import type { CharacterData } from "../v5/types";
 
@@ -97,7 +98,7 @@ export function toStressTestPlayerPayload(
   const name = String(ch.name || character.name);
   const pathway = resources.primaryPathway || "Mundano";
   const skillTreeUnlocked = [
-    ...new Set([
+    ...resolveBookPowerIds([
       ...ids(ch.skillTreeUnlocked),
       ...ids(ch.skillTreeFreeUnlockedIds),
       ...ids(ch.skillTreeFreeUnlockedNodeIds),

@@ -1,3 +1,4 @@
+import { getBookPowerReceipt, resolveBookPowerIds } from '../../../data/pathways/book-ii';
 import { canClaimFreePathwayNode, hasFreePathwayNode, normalizePathToken } from '../../../lib/pathwayRules';
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import "./SkillTree.css";
@@ -433,7 +434,7 @@ interface SkillTreeProps {
 
 export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnlockedIds, paidNodeCosts, onUnlockedChange, freeUnlockedNodeIds, onFreeUnlockedNodeIdsChange, sequence: propSequence, onSequenceChange, initialPathId, onPathChange, mode, onBack, availablePaths, currentPathwayData, isMonsterMode }: SkillTreeProps) {
   const withCoreUnlocked = useCallback((ids: Iterable<string>, p: Path) => {
-    return new Set<string>([...ids, ...coreIds(p)]);
+    return resolveBookPowerIds([...ids, ...coreIds(p)]);
   }, []);
 
   // ── State
@@ -481,14 +482,14 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
   });
   const [localPa, setLocalPa] = useState<number>(() => propPa ?? 0);
   const isPaControlled = propPa !== undefined;
-  const [freeUnlockedNodeIdsSet, setFreeUnlockedNodeIdsSet] = useState<Set<string>>(() => new Set(freeUnlockedNodeIds ?? []));
+  const [freeUnlockedNodeIdsSet, setFreeUnlockedNodeIdsSet] = useState<Set<string>>(() => resolveBookPowerIds(freeUnlockedNodeIds ?? []));
   // Sync controlled props -> local state
   useEffect(() => {
     if (propPa !== undefined) setLocalPa(propPa ?? 0);
   }, [propPa]);
   useEffect(() => {
     if (freeUnlockedNodeIds !== undefined) {
-      setFreeUnlockedNodeIdsSet(new Set(freeUnlockedNodeIds));
+      setFreeUnlockedNodeIdsSet(resolveBookPowerIds(freeUnlockedNodeIds));
     }
   }, [freeUnlockedNodeIds]);
 
@@ -612,7 +613,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
   const localPaidNodeCosts = useRef<Record<string, number>>({});
 
   function paidCost(item: SkillNode | Keystone) {
-    return localPaidNodeCosts.current[item.id] ?? paidNodeCosts?.[item.id] ?? item.legacyCost ?? item.cost;
+    return localPaidNodeCosts.current[item.id] ?? getBookPowerReceipt(item.id, paidNodeCosts) ?? item.legacyCost ?? item.cost;
   }
 
   function rememberPayment(item: SkillNode | Keystone) {
@@ -757,7 +758,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
 
   function toggleKeystone(k: Keystone) {
     if (k.legacyOnly && !unlocked.has(k.id)) return;
-    if (k.book && k.book.sequence < sequenceLevel) return;
+    if (k.book && k.book.sequence < sequenceLevel && !unlocked.has(k.id)) return;
     if (isMonsterMode) {
       if (freeUnlockedNodeIdsSet.has(k.id)) {
         const nextFree = new Set(freeUnlockedNodeIdsSet);
@@ -781,7 +782,6 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       return;
     }
 
-    if (k.requires.some(id => (findNode(path, id)?.seq.seqNum ?? 9) < sequenceLevel)) return;
     if (unlocked.has(k.id)) {
       const next = new Set(unlocked);
       next.delete(k.id);
@@ -792,6 +792,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
       const delta = newPa - pa;
       if (onPaChange) onPaChange(newPa, { delta, reason: "refund-keystone", itemId: k.id }); else setLocalPa(newPa);
     } else {
+      if (k.requires.some(id => (findNode(path, id)?.seq.seqNum ?? 9) < sequenceLevel)) return;
       if (!canUnlockKeystone(k, unlocked)) return;
       if (pa < k.cost) return;
 
@@ -1126,7 +1127,8 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
 
   const visibleKeystones = useMemo(() => {
     return path.keystones.filter((k) => {
-      if (k.legacyOnly && !unlocked.has(k.id)) return false;
+      if (unlocked.has(k.id)) return true;
+      if (k.legacyOnly) return false;
       if (k.book && k.book.sequence < sequenceLevel) return false;
       return k.requires.every((reqId) => {
         const found = findNode(path, reqId);
@@ -2062,7 +2064,7 @@ export default function SkillTree({ pa: propPa, onPaChange, unlockedIds: propUnl
               {/* Agrupamento por Sequência (9 até 1) */}
               {Array.from({ length: 9 }, (_, i) => 9 - i).map(num => {
                 const seq = path.sequences.find(s => s.seqNum === num);
-                if (!seq || seq.seqNum < sequenceLevel) return null;
+                if (!seq) return null;
 
                 // Busca as keystones que pertencem a esta sequência
                 const seqKeystones = visibleKeystones.filter(k => {

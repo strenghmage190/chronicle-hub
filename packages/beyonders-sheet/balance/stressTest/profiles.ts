@@ -1,3 +1,4 @@
+import { resolveBookPowerIds } from '../../data/pathways/book-ii';
 // ─── Perfis de combate por caminho ──────────────────────────────────
 
 import type { Enemy } from '../../types';
@@ -245,7 +246,7 @@ function createPlayerStateFromReal(playerData: any, index: number): PlayerState 
   // Set com nomes normalizados das habilidades realmente adquiridas (suporta name ou label da ficha)
   const acquiredNames = new Set(rawAbilities.map((h: any) => (h.name || h.label || '').trim().toLowerCase()));
 
-  const unlocked = Array.isArray(ag.skillTreeUnlocked) ? new Set(ag.skillTreeUnlocked) : null;
+  const unlocked = Array.isArray(ag.skillTreeUnlocked) ? resolveBookPowerIds(ag.skillTreeUnlocked) : null;
   const usesOwnedAbilities = unlocked !== null || acquiredNames.size > 0;
   const isAcquired = (ability: { id?: string; name: string }) =>
     !usesOwnedAbilities || unlocked?.has(ability.id) || acquiredNames.has(ability.name.trim().toLowerCase());

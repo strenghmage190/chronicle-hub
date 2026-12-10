@@ -4,6 +4,7 @@ import { MecanicaUnicaSection } from "./MecanicaUnicaSection";
 import { RecursoUnicoTracker } from "./RecursoUnicoTracker";
 import { BeyonderAbility, PathwayData, Character, InfernalAspect, PoderInato } from "../../../../../types";
 import { SkillNode, Keystone, Path } from "../../../skiltreepa/skillTreeData";
+import { resolveBookPowerIds } from "../../../../../data/pathways/book-ii";
 import { ALL_PATHS } from "../../../skiltreepa/skillTreeRegistry";
 import { getPathwayClassName } from '../../../../../utils/pathway-styles';
 import { getEffectivePeCost, hasArcaneMastery } from "../../../../../utils/calculations";
@@ -676,7 +677,7 @@ export const BeyonderTab = memo(function BeyonderTab({
   const unlockedTreeNodes = useMemo(() => {
     if (!character?.skillTreeUnlocked || !Array.isArray(character.skillTreeUnlocked)) return [];
 
-    const acquired = new Set(character.skillTreeUnlocked);
+    const acquired = resolveBookPowerIds(character.skillTreeUnlocked);
     return mergedAllPaths.flatMap(path => {
       const nodes = path.sequences.flatMap(sequence =>
         sequence.nodes.filter(node => node.tier !== 'core' && acquired.has(node.id))
