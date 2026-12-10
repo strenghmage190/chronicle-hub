@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Dices } from "lucide-react";
+import { BookOpen, ChevronDown, Dices } from "lucide-react";
 import { MarkdownContent } from "@/components/ui/MarkdownContent";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { vampireSheetCatalog } from "@/lib/compendium/vampireSheetCatalog";
@@ -40,6 +40,7 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
   }),[items]);
   const [evolving,setEvolving] = useState(false);
   const [branch,setBranch] = useState(character.disciplines[0]?.name ?? "Animalismo");
+  const [expanded,setExpanded] = useState<string | null>(character.disciplines[0]?.name ?? null);
   const [selected,select] = useState<{branch:string; id:string; candidate:boolean}>();
   const [learned,setLearned] = useState("");
   const [busy,setBusy] = useState(false);
@@ -83,6 +84,7 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
         try {
           await purchaseBloodNode(character.campaignId,character.id,match);
           setLearned(match.discipline);
+          setExpanded(match.discipline);
           selectPower(match.discipline,(match.ritual?"ritual:":"power:")+match.id);
           setEvolving(false);
           setMessage(match.name+" aprendido.");
@@ -96,13 +98,14 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
     <header className={styles.heading}><h3>Árvore de Sangue</h3><div>
       <button type="button" onClick={onCompendium}><BookOpen size={15}/> Compêndio</button>
       {canEdit && <button type="button" disabled={busy} aria-pressed={growth} onClick={()=>{
+        if (!growth) setExpanded(branch);
         setEvolving(!growth);select(undefined);setLearned("");setMessage("");
       }}>{growth ? "Voltar à ficha" : "Evoluir com XP"}</button>}
     </div></header>
     {growth && <div className={styles.study}><strong>{character.xpCurrent} XP disponíveis</strong>
       <details><summary>Escolher disciplina · {branch}</summary><div>{Array.from(new Set([...character.disciplines.map(d=>d.name),...catalog.map(p=>p.discipline)])).sort().map(name=>
         <button type="button" key={name} disabled={busy} aria-pressed={branch===name} onClick={e=>{
-          setBranch(name);select(undefined);setMessage("");e.currentTarget.closest("details")?.removeAttribute("open");
+          setExpanded(name);setBranch(name);select(undefined);setMessage("");e.currentTarget.closest("details")?.removeAttribute("open");
         }}>{name}</button>)}</div></details></div>}
     <div className={styles.layout} data-wide={wide && !!choice}>
       <div className={styles.anatomy}><div className={styles.heart}><BloodHeart/></div>
@@ -113,14 +116,18 @@ export function BloodTree({character, canEdit, onRoll, onCompendium}: Props) {
           const candidates = growth ? catalog.filter(p=>p.discipline===name && bloodPurchase(character,p).reason!=="Já aprendido").sort((a,b)=>a.level-b.level) : [];
           const nodes = [...(discipline?.powers ?? []).map(p=>({power:p,candidate:false})),...candidates.map(p=>({power:p,candidate:true}))];
           return <section key={name} className={styles.branch} data-learned={learned===name}>
-            <Vessels name={name}/><h4><WodSymbol src={getDisciplineSymbolSrc(name)}/>{name}
-              <small aria-label={rating+" de 5 pontos"}>{"●".repeat(rating)}{"○".repeat(5-rating)}</small></h4>
-            <div className={styles.nodes}>{nodes.map(({power,candidate})=>{
+            <Vessels name={name}/><h4><button className={styles.branchToggle} type="button" disabled={busy}
+              aria-expanded={expanded===name} onClick={()=>{
+                setExpanded(expanded===name ? null : name);
+                select(undefined);setMessage("");
+              }}><WodSymbol src={getDisciplineSymbolSrc(name)}/>{name}
+              <small aria-label={rating+" de 5 pontos"}>{"●".repeat(rating)}{"○".repeat(5-rating)}</small><ChevronDown size={16} aria-hidden="true"/></button></h4>
+            {expanded===name && <div className={styles.nodes}>{nodes.map(({power,candidate})=>{
               const active = selected?.branch===name && selected?.id===power.id && selected?.candidate===candidate;
-              return <Fragment key={String(candidate)+power.id}><button type="button" disabled={busy} data-candidate={candidate} aria-pressed={active}
-                onClick={()=>selectPower(name,power.id,candidate)}><i/>{power.name}{candidate && <small>Nv. {power.level}</small>}</button>
+              return <Fragment key={String(candidate)+power.id}><button type="button" disabled={busy} data-candidate={candidate} aria-expanded={active}
+                onClick={()=>active ? select(undefined) : selectPower(name,power.id,candidate)}><i/>{power.name}{candidate && <small>Nv. {power.level}</small>}</button>
                 {!wide && active && inspector}</Fragment>;
-            })}{!nodes.length && <p>Nenhum poder registrado.</p>}</div>
+            })}{!nodes.length && <p>Nenhum poder registrado.</p>}</div>}
           </section>;
         })}
       </div>{wide && inspector}
