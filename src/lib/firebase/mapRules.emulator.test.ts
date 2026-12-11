@@ -1,0 +1,179 @@
+import type { User } from "firebase/auth";
+import { initializeApp } from "firebase/app";
+import {
+  connectFirestoreEmulator,
+  doc,
+  getDocFromServer,
+  getFirestore,
+  setDoc,
+} from "firebase/firestore";
+import { expect, it, vi } from "vitest";
+import { createCampaign, joinCampaignByCode } from "./campaigns";
+import {
+  buildMapConfigData,
+  buildMapRouteCreateData,
+  createMapRoute,
+  savePlayerMapAttachment,
+  updateMapRoute,
+} from "./map";
+
+let db: ReturnType<typeof getFirestore>;
+vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+
+function client(uid: string) {
+  const app = initializeApp({ projectId: "demo-vampiras" }, uid);
+  const connection = getFirestore(app);
+  const url = new URL("http://" + host);
+  connectFirestoreEmulator(connection, url.hostname, Number(url.port), {
+    mockUserToken: { sub: uid },
+  });
+  return {
+    connection,
+    user: { uid, displayName: uid, email: uid + "@example.org" } as User,
+  };
+}
+
+const SAMPLE_POINTS = [
+  { lat: -23.55, lng: -46.63 },
+  { lat: -23.56, lng: -46.64 },
+];
+
+it.skipIf(!host)(
+  "permite certainty em mapRoutes e bloqueia valores inválidos nas regras",
+  async () => {
+    const owner = client("map-route-owner");
+    const member = client("map-route-member");
+
+    db = owner.connection;
+    const { id: campaignId, inviteCode } = await createCampaign(owner.user, {
+      name: "Mapa Rotas",
+      system: "assimilacao",
+      theme: "obsidian",
+    });
+
+    db = member.connection;
+    await joinCampaignByCode(member.user, inviteCode);
+
+    // Storyteller creates and updates a route with certainty
+    db = owner.connection;
+    const gmRouteId = await createMapRoute(campaignId, {
+      name: "Trilha Segura",
+      points: SAMPLE_POINTS,
+      certainty: "confirmed",
+      createdBy: owner.user.uid,
+      createdByName: owner.user.displayName ?? "GM",
+    });
+    const gmSnap = await getDocFromServer(
+      doc(db, "campaigns", campaignId, "mapRoutes", gmRouteId)
+    );
+    expect(gmSnap.get("certainty")).toBe("confirmed");
+
+    await updateMapRoute(campaignId, gmRouteId, { certainty: "rumor" });
+    const gmUpdated = await getDocFromServer(
+      doc(db, "campaigns", campaignId, "mapRoutes", gmRouteId)
+    );
+    expect(gmUpdated.get("certainty")).toBe("rumor");
+
+    // Campaign member creates and updates a player_map route with certainty: "rumor"
+    db = member.connection;
+    const playerRouteId = await createMapRoute(campaignId, {
+      mapId: "player_map",
+      layer: "player_notes",
+      name: "Atalho Suspeito",
+      points: SAMPLE_POINTS,
+      certainty: "rumor",
+      isVisible: true,
+      createdBy: member.user.uid,
+      createdByName: member.user.displayName ?? "Player",
+    });
+    await updateMapRoute(campaignId, playerRouteId, { certainty: "confirmed" });
+
+    // Invalid certainty is rejected by Firestore rules
+    const invalidPayload = {
+      ...buildMapRouteCreateData(campaignId, {
+        mapId: "player_map",
+        name: "Rota Inválida",
+        points: SAMPLE_POINTS,
+        createdBy: member.user.uid,
+      }),
+      certainty: "bogus",
+    };
+    await expect(
+      setDoc(doc(db, "campaigns", campaignId, "mapRoutes", "invalid-route"), invalidPayload)
+    ).rejects.toMatchObject({ code: "permission-denied" });
+  },
+  30000
+);
+
+it.skipIf(!host)(
+  "permite URL encontrada em playerMaps/player_map para o mestre e bloqueia URL crua em playerMaps/main",
+  async () => {
+    const owner = client("player-map-owner");
+    const member = client("player-map-member");
+
+    db = owner.connection;
+    const { id: campaignId, inviteCode } = await createCampaign(owner.user, {
+      name: "Mapa Anexos",
+      system: "assimilacao",
+      theme: "obsidian",
+    });
+
+    db = member.connection;
+    await joinCampaignByCode(member.user, inviteCode);
+
+    // Campaign member cannot write to playerMaps/player_map
+    await expect(
+      savePlayerMapAttachment(
+        campaignId,
+        "https://res.cloudinary.com/demo/image/upload/v1/fragment.webp"
+      )
+    ).rejects.toMatchObject({ code: "permission-denied" });
+
+    // Storyteller can attach and clear a found-map HTTPS URL on playerMaps/player_map
+    db = owner.connection;
+    const foundUrl = "https://res.cloudinary.com/demo/image/upload/v1/fragment.webp";
+    await savePlayerMapAttachment(campaignId, foundUrl);
+    const attached = await getDocFromServer(
+      doc(db, "campaigns", campaignId, "playerMaps", "player_map")
+    );
+    expect(attached.get("imageUrl")).toBe(foundUrl);
+
+    await savePlayerMapAttachment(campaignId, null);
+    const cleared = await getDocFromServer(
+      doc(db, "campaigns", campaignId, "playerMaps", "player_map")
+    );
+    expect(cleared.get("imageUrl")).toBeNull();
+
+    // Unmasked HTTPS URL on playerMaps/main is rejected to prevent Fog of War leaks
+    const unmaskedMain = buildMapConfigData({
+      mode: "image",
+      imageUrl: "https://res.cloudinary.com/demo/image/upload/v1/secret-gm-map.webp",
+    });
+    await expect(
+      setDoc(doc(db, "campaigns", campaignId, "playerMaps", "main"), unmaskedMain)
+    ).rejects.toMatchObject({ code: "permission-denied" });
+
+    // Masked base64 webp and null imageUrl on playerMaps/main succeed
+    const maskedDataUrl =
+      "data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=";
+    await setDoc(doc(db, "campaigns", campaignId, "playerMaps", "main"), {
+      ...buildMapConfigData({ mode: "image" }),
+      imageUrl: maskedDataUrl,
+    });
+    const mainMasked = await getDocFromServer(
+      doc(db, "campaigns", campaignId, "playerMaps", "main")
+    );
+    expect(mainMasked.get("imageUrl")).toBe(maskedDataUrl);
+
+    await setDoc(doc(db, "campaigns", campaignId, "playerMaps", "main"), {
+      ...buildMapConfigData({ mode: "geo" }),
+      imageUrl: null,
+    });
+    const mainGeo = await getDocFromServer(
+      doc(db, "campaigns", campaignId, "playerMaps", "main")
+    );
+    expect(mainGeo.get("imageUrl")).toBeNull();
+  },
+  30000
+);
