@@ -374,6 +374,14 @@ export interface SessionEntry {
   updatedAt?: unknown;
 }
 
+export interface SessionMoment {
+  id: string;
+  text: string;
+  authorUid: string;
+  authorName: string;
+  createdAt?: unknown;
+}
+
 export type RelationNodeEntityType = "character" | "npc" | "faction";
 export type RelationEdgeType =
   | "family"
@@ -503,7 +511,7 @@ export interface DiceLogEntry {
   createdAt?: unknown;
 }
 
-export type SpotlightKind = "npc" | "location" | "faction" | "document" | "custom";
+export type SpotlightKind = "npc" | "location" | "faction" | "document" | "mutation" | "custom";
 
 export interface CampaignSpotlight {
   tarot?: import("@/lib/systems/beyondersAssets").TarotDraw[];

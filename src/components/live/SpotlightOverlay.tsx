@@ -1,7 +1,7 @@
 "use client";
 
 import { TarotSpread } from "@/components/dice/TarotOracle";
-import { Building2, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
+import { Building2, Dna, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { OrnamentDivider, RpgPanel, useThemeId } from "@/components/rpg";
@@ -15,6 +15,7 @@ const KIND_LABEL: Record<SpotlightKind, { label: string; Icon: typeof Users }> =
   location: { label: "Local Revelado", Icon: MapPin },
   faction: { label: "Organização / Facção", Icon: Building2 },
   document: { label: "Documento / Pista", Icon: FileText },
+  mutation: { label: "Mutação revelada", Icon: Dna },
   custom: { label: "Cena em Destaque", Icon: Sparkles },
 };
 
@@ -127,7 +128,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
               {spotlight.title}
             </h2>
             {spotlight.subtitle ? (
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              <p className="mt-1 text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                 {spotlight.subtitle}
               </p>
             ) : null}
@@ -136,7 +137,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
           {spotlight.body ? (
             <>
               <OrnamentDivider />
-              <div className="rpg-prose whitespace-pre-line text-base leading-relaxed text-[var(--text-secondary)]">
+              <div className="rpg-prose whitespace-pre-line text-base leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                 {spotlight.body}
               </div>
             </>

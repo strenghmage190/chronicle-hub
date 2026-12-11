@@ -4,6 +4,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { safeUuid } from "@/lib/utils";
 import { CharacterListCard } from "@/components/character/CharacterList";
+import { SessionMomentsView } from "@/components/diary/DiaryMoments";
 import { SecretNotesView } from "@/components/character/SecretNotesPanel";
 import { GroupHero } from "@/components/group/GroupHero";
 import { SpotlightView } from "@/components/live/SpotlightOverlay";
@@ -21,7 +22,7 @@ import {
 import { combatRollDetails } from "@/lib/systems/beyondersCombatV2";
 import { createDefaultGroupSheet } from "@/lib/systems/groupSheet";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
-import type { Campaign, CampaignSpotlight, CharacterData, DiceLogEntry } from "@/lib/v5/types";
+import type { Campaign, CampaignSpotlight, CharacterData, DiceLogEntry, SessionMoment } from "@/lib/v5/types";
 import { DemoMiniSheet, createDemoCharacter } from "./MiniSheetPreview";
 import { longName, useStress } from "./stress";
 
@@ -30,6 +31,28 @@ const campaignId = "devkit";
 const creditedDemoRolls = new Set(["roll"]);
 const demoBio = "O último sino tocou antes da maré. As testemunhas da doca guardaram o livro de bordo, preservando uma única pista sobre a travessia.";
 const longBio = Array(5).fill(demoBio).join("\n\n");
+
+export function MomentsPreview() {
+  const stress = useStress();
+  const [moments, setMoments] = useState<SessionMoment[]>(() => stress === "Vazio" ? [] : [{
+    id: "moment",
+    text: stress === "Texto Longo" ? demoBio.repeat(2) : "Relaxa, essa ponte aguenta.",
+    authorUid: "demo",
+    authorName: stress === "Texto Longo" ? longName : "Íris da Várzea",
+  }]);
+
+  return (
+    <SessionMomentsView
+      session={{ id: "session-3", sessionNumber: 3, title: "Travessia na doca" }}
+      moments={moments}
+      failure={stress === "Alerta Crítico" ? "Sessão indisponível." : undefined}
+      onPublish={async (text) => setMoments((previous) => [
+        { id: safeUuid(), text, authorUid: "demo", authorName: "Íris da Várzea" },
+        ...previous,
+      ])}
+    />
+  );
+}
 
 function localLink(event: MouseEvent<HTMLElement>) {
   if (event.target instanceof Element && event.target.closest('a[href^="/c/devkit/"]')) {

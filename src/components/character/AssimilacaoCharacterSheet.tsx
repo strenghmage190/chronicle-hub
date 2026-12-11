@@ -53,6 +53,7 @@ import {
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
+import { publishSpotlight } from "@/lib/firebase/live";
 import {
   adjustAssimilacaoPressureInSession,
   deleteCharacter,
@@ -140,6 +141,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
 
 
   const [mapOpen, setMapOpen] = useState(false);
+  const [projectingAppearance, setProjectingAppearance] = useState(false);
   const [manifesting, setManifesting] = useState(false);
   const manifestLock = useRef(false);
   const mutationBaseRef = useRef<AssimilacaoMutationItem[] | null>(null);
@@ -379,6 +381,26 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     ...previous,
     mutations: previous.mutations.map((mutation) => mutation.id === id ? { ...mutation, ...fields } : mutation),
   }));
+
+  const projectMutationAppearance = async (mutation: AssimilacaoMutationItem) => {
+    const note = mutation.appearanceNote?.trim();
+    if (!isStoryteller || !user || projectingAppearance || !note) return;
+    setProjectingAppearance(true);
+    try {
+      await publishSpotlight(campaign.id, {
+        kind: "mutation",
+        title: mutation.name,
+        subtitle: character.name,
+        body: note,
+        triggeredBy: user.uid,
+      });
+      setMapOpen(false);
+    } catch (error) {
+      pushToast({ title: "Erro ao projetar mutação", description: formatFirebaseError(error), variant: "error" });
+    } finally {
+      setProjectingAppearance(false);
+    }
+  };
 
   const levelAction = (code: string, level: number) => {
     const card = mutationByCode.get(code);
@@ -1786,6 +1808,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         hasHand={data.mutationHand.length > 0}
         onChangeBody={canEdit ? (anatomyBody) => patchData((previous) => ({ ...previous, anatomyBody })) : undefined}
         onChangeAppearance={canEdit ? (id, appearanceNote) => patchMutationAnatomy(id, { appearanceNote }) : undefined}
+        onProjectAppearance={isStoryteller ? (mutation) => void projectMutationAppearance(mutation) : undefined}
+        projectingAppearance={projectingAppearance}
         onAdjustPressure={canEdit ? async (id, delta) => {
           try {
             await adjustAssimilacaoPressureInSession(campaign.id, characterId, id, delta);

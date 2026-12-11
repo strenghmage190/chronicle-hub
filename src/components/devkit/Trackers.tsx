@@ -37,6 +37,8 @@ import {
 } from "@/lib/systems/assimilacao";
 import { ASSIMILACAO_MUTATIONS_CATALOG } from "@/lib/compendium/assimilacao";
 import { MutationMap } from "@/components/rpg/MutationSpecimen";
+import { SpotlightView } from "@/components/live/SpotlightOverlay";
+import type { CampaignSpotlight } from "@/lib/v5/types";
 import { AssimilacaoPocket } from "@/components/character/AssimilacaoPocket";
 import { readAptitude } from "@/components/dice/AssimilacaoPoolSelector";
 
@@ -79,6 +81,7 @@ const previewRegions = ["head", "arms", "head", "torso", "head", "skin", "head"]
 function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
   const stress = useStress();
   const [open, setOpen] = useState(false);
+  const [spotlight, setSpotlight] = useState<CampaignSpotlight | null>(null);
   const [anatomyBody, setAnatomyBody] = useState<AssimilacaoAnatomyBody>("a");
   const [mutations, setMutations] = useState<AssimilacaoMutationItem[]>(() => {
     if (stress === "Vazio") return [];
@@ -110,6 +113,13 @@ function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
         onChangeAppearance={(id, appearanceNote) => setMutations((previous) => previous.map((mutation) =>
           mutation.id === id ? { ...mutation, appearanceNote } : mutation
         ))}
+        onProjectAppearance={(mutation) => {
+          setOpen(false);
+          setSpotlight({
+            kind: "mutation", title: mutation.name, subtitle: "Íris da Várzea",
+            body: mutation.appearanceNote?.trim() ?? "", imageUrl: null, triggeredBy: "demo", active: true,
+          });
+        }}
         assimilationLevel={assimilationLevel}
         mutations={mutations}
         pendingCards={stress === "Alerta Crítico" ? 3 : 0}
@@ -124,6 +134,7 @@ function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
           <button type="button" disabled className="btn-accent min-h-11 px-3 text-xs">Símbolos insuficientes</button>
         ) : null}
       />
+      {spotlight && <SpotlightView spotlight={spotlight} isStoryteller={false} onDismiss={() => setSpotlight(null)} />}
     </>
   );
 }

@@ -33,6 +33,7 @@ import {
   Network,
   PawPrint,
   Plus,
+  Projector,
   Rabbit,
   Radar,
   ScanEye,
@@ -360,6 +361,8 @@ export function MutationMap({
   hasHand = false,
   onChangeBody,
   onChangeAppearance,
+  onProjectAppearance,
+  projectingAppearance = false,
   onAdjustPressure,
   onOpenMutations,
   onMoveMutation,
@@ -375,6 +378,8 @@ export function MutationMap({
   hasHand?: boolean;
   onChangeBody?: (body: AssimilacaoAnatomyBody) => void;
   onChangeAppearance?: (id: string, note: string) => void;
+  onProjectAppearance?: (mutation: AssimilacaoMutationItem) => void;
+  projectingAppearance?: boolean;
   onAdjustPressure?: PressureAdjustment;
   onOpenMutations?: () => void;
   onMoveMutation?: (id: string, zone: AnatomicalZoneId | null) => void;
@@ -707,6 +712,18 @@ export function MutationMap({
                               <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{mutation.appearanceNote}</p>
                             </div>
                           ) : null}
+
+                          {onProjectAppearance && mutation.appearanceNote?.trim() && (
+                            <button
+                              type="button"
+                              className="btn-ghost-glass mt-2 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+                              disabled={projectingAppearance}
+                              onClick={() => onProjectAppearance(mutation)}
+                            >
+                              <Projector className="size-4" aria-hidden="true" />
+                              Projetar no Spotlight
+                            </button>
+                          )}
 
                           {onMoveMutation && (
                             <label className="mt-2 flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
