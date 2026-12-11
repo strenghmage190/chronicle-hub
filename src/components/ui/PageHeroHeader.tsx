@@ -29,10 +29,14 @@ export function PageHeroHeader({
   return (
     <header
       className={cn(
-        "surface-glass relative overflow-hidden rounded-2xl p-5 sm:p-6",
+        "rpg-panel relative overflow-hidden rounded-[var(--radius-card)] p-5 sm:p-6",
         className
       )}
     >
+      <span className="rpg-corner" data-pos="tl" aria-hidden="true" />
+      <span className="rpg-corner" data-pos="tr" aria-hidden="true" />
+      <span className="rpg-corner" data-pos="bl" aria-hidden="true" />
+      <span className="rpg-corner" data-pos="br" aria-hidden="true" />
       <div
         className="pointer-events-none absolute inset-0 opacity-85"
         style={{

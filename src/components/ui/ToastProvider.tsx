@@ -94,13 +94,13 @@ const ToastViewport = memo(function ToastViewport() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed top-4 right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
+      className="pointer-events-none fixed top-4 right-4 z-[var(--z-toast)] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
     >
       {toasts.map((toast) => (
         <div
           key={toast.id}
           className={cn(
-            "surface-glass pointer-events-auto flex items-start gap-3 rounded-xl px-4 py-3 backdrop-blur-xl transition-all",
+            "surface-glass pointer-events-auto flex items-start gap-3 rounded-[var(--radius-card)] px-4 py-3 backdrop-blur-md transition-all",
             toast.variant === "blood" && "border-rose-500/50",
             toast.variant === "xp" && "border-amber-500/50",
             toast.variant === "success" && "border-emerald-500/50",
@@ -128,7 +128,7 @@ const ToastViewport = memo(function ToastViewport() {
           <button
             type="button"
             onClick={() => dismissToast(toast.id)}
-            className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-white/[0.08] hover:text-[var(--text-primary)]"
+            className="rounded-[var(--radius-control)] p-1 text-[var(--text-muted)] transition hover:bg-white/[0.08] hover:text-[var(--text-primary)]"
             aria-label="Fechar notificação"
           >
             <X className="h-3.5 w-3.5" />

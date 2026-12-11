@@ -65,7 +65,7 @@ export function DetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-modal)] flex justify-end bg-black/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -74,7 +74,7 @@ export function DetailDrawer({
       }}
     >
       <aside className="flex h-full w-full max-w-4xl flex-col border-l border-[var(--border-strong)] bg-[var(--bg-base)] shadow-2xl">
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="chronicle-scroll min-h-0 flex-1 overflow-y-auto">
           <CoverArt url={coverUrl} seed={seed || title} icon={coverFallbackIcon} className="aspect-[21/9] max-h-64 w-full sm:aspect-[21/8]">
             <div className="absolute top-3 right-3 left-3 flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">{badges}</div>
@@ -84,7 +84,7 @@ export function DetailDrawer({
                   type="button"
                   onClick={onClose}
                   aria-label="Fechar página"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.14] bg-black/60 text-zinc-200 transition hover:bg-black/80 hover:text-white"
+                  className="rpg-modal-close h-10 w-10"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
