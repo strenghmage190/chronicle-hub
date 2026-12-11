@@ -14,6 +14,8 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
+import { LeafletMapCanvas } from "@/components/map/LeafletMapCanvas";
+import { DEFAULT_MAP_CONFIG, DEFAULT_MAP_FOG } from "@/lib/firebase/map";
 import { axialToLatLng, hexDistance, hexKey, hexPolygonVertices, latLngToAxial } from "@/lib/map/hexGrid";
 import {
   BUILDING_CATEGORIES,
@@ -39,8 +41,10 @@ interface RefugeHexBlueprintProps {
   onOpenCatalog: (sector: { q: number; r: number }) => void;
   sectors: RefugeSectors;
   paint?: (keys: string[]) => void;
+  brushTerrain?: RefugeTerrain;
   showBuildings: boolean;
   onOpenBuildings: () => void;
+  onCloseBuildings: () => void;
   residentAvatars: ReadonlyMap<string, string>;
   onAllocate: (building: AssimilacaoBuilding) => void;
   onTerrainChange: (q: number, r: number, terrain: RefugeTerrain) => void;
@@ -96,8 +100,10 @@ export function RefugeHexBlueprint({
   onOpenCatalog,
   sectors,
   paint,
+  brushTerrain,
   showBuildings,
   onOpenBuildings,
+  onCloseBuildings,
   residentAvatars,
   onAllocate,
   onTerrainChange,
@@ -125,6 +131,8 @@ export function RefugeHexBlueprint({
     catch { /* Selection remains available for this visit. */ }
   }
   const selectedKey = coords.some((sector) => sector.key === selection) ? selection : "0_0";
+  const [inspecting, setInspecting] = useState(false);
+  const [zoomCommand, setZoomCommand] = useState<{ delta: number; seq: number } | null>(null);
   const [movingBuildingId, setMovingBuildingId] = useState<string | null>(null);
   const [savingMove, setSavingMove] = useState(false);
   const strokeRef = useRef<{ keys: Set<string>; x: number; y: number } | null>(null);
@@ -205,281 +213,263 @@ export function RefugeHexBlueprint({
       return;
     }
     setSelectedKey(key);
+    setInspecting(true);
   };
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-            Planta Modular do Refúgio
-          </h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Anel nível {ringRadius} ({coords.length} setores) ·{" "}
-            {defenseLevel >= 4
-              ? "Perímetro Fortificado"
-              : defenseLevel >= 2
-                ? "Paliçada Ativa"
-                : "Perímetro Aberto"}
-          </p>
-        </div>
+  const blueprint = (
+    <svg
+      x={minX} y={minY} width={bounds.width} height={bounds.height}
+      viewBox={viewBox}
+      className={cn("select-none", paint && "touch-none cursor-crosshair")}
+      onPointerDown={paint ? (event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        strokeRef.current = { keys: new Set(), x: NaN, y: NaN };
+        samplePaint(event);
+      } : undefined}
+      onPointerMove={paint ? (event) => { if (event.isPrimary) samplePaint(event); } : undefined}
+      onPointerCancel={() => { strokeRef.current = null; setPainted(new Set()); }}
+      onPointerUp={paint ? (event) => {
+        if (!event.isPrimary || !strokeRef.current) return;
+        samplePaint(event);
+        const keys = [...strokeRef.current.keys];
+        strokeRef.current = null;
+        setPainted(new Set());
+        if (keys.length) paint(keys);
+      } : undefined}
+      onLostPointerCapture={() => {
+        strokeRef.current = null;
+        setPainted(new Set());
+      }}
+      role="group"
+      aria-label="Planta hexagonal do Refúgio"
+    >
+      {svgPoints.map((pt) => {
+        const isCenter = pt.key === "0_0";
+        const bld = isCenter ? null : assignments.get(pt.key) ?? null;
+        const proj = bld ? assim.projects.find((p) => p.id === bld.id) : null;
+        const isSelected = selectedKey === pt.key;
+        const isMoveTarget = Boolean(canEdit && movingBuildingId && !isCenter && !bld);
+        const verts = hexPolygonVertices(pt.q, pt.r, HEX_SIZE, ORIGIN, 0.95);
+        const pointsAttr = verts.map((v) => `${v.lng},${-v.lat}`).join(" ");
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          {hasScarcity ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/45 bg-rose-950/50 px-2.5 py-0.5 font-semibold text-rose-200">
-              <AlertTriangle className="h-3 w-3" />
-              {waterLow && foodLow
-                ? "Falta Água & Alimento"
-                : waterLow
-                  ? "Falta Água"
-                  : "Falta Alimento"}
-            </span>
-          ) : null}
-          {movingBuildingId ? (
-            <button
-              type="button"
-              onClick={() => setMovingBuildingId(null)}
-              className="btn-danger rounded-[var(--radius-control)] px-2.5 py-1 text-xs font-semibold"
-            >
-              Cancelar movimento
-            </button>
-          ) : null}
-        </div>
-      </div>
+        const catStyle = bld ? CATEGORY_STYLE[bld.category] : null;
+        const fill = painted.has(pt.key) && brushTerrain ? REFUGE_TERRAINS[brushTerrain].fill : isCenter
+          ? hasScarcity
+            ? "#3a151b"
+            : "#2d1f11"
+          : sectors[pt.key]?.refugeTerrain && sectors[pt.key].refugeTerrain !== "clear"
+            ? REFUGE_TERRAINS[sectors[pt.key].refugeTerrain].fill
+            : catStyle?.fill ?? REFUGE_TERRAINS.clear.fill;
+        const stroke = painted.has(pt.key) || isSelected
+          ? "var(--text-primary)"
+          : isMoveTarget
+            ? "#fbbf24"
+            : isCenter
+              ? hasScarcity
+                ? "#f43f5e"
+                : "#f59e0b"
+              : bld && catStyle
+                ? catStyle.stroke
+                : "rgba(255,255,255,0.14)";
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="relative flex items-center justify-center rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-3 lg:col-span-3">
-          <svg
-            viewBox={viewBox}
-            className={cn("max-h-[420px] w-full select-none", paint && "touch-none cursor-crosshair")}
-            onPointerDown={paint ? (event) => {
-              if (!event.isPrimary || event.button !== 0) return;
-              event.currentTarget.setPointerCapture(event.pointerId);
-              strokeRef.current = { keys: new Set(), x: NaN, y: NaN };
-              samplePaint(event);
-            } : undefined}
-            onPointerMove={paint ? samplePaint : undefined}
-            onPointerUp={paint ? (event) => {
-              if (!event.isPrimary || !strokeRef.current) return;
-              samplePaint(event);
-              const keys = [...strokeRef.current.keys];
-              strokeRef.current = null;
-              setPainted(new Set());
-              if (keys.length) paint(keys);
-            } : undefined}
-            onLostPointerCapture={() => {
-              strokeRef.current = null;
-              setPainted(new Set());
+        const Icon = bld && catStyle ? catStyle.icon : null;
+        const progressPct =
+          proj && proj.max > 0 ? Math.min(100, Math.round((proj.current / proj.max) * 100)) : 0;
+
+        const staff = bld ? workers.filter((worker) => worker.buildingId === bld.id && !worker.expeditionId) : [];
+        const tags = bld ? getAdjacentTags(bld) : [];
+        return (
+          <g
+            key={pt.key}
+            role="button"
+            tabIndex={drawing ? -1 : 0}
+            aria-label={isCenter ? "Pátio central" : `Setor (${pt.q}, ${pt.r}) · ${bld?.name ?? REFUGE_TERRAINS[sectors[pt.key]?.refugeTerrain ?? "clear"].label}`}
+            aria-pressed={isSelected}
+            aria-disabled={drawing || savingMove || Boolean(movingBuildingId && !isMoveTarget)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              void handleHexClick(pt.q, pt.r, pt.key);
             }}
-            role="group"
-            aria-label="Planta hexagonal do Refúgio"
+            onClick={paint ? undefined : () => void handleHexClick(pt.q, pt.r, pt.key)}
+            className={cn(
+              "cursor-pointer transition-opacity focus-visible:outline focus-visible:outline-[var(--accent)]",
+              savingMove && "pointer-events-none opacity-60"
+            )}
           >
-            {svgPoints.map((pt) => {
-              const isCenter = pt.key === "0_0";
-              const bld = isCenter ? null : assignments.get(pt.key) ?? null;
-              const proj = bld ? assim.projects.find((p) => p.id === bld.id) : null;
-              const isSelected = selectedKey === pt.key;
-              const isMoveTarget = Boolean(canEdit && movingBuildingId && !isCenter && !bld);
-              const verts = hexPolygonVertices(pt.q, pt.r, HEX_SIZE, ORIGIN, 0.95);
-              const pointsAttr = verts.map((v) => `${v.lng},${-v.lat}`).join(" ");
+            <polygon
+              points={pointsAttr}
+              fill={fill}
+              fillOpacity={0.92}
+              stroke={stroke}
+              strokeWidth={isSelected ? 2.6 : isMoveTarget ? 2 : 1.4}
+              strokeDasharray={
+                bld && !bld.built ? "5 3" : !bld && !isCenter ? "3 4" : undefined
+              }
+            />
 
-              const catStyle = bld ? CATEGORY_STYLE[bld.category] : null;
-              const fill = isCenter
-                ? hasScarcity
-                  ? "#3a151b"
-                  : "#2d1f11"
-                : sectors[pt.key]?.refugeTerrain && sectors[pt.key].refugeTerrain !== "clear"
-                  ? REFUGE_TERRAINS[sectors[pt.key].refugeTerrain].fill
-                  : catStyle?.fill ?? REFUGE_TERRAINS.clear.fill;
-              const stroke = painted.has(pt.key) || isSelected
-                ? "var(--text-primary)"
-                : isMoveTarget
-                  ? "#fbbf24"
-                  : isCenter
-                    ? hasScarcity
-                      ? "#f43f5e"
-                      : "#f59e0b"
-                    : bld && catStyle
-                      ? catStyle.stroke
-                      : "rgba(255,255,255,0.14)";
-
-              const Icon = bld && catStyle ? catStyle.icon : null;
-              const progressPct =
-                proj && proj.max > 0 ? Math.min(100, Math.round((proj.current / proj.max) * 100)) : 0;
-
-              const staff = bld ? workers.filter((worker) => worker.buildingId === bld.id && !worker.expeditionId) : [];
-              const tags = bld ? getAdjacentTags(bld) : [];
-              return (
-                <g
-                  key={pt.key}
-                  role="button"
-                  tabIndex={drawing ? -1 : 0}
-                  aria-label={isCenter ? "Pátio central" : `Setor (${pt.q}, ${pt.r}) · ${bld?.name ?? REFUGE_TERRAINS[sectors[pt.key]?.refugeTerrain ?? "clear"].label}`}
-                  aria-pressed={isSelected}
-                  aria-disabled={drawing || savingMove || Boolean(movingBuildingId && !isMoveTarget)}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter" && event.key !== " ") return;
-                    event.preventDefault();
-                    void handleHexClick(pt.q, pt.r, pt.key);
-                  }}
-                  onClick={paint ? undefined : () => void handleHexClick(pt.q, pt.r, pt.key)}
-                  className={cn(
-                    "cursor-pointer transition-opacity focus-visible:outline focus-visible:outline-[var(--accent)]",
-                    savingMove && "pointer-events-none opacity-60"
-                  )}
+            <RefugeSectorArt q={pt.q} r={pt.r} sectorKey={pt.key} sectors={sectors} radius={ringRadius} />
+            {isCenter ? (
+              <g transform={`translate(${pt.x}, ${pt.y})`}>
+                <Flame
+                  x={-9}
+                  y={-15}
+                  width={18}
+                  height={18}
+                  color={hasScarcity ? "#fb7185" : "#fbbf24"}
+                />
+                <text
+                  x={0}
+                  y={13}
+                  textAnchor="middle"
+                  fill="#f4f4f5"
+                  fontSize={8.5}
+                  fontWeight={700}
                 >
-                  <polygon
-                    points={pointsAttr}
-                    fill={fill}
-                    fillOpacity={0.92}
-                    stroke={stroke}
-                    strokeWidth={isSelected ? 2.6 : isMoveTarget ? 2 : 1.4}
-                    strokeDasharray={
-                      bld && !bld.built ? "5 3" : !bld && !isCenter ? "3 4" : undefined
-                    }
-                  />
-
-                  <RefugeSectorArt q={pt.q} r={pt.r} sectorKey={pt.key} sectors={sectors} radius={ringRadius} />
-                  {isCenter ? (
-                    <g transform={`translate(${pt.x}, ${pt.y})`}>
-                      <Flame
-                        x={-9}
-                        y={-15}
-                        width={18}
-                        height={18}
-                        color={hasScarcity ? "#fb7185" : "#fbbf24"}
-                      />
-                      <text
-                        x={0}
-                        y={13}
-                        textAnchor="middle"
-                        fill="#f4f4f5"
-                        fontSize={8.5}
-                        fontWeight={700}
-                      >
-                        FOGUEIRA
-                      </text>
-                    </g>
-                  ) : bld && catStyle && Icon ? (
-                    <g transform={`translate(${pt.x}, ${pt.y})`}>
-                      <Icon x={-8} y={-17} width={16} height={16} color={catStyle.accent} />
-                      <text
-                        x={0}
-                        y={7}
-                        textAnchor="middle"
-                        fill="#f4f4f5"
-                        fontSize={7.8}
-                        fontWeight={600}
-                      >
-                        {bld.name.length > 12 ? `${bld.name.slice(0, 11)}…` : bld.name}
-                      </text>
-                      {inShortage(bld) && (
-                        <g>
-                          <title>Reservas insuficientes</title>
-                          <AlertTriangle x={13} y={-19} width={12} height={12} color="#fbbf24" />
-                        </g>
-                      )}
-                      {bld.built ? (
-                        <text
-                          x={0}
-                          y={19}
-                          textAnchor="middle"
-                          fill={catStyle.accent}
-                          fontSize={7.2}
-                          fontWeight={700}
-                        >
-                          Nv.{bld.level}
-                        </text>
-                      ) : proj ? (
-                        <g transform="translate(-18, 13)">
-                          <text x={18} y={15} textAnchor="middle" fill="#fbbf24" fontSize={7}>{proj.current}/{proj.max}</text>
-                          <rect
-                            width={36}
-                            height={5}
-                            rx={2.5}
-                            fill="rgba(0,0,0,0.6)"
-                            stroke="rgba(255,255,255,0.2)"
-                            strokeWidth={0.5}
-                          />
-                          <rect
-                            width={(36 * progressPct) / 100}
-                            height={5}
-                            rx={2.5}
-                            fill="#fbbf24"
-                          />
-                        </g>
-                      ) : (
-                        <text
-                          x={0}
-                          y={19}
-                          textAnchor="middle"
-                          fill="#fbbf24"
-                          fontSize={7}
-                          fontWeight={700}
-                        >
-                          OBRA
-                        </text>
-                      )}
-                    </g>
-                  ) : (
-                    <text
-                      x={pt.x}
-                      y={pt.y + 3}
-                      textAnchor="middle"
-                      fill="rgba(255,255,255,0.28)"
-                      fontSize={12}
-                      fontWeight={600}
-                    >
-                      +
-                    </text>
-                  )}
-                  {tags.length > 0 && <circle cx={pt.x - 20} cy={pt.y - 15} r={3} fill="#b5ca83"><title>{tags.join(" · ")}</title></circle>}
-                  {staff.slice(0, 3).map((worker, index) => {
-                    const avatar = worker.npcId ? residentAvatars.get(worker.npcId) : undefined;
-                    const x = pt.x + (index - 1) * 13;
-                    const y = pt.y - 29;
-                    const clipId = `refuge-worker-${worker.id}`;
-                    return (
-                      <g key={worker.id} pointerEvents="none">
-                        <title>{worker.name} · {REFUGE_ROLES[worker.role]}</title>
-                        <circle cx={x} cy={y} r={6} fill="var(--bg-base)" stroke="var(--accent)" />
-                        {avatar ? <>
-                          <clipPath id={clipId}><circle cx={x} cy={y} r={5} /></clipPath>
-                          <image x={x - 5} y={y - 5} width={10} height={10} href={avatar} clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
-                        </> : <text textAnchor="middle" x={x} y={y + 2.4} fontSize={6.5} fill="var(--text-primary)">{worker.name.charAt(0).toUpperCase()}</text>}
-                      </g>
-                    );
-                  })}
+                  FOGUEIRA
+                </text>
+              </g>
+            ) : bld && catStyle && Icon ? (
+              <g transform={`translate(${pt.x}, ${pt.y})`}>
+                <Icon x={-8} y={-17} width={16} height={16} color={catStyle.accent} />
+                <text
+                  x={0}
+                  y={7}
+                  textAnchor="middle"
+                  fill="#f4f4f5"
+                  fontSize={7.8}
+                  fontWeight={600}
+                >
+                  {bld.name.length > 12 ? `${bld.name.slice(0, 11)}…` : bld.name}
+                </text>
+                {inShortage(bld) && (
+                  <g>
+                    <title>Reservas insuficientes</title>
+                    <AlertTriangle x={13} y={-19} width={12} height={12} color="#fbbf24" />
+                  </g>
+                )}
+                {bld.built ? (
+                  <text
+                    x={0}
+                    y={19}
+                    textAnchor="middle"
+                    fill={catStyle.accent}
+                    fontSize={7.2}
+                    fontWeight={700}
+                  >
+                    Nv.{bld.level}
+                  </text>
+                ) : proj ? (
+                  <g transform="translate(-18, 13)">
+                    <text x={18} y={15} textAnchor="middle" fill="#fbbf24" fontSize={7}>{proj.current}/{proj.max}</text>
+                    <rect
+                      width={36}
+                      height={5}
+                      rx={2.5}
+                      fill="rgba(0,0,0,0.6)"
+                      stroke="rgba(255,255,255,0.2)"
+                      strokeWidth={0.5}
+                    />
+                    <rect
+                      width={(36 * progressPct) / 100}
+                      height={5}
+                      rx={2.5}
+                      fill="#fbbf24"
+                    />
+                  </g>
+                ) : (
+                  <text
+                    x={0}
+                    y={19}
+                    textAnchor="middle"
+                    fill="#fbbf24"
+                    fontSize={7}
+                    fontWeight={700}
+                  >
+                    OBRA
+                  </text>
+                )}
+              </g>
+            ) : (
+              <text
+                x={pt.x}
+                y={pt.y + 3}
+                textAnchor="middle"
+                fill="rgba(255,255,255,0.28)"
+                fontSize={12}
+                fontWeight={600}
+              >
+                +
+              </text>
+            )}
+            {tags.length > 0 && <circle cx={pt.x - 20} cy={pt.y - 15} r={3} fill="#b5ca83"><title>{tags.join(" · ")}</title></circle>}
+            {staff.slice(0, 3).map((worker, index) => {
+              const avatar = worker.npcId ? residentAvatars.get(worker.npcId) : undefined;
+              const x = pt.x + (index - 1) * 13;
+              const y = pt.y - 29;
+              const clipId = `refuge-worker-${worker.id}`;
+              return (
+                <g key={worker.id} pointerEvents="none">
+                  <title>{worker.name} · {REFUGE_ROLES[worker.role]}</title>
+                  <circle cx={x} cy={y} r={6} fill="var(--bg-base)" stroke="var(--accent)" />
+                  {avatar ? <>
+                    <clipPath id={clipId}><circle cx={x} cy={y} r={5} /></clipPath>
+                    <image x={x - 5} y={y - 5} width={10} height={10} href={avatar} clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
+                  </> : <text textAnchor="middle" x={x} y={y + 2.4} fontSize={6.5} fill="var(--text-primary)">{worker.name.charAt(0).toUpperCase()}</text>}
                 </g>
               );
             })}
-            <g fill="none" pointerEvents="none" strokeLinejoin="round">
-              {[1, ...(defenseLevel >= 4 ? [1.1] : [])].map((scale) => (
-                <path
-                  key={scale}
-                  d={coords.flatMap(({ q, r }) => {
-                    if (hexDistance(ORIGIN_AXIAL, { q, r }) !== ringRadius) return [];
-                    const vertices = hexPolygonVertices(q, r, HEX_SIZE, ORIGIN);
-                    const center = axialToLatLng(q, r, HEX_SIZE, ORIGIN);
-                    return vertices.flatMap((a, index) => {
-                      const b = vertices[(index + 1) % vertices.length];
-                      const adjacent = latLngToAxial(a.lat + b.lat - center.lat, a.lng + b.lng - center.lng, HEX_SIZE, ORIGIN);
-                      if (hexDistance(ORIGIN_AXIAL, adjacent) <= ringRadius) return [];
-                      return [`M ${a.lng * scale} ${-a.lat * scale} L ${b.lng * scale} ${-b.lat * scale}`];
-                    });
-                  }).join(" ")}
-                  stroke={defenseLevel >= 2 ? "var(--accent)" : "var(--text-muted)"}
-                  strokeWidth={defenseLevel >= 4 ? 2.5 : 2}
-                  strokeDasharray={defenseLevel < 2 ? "6 5" : undefined}
-                />
-              ))}
-            </g>
-            {drawLayer?.(bounds)}
-          </svg>
-        </div>
+          </g>
+        );
+      })}
+      <g fill="none" pointerEvents="none" strokeLinejoin="round">
+        {[1, ...(defenseLevel >= 4 ? [1.1] : [])].map((scale) => (
+          <path
+            key={scale}
+            d={coords.flatMap(({ q, r }) => {
+              if (hexDistance(ORIGIN_AXIAL, { q, r }) !== ringRadius) return [];
+              const vertices = hexPolygonVertices(q, r, HEX_SIZE, ORIGIN);
+              const center = axialToLatLng(q, r, HEX_SIZE, ORIGIN);
+              return vertices.flatMap((a, index) => {
+                const b = vertices[(index + 1) % vertices.length];
+                const adjacent = latLngToAxial(a.lat + b.lat - center.lat, a.lng + b.lng - center.lng, HEX_SIZE, ORIGIN);
+                if (hexDistance(ORIGIN_AXIAL, adjacent) <= ringRadius) return [];
+                return [`M ${a.lng * scale} ${-a.lat * scale} L ${b.lng * scale} ${-b.lat * scale}`];
+              });
+            }).join(" ")}
+            stroke={defenseLevel >= 2 ? "var(--accent)" : "var(--text-muted)"}
+            strokeWidth={defenseLevel >= 4 ? 2.5 : 2}
+            strokeDasharray={defenseLevel < 2 ? "6 5" : undefined}
+          />
+        ))}
+      </g>
+      {drawLayer?.(bounds)}
+    </svg>
+  );
 
-        {/* Lateral Inspector do Setor Selecionado */}
-        <div className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 lg:col-span-2">
+  return (
+    <>
+      <LeafletMapCanvas
+        config={DEFAULT_MAP_CONFIG} fog={DEFAULT_MAP_FOG} pins={[]} zones={[]}
+        selectedPinId={null} focusTarget={null} currentUserId={viewerId ?? null} isStoryteller={false}
+        placingMode="none" brushRadius={0} blankCanvas zoomCommand={zoomCommand}
+        viewportKey={viewerId && `refuge-view:${sheet.campaignId}:${sheet.id}:${viewerId}`}
+        blueprint={{ width: bounds.width, height: bounds.height, editing: Boolean(paint || drawing), content: blueprint }}
+        onSelectPin={() => {}} onSelectZone={() => {}} onPinMove={() => {}} onMapClick={() => {}}
+      />
+      <div className="absolute bottom-32 left-2 z-[460] flex gap-1 sm:bottom-4">
+        {[-1, 1].map((delta) => (
+          <button key={delta} type="button" className="btn-ghost-glass min-h-11 min-w-11" aria-label={delta > 0 ? "Aproximar mapa" : "Afastar mapa"}
+            onClick={() => setZoomCommand((last) => ({ delta, seq: (last?.seq ?? 0) + 1 }))}>{delta > 0 ? "+" : "−"}</button>
+        ))}
+      </div>
+      {((inspecting || showBuildings) && !paint && !drawing && !movingBuildingId) && (
+        <aside aria-label="Inspetor do setor" className="refuge-map-inspector refuge-map-panel">
+          <div className="flex items-center justify-between gap-2">
+            <strong>Setor ({selectedCoords.q}, {selectedCoords.r})</strong>
+            <button type="button" className="btn-ghost-glass min-h-11 px-3" onClick={() => { setInspecting(false); onCloseBuildings(); }}>Fechar</button>
+          </div>
           {selectedKey === "0_0" ? (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
@@ -655,34 +645,34 @@ export function RefugeHexBlueprint({
               </select>
             </label>
           )}
-          {movingBuildingId && canEdit ? (
-            <p className="rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
-              Selecione um setor livre para posicionar a construção.
-            </p>
-          ) : null}
-        </div>
-      </div>
-      {showBuildings && <section aria-labelledby="refuge-unplaced" className="space-y-2">
-        <h3 id="refuge-unplaced" className="font-display font-semibold">Construções para posicionar</h3>
-        {unplaced.length === 0 ? <p className="text-sm text-[var(--text-secondary)]">Nenhuma construção sem local.</p> : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {unplaced.map((building) => (
-              <li key={building.id}>
-                <button
-                  type="button"
-                  className="btn-ghost-glass flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-3 py-2 text-left text-sm"
-                  disabled={!canEdit || savingMove || drawing}
-                  aria-pressed={movingBuildingId === building.id}
-                  onClick={() => setMovingBuildingId(building.id)}
-                >
-                  <span className="min-w-0 break-words">{building.name}</span>
-                  <span className="shrink-0 text-xs text-amber-300">Sem local</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>}
-    </div>
+          {showBuildings && <section aria-labelledby="refuge-unplaced" className="space-y-2">
+            <h3 id="refuge-unplaced" className="font-display font-semibold">Construções para posicionar</h3>
+            {unplaced.length === 0 ? <p className="text-sm text-[var(--text-secondary)]">Nenhuma construção sem local.</p> : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {unplaced.map((building) => (
+                  <li key={building.id}>
+                    <button
+                      type="button"
+                      className="btn-ghost-glass flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-3 py-2 text-left text-sm"
+                      disabled={!canEdit || savingMove || drawing}
+                      aria-pressed={movingBuildingId === building.id}
+                      onClick={() => setMovingBuildingId(building.id)}
+                    >
+                      <span className="min-w-0 break-words">{building.name}</span>
+                      <span className="shrink-0 text-xs text-amber-300">Sem local</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>}
+        </aside>
+      )}
+      {movingBuildingId && canEdit && (
+        <button type="button" className="btn-ghost-glass absolute top-20 left-3 z-[460] px-3 py-2" onClick={() => setMovingBuildingId(null)}>
+          Selecione um setor livre · Cancelar
+        </button>
+      )}
+    </>
   );
 }

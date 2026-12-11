@@ -3,7 +3,8 @@
 import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
 import { buildShapeSketchPoints } from "@/lib/map/sketchGeometry";
-import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import {
   HEX_BIOME_MAP,
@@ -159,6 +160,12 @@ interface LeafletMapCanvasProps {
   refugeName?: string;
   refuges?: { q: number; r: number; name: string }[];
   viewportKey?: string;
+  blueprint?: {
+    width: number;
+    height: number;
+    editing: boolean;
+    content: ReactNode;
+  };
   home?: { q: number; r: number };
   showSketches?: boolean;
   blankCanvas?: boolean;
@@ -389,7 +396,7 @@ export function LeafletMapCanvas({
   selectedHexId = null,
   highlightedResource = null,
   refugeName = "Refúgio",
-  refuges, viewportKey, home,
+  refuges, viewportKey, home, blueprint,
   showSketches = true,
   blankCanvas = false,
   showBlankGrid = true,
@@ -639,6 +646,11 @@ export function LeafletMapCanvas({
     ctx.globalCompositeOperation = "source-over";
   };
 
+  const [overlayNode, setOverlayNode] = useState<SVGSVGElement | null>(null);
+  const blueprintWidth = blueprint?.width;
+  const blueprintHeight = blueprint?.height;
+  const editingBlueprint = blueprint?.editing;
+  const initialExtent = useRef({ width: blueprintWidth, height: blueprintHeight });
   const homeRef = useRef(home);
   useEffect(() => { homeRef.current = home; }, [home]);
 
@@ -687,7 +699,12 @@ export function LeafletMapCanvas({
           ];
           map.fitBounds(blankBounds);
           const center = homeRef.current && axialToLatLng(homeRef.current.q, homeRef.current.r);
-          map.setView(center ?? [800, 1200], 0);
+          const { width, height } = initialExtent.current;
+          if (width && height) {
+            map.fitBounds([[-height / 2, -width / 2], [height / 2, width / 2]], { padding: [20, 72], maxZoom: 1 });
+          } else {
+            map.setView(center ?? [800, 1200], 0);
+          }
         }
         if (viewportKey) {
           try {
@@ -990,12 +1007,41 @@ export function LeafletMapCanvas({
     drawFogRef.current();
   }, [fog, isStoryteller]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!mapReadySeq || !map || !L || !blueprintWidth || !blueprintHeight) return;
+    const node = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    node.setAttribute("viewBox", `${-blueprintWidth / 2} ${-blueprintHeight / 2} ${blueprintWidth} ${blueprintHeight}`);
+    const layer = L.svgOverlay(node, [
+      [-blueprintHeight / 2, -blueprintWidth / 2], [blueprintHeight / 2, blueprintWidth / 2],
+    ], { interactive: true }).addTo(map);
+    // Portal clicks reach React before Leaflet can discard a click after a pan.
+    let panned = false;
+    const startGesture = () => { panned = false; };
+    const markDrag = () => { panned = true; };
+    map.on("dragstart", markDrag);
+    node.addEventListener("pointerdown", startGesture, true);
+    const suppressDragClick = (event: MouseEvent) => {
+      if (event.detail && panned) event.stopImmediatePropagation();
+    };
+    node.addEventListener("click", suppressDragClick, true);
+    setOverlayNode(node);
+    return () => {
+      map.off("dragstart", markDrag);
+      node.removeEventListener("pointerdown", startGesture, true);
+      node.removeEventListener("click", suppressDragClick, true);
+      layer.remove();
+      setOverlayNode(null);
+    };
+  }, [mapReadySeq, blueprintWidth, blueprintHeight]);
+
   // Enable/disable map dragging when in Fog Brush, Sketch, or Ruler mode
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     if (
-      placingMode === "fog-reveal" ||
+      editingBlueprint || placingMode === "fog-reveal" ||
       placingMode === "fog-hide" ||
       placingMode === "sketch" ||
       placingMode === "sketch-erase" ||
@@ -1030,7 +1076,7 @@ export function LeafletMapCanvas({
     if (placingMode !== "calibrate") {
       setCalibrateStart(null);
     }
-  }, [placingMode, mapReadySeq]);
+  }, [placingMode, editingBlueprint, mapReadySeq]);
 
   // Render pins, zones (circle or polygon), party token, and live polygon draft cleanly.
   useEffect(() => {
@@ -2163,6 +2209,7 @@ export function LeafletMapCanvas({
               : "grab",
         }}
       />
+      {overlayNode && blueprint && createPortal(blueprint.content, overlayNode)}
       {blankCanvas && (
         <div
           className="pointer-events-none absolute bottom-16 right-4 z-[405] flex flex-col items-center gap-1 opacity-45 select-none"

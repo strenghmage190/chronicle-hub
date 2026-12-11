@@ -24,7 +24,7 @@ export function RefugeBuildDock({
   erase: boolean; setErase: (value: boolean) => void;
 }) {
   return (
-    <div className="sticky bottom-0 z-[var(--z-sticky)] space-y-2 border-t border-[var(--border)] bg-[var(--bg-surface)] p-2">
+    <div className="refuge-map-dock refuge-map-panel flex flex-col-reverse gap-2">
       <div role="group" aria-label="Construção do Refúgio" className="chronicle-scroll flex gap-1 overflow-x-auto">
         {TOOLS.map(({ id, label, Icon }) => (
           <button
@@ -41,10 +41,11 @@ export function RefugeBuildDock({
       </div>
       {canEdit && tool === "terrain" && (
         <label className="flex flex-wrap items-center gap-2 text-sm">
-          Pincel
+          Terreno
           <select className="input-dark min-h-11 max-w-full" value={terrain} onChange={(event) => setTerrain(event.target.value as RefugeTerrain)}>
             {Object.entries(REFUGE_TERRAINS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
           </select>
+          <small>Pinte por clique ou arraste fora do pátio central.</small>
         </label>
       )}
       {canEdit && tool === "fortification" && (

@@ -53,7 +53,7 @@ export function RefugeCyclePanel({
           onClick={() => void submit()}
         ><Clock3 size={16} aria-hidden />{pending ? "Registrando…" : "Virar dia"}</button>}
       </div>
-      <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
         {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
           <div className="min-w-0 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2" key={key}>
             <p className="text-[var(--text-secondary)]">{label}</p>
@@ -78,10 +78,10 @@ export function RefugeCyclePanel({
               {clock ? "Relógio In-Game será avançado" : "Avançar também o Relógio In-Game"}
             </button>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
-              <label key={key} className="text-xs text-[var(--text-secondary)]">
-                Ajuste · {label}
+              <label key={key} className="flex min-w-0 flex-col justify-between text-xs text-[var(--text-secondary)]">
+                <span>{label}</span>
                 <input type="number" min={-999} max={999} className="input-dark mt-1 min-h-11 w-full"
                   value={changes[key] ?? 0} onChange={(event) => setChanges({ ...changes, [key]: Number(event.target.value) })} />
               </label>
