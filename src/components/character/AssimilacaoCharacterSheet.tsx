@@ -6,6 +6,8 @@ import "./assim-sheet.css";
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   Backpack,
   BookOpen,
@@ -21,6 +23,7 @@ import {
   Sprout,
   Target,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -294,6 +297,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
 
   const handleRollAssimilationTest = (overrideLevel?: number) => {
     const level = overrideLevel ?? data.assimilationLevel;
+    setTab("mutacoes");
     requestDiceRoll({
       label: `Teste de Assimilação (Nível ${level})`,
       characterId: character.id,
@@ -844,6 +848,12 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           >
             {t.id === "secrets" ? <Lock className="mr-1 inline h-3 w-3" /> : null}
             {t.label}
+            {t.id === "mutacoes" && totalPendingDraws > 0 && (
+              <span className="font-mono-num ml-1 rounded-[var(--radius-badge)] bg-amber-950/60 px-1.5 py-0.5 text-amber-200">
+                <span className="sr-only">, cartas pendentes: </span>
+                {totalPendingDraws}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -1000,8 +1010,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       {/* Assimilações e mutações */}
       <section data-inactive={tab !== "mutacoes"} className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Dna className="h-4 w-4 text-[var(--text-secondary)]" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Dna className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
               <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
                 Assimilações & Mutações
               </h3>
@@ -1019,6 +1029,14 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMapOpen(true)}
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold sm:min-h-8"
+              >
+                <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Corpo anatômico
+              </button>
               {isStoryteller && canEdit ? (
                 <button
                   type="button"
@@ -1126,11 +1144,47 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 const card = mutationByCode.get(code);
                 if (!card || data.passedMutationCards.includes(code)) return null;
                 const acquiredLevels = data.mutations.find(m => m.cardCode === code && m.name === card.name)?.acquiredLevels;
-                return <MutationCard key={code} mutation={{...card, acquiredLevels}} progressiveReveal levelAction={n => levelAction(code,n)}
-                  actions={canEdit && <button className="btn-ghost-glass" disabled={manifesting} onClick={() => manifest({type:"pass",code})}>Passar carta</button>}/>;
+                return (
+                  <MutationCard
+                    key={code}
+                    mutation={{ ...card, acquiredLevels }}
+                    progressiveReveal
+                    levelAction={(level) => levelAction(code, level)}
+                    actions={canEdit && (
+                      <button
+                        type="button"
+                        disabled={manifesting}
+                        onClick={() => manifest({ type: "pass", code })}
+                        aria-label={`Passar carta ${card.name} (${code})`}
+                        className="btn-ghost-glass inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs font-semibold"
+                      >
+                        <Archive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        Passar carta
+                      </button>
+                    )}
+                  />
+                );
               })}
             </div>
-            {data.passedMutationCards.map(code => <button key={code} className="btn-ghost-glass" disabled={!canEdit || manifesting} onClick={() => manifest({type:"restore",code})}>Retomar {code}</button>)}
+            {data.passedMutationCards.length > 0 && (
+              <div className="space-y-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
+                <h4 className="text-xs font-semibold text-[var(--text-secondary)]">Cartas passadas</h4>
+                <div className="flex flex-wrap gap-2">
+                  {data.passedMutationCards.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      disabled={!canEdit || manifesting}
+                      onClick={() => manifest({ type: "restore", code })}
+                      className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
+                    >
+                      <ArchiveRestore className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Retomar <span className="font-mono-num">{code}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </>}
           <h3>Mutações adquiridas</h3>
           {(() => {
@@ -1639,7 +1693,6 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             </button>
           }
           mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}
-          onOpenTree={() => setMapOpen(true)}
           onOpenDice={() => handleRollSelectedPool(false)}
           onOpenCompendium={() => setCompendiumOpen(true)}
           onPrint={() => window.print()}
