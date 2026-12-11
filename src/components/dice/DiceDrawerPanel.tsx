@@ -59,14 +59,12 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   adjustCharacterTracker,
   adjustOrdemResource,
-  commitSymbiosisRitual,
   spendRerollWillpower,
   recordAssimilationTestResult,
   spendAssimilacaoRollPoints,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
-import { SymbiosisStepThree } from "./SymbiosisStepThree";
 import {
   deleteDiceLog,
   deleteSecretDiceLog,
@@ -131,8 +129,6 @@ type TrayResult =
       keepAll: boolean;
       isAssimilationTest?: boolean;
       clarity?: boolean;
-      symbiosisStage?: "cards" | "done";
-      symbiosisBudget?: { A: number; B: number; C: number };
       testOutcome?: {
         addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
         projectedPressures: number;
@@ -809,15 +805,6 @@ function StandardDiceDrawer({
         setTrayResult({ ...trayResult, res: { ...res, keepCount: res.keepCount + 1 } });
       } else {
         const pressure = trayResult.clarity ? 0 : kept.pressao;
-        if (trayResult.isAssimilationTest && trayResult.sheetId) {
-          setTrayResult({
-            ...trayResult,
-            confirmed: true,
-            symbiosisStage: "cards",
-            symbiosisBudget: { A: kept.sucesso, B: kept.adaptacao, C: pressure },
-          });
-          return;
-        }
         let testOutcome = trayResult.testOutcome;
         if (trayResult.isAssimilationTest && trayResult.sheetId && !testOutcome) {
           testOutcome = await recordAssimilationTestResult(campaign.id, trayResult.sheetId, {
@@ -930,13 +917,7 @@ function StandardDiceDrawer({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display truncate text-base font-semibold text-[var(--text-primary)]">
-                  {system === "vtm_v5"
-                    ? "Tecelão do Sangue"
-                    : system === "vtm_v20"
-                      ? "Cálice de Sangue · V20"
-                      : system === "assimilacao"
-                        ? "Tecelão da Simbiose"
-                        : "Bandeja de Dados"}
+                  {system==="vtm_v5"?"Tecelão do Sangue":"Bandeja de Dados"}
                 </h2>
                 {characterName ? (
                   <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]">
@@ -1177,30 +1158,6 @@ function StandardDiceDrawer({
 
                 </div>
 
-                {/* Prévia Visual da Parada (Selo do Sangue V5) */}
-                {!v5NeedsAttribute && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-900/45 bg-black/35 px-3 py-2">
-                    <div className="flex flex-wrap items-center gap-1">
-                      {Array.from({ length: Math.min(12, Math.max(0, effectiveV5Pool - v5Hunger)) }, (_, i) => (
-                        <span key={`n-${i}`} className="font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-600 bg-zinc-900 text-[10px] font-bold text-zinc-200">
-                          d10
-                        </span>
-                      ))}
-                      {Array.from({ length: Math.min(5, Math.min(effectiveV5Pool, v5Hunger)) }, (_, i) => (
-                        <span key={`h-${i}`} className="font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border border-rose-500/70 bg-rose-950/70 text-[10px] font-bold text-rose-200 shadow-[0_0_6px_rgba(244,63,94,0.3)]">
-                          d10
-                        </span>
-                      ))}
-                      {effectiveV5Pool > 12 && (
-                        <span className="font-mono-num text-[10px] text-[var(--text-muted)]">+{effectiveV5Pool - 12}</span>
-                      )}
-                    </div>
-                    <span className="font-mono-num text-[11px] font-bold text-[var(--text-secondary)]">
-                      Dif {v5Diff} · {effectiveV5Pool}d10
-                    </span>
-                  </div>
-                )}
-
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -1272,25 +1229,6 @@ function StandardDiceDrawer({
                 ) : v20UntrainedSkill ? (
                   <p className="text-xs text-amber-300">Perícia sem pontos. A dificuldade aumenta em 1.</p>
                 ) : null}
-                {/* Prévia Visual da Parada V20 */}
-                {!v20NeedsAttribute && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-600/35 bg-[#071510]/70 px-3 py-2">
-                    <div className="flex flex-wrap items-center gap-1">
-                      {Array.from({ length: Math.min(12, v20Pool) }, (_, i) => (
-                        <span key={`v20-${i}`} className="font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border border-amber-500/50 bg-[#0d241c] text-[10px] font-bold text-amber-200">
-                          d10
-                        </span>
-                      ))}
-                      {v20Pool > 12 && (
-                        <span className="font-mono-num text-[10px] text-[var(--text-muted)]">+{v20Pool - 12}</span>
-                      )}
-                    </div>
-                    <span className="font-mono-num text-[11px] font-bold text-amber-200">
-                      Dif {v20EffectiveDifficulty} · {v20Pool}d10{v20Specialty ? " · Espec." : ""}
-                    </span>
-                  </div>
-                )}
-
                 <button
                   type="button"
                   disabled={rolling || (v20Willpower && !v20HasWillpower) || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1}
@@ -1714,56 +1652,6 @@ function StandardDiceDrawer({
                     choices={ASSIMILACAO_INSTINCTS.map(item => ({ value: item.key, label: item.label }))}
                   />
                 )}
-                {/* Prévia Visual da Parada (Selo do Sangue V5) */}
-                {!v5NeedsAttribute && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-900/45 bg-black/35 px-3 py-2">
-                    <div className="flex flex-wrap items-center gap-1">
-                      {Array.from({ length: Math.min(12, Math.max(0, effectiveV5Pool - v5Hunger)) }, (_, i) => (
-                        <span key={`n-${i}`} className="font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-600 bg-zinc-900 text-[10px] font-bold text-zinc-200">
-                          d10
-                        </span>
-                      ))}
-                      {Array.from({ length: Math.min(5, Math.min(effectiveV5Pool, v5Hunger)) }, (_, i) => (
-                        <span key={`h-${i}`} className="font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border border-rose-500/70 bg-rose-950/70 text-[10px] font-bold text-rose-200 shadow-[0_0_6px_rgba(244,63,94,0.3)]">
-                          d10
-                        </span>
-                      ))}
-                      {effectiveV5Pool > 12 && (
-                        <span className="font-mono-num text-[10px] text-[var(--text-muted)]">+{effectiveV5Pool - 12}</span>
-                      )}
-                    </div>
-                    <span className="font-mono-num text-[11px] font-bold text-[var(--text-secondary)]">
-                      Dif {v5Diff} · {effectiveV5Pool}d10
-                    </span>
-                  </div>
-                )}
-
-                {/* Prévia Visual da Parada (Tecelão da Simbiose) */}
-                {assimD6 + assimD10 + assimD12 > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--assim-moss)]/40 bg-[#0b150f]/80 px-3 py-2">
-                    <div className="flex flex-wrap items-center gap-1">
-                      {Array.from({ length: Math.min(6, assimD6) }, (_, i) => (
-                        <span key={`d6-${i}`} className="font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border border-amber-500/60 bg-amber-950/50 text-[10px] font-bold text-amber-200">
-                          d6
-                        </span>
-                      ))}
-                      {Array.from({ length: Math.min(6, assimD10) }, (_, i) => (
-                        <span key={`d10-${i}`} className="font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border border-[var(--assim-moss)]/70 bg-[#122518] text-[10px] font-bold text-lime-200">
-                          d10
-                        </span>
-                      ))}
-                      {Array.from({ length: Math.min(8, assimD12) }, (_, i) => (
-                        <span key={`d12-${i}`} className="font-mono-num inline-flex h-6 w-6 items-center justify-center rounded border border-[#84cc16]/70 bg-[#182e15] text-[10px] font-bold text-[#d9f99d] shadow-[0_0_6px_rgba(132,204,22,0.28)]">
-                          d12
-                        </span>
-                      ))}
-                    </div>
-                    <span className="font-mono-num text-[11px] font-bold text-[var(--text-secondary)]">
-                      {keepAll ? "Manter todos" : `Manter ${assimKeep}`}
-                    </span>
-                  </div>
-                )}
-
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -2148,64 +2036,11 @@ function StandardDiceDrawer({
                                 </button>
                               )}
                               <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
-                                {trayResult.isAssimilationTest ? "Confirmar Símbolos & Ir para Cartas →" : "Confirmar Seleção"}
+                                Confirmar Seleção
                               </button>
                             </div>
                           )}
-                          {trayResult.isAssimilationTest && trayResult.symbiosisStage === "cards" && trayResult.symbiosisBudget && trayResult.sheetId ? (
-                            <SymbiosisStepThree
-                              initialBudget={trayResult.symbiosisBudget}
-                              pendingSingular={sheet?.data.pendingAssimilationDraws.singular ?? 0}
-                              assimilationLevel={sheet?.data.assimilationLevel ?? 1}
-                              ownedMutations={sheet?.data.mutations ?? []}
-                              busy={rolling}
-                              onCommit={async (picks, saveRemainingForRest) => {
-                                if (!user || !trayResult.sheetId || !trayResult.symbiosisBudget) return;
-                                setRolling(true);
-                                try {
-                                  const nextSheet = await commitSymbiosisRitual(
-                                    campaign.id,
-                                    trayResult.sheetId,
-                                    trayResult.symbiosisBudget,
-                                    picks,
-                                    { saveRemainingForRest, useClarity: !!trayResult.clarity }
-                                  );
-                                  const kept = summarizeKeptDice(trayResult.res, assimKeptIndices);
-                                  const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
-                                  await log(campaign.id, {
-                                    rollerUid: user.uid,
-                                    rollerName: trayResult.owner,
-                                    system: "assimilacao",
-                                    rollType: "assimilacao_pool",
-                                    label: `${trayResult.label} · Simbiose`,
-                                    summary: `${picks.length} mutaç${picks.length === 1 ? "ão" : "ões"} selecionada(s)${saveRemainingForRest ? " · Sobra guardada p/ Repouso" : ""}`,
-                                    details: {
-                                      picks,
-                                      sucesso: trayResult.symbiosisBudget.A,
-                                      adaptacao: trayResult.symbiosisBudget.B,
-                                      pressao: trayResult.symbiosisBudget.C,
-                                      keptCount: kept.dice.length,
-                                      lostToAssimilation: nextSheet.lostToAssimilation,
-                                    },
-                                    outcome: trayResult.symbiosisBudget.A ? "success" : trayResult.symbiosisBudget.C ? "pressure" : "neutral",
-                                  });
-                                  setTrayResult({ ...trayResult, symbiosisStage: "done" });
-                                  pushToast({
-                                    title: saveRemainingForRest ? "Cartas guardadas para Repouso" : "Simbiose concluída e aplicada na ficha!",
-                                    variant: "success",
-                                  });
-                                } catch (err) {
-                                  pushToast({
-                                    title: "Erro ao concluir Simbiose",
-                                    description: formatFirebaseError(err),
-                                    variant: "error",
-                                  });
-                                } finally {
-                                  setRolling(false);
-                                }
-                              }}
-                            />
-                          ) : trayResult.isAssimilationTest && (
+                          {trayResult.isAssimilationTest && (
                             <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 text-xs space-y-2">
                               {rolledPressure > 0 && !trayResult.confirmed && (() => {
                                 const hasActivePurpose = !sheet || sheet.data.purposes.some((p) => p.state === "ativo");
