@@ -163,6 +163,7 @@ import { refugeMapId, refugeSheetId } from "@/lib/map/refugeMap";
 import { HexInspectorPanel } from "./HexInspectorPanel";
 import type { MapFocusTarget, MapPlacingMode, MapViewportSnapshot } from "./LeafletMapCanvas";
 import { PlayerMapToolbar } from "./PlayerMapToolbar";
+import { MasterMapWorkspace } from "./MasterMapWorkspace";
 import { QuickExpeditionModal } from "./QuickExpeditionModal";
 import { RefugeResourceRadar } from "./RefugeResourceRadar";
 
@@ -409,6 +410,8 @@ export function TerritoryMapHub() {
   const [activeMapId, setActiveMapId] = useState<string>(
     !isStoryteller && isPlayerCartographyOnly ? "player_map" : "main"
   );
+  const [masterMapOpen, setMasterMapOpen] = useState(false);
+  const isMasterMapView = isStoryteller && masterMapOpen;
   const isPlayerMapView = activeMapId === "player_map";
   const canEditCurrentMap = isStoryteller || isPlayerMapView;
   const canDeleteOnCurrentMap = (createdBy?: string | null) =>
@@ -787,6 +790,7 @@ export function TerritoryMapHub() {
     configOpen;
 
   useEffect(() => {
+    if (isMasterMapView) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const isTyping =
@@ -908,6 +912,7 @@ export function TerritoryMapHub() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     isFullscreen,
+    isMasterMapView,
     isStoryteller,
     canEditCurrentMap,
     isPlayerMapView,
@@ -1708,11 +1713,13 @@ export function TerritoryMapHub() {
     }
   };
 
-  const handleSwitchStorytellerView = (target: "real" | "player_map") => {
+  const handleSwitchStorytellerView = (target: "real" | "master" | "player_map") => {
     if (!isStoryteller) return;
     clearSelections();
     setPlacingMode("none");
     setFogPanelOpen(false);
+    setMasterMapOpen(target === "master");
+    if (target === "master") return;
     if (target === "player_map") {
       setActiveMapId("player_map");
       setMapHistory([{ mapId: "player_map", label: "Mapa dos Jogadores" }]);
@@ -2051,6 +2058,66 @@ export function TerritoryMapHub() {
       ? npcMap.get(linkedLocation.controllerNpcId)
       : undefined;
 
+  const storytellerTabs = isStoryteller ? (
+    <div
+      className="flex shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-black/40 p-0.5"
+      role="tablist"
+      aria-label="Visão do mapa"
+    >
+      {([
+        { id: "real", label: "Mapa Real", active: !isMasterMapView && !isPlayerMapView },
+        { id: "master", label: "Mapa do Mestre", active: isMasterMapView },
+        { id: "player_map", label: "Jogadores", active: !isMasterMapView && isPlayerMapView },
+      ] as const).map(({ id, label, active }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={active}
+          onClick={() => handleSwitchStorytellerView(id)}
+          className={cn(
+            "min-h-9 whitespace-nowrap rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold transition sm:min-h-7 sm:px-2.5",
+            active
+              ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  ) : null;
+
+  if (isMasterMapView) {
+    return (
+      <MasterMapWorkspace
+        key={campaign.id}
+        campaignId={campaign.id}
+        campaignSystem={campaign.system ?? "generic"}
+        refugeName={groupSheet?.name || "Refúgio"}
+        author={{
+          createdBy: user?.uid ?? null,
+          createdByName: user?.displayName || user?.email?.split("@")[0] || "Mestre",
+        }}
+        playerCartographyEnabled={isPlayerCartographyOnly}
+        isFullscreen={isFullscreen}
+        navigation={
+          <div className="flex items-center gap-1">
+            {storytellerTabs}
+            <button
+              type="button"
+              className="btn-ghost-glass grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-control)]"
+              aria-label={isFullscreen ? "Sair da tela cheia" : "Expandir em tela cheia"}
+              onClick={() => setIsFullscreen((value) => !value)}
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+          </div>
+        }
+      />
+    );
+  }
+
   return (
     <>
       <div
@@ -2228,8 +2295,8 @@ export function TerritoryMapHub() {
         ) : null}
 
         {/* Top Floating HUD Bar — 1 clean row */}
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-center justify-between gap-2">
-          <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-2.5 py-1.5 shadow-xl">
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+          <div className="pointer-events-auto hidden min-w-0 items-center gap-2 rounded-xl border sm:flex border-[var(--border)] bg-[var(--bg-surface)]/95 px-2.5 py-1.5 shadow-xl">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-950/60 text-rose-400">
               <Compass className="h-4 w-4" />
             </div>
@@ -2284,43 +2351,8 @@ export function TerritoryMapHub() {
             )}
           </div>
 
-          <div className="pointer-events-auto relative flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-1 shadow-xl">
-            {isStoryteller ? (
-              <div
-                className="flex items-center rounded-lg border border-[var(--border)] bg-black/40 p-0.5"
-                role="tablist"
-                aria-label="Visão do mapa"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!isPlayerMapView}
-                  onClick={() => handleSwitchStorytellerView("real")}
-                  className={cn(
-                    "rounded-md px-2.5 py-1 text-[11px] font-semibold transition",
-                    !isPlayerMapView
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  )}
-                >
-                  Mapa Real
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={isPlayerMapView}
-                  onClick={() => handleSwitchStorytellerView("player_map")}
-                  className={cn(
-                    "rounded-md px-2.5 py-1 text-[11px] font-semibold transition",
-                    isPlayerMapView
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  )}
-                >
-                  Jogadores
-                </button>
-              </div>
-            ) : null}
+          <div className="pointer-events-auto relative ml-auto flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-1 shadow-xl">
+            {storytellerTabs}
             {isStoryteller && isPlayerMapView ? (
               <button
                 type="button"

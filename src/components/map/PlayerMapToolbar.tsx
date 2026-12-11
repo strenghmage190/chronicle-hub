@@ -47,9 +47,10 @@ interface PlayerMapToolbarProps {
   onToggleBlankGrid: () => void;
   canUndoSketch: boolean;
   onUndoLastSketch: () => void;
-  canExpandPointcrawl: boolean;
-  onOpenPointcrawl: () => void;
-  onResetDrafts: () => void;
+  canExpandPointcrawl?: boolean;
+  onOpenPointcrawl?: () => void;
+  onResetDrafts?: () => void;
+  isMasterMap?: boolean;
 }
 
 const SKETCH_COLORS = [
@@ -85,13 +86,14 @@ export function PlayerMapToolbar({
   canExpandPointcrawl,
   onOpenPointcrawl,
   onResetDrafts,
+  isMasterMap = false,
 }: PlayerMapToolbarProps) {
   const switchTab = (next: "explore" | "draw") => {
     onChangeToolTab(next);
     if (next === "draw" && placingMode !== "sketch" && placingMode !== "label" && placingMode !== "sketch-erase") {
       onChangeSketchShape("free");
       onChangePlacingMode("sketch");
-    } else if (next === "explore" && (placingMode === "sketch" || placingMode === "sketch-erase")) {
+    } else if (next === "explore" && (placingMode === "sketch" || placingMode === "sketch-erase" || (isMasterMap && placingMode === "label"))) {
       onChangePlacingMode("none");
     }
   };
@@ -266,8 +268,11 @@ export function PlayerMapToolbar({
       ) : null}
 
       <nav
-        aria-label="Ferramentas do mapa dos jogadores"
-        className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5"
+        aria-label={isMasterMap ? "Ferramentas do mapa do mestre" : "Ferramentas do mapa dos jogadores"}
+        className={cn(
+          "pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5",
+          isMasterMap && "max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11"
+        )}
       >
         <div
           className="flex shrink-0 items-center rounded-lg border border-[var(--border)] bg-black/40 p-0.5"
@@ -287,7 +292,7 @@ export function PlayerMapToolbar({
             )}
           >
             <Compass className="h-3.5 w-3.5" />
-            <span>Exploração</span>
+            <span>{isMasterMap ? "Terreno" : "Exploração"}</span>
           </button>
           <button
             type="button"
@@ -323,78 +328,82 @@ export function PlayerMapToolbar({
             >
               <MousePointer2 className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => onChangePlacingMode(placingMode === "pin" ? "none" : "pin")}
-              className={cn(
-                "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                placingMode === "pin"
-                  ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                  : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-              title="Novo Pin (P)"
-            >
-              <MapPin className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={onOpenPointcrawl}
-              disabled={!canExpandPointcrawl}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)] disabled:opacity-35"
-              title={
-                canExpandPointcrawl
-                  ? "Expandir Pointcrawl a partir do ponto/hexágono selecionado"
-                  : "Selecione um hexágono ou pin primeiro para expandir daqui"
-              }
-            >
-              <GitBranch className="h-3.5 w-3.5 text-amber-300" />
-              <span className="hidden sm:inline">+ Expandir</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onResetDrafts();
-                onChangePlacingMode(placingMode === "route" ? "none" : "route");
-              }}
-              className={cn(
-                "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                placingMode === "route"
-                  ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                  : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-              title="Rota / Trilha (L)"
-            >
-              <Spline className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onResetDrafts();
-                onChangePlacingMode(placingMode === "polygon" ? "none" : "polygon");
-              }}
-              className={cn(
-                "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                placingMode === "polygon" || placingMode === "zone"
-                  ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
-                  : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-              title="Território / Região (R)"
-            >
-              <Layers className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangePlacingMode(placingMode === "party" ? "none" : "party")}
-              className={cn(
-                "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                placingMode === "party"
-                  ? "bg-amber-600 text-white shadow"
-                  : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-              )}
-              title="Posicionar / mover Token do Grupo"
-            >
-              <Users className="h-4 w-4" />
-            </button>
+            {!isMasterMap ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onChangePlacingMode(placingMode === "pin" ? "none" : "pin")}
+                  className={cn(
+                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                    placingMode === "pin"
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
+                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                  )}
+                  title="Novo Pin (P)"
+                >
+                  <MapPin className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenPointcrawl}
+                  disabled={!canExpandPointcrawl}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)] disabled:opacity-35"
+                  title={
+                    canExpandPointcrawl
+                      ? "Expandir Pointcrawl a partir do ponto/hexágono selecionado"
+                      : "Selecione um hexágono ou pin primeiro para expandir daqui"
+                  }
+                >
+                  <GitBranch className="h-3.5 w-3.5 text-amber-300" />
+                  <span className="hidden sm:inline">+ Expandir</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetDrafts?.();
+                    onChangePlacingMode(placingMode === "route" ? "none" : "route");
+                  }}
+                  className={cn(
+                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                    placingMode === "route"
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
+                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                  )}
+                  title="Rota / Trilha (L)"
+                >
+                  <Spline className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetDrafts?.();
+                    onChangePlacingMode(placingMode === "polygon" ? "none" : "polygon");
+                  }}
+                  className={cn(
+                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                    placingMode === "polygon" || placingMode === "zone"
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
+                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                  )}
+                  title="Território / Região (R)"
+                >
+                  <Layers className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangePlacingMode(placingMode === "party" ? "none" : "party")}
+                  className={cn(
+                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                    placingMode === "party"
+                      ? "bg-amber-600 text-white shadow"
+                      : "text-[var(--text-muted)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                  )}
+                  title="Posicionar / mover Token do Grupo"
+                >
+                  <Users className="h-4 w-4" />
+                </button>
+              </>
+            ) : null}
             <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--border)]" />
             <button
               type="button"
@@ -408,7 +417,7 @@ export function PlayerMapToolbar({
               title={showHexGrid ? "Ocultar grade hexagonal" : "Mostrar grade hexagonal (Hexcrawl)"}
             >
               <Hexagon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Hexcrawl</span>
+              <span className="hidden sm:inline">{isMasterMap ? "Hexágonos" : "Hexcrawl"}</span>
             </button>
             <button
               type="button"
