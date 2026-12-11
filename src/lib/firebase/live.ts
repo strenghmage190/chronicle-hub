@@ -1,19 +1,32 @@
 import {
+  addDoc,
+  collection,
+  deleteDoc,
   doc,
   onSnapshot,
   getDocFromServer,
+  orderBy,
+  query,
   runTransaction,
   Timestamp,
   serverTimestamp,
   setDoc,
+  updateDoc,
+  where,
   type Unsubscribe,
 } from "firebase/firestore";
 import type {
   CampaignInitiativeState,
   CampaignMapCameraSync,
   CampaignMapPing,
+  CampaignPlayerWhisper,
+  CampaignSoundtrack,
   CampaignSpotlight,
+  CampaignWorldClock,
   SpotlightKind,
+  WorldClockPeriod,
+  WorldClockSeason,
+  WorldClockWeather,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 
@@ -251,6 +264,259 @@ export function subscribeMapCamera(
         return;
       }
       onData(snap.data() as CampaignMapCameraSync);
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export const DEFAULT_WORLD_CLOCK: CampaignWorldClock = {
+  day: 1,
+  period: "noite",
+  clockText: "21:00",
+  season: "outono",
+  weather: "nublado",
+  dawnCountdown: null,
+  notes: "",
+};
+
+const VALID_PERIODS = new Set<WorldClockPeriod>(["madrugada", "manha", "tarde", "noite"]);
+const VALID_SEASONS = new Set<WorldClockSeason>(["primavera", "verao", "outono", "inverno"]);
+const VALID_WEATHERS = new Set<WorldClockWeather>([
+  "limpo",
+  "nublado",
+  "chuva",
+  "tempestade",
+  "neblina",
+  "calor",
+  "frio",
+]);
+
+export function normalizeWorldClock(data: Partial<CampaignWorldClock> | null | undefined): CampaignWorldClock {
+  if (!data) return DEFAULT_WORLD_CLOCK;
+  const day = typeof data.day === "number" && Number.isFinite(data.day)
+    ? Math.max(1, Math.min(9999, Math.trunc(data.day)))
+    : 1;
+  const period = VALID_PERIODS.has(data.period as WorldClockPeriod)
+    ? (data.period as WorldClockPeriod)
+    : "noite";
+  const season = VALID_SEASONS.has(data.season as WorldClockSeason)
+    ? (data.season as WorldClockSeason)
+    : "outono";
+  const weather = VALID_WEATHERS.has(data.weather as WorldClockWeather)
+    ? (data.weather as WorldClockWeather)
+    : "nublado";
+  const dawnCountdown =
+    typeof data.dawnCountdown === "number" && Number.isFinite(data.dawnCountdown)
+      ? Math.max(0, Math.min(999, Math.trunc(data.dawnCountdown)))
+      : null;
+  return {
+    day,
+    period,
+    clockText: typeof data.clockText === "string" ? data.clockText.trim().slice(0, 24) : "",
+    season,
+    weather,
+    dawnCountdown,
+    notes: typeof data.notes === "string" ? data.notes.trim().slice(0, 240) : "",
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function publishWorldClock(
+  campaignId: string,
+  input: Partial<CampaignWorldClock>
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const normalized = normalizeWorldClock(input);
+  await setDoc(doc(db, "campaigns", campaignId, "liveState", "worldClock"), {
+    day: normalized.day,
+    period: normalized.period,
+    clockText: normalized.clockText,
+    season: normalized.season,
+    weather: normalized.weather,
+    dawnCountdown: normalized.dawnCountdown,
+    notes: normalized.notes,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export function subscribeWorldClock(
+  campaignId: string,
+  onData: (clock: CampaignWorldClock | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData(null);
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, "campaigns", campaignId, "liveState", "worldClock"),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(normalizeWorldClock(snap.data() as Partial<CampaignWorldClock>));
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export function extractYouTubeVideoId(url: string): string | null {
+  try {
+    const u = new URL(url.trim());
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") {
+      const id = u.pathname.split("/").filter(Boolean)[0] ?? "";
+      return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? id : null;
+    }
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+      const v = u.searchParams.get("v") ?? "";
+      if (/^[A-Za-z0-9_-]{6,20}$/.test(v)) return v;
+      const parts = u.pathname.split("/").filter(Boolean);
+      if ((parts[0] === "embed" || parts[0] === "shorts") && /^[A-Za-z0-9_-]{6,20}$/.test(parts[1] ?? "")) {
+        return parts[1];
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function sanitizeSoundtrackUrl(raw: string): string {
+  const trimmed = raw.trim().slice(0, 600);
+  if (!trimmed) return "";
+  if (!/^https:\/\/[^\s]+$/i.test(trimmed)) {
+    throw new Error("Informe uma URL HTTPS válida (YouTube ou áudio .mp3/.ogg).");
+  }
+  return trimmed;
+}
+
+export async function publishSoundtrack(
+  campaignId: string,
+  input: Omit<CampaignSoundtrack, "updatedAt">
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const safeUrl = input.url ? sanitizeSoundtrackUrl(input.url) : "";
+  await setDoc(doc(db, "campaigns", campaignId, "liveState", "soundtrack"), {
+    title: (input.title || "").trim().slice(0, 120) || "Trilha Sonora",
+    url: safeUrl,
+    sceneTag: (input.sceneTag || "").trim().slice(0, 60) || "Ambiente",
+    playing: Boolean(input.playing && safeUrl),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export function subscribeSoundtrack(
+  campaignId: string,
+  onData: (track: CampaignSoundtrack | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData(null);
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, "campaigns", campaignId, "liveState", "soundtrack"),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      const d = snap.data();
+      onData({
+        title: typeof d.title === "string" ? d.title : "Trilha Sonora",
+        url: typeof d.url === "string" ? d.url : "",
+        sceneTag: typeof d.sceneTag === "string" ? d.sceneTag : "Ambiente",
+        playing: Boolean(d.playing),
+        updatedAt: d.updatedAt,
+      });
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export async function sendPlayerWhisper(
+  campaignId: string,
+  input: {
+    senderUid: string;
+    senderName: string;
+    characterName?: string;
+    message: string;
+  }
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const cleanMsg = input.message.trim().slice(0, 1200);
+  if (!cleanMsg) throw new Error("Escreva uma mensagem para o Mestre.");
+  const ref = await addDoc(collection(db, "campaigns", campaignId, "playerWhispers"), {
+    campaignId,
+    senderUid: input.senderUid.slice(0, 128),
+    senderName: (input.senderName || "Jogador").trim().slice(0, 80),
+    characterName: (input.characterName || "").trim().slice(0, 80),
+    message: cleanMsg,
+    readByGm: false,
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function markPlayerWhisperRead(
+  campaignId: string,
+  whisperId: string,
+  readByGm = true
+): Promise<void> {
+  const db = requireFirebaseDb();
+  await updateDoc(doc(db, "campaigns", campaignId, "playerWhispers", whisperId), {
+    readByGm: Boolean(readByGm),
+  });
+}
+
+export async function deletePlayerWhisper(
+  campaignId: string,
+  whisperId: string
+): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "playerWhispers", whisperId));
+}
+
+export function subscribePlayerWhispers(
+  campaignId: string,
+  isStoryteller: boolean,
+  uid: string,
+  onData: (whispers: CampaignPlayerWhisper[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+  const col = collection(db, "campaigns", campaignId, "playerWhispers");
+  const q = isStoryteller
+    ? query(col, orderBy("createdAt", "desc"))
+    : query(col, where("senderUid", "==", uid), orderBy("createdAt", "desc"));
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            campaignId: String(data.campaignId ?? campaignId),
+            senderUid: String(data.senderUid ?? ""),
+            senderName: String(data.senderName ?? "Jogador"),
+            characterName: String(data.characterName ?? ""),
+            message: String(data.message ?? ""),
+            readByGm: Boolean(data.readByGm),
+            createdAt: data.createdAt,
+          };
+        })
+      );
     },
     (err) => onError?.(err)
   );

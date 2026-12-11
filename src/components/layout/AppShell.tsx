@@ -30,6 +30,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
 import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
+import { LiveWorldBar } from "@/components/live/LiveWorldBar";
 import type { AppearancePreview } from "@/components/layout/CampaignAppearanceModal";
 import { CampaignBackdrop } from "@/components/layout/CampaignBackdrop";
 import { CampaignSwitcher } from "@/components/layout/CampaignSwitcher";
@@ -889,6 +890,12 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
 
       {/* Realtime Handout Spotlight */}
       {campaign.system === "beyonders" && !isStoryteller && <BeyondersChallengeListener key={campaign.id + member.uid} campaignId={campaign.id} uid={member.uid} />}
+      <LiveWorldBar
+        campaignId={campaign.id}
+        userId={member.uid}
+        userName={member.displayName || user?.displayName || "Jogador"}
+        isStoryteller={isStoryteller}
+      />
       <SpotlightOverlay campaignId={campaign.id} isStoryteller={isStoryteller} />
     </div>
   );
