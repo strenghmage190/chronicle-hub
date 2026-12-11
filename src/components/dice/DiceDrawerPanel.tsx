@@ -7,6 +7,7 @@ import { BeyondersDicePanel } from "./BeyondersDicePanel";
 import { ResonanceOracle } from "./ResonanceOracle";
 import "../character/wizard/blood-ritual.css";
 import "../storyteller/session-tension.css";
+import "./assimilacao/assim-dice-tray.css";
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { normalizeV20Data, V20_ABILITIES } from "@/lib/systems/v20";
@@ -16,6 +17,7 @@ import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
+import { AssimTrayStepper } from "./assimilacao/AssimTrayStepper";
 import { AssimilationGlyph } from "./AssimilationGlyph";
 import {
   Check,
@@ -970,7 +972,9 @@ function StandardDiceDrawer({
           {/* Left Column: Controls + Visual Dice Tray */}
           <div
             className={cn(
-              "flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-5 [&>*]:shrink-0",
+              system === "assimilacao"
+                ? "flex min-h-0 flex-col overflow-hidden p-0"
+                : "flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-5 [&>*]:shrink-0",
               mobileTab !== "tray" && "hidden"
             )}
           >
@@ -1556,122 +1560,339 @@ function StandardDiceDrawer({
                 </div>
               </div>
             ) : system === "assimilacao" ? (
-              <div className="space-y-3">
-                {sheet && !keepAll && (
+              <div className="assim-tray-shell flex min-h-0 flex-1 flex-col overflow-hidden">
+                {trayResult?.kind === "assimilacao" ? (
+                  <div className="assim-tray-body chronicle-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                          Resultado da rolagem
+                        </p>
+                        <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                          {trayResult.label}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setTrayResult(null)}
+                        className="assim-new-roll-btn"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Nova rolagem
+                      </button>
+                    </div>
+
+                    <div
+                      className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
+                      style={{
+                        backgroundImage: "url('/images/dice/tray-texture.png')",
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                      }}
+                    >
+                      <div className="relative z-10 space-y-3">
+                        {(() => {
+                          const { sucesso: sumS, adaptacao: sumA, pressao: rolledPressure } = summarizeKeptDice(trayResult.res, assimKeptIndices);
+                          const sumP = trayResult.clarity ? 0 : rolledPressure;
+                          return (
+                            <>
+                              <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+                                <span className="rounded-lg border border-lime-500/45 bg-lime-950/40 px-2.5 py-1 text-lime-300">
+                                  <AssimilationGlyph kind="sucesso" /> {sumS} Sucesso{sumS === 1 ? "" : "s"}
+                                </span>
+                                <span className="rounded-lg border border-sky-400/45 bg-sky-950/40 px-2.5 py-1 text-sky-300">
+                                  <AssimilationGlyph kind="adaptacao" /> {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
+                                </span>
+                                <span className="rounded-lg border border-rose-500/45 bg-rose-950/40 px-2.5 py-1 text-rose-300">
+                                  <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
+                                </span>
+                              </div>
+                              <p aria-live="polite" className="text-center text-[11px] text-[var(--text-muted)]">
+                                {trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : "Selecione os dados para manter"} · {assimKeptIndices.length}/{trayResult.res.keepCount}
+                              </p>
+                              <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
+                                {trayResult.res.dice.map((d, idx) => {
+                                  const isKept = assimKeptIndices.includes(idx);
+                                  const kinds = ["sucesso", "adaptacao", "pressao"] as const;
+                                  return (
+                                    <button
+                                      key={`assim-${idx}`}
+                                      disabled={rolling || trayResult.confirmed || trayResult.keepAll}
+                                      aria-pressed={isKept}
+                                      type="button"
+                                      onClick={() =>
+                                        setAssimKeptIndices((prev) =>
+                                          prev.includes(idx)
+                                            ? prev.filter((i) => i !== idx)
+                                            : prev.length < trayResult.res.keepCount
+                                              ? [...prev, idx]
+                                              : [...prev.slice(1), idx]
+                                        )
+                                      }
+                                      className={cn(
+                                        "assim-die relative z-10 flex min-w-[58px] cursor-pointer flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
+                                        isKept
+                                          ? "border-amber-400 bg-amber-950/40 ring-2 ring-amber-400/60"
+                                          : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--accent)]/60"
+                                      )}
+                                    >
+                                      <span className="font-mono-num text-[10px] uppercase text-[var(--text-muted)]">
+                                        {d.dieType}
+                                      </span>
+                                      <span
+                                        className={cn(
+                                          "mt-0.5 text-sm font-bold tracking-wider",
+                                          d.sucesso > 0
+                                            ? "text-lime-300"
+                                            : d.adaptacao > 0
+                                              ? "text-sky-300"
+                                              : d.pressao > 0
+                                                ? "text-rose-300"
+                                                : "text-[var(--text-muted)]"
+                                        )}
+                                      >
+                                        {kinds.flatMap((kind) =>
+                                          Array.from({ length: d[kind] }, (_, i) =>
+                                            <AssimilationGlyph key={`${kind}-${i}`} kind={kind} />
+                                          )
+                                        )}
+                                        {d.sucesso + d.adaptacao + d.pressao === 0 && "○"}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {!trayResult.confirmed && (
+                                <div className="flex flex-wrap justify-center gap-2">
+                                  {trayResult.sheetId && !trayResult.keepAll && trayResult.res.keepCount < Math.min(4, trayResult.res.dice.length) && (
+                                    <button type="button" disabled={rolling || !sheet?.data.determinationPoints} onClick={() => void handleAssimSelection(true)} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-40">
+                                      +1 Manter (Empenho)
+                                    </button>
+                                  )}
+                                  <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
+                                    Confirmar Seleção
+                                  </button>
+                                </div>
+                              )}
+                              {trayResult.isAssimilationTest && (
+                                <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 text-xs">
+                                  {rolledPressure > 0 && !trayResult.confirmed && (() => {
+                                    const hasActivePurpose = !sheet || sheet.data.purposes.some((p) => p.state === "ativo");
+                                    return (
+                                      <button
+                                        type="button"
+                                        className={cn(
+                                          "btn-ghost-glass w-full justify-start rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold",
+                                          trayResult.clarity && "border-amber-400/70 bg-amber-500/20 text-amber-100"
+                                        )}
+                                        disabled={rolling || !!trayResult.testOutcome || (!trayResult.clarity && !hasActivePurpose)}
+                                        aria-pressed={!!trayResult.clarity}
+                                        onClick={() => setTrayResult({ ...trayResult, clarity: !trayResult.clarity })}
+                                      >
+                                        {trayResult.clarity
+                                          ? "✓ Clareza de Propósito Aplicada (Corujas Anuladas)"
+                                          : hasActivePurpose
+                                            ? "✦ Usar Clareza de Propósito (Anular Corujas)"
+                                            : "Sem Propósito ativo disponível para Clareza"}
+                                      </button>
+                                    );
+                                  })()}
+                                  <p className="font-semibold text-amber-200">
+                                    {trayResult.confirmed
+                                      ? "Cartas adicionadas às pendências da ficha (Repouso):"
+                                      : "Ao confirmar, este Teste de Assimilação gera:"}
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                                    <span className="rounded-md border border-lime-500/40 bg-lime-950/40 px-2 py-0.5 text-lime-300">
+                                      +{sumS} Evolutiva ♥
+                                    </span>
+                                    <span className="rounded-md border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-amber-300">
+                                      +{sumA} Adaptativa ♦
+                                    </span>
+                                    <span className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-rose-300">
+                                      +{sumP} Inoportuna ♠
+                                    </span>
+                                  </div>
+                                  {trayResult.testOutcome?.lostToAssimilation ? (
+                                    <p className="rounded-lg border border-rose-500/60 bg-rose-950/60 px-2.5 py-1.5 font-bold text-rose-200">
+                                      ⚠ Perda Definitiva! Pressões acumuladas atingiram {trayResult.testOutcome.projectedPressures}/10 — o personagem foi perdido para a Assimilação.
+                                    </p>
+                                  ) : null}
+                                </div>
+                              )}
+                              {!trayResult.isAssimilationTest && (sumA > 0 || sumP > 0) && (
+                                <div className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5 text-[11px]">
+                                  {sumA > 0 && (
+                                    <p className="text-sky-200">
+                                      <strong className="text-sky-300">Cervo ({sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}):</strong>{" "}
+                                      Ajudar aliado · Reduzir desgaste · Melhorar posição na cena.
+                                    </p>
+                                  )}
+                                  {sumP > 0 && (
+                                    <p className="text-rose-200">
+                                      <strong className="text-rose-300">Coruja ({sumP} Press{sumP === 1 ? "ão" : "ões"}):</strong>{" "}
+                                      Complicação imediata ou custo narrativo para o Assimilador.
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    </div>
+
+                    {isStoryteller && <AssimilationEventDeck />}
+                  </div>
+                ) : (
                   <>
-                    <label className="flex items-center gap-2 text-xs">
-                      <input type="checkbox" checked={manualPool} onChange={e => {
-                        if (e.target.checked) {
-                          setAssimD6(assimD6);
-                          setAssimD10(assimD10);
-                          setAssimLabel(assimLabel);
-                        }
-                        setManualPool(e.target.checked);
-                      }} />
-                      Ajustar dados manualmente
-                    </label>
-                    {!manualPool && <AssimilacaoPoolSelector sheet={sheet.data} instinct={instinct} aptitude={aptitude} onInstinct={setInstinct} onAptitude={setAptitude}
-                      secondInstinct={secondInstinct} onSecondInstinct={setSecondInstinct} />}
+                    <div className="assim-tray-body flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 sm:p-4">
+                      {sheet && !keepAll ? (
+                        <AssimilacaoPoolSelector
+                          sheet={sheet.data}
+                          instinct={instinct}
+                          aptitude={aptitude}
+                          onInstinct={setInstinct}
+                          onAptitude={setAptitude}
+                          secondInstinct={secondInstinct}
+                          onSecondInstinct={setSecondInstinct}
+                          manual={manualPool}
+                          onToggleManual={(next) => {
+                            if (next) {
+                              setAssimD6(assimD6);
+                              setAssimD10(assimD10);
+                              setAssimLabel(assimLabel);
+                            }
+                            setManualPool(next);
+                          }}
+                          onPick={(kind) => {
+                            if (kind !== "second" && manualPool) setManualPool(false);
+                          }}
+                        />
+                      ) : (
+                        <div className="assim-empty-note">
+                          <Dices className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                          <span>
+                            {keepAll
+                              ? "Teste de Assimilação: todos os dados rolados são mantidos automaticamente."
+                              : "Rolagem livre sem ficha vinculada. Ajuste os dados e o rótulo abaixo."}
+                          </span>
+                        </div>
+                      )}
+                      {isStoryteller && (
+                        <div className="shrink-0">
+                          <AssimilationEventDeck />
+                        </div>
+                      )}
+                    </div>
+
+                    <footer className="assim-tray-footer shrink-0">
+                      <div className="assim-formula-bar">
+                        {linked && !rollRequest?.detail.weaponTraits ? (
+                          <div className="assim-formula-chips" aria-label="Combinação selecionada">
+                            <span className="assim-chip assim-chip--d6">
+                              <span>{firstLabel}</span>
+                              <span className="assim-chip__sep">·</span>
+                              <strong className="font-mono-num tabular-nums">{assimD6}d6</strong>
+                            </span>
+                            <span className="assim-formula-plus" aria-hidden="true">+</span>
+                            <span className="assim-chip assim-chip--d10">
+                              <span>{skill?.label}</span>
+                              <span className="assim-chip__sep">·</span>
+                              <strong className="font-mono-num tabular-nums">{assimD10}d10</strong>
+                            </span>
+                          </div>
+                        ) : (
+                          <input
+                            type="text"
+                            readOnly={Boolean(linked)}
+                            value={assimLabel}
+                            onChange={(e) => setAssimLabel(e.target.value)}
+                            placeholder="Ex.: Percepção + Sobrevivência..."
+                            aria-label="Rótulo da rolagem"
+                            className="assim-formula-input"
+                          />
+                        )}
+                      </div>
+
+                      <div className="assim-steppers-grid">
+                        <AssimTrayStepper
+                          label="d6 Instinto"
+                          die="d6"
+                          min={0}
+                          max={15}
+                          value={assimD6}
+                          linked={Boolean(linked)}
+                          onChange={(next) => {
+                            if (linked) {
+                              setAssimD6(assimD6);
+                              setAssimD10(assimD10);
+                              setAssimLabel(assimLabel);
+                              setManualPool(true);
+                            }
+                            setAssimD6(next);
+                          }}
+                        />
+                        <AssimTrayStepper
+                          label="d10 Prática"
+                          die="d10"
+                          min={0}
+                          max={15}
+                          value={assimD10}
+                          linked={Boolean(linked)}
+                          onChange={(next) => {
+                            if (linked) {
+                              setAssimD6(assimD6);
+                              setAssimD10(assimD10);
+                              setAssimLabel(assimLabel);
+                              setManualPool(true);
+                            }
+                            setAssimD10(next);
+                          }}
+                        />
+                        <AssimTrayStepper
+                          label="d12 Assim."
+                          die="d12"
+                          min={0}
+                          max={15}
+                          value={assimD12}
+                          onChange={setAssimD12}
+                        />
+                        <AssimTrayStepper
+                          label="Manter"
+                          sublabel={sheetId && !keepAll && assimKeep > 1 ? "(Empenho)" : undefined}
+                          die="keep"
+                          min={1}
+                          max={keepAll ? undefined : 4}
+                          disabled={keepAll}
+                          value={assimKeep}
+                          onChange={setAssimKeep}
+                        />
+                      </div>
+
+                      <div className="assim-cta-row">
+                        <button
+                          type="button"
+                          disabled={rolling || assimD6 + assimD10 + assimD12 === 0}
+                          onClick={() => void handleRollAssimilacao()}
+                          className="assim-cta-primary"
+                        >
+                          <Dices className="h-4 w-4 shrink-0" />
+                          <span>Rolar ({assimD6}d6 · {assimD10}d10 · {assimD12}d12)</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={rolling || keepAll || !sheet?.data.assimilationPoints || !assimD6}
+                          onClick={() => void handleRollAssimilacao(true)}
+                          title="Gasta 1 Ponto de Assimilação: troca d6 por d12 e mantém +1 dado"
+                          className="assim-cta-secondary"
+                        >
+                          Agir p/ Instinto
+                        </button>
+                      </div>
+                    </footer>
                   </>
                 )}
-                <input
-                  type="text"
-                  readOnly={Boolean(linked)}
-                      value={assimLabel}
-                  onChange={(e) => setAssimLabel(e.target.value)}
-                  placeholder="Ex.: Percepção + Sobrevivência..."
-                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
-                />
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
-                      d6 Instinto
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={15}
-                      readOnly={Boolean(linked)}
-                      value={assimD6}
-                      onChange={(e) =>
-                        setAssimD6(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
-                      }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
-                    />
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-[var(--assim-moss)] uppercase">
-                      d10 Prática
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={15}
-                      readOnly={Boolean(linked)}
-                      value={assimD10}
-                      onChange={(e) =>
-                        setAssimD10(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
-                      }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--assim-moss)]"
-                    />
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-amber-400 uppercase">
-                      d12 Assim.
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={15}
-                      value={assimD12}
-                      onChange={(e) =>
-                        setAssimD12(Math.max(0, Math.min(15, Number(e.target.value) || 0)))
-                      }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-amber-300"
-                    />
-                  </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
-                      Manter{sheetId && !keepAll && assimKeep > 1 ? " (Empenho)" : ""}
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={keepAll ? undefined : 4}
-                      disabled={keepAll}
-                      value={assimKeep}
-                      onChange={(e) =>
-                        setAssimKeep(Math.max(1, Math.min(4, Math.trunc(Number(e.target.value) || 1))))
-                      }
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
-                    />
-                  </div>
-                </div>
-                {sheet && !keepAll && manualPool && (
-                  <ChoiceChips label="Segundo instinto · d6" value={secondInstinct} onChange={setSecondInstinct}
-                    choices={ASSIMILACAO_INSTINCTS.map(item => ({ value: item.key, label: item.label }))}
-                  />
-                )}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={rolling || assimD6 + assimD10 + assimD12 === 0}
-                    onClick={() => void handleRollAssimilacao()}
-                    className="btn-accent min-h-[44px] flex-1 rounded-xl text-xs font-bold disabled:opacity-50"
-                  >
-                    Rolar ({assimD6}d6 · {assimD10}d10 · {assimD12}d12)
-                  </button>
-                  <button
-                    type="button"
-                    disabled={rolling || keepAll || !sheet?.data.assimilationPoints || !assimD6}
-                    onClick={() => void handleRollAssimilacao(true)}
-                    title="Gasta 1 Ponto de Assimilação: troca d6 por d12 e mantém +1 dado"
-                    className="min-h-[44px] rounded-xl border border-amber-500/40 bg-amber-950/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-950/50 disabled:opacity-40"
-                  >
-                    Agir p/ Instinto
-                  </button>
-                </div>
-                {isStoryteller && <AssimilationEventDeck/>}
               </div>
             ) : system === "beyonders" ? (
               <BeyondersDiceTray
@@ -1728,7 +1949,7 @@ function StandardDiceDrawer({
             )}
 
             {/* Visual Dice Tray Stage */}
-            {system !== "beyonders" && !(system==="vtm_v5"&&oracle) && <div
+            {system !== "beyonders" && system !== "assimilacao" && !(system==="vtm_v5"&&oracle) && <div
               className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
               style={{
                 backgroundImage: "url('/images/dice/tray-texture.png')",
@@ -1955,158 +2176,7 @@ function StandardDiceDrawer({
                       ))}
                     </div>
                   </div>
-                ) : trayResult.kind === "assimilacao" ? (
-                  <div className="space-y-3">
-                    {(() => {
-                      const { sucesso: sumS, adaptacao: sumA, pressao: rolledPressure } = summarizeKeptDice(trayResult.res, assimKeptIndices);
-                      const sumP = trayResult.clarity ? 0 : rolledPressure;
-                      return (
-                        <>
-                          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-                            <span className="rounded-lg border border-lime-500/45 bg-lime-950/40 px-2.5 py-1 text-lime-300">
-                              <AssimilationGlyph kind="sucesso" /> {sumS} Sucesso{sumS === 1 ? "" : "s"}
-                            </span>
-                            <span className="rounded-lg border border-sky-400/45 bg-sky-950/40 px-2.5 py-1 text-sky-300">
-                              <AssimilationGlyph kind="adaptacao" /> {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
-                            </span>
-                            <span className="rounded-lg border border-rose-500/45 bg-rose-950/40 px-2.5 py-1 text-rose-300">
-                              <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
-                            </span>
-                          </div>
-                          <p aria-live="polite" className="text-center text-[11px] text-[var(--text-muted)]">
-                            {trayResult.secret && "Secreta · "}{trayResult.confirmed ? "Seleção confirmada" : "Selecione os dados para manter"} · {assimKeptIndices.length}/{trayResult.res.keepCount}
-                          </p>
-                          <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
-                            {trayResult.res.dice.map((d, idx) => {
-                              const isKept = assimKeptIndices.includes(idx);
-                              const kinds = ["sucesso", "adaptacao", "pressao"] as const;
-                              return (
-                                <button
-                                  key={`assim-${idx}`}
-                                  disabled={rolling || trayResult.confirmed || trayResult.keepAll}
-                                  aria-pressed={isKept}
-                                  type="button"
-                                  onClick={() =>
-                                    setAssimKeptIndices((prev) =>
-                                      prev.includes(idx)
-                                        ? prev.filter((i) => i !== idx)
-                                        : prev.length < trayResult.res.keepCount
-                                          ? [...prev, idx]
-                                          : [...prev.slice(1), idx]
-                                    )
-                                  }
-                                  className={cn(
-                                    "assim-die relative z-10 cursor-pointer flex min-w-[58px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition",
-                                    isKept
-                                      ? "border-amber-400 bg-amber-950/40 ring-2 ring-amber-400/60"
-                                      : "border-[var(--border)] bg-[var(--bg-base)] hover:border-[var(--accent)]/60"
-                                  )}
-                                >
-                                  <span className="font-mono-num text-[10px] uppercase text-[var(--text-muted)]">
-                                    {d.dieType}
-                                  </span>
-                                  <span
-                                    className={cn(
-                                      "mt-0.5 text-sm font-bold tracking-wider",
-                                      d.sucesso > 0
-                                        ? "text-lime-300"
-                                        : d.adaptacao > 0
-                                          ? "text-sky-300"
-                                          : d.pressao > 0
-                                            ? "text-rose-300"
-                                            : "text-[var(--text-muted)]"
-                                    )}
-                                  >
-                                    {kinds.flatMap((kind) =>
-                                      Array.from({ length: d[kind] }, (_, i) =>
-                                        <AssimilationGlyph key={`${kind}-${i}`} kind={kind} />
-                                      )
-                                    )}
-                                    {d.sucesso + d.adaptacao + d.pressao === 0 && "○"}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                          {!trayResult.confirmed && (
-                            <div className="flex flex-wrap justify-center gap-2">
-                              {trayResult.sheetId && !trayResult.keepAll && trayResult.res.keepCount < Math.min(4, trayResult.res.dice.length) && (
-                                <button type="button" disabled={rolling || !sheet?.data.determinationPoints} onClick={() => void handleAssimSelection(true)} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-40">
-                                  +1 Manter (Empenho)
-                                </button>
-                              )}
-                              <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
-                                Confirmar Seleção
-                              </button>
-                            </div>
-                          )}
-                          {trayResult.isAssimilationTest && (
-                            <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 text-xs space-y-2">
-                              {rolledPressure > 0 && !trayResult.confirmed && (() => {
-                                const hasActivePurpose = !sheet || sheet.data.purposes.some((p) => p.state === "ativo");
-                                return (
-                                  <button
-                                    type="button"
-                                    className={cn(
-                                      "btn-ghost-glass w-full justify-start rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold",
-                                      trayResult.clarity && "border-amber-400/70 bg-amber-500/20 text-amber-100"
-                                    )}
-                                    disabled={rolling || !!trayResult.testOutcome || (!trayResult.clarity && !hasActivePurpose)}
-                                    aria-pressed={!!trayResult.clarity}
-                                    onClick={() => setTrayResult({ ...trayResult, clarity: !trayResult.clarity })}
-                                  >
-                                    {trayResult.clarity
-                                      ? "✓ Clareza de Propósito Aplicada (Corujas Anuladas)"
-                                      : hasActivePurpose
-                                        ? "✦ Usar Clareza de Propósito (Anular Corujas)"
-                                        : "Sem Propósito ativo disponível para Clareza"}
-                                  </button>
-                                );
-                              })()}
-                              <p className="font-semibold text-amber-200">
-                                {trayResult.confirmed
-                                  ? "Cartas adicionadas às pendências da ficha (Repouso):"
-                                  : "Ao confirmar, este Teste de Assimilação gera:"}
-                              </p>
-                              <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-                                <span className="rounded-md border border-emerald-500/40 bg-emerald-950/40 px-2 py-0.5 text-emerald-300">
-                                  +{sumS} Evolutiva ♥
-                                </span>
-                                <span className="rounded-md border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-amber-300">
-                                  +{sumA} Adaptativa ♦
-                                </span>
-                                <span className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-rose-300">
-                                  +{sumP} Inoportuna ♠
-                                </span>
-                              </div>
-                              {trayResult.testOutcome?.lostToAssimilation ? (
-                                <p className="rounded-lg border border-rose-500/60 bg-rose-950/60 px-2.5 py-1.5 font-bold text-rose-200">
-                                  ⚠ Perda Definitiva! Pressões acumuladas atingiram {trayResult.testOutcome.projectedPressures}/10 — o personagem foi perdido para a Assimilação.
-                                </p>
-                              ) : null}
-                            </div>
-                          )}
-                          {!trayResult.isAssimilationTest && (sumA > 0 || sumP > 0) && (
-                            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5 text-[11px] space-y-1.5">
-                              {sumA > 0 && (
-                                <p className="text-sky-200">
-                                  <strong className="text-sky-300">Cervo ({sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}):</strong>{" "}
-                                  Ajudar aliado · Reduzir desgaste · Melhorar posição na cena.
-                                </p>
-                              )}
-                              {sumP > 0 && (
-                                <p className="text-rose-200">
-                                  <strong className="text-rose-300">Coruja ({sumP} Press{sumP === 1 ? "ão" : "ões"}):</strong>{" "}
-                                  Complicação imediata ou custo narrativo para o Assimilador.
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
-                ) : (
+                ) : trayResult.kind === "assimilacao" ? null : (
                   <div className="space-y-3">
                     <p className="text-center text-xs font-semibold text-[var(--text-primary)]">
                       {trayResult.res.summary}
