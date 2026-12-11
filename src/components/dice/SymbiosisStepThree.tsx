@@ -168,7 +168,7 @@ export function SymbiosisStepThree({
           Nenhum símbolo para gastar neste teste. Você já pode concluir a Simbiose.
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid items-start gap-3 sm:grid-cols-2">
           {cards.map((card) => {
             const meta = SUIT_META[card.category];
             const owned = ownedMutations.find(
@@ -211,7 +211,7 @@ export function SymbiosisStepThree({
                     <h4 className="font-display text-sm font-bold leading-tight text-[var(--text-primary)]">
                       {card.name}
                     </h4>
-                    <p className="line-clamp-2 text-[11px] leading-snug text-[var(--text-muted)]">
+                    <p className="text-[11px] leading-snug text-[var(--text-muted)]">
                       <AssimilationRuleText text={card.description} />
                     </p>
                     {cardPicks.length > 0 ? (
