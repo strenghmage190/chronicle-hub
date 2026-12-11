@@ -2448,6 +2448,24 @@ service cloud.firestore {
           request.resource.data.triggeredBy == request.auth.uid && isValidLiveSpotlight(request.resource.data));
       }
 
+      match /playerWhispers/{whisperId} {
+        allow read: if isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.senderUid == request.auth.uid);
+        allow create: if canWriteCampaign() && isCampaignMember(campaignId) &&
+          request.resource.data.keys().hasOnly(['campaignId', 'senderUid', 'senderName', 'characterName', 'message', 'readByGm', 'createdAt']) &&
+          request.resource.data.keys().hasAll(['campaignId', 'senderUid', 'senderName', 'characterName', 'message', 'readByGm', 'createdAt']) &&
+          request.resource.data.campaignId == campaignId &&
+          request.resource.data.senderUid == request.auth.uid &&
+          isValidString(request.resource.data.senderName, 1, 80) &&
+          isValidString(request.resource.data.characterName, 0, 80) &&
+          isValidString(request.resource.data.message, 1, 1200) &&
+          request.resource.data.readByGm == false &&
+          request.resource.data.createdAt == request.time;
+        allow update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readByGm']) &&
+          request.resource.data.readByGm is bool;
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.senderUid == request.auth.uid));
+      }
+
       function beyArenaCampaign() {
         return get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'beyonders';
       }
@@ -2554,7 +2572,26 @@ service cloud.firestore {
               (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
               (docId == 'initiative' && isValidLiveInitiative(request.resource.data)) ||
               (docId == 'mapCamera' && isValidMapCamera(request.resource.data)) ||
-              (docId == 'mapPing' && isValidMapPing(request.resource.data))
+              (docId == 'mapPing' && isValidMapPing(request.resource.data)) ||
+              (docId == 'worldClock' &&
+                request.resource.data.keys().hasOnly(['day', 'period', 'clockText', 'season', 'weather', 'dawnCountdown', 'notes', 'updatedAt']) &&
+                request.resource.data.keys().hasAll(['day', 'period', 'clockText', 'season', 'weather', 'dawnCountdown', 'notes', 'updatedAt']) &&
+                isValidIntRange(request.resource.data.day, 1, 9999) &&
+                request.resource.data.period is string && request.resource.data.period in ['madrugada', 'manha', 'tarde', 'noite'] &&
+                isValidString(request.resource.data.clockText, 0, 24) &&
+                request.resource.data.season is string && request.resource.data.season in ['primavera', 'verao', 'outono', 'inverno'] &&
+                request.resource.data.weather is string && request.resource.data.weather in ['limpo', 'nublado', 'chuva', 'tempestade', 'neblina', 'calor', 'frio'] &&
+                (request.resource.data.dawnCountdown == null || isValidIntRange(request.resource.data.dawnCountdown, 0, 999)) &&
+                isValidString(request.resource.data.notes, 0, 240) &&
+                request.resource.data.updatedAt == request.time) ||
+              (docId == 'soundtrack' &&
+                request.resource.data.keys().hasOnly(['title', 'url', 'sceneTag', 'playing', 'updatedAt']) &&
+                request.resource.data.keys().hasAll(['title', 'url', 'sceneTag', 'playing', 'updatedAt']) &&
+                isValidString(request.resource.data.title, 0, 120) &&
+                (request.resource.data.url == '' || (request.resource.data.url is string && request.resource.data.url.size() <= 600 && request.resource.data.url.matches('^https://[^ ]+$'))) &&
+                isValidString(request.resource.data.sceneTag, 0, 60) &&
+                request.resource.data.playing is bool &&
+                request.resource.data.updatedAt == request.time)
             )) ||
           (isCampaignMember(campaignId) &&
             docId == 'mapPing' &&

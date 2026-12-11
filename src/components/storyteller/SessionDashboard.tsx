@@ -10,7 +10,7 @@ import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { AwardPreview, BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
 import { TarotOracle } from "@/components/dice/TarotOracle";
 import { SefirahPendulum } from "./beyonders/SefirahPendulum";
-import { Check, Copy, Dices, KeyRound, Shield, UserPlus, Zap } from "lucide-react";
+import { Check, Clock, Copy, Dices, KeyRound, Shield, UserPlus, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
@@ -52,7 +52,10 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import { characterResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
-import { publishSpotlight } from "@/lib/firebase/live";
+import { publishSpotlight, subscribePlayerWhispers } from "@/lib/firebase/live";
+import { LiveTableControlsModal } from "./LiveTableControlsModal";
+import { PlayerWhispersPanel } from "./PlayerWhispersPanel";
+import { QuickSceneGenerator } from "./QuickSceneGenerator";
 import {
   createCharacter,
   grantBulkXp,
@@ -83,7 +86,13 @@ import { applyGenericResourceDelta, normalizeGenericData } from "@/lib/systems/g
 import { applyOrdemResourceDelta, normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
 import { applyCharacterTrackerField } from "@/lib/v5/rules";
-import type { CampaignMember, CharacterData, NpcComposite, TrackerField } from "@/lib/v5/types";
+import type {
+  CampaignMember,
+  CampaignPlayerWhisper,
+  CharacterData,
+  NpcComposite,
+  TrackerField,
+} from "@/lib/v5/types";
 
 const BeyondersCombatArena = dynamic(() => import("./beyonders/BeyondersCombatArena"));
 const BeyondersChaosOrb = dynamic(() => import("./beyonders/BeyondersChaosOrb").then(m => m.BeyondersChaosOrb));
@@ -158,6 +167,15 @@ export function SessionDashboard() {
     occult && grayFogMeeting ? MAJOR_ARCANA_CODENAMES[index % MAJOR_ARCANA_CODENAMES.length] : name;
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [rollerOpen, setRollerOpen] = useState(false);
+  const [liveControlsOpen, setLiveControlsOpen] = useState(false);
+  const [playerWhispers, setPlayerWhispers] = useState<CampaignPlayerWhisper[]>([]);
+
+  useEffect(() => {
+    if (!isStoryteller || !user?.uid) return;
+    return subscribePlayerWhispers(campaign.id, true, user.uid, setPlayerWhispers);
+  }, [campaign.id, isStoryteller, user?.uid]);
+
+  const unreadWhispers = playerWhispers.filter((w) => !w.readByGm).length;
 
   const [damageMode, setDamageMode] = useState<
     Record<string, { health: "superficial" | "aggravated"; willpower: "superficial" | "aggravated" }>
@@ -534,6 +552,10 @@ export function SessionDashboard() {
               Projetar cenário
             </button>
           )}
+          <button onClick={() => setLiveControlsOpen(true)}>
+            <Clock size={15} />
+            Relógio &amp; Som
+          </button>
           <button onClick={() => setForgeOpen(true)}>
             <ShieldSealIcon kind="threat" />
             Ameaça
@@ -548,14 +570,43 @@ export function SessionDashboard() {
           {occult && <h2 className="font-display tracking-wide text-xl text-amber-100">O Eco da Névoa</h2>}
           <ShieldTabs
             label="Painel lateral"
-            shortLabels={compactCombat ? ["Rolagens", "Tarô", "Cola"] : undefined}
+            shortLabels={
+              occult
+                ? [
+                    "Rolagens",
+                    compactCombat ? "Tarô" : "Tarô rápido",
+                    unreadWhispers > 0 ? `Bilhetes (${unreadWhispers})` : "Bilhetes",
+                    "Gerador",
+                    compactCombat ? "Cola" : "Cola de regras",
+                  ]
+                : [
+                    "Rolagens",
+                    unreadWhispers > 0 ? `Bilhetes (${unreadWhispers})` : "Bilhetes",
+                    "Gerador",
+                    "Cola de regras",
+                  ]
+            }
             segmented={compactCombat}
-            tabs={occult ? ["Rolagens", "Tarô rápido", "Cola de regras"] : ["Rolagens", "Cola de regras"]}
+            tabs={
+              occult
+                ? ["Rolagens", "Tarô rápido", "Bilhetes", "Gerador", "Cola de regras"]
+                : ["Rolagens", "Bilhetes", "Gerador", "Cola de regras"]
+            }
             active={sideTab}
             select={setSideTab}
           />
           <div hidden={sideTab !== "Rolagens"}>
             <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
+          </div>
+          <div hidden={sideTab !== "Bilhetes"}>
+            <PlayerWhispersPanel campaignId={campaign.id} whispers={playerWhispers} />
+          </div>
+          <div hidden={sideTab !== "Gerador"}>
+            <QuickSceneGenerator
+              campaignId={campaign.id}
+              system={campaignSystem}
+              userId={member.uid}
+            />
           </div>
           {occult && (
             <div hidden={sideTab !== "Tarô rápido"} className="surface-glass space-y-3 rounded-xl p-4">
@@ -1137,6 +1188,13 @@ export function SessionDashboard() {
         <SceneProjectionDialog open={sceneSpotlightOpen} system={campaignSystem}
           onClose={() => setSceneSpotlightOpen(false)} onSelect={projectScene} />
       ) : null}
+
+      <LiveTableControlsModal
+        open={liveControlsOpen}
+        onClose={() => setLiveControlsOpen(false)}
+        campaignId={campaign.id}
+        system={campaignSystem}
+      />
     </div>
   );
 }

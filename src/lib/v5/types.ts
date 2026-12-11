@@ -847,3 +847,44 @@ export interface NpcEnemyStatblock {
   weaknesses: string;
   resources: { name: string; current: number; max: number }[];
 }
+
+export type WorldClockPeriod = "madrugada" | "manha" | "tarde" | "noite";
+export type WorldClockSeason = "primavera" | "verao" | "outono" | "inverno";
+export type WorldClockWeather =
+  | "limpo"
+  | "nublado"
+  | "chuva"
+  | "tempestade"
+  | "neblina"
+  | "calor"
+  | "frio";
+
+export interface CampaignWorldClock {
+  day: number;
+  period: WorldClockPeriod;
+  clockText: string;
+  season: WorldClockSeason;
+  weather: WorldClockWeather;
+  dawnCountdown: number | null;
+  notes: string;
+  updatedAt?: unknown;
+}
+
+export interface CampaignSoundtrack {
+  title: string;
+  url: string;
+  sceneTag: string;
+  playing: boolean;
+  updatedAt?: unknown;
+}
+
+export interface CampaignPlayerWhisper {
+  id: string;
+  campaignId: string;
+  senderUid: string;
+  senderName: string;
+  characterName: string;
+  message: string;
+  readByGm: boolean;
+  createdAt?: unknown;
+}
