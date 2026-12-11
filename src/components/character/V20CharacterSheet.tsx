@@ -313,7 +313,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   return (
-    <div data-edition="vtm_v20" className="system-surface edition-sheet mx-auto max-w-6xl space-y-5 px-4 py-5 pb-24 sm:px-6">
+    <div data-edition="vtm_v20" className="system-surface edition-sheet mx-auto max-w-6xl space-y-5 overflow-x-hidden px-4 py-5 pb-24 sm:px-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}
@@ -437,13 +437,14 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               <div className="relative flex aspect-square w-full max-w-[200px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
                 <WodSymbol
                   src={getClanSymbolSrc(character.clan)}
-                  className="pointer-events-none absolute h-32 w-32 text-[var(--accent-muted)] opacity-15"
+                  alt={character.clan}
+                  className="relative h-20 w-20 text-[var(--accent-muted)] drop-shadow-[0_0_12px_rgba(201,162,77,0.35)]"
                 />
-                <span className="font-display relative text-5xl font-bold text-[var(--accent-muted)]">
-                  {character.name.slice(0, 1).toUpperCase()}
+                <span className="font-display relative mt-2 text-sm font-bold tracking-wide text-[var(--text-primary)]">
+                  {character.clan}
                 </span>
-                <span className="relative mt-1 text-xs text-[var(--text-secondary)]">
-                  {character.clan} · {character.generation}ª Ger.
+                <span className="relative text-[11px] text-[var(--text-secondary)]">
+                  {character.generation}ª Geração
                 </span>
               </div>
             )}
@@ -821,24 +822,28 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     {cat === "physical" ? "Físicos" : cat === "social" ? "Sociais" : "Mentais"}
                   </h3>
                   {V20_ATTRIBUTES.filter((a) => a.category === cat).map((attr) => (
-                    <DotRating
-                      key={attr.key}
-                      label={attr.label}
-                      value={v20.attributes[attr.key]}
-                      max={Math.max(5, genRules.maxTrait)}
-                      disabled={!canEdit}
-                      onChange={(val) =>
-                        updateV20(
-                          {
-                            attributes: {
-                              ...v20.attributes,
-                              [attr.key]: val,
+                    <div key={attr.key} className="flex min-w-0 items-center justify-between gap-2">
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--text-primary)]">
+                        {attr.label}
+                      </span>
+                      <DotRating
+                        label={attr.label}
+                        value={v20.attributes[attr.key]}
+                        max={Math.max(5, genRules.maxTrait)}
+                        disabled={!canEdit}
+                        onChange={(val) =>
+                          updateV20(
+                            {
+                              attributes: {
+                                ...v20.attributes,
+                                [attr.key]: val,
+                              },
                             },
-                          },
-                          true
-                        )
-                      }
-                    />
+                            true
+                          )
+                        }
+                      />
+                    </div>
                   ))}
                 </div>
               ))}
@@ -854,13 +859,13 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               ).map(({ cat, title }) => (
                 <div
                   key={cat}
-                  className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
+                  className="min-w-0 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-4"
                 >
                   <h3 className="font-display text-sm font-semibold text-[var(--text-primary)] uppercase">
                     {title}
                   </h3>
                   {V20_ABILITIES.filter((ab) => ab.category === cat).map((ab) => (
-                    <div key={ab.key} className="flex items-center gap-1.5">
+                    <div key={ab.key} className="flex min-w-0 items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -875,7 +880,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                       >
                         <Dices className="h-3.5 w-3.5" />
                       </button>
-                      <div className="min-w-0 flex-1">
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--text-primary)]">
+                        {ab.label}
+                      </span>
+                      <div className="shrink-0">
                         <DotRating
                           label={ab.label}
                           value={v20.abilities[ab.key] ?? 0}
@@ -995,9 +1003,14 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   <button
                     type="button"
                     onClick={() => {
+                      const existingNames = new Set(character.disciplines.map((d) => d.name.toLowerCase()));
+                      const nextName =
+                        clanInfo?.disciplines.find((d) => d !== "Livre" && !existingNames.has(d.toLowerCase())) ??
+                        V20_DISCIPLINES.find((d) => !existingNames.has(d.toLowerCase())) ??
+                        V20_DISCIPLINES[0];
                       const nextDisc: Discipline = {
                         id: makeId(),
-                        name: clanInfo?.disciplines[0] ?? V20_DISCIPLINES[0],
+                        name: nextName,
                         level: 1,
                         powers: [],
                       };
@@ -1334,9 +1347,13 @@ function V20TraitListBox({
         {canEdit ? (
           <button
             type="button"
-            onClick={() =>
-              onChange([...items, { id: makeId(), name: defaultName, rating: 1, notes: "" }])
-            }
+            onClick={() => {
+              const existingNames = new Set(items.map((it) => it.name.toLowerCase()));
+              const nextName =
+                suggestions?.find((s) => !existingNames.has(s.toLowerCase())) ??
+                (existingNames.has(defaultName.toLowerCase()) ? `${defaultName} ${items.length + 1}` : defaultName);
+              onChange([...items, { id: makeId(), name: nextName, rating: 1, notes: "" }]);
+            }}
             className="btn-accent inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold"
           >
             <Plus className="h-3.5 w-3.5" /> Adicionar
@@ -1359,7 +1376,7 @@ function V20TraitListBox({
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5"
+              className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-2.5 sm:flex-nowrap"
             >
               <input
                 type="text"

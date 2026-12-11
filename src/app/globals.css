@@ -1951,6 +1951,27 @@ div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-
   --btn-halo: #b637455e;
   --modal-aura: #a0213438;
 }
+/* V20 Clássico (Anos 90): Mármore Verde-Esmeralda & Ouro Antigo */
+[data-edition="vtm_v20"] {
+  --bg-base: #06130f;
+  --bg-surface: #0b2019;
+  --bg-surface-elevated: #112b22;
+  --accent: #b8913a;
+  --accent-muted: #d8b563;
+  --accent-soft: rgba(184, 145, 58, 0.16);
+  --border: rgba(201, 162, 77, 0.28);
+  --text-primary: #f3efe2;
+  --text-secondary: #d5ceb8;
+  --text-muted: #98a89d;
+  --btn-top: #144031;
+  --btn-bottom: #0c291f;
+  --btn-ink: #f5ebd2;
+  --btn-rim: rgba(216, 181, 99, 0.52);
+  --btn-halo: rgba(201, 162, 77, 0.3);
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(28, 86, 62, 0.26), transparent 55%),
+    radial-gradient(ellipse at 82% 88%, rgba(184, 145, 58, 0.1), transparent 50%);
+}
 [data-theme="terminal-ecdise"],
 [data-theme="cyber-noir"] {
   --btn-top: #245769;

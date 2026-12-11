@@ -877,19 +877,34 @@ export function VampireWizardSteps({
     }
   }
 
-  const renderV20Bonus = (label: string, base: number, dots: number, cost: number, onChange: (dots: number) => void, max = 5) => (
-    <select
-      aria-label={`Pontos de Bônus para ${label}`}
-      className="input-dark rounded px-1.5 py-0.5 text-[10px]"
-      value={dots}
-      onChange={(event) => onChange(Number(event.target.value))}
-    >
-      <option value={0}>Sem bônus</option>
-      {Array.from({ length: max - base }, (_, index) => index + 1).map((bonus) => (
-        <option key={bonus} value={bonus}>{base + bonus}● · {bonus * cost} pts</option>
-      ))}
-    </select>
-  );
+  const renderV20Bonus = (label: string, base: number, dots: number, cost: number, onChange: (dots: number) => void, max = 5) => {
+    const maxExtra = Math.max(0, max - base);
+    if (maxExtra === 0) return null;
+    return (
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Pontos de Bônus para ${label}`}>
+        {Array.from({ length: maxExtra }, (_, index) => index + 1).map((bonus) => {
+          const active = dots === bonus;
+          return (
+            <button
+              key={bonus}
+              type="button"
+              aria-pressed={active}
+              title={`Elevar ${label} para ${base + bonus}● (${bonus * cost} pts)`}
+              onClick={() => onChange(active ? 0 : bonus)}
+              className={cn(
+                "font-mono-num rounded border px-1.5 py-0.5 text-[10px] font-semibold transition",
+                active
+                  ? "border-amber-400 bg-amber-500/25 text-amber-100"
+                  : "border-white/15 bg-black/40 text-[var(--text-muted)] hover:border-amber-400/50 hover:text-[var(--text-primary)]"
+              )}
+            >
+              +{bonus} ({bonus * cost}p)
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
   const v20BaseHumanity = clamp(v20Virtues.conscience + v20Virtues.selfControl, 0, 10);
   const v20StartingHumanity = clamp(v20BaseHumanity + (strict ? v20BonusHumanity : 0), 0, 10);
   const v20StartingWillpower = clamp(v20Virtues.courage + (strict ? v20BonusWillpower : 0), 1, 10);
