@@ -4,6 +4,7 @@ import {
   type AssimilacaoMutationCatalogEntry,
 } from "../compendium/assimilacao";
 import {
+  getAcquiredMutationLevels,
   getAccumulatedMutationPressures,
   type AssimilacaoMutationCategory,
   type AssimilacaoMutationItem,
@@ -82,18 +83,20 @@ export function resolveManifestation(
   }
   if (action.type !== "acquire") return sheet;
   const ability = card.levels[action.level - 1];
+  const ownedLevels = getAcquiredMutationLevels(owned);
   if (
     !ability ||
     sheet.assimilationLevel < ability.minimum ||
-    owned?.acquiredLevels?.includes(action.level)
+    ownedLevels.includes(action.level)
   )
     return sheet;
   const budget = remainingSymbols(sheet.mutationBudget, ability.cost);
   if (!budget) return sheet;
-  const acquiredLevels = [...(owned?.acquiredLevels ?? []), action.level].sort(
+  const acquiredLevels = [...ownedLevels, action.level].sort(
     (a, b) => a - b,
   );
   const mutation = {
+    ...owned,
     id: owned?.id ?? card.id,
     name: card.name,
     cardCode: card.cardCode,
@@ -171,7 +174,7 @@ export function drawSymbiosisCards(
       const owned = ownedMutations.find(
         (m) => m.cardCode === card.cardCode && m.name === card.name,
       );
-      const ownedCount = owned?.acquiredLevels?.length ?? 0;
+      const ownedCount = getAcquiredMutationLevels(owned).length;
       return ownedCount < card.levels.length;
     });
     for (let i = 0; i < count && pool.length > 0; i++) {
@@ -203,7 +206,7 @@ export function hasAffordableOption(
     const owned = ownedMutations.find(
       (m) => m.cardCode === card.cardCode && m.name === card.name,
     );
-    const ownedLevels = new Set(owned?.acquiredLevels ?? []);
+    const ownedLevels = new Set(getAcquiredMutationLevels(owned));
     const levels = card.levels ?? [];
     for (let i = 0; i < levels.length; i++) {
       const levelNum = i + 1;
@@ -240,12 +243,14 @@ export function applySymbiosisCommit(
       (m) => m.cardCode === card.cardCode && m.name === card.name,
     );
     const existing = existingIdx >= 0 ? nextMutations[existingIdx] : undefined;
-    if (existing?.acquiredLevels?.includes(pick.level)) continue;
+    const ownedLevels = getAcquiredMutationLevels(existing);
+    if (ownedLevels.includes(pick.level)) continue;
 
-    const acquiredLevels = [...(existing?.acquiredLevels ?? []), pick.level].sort(
+    const acquiredLevels = [...ownedLevels, pick.level].sort(
       (a, b) => a - b,
     );
     const updated: AssimilacaoMutationItem = {
+      ...existing,
       id: existing?.id ?? card.id,
       name: card.name,
       cardCode: card.cardCode,

@@ -114,6 +114,7 @@ Use o simulador A4 para inspecionar hierarquia e contraste sobre papel.
 | Sete níveis de dano V20 | V20HealthTrack | src/components/character/shared |
 | Ritual ou recurso de Ordem | OrdemElementSymbol, OrdemBar | src/components/rpg e src/components/character/shared |
 | Cabo de guerra e faixas de saúde | TugOfWar, HealthBands | src/components/character/shared/AssimilationTrackers.tsx |
+| Prancha anatômica das mutações | MutationMap em Trackers e recursos do DevKit | src/components/rpg/MutationSpecimen.tsx |
 | Regra com símbolos animais | AssimilationRuleText, AssimilationGlyph | src/components/dice/AssimilationGlyph.tsx |
 | Face de dado | DiceFace | src/components/dice |
 | Recurso configurável | GenericGauge | src/components/character/shared |

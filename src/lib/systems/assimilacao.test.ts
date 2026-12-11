@@ -264,6 +264,27 @@ describe("Assimilação RPG system & dice", () => {
 });
 
 describe("manifestação por habilidade", () => {
+  it("preserva a região escolhida e o estágio legado ao evoluir em ambos os fluxos", () => {
+    const card = ASSIMILACAO_MUTATIONS_CATALOG.find((entry) => entry.cardCode === "A♥")!;
+    const sheet = {
+      ...createDefaultAssimilacaoData(),
+      mutationBudget: { A: 3, B: 0, C: 0 },
+      mutations: [{ ...card, rank: 2, pressures: 0, anatomicalZone: "legs" as const }],
+    };
+    expect(resolveManifestation(sheet, { type: "acquire", code: card.cardCode, level: 1 })).toBe(sheet);
+
+    const pick = { code: card.cardCode, level: 3 };
+    const manifestation = resolveManifestation(sheet, { type: "acquire", ...pick });
+    const symbiosis = applySymbiosisCommit(sheet, sheet.mutationBudget, [pick]);
+    for (const result of [manifestation, symbiosis]) {
+      expect(normalizeAssimilacaoData(result).mutations[0]).toMatchObject({
+        anatomicalZone: "legs",
+        acquiredLevels: [1, 2, 3],
+        rank: 3,
+      });
+    }
+  });
+
   it("preserva a mão ao recarregar e aceita uma habilidade independente apenas uma vez", () => {
     const sheet = createDefaultAssimilacaoData();
     const pending = resolveAssimilationTestOutcome(sheet, {sucesso: 3, adaptacao: 1, pressao: 0}).nextData;

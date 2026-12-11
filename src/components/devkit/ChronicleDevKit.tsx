@@ -148,7 +148,7 @@ const specs = [
       "HungerTracker, ThreeStateTracker, HumanityTracker",
       "DotRating, V20HealthTrack",
       "OrdemBar, TrackerSymbol, PowerAccordionRow",
-      "TugOfWar, HealthBands",
+      "TugOfWar, HealthBands, MutationMap",
       "GenericResources, GenericGauge, applyGenericResourceDelta",
     ],
   },

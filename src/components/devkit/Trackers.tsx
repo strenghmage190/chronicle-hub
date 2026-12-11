@@ -25,7 +25,48 @@ import {
   HealthBands,
   TugOfWar,
 } from "@/components/character/shared/AssimilationTrackers";
-import { clampTugOfWar, getHealthPerLevel } from "@/lib/systems/assimilacao";
+import { clampTugOfWar, getHealthPerLevel, type AssimilacaoMutationItem } from "@/lib/systems/assimilacao";
+import { ASSIMILACAO_MUTATIONS_CATALOG } from "@/lib/compendium/assimilacao";
+import { MutationMap } from "@/components/rpg/MutationSpecimen";
+
+const previewRegions = ["head", "arms", "head", "torso", "head", "skin", "head"] as const;
+
+function AnatomyPreview({ assimilationLevel }: { assimilationLevel: number }) {
+  const stress = useStress();
+  const [open, setOpen] = useState(false);
+  const [mutations, setMutations] = useState<AssimilacaoMutationItem[]>(() => {
+    if (stress === "Vazio") return [];
+    return ASSIMILACAO_MUTATIONS_CATALOG.slice(0, previewRegions.length).map((card, index) => ({
+      ...card,
+      name: stress === "Texto Longo" && index === 0 ? longName : card.name,
+      rank: 1,
+      acquiredLevels: [1],
+      anatomicalZone: previewRegions[index],
+      pressures: stress === "Alerta Crítico" && index === 0 ? 9 : 0,
+    }));
+  });
+  return (
+    <>
+      <button type="button" className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-xs" onClick={() => setOpen(true)}>
+        Corpo anatômico
+      </button>
+      <MutationMap
+        open={open}
+        close={() => setOpen(false)}
+        assimilationLevel={assimilationLevel}
+        mutations={mutations}
+        pendingCards={stress === "Alerta Crítico" ? 3 : 0}
+        onOpenMutations={() => setOpen(false)}
+        onMoveMutation={(id, anatomicalZone) => setMutations((previous) => previous.map((mutation) =>
+          mutation.id === id ? { ...mutation, anatomicalZone } : mutation
+        ))}
+        levelAction={(_, level) => level > 1 ? (
+          <button type="button" disabled className="btn-accent min-h-11 px-3 text-xs">Símbolos insuficientes</button>
+        ) : null}
+      />
+    </>
+  );
+}
 
 function OrdemResource({
   kind,
@@ -88,7 +129,12 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
       return { ...sheet, ...applyCharacterTrackerField(sheet, "stains", critical ? 4 : 1) };
     });
   if (stress === "Vazio" && system !== "generic")
-    return <p className="dk-empty">Nenhum recurso registrado.</p>;
+    return (
+      <>
+        <p className="dk-empty">Nenhum recurso registrado.</p>
+        {system === "assimilacao" && <AnatomyPreview assimilationLevel={1} />}
+      </>
+    );
   if (system === "vtm_v5")
     return (
       <div className="dk-stack">
@@ -198,6 +244,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
           canEdit
           onDamage={setDamage}
         />
+        <AnatomyPreview assimilationLevel={10 - balance} />
       </div>
     );
   if (system === "ordem_paranormal")

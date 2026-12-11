@@ -144,15 +144,26 @@ export interface AssimilacaoTraitItem {
   description: string;
 }
 
+export type AnatomicalZoneId = "head" | "torso" | "arms" | "legs" | "skin";
+
 export interface AssimilacaoMutationItem {
   id: string;
   name: string;
   category: AssimilacaoMutationCategory;
   cardCode: string;
   acquiredLevels?: number[];
+  anatomicalZone?: AnatomicalZoneId | null;
   rank: number; // 1..6 (A to AAAAAA)
   pressures: number; // Accumulated Pressões (especially for Inoportunas; 10 = permanent loss)
   description: string;
+}
+
+export function getAcquiredMutationLevels(mutation?: AssimilacaoMutationItem): number[] {
+  if (!mutation) return [];
+  if (mutation.acquiredLevels) return mutation.acquiredLevels;
+  const max = mutationByCode.get(mutation.cardCode)?.levels.length ?? 6;
+  const rank = Math.min(max, Math.max(1, mutation.rank || 1));
+  return Array.from({ length: rank }, (_, index) => index + 1);
 }
 
 export interface AssimilacaoEquipmentItem {
@@ -395,7 +406,7 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
     mutations: mutations.filter(m => m && typeof m.name === "string").map(m => {
       const official = mutationByCode.get(m.cardCode);
       const description = official?.name === m.name ? official.description : sanitizeMutationText(m.description);
-      return { ...m, description, acquiredLevels: m.acquiredLevels ?? Array.from({length: Math.min(official?.levels.length ?? 6, Math.max(1, m.rank || 1))}, (_, i) => i + 1) };
+      return { ...m, description, acquiredLevels: getAcquiredMutationLevels(m) };
     }),
     pendingAssimilationDraws,
     lostToAssimilation,

@@ -1,16 +1,58 @@
 .assim-anatomy-frame {
-  border-color: #426565;
-  background:
-    radial-gradient(ellipse at top left, #163233 0%, transparent 55%),
-    linear-gradient(140deg, #101b20, #0b1117 75%);
-}
-
-.assim-anatomy-frame .rpg-modal-head {
-  border-color: #355458;
+  --anatomy-moss: #a6ae73;
+  --anatomy-amber: #d6b47a;
+  --anatomy-pressure: #f2a091;
+  background: radial-gradient(ellipse at top left, #333621 0%, var(--bg-surface) 60%);
 }
 
 .assim-anatomy-frame .rpg-modal-head::before {
-  background: linear-gradient(90deg, transparent, #82cabd, #d4a267, transparent);
+  background: linear-gradient(90deg, transparent, var(--anatomy-moss), var(--anatomy-amber), transparent);
+}
+
+.assim-anatomy-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1rem;
+  color: var(--text-secondary);
+}
+
+.assim-anatomy-summary > div {
+  width: min(12rem, 100%);
+}
+
+.assim-anatomy-meter {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  margin-block-start: 0.25rem;
+  height: 6px;
+  background: none;
+}
+
+.assim-anatomy-meter span {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--anatomy-moss) 18%, var(--bg-base));
+}
+
+.assim-anatomy-meter [data-filled="true"] {
+  background: linear-gradient(var(--anatomy-moss), #727e46);
+}
+
+.assim-anatomy-stat {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-badge);
+  padding: 0.25rem 0.55rem;
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+}
+
+.assim-anatomy-stat[data-critical="true"],
+.assim-anatomy-zone-pressure {
+  color: var(--anatomy-pressure);
 }
 
 .assim-anatomy-layout {
@@ -21,36 +63,115 @@
 
 .assim-anatomy-scanner {
   position: relative;
+  isolation: isolate;
   min-width: 0;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border: 1px solid #355458;
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 45%, #204a4c80, transparent 62%),
-    linear-gradient(#8eaead14 1px, transparent 1px),
-    linear-gradient(90deg, #8eaead14 1px, transparent 1px),
-    #090f14;
-  background-size: 100% 100%, 24px 24px, 24px 24px, 100% 100%;
+    radial-gradient(ellipse at 50% 48%, #61644251, transparent 62%),
+    linear-gradient(#b3b08912 1px, transparent 1px),
+    linear-gradient(90deg, #b3b08912 1px, transparent 1px),
+    #12170e;
+  background-size: 100% 100%, 19px 19px, 19px 19px, 100% 100%;
+}
+
+.assim-anatomy-plate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+}
+
+.assim-anatomy-scanner[data-phase="high"] .assim-anatomy-plate::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background:
+    url("/images/assimilacao/scenes/vines-frame-overlay.png") center bottom / cover,
+    radial-gradient(circle at 12% 55%, #c2b779 1px, transparent 2px) 0 0 / 39px 57px;
+  opacity: 0.26;
+  mask-image: linear-gradient(90deg, #000, transparent 25%, transparent 75%, #000);
+  pointer-events: none;
 }
 
 .assim-anatomy-figure {
   display: block;
-  width: 100%;
-  height: clamp(16rem, 43dvh, 28rem);
+  width: 145%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 300 / 205;
 }
 
 .assim-anatomy-figure image {
-  filter: drop-shadow(0 0 5px #7cb8b479);
+  filter: sepia(0.28) drop-shadow(0 0 4px #b9ac6166);
 }
 
-.assim-anatomy-node {
-  cursor: pointer;
-}
-
-.assim-anatomy-node path {
+.assim-anatomy-leader,
+.assim-anatomy-fibers path,
+.assim-anatomy-halo circle {
+  stroke: var(--zone-tone);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
   pointer-events: none;
+}
+
+.assim-anatomy-leader {
+  display: none;
+  stroke-width: 1px;
+  opacity: 0.54;
+}
+
+.assim-anatomy-leader[data-selected="true"] {
+  opacity: 0.95;
+}
+
+.assim-anatomy-fibers {
+  opacity: 0.08;
+}
+
+.assim-anatomy-fibers path {
+  stroke-width: 0.75px;
+}
+
+.assim-anatomy-fibers[data-active="true"] {
+  opacity: 0.55;
+}
+
+.assim-anatomy-dot {
+  fill: var(--zone-tone);
+  opacity: 0.4;
+}
+
+.assim-anatomy-dot[data-active="true"] {
+  opacity: 1;
+  filter: drop-shadow(0 0 1px var(--zone-tone));
+}
+
+.assim-anatomy-halo circle {
+  stroke-width: 0.8px;
+}
+
+.assim-anatomy-halo circle:last-child {
+  opacity: 0.4;
+}
+
+.assim-anatomy-node-count {
+  fill: var(--zone-tone);
+  stroke: var(--bg-base);
+  stroke-width: 1.5px;
+  paint-order: stroke;
+  font: 700 5px var(--font-jetbrains), monospace;
+}
+
+.assim-anatomy-pressure-dot {
+  fill: var(--anatomy-pressure);
+}
+
+.assim-anatomy-hit {
+  fill: transparent;
+  cursor: pointer;
 }
 
 .assim-anatomy-zones {
@@ -59,46 +180,139 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   padding: 0.75rem;
-  border-top: 1px solid #355458;
-  background: #0b151b;
+  border-top: 1px solid var(--border);
+  background: var(--bg-base);
 }
 
 .assim-anatomy-scanner .assim-anatomy-zone {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem;
+  flex-direction: column;
+  min-width: 0;
+  justify-content: center;
   min-height: 44px;
-  border-color: #416269;
-  border-inline-start: 3px solid var(--zone-tone);
+  border-color: var(--border);
   border-radius: var(--radius-control);
-  background: #102027;
-  padding: 0.4rem 0.55rem;
+  background: var(--bg-surface);
   text-align: start;
   font-size: 0.75rem;
+  padding: 0.5rem;
 }
 
-.assim-anatomy-zone[aria-pressed="true"] {
+.assim-anatomy-zone-label {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.125rem 0.35rem;
+  color: var(--zone-tone);
+  font-weight: 600;
+}
+
+.assim-anatomy-scanner .assim-anatomy-zone[aria-pressed="true"] {
   border-color: var(--zone-tone);
-  background: color-mix(in srgb, var(--zone-tone) 19%, #102027);
-  box-shadow: inset 0 0 10px color-mix(in srgb, var(--zone-tone) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zone-tone) 18%, transparent);
+}
+
+.assim-anatomy-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  align-items: center;
+  padding-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.58rem;
+}
+
+.assim-anatomy-cards .assim-anatomy-card {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 2rem;
+  aspect-ratio: 0.74;
+  border-radius: 3px;
+  background: var(--pattern), radial-gradient(ellipse at 50% 20%, var(--ground), #090607);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.assim-anatomy-card svg {
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .assim-anatomy-inspector {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--zone-tone) 10%, #0e1a21), #0c141a 60%);
+  background: var(--bg-surface);
+}
+
+.assim-anatomy-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin-block: 0.75rem;
+  font-size: 0.75rem;
+}
+
+.assim-anatomy-mode button {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  padding: 0.25rem;
+}
+
+.assim-anatomy-mode [aria-pressed="true"] {
+  border-color: var(--anatomy-moss);
+  color: var(--anatomy-moss);
+}
+
+.assim-anatomy-record {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-base);
+  font-size: 0.75rem;
+}
+
+@keyframes assim-anatomy-breathe {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assim-anatomy-halo,
+  .assim-anatomy-scanner[data-phase="mid"] .assim-anatomy-fibers[data-active="true"] {
+    animation: assim-anatomy-breathe 5s ease-in-out infinite;
+  }
+
+  .assim-anatomy-scanner[data-phase="high"] :is(.assim-anatomy-fibers[data-active="true"], .assim-anatomy-dot[data-active="true"]) {
+    animation: assim-anatomy-breathe 2.8s ease-in-out infinite;
+  }
+}
+
+[data-fx="off"] .assim-anatomy-halo,
+[data-fx="off"] .assim-anatomy-fibers,
+[data-fx="off"] .assim-anatomy-dot {
+  animation: none !important;
+}
+
+[data-fx="off"] .assim-anatomy-plate::before {
+  display: none;
 }
 
 @media (min-width: 48rem) {
   .assim-anatomy-layout {
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  }
-
-  .assim-anatomy-figure {
-    height: clamp(25rem, 72dvh, 41rem);
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
   }
 }
 
 @media (min-width: 64rem) {
+  .assim-anatomy-figure {
+    width: 100%;
+  }
+
+  .assim-anatomy-leader {
+    display: initial;
+  }
+
   .assim-anatomy-zones {
     position: absolute;
     inset: 0;
@@ -108,44 +322,24 @@
     pointer-events: none;
   }
 
-  .assim-anatomy-zone {
+  .assim-anatomy-scanner .assim-anatomy-zone {
     position: absolute;
-    z-index: 1;
-    top: var(--zone-position);
-    width: clamp(6.5rem, 23%, 10rem);
-    transform: translateY(-50%);
+    top: calc(var(--zone-position) - 22px);
+    width: 23%;
+    justify-content: flex-start;
     pointer-events: auto;
   }
 
-  .assim-anatomy-zone::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    width: clamp(0.5rem, 3vw, 2.75rem);
-    border-top: 1px solid var(--zone-tone);
-    opacity: 0.45;
-    pointer-events: none;
+  .assim-anatomy-zone-label {
+    min-height: 27px;
+    align-content: center;
   }
 
-  .assim-anatomy-zone:is([data-zone="head"], [data-zone="arms"], [data-zone="legs"]) {
-    left: 4%;
+  .assim-anatomy-zone[data-side="left"] {
+    left: 3%;
   }
 
-  .assim-anatomy-zone:is([data-zone="head"], [data-zone="arms"], [data-zone="legs"])::after {
-    left: 100%;
+  .assim-anatomy-zone[data-side="right"] {
+    right: 3%;
   }
-
-  .assim-anatomy-zone:is([data-zone="skin"], [data-zone="torso"]) {
-    right: 4%;
-  }
-
-  .assim-anatomy-zone:is([data-zone="skin"], [data-zone="torso"])::after {
-    right: 100%;
-  }
-
-  .assim-anatomy-zone[data-zone="head"] { --zone-position: 9%; }
-  .assim-anatomy-zone[data-zone="skin"] { --zone-position: 19%; }
-  .assim-anatomy-zone[data-zone="torso"] { --zone-position: 33%; }
-  .assim-anatomy-zone[data-zone="arms"] { --zone-position: 35%; }
-  .assim-anatomy-zone[data-zone="legs"] { --zone-position: 72%; }
 }

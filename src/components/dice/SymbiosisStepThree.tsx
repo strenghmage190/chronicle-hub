@@ -7,6 +7,7 @@ import { Specimen } from "@/components/rpg/MutationSpecimen";
 import type { AssimilacaoMutationCatalogEntry } from "@/lib/compendium/assimilacao";
 import {
   getAccumulatedMutationPressures,
+  getAcquiredMutationLevels,
   type AssimilacaoMutationItem,
 } from "@/lib/systems/assimilacao";
 import {
@@ -174,7 +175,7 @@ export function SymbiosisStepThree({
             const owned = ownedMutations.find(
               (m) => m.cardCode === card.cardCode && m.name === card.name
             );
-            const ownedLevels = new Set(owned?.acquiredLevels ?? []);
+            const ownedLevels = new Set(getAcquiredMutationLevels(owned));
             const cardPicks = picks.filter((p) => p.code === card.cardCode);
             const isExpanded = Boolean(expandedCodes[card.cardCode]);
             const levelsList = card.levels ?? [];

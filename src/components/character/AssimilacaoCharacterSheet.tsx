@@ -72,6 +72,7 @@ import {
 
   formatMutationDescription,
   getAccumulatedMutationPressures,
+  getAcquiredMutationLevels,
   getHealthPerLevel,
   getNaturalRecoveryAmount,
   getTotalHealthMax,
@@ -346,7 +347,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     const card = mutationByCode.get(code);
     const ability = card?.levels[level-1];
     if (!ability) return null;
-    const owned = data.mutations.find(m => m.cardCode === code && m.name === card?.name)?.acquiredLevels?.includes(level);
+    const mutation = data.mutations.find(m => m.cardCode === code && m.name === card?.name);
+    const owned = getAcquiredMutationLevels(mutation).includes(level);
     if (owned) return <button type="button" disabled={!canEdit} className="btn-ghost-glass" onClick={() =>
       requestDiceRoll({label: ability.name, characterId, characterName: character.name, assimD6: 0, assimD10: 0, assimD12: 1, assimKeep: 1})}>✓ Adquirido · Rolar d12</button>;
     const meetsLevel = data.assimilationLevel >= ability.minimum;
@@ -1706,6 +1708,22 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         close={() => setMapOpen(false)}
         mutations={data.mutations}
         assimilationLevel={data.assimilationLevel}
+        pendingCards={totalPendingDraws}
+        hasHand={data.mutationHand.length > 0}
+        onMoveMutation={canEdit ? (id, anatomicalZone) => patchData((previous) => ({
+          ...previous,
+          mutations: previous.mutations.map((mutation) =>
+            mutation.id === id ? { ...mutation, anatomicalZone } : mutation
+          ),
+        })) : undefined}
+        onOpenMutations={canEdit ? () => {
+          setMapOpen(false);
+          setTab("mutacoes");
+          if (totalPendingDraws === 0 && data.mutationHand.length === 0) {
+            setCompendiumMode("mutations");
+            setCompendiumOpen(true);
+          }
+        } : undefined}
         levelAction={levelAction}
       />
       <AssimilacaoCompendiumDrawer
