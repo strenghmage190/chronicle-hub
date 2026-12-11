@@ -819,6 +819,7 @@ export interface EnemyAttack {
   notes: string;
 }
 export interface NpcEnemyStatblock {
+  assimilationMutationCodes?: string[];
   sequence?: number;
   enabled: boolean;
   tier: EnemyTier;

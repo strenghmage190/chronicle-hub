@@ -119,6 +119,7 @@ export function InitiativeTracker({
   npcs = [],
   compact = false,
   renderSheet,
+  initialSelection,
 }: {
   campaignId: string;
   isStoryteller: boolean;
@@ -127,6 +128,7 @@ export function InitiativeTracker({
   npcs?: NpcComposite[];
   compact?: boolean;
   renderSheet?: (char: CharacterData) => ReactNode;
+  initialSelection?: string;
 }) {
   const { pushToast } = useToast();
   const quickConditions = QUICK_CONDITIONS_BY_SYSTEM[system] ?? QUICK_CONDITIONS_BY_SYSTEM.generic;
@@ -454,15 +456,17 @@ export function InitiativeTracker({
       </div>))}
       {state.entries.length > 0 ? (
         <div className="encounter-body">
-          <CombatRoster renderPanels={(roster, inspector) => (
+          <CombatRoster key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector) => (
             <div className="encounter-columns">
               <section className="encounter-order"><h3>Ordem de iniciativa <span className="font-mono-num">{state.entries.length}</span></h3>{roster}</section>
               {inspector}
             </div>
           )} rows={state.entries.map((entry, idx) => {
             const char = findLinkedCharacter(entry);
-            return {id: entry.id, name: entry.name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
-              portrait: char?.avatarUrl ?? npcs.find(n => n.id === entry.npcId)?.avatarUrl,
+            const npc = npcs.find((candidate) => candidate.id === entry.npcId);
+            const name = system === "assimilacao" && npc?.visibilityState === "hidden" ? npc.name : entry.name;
+            return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && idx === state.turnIndex,
+              portrait: char?.avatarUrl ?? npc?.avatarUrl,
               summary: <>
                 {entry.sceneResources ? entry.sceneResources.map(r=>`${r.label} ${r.current}/${r.max}`).join(" · ") : <InitiativeBadge character={char} campaignId={campaignId} system={system} className="text-[var(--text-secondary)]"/>}
                 {entry.conditions.length > 0 && <span className="encounter-row-conditions">{entry.conditions.join(" · ")}</span>}
@@ -471,9 +475,11 @@ export function InitiativeTracker({
             remove={id => replaceEntries(state.entries.filter(e => e.id !== id))}>
             {id => {
               const entry = state.entries.find(e => e.id === id)!;
+              const npc = npcs.find((candidate) => candidate.id === entry.npcId);
+              const inspected = system === "assimilacao" && npc?.visibilityState === "hidden" ? { ...entry, name: npc.name } : entry;
               const reserves=entry.sceneResources;
               const changeReserves=(items:NonNullable<InitiativeEntry["sceneResources"]>)=>persist({...state,entries:state.entries.map(e=>e.id===id?{...e,sceneResources:items}:e)});
-              return <InitiativeInspector sceneName={state.sceneName} key={id} entry={entry} char={findLinkedCharacter(entry)} portrait={npcs.find(n => n.id === entry.npcId)?.avatarUrl} system={system} campaignId={campaignId}
+              return <InitiativeInspector sceneName={state.sceneName} key={id} entry={inspected} char={findLinkedCharacter(entry)} portrait={npc?.avatarUrl} system={system} campaignId={campaignId}
                 sceneReserves={system==="generic" && (reserves || !findLinkedCharacter(entry)) ? <div className="scene-form">
                   {(reserves??[]).map(r=><ResourceBar key={r.id} label={r.label} current={r.current} max={r.max} color="var(--accent)"
                     adjust={d=>void changeReserves((reserves??[]).map(item=>item.id===r.id?{...item,current:Math.max(0,Math.min(item.max,item.current+d))}:item))}/>)}

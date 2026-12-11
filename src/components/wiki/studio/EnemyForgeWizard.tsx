@@ -5,6 +5,7 @@ import {
   WizardShell,
   type WizardMode,
 } from "@/components/character/wizard/WizardShell";
+import { InfectedForge } from "./InfectedForge";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { V5_CLANS } from "@/lib/v5/constants";
@@ -51,19 +52,21 @@ export interface ForgeSeed {
   fields: Partial<Article>;
   block: NpcEnemyStatblock;
 }
-export function EnemyForgeWizard({
-  campaign,
-  system,
-  onClose,
-  onSaved,
-  seed,
-}: {
+interface EnemyForgeProps {
   campaign: string;
   system: CampaignSystem;
   onClose: () => void;
-  onSaved: (id: string) => void;
+  onSaved: (id: string, inInitiative: boolean) => void;
   seed?: ForgeSeed;
-}) {
+}
+
+export function EnemyForgeWizard(props: EnemyForgeProps) {
+  return props.system === "assimilacao"
+    ? <InfectedForge {...props} />
+    : <StandardEnemyForge {...props} />;
+}
+
+function StandardEnemyForge({ campaign, system, onClose, onSaved, seed }: EnemyForgeProps) {
   const [mode, setMode] = useState<WizardMode>("guided");
   const [step, setStep] = useState(0);
   const [name, setName] = useState(seed?.name ?? "");
@@ -128,7 +131,7 @@ export function EnemyForgeWizard({
         block,
         scene,
       );
-      onSaved(id);
+      onSaved(id, scene);
     } catch (e) {
       setError(formatFirebaseError(e));
     } finally {
@@ -268,7 +271,6 @@ export function EnemyForgeWizard({
                     label="Retrato"
                     value={image}
                     onChange={setImage}
-                    enableAssimilacaoLibrary={system === "assimilacao"}
                   />
                   <EnemyNumbers block={block} change={setBlock} />
                 </>

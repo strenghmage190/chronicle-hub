@@ -192,6 +192,7 @@ export function SessionDashboard() {
 
   // Quick Create Character Modal
   const [decreeTarget, setDecreeTarget] = useState<CharacterData | null>(null);
+  const [forgedInitiativeId, setForgedInitiativeId] = useState<string>();
   const [forgeOpen, setForgeOpen] = useState<boolean | ForgeSeed>(false);
   const [selectedEnemy, setSelectedEnemy] = useState("");
   const [libraryRequest, setLibraryRequest] = useState("");
@@ -558,7 +559,7 @@ export function SessionDashboard() {
           </button>
           <button onClick={() => setForgeOpen(true)}>
             <ShieldSealIcon kind="threat" />
-            Ameaça
+            {campaignSystem === "assimilacao" ? "Forja de Infectados" : "Ameaça"}
           </button>
           <button onClick={() => (dedicatedCreation ? router.push(`/c/${campaign.id}/characters/new`) : setCreateCharOpen(true))}>
             <ShieldSealIcon kind="sheet" />
@@ -679,8 +680,12 @@ export function SessionDashboard() {
           campaign={campaign.id}
           system={campaignSystem}
           onClose={() => setForgeOpen(false)}
-          onSaved={id => {
+          onSaved={(id, inInitiative) => {
             setForgeOpen(false);
+            if (campaignSystem === "assimilacao" && inInitiative) {
+              setForgedInitiativeId(id);
+              setTableTab("Combate & iniciativa");
+            }
             if (occult) { setSelectedEnemy(id); setLibraryRequest(id); setTableTab("Combate & iniciativa"); }
           }}
         />
@@ -705,7 +710,7 @@ export function SessionDashboard() {
               isStoryteller={isStoryteller}
               system={campaignSystem}
               characters={characters}
-              npcs={npcs} renderSheet={renderCombatResources}
+              npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
             />}
           </div>
           {campaignSystem==="ordem_paranormal" && tableTab==="Investigação" && <InvestigationBoard/>}

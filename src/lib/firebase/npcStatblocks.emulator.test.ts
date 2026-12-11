@@ -17,6 +17,8 @@ import {
   sendEnemyToInitiative,
 } from "./npcStatblocks";
 import { enemyPreset } from "../wiki/enemies";
+import { drawInfectedMutations, infectedStatblock, INFECTED_SIZES } from "../systems/infectedForge";
+import { ASSIMILACAO_ART_GALLERY } from "../systems/assimilacaoArt";
 
 let db: Firestore;
 vi.mock("./config", () => ({
@@ -24,7 +26,7 @@ vi.mock("./config", () => ({
   getFirebaseDb: () => db,
 }));
 const host = process.env.FIRESTORE_EMULATOR_HOST;
-it.skipIf(!host).each(["generic", "beyonders"] as const)(
+it.skipIf(!host).each(["generic", "beyonders", "assimilacao"] as const)(
   "%s mantém a ficha revelada privada, cria atomicamente e separa os PV de cada cópia",
   async (system) => {
     const projectId = "demo-vampiras-qa",
@@ -142,6 +144,29 @@ it.skipIf(!host).each(["generic", "beyonders"] as const)(
       await expect(read(player, "npcStatblocks", occultEnemy)).rejects.toMatchObject({
         code: "permission-denied",
       });
+      if (system === "assimilacao") {
+        const mutationCodes = drawInfectedMutations(3, () => 0);
+        expect(new Set(mutationCodes).size).toBe(3);
+        expect(() => infectedStatblock(INFECTED_SIZES[3], [...mutationCodes, mutationCodes[0]])).toThrow();
+        const forged = infectedStatblock(INFECTED_SIZES[3], mutationCodes);
+        const art = ASSIMILACAO_ART_GALLERY.find((item) => item.category === "infectados")!;
+        const infectedId = await createNpc(campaign, {
+          ...input, name: "Colosso do brejo", visibilityState: "hidden", avatarUrl: art.src,
+        }, forged, true);
+        expect(await read(gm, "npcStatblocks", infectedId)).toMatchObject({
+          system: "assimilacao", archetype: "Porte Colosso", tier: "boss",
+          assimilationMutationCodes: mutationCodes, disciplinesOrPowers: forged.disciplinesOrPowers,
+        });
+        expect(await read(gm, "npcs", infectedId)).toMatchObject({ avatarUrl: art.src });
+        await expect(read(player, "npcs", infectedId)).rejects.toMatchObject({ code: "permission-denied" });
+        await expect(read(player, "npcStatblocks", infectedId)).rejects.toMatchObject({ code: "permission-denied" });
+        const publicEntry = (await read(player, "liveState", "initiative"))?.entries
+          .find((entry: { npcId: string }) => entry.npcId === infectedId);
+        expect(publicEntry).toEqual({
+          id: infectedId, npcId: infectedId, name: "Ameaça desconhecida", initiative: 10,
+          kind: "npc", conditions: [], notes: "",
+        });
+      }
       const oldId = await createNpc(campaign, input);
       const seeded = await fetch(
         url + "/npcDetails/" + oldId + "?updateMask.fieldPaths=quickStats",
@@ -152,7 +177,7 @@ it.skipIf(!host).each(["generic", "beyonders"] as const)(
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            fields: { quickStats: { stringValue: "Garras: 2d6+1" } },
+            fields: { quickStats: { stringValue: system === "assimilacao" ? "Garras: 2d6+1d10" : "Garras: 2d6+1" } },
           }),
         },
       );
