@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Dices, Sparkles } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Dices, Pencil, Sparkles } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { PowerAccordionRow } from "@/components/character/shared/PowerAccordionRow";
 import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
@@ -44,13 +44,14 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
   const parsed = useMemo(() => parseOrdemRitual(ritual), [ritual]);
   const [selectedKey, setSelectedKey] = useState<OrdemRitualVersionKey>("Normal");
   const [showFullBase, setShowFullBase] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const active =
     parsed.versions.find((v) => v.key === selectedKey) ?? parsed.versions[0];
   const ritualSymbolSrc = getOrdemRitualSymbolSrc(ritual.name, ritual.element, "dark");
   const tone = getOrdemElementTone(ritual.element);
 
-  if (canEdit && isEditMode) {
+  if (canEdit && isEditMode && editing) {
     return (
       <PowerAccordionRow
         level={ritual.circle}
@@ -68,6 +69,17 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
         className={tone ? cn(tone.border, tone.bg) : undefined}
         canRoll={false}
         isEditMode
+        actions={
+          <button
+            type="button"
+            onClick={() => setEditing(false)}
+            className="btn-ghost-glass inline-flex min-h-8 items-center gap-1 rounded px-2 text-[11px] font-medium"
+            title="Voltar ao card do ritual"
+          >
+            <Check className="h-3.5 w-3.5" />
+            Concluir
+          </button>
+        }
         onRemove={onRemove}
         editForm={
           <div className="space-y-2.5">
@@ -318,6 +330,17 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
               >
                 <Dices className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                 {active.damage.formula}
+              </button>
+            ) : null}
+            {canEdit && isEditMode ? (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                aria-label={`Editar ${ritual.name}`}
+                title="Editar ritual"
+                className="inline-flex shrink-0 items-center justify-center rounded border border-[var(--border)] bg-black/35 p-1.5 text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[#ece7de]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
               </button>
             ) : null}
           </div>
