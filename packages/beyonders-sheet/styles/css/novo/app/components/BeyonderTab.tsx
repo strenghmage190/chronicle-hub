@@ -1,6 +1,6 @@
 import { getBoonResourceLimit } from '../../../../../lib/boonRules';
 import React, { useMemo, useState, memo } from "react";
-import { ChevronRight, Sparkles, Zap, Eye, Star, Shield, AlertTriangle, Trash2, Users, Plus, Minus, Dice6 } from "lucide-react";
+import { ChevronRight, Sparkles, Zap, Eye, Star, Shield, AlertTriangle, Trash2, Users, Plus, Minus } from "lucide-react";
 import { MecanicaUnicaSection } from "./MecanicaUnicaSection";
 import { RecursoUnicoTracker } from "./RecursoUnicoTracker";
 import { BeyonderAbility, PathwayData, Character, InfernalAspect, PoderInato } from "../../../../../types";
@@ -26,13 +26,6 @@ interface BeyonderTabProps {
   character: Character;
   onCharacterChange: (field: keyof Character, value: any) => void;
   onOpenImprovementModal?: (pathwayName: string) => void;
-  onOpenNarrativeDiceRoller?: (config: {
-    actionName: string;
-    skillName?: string;
-    attrPool: number;
-    skillPool: number;
-    bonusPool?: number;
-  }) => void;
   canUseSefirah?: boolean;
   allowedSefirahIds?: string[];
   agent: AgentData;
@@ -44,129 +37,63 @@ function PowerSource({ power }: { power: SkillNode | Keystone }) {
   return source ? <p className="text-xs text-zinc-400">{source}</p> : null;
 }
 
-const CINZEL_FONT_STYLE: React.CSSProperties = { fontFamily: "'Cinzel', serif" };
+function PowerDisclosure({ label, detail, children }: {
+  label: string;
+  detail?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="group/power min-w-0 rounded-[var(--radius-card)] border border-[var(--border)] bg-zinc-900/45">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-left hover:bg-zinc-800/40 focus-visible:outline focus-visible:outline-inset focus-visible:outline-[var(--accent)] [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-sm font-medium text-zinc-200">{label}</span>
+          {detail && <span className="block text-xs text-zinc-400">{detail}</span>}
+        </span>
+        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-zinc-400 transition-transform group-open/power:rotate-90 motion-reduce:transition-none" />
+      </summary>
+      <div className="space-y-2 border-t border-[var(--border)] px-3 py-2">
+        {children}
+      </div>
+    </details>
+  );
+}
 
-// ──────────────── Skill Tree Cards (DESIGN AAA) ────────────────
 function SkillNodeCard({ node, pathLabel, satellites = [] }: { node: SkillNode; pathLabel?: string; satellites?: SkillNode[] }) {
-  const [showSatellites, setShowSatellites] = useState(false);
-  const isCore = node.tier === "core";
-
-  const wrapperClass = "from-zinc-800/40 via-zinc-900/60 to-zinc-950 border-zinc-700/50 shadow-[inset_0_0_10px_rgba(255,255,255,0.02)] md:shadow-[inset_0_0_15px_rgba(255,255,255,0.02)]";
-  const titleClass = "text-zinc-100";
-  const badge = isCore ? "PODER INATO" : node.tier === "support" ? "SATÉLITE" : "NODO BASE";
-  const badgeClass = "bg-zinc-800/50 border-zinc-600/50 text-zinc-300";
+  const badge = node.tier === "core" ? "Poder inato" : node.tier === "support" ? "Satélite" : "Nodo base";
+  const detail = [badge, pathLabel, node.book?.peCost != null ? `${node.book.peCost} PE` : null]
+    .filter(Boolean).join(" · ");
 
   return (
-    <div className={`group relative rounded-xl border bg-gradient-to-br overflow-hidden p-3.5 flex flex-col justify-between gap-3 h-full transition-all duration-300 motion-reduce:transition-none hover:border-zinc-500/60 hover:shadow-[0_16px_30px_rgba(0,0,0,0.28),inset_0_0_16px_rgba(255,255,255,0.03)] ${wrapperClass}`}>
-
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(99,102,241,0.10),transparent_46%)] pointer-events-none opacity-70 group-hover:opacity-100 transition-opacity duration-200 motion-reduce:transition-none" />
-      <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-zinc-400/30 to-transparent" />
-
-      {/* Conteúdo Principal */}
-      <div className="flex flex-col gap-2.5 flex-1">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-1">
-            <span className={`text-[10px] px-2 py-0.5 rounded-full border w-fit tracking-[0.18em] font-bold ${badgeClass}`}>
-              {badge}
-            </span>
-            <span className={`text-base font-bold tracking-wide mt-1 leading-tight ${titleClass}`} style={CINZEL_FONT_STYLE}>
-              {node.label}
-            </span>
-          </div>
-          {pathLabel && (
-            <span className="text-[9px] text-zinc-500 uppercase tracking-[0.18em] text-right max-w-[98px] leading-tight bg-zinc-900/50 border border-zinc-700/50 px-2 py-1 rounded-md">
-              {pathLabel}
-            </span>
-          )}
-        </div>
-
-        <div className="h-px w-full bg-gradient-to-r from-zinc-700/0 via-zinc-700/60 to-zinc-700/0 my-0.5"></div>
-
-        <p className="text-xs text-zinc-300/95 leading-relaxed font-light whitespace-pre-line">{node.description}</p>
-        <PowerSource power={node} />
-        <GlossaryInfoButton description={node.description} showBadges={!node.book} />
-      </div>
-
-      {/* Accordion de Aprimoramentos Ativos */}
+    <PowerDisclosure label={node.label} detail={detail}>
+      <p className="whitespace-pre-line break-words text-xs leading-relaxed text-zinc-300">{node.description}</p>
+      <PowerSource power={node} />
+      <GlossaryInfoButton description={node.description} showBadges={!node.book} />
       {satellites.length > 0 && (
-        <div className="border-t border-dashed border-zinc-700/50 pt-2.5 mt-auto">
-          <button
-            type="button"
-            onClick={() => setShowSatellites(!showSatellites)}
-            className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-blue-950/30 hover:bg-blue-900/40 border border-blue-800/40 text-left transition-colors cursor-pointer"
-          >
-            <span className="text-[10px] text-blue-300 font-bold tracking-widest uppercase flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-blue-400" />
-              Aprimoramentos Ativos ({satellites.length})
-            </span>
-            <ChevronRight className={`w-3.5 h-3.5 text-blue-400 transition-transform duration-200 ${showSatellites ? 'rotate-90' : ''}`} />
-          </button>
-
-          {showSatellites && (
-            <div className="space-y-2 mt-2 pt-1">
-              {satellites.map((sat) => (
-                <div key={sat.id} className="border-l-2 border-blue-500/40 pl-2.5 py-1 rounded-r-md bg-gradient-to-r from-blue-950/40 via-blue-950/15 to-transparent hover:from-blue-900/45 hover:via-blue-900/20 transition-colors">
-                  <p className="text-blue-200 font-semibold text-xs">{sat.label}</p>
-                  <p className="text-[11px] text-blue-200/70 italic leading-relaxed whitespace-pre-line">{sat.description}</p>
-                  <PowerSource power={sat} />
-                </div>
-              ))}
+        <PowerDisclosure label={`Aprimoramentos ativos (${satellites.length})`}>
+          {satellites.map((sat) => (
+            <div key={sat.id} className="space-y-1 border-l border-blue-500/40 pl-2.5">
+              <p className="text-xs font-semibold text-blue-200">{sat.label}</p>
+              <p className="whitespace-pre-line break-words text-xs leading-relaxed text-zinc-300">{sat.description}</p>
+              <PowerSource power={sat} />
             </div>
-          )}
-        </div>
+          ))}
+        </PowerDisclosure>
       )}
-    </div>
+    </PowerDisclosure>
   );
 }
 
-function KeystoneCard({ keystone, pathLabel }: { keystone: Keystone, pathLabel?: string }) {
+function KeystoneCard({ keystone, pathLabel }: { keystone: Keystone; pathLabel?: string }) {
+  const detail = pathLabel ? `Pedra angular · ${pathLabel}` : "Pedra angular";
+
   return (
-    <div className="group relative rounded-xl p-[1px] overflow-hidden md:col-span-2 transition-all duration-300">
-      {/* Borda Animada Brilhante (Efeito Mítico) */}
-      <div className="absolute inset-0 bg-gradient-to-r from-purple-600/50 via-amber-500/40 to-fuchsia-600/50 opacity-60 group-hover:opacity-100 transition-opacity duration-300" />
-
-      <div className="relative h-full rounded-[11px] bg-gradient-to-b from-zinc-950 via-zinc-900/90 to-zinc-950 p-4 flex flex-col gap-2.5 shadow-[inset_0_0_30px_rgba(168,85,247,0.08)]">
-        {/* Glow de fundo */}
-        <div className="absolute top-0 right-0 w-64 h-32 bg-purple-600/10 rounded-full blur-3xl pointer-events-none group-hover:bg-purple-500/15 transition-colors" />
-
-        {/* Header com Ícone, Título e Badge */}
-        <div className="relative flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-purple-950/70 border border-purple-500/40 shadow-[0_0_12px_rgba(168,85,247,0.35)] shrink-0">
-              <Star className="w-4 h-4 text-amber-300 fill-amber-400/30" />
-            </div>
-            <div>
-              <h3 className="text-base md:text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-purple-100 to-fuchsia-200 tracking-wide leading-tight" style={CINZEL_FONT_STYLE}>
-                {keystone.label}
-              </h3>
-              {pathLabel && <p className="text-[10px] text-purple-300/80 uppercase tracking-widest mt-0.5 font-semibold">{pathLabel}</p>}
-            </div>
-          </div>
-
-          <span className="shrink-0 text-[10px] px-2.5 py-1 rounded-full border border-purple-500/50 bg-gradient-to-r from-purple-950/80 to-amber-950/50 text-amber-200 font-bold tracking-[0.15em] shadow-[0_0_10px_rgba(168,85,247,0.2)]">
-            PEDRA ANGULAR
-          </span>
-        </div>
-
-        {/* Divisor Místico */}
-        <div className="flex items-center gap-2 my-0.5 opacity-70">
-          <div className="w-1.5 h-1.5 rotate-45 border border-amber-400/60 bg-purple-950"></div>
-          <div className="flex-1 h-px bg-gradient-to-r from-purple-500/40 via-amber-400/30 to-transparent"></div>
-        </div>
-
-        {/* Descrição e Botões de Regras */}
-        <div className="flex flex-col gap-2">
-          <p className="relative text-xs text-zinc-300/95 leading-relaxed font-light whitespace-pre-line">
-            {keystone.description}
-          </p>
-          <PowerSource power={keystone} />
-          <GlossaryInfoButton description={keystone.description} showBadges={!keystone.book} />
-        </div>
-      </div>
-    </div>
+    <PowerDisclosure label={keystone.label} detail={detail}>
+      <p className="whitespace-pre-line break-words text-xs leading-relaxed text-zinc-300">{keystone.description}</p>
+      <PowerSource power={keystone} />
+      <GlossaryInfoButton description={keystone.description} showBadges={!keystone.book} />
+    </PowerDisclosure>
   );
 }
-
 
 // ──────────────── AccordionSection — TOP LEVEL (estável entre renders) ────────────────
 function AccordionSection({
@@ -407,85 +334,52 @@ const InateAbilityCard = memo(function InateAbilityCard({ ability, onDelete, eff
   onDelete?: () => void;
   effectivePe?: number | null;
 }) {
-  const seqNum = typeof (ability as any).seq === 'number'
-    ? (ability as any).seq
-    : parseInt(String((ability as any).seqName ?? (ability as any).seq ?? '9').match(/\d+/)?.[0] ?? '9');
-  const isHighPower = seqNum <= 4;
-  const borderColor = isHighPower ? "border-amber-800/50" : "border-purple-900/40";
-  const glowColor = isHighPower ? "rgba(234,179,8,0.08)" : "rgba(168,85,247,0.06)";
-  const accentText = isHighPower ? "text-amber-400" : "text-purple-400";
-  const accentBg = isHighPower ? "bg-amber-900/30 border-amber-700/40" : "bg-purple-900/30 border-purple-800/40";
-  const desc = ability.description ?? (ability as any).desc ?? '';
+  const legacy = ability as BeyonderAbility & { seq?: string | number; desc?: string };
+  const seqNum = ability.sequence ?? parseSequenceNumber(ability.seqName ?? legacy.seq) ?? 9;
+  const desc = ability.description ?? legacy.desc ?? '';
+  const detail = effectivePe == null ? `Seq. ${seqNum}` : `Seq. ${seqNum} · ${effectivePe} PE efetivos`;
 
   return (
-    <div
-      className={`relative rounded-xl border ${borderColor} overflow-hidden`}
-      style={{ background: `linear-gradient(135deg, rgba(24,24,27,0.8), ${glowColor})` }}
-    >
-      <div className="absolute top-1.5 left-1.5 w-3 h-3 border-t border-l border-zinc-700/40 rounded-tl" />
-      <div className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b border-r border-zinc-700/40 rounded-br" />
-      <div className="p-3">
-        <div className="flex items-start justify-between gap-2 mb-1">
-          <span className="text-sm text-zinc-200 font-medium">{ability.name}</span>
-          <div className="flex items-center gap-1 shrink-0">
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${accentBg} ${accentText}`}>
-              Seq. {seqNum}
-            </span>
-            {onDelete && (
-              <button
-                onClick={onDelete}
-                className="w-5 h-5 flex items-center justify-center rounded bg-zinc-800/60 text-zinc-600 hover:bg-red-900/30 hover:text-red-400 transition-colors"
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2 my-1.5">
-          <div className="flex-1 h-px bg-gradient-to-r from-transparent via-zinc-700/60 to-transparent" />
-          <div className={`w-1.5 h-1.5 rotate-45 ${isHighPower ? "bg-amber-700/60" : "bg-purple-700/60"}`} />
-          <div className="flex-1 h-px bg-gradient-to-r from-transparent via-zinc-700/60 to-transparent" />
-        </div>
-        <p className="text-xs text-zinc-500">{desc}</p>
-        {effectivePe != null && (
-          <p className="text-[10px] text-blue-300/70 mt-1">PE efetivo (Maestria Arcana + Linguas): {effectivePe}</p>
-        )}
-      </div>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-1">
+      <PowerDisclosure label={ability.name} detail={detail}>
+        <p className="whitespace-pre-line break-words text-xs leading-relaxed text-zinc-300">{desc}</p>
+      </PowerDisclosure>
+      {onDelete && (
+        <button
+          type="button"
+          aria-label={`Remover ${ability.name}`}
+          onClick={onDelete}
+          className="btn-ghost-glass flex size-11 items-center justify-center hover:text-rose-300"
+        >
+          <Trash2 aria-hidden="true" className="size-3.5" />
+        </button>
+      )}
     </div>
   );
 });
 
-const PoderInatoCard = memo(function PoderInatoCard({ poder, onRoll }: { poder: any; onRoll?: () => void }) {
+const PoderInatoCard = memo(function PoderInatoCard({ poder }: { poder: PoderInato }) {
   const seqNum = parseInt(String(poder.seq).match(/\d+/)?.[0] ?? '9');
   const isHigh = seqNum <= 4;
 
-  // Helper to parse legacy descriptions if structured fields are missing
-  const parseLegacy = (p: any) => {
-    if (p.bonus && p.burden) return { bonus: p.bonus, burden: p.burden };
-    const d = p.desc || '';
-    // Look for patterns like "BÔNUS: ... FARDO: ..." or "BÔNUS: ... REVÉS: ..."
-    const bonusMatch = d.match(/B[ÔO]NUS:\s*(.*?)(?=\s*(FARDO|REV[ÉE]S|REVERSO):|$)/i);
-    const burdenMatch = d.match(/(FARDO|REV[ÉE]S|REVERSO):\s*(.*)/i);
-
-    return {
-      bonus: bonusMatch ? bonusMatch[1].trim() : (d && !burdenMatch ? d : null),
-      burden: burdenMatch ? burdenMatch[2].trim() : null,
-      burdenLabel: burdenMatch ? burdenMatch[1].trim() : 'Fardo'
-    };
-  };
-
-  const { bonus, burden, burdenLabel = 'Fardo' } = parseLegacy(poder);
+  const hasBookText = poder.bookPage != null && Boolean(poder.desc);
+  const legacyBonus = hasBookText ? undefined : poder.desc?.match(/B[ÔO]NUS:\s*([\s\S]*?)(?=\s*(?:FARDO|REV[ÉE]S|REVERSO):|$)/i);
+  const legacyBurden = hasBookText ? undefined : poder.desc?.match(/(FARDO|REV[ÉE]S|REVERSO):\s*([\s\S]*)/i);
+  const bonus = poder.sheetSummary?.bonus ?? poder.bonus ?? legacyBonus?.[1].trim();
+  const burden = poder.sheetSummary?.burden ?? poder.burden ?? legacyBurden?.[2].trim();
+  const burdenLabel = legacyBurden?.[1] ?? 'Fardo';
+  const source = poder.bookPage ? `${poder.bookTitle ?? 'Livro II'} · p. ${poder.bookPage}` : undefined;
 
   return (
     <div
-      className={`relative rounded-xl border overflow-hidden p-3 h-full flex flex-col ${isHigh ? 'border-amber-800/50' : 'border-purple-900/40'}`}
+      className={`relative min-w-0 rounded-[var(--radius-card)] border p-3 ${isHigh ? 'border-amber-800/50' : 'border-purple-900/40'}`}
       style={{ background: `linear-gradient(135deg, rgba(24,24,27,0.8), ${isHigh ? 'rgba(234,179,8,0.06)' : 'rgba(168,85,247,0.06)'})` }}
     >
       <div className="absolute top-1.5 left-1.5 w-3 h-3 border-t border-l border-zinc-700/40 rounded-tl" />
       <div className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b border-r border-zinc-700/40 rounded-br" />
 
       <div className="flex items-start justify-between mb-2 gap-2">
-        <span className="text-sm text-zinc-200 font-medium">{poder.nome}</span>
+        <span className="min-w-0 break-words text-sm font-medium text-zinc-200">{poder.nome}</span>
         <div className="flex items-center gap-1.5 shrink-0">
           <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${isHigh ? 'bg-amber-900/30 border-amber-700/40 text-amber-400' : 'bg-purple-900/30 border-purple-800/40 text-purple-400'}`}>
             {poder.seq}
@@ -493,8 +387,8 @@ const PoderInatoCard = memo(function PoderInatoCard({ poder, onRoll }: { poder: 
         </div>
       </div>
 
-      <div className="space-y-2 flex-grow">
-        {poder.bookPage && <p className="text-xs text-zinc-400">{poder.bookTitle ?? 'Livro II'} · p. {poder.bookPage}</p>}
+      <div className="space-y-2">
+        {source && !hasBookText && <p className="text-xs text-zinc-400">{source}</p>}
         {bonus && (
           <div className="rounded-lg border border-emerald-800/40 bg-emerald-950/25 px-2.5 py-2 group hover:bg-emerald-950/35 transition-colors">
             <div className="flex items-center gap-1.5 mb-1">
@@ -515,8 +409,13 @@ const PoderInatoCard = memo(function PoderInatoCard({ poder, onRoll }: { poder: 
           </div>
         )}
 
-        {!bonus && !burden && poder.desc && (
-           <p className="text-xs text-zinc-500 leading-relaxed italic">{poder.desc}</p>
+        {hasBookText && (
+          <PowerDisclosure label="Regra completa" detail={source}>
+            <p className="whitespace-pre-line break-words text-xs leading-relaxed text-zinc-300">{poder.desc}</p>
+          </PowerDisclosure>
+        )}
+        {!hasBookText && !legacyBonus && !legacyBurden && poder.desc && (
+          <p className="whitespace-pre-line break-words text-xs leading-relaxed text-zinc-300">{poder.desc}</p>
         )}
       </div>
     </div>
@@ -656,7 +555,6 @@ export const BeyonderTab = memo(function BeyonderTab({
   character,
   onCharacterChange,
   onOpenImprovementModal,
-  onOpenNarrativeDiceRoller,
   canUseSefirah = false,
   allowedSefirahIds = [],
   agent,
@@ -1068,56 +966,6 @@ export const BeyonderTab = memo(function BeyonderTab({
 
   const totalAcquired = Object.values(groupedAbilities).reduce((sum, list) => sum + (list?.length || 0), 0);
 
-  const getAttrValue = (attrName: string) => {
-    const c = character as any;
-    const value =
-      c?.[attrName] ??
-      c?.attributes?.[attrName] ??
-      c?.agentAttrs?.[attrName] ??
-      c?.atributos?.[attrName] ??
-      0;
-    return Number.isFinite(Number(value)) ? Number(value) : 0;
-  };
-
-  const getSkillValue = (skillName: string) => {
-    const c = character as any;
-    const pools = [
-      ...(Array.isArray(c?.skillsGerais) ? c.skillsGerais : []),
-      ...(Array.isArray(c?.skillsInvestigativas) ? c.skillsInvestigativas : []),
-      ...(Array.isArray(c?.skills) ? c.skills : []),
-    ];
-    const normalized = String(skillName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const found = pools.find((s: any) => {
-      const name = String(s?.name || s?.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      return name === normalized;
-    });
-    const value = found?.pts ?? found?.points ?? found?.value ?? 0;
-    return Number.isFinite(Number(value)) ? Number(value) : 0;
-  };
-
-  const rollBeyonderPower = (powerName: string, seqNum: number, description?: string, effectivePe?: number | null) => {
-    if (!onOpenNarrativeDiceRoller) return;
-    const highTier = seqNum <= 4;
-    const attrKey = highTier ? 'espiritualidade' : 'inteligencia';
-    const attrLabel = highTier ? 'Espiritualidade' : 'Inteligência';
-    const attrPool = getAttrValue(attrKey);
-    const skillPool = Math.max(0, getSkillValue('Ocultismo'));
-    const basePe = extractPeCost(description);
-    const peCost = effectivePe ?? (basePe ? getEffectivePeCost(basePe, { character } as any, allPathways) : null);
-
-    onOpenNarrativeDiceRoller({
-      actionName: peCost ? `${powerName} | Custo ${peCost} PE` : powerName,
-      skillName: `${attrLabel} + Ocultismo`,
-      attrPool,
-      skillPool,
-    });
-  };
-
-  const handleRollPoderInato = (poder: any) => {
-    const seqNum = parseInt(String(poder?.seq).match(/\d+/)?.[0] ?? '9');
-    rollBeyonderPower(String(poder?.nome || 'Poder Inato'), seqNum, String(poder?.desc || ''));
-  };
-
   return (
     <div className="space-y-4 p-4 text-sm">
 
@@ -1219,7 +1067,7 @@ export const BeyonderTab = memo(function BeyonderTab({
             const isPathBoon = normPath === 'CAMINHO DO DEVORADOR' || normPath === 'CAMINHO DO PATRIARCA';
             const pathSequence = isPathBoon ? (character?.boonSequence ?? 9) : (character?.sequence ?? sequence ?? 9);
 
-            const pathPoderesInatos = ((pd.poderesInatos || []) as any[])
+            const pathPoderesInatos = (pd.poderesInatos ?? [])
               .filter((p: any) => parseInt(String(p.seq).match(/\d+/)?.[0] ?? '99') >= pathSequence)
               .sort((a: any, b: any) => parseInt(b.seq.match(/\d+/)?.[0] ?? '0') - parseInt(a.seq.match(/\d+/)?.[0] ?? '0'));
 
@@ -1359,9 +1207,9 @@ export const BeyonderTab = memo(function BeyonderTab({
                   {/* Poderes Inatos */}
                   {showPod && displayPoderes.length > 0 && (
                     <AccordionSection title="Poderes Inatos" icon={<Eye className="w-4 h-4 text-purple-400 shrink-0" />} badge={displayPoderes.length} defaultOpen={todosFilter !== 'all' || pathIdx === 0}>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {displayPoderes.map((poder: any, idx: number) => (
-                          <PoderInatoCard key={idx} poder={poder} onRoll={() => handleRollPoderInato(poder)} />
+                      <div className="space-y-2">
+                        {displayPoderes.map((poder, idx) => (
+                          <PoderInatoCard key={idx} poder={poder} />
                         ))}
                       </div>
                     </AccordionSection>
@@ -1391,7 +1239,7 @@ export const BeyonderTab = memo(function BeyonderTab({
                             if (!list?.length) return null;
                             return (
                               <AccordionSection key={seqName} title={seqName} badge={list.length}>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                <div className="space-y-2">
                                   {list.map((ability) => {
                                     const base = extractPeCost(ability.description);
                                     const eff = base ? getEffectivePeCost(base, { character } as any, allPathways) : null;
@@ -1417,7 +1265,7 @@ export const BeyonderTab = memo(function BeyonderTab({
                                   {pathSkillTreeCount}
                                 </span>
                               </div>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                              <div className="space-y-2">
                                 {pathGroupedSkillTreeNodes.nestedNodes.map((item) => (
                                   <SkillNodeCard
                                     key={`${item.pathId}/${item.id}`}
@@ -1843,9 +1691,9 @@ export const BeyonderTab = memo(function BeyonderTab({
             badge={poderesInatos.length}
             defaultOpen
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {poderesInatos.map((poder: any, idx: number) => (
-                <PoderInatoCard key={idx} poder={poder} onRoll={() => handleRollPoderInato(poder)} />
+            <div className="space-y-2">
+              {poderesInatos.map((poder, idx) => (
+                <PoderInatoCard key={idx} poder={poder} />
               ))}
             </div>
           </AccordionSection>
@@ -1950,7 +1798,7 @@ export const BeyonderTab = memo(function BeyonderTab({
                             </div>
                           </button>
                           {isSeqOpen && (
-                            <div className="px-3 pb-3 grid grid-cols-1 md:grid-cols-2 gap-2 border-t border-zinc-800/30 pt-2">
+                            <div className="px-3 pb-3 space-y-2 border-t border-zinc-800/30 pt-2">
                               {list.map((ability) => {
                                 const base = extractPeCost(ability.description);
                                 const eff = base ? getEffectivePeCost(base, { character } as any, allPathways) : null;
@@ -1971,7 +1819,7 @@ export const BeyonderTab = memo(function BeyonderTab({
                   : Object.entries(groupedAbilities).map(([seqName, list]) => (
                       <div key={seqName} className="space-y-2">
                         <p className="text-[10px] uppercase tracking-widest text-zinc-600 mt-1">{seqName}</p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div className="space-y-2">
                           {list.map((ability) => (
                             <InateAbilityCard
                               key={ability.id}
@@ -1991,7 +1839,7 @@ export const BeyonderTab = memo(function BeyonderTab({
                         {visibleSkillTreeCardCount}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <div className="space-y-2">
                       {groupedSkillTreeNodes.nestedNodes.map((item) => (
                         <SkillNodeCard
                           key={`${item.pathId}/${item.id}`}
