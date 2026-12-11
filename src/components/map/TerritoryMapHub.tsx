@@ -58,7 +58,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent } from "react";
 import { appCheckHeaders } from "@/lib/firebase/config";
 import type { GeocodeResult } from "@/app/api/geocode/route";
@@ -159,6 +159,7 @@ import type {
   NpcComposite,
 } from "@/lib/v5/types";
 import { buildCampaignMentionTargets } from "@/lib/wiki/mentions";
+import { refugeMapId, refugeSheetId } from "@/lib/map/refugeMap";
 import { HexInspectorPanel } from "./HexInspectorPanel";
 import type { MapFocusTarget, MapPlacingMode, MapViewportSnapshot } from "./LeafletMapCanvas";
 import { PlayerMapToolbar } from "./PlayerMapToolbar";
@@ -401,6 +402,7 @@ export function TerritoryMapHub() {
   const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { pushToast } = useToast();
 
   const isPlayerCartographyOnly = Boolean(campaign.playerCartographyMode);
@@ -727,7 +729,10 @@ export function TerritoryMapHub() {
 
   const mapParam = searchParams?.get("map");
   useEffect(() => {
-    if (mapParam) setActiveMapId(normalizeMapId(mapParam));
+    if (!mapParam || refugeSheetId(mapParam)) return;
+    const id = normalizeMapId(mapParam);
+    setActiveMapId(id);
+    if (id === "player_map") setMapHistory([{ mapId: id, label: "Mapa dos Jogadores" }]);
   }, [mapParam]);
 
   // Deep link: ?pin=<pinId>
@@ -2188,7 +2193,7 @@ export function TerritoryMapHub() {
 
         {isPlayerMapView && selectedHexTarget && !selectedPin && !selectedZone && !selectedRoute && !selectedLabel ? (
           <HexInspectorPanel
-            campaignId={campaign.id}
+            onEnterRefuge={() => router.push(`/c/${campaign.id}/map?map=${refugeMapId("main")}`)}
             campaignSystem={campaign.system ?? "generic"}
             hex={hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key) ?? null}
             isFrontier={selectedHexTarget.isFrontier}

@@ -239,6 +239,8 @@ describe("map Firestore payload sanitization", () => {
 
   it("accepts player_map in normalizeMapId and builds valid sketch payloads", () => {
     expect(normalizeMapId("player_map")).toBe("player_map");
+    expect(normalizeMapId("refuge_main")).toBe("refuge_main");
+    expect(normalizeMapId("refuge_ficha-2")).toBe("refuge_ficha-2");
 
     const sketch = buildMapSketchCreateData("campaign-1", {
       mapId: "player_map",

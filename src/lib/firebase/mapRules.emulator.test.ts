@@ -1,24 +1,36 @@
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import {
+  collection,
   connectFirestoreEmulator,
   doc,
   getDocFromServer,
+  getDocsFromServer,
   getFirestore,
+  query,
+  serverTimestamp,
   setDoc,
+  updateDoc,
+  where,
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { createCampaign, joinCampaignByCode } from "./campaigns";
+import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
 import {
   buildMapConfigData,
   buildMapHexCreateData,
   buildMapRouteCreateData,
+  createMapLabel,
+  createMapPin,
   createMapRoute,
+  createMapSketch,
+  deleteMapSketch,
   deleteMapHex,
   savePlayerMapAttachment,
   updateMapRoute,
   upsertMapHex,
 } from "./map";
+import { createGroupSheet, setGroupSheetAllowPlayerEdit } from "./groupSheet";
+import { saveRefugeTerrain } from "./refugeMap";
 
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
@@ -261,3 +273,69 @@ it.skipIf(!host)(
   },
   30000
 );
+
+it.skipIf(!host)("isola a planta por ficha e aplica allowPlayerEdit às cinco coleções", async () => {
+  const owner = client("gm-refuge-map");
+  const member = client("player-refuge-map");
+  const outsider = client("outsider-refuge-map");
+
+  db = owner.connection;
+  const { id: campaignId, inviteCode } = await createCampaign(owner.user, {
+    system: "assimilacao",
+    name: "Farol de Pedra",
+  });
+  const sheet = await createGroupSheet(campaignId, "assimilacao", owner.user.uid, "Torre");
+  await setGroupSheetAllowPlayerEdit(campaignId, owner.user.uid, true, "assimilacao", sheet);
+  await updateCampaignSettings(campaignId, { playerCartographyMode: true });
+  await setGroupSheetAllowPlayerEdit(campaignId, owner.user.uid, false, "assimilacao");
+
+  db = member.connection;
+  await joinCampaignByCode(member.user, inviteCode);
+  const mapId = `refuge_${sheet}`;
+  const author = { mapId, createdBy: member.user.uid };
+  const point = SAMPLE_POINTS[0];
+  const writes = (id: string) => {
+    const entry = { ...author, mapId: id };
+    return [
+      saveRefugeTerrain(campaignId, id, 1, -1, "fertile"),
+      createMapSketch(campaignId, { ...entry, points: SAMPLE_POINTS }),
+      createMapPin(campaignId, { ...entry, ...point, label: "Portão" }),
+      createMapLabel(campaignId, { ...entry, ...point, text: "Depósito" }),
+      createMapRoute(campaignId, { ...entry, points: SAMPLE_POINTS, name: "Córrego" }),
+    ] as const;
+  };
+
+  const [, sketchId, pinId] = await Promise.all(writes(mapId));
+  await Promise.all(writes("refuge_main").map((write) =>
+    expect(write).rejects.toMatchObject({ code: "permission-denied" })
+  ));
+
+  for (const name of ["mapHexes", "mapSketches", "mapPins", "mapLabels", "mapRoutes"]) {
+    const filters = [where("mapId", "==", mapId)];
+    if (["mapPins", "mapLabels", "mapRoutes"].includes(name)) filters.push(where("isVisible", "==", true));
+    if (name === "mapPins") filters.push(where("isSecret", "==", false));
+    const forClient = (connection: typeof db) => query(collection(connection, "campaigns", campaignId, name), ...filters);
+    expect((await getDocsFromServer(forClient(member.connection))).size).toBe(1);
+    await expect(getDocsFromServer(forClient(outsider.connection))).rejects.toMatchObject({ code: "permission-denied" });
+  }
+
+  const pin = doc(db, "campaigns", campaignId, "mapPins", pinId);
+  await updateDoc(pin, { label: "Portão Norte", updatedAt: serverTimestamp() });
+  await expect(updateDoc(pin, { mapId: "player_map" })).rejects.toMatchObject({ code: "permission-denied" });
+  const hex = doc(db, "campaigns", campaignId, "mapHexes", `${mapId}_1_-1`);
+  await expect(updateDoc(hex, { refugeTerrain: "unknown", updatedAt: serverTimestamp() }))
+    .rejects.toMatchObject({ code: "permission-denied" });
+
+  db = owner.connection;
+  await setGroupSheetAllowPlayerEdit(campaignId, owner.user.uid, false, "assimilacao", sheet);
+  db = member.connection;
+  await expect(deleteMapSketch(campaignId, sketchId)).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(saveRefugeTerrain(campaignId, mapId, 1, -1, "stone")).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(updateDoc(pin, { label: "Portão Sul", updatedAt: serverTimestamp() }))
+    .rejects.toMatchObject({ code: "permission-denied" });
+
+  db = owner.connection;
+  await saveRefugeTerrain(campaignId, mapId, 1, -1, "stone");
+  expect((await getDocFromServer(doc(db, "campaigns", campaignId, "mapHexes", `${mapId}_1_-1`))).get("refugeTerrain"))
+    .toBe("stone");
+}, 30000);

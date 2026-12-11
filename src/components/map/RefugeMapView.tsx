@@ -1,0 +1,221 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ChevronRight, Pencil, Trash2, Undo2 } from "lucide-react";
+import { RefugeHexBlueprint } from "@/components/group/RefugeHexBlueprint";
+import { RefugeShopModal } from "@/components/group/RefugeShopModal";
+import { RefugeSketchLayer, REFUGE_DRAWING_TOOLS, type RefugeDrawingTool } from "@/components/group/RefugeSketchLayer";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { useCampaign } from "@/components/providers/CampaignProvider";
+import { useToast } from "@/components/ui/ToastProvider";
+import { RpgPanel } from "@/components/rpg";
+import { formatFirebaseError } from "@/lib/firebase/auth";
+import { adjustGroupProjectStep, moveRefugeBuildingHex, purchaseRefugeBuilding, subscribeGroupSheet } from "@/lib/firebase/groupSheet";
+import {
+  createMapLabel, createMapPin, createMapRoute, createMapSketch,
+  deleteMapLabel, deleteMapPin, deleteMapRoute, deleteMapSketch,
+  subscribeMapLabels, subscribeMapPins, subscribeMapRoutes, subscribeMapSketches,
+} from "@/lib/firebase/map";
+import { saveRefugeTerrain, subscribeRefugeTerrain } from "@/lib/firebase/refugeMap";
+import { refugeMapId, type RefugeTerrain } from "@/lib/map/refugeMap";
+import type { GroupSheetData } from "@/lib/systems/groupSheet";
+import type { CampaignMapLabel, CampaignMapPin, CampaignMapPoint, CampaignMapRoute, CampaignMapSketch } from "@/lib/v5/types";
+
+const actionClass = "btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium";
+
+export function RefugeMapView({ sheetId }: { sheetId: string }) {
+  const { campaign, isStoryteller } = useCampaign();
+  const { user } = useAuth();
+  const { pushToast } = useToast();
+  const campaignId = campaign.id;
+  const mapId = refugeMapId(sheetId);
+  const hasPlayerMap = isStoryteller || campaign.playerCartographyMode;
+
+  const [sheet, setSheet] = useState<GroupSheetData | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [terrain, setTerrain] = useState<Record<string, RefugeTerrain>>({});
+  const [sketches, setSketches] = useState<CampaignMapSketch[]>([]);
+  const [pins, setPins] = useState<CampaignMapPin[]>([]);
+  const [routes, setRoutes] = useState<CampaignMapRoute[]>([]);
+  const [labels, setLabels] = useState<CampaignMapLabel[]>([]);
+  const [catalogSector, setCatalogSector] = useState<{ q: number; r: number } | null>(null);
+
+  const [drawing, setDrawing] = useState(false);
+  const [tool, setTool] = useState<RefugeDrawingTool>("free");
+  const [color, setColor] = useState("#e3bc7a");
+  const [weight, setWeight] = useState(3);
+  const [dashed, setDashed] = useState(false);
+  const [annotation, setAnnotation] = useState("");
+  const [showAnnotations, setShowAnnotations] = useState(true);
+
+  const canEdit = Boolean(user && sheet && (isStoryteller || sheet.allowPlayerEdit));
+  const isNamedTool = tool === "pin" || tool === "label" || tool === "route";
+  const lastSketch = sketches.findLast((sketch) => isStoryteller || sketch.createdBy === user?.uid);
+
+  useEffect(() => {
+    const report = (error: Error) => pushToast({
+      title: "Erro ao carregar dados da planta",
+      description: formatFirebaseError(error),
+      variant: "error",
+    });
+    const subscriptions = [
+      subscribeGroupSheet(campaignId, "assimilacao", setSheet, (error) => setLoadError(formatFirebaseError(error)), sheetId),
+      subscribeRefugeTerrain(campaignId, mapId, setTerrain, report),
+      subscribeMapSketches(campaignId, setSketches, report, mapId),
+      subscribeMapPins(campaignId, isStoryteller, setPins, report, mapId),
+      subscribeMapRoutes(campaignId, isStoryteller, setRoutes, report, mapId),
+      subscribeMapLabels(campaignId, isStoryteller, setLabels, report, mapId),
+    ];
+    return () => subscriptions.forEach((unsubscribe) => unsubscribe());
+  }, [campaignId, isStoryteller, mapId, pushToast, sheetId]);
+
+  async function save(title: string, operation: () => Promise<unknown>) {
+    if (!canEdit) return false;
+    try {
+      await operation();
+      return true;
+    } catch (error) {
+      pushToast({ title, description: formatFirebaseError(error), variant: "error" });
+      return false;
+    }
+  }
+
+  async function draw(points: CampaignMapPoint[]) {
+    if (!user || !canEdit || !drawing || tool === "eraser") return;
+    const text = annotation.trim();
+    if (isNamedTool && !text) return;
+    const author = { mapId, createdBy: user.uid, createdByName: user.displayName || "" };
+    const style = dashed ? "dashed" : "solid";
+    const [point] = points;
+    const success = await save("Falha ao salvar anotação", async () => {
+      if (tool === "label") return createMapLabel(campaignId, { ...author, ...point, text, color });
+      if (tool === "pin") return createMapPin(campaignId, { ...author, ...point, label: text, color });
+      if (points.length < 2) return;
+      if (tool === "route") return createMapRoute(campaignId, { ...author, name: text, points, color, style, weight });
+      return createMapSketch(campaignId, { ...author, points, color, style, weight });
+    });
+    if (success && isNamedTool) setAnnotation((current) => current === annotation ? "" : current);
+  }
+
+  const annotations = [
+    ...pins.map((pin) => ({ ...pin, name: pin.label, kind: "Marcador", remove: deleteMapPin })),
+    ...routes.map((route) => ({ ...route, kind: "Rota", remove: deleteMapRoute })),
+    ...labels.map((label) => ({ ...label, name: label.text, kind: "Rótulo", remove: deleteMapLabel })),
+  ];
+
+  return (
+    <main className="chronicle-scroll h-full overflow-y-auto bg-[var(--bg-base)] px-3 pt-4 pb-24 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-4">
+        <nav aria-label="Caminho do mapa" className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+          <Link className={actionClass} href={`/c/${campaignId}/map${hasPlayerMap ? "?map=player_map" : ""}`}>
+            {hasPlayerMap ? "Mapa dos Jogadores" : "Mapa de Territórios"}
+          </Link>
+          <ChevronRight size={16} aria-hidden />
+          <span className="min-w-0 break-words font-display text-lg" aria-current="page">{sheet?.name || "Refúgio"}</span>
+        </nav>
+
+        {loadError ? <p role="alert">{loadError}</p> : !sheet ? <p role="status">Carregando ficha do Refúgio…</p> : (
+          <RpgPanel className="space-y-4 p-3 sm:p-5">
+            <div role="group" aria-label="Modo da planta" className="flex flex-wrap gap-2">
+              <button type="button" className={actionClass} aria-pressed={!drawing} onClick={() => setDrawing(false)}>Planta</button>
+              <button type="button" className={actionClass} aria-pressed={drawing} onClick={() => { setDrawing(true); setShowAnnotations(true); }}>
+                <Pencil size={16} aria-hidden /> Desenho
+              </button>
+              {!drawing && <button type="button" className={actionClass} aria-pressed={showAnnotations} onClick={() => setShowAnnotations((visible) => !visible)}>Anotações</button>}
+            </div>
+
+            {drawing && (canEdit ? (
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="text-sm">
+                  Ferramenta
+                  <select className="input-dark mt-1 block min-h-11" value={tool} onChange={(event) => setTool(event.target.value as RefugeDrawingTool)}>
+                    {Object.entries(REFUGE_DRAWING_TOOLS).map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+                  </select>
+                </label>
+                {isNamedTool && <label className="min-w-0 text-sm">
+                  Nome
+                  <input className="input-dark mt-1 block min-h-11 max-w-full" maxLength={120} value={annotation} onChange={(event) => setAnnotation(event.target.value)} />
+                </label>}
+                <label className="text-sm">
+                  Cor
+                  <input type="color" className="input-dark mt-1 block h-11 w-14" value={color} onChange={(event) => setColor(event.target.value)} />
+                </label>
+                <label className="text-sm">
+                  Espessura
+                  <select className="input-dark mt-1 block min-h-11" value={weight} onChange={(event) => setWeight(Number(event.target.value))}>
+                    {[1, 3, 5, 8].map((width) => <option key={width}>{width}</option>)}
+                  </select>
+                </label>
+                <button type="button" className={actionClass} aria-pressed={dashed} onClick={() => setDashed((active) => !active)}>Tracejado</button>
+                <button type="button" className={actionClass} disabled={!lastSketch} onClick={() => {
+                  if (lastSketch) void save("Falha ao apagar traço", () => deleteMapSketch(campaignId, lastSketch.id));
+                }}>
+                  <Undo2 size={16} aria-hidden /> Desfazer traço
+                </button>
+              </div>
+            ) : <p className="text-sm text-[var(--text-secondary)]">Desenho em modo de leitura.</p>)}
+
+            <RefugeHexBlueprint
+              sheet={sheet}
+              canEdit={canEdit && !drawing}
+              terrain={terrain}
+              drawing={drawing && canEdit}
+              onAdjustProject={(id, delta) => {
+                if (user) void save("Falha ao atualizar obra", () => adjustGroupProjectStep(campaignId, user.uid, id, delta, "assimilacao", sheetId));
+              }}
+              onMoveBuildingHex={(id, q, r) => user
+                ? save("Falha ao posicionar construção", () => moveRefugeBuildingHex(campaignId, user.uid, sheetId, id, q, r))
+                : Promise.resolve(false)}
+              onOpenCatalog={setCatalogSector}
+              onTerrainChange={(q, r, value) => void save("Falha ao alterar terreno", () => saveRefugeTerrain(campaignId, mapId, q, r, value))}
+              drawLayer={showAnnotations ? (bounds) => (
+                <RefugeSketchLayer
+                  key={`${drawing}:${tool}`}
+                  bounds={bounds}
+                  tool={drawing && canEdit && (!isNamedTool || annotation.trim()) ? tool : null}
+                  color={color}
+                  weight={weight}
+                  dashed={dashed}
+                  sketches={sketches}
+                  pins={pins}
+                  routes={routes}
+                  labels={labels}
+                  onDraw={(points) => void draw(points)}
+                  canErase={(sketch) => isStoryteller || sketch.createdBy === user?.uid}
+                  onErase={(sketch) => void save("Falha ao apagar traço", () => deleteMapSketch(campaignId, sketch.id))}
+                />
+              ) : undefined}
+            />
+
+            {drawing && annotations.length > 0 && (
+              <ul className="grid gap-2 sm:grid-cols-2" aria-label="Anotações da planta">
+                {annotations.map((item) => (
+                  <li key={`${item.kind}:${item.id}`} className="flex min-w-0 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2 text-sm">
+                    <span className="min-w-0 break-words">{item.name} · {item.kind}</span>
+                    {canEdit && (isStoryteller || item.createdBy === user?.uid) && (
+                      <button type="button" className={actionClass} aria-label={`Apagar ${item.name}`} onClick={() => void save("Falha ao apagar anotação", () => item.remove(campaignId, item.id))}>
+                        <Trash2 size={16} aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <RefugeShopModal
+              open={Boolean(catalogSector && canEdit)}
+              onClose={() => setCatalogSector(null)}
+              data={sheet.assimilacao}
+              isStoryteller={isStoryteller}
+              buy={(plan, payment, completed, steps) => {
+                if (!user || !catalogSector || ((payment === "grant" || completed) && !isStoryteller)) return Promise.resolve(false);
+                return save("Falha ao iniciar construção", () => purchaseRefugeBuilding(campaignId, user.uid, sheetId, plan, payment, completed, steps, catalogSector));
+              }}
+            />
+          </RpgPanel>
+        )}
+      </div>
+    </main>
+  );
+}

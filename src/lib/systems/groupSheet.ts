@@ -482,10 +482,14 @@ export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, actio
     infrastructure, buildings: data.buildings.filter(b => b.id !== id)};
 }
 
-export function refugeRingRadius(populationCurrent: number, buildingsCount: number): number {
-  if (populationCurrent >= 9 || buildingsCount >= 18) return 3;
-  if (populationCurrent >= 5 || buildingsCount >= 6) return 2;
-  return 1;
+export function refugeRingRadius(populationCurrent: number, buildings: AssimilacaoBuilding[]): number {
+  let growth = 2;
+  if (populationCurrent >= 15 || buildings.length >= 36) growth = 4;
+  else if (populationCurrent >= 9 || buildings.length >= 18) growth = 3;
+  return buildings.reduce((radius, { hexQ, hexR }) => {
+    if (hexQ == null || hexR == null) return radius;
+    return Math.max(radius, Math.min(8, Math.max(Math.abs(hexQ), Math.abs(hexR), Math.abs(hexQ + hexR))));
+  }, growth);
 }
 
 export function generateRefugeHexCoords(
@@ -512,7 +516,6 @@ export function resolveRefugeHexAssignments(
 ): Map<string, AssimilacaoBuilding> {
   const result = new Map<string, AssimilacaoBuilding>();
   const validKeys = new Set(coords.map((c) => c.key));
-  const unplaced: AssimilacaoBuilding[] = [];
 
   for (const b of buildings) {
     if (
@@ -524,16 +527,10 @@ export function resolveRefugeHexAssignments(
       const k = `${b.hexQ}_${b.hexR}`;
       if (k !== "0_0" && validKeys.has(k) && !result.has(k)) {
         result.set(k, b);
-        continue;
       }
     }
-    unplaced.push(b);
   }
 
-  const freeSlots = coords.filter((c) => c.key !== "0_0" && !result.has(c.key));
-  for (let i = 0; i < unplaced.length && i < freeSlots.length; i++) {
-    result.set(freeSlots[i].key, unplaced[i]);
-  }
   return result;
 }
 
@@ -543,30 +540,22 @@ export function placeRefugeBuilding(
   q: number,
   r: number
 ): AssimilacaoGroupData {
-  const safeQ = Math.max(-4, Math.min(4, Math.trunc(q))) || 0;
-  const safeR = Math.max(-4, Math.min(4, Math.trunc(r))) || 0;
-  if (safeQ === 0 && safeR === 0) {
+  if (q === 0 && r === 0) {
     throw new Error("O hexágono central pertence ao Núcleo do Refúgio.");
   }
-  const target = data.buildings.find((b) => b.id === buildingId);
-  if (!target) {
+  const radius = refugeRingRadius(data.stats.population.current, data.buildings);
+  if (!Number.isInteger(q) || !Number.isInteger(r) || Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > radius) {
+    throw new Error("Setor fora da planta do Refúgio.");
+  }
+  if (!data.buildings.some((building) => building.id === buildingId)) {
     throw new Error("Construção não encontrada.");
   }
-  const occupant = data.buildings.find(
-    (b) => b.id !== buildingId && b.hexQ === safeQ && b.hexR === safeR
+  if (data.buildings.some((building) => building.id !== buildingId && building.hexQ === q && building.hexR === r)) {
+    throw new Error("Já existe uma construção neste setor.");
+  }
+  const buildings = data.buildings.map((building) =>
+    building.id === buildingId ? { ...building, hexQ: q, hexR: r } : building
   );
-  const buildings = data.buildings.map((b) => {
-    if (b.id === buildingId) return { ...b, hexQ: safeQ, hexR: safeR };
-    if (occupant && b.id === occupant.id) {
-      return {
-        ...b,
-        ...(typeof target.hexQ === "number" && typeof target.hexR === "number"
-          ? { hexQ: target.hexQ, hexR: target.hexR }
-          : {}),
-      };
-    }
-    return b;
-  });
   return { ...data, buildings };
 }
 
@@ -868,10 +857,10 @@ export function normalizeGroupSheet(
               ...(b.appliedBonus ? {appliedBonus: b.appliedBonus} : {}),
               ...(typeof b.notes === "string" ? { notes: b.notes } : {}),
               ...(typeof b.hexQ === "number" && Number.isFinite(b.hexQ)
-                ? { hexQ: clampGroupMetric(b.hexQ, -4, 4) }
+                ? { hexQ: clampGroupMetric(b.hexQ, -8, 8) }
                 : {}),
               ...(typeof b.hexR === "number" && Number.isFinite(b.hexR)
-                ? { hexR: clampGroupMetric(b.hexR, -4, 4) }
+                ? { hexR: clampGroupMetric(b.hexR, -8, 8) }
                 : {}),
             }))
           : [],

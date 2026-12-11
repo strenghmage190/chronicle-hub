@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { TerritoryMapHub } from "@/components/map/TerritoryMapHub";
+import { CampaignMapView } from "@/components/map/CampaignMapView";
 
 export default function TerritoryMapPage() {
   return (
@@ -10,7 +10,7 @@ export default function TerritoryMapPage() {
         </div>
       }
     >
-      <TerritoryMapHub />
+      <CampaignMapView />
     </Suspense>
   );
 }

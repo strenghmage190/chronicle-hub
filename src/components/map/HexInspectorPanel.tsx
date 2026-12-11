@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Compass,
@@ -33,7 +32,7 @@ import type {
 } from "@/lib/v5/types";
 
 interface HexInspectorPanelProps {
-  campaignId: string;
+  onEnterRefuge?: () => void;
   campaignSystem: string;
   hex: CampaignMapHex | null;
   isFrontier: boolean;
@@ -68,7 +67,7 @@ const NEXT_STATUS: Record<MapHexResourceStatus, MapHexResourceStatus> = {
 };
 
 export function HexInspectorPanel({
-  campaignId,
+  onEnterRefuge,
   campaignSystem,
   hex,
   isFrontier,
@@ -186,6 +185,16 @@ export function HexInspectorPanel({
           <X className="h-4 w-4" />
         </button>
       </div>
+
+      {isOriginRefuge && campaignSystem === "assimilacao" && onEnterRefuge && (
+        <button
+          type="button"
+          onClick={onEnterRefuge}
+          className="btn-accent mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-semibold"
+        >
+          <DoorOpen size={16} aria-hidden /> Entrar no Refúgio
+        </button>
+      )}
 
       <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 flex flex-1 flex-col gap-3">
         <div className="space-y-1">
@@ -421,14 +430,6 @@ export function HexInspectorPanel({
                 <Compass className="h-3.5 w-3.5 text-rose-300" />
                 <span className="truncate">Expedição</span>
               </button>
-            ) : isOriginRefuge && campaignSystem === "assimilacao" ? (
-              <Link
-                href={`/c/${campaignId}/group`}
-                className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
-              >
-                <DoorOpen className="h-3.5 w-3.5 text-amber-300" />
-                <span className="truncate">Entrar Refúgio</span>
-              </Link>
             ) : null}
           </div>
         </div>

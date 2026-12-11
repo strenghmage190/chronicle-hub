@@ -2,6 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
+import { buildShapeSketchPoints } from "@/lib/map/sketchGeometry";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -369,56 +370,6 @@ function distancePointToSegmentPx(
   if (lenSq <= 0.0001) return Math.hypot(px - ax, py - ay);
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-}
-
-function buildShapeSketchPoints(
-  shape: "line" | "rect" | "circle" | "arrow",
-  start: CampaignMapPoint,
-  end: CampaignMapPoint
-): CampaignMapPoint[] {
-  if (shape === "line") {
-    return [start, end];
-  }
-  if (shape === "rect") {
-    return [
-      { lat: start.lat, lng: start.lng },
-      { lat: start.lat, lng: end.lng },
-      { lat: end.lat, lng: end.lng },
-      { lat: end.lat, lng: start.lng },
-      { lat: start.lat, lng: start.lng },
-    ];
-  }
-  if (shape === "circle") {
-    const r = Math.hypot(end.lat - start.lat, end.lng - start.lng);
-    if (r <= 0.0001) return [start, end];
-    const steps = 28;
-    const pts: CampaignMapPoint[] = [];
-    for (let i = 0; i <= steps; i++) {
-      const a = (i / steps) * Math.PI * 2;
-      pts.push({
-        lat: start.lat + Math.sin(a) * r,
-        lng: start.lng + Math.cos(a) * r,
-      });
-    }
-    return pts;
-  }
-  // arrow
-  const dLat = end.lat - start.lat;
-  const dLng = end.lng - start.lng;
-  const len = Math.hypot(dLat, dLng);
-  if (len <= 0.0001) return [start, end];
-  const headLen = Math.min(len * 0.28, Math.max(len * 0.14, 18));
-  const angle = Math.atan2(dLat, dLng);
-  const spread = Math.PI / 6;
-  const h1: CampaignMapPoint = {
-    lat: end.lat - Math.sin(angle - spread) * headLen,
-    lng: end.lng - Math.cos(angle - spread) * headLen,
-  };
-  const h2: CampaignMapPoint = {
-    lat: end.lat - Math.sin(angle + spread) * headLen,
-    lng: end.lng - Math.cos(angle + spread) * headLen,
-  };
-  return [start, end, h1, end, h2];
 }
 
 export function LeafletMapCanvas({

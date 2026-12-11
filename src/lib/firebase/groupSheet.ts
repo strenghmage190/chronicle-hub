@@ -241,11 +241,12 @@ async function transactRefuge<T>(
 }
 
 export function purchaseRefugeBuilding(campaignId: string, userId: string, sheetId: string,
-  plan: RefugeBlueprint, payment: RefugePayment, completed: boolean, steps: number) {
+  plan: RefugeBlueprint, payment: RefugePayment, completed: boolean, steps: number, sector?: { q: number; r: number }) {
   const id = safeUuid();
   return transactRefuge(campaignId, userId, "assimilacao", sheetId, data => {
     const started = startRefugeBuilding(data, plan, id, payment, steps);
-    return {data: completed ? advanceRefugeProject(started, id, steps) : started, result: id};
+    const placed = sector ? placeRefugeBuilding(started, id, sector.q, sector.r) : started;
+    return {data: completed ? advanceRefugeProject(placed, id, steps) : placed, result: id};
   });
 }
 

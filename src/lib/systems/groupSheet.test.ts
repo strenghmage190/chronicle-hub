@@ -206,12 +206,10 @@ describe("economia e obras do Refúgio", () => {
   });
 
   it("gera anel hexagonal escalável e posiciona construções sem sobrepor (0, 0)", () => {
-    expect(refugeRingRadius(2, 3)).toBe(1);
-    expect(refugeRingRadius(5, 3)).toBe(2);
-    expect(refugeRingRadius(2, 6)).toBe(2);
-    expect(refugeRingRadius(9, 6)).toBe(3);
+    expect(refugeRingRadius(2, [])).toBe(2);
+    expect(refugeRingRadius(9, [])).toBe(3);
+    expect(refugeRingRadius(15, [])).toBe(4);
 
-    expect(generateRefugeHexCoords(1)).toHaveLength(7);
     expect(generateRefugeHexCoords(2)).toHaveLength(19);
 
     const data = initial();
@@ -222,9 +220,15 @@ describe("economia e obras do Refúgio", () => {
     expect(placed.buildings.find((b) => b.id === "b1")).toMatchObject({ hexQ: 1, hexR: -1 });
     expect(() => placeRefugeBuilding(placed, "b1", 0, 0)).toThrow(/Núcleo/);
 
-    const map = resolveRefugeHexAssignments(placed.buildings, generateRefugeHexCoords(1));
+    const map = resolveRefugeHexAssignments(placed.buildings, generateRefugeHexCoords(2));
     expect(map.get("0_0")).toBeUndefined();
     expect(map.get("1_-1")?.id).toBe("b1");
-    expect(Array.from(map.values()).map((b) => b.id)).toContain("b2");
+    expect([...map.values()].map((b) => b.id)).not.toContain("b2");
+    expect(() => placeRefugeBuilding(placed, "b2", 1, -1)).toThrow(/Já existe/);
+    expect(() => placeRefugeBuilding(placed, "b2", 2, 2)).toThrow(/fora da planta/);
+    expect(refugeRingRadius(2, [{ ...placed.buildings[0], hexQ: 3, hexR: 0 }])).toBe(3);
+
+    const moved = placeRefugeBuilding(placed, "b1", -2, 1);
+    expect(resolveRefugeHexAssignments(moved.buildings, generateRefugeHexCoords(2)).has("1_-1")).toBe(false);
   });
 });
