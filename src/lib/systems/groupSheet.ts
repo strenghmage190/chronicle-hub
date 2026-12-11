@@ -138,6 +138,7 @@ export interface AssimilacaoGroupData {
   residentNpcIds: string[];
   workers?: RefugeWorker[];
   refugeDay?: number;
+  refugeRadius?: number;
   threats: string[];
   stockpile: GroupInventoryItem[];
 }
@@ -505,10 +506,14 @@ export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, actio
   };
 }
 
-export function refugeRingRadius(populationCurrent: number, buildings: AssimilacaoBuilding[]): number {
-  let growth = 2;
-  if (populationCurrent >= 15 || buildings.length >= 36) growth = 4;
-  else if (populationCurrent >= 9 || buildings.length >= 18) growth = 3;
+export function refugeRingRadius(
+  populationCurrent: number,
+  buildings: AssimilacaoBuilding[],
+  minRadius = 2
+): number {
+  let growth = Math.max(2, Math.min(8, Math.round(minRadius)));
+  if (populationCurrent >= 15 || buildings.length >= 36) growth = Math.max(growth, 4);
+  else if (populationCurrent >= 9 || buildings.length >= 18) growth = Math.max(growth, 3);
   return buildings.reduce((radius, { hexQ, hexR }) => {
     if (hexQ == null || hexR == null) return radius;
     return Math.max(radius, Math.min(8, Math.max(Math.abs(hexQ), Math.abs(hexR), Math.abs(hexQ + hexR))));
@@ -916,6 +921,9 @@ export function normalizeGroupSheet(
             .map(b => ({id: b.id, title: b.name, current: 0, max: 3}))],
         workers: normalizeRefugeWorkers(rawAssim.workers),
         refugeDay: clampGroupMetric(Number(rawAssim.refugeDay ?? 0), 0, 9999),
+        ...(rawAssim.refugeRadius != null
+          ? { refugeRadius: clampGroupMetric(Number(rawAssim.refugeRadius), 2, 8) }
+          : {}),
         residentNpcIds: Array.isArray(rawAssim.residentNpcIds)
           ? rawAssim.residentNpcIds.map(String)
           : [],

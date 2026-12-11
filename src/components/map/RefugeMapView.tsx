@@ -14,7 +14,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { adjustGroupProjectStep, moveRefugeBuildingHex, purchaseRefugeBuilding, subscribeGroupSheet, updateRefugeBuilding } from "@/lib/firebase/groupSheet";
+import { adjustGroupProjectStep, moveRefugeBuildingHex, purchaseRefugeBuilding, saveGroupSheetSection, subscribeGroupSheet, updateRefugeBuilding } from "@/lib/firebase/groupSheet";
 import {
   createMapLabel, createMapPin, createMapRoute, createMapSketch,
   deleteMapLabel, deleteMapPin, deleteMapRoute, deleteMapSketch,
@@ -273,6 +273,9 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                 : Promise.resolve(false)}
               onRemoveBuilding={(id) => user
                 ? save("Falha ao demolir construção", () => updateRefugeBuilding(campaignId, user.uid, sheetId, id, "remove"))
+                : Promise.resolve(false)}
+              onRadiusChange={(nextRadius) => user
+                ? save("Falha ao ajustar tamanho da planta", () => saveGroupSheetSection(campaignId, user.uid, { "assimilacao.refugeRadius": nextRadius }, "assimilacao", sheetId))
                 : Promise.resolve(false)}
               drawing={drawing && canEdit}
               onAdjustProject={(id, delta) => {

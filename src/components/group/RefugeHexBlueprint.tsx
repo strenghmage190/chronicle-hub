@@ -54,6 +54,7 @@ interface RefugeHexBlueprintProps {
   onAllocate: (building: AssimilacaoBuilding) => void;
   onUnassignWorker?: (worker: RefugeWorker) => Promise<boolean>;
   onRemoveBuilding?: (buildingId: string) => Promise<boolean>;
+  onRadiusChange?: (nextRadius: number) => Promise<boolean>;
   onTerrainChange: (q: number, r: number, terrain: RefugeTerrain) => void;
   drawLayer?: (bounds: { x: number; y: number; width: number; height: number }) => ReactNode;
   drawing: boolean;
@@ -133,12 +134,32 @@ export function RefugeHexBlueprint({
   onAllocate,
   onUnassignWorker,
   onRemoveBuilding,
+  onRadiusChange,
   onTerrainChange,
   drawLayer,
   drawing,
 }: RefugeHexBlueprintProps) {
   const assim = sheet.assimilacao;
-  const ringRadius = refugeRingRadius(assim.stats.population.current, assim.buildings);
+  const ringRadius = useMemo(() => {
+    const base = refugeRingRadius(assim.stats.population.current, assim.buildings, assim.refugeRadius);
+    let maxDist = 0;
+    for (const b of assim.buildings) {
+      if (b.hexQ != null && b.hexR != null) {
+        maxDist = Math.max(maxDist, hexDistance(ORIGIN_AXIAL, { q: b.hexQ, r: b.hexR }));
+      }
+    }
+    for (const [key, sec] of Object.entries(sectors)) {
+      if (!sec) continue;
+      if (sec.refugeTerrain === "clear" && !sec.hasRoad && !sec.hasRiver && sec.fortification === "none") continue;
+      const [qStr, rStr] = key.split("_");
+      const q = Number(qStr);
+      const r = Number(rStr);
+      if (Number.isFinite(q) && Number.isFinite(r)) {
+        maxDist = Math.max(maxDist, hexDistance(ORIGIN_AXIAL, { q, r }));
+      }
+    }
+    return maxDist >= base ? Math.min(8, maxDist + 1) : base;
+  }, [assim.buildings, assim.refugeRadius, assim.stats.population.current, sectors]);
   const coords = useMemo(() => generateRefugeHexCoords(ringRadius), [ringRadius]);
   const assignments = useMemo(
     () => resolveRefugeHexAssignments(assim.buildings, coords),
@@ -603,6 +624,36 @@ export function RefugeHexBlueprint({
                   </p>
                 </div>
               </div>
+              {canEdit && onRadiusChange && (
+                <div className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/70 px-3 py-2 text-xs">
+                  <div>
+                    <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">Espaço da planta</span>
+                    <p className="font-mono-num font-semibold text-[var(--text-primary)]">
+                      Raio {ringRadius} · {coords.length} setores
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Reduzir anel do Refúgio"
+                      disabled={(assim.refugeRadius ?? ringRadius) <= 2}
+                      onClick={() => void onRadiusChange(Math.max(2, (assim.refugeRadius ?? ringRadius) - 1))}
+                      className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
+                    >
+                      <Minus size={13} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Expandir anel do Refúgio"
+                      disabled={ringRadius >= 8}
+                      onClick={() => void onRadiusChange(Math.min(8, ringRadius + 1))}
+                      className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
+                    >
+                      <Plus size={13} aria-hidden />
+                    </button>
+                  </div>
+                </div>
+              )}
               {hasScarcity ? (
                 <div className="rounded-[var(--radius-control)] border border-rose-500/40 bg-rose-950/35 p-2.5 text-xs text-rose-200">
                   Alerta de sobrevivência: reabasteça{" "}

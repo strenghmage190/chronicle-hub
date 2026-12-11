@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Clock3, Users } from "lucide-react";
+import { Clock3, Minus, Plus, Users } from "lucide-react";
 import { RefugeOrganicDivider, RefugeReserveIcon } from "@/components/group/RefugeReserveIcon";
 import { REFUGIO_RESERVE_TYPE_META, type GroupSheetData, type RefugioReserveBreakdown } from "@/lib/systems/groupSheet";
 import { REFUGE_ROLES } from "@/lib/systems/refugeWorkers";
@@ -132,21 +132,83 @@ export function RefugeCyclePanel({
           </summary>
           <div className="space-y-3 pb-3 pt-1">
             <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-              <button type="button" className="btn-ghost-glass min-h-10 rounded-[var(--radius-control)] px-3 text-left" aria-pressed={skipWork} onClick={() => setSkipWork(!skipWork)}>
+              <button
+                type="button"
+                className={`min-h-9 rounded-[var(--radius-control)] border px-3 text-left transition ${
+                  skipWork
+                    ? "border-[var(--assim-rust,#c44536)]/70 bg-[var(--assim-rust,#c44536)]/15 font-semibold text-[var(--text-primary)]"
+                    : "border-[var(--border)] bg-[var(--bg-surface)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+                aria-pressed={skipWork}
+                onClick={() => setSkipWork(!skipWork)}
+              >
                 {skipWork ? "Trabalho suspenso" : "Suspender trabalho"}
               </button>
-              <button type="button" className="btn-ghost-glass min-h-10 rounded-[var(--radius-control)] px-3 text-left" aria-pressed={clock} onClick={() => setClock(!clock)}>
+              <button
+                type="button"
+                className={`min-h-9 rounded-[var(--radius-control)] border px-3 text-left transition ${
+                  clock
+                    ? "border-[var(--assim-moss,#52b788)]/70 bg-[var(--assim-moss,#52b788)]/15 font-semibold text-[var(--text-primary)]"
+                    : "border-[var(--border)] bg-[var(--bg-surface)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+                aria-pressed={clock}
+                onClick={() => setClock(!clock)}
+              >
                 {clock ? "Relógio In-Game: Sim" : "Avançar Relógio In-Game"}
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
-                <label key={key} className="flex min-w-0 flex-col justify-between text-[11px] text-[var(--text-secondary)]">
-                  <span className="truncate">{label}</span>
-                  <input type="number" min={-999} max={999} className="input-dark mt-1 min-h-10 w-full px-2.5 font-mono-num"
-                    value={changes[key] ?? 0} onChange={(event) => setChanges({ ...changes, [key]: Number(event.target.value) })} />
-                </label>
-              ))}
+            <div className="grid grid-cols-2 gap-2">
+              {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => {
+                const value = changes[key] ?? 0;
+                const step = (delta: number) => {
+                  const next = Math.max(-999, Math.min(999, value + delta));
+                  setChanges({ ...changes, [key]: next });
+                };
+                return (
+                  <div
+                    key={key}
+                    className="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/65 p-2"
+                  >
+                    <span className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                      <RefugeReserveIcon reserve={key} size={12} />
+                      <span className="truncate">{label}</span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Diminuir ajuste de ${label}`}
+                        onClick={() => step(-1)}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] transition hover:border-[var(--assim-rust,#c44536)]/60 hover:text-[var(--text-primary)]"
+                      >
+                        <Minus size={12} aria-hidden />
+                      </button>
+                      <input
+                        type="number"
+                        min={-999}
+                        max={999}
+                        aria-label={label}
+                        className="input-dark h-8 min-w-0 flex-1 px-1 text-center font-mono-num text-xs [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        value={value}
+                        onChange={(event) => {
+                          const parsed = Number(event.target.value);
+                          setChanges({
+                            ...changes,
+                            [key]: Number.isFinite(parsed) ? Math.max(-999, Math.min(999, parsed)) : 0,
+                          });
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Aumentar ajuste de ${label}`}
+                        onClick={() => step(1)}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)] transition hover:border-[var(--assim-moss,#52b788)]/60 hover:text-[var(--text-primary)]"
+                      >
+                        <Plus size={12} aria-hidden />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </details>
