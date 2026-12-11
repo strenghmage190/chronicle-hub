@@ -30,7 +30,8 @@ describe('Bênçãos do Patriarca e Devorador pelos PDFs', () => {
       const sheet = PATHWAYS_DATA[path.label.toUpperCase()];
       for (const sequence of path.sequences) {
         const [core] = sequence.nodes;
-        const innate = sheet.poderesInatos?.find(record => Number(record.seq) === sequence.seqNum)!;
+        const innate = sheet.poderesInatos?.find(record => Number(record.seq) === sequence.seqNum);
+        if (!innate) throw new Error(`Poder inato ausente em ${path.label}, sequência ${sequence.seqNum}`);
         expect(core.book).toMatchObject({ title: book.title, sequence: sequence.seqNum });
         expect(core.label).toBe(innate.nome);
         expect(core.description).toContain(innate.burden);
