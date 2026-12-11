@@ -415,6 +415,15 @@
   background: linear-gradient(140deg, var(--ground), #090607 70%);
   white-space: pre-line;
 }
+.arcana-grid .arcana[data-system="ordem"][data-revealed="true"] {
+  grid-column: 1 / -1;
+}
+.arcana[data-system="ordem"][data-revealed="true"] .arcana-rules {
+  padding: 0.65rem 0.75rem;
+  font-size: 0.78rem;
+  max-height: 20rem;
+  overflow-y: auto;
+}
 @media (prefers-reduced-motion: no-preference) {
   .arcana-grid .arcana[data-revealed="true"] {
     animation: tarot-reveal 0.35s ease-out;

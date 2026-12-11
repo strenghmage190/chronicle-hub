@@ -324,8 +324,8 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
         </div>
       }
     >
-      <div className="space-y-2.5 text-left">
-        <dl className="grid grid-cols-2 gap-1.5">
+      <div className="space-y-2 text-left">
+        <dl className="grid grid-cols-2 gap-1 sm:grid-cols-3">
           {metaItems.map((item) => {
             const isChanged =
               item.key !== "dt" && active.changedFields.includes(item.key);
@@ -360,7 +360,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
         {active.key === "Normal" ? (
           <MarkdownContent content={parsed.cleanBase || "Sem descrição cadastrada."} />
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {parsed.baseSummary ? (
               <div className="rounded-md border border-white/10 bg-black/20 px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)]">
                 <div className="mb-0.5 flex items-center justify-between gap-2">
