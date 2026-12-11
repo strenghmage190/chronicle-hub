@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Activity,
   Amphora,
@@ -58,6 +58,8 @@ import { mutationByCode } from "@/lib/compendium/assimilacao";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
 import { MutationAbilities } from "./MutationCard";
+import { ASSIMILACAO_ANATOMY_SCAN } from "@/lib/systems/assimilacaoArt";
+import "./assim-anatomy.css";
 
 const ranks = [
   "A",
@@ -172,11 +174,11 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     subtitle: "Percepção neural, córtex & receptores",
     examples: "Perspicaz · Disfásica · Entorpecida",
     cx: 80,
-    cy: 26,
-    rootPath: "M80 92 C78 70, 74 52, 80 26",
+    cy: 9,
+    rootPath: "M80 62 C78 42, 79 29, 80 9",
     secondaryPaths: [
-      "M80 62 C70 50, 68 38, 72 28",
-      "M80 54 C90 44, 92 36, 87 26",
+      "M80 40 C74 29, 72 22, 74 13",
+      "M80 36 C87 28, 88 21, 86 13",
     ],
     tone: "#84cc16",
   },
@@ -187,11 +189,11 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     subtitle: "Vísceras, circulação & núcleo micelial",
     examples: "Cardiovascular · Respiratória · Regenerativa",
     cx: 80,
-    cy: 72,
-    rootPath: "M80 92 C86 86, 86 78, 80 72",
+    cy: 46,
+    rootPath: "M80 62 C88 57, 86 50, 80 46",
     secondaryPaths: [
-      "M80 86 C68 80, 64 70, 70 62",
-      "M80 86 C92 80, 96 70, 90 62",
+      "M80 57 C69 55, 64 47, 66 40",
+      "M80 57 C91 55, 96 47, 94 40",
     ],
     tone: "#52b788",
   },
@@ -201,12 +203,12 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Braços / Mãos",
     subtitle: "Tendões, garras & manipulação",
     examples: "Brutal · Longo Alcance · Preênsil",
-    cx: 36,
-    cy: 96,
-    rootPath: "M80 92 C62 84, 48 82, 36 96",
+    cx: 51,
+    cy: 71,
+    rootPath: "M80 62 C65 53, 56 57, 51 71",
     secondaryPaths: [
-      "M80 92 C98 84, 112 82, 124 96",
-      "M48 84 C40 94, 34 106, 30 116",
+      "M80 62 C95 53, 104 57, 109 71",
+      "M51 71 C48 81, 38 92, 35 100",
     ],
     tone: "#d99b26",
   },
@@ -216,12 +218,12 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Pernas / Mobilidade",
     subtitle: "Locomoção, fibras musculares & ossos",
     examples: "Vigorosa · Óssea · Saltadora",
-    cx: 62,
-    cy: 150,
-    rootPath: "M80 92 C74 114, 68 132, 62 150",
+    cx: 67,
+    cy: 147,
+    rootPath: "M80 62 C77 94, 66 119, 67 147",
     secondaryPaths: [
-      "M80 92 C86 114, 92 132, 98 150",
-      "M62 150 C58 164, 56 174, 56 184",
+      "M80 62 C83 94, 94 119, 93 147",
+      "M67 147 C64 162, 65 179, 66 195",
     ],
     tone: "#eab308",
   },
@@ -231,12 +233,12 @@ const ANATOMICAL_ZONES: AnatomicalZone[] = [
     title: "Pele / Sistema Nervoso",
     subtitle: "Carapaça dérmica, termorregulação & sinapses",
     examples: "Litodérmica · Termorreguladora · Camuflada",
-    cx: 112,
-    cy: 62,
-    rootPath: "M80 92 C96 86, 108 76, 112 62",
+    cx: 101,
+    cy: 39,
+    rootPath: "M80 62 C96 57, 105 51, 101 39",
     secondaryPaths: [
-      "M98 78 C110 76, 118 68, 122 58",
-      "M64 104 C54 110, 50 120, 52 132",
+      "M97 51 C102 50, 105 46, 104 41",
+      "M71 93 C66 102, 64 110, 63 120",
     ],
     tone: "#38bdf8",
   },
@@ -315,192 +317,157 @@ export function MutationMap({
       open={open}
       onClose={close}
       title="Corpo Anatômico de Assimilações"
-      subtitle={`Micélio Corporal · Assimilação ${clampedAssimilation}/10 — clique em um nó para inspecionar`}
+      subtitle={`Assimilação ${clampedAssimilation}/10 · ${activeMutations.length} ${activeMutations.length === 1 ? "mutação ativa" : "mutações ativas"}`}
+      maxWidthClass="max-w-[78rem]"
+      frameClassName="assim-anatomy-frame max-h-[94dvh]"
+      bodyClassName="chronicle-scroll"
     >
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        <div className="flex w-full shrink-0 flex-col gap-3 sm:w-[240px]">
-          <div className="relative mx-auto flex w-full max-w-[240px] flex-col items-center rounded-[var(--radius-card)] border border-[var(--assim-moss,#52b788)]/40 bg-[#090e0b] p-3">
-            <svg
-              viewBox="0 0 160 205"
-              role="img"
-              aria-label="Silhueta anatômica com nós de mutação"
-              className="h-auto w-full"
-              fill="none"
-            >
-              {/* Silhueta humana */}
-              <g
-                stroke="rgba(215, 224, 210, 0.28)"
-                strokeWidth="1.5"
-                fill="rgba(82, 183, 136, 0.04)"
-              >
-                <ellipse cx="80" cy="26" rx="15" ry="19" />
-                <path d="M68 44 Q50 47 43 66 L24 118 Q26 126 33 119 L55 78 L58 112 L50 186 Q55 196 63 185 L80 127 L97 185 Q105 196 110 186 L102 112 L105 78 L127 119 Q134 126 136 118 L117 66 Q110 47 92 44 Z" />
-              </g>
+      <div className="assim-anatomy-layout">
+        <div className="assim-anatomy-scanner">
+          <svg
+            viewBox="0 0 160 205"
+            aria-hidden="true"
+            className="assim-anatomy-figure"
+            fill="none"
+          >
+            <image href={ASSIMILACAO_ANATOMY_SCAN} width="160" height="205" />
+            <g opacity={0.35 + myceliumDensity * 0.65}>
+              <circle
+                cx="80"
+                cy="62"
+                r={4 + myceliumDensity * 5}
+                fill="var(--assim-moss, #52b788)"
+                fillOpacity={0.14 + myceliumDensity * 0.22}
+              />
+              <circle cx="80" cy="62" r="2.6" fill="var(--assim-spore, #84cc16)" />
+            </g>
 
-              {/* Núcleo micelial central reativo ao nível de Assimilação */}
-              <g opacity={0.35 + myceliumDensity * 0.65}>
-                <circle
-                  cx="80"
-                  cy="92"
-                  r={4 + myceliumDensity * 5}
-                  fill="var(--assim-moss, #52b788)"
-                  fillOpacity={0.14 + myceliumDensity * 0.22}
-                />
-                <circle cx="80" cy="92" r="2.6" fill="var(--assim-spore, #84cc16)" />
-              </g>
+            {/* Filamentos e nós por zona anatômica */}
+            {grouped.map(({ zone, items, totalPressures }) => {
+              const active = items.length > 0;
+              const isSelected = currentGroup.zone.id === zone.id;
+              const hasPressure = totalPressures > 0;
+              const rootStrokeWidth = (active ? 2 : 1) + myceliumDensity * 1.1;
 
-              {/* Filamentos e nós por zona anatômica */}
-              {grouped.map(({ zone, items, totalPressures }) => {
-                const active = items.length > 0;
-                const isSelected = currentGroup.zone.id === zone.id;
-                const hasPressure = totalPressures > 0;
-                const rootStrokeWidth = (active ? 2 : 1) + myceliumDensity * 1.1;
-
-                return (
-                  <g
-                    key={zone.id}
-                    className="cursor-pointer"
-                    onClick={() => setSelectedZone(zone.id)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${zone.title}: ${items.length} mutações`}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedZone(zone.id);
-                      }
-                    }}
-                  >
-                    <path
-                      d={zone.rootPath}
-                      stroke={hasPressure ? "var(--assim-rust, #c44536)" : zone.tone}
-                      strokeWidth={rootStrokeWidth}
-                      strokeLinecap="round"
-                      strokeDasharray={active ? undefined : "3 3"}
-                      opacity={active || isSelected ? 0.92 : 0.28 + myceliumDensity * 0.25}
-                    />
-                    {/* Ramificações secundárias conforme nível de Assimilação */}
-                    {clampedAssimilation >= 2 &&
-                      zone.secondaryPaths.map((d, idx) => (
-                        <path
-                          key={idx}
-                          d={d}
-                          stroke={hasPressure ? "var(--assim-rust, #c44536)" : zone.tone}
-                          strokeWidth={0.8 + myceliumDensity * 0.9}
-                          strokeLinecap="round"
-                          opacity={active ? 0.65 : 0.16 + myceliumDensity * 0.25}
-                        />
-                      ))}
-
-                    {/* Halo de pressão pulsante */}
-                    {hasPressure ? (
-                      <circle
-                        cx={zone.cx}
-                        cy={zone.cy}
-                        r={12 + Math.min(6, totalPressures)}
-                        fill="var(--assim-rust, #c44536)"
-                        fillOpacity="0.24"
-                        className="assim-pressure-node"
+              return (
+                <g
+                  key={zone.id}
+                  className="assim-anatomy-node"
+                  onClick={() => setSelectedZone(zone.id)}
+                >
+                  <path
+                    d={zone.rootPath}
+                    stroke={hasPressure ? "var(--assim-rust, #c44536)" : zone.tone}
+                    strokeWidth={rootStrokeWidth}
+                    strokeLinecap="round"
+                    strokeDasharray={active ? undefined : "3 3"}
+                    opacity={active || isSelected ? 0.92 : 0.28 + myceliumDensity * 0.25}
+                  />
+                  {/* Ramificações secundárias conforme nível de Assimilação */}
+                  {clampedAssimilation >= 2 &&
+                    zone.secondaryPaths.map((d, idx) => (
+                      <path
+                        key={idx}
+                        d={d}
+                        stroke={hasPressure ? "var(--assim-rust, #c44536)" : zone.tone}
+                        strokeWidth={0.8 + myceliumDensity * 0.9}
+                        strokeLinecap="round"
+                        opacity={active ? 0.65 : 0.16 + myceliumDensity * 0.25}
                       />
-                    ) : active ? (
-                      <circle cx={zone.cx} cy={zone.cy} r="11" fill={zone.tone} fillOpacity="0.18" />
-                    ) : null}
+                    ))}
 
-                    {/* Anel de seleção */}
-                    {isSelected ? (
-                      <circle
-                        cx={zone.cx}
-                        cy={zone.cy}
-                        r="14"
-                        stroke="var(--text-primary)"
-                        strokeWidth="1.2"
-                        strokeDasharray="2 2"
-                      />
-                    ) : null}
-
-                    {/* Área de toque invisível ampliada */}
-                    <circle cx={zone.cx} cy={zone.cy} r="16" fill="transparent" />
-
-                    {/* Nó principal */}
+                  {/* Halo de pressão pulsante */}
+                  {hasPressure ? (
                     <circle
                       cx={zone.cx}
                       cy={zone.cy}
-                      r={active ? 5.5 : 3.6}
-                      fill={
-                        hasPressure
-                          ? "var(--assim-rust, #c44536)"
-                          : active
-                            ? zone.tone
-                            : "rgba(215,224,210,0.38)"
-                      }
-                      stroke="#090e0b"
-                      strokeWidth="1.5"
+                      r={12 + Math.min(6, totalPressures)}
+                      fill="var(--assim-rust, #c44536)"
+                      fillOpacity="0.24"
+                      className="assim-pressure-node"
                     />
-                  </g>
-                );
-              })}
-            </svg>
-            <p className="font-mono-num mt-1 text-center text-[10px] text-[var(--text-muted)]">
-              {activeMutations.length} mutaç{activeMutations.length === 1 ? "ão ativa" : "ões ativas"} · Assimilação {clampedAssimilation}
-            </p>
-          </div>
+                  ) : active ? (
+                    <circle cx={zone.cx} cy={zone.cy} r="11" fill={zone.tone} fillOpacity="0.18" />
+                  ) : null}
 
-          {/* Seletores táteis de zona (alvos >= 44px para mobile/teclado) */}
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-1">
-            {grouped.map(({ zone, items, totalPressures }) => {
-              const selected = currentGroup.zone.id === zone.id;
-              return (
-                <button
-                  key={zone.id}
-                  type="button"
-                  onClick={() => setSelectedZone(zone.id)}
-                  className={cn(
-                    "flex min-h-[44px] items-center justify-between gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-xs transition",
-                    selected
-                      ? "border-[var(--assim-moss,#52b788)] bg-[var(--assim-moss,#52b788)]/15 text-[var(--text-primary)]"
-                      : "border-[var(--border)] bg-[var(--bg-base)]/50 text-[var(--text-secondary)] hover:border-[var(--assim-moss,#52b788)]/50",
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2 truncate font-medium">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor:
-                          totalPressures > 0 ? "var(--assim-rust, #c44536)" : zone.tone,
-                      }}
+                  {/* Anel de seleção */}
+                  {isSelected ? (
+                    <circle
+                      cx={zone.cx}
+                      cy={zone.cy}
+                      r="14"
+                      stroke="var(--text-primary)"
+                      strokeWidth="1.2"
+                      strokeDasharray="2 2"
                     />
-                    <span className="truncate">{zone.shortLabel}</span>
-                  </span>
-                  <span className="font-mono-num flex shrink-0 items-center gap-1 text-[10px]">
-                    {totalPressures > 0 ? (
-                      <span className="rounded bg-[var(--assim-rust,#c44536)]/25 px-1.5 py-0.5 font-bold text-[#fca5a5]">
-                        P:{totalPressures}
-                      </span>
-                    ) : null}
-                    <span>{items.length}</span>
-                  </span>
-                </button>
+                  ) : null}
+
+                  {/* Área de toque invisível ampliada */}
+                  <circle cx={zone.cx} cy={zone.cy} r="16" fill="transparent" />
+
+                  {/* Nó principal */}
+                  <circle
+                    cx={zone.cx}
+                    cy={zone.cy}
+                    r={active ? 4 : 2.8}
+                    fill={
+                      hasPressure
+                        ? "var(--assim-rust, #c44536)"
+                        : active
+                          ? zone.tone
+                          : "rgba(215,224,210,0.38)"
+                    }
+                    stroke="#090e0b"
+                    strokeWidth="0.85"
+                  />
+                </g>
               );
             })}
+          </svg>
+          <div className="assim-anatomy-zones" role="group" aria-label="Regiões anatômicas">
+            {grouped.map(({ zone, items, totalPressures }) => (
+              <button
+                key={zone.id}
+                type="button"
+                onClick={() => setSelectedZone(zone.id)}
+                aria-pressed={currentGroup.zone.id === zone.id}
+                data-zone={zone.id}
+                className="btn-ghost-glass assim-anatomy-zone font-sans"
+                style={{
+                  "--zone-tone": totalPressures > 0 ? "#f39483" : zone.tone,
+                } as CSSProperties}
+              >
+                <span className="min-w-0 font-semibold">{zone.shortLabel}</span>
+                <span className="font-mono-num flex shrink-0 items-center gap-1 text-[10px]">
+                  {totalPressures > 0 ? (
+                    <span className="rounded bg-[var(--assim-rust,#c44536)]/25 px-1.5 py-0.5 font-bold text-[#fca5a5]">
+                      <span className="sr-only">Pressões: </span>
+                        <span aria-hidden="true">P:</span>
+                        {totalPressures}
+                    </span>
+                  ) : null}
+                  <span>
+                    {items.length}
+                    <span className="sr-only"> {items.length === 1 ? "mutação" : "mutações"}</span>
+                  </span>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Inspetor lateral da região selecionada */}
-        <div className="min-w-0 flex-1 space-y-3">
+        <div className="min-w-0">
           <section
-            className="rounded-[var(--radius-card)] border p-3.5 transition"
+            className="assim-anatomy-inspector rounded-[var(--radius-card)] border p-4"
             style={{
               borderColor:
                 currentGroup.items.length > 0 ? `${currentGroup.zone.tone}66` : "var(--border)",
-              background:
-                currentGroup.items.length > 0
-                  ? `${currentGroup.zone.tone}10`
-                  : "rgba(9, 14, 11, 0.45)",
-            }}
+              "--zone-tone": currentGroup.zone.tone,
+            } as CSSProperties}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
               <div className="min-w-0">
-                <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                <h3 className="font-display text-xl font-semibold text-[var(--text-primary)]">
                   {currentGroup.zone.title}
                 </h3>
                 <p className="text-[11px] text-[var(--text-muted)]">
@@ -535,7 +502,7 @@ export function MutationMap({
                       className="rounded-[var(--radius-control)] border border-white/10 bg-black/35 p-3 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-semibold text-[var(--text-primary)]">
+                        <span className="min-w-0 font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
                           <span
                             className="font-mono-num mr-1.5 text-[11px]"
                             style={{ color: currentGroup.zone.tone }}
