@@ -780,15 +780,66 @@ export function RefugeHexBlueprint({
           )}
 
           {!drawing && (
-            <label className="block text-xs text-[var(--text-secondary)]">
-              Selecionar setor
-              <select className="input-dark mt-1 min-h-11 w-full" value={selectedKey} onChange={(event) => {
-                const sector = coords.find(({ key }) => key === event.target.value);
-                if (sector) void handleHexClick(sector.q, sector.r, sector.key);
-              }}>
-                {coords.map(({ q, r, key }) => <option key={key} value={key} disabled={Boolean(movingBuildingId && canEdit && (key === "0_0" || assignments.has(key)))}>{key === "0_0" ? "Pátio central" : `(${q}, ${r})${assignments.has(key) ? ` · ${assignments.get(key)?.name}` : ""}`}</option>)}
-              </select>
-            </label>
+            <details className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-2">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                <span className="inline-flex items-center gap-2">
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+                    <polygon
+                      points="8,1 14.5,4.5 14.5,11.5 8,15 1.5,11.5 1.5,4.5"
+                      fill="none"
+                      stroke="var(--assim-moss, #52b788)"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                  Selecionar setor
+                </span>
+                <span className="font-mono-num text-[11px] text-[var(--assim-amber,#d99b26)]">
+                  {selectedKey === "0_0" ? "Pátio central" : `(${selectedCoords.q}, ${selectedCoords.r})`}
+                </span>
+              </summary>
+              <div className="chronicle-scroll mt-2 grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+                {coords.map(({ q, r, key }) => {
+                  const bld = key === "0_0" ? null : assignments.get(key) ?? null;
+                  const active = selectedKey === key;
+                  const disabled = Boolean(movingBuildingId && canEdit && (key === "0_0" || assignments.has(key)));
+                  const hexStroke = key === "0_0"
+                    ? "#f59e0b"
+                    : bld
+                      ? CATEGORY_STYLE[bld.category].stroke
+                      : "rgba(255,255,255,0.3)";
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={active}
+                      onClick={() => void handleHexClick(q, r, key)}
+                      className={cn(
+                        "flex min-h-9 items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-1 text-left text-[11px] transition",
+                        active
+                          ? "border-[var(--assim-moss,#52b788)] bg-[var(--assim-moss,#52b788)]/15 font-semibold text-[var(--text-primary)]"
+                          : "border-[var(--border)] bg-[var(--bg-surface)]/70 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
+                        disabled && "cursor-not-allowed opacity-40"
+                      )}
+                    >
+                      <svg viewBox="0 0 16 16" className="h-3 w-3 shrink-0" aria-hidden="true">
+                        <polygon
+                          points="8,1.5 14,4.7 14,11.3 8,14.5 2,11.3 2,4.7"
+                          fill={bld || key === "0_0" ? hexStroke : "none"}
+                          fillOpacity={bld || key === "0_0" ? 0.25 : 0}
+                          stroke={hexStroke}
+                          strokeWidth="1.4"
+                          strokeDasharray={!bld && key !== "0_0" ? "2 1.5" : undefined}
+                        />
+                      </svg>
+                      <span className="min-w-0 truncate">
+                        {key === "0_0" ? "Pátio" : bld ? bld.name : `(${q}, ${r})`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
           )}
           {showBuildings && <section aria-labelledby="refuge-unplaced" className="space-y-2">
             <h3 id="refuge-unplaced" className="font-display font-semibold">Construções para posicionar</h3>
