@@ -21,6 +21,7 @@ import {
   type AssimilacaoGroupData,
   createDefaultGroupSheet,
   normalizeGroupSheet,
+  placeRefugeBuilding,
   type GroupSheetData,
   type RefugioReserveTypeKey,
   type RefugioStatKey,
@@ -250,6 +251,20 @@ export function purchaseRefugeBuilding(campaignId: string, userId: string, sheet
 
 export function updateRefugeBuilding(campaignId: string, userId: string, sheetId: string, id: string, action: "remove" | "upgrade" | "downgrade") {
   return transactRefuge(campaignId, userId, "assimilacao", sheetId, data => ({data: editRefugeBuilding(data, id, action), result: undefined}));
+}
+
+export function moveRefugeBuildingHex(
+  campaignId: string,
+  userId: string,
+  sheetId: string,
+  buildingId: string,
+  q: number,
+  r: number
+) {
+  return transactRefuge(campaignId, userId, "assimilacao", sheetId, (data) => ({
+    data: placeRefugeBuilding(data, buildingId, q, r),
+    result: undefined,
+  }));
 }
 
 export function adjustGroupProjectStep(campaignId: string, userId: string, projectId: string,

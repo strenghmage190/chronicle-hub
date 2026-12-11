@@ -4,13 +4,16 @@ import { BEYONDERS_MAPS } from "@/lib/systems/beyondersAssets";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowUpRight,
   Building2,
   Check,
   ChevronLeft,
   ChevronRight,
+  Circle,
   CloudFog,
   Compass,
   Crosshair,
+  Dices,
   DoorOpen,
   Droplets,
   Eraser,
@@ -18,6 +21,7 @@ import {
   EyeOff,
   FileText,
   Filter,
+  Grid3x3,
   Landmark,
   Layers,
   Leaf,
@@ -42,6 +46,7 @@ import {
   Settings2,
   Sparkles,
   Spline,
+  Square,
   Tent,
   Trash2,
   Type,
@@ -79,12 +84,14 @@ import {
   createMapLabel,
   createMapPin,
   createMapRoute,
+  createMapSketch,
   createMapZone,
   DEFAULT_MAP_CONFIG,
   DEFAULT_MAP_FOG,
   deleteMapLabel,
   deleteMapPin,
   deleteMapRoute,
+  deleteMapSketch,
   deleteMapZone,
   isPointRevealedByFog,
   MAP_LAYERS,
@@ -92,16 +99,31 @@ import {
   normalizeMapLayer,
   saveMapConfig,
   saveMapFog,
+  savePlayerMapAttachment,
   subscribeMapConfig,
   subscribeMapFog,
   subscribeMapLabels,
   subscribeMapPins,
   subscribeMapRoutes,
+  subscribeMapSketches,
   subscribeMapZones,
   updateMapLabel,
   updateMapPin,
   updateMapRoute,
   updateMapZone,
+} from "@/lib/firebase/map";
+import { updateCampaignSettings } from "@/lib/firebase/campaigns";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { watchExpeditions } from "@/lib/firebase/expeditions";
+import { subscribeGroupSheet } from "@/lib/firebase/groupSheet";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { axialToLatLng, hexKey } from "@/lib/map/hexGrid";
+import type { Expedition } from "@/lib/systems/expedition";
+import type { GroupSheetData } from "@/lib/systems/groupSheet";
+import {
+  deleteMapHex,
+  subscribeMapHexes,
+  upsertMapHex,
 } from "@/lib/firebase/map";
 import {
   subscribeCampaignFactions,
@@ -116,13 +138,17 @@ import type {
   CampaignMapConfig,
   CampaignMapFog,
   CampaignMapFogStroke,
+  CampaignMapHex,
   CampaignMapLabel,
   CampaignMapPin,
   CampaignMapPing,
   CampaignMapPoint,
   CampaignMapRoute,
+  CampaignMapSketch,
   CampaignMapZone,
+  CharacterData,
   MapDisplayMode,
+  MapHexResourceKey,
   MapLabelFont,
   MapLabelSize,
   MapLabelsVisibility,
@@ -133,7 +159,11 @@ import type {
   NpcComposite,
 } from "@/lib/v5/types";
 import { buildCampaignMentionTargets } from "@/lib/wiki/mentions";
+import { HexInspectorPanel } from "./HexInspectorPanel";
 import type { MapFocusTarget, MapPlacingMode, MapViewportSnapshot } from "./LeafletMapCanvas";
+import { PlayerMapToolbar } from "./PlayerMapToolbar";
+import { QuickExpeditionModal } from "./QuickExpeditionModal";
+import { RefugeResourceRadar } from "./RefugeResourceRadar";
 
 const LeafletMapCanvas = dynamic(
   () => import("./LeafletMapCanvas").then((m) => m.LeafletMapCanvas),
@@ -373,7 +403,14 @@ export function TerritoryMapHub() {
   const searchParams = useSearchParams();
   const { pushToast } = useToast();
 
-  const [activeMapId, setActiveMapId] = useState<string>("main");
+  const isPlayerCartographyOnly = Boolean(campaign.playerCartographyMode);
+  const [activeMapId, setActiveMapId] = useState<string>(
+    !isStoryteller && isPlayerCartographyOnly ? "player_map" : "main"
+  );
+  const isPlayerMapView = activeMapId === "player_map";
+  const canEditCurrentMap = isStoryteller || isPlayerMapView;
+  const canDeleteOnCurrentMap = (createdBy?: string | null) =>
+    isStoryteller || (isPlayerMapView && Boolean(user?.uid) && createdBy === user?.uid);
   const [mapHistory, setMapHistory] = useState<{ mapId: string; label: string }[]>([
     { mapId: "main", label: "Mapa Principal" },
   ]);
@@ -383,6 +420,48 @@ export function TerritoryMapHub() {
   const [allZones, setAllZones] = useState<CampaignMapZone[]>([]);
   const [allRoutes, setAllRoutes] = useState<CampaignMapRoute[]>([]);
   const [allLabels, setAllLabels] = useState<CampaignMapLabel[]>([]);
+  const [sketches, setSketches] = useState<CampaignMapSketch[]>([]);
+  const [hexes, setHexes] = useState<CampaignMapHex[]>([]);
+  const [showHexGrid, setShowHexGrid] = useState(campaign.system === "assimilacao");
+  const [showSketches, setShowSketches] = useState(true);
+  const [playerMapToolTab, setPlayerMapToolTab] = useState<"explore" | "draw">("explore");
+  const [selectedHexTarget, setSelectedHexTarget] = useState<{
+    q: number;
+    r: number;
+    key: string;
+    isFrontier: boolean;
+  } | null>(null);
+  const [highlightedResource, setHighlightedResource] = useState<MapHexResourceKey | null>(null);
+  const [hoursPerHex, setHoursPerHex] = useState<number>(2);
+  const [hexSaving, setHexSaving] = useState(false);
+  const [groupSheet, setGroupSheet] = useState<GroupSheetData | null>(null);
+  const [campaignCharacters, setCampaignCharacters] = useState<CharacterData[]>([]);
+  const [expeditions, setExpeditions] = useState<Expedition[]>([]);
+  const [expeditionModalOpen, setExpeditionModalOpen] = useState(false);
+  const [expeditionInitialDest, setExpeditionInitialDest] = useState("");
+  const [pointcrawlOrigin, setPointcrawlOrigin] = useState<{
+    label: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const [sketchColor, setSketchColor] = useState("#d4a359");
+  const [sketchWeight, setSketchWeight] = useState(3);
+  const [sketchStyle, setSketchStyle] = useState<"solid" | "dashed">("solid");
+  const [sketchShape, setSketchShape] = useState<"free" | "line" | "rect" | "circle" | "arrow">(
+    "free"
+  );
+  const [showBlankGrid, setShowBlankGrid] = useState(true);
+  const [togglingCartography, setTogglingCartography] = useState(false);
+  const [playerMapAttachOpen, setPlayerMapAttachOpen] = useState(false);
+  const [pointcrawlOpen, setPointcrawlOpen] = useState(false);
+  const [pcName, setPcName] = useState("");
+  const [pcCategory, setPcCategory] = useState<MapPinCategory>("location");
+  const [pcDirection, setPcDirection] = useState<"N" | "NE" | "L" | "SE" | "S" | "SO" | "O" | "NO">("N");
+  const [pcDistance, setPcDistance] = useState<"near" | "medium" | "far">("medium");
+  const [pcTravelNote, setPcTravelNote] = useState("");
+  const [pcCertainty, setPcCertainty] = useState<"confirmed" | "rumor">("confirmed");
+  const [pcMoveParty, setPcMoveParty] = useState(true);
+  const [pcSubmitting, setPcSubmitting] = useState(false);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
@@ -484,7 +563,24 @@ export function TerritoryMapHub() {
   };
 
   useEffect(() => {
-    const u1 = subscribeMapConfig(campaign.id, setConfig, undefined, activeMapId, isStoryteller);
+    if (!isStoryteller && isPlayerCartographyOnly && activeMapId !== "player_map") {
+      setActiveMapId("player_map");
+      clearSelections();
+      setPlacingMode("none");
+    } else if (!isStoryteller && !isPlayerCartographyOnly && activeMapId === "player_map") {
+      setActiveMapId("main");
+    }
+  }, [isStoryteller, isPlayerCartographyOnly, activeMapId]);
+
+  useEffect(() => {
+    const effectiveMapId = !isStoryteller && isPlayerCartographyOnly ? "player_map" : activeMapId;
+    const u1 = subscribeMapConfig(
+      campaign.id,
+      setConfig,
+      undefined,
+      effectiveMapId,
+      effectiveMapId === "player_map" ? false : isStoryteller
+    );
     const u2 = subscribeMapFog(
       campaign.id,
       (nextFog) => {
@@ -494,19 +590,34 @@ export function TerritoryMapHub() {
         }
       },
       undefined,
-      activeMapId
+      effectiveMapId
     );
     return () => {
       u1();
       u2();
     };
-  }, [campaign.id, activeMapId, isStoryteller]);
+  }, [campaign.id, activeMapId, isStoryteller, isPlayerCartographyOnly]);
 
   useEffect(() => {
-    const u3 = subscribeMapPins(campaign.id, isStoryteller, setAllPins);
-    const u4 = subscribeMapZones(campaign.id, isStoryteller, setAllZones);
-    const u5 = subscribeMapRoutes(campaign.id, isStoryteller, setAllRoutes);
-    const u5b = subscribeMapLabels(campaign.id, isStoryteller, setAllLabels);
+    const onlyMapId = !isStoryteller && isPlayerCartographyOnly ? "player_map" : undefined;
+    const u3 = subscribeMapPins(campaign.id, isStoryteller, setAllPins, undefined, onlyMapId);
+    const u4 = subscribeMapZones(campaign.id, isStoryteller, setAllZones, undefined, onlyMapId);
+    const u5 = subscribeMapRoutes(campaign.id, isStoryteller, setAllRoutes, undefined, onlyMapId);
+    const u5b = subscribeMapLabels(campaign.id, isStoryteller, setAllLabels, undefined, onlyMapId);
+    const u5c =
+      isStoryteller || isPlayerCartographyOnly
+        ? subscribeMapSketches(campaign.id, setSketches)
+        : (() => {
+            setSketches([]);
+            return () => {};
+          })();
+    const u5d =
+      isStoryteller || isPlayerCartographyOnly
+        ? subscribeMapHexes(campaign.id, setHexes)
+        : (() => {
+            setHexes([]);
+            return () => {};
+          })();
     const u6 = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
     const u7 = subscribeCampaignFactions(campaign.id, isStoryteller, setFactions);
     const u8 = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
@@ -525,6 +636,7 @@ export function TerritoryMapHub() {
       if (camera.seq <= lastCameraSeqRef.current) return;
       lastCameraSeqRef.current = camera.seq;
       if (camera.triggeredBy === user?.uid) return;
+      if (!isStoryteller && isPlayerCartographyOnly) return;
       const targetMapId = normalizeMapId(camera.mapId);
       setActiveMapId(targetMapId);
       setFocusTarget({
@@ -543,13 +655,32 @@ export function TerritoryMapHub() {
       u4();
       u5();
       u5b();
+      u5c();
+      u5d();
       u6();
       u7();
       u8();
       u9();
       u10();
     };
-  }, [campaign.id, isStoryteller, user?.uid, pushToast]);
+  }, [campaign.id, isStoryteller, isPlayerCartographyOnly, user?.uid, pushToast]);
+
+  useEffect(() => {
+    if (campaign.system !== "assimilacao") {
+      setGroupSheet(null);
+      setCampaignCharacters([]);
+      setExpeditions([]);
+      return;
+    }
+    const uGroup = subscribeGroupSheet(campaign.id, campaign.system, setGroupSheet);
+    const uChars = subscribeCampaignCharacters(campaign.id, setCampaignCharacters);
+    const uExp = watchExpeditions(campaign.id, "main", setExpeditions, () => {});
+    return () => {
+      uGroup();
+      uChars();
+      uExp();
+    };
+  }, [campaign.id, campaign.system]);
 
   const pins = useMemo(
     () => allPins.filter((p) => normalizeMapId(p.mapId) === activeMapId),
@@ -704,6 +835,45 @@ export function TerritoryMapHub() {
       }
 
       if (isTyping || hasOverlayOpen) return;
+      if (isPlayerMapView && playerMapToolTab === "draw") {
+        if (e.key === "1") {
+          setPlacingMode("none");
+          return;
+        }
+        if (e.key === "2") {
+          setSketchShape("free");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "3") {
+          setSketchShape("arrow");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "4") {
+          setSketchShape("line");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "5") {
+          setSketchShape("rect");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "6") {
+          setSketchShape("circle");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "7") {
+          setPlacingMode("label");
+          return;
+        }
+        if (e.key === "8") {
+          setPlacingMode("sketch-erase");
+          return;
+        }
+      }
       const k = e.key.toLowerCase();
       if (k === "v") {
         setPlacingMode("none");
@@ -711,18 +881,18 @@ export function TerritoryMapHub() {
       } else if (k === "p") {
         setPlacingMode("pin");
         setCreateMenuOpen(false);
-      } else if (k === "t" && isStoryteller) {
+      } else if (k === "t" && canEditCurrentMap) {
         setPlacingMode("label");
         setCreateMenuOpen(false);
-      } else if (k === "r" && isStoryteller) {
+      } else if (k === "r" && canEditCurrentMap) {
         setDraftPolygonPoints([]);
         setPlacingMode("polygon");
         setCreateMenuOpen(false);
-      } else if (k === "l" && isStoryteller) {
+      } else if (k === "l" && canEditCurrentMap) {
         setDraftRoutePoints([]);
         setPlacingMode("route");
         setCreateMenuOpen(false);
-      } else if (k === "f" && isStoryteller) {
+      } else if (k === "f" && isStoryteller && !isPlayerMapView) {
         setFogPanelOpen((v) => !v);
       } else if (k === "m") {
         setPlacingMode((m) => (m === "ruler" ? "none" : "ruler"));
@@ -734,6 +904,8 @@ export function TerritoryMapHub() {
   }, [
     isFullscreen,
     isStoryteller,
+    canEditCurrentMap,
+    isPlayerMapView,
     placingMode,
     cityPopoverOpen,
     pinCategoryPopoverOpen,
@@ -743,6 +915,7 @@ export function TerritoryMapHub() {
     radialMenu,
     editingGeometry,
     hasOverlayOpen,
+    playerMapToolTab,
   ]);
 
   const hiddenLayersSet = useMemo(
@@ -1034,11 +1207,15 @@ export function TerritoryMapHub() {
   };
 
   const defaultCoords = () =>
-    config.mode === "image"
-      ? { lat: Math.round(config.imageHeight / 2), lng: Math.round(config.imageWidth / 2) }
-      : currentViewport
+    isPlayerMapView
+      ? currentViewport
         ? { lat: currentViewport.lat, lng: currentViewport.lng }
-        : { lat: config.centerLat, lng: config.centerLng };
+        : { lat: 800, lng: 1200 }
+      : config.mode === "image"
+        ? { lat: Math.round(config.imageHeight / 2), lng: Math.round(config.imageWidth / 2) }
+        : currentViewport
+          ? { lat: currentViewport.lat, lng: currentViewport.lng }
+          : { lat: config.centerLat, lng: config.centerLng };
 
   const scheduleFogSave = (nextFog: CampaignMapFog, immediate = false) => {
     setFog(nextFog);
@@ -1103,7 +1280,24 @@ export function TerritoryMapHub() {
   };
 
   const handlePartyTokenMove = (lat: number, lng: number) => {
-    if (!isStoryteller) return;
+    if (!canEditCurrentMap) return;
+    if (isPlayerMapView) {
+      const nextFog: CampaignMapFog = {
+        enabled: false,
+        partyToken: {
+          enabled: true,
+          lat,
+          lng,
+          radius: partyRadius,
+        },
+        strokes: [],
+      };
+      setFog(nextFog);
+      void saveMapFog(campaign.id, nextFog, "player_map").catch((err) =>
+        reportWriteError("Erro ao mover token do grupo", err)
+      );
+      return;
+    }
     const stroke: CampaignMapFogStroke = {
       id: `party-${Date.now().toString(36)}`,
       lat,
@@ -1185,22 +1379,26 @@ export function TerritoryMapHub() {
   };
 
   const handleCreateCircleZoneAt = async (lat?: number, lng?: number) => {
-    if (!isStoryteller) return;
+    if (!canEditCurrentMap) return;
     const fallback = defaultCoords();
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
     try {
       const id = await createMapZone(campaign.id, {
         mapId: activeMapId,
-        layer: "political",
+        layer: isPlayerMapView && !isStoryteller ? "player_notes" : "political",
         name: "Novo Território",
         factionId: null,
         color: "#cf5268",
         lat: lat ?? fallback.lat,
         lng: lng ?? fallback.lng,
-        radius: config.mode === "image" ? 140 : 750,
+        radius: isPlayerMapView || config.mode === "image" ? 140 : 750,
         shape: "circle",
         points: [],
         notes: "",
         isVisible: true,
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
       });
       clearSelections();
       setSelectedZoneId(id);
@@ -1211,8 +1409,11 @@ export function TerritoryMapHub() {
   };
 
   const handleFinishPolygonZone = async (points: CampaignMapPoint[]) => {
-    if (!isStoryteller || points.length < 3) return;
-    const summary = computePolygonSummary(points, config.mode === "image");
+    if (!canEditCurrentMap || points.length < 3) return;
+    const isSimple = isPlayerMapView || config.mode === "image";
+    const summary = computePolygonSummary(points, isSimple);
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
     try {
       if (redrawingZoneId) {
         const targetId = redrawingZoneId;
@@ -1229,7 +1430,7 @@ export function TerritoryMapHub() {
       } else {
         const id = await createMapZone(campaign.id, {
           mapId: activeMapId,
-          layer: "political",
+          layer: isPlayerMapView && !isStoryteller ? "player_notes" : "political",
           name: "Novo Território",
           factionId: null,
           color: "#cf5268",
@@ -1240,6 +1441,8 @@ export function TerritoryMapHub() {
           points,
           notes: "",
           isVisible: true,
+          createdBy: user?.uid ?? null,
+          createdByName: authorName,
         });
         clearSelections();
         setSelectedZoneId(id);
@@ -1380,11 +1583,13 @@ export function TerritoryMapHub() {
   };
 
   const handleCreateRoute = async (points: CampaignMapPoint[]) => {
-    if (!isStoryteller || points.length < 2) return;
+    if (!canEditCurrentMap || points.length < 2) return;
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
     try {
       const id = await createMapRoute(campaign.id, {
         mapId: activeMapId,
-        layer: "general",
+        layer: isPlayerMapView && !isStoryteller ? "player_notes" : "general",
         name: "Nova Rota",
         color: "#c99a62",
         style: "solid",
@@ -1393,6 +1598,8 @@ export function TerritoryMapHub() {
         points,
         notes: "",
         isVisible: true,
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
       });
       clearSelections();
       setSelectedRouteId(id);
@@ -1407,16 +1614,19 @@ export function TerritoryMapHub() {
     setSelectedZoneId(null);
     setSelectedRouteId(null);
     setSelectedLabelId(null);
+    setSelectedHexTarget(null);
     setEditingGeometry(null);
     setJustCreatedItemId(null);
   };
 
   const handleCreateLabelAt = async (lat: number, lng: number) => {
-    if (!isStoryteller) return;
+    if (!canEditCurrentMap) return;
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
     try {
       const id = await createMapLabel(campaign.id, {
         mapId: activeMapId,
-        layer: "general",
+        layer: isPlayerMapView && !isStoryteller ? "player_notes" : "general",
         text: "Novo Rótulo",
         lat,
         lng,
@@ -1425,12 +1635,382 @@ export function TerritoryMapHub() {
         color: "#eee9e2",
         outline: true,
         isVisible: true,
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
       });
       clearSelections();
       setSelectedLabelId(id);
       setJustCreatedItemId(id);
     } catch (err) {
       reportWriteError("Erro ao criar rótulo", err);
+    }
+  };
+
+  const handleCreateSketch = async (points: CampaignMapPoint[]) => {
+    if (!canEditCurrentMap || !isPlayerMapView || points.length < 2) return;
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
+    try {
+      await createMapSketch(campaign.id, {
+        mapId: "player_map",
+        points,
+        color: sketchColor,
+        weight: sketchWeight,
+        style: sketchStyle,
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
+      });
+    } catch (err) {
+      reportWriteError("Erro ao salvar traço livre", err);
+    }
+  };
+
+  const handleDeleteSketch = async (sketchId: string) => {
+    try {
+      await deleteMapSketch(campaign.id, sketchId);
+    } catch (err) {
+      reportWriteError("Erro ao apagar traço livre", err);
+    }
+  };
+
+  const handleUndoLastSketch = async () => {
+    const candidates = sketches.filter(
+      (s) => isStoryteller || (Boolean(user?.uid) && s.createdBy === user?.uid)
+    );
+    const last = candidates[candidates.length - 1];
+    if (!last) return;
+    await handleDeleteSketch(last.id);
+  };
+
+  const handleTogglePlayerCartographyMode = async (nextValue: boolean) => {
+    if (!isStoryteller || togglingCartography) return;
+    setTogglingCartography(true);
+    try {
+      await updateCampaignSettings(campaign.id, { playerCartographyMode: nextValue });
+      pushToast({
+        title: nextValue
+          ? "Modo Exploração ativado"
+          : "Modo Exploração desativado",
+        description: nextValue
+          ? "Jogadores agora veem apenas o Caderno de Exploração."
+          : "Jogadores voltaram a ver o Mapa da Mesa.",
+        variant: "info",
+      });
+    } catch (err) {
+      reportWriteError("Erro ao alterar modo de exploração", err);
+    } finally {
+      setTogglingCartography(false);
+    }
+  };
+
+  const handleSwitchStorytellerView = (target: "real" | "player_map") => {
+    if (!isStoryteller) return;
+    clearSelections();
+    setPlacingMode("none");
+    setFogPanelOpen(false);
+    if (target === "player_map") {
+      setActiveMapId("player_map");
+      setMapHistory([{ mapId: "player_map", label: "Mapa dos Jogadores" }]);
+    } else {
+      setActiveMapId("main");
+      setMapHistory([{ mapId: "main", label: "Mapa Principal" }]);
+    }
+  };
+
+  const nextPlayerMapCoords = () => {
+    const playerPins = allPins.filter((p) => normalizeMapId(p.mapId) === "player_map").length;
+    const playerZones = allZones.filter((z) => normalizeMapId(z.mapId) === "player_map").length;
+    const idx = playerPins + playerZones;
+    if (idx === 0) return { lat: 800, lng: 1200 };
+    const angle = idx * 1.1;
+    const dist = 70 + (idx % 4) * 45;
+    return {
+      lat: Math.round(800 + Math.sin(angle) * dist),
+      lng: Math.round(1200 + Math.cos(angle) * dist),
+    };
+  };
+
+  const handleProjectToSpotlight = async (title: string, subtitle?: string, body?: string) => {
+    if (!isStoryteller || !user?.uid) return;
+    try {
+      await publishSpotlight(campaign.id, {
+        kind: "location",
+        title,
+        subtitle: subtitle || undefined,
+        body: body || undefined,
+        triggeredBy: user.uid,
+      });
+      pushToast({ title: `"${title}" projetado no Spotlight`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao projetar no Spotlight", err);
+    }
+  };
+
+  const handleSendPinToPlayerMap = async (pin: CampaignMapPin) => {
+    if (!isStoryteller) return;
+    const pos = nextPlayerMapCoords();
+    try {
+      await createMapPin(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        label: pin.label,
+        subtitle: pin.subtitle,
+        description: pin.description,
+        lat: pos.lat,
+        lng: pos.lng,
+        category: pin.category,
+        color: pin.color,
+        isVisible: true,
+        isSecret: false,
+        visibilityMode: "always_visible",
+        certainty: pin.certainty ?? "confirmed",
+        resourceStatus: pin.resourceStatus ?? "intact",
+        createdBy: user?.uid ?? null,
+        createdByName: "Mestre (Fragmento)",
+      });
+      pushToast({ title: `"${pin.label}" enviado ao Mapa dos Jogadores`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao enviar pin aos jogadores", err);
+    }
+  };
+
+  const handleSendZoneToPlayerMap = async (zone: CampaignMapZone) => {
+    if (!isStoryteller) return;
+    const pos = nextPlayerMapCoords();
+    try {
+      await createMapZone(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        name: zone.name,
+        color: zone.color,
+        lat: pos.lat,
+        lng: pos.lng,
+        radius: 140,
+        shape: "circle",
+        points: [],
+        notes: zone.notes,
+        isVisible: true,
+        certainty: zone.certainty ?? "confirmed",
+        createdBy: user?.uid ?? null,
+        createdByName: "Mestre (Fragmento)",
+      });
+      pushToast({ title: `"${zone.name}" enviada ao Mapa dos Jogadores`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao enviar território aos jogadores", err);
+    }
+  };
+
+  const handleSendRouteToPlayerMap = async (route: CampaignMapRoute) => {
+    if (!isStoryteller) return;
+    try {
+      await createMapRoute(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        name: route.name,
+        color: route.color,
+        style: route.style,
+        weight: route.weight,
+        directional: route.directional,
+        points: [
+          { lat: 760, lng: 1120 },
+          { lat: 840, lng: 1280 },
+        ],
+        notes: route.notes,
+        isVisible: true,
+        createdBy: user?.uid ?? null,
+        createdByName: "Mestre (Fragmento)",
+      });
+      pushToast({ title: `"${route.name}" enviada ao Mapa dos Jogadores`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao enviar rota aos jogadores", err);
+    }
+  };
+
+  const handleExploreRoll = (kind: "map" | "track", title: string) => {
+    if (campaign.system === "assimilacao") {
+      if (kind === "map") {
+        requestDiceRoll({
+          label: `Explorar: Percepção + Geografia (${title})`,
+          assimInstinct: "percepcao",
+          assimAptitude: "geografia",
+        });
+      } else {
+        requestDiceRoll({
+          label: `Rastrear: Sagacidade + Sobrevivência (${title})`,
+          assimInstinct: "sagacidade",
+          assimAptitude: "sobrevivencia",
+        });
+      }
+      return;
+    }
+    requestDiceRoll({
+      label: kind === "map" ? `Explorar: ${title}` : `Rastrear: ${title}`,
+    });
+  };
+
+  const handleSaveHex = async (payload: {
+    q: number;
+    r: number;
+    name: string;
+    biome: CampaignMapHex["biome"];
+    danger: CampaignMapHex["danger"];
+    certainty: CampaignMapHex["certainty"];
+    looted: boolean;
+    resources: CampaignMapHex["resources"];
+    notes: string;
+  }) => {
+    if (!canEditCurrentMap || !isPlayerMapView || hexSaving) return;
+    const key = hexKey(payload.q, payload.r);
+    const exists = hexes.some((h) => hexKey(h.q, h.r) === key);
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
+    setHexSaving(true);
+    try {
+      await upsertMapHex(
+        campaign.id,
+        {
+          ...payload,
+          createdBy: user?.uid ?? null,
+          createdByName: authorName,
+        },
+        exists
+      );
+      setSelectedHexTarget({ q: payload.q, r: payload.r, key, isFrontier: false });
+      pushToast({
+        title: exists ? "Hexágono atualizado" : "Setor registrado no mapa",
+        variant: "success",
+      });
+    } catch (err) {
+      reportWriteError("Erro ao salvar hexágono", err);
+    } finally {
+      setHexSaving(false);
+    }
+  };
+
+  const handleDeleteHex = async () => {
+    if (!selectedHexTarget || selectedHexTarget.key === "0_0") return;
+    setHexSaving(true);
+    try {
+      await deleteMapHex(campaign.id, selectedHexTarget.key);
+      setSelectedHexTarget(null);
+      pushToast({ title: "Hexágono removido", variant: "info" });
+    } catch (err) {
+      reportWriteError("Erro ao apagar hexágono", err);
+    } finally {
+      setHexSaving(false);
+    }
+  };
+
+  const handleMarkTargetHexAfterExpedition = async (
+    hex: CampaignMapHex,
+    mode: "scarce" | "depleted" | "looted"
+  ) => {
+    const nextResources = { ...hex.resources };
+    if (mode === "scarce" || mode === "depleted") {
+      for (const rk of Object.keys(nextResources) as MapHexResourceKey[]) {
+        if (nextResources[rk]) nextResources[rk] = mode;
+      }
+    }
+    await upsertMapHex(
+      campaign.id,
+      {
+        q: hex.q,
+        r: hex.r,
+        name: hex.name,
+        biome: hex.biome,
+        danger: hex.danger,
+        certainty: "confirmed",
+        looted: mode === "looted" ? true : hex.looted,
+        resources: nextResources,
+        notes: hex.notes,
+      },
+      true
+    );
+    pushToast({ title: "Estado do setor atualizado no mapa", variant: "success" });
+  };
+
+  const handleCreatePointcrawlDestination = async (e: FormEvent) => {
+    e.preventDefault();
+    const origin =
+      pointcrawlOrigin ??
+      (selectedPin
+        ? { label: selectedPin.label, lat: selectedPin.lat, lng: selectedPin.lng }
+        : null);
+    if (!origin || !isPlayerMapView || pcSubmitting) return;
+    const cleanName = pcName.trim() || "Novo Destino";
+    const distMap = { near: 120, medium: 240, far: 400 } as const;
+    const d = distMap[pcDistance];
+    const dirAngles: Record<typeof pcDirection, number> = {
+      L: 0,
+      NE: Math.PI / 4,
+      N: Math.PI / 2,
+      NO: (3 * Math.PI) / 4,
+      O: Math.PI,
+      SO: (5 * Math.PI) / 4,
+      S: (3 * Math.PI) / 2,
+      SE: (7 * Math.PI) / 4,
+    };
+    const angle = dirAngles[pcDirection];
+    const targetLat = Math.round(origin.lat + Math.sin(angle) * d);
+    const targetLng = Math.round(origin.lng + Math.cos(angle) * d);
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
+
+    setPcSubmitting(true);
+    try {
+      const newPinId = await createMapPin(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        label: cleanName,
+        subtitle: pcTravelNote.trim(),
+        description: "",
+        lat: targetLat,
+        lng: targetLng,
+        category: pcCategory,
+        color: PIN_CATEGORY_META[pcCategory].defaultColor,
+        isVisible: true,
+        isSecret: false,
+        visibilityMode: "always_visible",
+        certainty: pcCertainty,
+        resourceStatus: "intact",
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
+      });
+
+      await createMapRoute(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        name: pcTravelNote.trim() || `${origin.label} → ${cleanName}`,
+        color: pcCertainty === "rumor" ? "#fbbf24" : "#d4a359",
+        style: pcCertainty === "rumor" ? "dashed" : "solid",
+        weight: 3,
+        directional: true,
+        points: [
+          { lat: origin.lat, lng: origin.lng },
+          { lat: targetLat, lng: targetLng },
+        ],
+        notes: pcTravelNote.trim(),
+        isVisible: true,
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
+      });
+
+      if (pcMoveParty) {
+        handlePartyTokenMove(targetLat, targetLng);
+      }
+
+      setPointcrawlOpen(false);
+      setPointcrawlOrigin(null);
+      setPcName("");
+      setPcTravelNote("");
+      clearSelections();
+      setSelectedPinId(newPinId);
+      setFocusTarget({ lat: targetLat, lng: targetLng, zoom: 0, seq: Date.now() });
+      pushToast({ title: `Destino "${cleanName}" conectado`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao criar destino no Pointcrawl", err);
+    } finally {
+      setPcSubmitting(false);
     }
   };
 
@@ -1484,6 +2064,24 @@ export function TerritoryMapHub() {
             zones={filteredZones}
             routes={filteredRoutes}
             labels={filteredLabels}
+            sketches={isPlayerMapView ? sketches : []}
+            hexes={isPlayerMapView ? hexes : []}
+            showHexGrid={isPlayerMapView && showHexGrid}
+            selectedHexId={isPlayerMapView ? selectedHexTarget?.key ?? null : null}
+            highlightedResource={isPlayerMapView ? highlightedResource : null}
+            refugeName={groupSheet?.name || "Refúgio"}
+            showSketches={showSketches}
+            onSelectHex={(target) => {
+              clearSelections();
+              setSelectedHexTarget(target);
+            }}
+            blankCanvas={isPlayerMapView}
+            showBlankGrid={showBlankGrid}
+            isCollaborativePlayerMap={isPlayerMapView}
+            sketchColor={sketchColor}
+            sketchWeight={sketchWeight}
+            sketchStyle={sketchStyle}
+            sketchShape={sketchShape}
             selectedPinId={selectedPinId}
             selectedRouteId={selectedRouteId}
             selectedLabelId={selectedLabelId}
@@ -1494,7 +2092,7 @@ export function TerritoryMapHub() {
             currentUserId={user?.uid ?? null}
             placingMode={placingMode}
             rulerShape={rulerShape}
-            campaignSystem={campaign.system}
+            campaignSystem={campaign.system ?? "generic"}
             atmosphere={atmosphere}
             brushRadius={brushRadius}
             draftPolygonPoints={draftPolygonPoints}
@@ -1530,6 +2128,8 @@ export function TerritoryMapHub() {
             onGeometryPointsChange={handleGeometryPointsChange}
             onPartyTokenMove={handlePartyTokenMove}
             onFogBrushStroke={handleFogBrushStroke}
+            onCreateSketch={(pts) => void handleCreateSketch(pts)}
+            onDeleteSketch={(id) => void handleDeleteSketch(id)}
             onMapPing={handleMapPing}
             onMapContextMenu={(info) => {
               setRadialMenu({ x: info.clientX, y: info.clientY, lat: info.lat, lng: info.lng });
@@ -1567,6 +2167,61 @@ export function TerritoryMapHub() {
           />
         </div>
 
+        {isPlayerMapView && campaign.system === "assimilacao" && groupSheet ? (
+          <RefugeResourceRadar
+            groupSheet={groupSheet}
+            hexes={hexes}
+            pins={pins}
+            expeditions={expeditions}
+            highlightedResource={highlightedResource}
+            hoursPerHex={hoursPerHex}
+            onToggleResource={setHighlightedResource}
+            onCycleHoursPerHex={() =>
+              setHoursPerHex((h) => (h === 1 ? 2 : h === 2 ? 4 : 1))
+            }
+            onOpenExpeditions={() => {
+              setExpeditionInitialDest("");
+              setExpeditionModalOpen(true);
+            }}
+          />
+        ) : null}
+
+        {isPlayerMapView && selectedHexTarget && !selectedPin && !selectedZone && !selectedRoute && !selectedLabel ? (
+          <HexInspectorPanel
+            campaignId={campaign.id}
+            campaignSystem={campaign.system ?? "generic"}
+            hex={hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key) ?? null}
+            isFrontier={selectedHexTarget.isFrontier}
+            coords={{ q: selectedHexTarget.q, r: selectedHexTarget.r }}
+            refugeName={groupSheet?.name || "Refúgio"}
+            hoursPerHex={hoursPerHex}
+            canDelete={canDeleteOnCurrentMap(
+              hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key)?.createdBy
+            )}
+            canExpedition={
+              campaign.system === "assimilacao" &&
+              Boolean(groupSheet) &&
+              (isStoryteller || Boolean(groupSheet?.allowPlayerEdit))
+            }
+            saving={hexSaving}
+            onSave={handleSaveHex}
+            onDelete={handleDeleteHex}
+            onClose={() => setSelectedHexTarget(null)}
+            onExpandPointcrawl={(origin) => {
+              setPointcrawlOrigin(origin);
+              setPcName("");
+              setPcTravelNote("");
+              setPcCertainty("confirmed");
+              setPointcrawlOpen(true);
+            }}
+            onOpenExpedition={(destTitle) => {
+              setExpeditionInitialDest(destTitle);
+              setExpeditionModalOpen(true);
+            }}
+            onRollExplore={handleExploreRoll}
+          />
+        ) : null}
+
         {/* Top Floating HUD Bar — 1 clean row */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-center justify-between gap-2">
           <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[#111314]/95 px-2.5 py-1.5 shadow-xl">
@@ -1580,6 +2235,15 @@ export function TerritoryMapHub() {
                 </span>
                 <strong className="font-display truncate text-xs text-[var(--text-primary)]">
                   {campaign.name}
+                </strong>
+              </div>
+            ) : isPlayerMapView ? (
+              <div className="hidden min-w-0 flex-col sm:flex">
+                <span className="text-[9px] font-semibold tracking-wider text-amber-300/90 uppercase">
+                  Caderno de Exploração
+                </span>
+                <strong className="font-display truncate text-xs text-[var(--text-primary)]">
+                  Mapa dos Jogadores
                 </strong>
               </div>
             ) : (
@@ -1616,7 +2280,73 @@ export function TerritoryMapHub() {
           </div>
 
           <div className="pointer-events-auto relative flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[#111314]/95 p-1 shadow-xl">
-            {config.mode === "geo" ? (
+            {isStoryteller ? (
+              <div
+                className="flex items-center rounded-lg border border-[var(--border)] bg-black/40 p-0.5"
+                role="tablist"
+                aria-label="Visão do mapa"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isPlayerMapView}
+                  onClick={() => handleSwitchStorytellerView("real")}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-[11px] font-semibold transition",
+                    !isPlayerMapView
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  Mapa Real
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isPlayerMapView}
+                  onClick={() => handleSwitchStorytellerView("player_map")}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-[11px] font-semibold transition",
+                    isPlayerMapView
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  Jogadores
+                </button>
+              </div>
+            ) : null}
+            {isStoryteller && isPlayerMapView ? (
+              <button
+                type="button"
+                onClick={() => setPlayerMapAttachOpen(true)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition",
+                  config.imageUrl
+                    ? "bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                    : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                )}
+                title="Entregar um mapa/fragmento encontrado como imagem de fundo para os jogadores"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">
+                  {config.imageUrl ? "Mapa Anexo" : "Anexar Mapa"}
+                </span>
+              </button>
+            ) : null}
+            {isStoryteller && isPlayerCartographyOnly ? (
+              <button
+                type="button"
+                disabled={togglingCartography}
+                onClick={() => void handleTogglePlayerCartographyMode(false)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
+                title="Liberar o Mapa Real para os jogadores"
+              >
+                <Unlock className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline">Liberar Mapa Real</span>
+              </button>
+            ) : null}
+            {!isPlayerMapView && config.mode === "geo" ? (
               <button
                 type="button"
                 onClick={() => setCityPopoverOpen((v) => !v)}
@@ -2399,6 +3129,29 @@ export function TerritoryMapHub() {
                             <span className="truncate font-medium">{lbl.text}</span>
                           </button>
                         ))}
+                        {isStoryteller && !isPlayerMapView && unplacedLocations.length > 0 ? (
+                          <div className="mt-2 border-t border-[var(--border)] pt-2">
+                            <div className="flex items-center justify-between px-1.5 py-1 text-[9px] font-semibold tracking-wider text-amber-300/90 uppercase">
+                              <span>Locais da Wiki sem pin</span>
+                              <span>{unplacedLocations.length}</span>
+                            </div>
+                            {unplacedLocations.slice(0, 8).map((loc) => (
+                              <button
+                                key={loc.id}
+                                type="button"
+                                onClick={() => {
+                                  setPendingLocationId(loc.id);
+                                  setPlacingMode("pin");
+                                }}
+                                className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
+                                title="Clique e depois posicione no mapa"
+                              >
+                                <span className="truncate">{loc.name}</span>
+                                <Plus className="h-3 w-3 shrink-0 text-amber-400" />
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -2497,10 +3250,100 @@ export function TerritoryMapHub() {
         </section>
 
         {/* Bottom-Center Icon Dock (Felt + LegendKeeper style) */}
-        <nav
-          aria-label="Ferramentas do mapa"
-          className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5"
-        >
+        {isPlayerMapView && (placingMode === "none" || placingMode === "pin") ? (
+          <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 px-2 py-1 shadow-xl backdrop-blur-md md:bottom-16">
+            <span className="hidden px-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase sm:inline">
+              Carimbos
+            </span>
+            {(["water", "shelter", "danger", "resources", "animals", "note"] as MapPinCategory[]).map(
+              (cat) => {
+                const meta = PIN_CATEGORY_META[cat];
+                const Icon = meta.icon;
+                const active = placingMode === "pin" && pendingPinCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setPendingPinCategory(cat);
+                      setPlacingMode(active ? "none" : "pin");
+                    }}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition",
+                      active
+                        ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
+                        : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                    )}
+                    title={`Carimbo rápido: ${meta.label}`}
+                  >
+                    <span className="inline-flex" style={{ color: active ? undefined : meta.defaultColor }}>
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="hidden sm:inline">{meta.label}</span>
+                  </button>
+                );
+              }
+            )}
+          </div>
+        ) : null}
+
+        {isPlayerMapView ? (
+          <PlayerMapToolbar
+            toolTab={playerMapToolTab}
+            onChangeToolTab={setPlayerMapToolTab}
+            placingMode={placingMode}
+            onChangePlacingMode={setPlacingMode}
+            sketchShape={sketchShape}
+            onChangeSketchShape={setSketchShape}
+            sketchColor={sketchColor}
+            onChangeSketchColor={setSketchColor}
+            sketchWeight={sketchWeight}
+            onChangeSketchWeight={setSketchWeight}
+            sketchStyle={sketchStyle}
+            onChangeSketchStyle={setSketchStyle}
+            showHexGrid={showHexGrid}
+            onToggleHexGrid={() => setShowHexGrid((v) => !v)}
+            showSketches={showSketches}
+            onToggleSketches={() => setShowSketches((v) => !v)}
+            showBlankGrid={showBlankGrid}
+            onToggleBlankGrid={() => setShowBlankGrid((v) => !v)}
+            canUndoSketch={sketches.some(
+              (s) => isStoryteller || (Boolean(user?.uid) && s.createdBy === user?.uid)
+            )}
+            onUndoLastSketch={() => void handleUndoLastSketch()}
+            canExpandPointcrawl={Boolean(selectedPin || selectedHexTarget)}
+            onOpenPointcrawl={() => {
+              if (selectedPin) {
+                setPointcrawlOrigin({
+                  label: selectedPin.label,
+                  lat: selectedPin.lat,
+                  lng: selectedPin.lng,
+                });
+              } else if (selectedHexTarget) {
+                const existingHex = hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key);
+                const center = axialToLatLng(selectedHexTarget.q, selectedHexTarget.r);
+                const label =
+                  existingHex?.name ||
+                  (selectedHexTarget.key === "0_0"
+                    ? groupSheet?.name || "Refúgio"
+                    : `Setor (${selectedHexTarget.q}, ${selectedHexTarget.r})`);
+                setPointcrawlOrigin({ label, lat: center.lat, lng: center.lng });
+              }
+              setPcName("");
+              setPcTravelNote("");
+              setPcCertainty("confirmed");
+              setPointcrawlOpen(true);
+            }}
+            onResetDrafts={() => {
+              setDraftRoutePoints([]);
+              setDraftPolygonPoints([]);
+            }}
+          />
+        ) : (
+          <nav
+            aria-label="Ferramentas do mapa"
+            className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5"
+          >
           <button
             type="button"
             onClick={() => setPlacingMode("none")}
@@ -2529,7 +3372,7 @@ export function TerritoryMapHub() {
             <MapPin className="h-4 w-4" />
           </button>
 
-          {isStoryteller ? (
+          {canEditCurrentMap ? (
             <>
               <button
                 type="button"
@@ -2572,30 +3415,92 @@ export function TerritoryMapHub() {
                     ? "bg-[#b83f55] text-white shadow"
                     : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
                 )}
-                title="Rota / Investigação (L)"
+                title="Rota / Caminho (L)"
               >
                 <Spline className="h-4 w-4" />
               </button>
-              <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--border)]" />
-              <button
-                type="button"
-                onClick={() => setFogPanelOpen((v) => !v)}
-                className={cn(
-                  "relative grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
-                  fogPanelOpen || placingMode === "fog-reveal" || placingMode === "fog-hide"
-                    ? "bg-[#b83f55] text-white shadow"
-                    : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
-                )}
-                title="Névoa de Guerra (F)"
-              >
-                <CloudFog className="h-4 w-4" />
-                <span
-                  className={cn(
-                    "absolute right-1 bottom-1 h-1.5 w-1.5 rounded-full",
-                    fog.enabled ? "bg-emerald-400" : "bg-zinc-600"
-                  )}
-                />
-              </button>
+              {isPlayerMapView ? (
+                <>
+                  <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--border)]" />
+                  <button
+                    type="button"
+                    onClick={() => setPlacingMode((m) => (m === "sketch" ? "none" : "sketch"))}
+                    className={cn(
+                      "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                      placingMode === "sketch"
+                        ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
+                        : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                    )}
+                    title="Desenho à Mão Livre (rios, montanhas, fronteiras)"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPlacingMode((m) => (m === "sketch-erase" ? "none" : "sketch-erase"))
+                    }
+                    className={cn(
+                      "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                      placingMode === "sketch-erase"
+                        ? "bg-rose-600 text-white shadow"
+                        : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                    )}
+                    title="Apagar traço livre"
+                  >
+                    <Eraser className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlacingMode((m) => (m === "party" ? "none" : "party"))}
+                    className={cn(
+                      "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                      placingMode === "party"
+                        ? "bg-amber-600 text-white shadow"
+                        : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                    )}
+                    title="Posicionar / mover Token do Grupo"
+                  >
+                    <Users className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowBlankGrid((v) => !v)}
+                    className={cn(
+                      "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                      showBlankGrid
+                        ? "bg-white/10 text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                    )}
+                    title={showBlankGrid ? "Ocultar grade" : "Mostrar grade"}
+                  >
+                    <Grid3x3 className="h-4 w-4" />
+                  </button>
+                </>
+              ) : isStoryteller ? (
+                <>
+                  <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--border)]" />
+                  <button
+                    type="button"
+                    onClick={() => setFogPanelOpen((v) => !v)}
+                    className={cn(
+                      "relative grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
+                      fogPanelOpen || placingMode === "fog-reveal" || placingMode === "fog-hide"
+                        ? "bg-[#b83f55] text-white shadow"
+                        : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
+                    )}
+                    title="Névoa de Guerra (F)"
+                  >
+                    <CloudFog className="h-4 w-4" />
+                    <span
+                      className={cn(
+                        "absolute right-1 bottom-1 h-1.5 w-1.5 rounded-full",
+                        fog.enabled ? "bg-emerald-400" : "bg-zinc-600"
+                      )}
+                    />
+                  </button>
+                </>
+              ) : null}
             </>
           ) : null}
 
@@ -2627,6 +3532,7 @@ export function TerritoryMapHub() {
             </>
           ) : null}
         </nav>
+        )}
 
         {/* Bottom-Left Custom Zoom Pill */}
         <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-xl sm:flex md:bottom-5">
@@ -2636,11 +3542,24 @@ export function TerritoryMapHub() {
             </span>
             <span className="h-3 w-px bg-[var(--border)]" />
             <span>
-              {config.mode === "image"
-                ? config.pixelsPerMeter
-                  ? `${config.pixelsPerMeter} px/m`
-                  : "Planta"
-                : "500m"}
+              {isPlayerMapView
+                ? "Caderno"
+                : config.mode === "image"
+                  ? config.pixelsPerMeter
+                    ? `${config.pixelsPerMeter} px/m`
+                    : "Planta"
+                  : (() => {
+                      const lat = currentViewport?.lat ?? config.centerLat;
+                      const z = currentViewport?.zoom ?? config.zoom;
+                      const rawMeters =
+                        ((156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, z)) * 80;
+                      const steps = [
+                        10, 25, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000,
+                      ];
+                      const snapped =
+                        steps.find((s) => s >= rawMeters) ?? steps[steps.length - 1];
+                      return snapped >= 1000 ? `${snapped / 1000}km` : `${snapped}m`;
+                    })()}
             </span>
           </div>
           <div className="flex items-center border-l border-[var(--border)] pl-1">
@@ -2698,7 +3617,7 @@ export function TerritoryMapHub() {
               <MapPin className="h-4 w-4" />
               <span>Pin</span>
             </button>
-            {isStoryteller ? (
+            {canEditCurrentMap ? (
               <>
                 <button
                   type="button"
@@ -3192,6 +4111,112 @@ export function TerritoryMapHub() {
 
                     <div className="space-y-1">
                       <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                        Certeza da Informação
+                      </span>
+                      <div className="grid grid-cols-2 gap-1">
+                        {(
+                          [
+                            { id: "confirmed", label: "Confirmado" },
+                            { id: "rumor", label: "Rumor ?" },
+                          ] as const
+                        ).map((opt) => {
+                          const currentCertainty = selectedPin.certainty ?? "confirmed";
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  certainty: opt.id,
+                                })
+                              }
+                              className={cn(
+                                "rounded-md border py-1 text-[10px] font-semibold transition",
+                                currentCertainty === opt.id
+                                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                                  : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                        Estado do Recurso
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(
+                          [
+                            { id: "intact", label: "Intacto" },
+                            { id: "partial", label: "Parcial" },
+                            { id: "depleted", label: "Esgotado" },
+                          ] as const
+                        ).map((opt) => {
+                          const currentStatus = selectedPin.resourceStatus ?? "intact";
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  resourceStatus: opt.id,
+                                })
+                              }
+                              className={cn(
+                                "rounded-md border py-1 text-[10px] font-semibold transition",
+                                currentStatus === opt.id
+                                  ? opt.id === "depleted"
+                                    ? "border-rose-500/60 bg-rose-950/70 text-rose-200"
+                                    : opt.id === "partial"
+                                      ? "border-amber-500/60 bg-amber-950/70 text-amber-200"
+                                      : "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                                  : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {isPlayerMapView ? (
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPointcrawlOrigin({
+                              label: selectedPin.label,
+                              lat: selectedPin.lat,
+                              lng: selectedPin.lng,
+                            });
+                            setPcName("");
+                            setPcTravelNote("");
+                            setPcCertainty("confirmed");
+                            setPointcrawlOpen(true);
+                          }}
+                          className="btn-accent flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold"
+                        >
+                          <Compass className="h-3.5 w-3.5" />
+                          + Expandir daqui
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleExploreRoll("map", selectedPin.label)}
+                          className="btn-ghost-glass flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold"
+                        >
+                          <Dices className="h-3.5 w-3.5 text-amber-300" />
+                          Rolar Exploração
+                        </button>
+                      </div>
+                    ) : null}
+
+                    <div className="space-y-1">
+                      <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
                         Descrição (@menções e Markdown)
                       </span>
                       <MentionTextarea
@@ -3397,6 +4422,32 @@ export function TerritoryMapHub() {
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     ) : null}
+                    {isStoryteller && !isPlayerMapView ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleSendPinToPlayerMap(selectedPin)}
+                        className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                        title="Copiar marcador para o Mapa dos Jogadores"
+                      >
+                        Enviar p/ Jogadores
+                      </button>
+                    ) : null}
+                    {isStoryteller ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleProjectToSpotlight(
+                            linkedLocation?.name ?? selectedPin.label,
+                            selectedPin.subtitle || linkedLocation?.district,
+                            selectedPin.description || linkedLocation?.description
+                          )
+                        }
+                        className="rounded-lg border border-[var(--border)] bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/10 hover:text-[var(--text-primary)]"
+                        title="Projetar local no Spotlight da mesa"
+                      >
+                        Spotlight
+                      </button>
+                    ) : null}
                   </div>
                   <button
                     type="button"
@@ -3446,7 +4497,7 @@ export function TerritoryMapHub() {
                     }
                   }}
                   defaultValue={selectedZone.name}
-                  disabled={!isStoryteller}
+                  disabled={!canEditCurrentMap}
                   onFocus={() => {
                     if (justCreatedItemId === selectedZone.id) setJustCreatedItemId(null);
                   }}
@@ -3462,7 +4513,7 @@ export function TerritoryMapHub() {
                   className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
                 />
 
-                {isStoryteller ? (
+                {canEditCurrentMap ? (
                   <>
                     <div className="flex items-center gap-1.5 border-y border-[var(--border)] py-2.5">
                       {["#cf5268", "#c99a62", "#8f7bd9", "#5fa6a0", "#6e93c5", "#dad2c4"].map(
@@ -3676,9 +4727,46 @@ export function TerritoryMapHub() {
                   <p className="text-xs text-[var(--text-secondary)]">{selectedZone.notes}</p>
                 ) : null}
 
-                <div className="flex items-center justify-between gap-1.5 pt-1">
+                    {canEditCurrentMap ? (
+                      <div className="space-y-1">
+                        <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                          Certeza
+                        </span>
+                        <div className="grid grid-cols-2 gap-1">
+                          {(
+                            [
+                              { id: "confirmed", label: "Confirmado" },
+                              { id: "rumor", label: "Rumor ?" },
+                            ] as const
+                          ).map((opt) => {
+                            const currentCertainty = selectedZone.certainty ?? "confirmed";
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  void updateMapZone(campaign.id, selectedZone.id, {
+                                    certainty: opt.id,
+                                  })
+                                }
+                                className={cn(
+                                  "rounded-md border py-1 text-[10px] font-semibold transition",
+                                  currentCertainty === opt.id
+                                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                                    : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                                )}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <div className="flex items-center justify-between gap-1.5 pt-1">
                   <div className="flex items-center gap-1">
-                    {isStoryteller ? (
+                    {canDeleteOnCurrentMap(selectedZone.createdBy) ? (
                       <button
                         type="button"
                         onClick={async () => {
@@ -3689,6 +4777,32 @@ export function TerritoryMapHub() {
                         className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                    {isStoryteller && !isPlayerMapView ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleSendZoneToPlayerMap(selectedZone)}
+                        className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                        title="Copiar território para o Mapa dos Jogadores"
+                      >
+                        Enviar p/ Jogadores
+                      </button>
+                    ) : null}
+                    {isStoryteller ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleProjectToSpotlight(
+                            selectedZone.name,
+                            "Território",
+                            selectedZone.notes
+                          )
+                        }
+                        className="rounded-lg border border-[var(--border)] bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/10 hover:text-[var(--text-primary)]"
+                        title="Projetar território no Spotlight da mesa"
+                      >
+                        Spotlight
                       </button>
                     ) : null}
                   </div>
@@ -3730,7 +4844,7 @@ export function TerritoryMapHub() {
                     }
                   }}
                   defaultValue={selectedRoute.name}
-                  disabled={!isStoryteller}
+                  disabled={!canEditCurrentMap}
                   onFocus={() => {
                     if (justCreatedItemId === selectedRoute.id) setJustCreatedItemId(null);
                   }}
@@ -3765,7 +4879,7 @@ export function TerritoryMapHub() {
                   </strong>
                 </div>
 
-                {isStoryteller ? (
+                {canEditCurrentMap ? (
                   <>
                     <div className="flex items-center gap-1.5 border-y border-[var(--border)] py-2.5">
                       {["#cf5268", "#c99a62", "#8f7bd9", "#5fa6a0", "#6e93c5", "#dad2c4"].map(
@@ -3930,7 +5044,7 @@ export function TerritoryMapHub() {
 
                 <div className="flex items-center justify-between gap-1.5 pt-1">
                   <div className="flex items-center gap-1">
-                    {isStoryteller ? (
+                    {canDeleteOnCurrentMap(selectedRoute.createdBy) ? (
                       <button
                         type="button"
                         onClick={async () => {
@@ -3941,6 +5055,16 @@ export function TerritoryMapHub() {
                         className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                    {isStoryteller && !isPlayerMapView ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleSendRouteToPlayerMap(selectedRoute)}
+                        className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                        title="Copiar rota para o Mapa dos Jogadores"
+                      >
+                        Enviar p/ Jogadores
                       </button>
                     ) : null}
                   </div>
@@ -3982,7 +5106,7 @@ export function TerritoryMapHub() {
                     }
                   }}
                   defaultValue={selectedLabel.text}
-                  disabled={!isStoryteller}
+                  disabled={!canEditCurrentMap}
                   onFocus={() => {
                     if (justCreatedItemId === selectedLabel.id) setJustCreatedItemId(null);
                   }}
@@ -3998,7 +5122,7 @@ export function TerritoryMapHub() {
                   className="font-display w-full bg-transparent text-base font-medium text-[var(--text-primary)] focus:outline-none"
                 />
 
-                {isStoryteller ? (
+                {canEditCurrentMap ? (
                   <>
                     <div className="flex items-center gap-1.5 border-y border-[var(--border)] py-2.5">
                       {["#eee9e2", "#cf5268", "#c99a62", "#8f7bd9", "#5fa6a0", "#6e93c5"].map(
@@ -4103,7 +5227,7 @@ export function TerritoryMapHub() {
                 ) : null}
 
                 <div className="flex items-center justify-between gap-1.5 pt-1">
-                  {isStoryteller ? (
+                  {canDeleteOnCurrentMap(selectedLabel.createdBy) ? (
                     <button
                       type="button"
                       onClick={async () => {
@@ -4161,6 +5285,26 @@ export function TerritoryMapHub() {
           }
         >
           <form id="map-config-form" onSubmit={handleSaveConfig} className="space-y-4">
+            <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-3">
+              <label className="flex cursor-pointer items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">
+                    Modo Exploração (Mapa dos Jogadores)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                    Oculta o Mapa Real dos jogadores e libera um caderno em branco colaborativo para eles desenharem o que exploram. Você continua vendo as duas visões.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isPlayerCartographyOnly}
+                  disabled={togglingCartography}
+                  onChange={(e) => void handleTogglePlayerCartographyMode(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
+                />
+              </label>
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -4408,6 +5552,271 @@ export function TerritoryMapHub() {
             )}
           </form>
         </Modal>
+      ) : null}
+
+      {playerMapAttachOpen ? (
+        <Modal
+          open={playerMapAttachOpen}
+          onClose={() => setPlayerMapAttachOpen(false)}
+          title="Anexar Mapa Encontrado"
+          subtitle="Entregue uma imagem de mapa/fragmento encontrado pelos jogadores para que eles desenhem em cima."
+          maxWidthClass="max-w-lg"
+          footer={
+            <div className="flex items-center justify-between gap-2">
+              {config.imageUrl ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await savePlayerMapAttachment(campaign.id, null);
+                      pushToast({ title: "Mapa anexo removido", variant: "info" });
+                      setPlayerMapAttachOpen(false);
+                    } catch (err) {
+                      reportWriteError("Erro ao remover mapa anexo", err);
+                    }
+                  }}
+                  className="btn-danger rounded-xl px-4 py-2 text-xs font-semibold"
+                >
+                  Remover Anexo
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => setPlayerMapAttachOpen(false)}
+                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+              >
+                Fechar
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <ImageUpload
+              label="Imagem do mapa encontrado"
+              value={config.imageUrl}
+              onChange={async (url) => {
+                try {
+                  await savePlayerMapAttachment(campaign.id, url);
+                  pushToast({
+                    title: url ? "Mapa encontrado anexado!" : "Mapa anexo removido",
+                    variant: "success",
+                  });
+                } catch (err) {
+                  reportWriteError("Erro ao anexar mapa encontrado", err);
+                }
+              }}
+              aspect="free"
+              showPreview
+            />
+          </div>
+        </Modal>
+      ) : null}
+
+      {pointcrawlOpen && (pointcrawlOrigin || selectedPin) ? (
+        <Modal
+          open={pointcrawlOpen}
+          onClose={() => {
+            setPointcrawlOpen(false);
+            setPointcrawlOrigin(null);
+          }}
+          title="Novo Destino (Pointcrawl)"
+          subtitle={`A partir de "${pointcrawlOrigin?.label ?? selectedPin?.label ?? ""}"`}
+          maxWidthClass="max-w-md"
+          footer={
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPointcrawlOpen(false)}
+                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="pointcrawl-form"
+                disabled={pcSubmitting}
+                className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {pcSubmitting ? "Criando..." : "Criar & Conectar"}
+              </button>
+            </div>
+          }
+        >
+          <form
+            id="pointcrawl-form"
+            onSubmit={(e) => void handleCreatePointcrawlDestination(e)}
+            className="space-y-3"
+          >
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Nome do local descoberto
+              </label>
+              <input
+                type="text"
+                value={pcName}
+                onChange={(e) => setPcName(e.target.value)}
+                placeholder="Ex.: Posto Abandonado, Nascente, Ruínas..."
+                autoFocus
+                className="input-dark w-full rounded-lg px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Categoria
+              </label>
+              <div className="grid grid-cols-4 gap-1">
+                {(["location", "water", "shelter", "danger", "resources", "animals", "note"] as MapPinCategory[]).map(
+                  (cat) => {
+                    const meta = PIN_CATEGORY_META[cat];
+                    const CatIcon = meta.icon;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setPcCategory(cat)}
+                        className={cn(
+                          "flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-medium transition",
+                          pcCategory === cat
+                            ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                            : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                        )}
+                      >
+                        <span className="inline-flex" style={{ color: meta.defaultColor }}>
+                          <CatIcon className="h-3 w-3" />
+                        </span>
+                        <span className="truncate">{meta.shortLabel}</span>
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Direção na bússola
+                </label>
+                <div className="grid grid-cols-4 gap-1">
+                  {(["NO", "N", "NE", "L", "O", "SO", "S", "SE"] as const).map((dir) => (
+                    <button
+                      key={dir}
+                      type="button"
+                      onClick={() => setPcDirection(dir)}
+                      className={cn(
+                        "rounded-md border py-1 text-[10px] font-semibold transition",
+                        pcDirection === dir
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                          : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                      )}
+                    >
+                      {dir}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Distância
+                </label>
+                <div className="grid grid-cols-1 gap-1">
+                  {(
+                    [
+                      { id: "near", label: "Perto (~1h)" },
+                      { id: "medium", label: "Médio (~3h)" },
+                      { id: "far", label: "Longe (~6h+)" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setPcDistance(opt.id)}
+                      className={cn(
+                        "rounded-md border px-2 py-1 text-[10px] font-semibold transition",
+                        pcDistance === opt.id
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                          : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Nota da trilha / tempo de viagem
+              </label>
+              <input
+                type="text"
+                value={pcTravelNote}
+                onChange={(e) => setPcTravelNote(e.target.value)}
+                placeholder="Ex.: 3h • Mata fechada"
+                className="input-dark w-full rounded-lg px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-1">
+                {(
+                  [
+                    { id: "confirmed", label: "Confirmado" },
+                    { id: "rumor", label: "Rumor ?" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPcCertainty(opt.id)}
+                    className={cn(
+                      "rounded-md border px-2.5 py-1 text-[10px] font-semibold transition",
+                      pcCertainty === opt.id
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                        : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={pcMoveParty}
+                  onChange={(e) => setPcMoveParty(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--accent)]"
+                />
+                Mover grupo para lá
+              </label>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
+
+      {groupSheet ? (
+        <QuickExpeditionModal
+          open={expeditionModalOpen}
+          onClose={() => setExpeditionModalOpen(false)}
+          campaignId={campaign.id}
+          userId={user?.uid ?? null}
+          groupSheet={groupSheet}
+          characters={campaignCharacters}
+          expeditions={expeditions}
+          canEdit={isStoryteller || Boolean(groupSheet.allowPlayerEdit)}
+          initialDestination={expeditionInitialDest}
+          targetHex={
+            selectedHexTarget
+              ? hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key) ?? null
+              : null
+          }
+          onMarkTargetHex={handleMarkTargetHexAfterExpedition}
+        />
       ) : null}
 
     </>

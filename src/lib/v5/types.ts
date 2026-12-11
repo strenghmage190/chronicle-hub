@@ -198,6 +198,7 @@ export interface Campaign {
   wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
   allowPlayerHomebrew?: boolean;
+  playerCartographyMode?: boolean;
   genericPresets?: CampaignGenericPreset[];
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -403,6 +404,7 @@ export interface RelationEdgeRecord {
   label: string;
   notes: string;
   isVisible: boolean;
+  certainty?: MapCertainty;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -563,6 +565,8 @@ export type MapPinCategory =
 
 export type MapLabelsVisibility = "off" | "gm_only" | "all";
 export type MapPinVisibilityMode = "hidden" | "fog_dependent" | "always_visible";
+export type MapCertainty = "confirmed" | "rumor";
+export type MapResourceStatus = "intact" | "partial" | "depleted";
 export type MapLayerId =
   | "general"
   | "political"
@@ -644,6 +648,8 @@ export interface CampaignMapPin {
   isVisible: boolean;
   isSecret?: boolean;
   visibilityMode?: MapPinVisibilityMode;
+  certainty?: MapCertainty;
+  resourceStatus?: MapResourceStatus;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
@@ -669,9 +675,12 @@ export interface CampaignMapZone {
   points?: CampaignMapPoint[];
   notes: string;
   isVisible: boolean;
+  certainty?: MapCertainty;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  createdBy?: string | null;
+  createdByName?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -689,9 +698,12 @@ export interface CampaignMapRoute {
   directional?: boolean;
   notes: string;
   isVisible: boolean;
+  certainty?: MapCertainty;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  createdBy?: string | null;
+  createdByName?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -711,6 +723,64 @@ export interface CampaignMapLabel {
   minZoom?: number | null;
   maxZoom?: number | null;
   isVisible: boolean;
+  createdBy?: string | null;
+  createdByName?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapSketch {
+  id: string;
+  campaignId: string;
+  mapId: string;
+  points: CampaignMapPoint[];
+  color: string;
+  weight: number;
+  style?: MapRouteStyle;
+  createdBy: string | null;
+  createdByName?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type MapHexBiome =
+  | "refuge"
+  | "forest"
+  | "ruins"
+  | "water"
+  | "road"
+  | "plains"
+  | "swamp"
+  | "hills"
+  | "assimilated";
+
+export type MapHexDanger = "safe" | "caution" | "dangerous" | "deadly";
+export type MapHexResourceStatus = "available" | "scarce" | "depleted";
+export type MapHexResourceKey =
+  | "water"
+  | "plants"
+  | "animals"
+  | "wood"
+  | "minerals"
+  | "biomass";
+
+export type MapHexResources = Partial<Record<MapHexResourceKey, MapHexResourceStatus>>;
+
+export interface CampaignMapHex {
+  id: string;
+  campaignId: string;
+  mapId: string;
+  q: number;
+  r: number;
+  name: string;
+  biome: MapHexBiome;
+  danger: MapHexDanger;
+  certainty: MapCertainty;
+  looted: boolean;
+  resources: MapHexResources;
+  notes: string;
+  createdBy: string | null;
+  createdByName?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

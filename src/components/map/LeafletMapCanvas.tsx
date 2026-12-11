@@ -4,16 +4,33 @@ import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import {
+  HEX_BIOME_MAP,
+  HEX_DANGER_META,
+  HEX_RADIUS,
+  HEX_RESERVE_KEYS,
+  HEX_RESERVE_META,
+  axialToLatLng,
+  computeFrontierHexes,
+  hexHasAvailableResource,
+  hexKey,
+  hexPolygonVertices,
+  pinMatchesResource,
+  smoothSketchPoints,
+} from "@/lib/map/hexGrid";
 import type {
   CampaignMapBounds,
   CampaignMapConfig,
   CampaignMapFog,
+  CampaignMapHex,
   CampaignMapLabel,
   CampaignMapPin,
   CampaignMapPing,
   CampaignMapPoint,
   CampaignMapRoute,
+  CampaignMapSketch,
   CampaignMapZone,
+  MapHexResourceKey,
   MapPinCategory,
 } from "@/lib/v5/types";
 
@@ -24,6 +41,8 @@ export type MapPlacingMode =
   | "zone"
   | "polygon"
   | "route"
+  | "sketch"
+  | "sketch-erase"
   | "ruler"
   | "calibrate"
   | "party"
@@ -130,6 +149,20 @@ interface LeafletMapCanvasProps {
   zones: CampaignMapZone[];
   routes?: CampaignMapRoute[];
   labels?: CampaignMapLabel[];
+  sketches?: CampaignMapSketch[];
+  hexes?: CampaignMapHex[];
+  showHexGrid?: boolean;
+  selectedHexId?: string | null;
+  highlightedResource?: MapHexResourceKey | null;
+  refugeName?: string;
+  showSketches?: boolean;
+  blankCanvas?: boolean;
+  showBlankGrid?: boolean;
+  isCollaborativePlayerMap?: boolean;
+  sketchColor?: string;
+  sketchWeight?: number;
+  sketchStyle?: "solid" | "dashed";
+  sketchShape?: "free" | "line" | "rect" | "circle" | "arrow";
   selectedPinId: string | null;
   selectedRouteId?: string | null;
   selectedLabelId?: string | null;
@@ -169,6 +202,9 @@ interface LeafletMapCanvasProps {
   onMapPing?: (lat: number, lng: number) => void;
   onCalibrateScale?: (pixelDistance: number) => void;
   onViewportChange?: (snapshot: MapViewportSnapshot) => void;
+  onCreateSketch?: (points: CampaignMapPoint[]) => void;
+  onDeleteSketch?: (sketchId: string) => void;
+  onSelectHex?: (target: { q: number; r: number; key: string; isFrontier: boolean }) => void;
 }
 
 function createFogPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
@@ -319,6 +355,72 @@ function formatRulerTooltipHtml(
   `;
 }
 
+function distancePointToSegmentPx(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 0.0001) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function buildShapeSketchPoints(
+  shape: "line" | "rect" | "circle" | "arrow",
+  start: CampaignMapPoint,
+  end: CampaignMapPoint
+): CampaignMapPoint[] {
+  if (shape === "line") {
+    return [start, end];
+  }
+  if (shape === "rect") {
+    return [
+      { lat: start.lat, lng: start.lng },
+      { lat: start.lat, lng: end.lng },
+      { lat: end.lat, lng: end.lng },
+      { lat: end.lat, lng: start.lng },
+      { lat: start.lat, lng: start.lng },
+    ];
+  }
+  if (shape === "circle") {
+    const r = Math.hypot(end.lat - start.lat, end.lng - start.lng);
+    if (r <= 0.0001) return [start, end];
+    const steps = 28;
+    const pts: CampaignMapPoint[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      pts.push({
+        lat: start.lat + Math.sin(a) * r,
+        lng: start.lng + Math.cos(a) * r,
+      });
+    }
+    return pts;
+  }
+  // arrow
+  const dLat = end.lat - start.lat;
+  const dLng = end.lng - start.lng;
+  const len = Math.hypot(dLat, dLng);
+  if (len <= 0.0001) return [start, end];
+  const headLen = Math.min(len * 0.28, Math.max(len * 0.14, 18));
+  const angle = Math.atan2(dLat, dLng);
+  const spread = Math.PI / 6;
+  const h1: CampaignMapPoint = {
+    lat: end.lat - Math.sin(angle - spread) * headLen,
+    lng: end.lng - Math.cos(angle - spread) * headLen,
+  };
+  const h2: CampaignMapPoint = {
+    lat: end.lat - Math.sin(angle + spread) * headLen,
+    lng: end.lng - Math.cos(angle + spread) * headLen,
+  };
+  return [start, end, h1, end, h2];
+}
+
 export function LeafletMapCanvas({
   config,
   fog,
@@ -326,6 +428,20 @@ export function LeafletMapCanvas({
   zones,
   routes = [],
   labels = [],
+  sketches = [],
+  hexes = [],
+  showHexGrid = false,
+  selectedHexId = null,
+  highlightedResource = null,
+  refugeName = "Refúgio",
+  showSketches = true,
+  blankCanvas = false,
+  showBlankGrid = true,
+  isCollaborativePlayerMap = false,
+  sketchColor = "#d4a359",
+  sketchWeight = 3,
+  sketchStyle = "solid",
+  sketchShape = "free",
   selectedPinId,
   selectedRouteId = null,
   selectedLabelId = null,
@@ -356,18 +472,30 @@ export function LeafletMapCanvas({
   onMapPing,
   onCalibrateScale,
   onViewportChange,
+  onCreateSketch,
+  onDeleteSketch,
+  onSelectHex,
 }: LeafletMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const fogCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fogPatternRef = useRef<CanvasPattern | null>(null);
   const mapRef = useRef<LType.Map | null>(null);
   const leafletRef = useRef<typeof LType | null>(null);
+  const hexLayerRef = useRef<LType.LayerGroup | null>(null);
   const layersRef = useRef<LType.LayerGroup | null>(null);
   const pingLayerRef = useRef<LType.LayerGroup | null>(null);
   const rulerLayerRef = useRef<LType.LayerGroup | null>(null);
   const overlayTilesRef = useRef<LType.LayerGroup | null>(null);
   const isPaintingRef = useRef(false);
   const lastPaintLatLngRef = useRef<{ lat: number; lng: number } | null>(null);
+  const isSketchingRef = useRef(false);
+  const sketchPointsRef = useRef<CampaignMapPoint[]>([]);
+  const sketchOriginRef = useRef<CampaignMapPoint | null>(null);
+  const sketchPreviewRef = useRef<LType.Polyline | null>(null);
+  const lastSketchClientPtRef = useRef<{ x: number; y: number } | null>(null);
+  const isErasingSketchRef = useRef(false);
+  const erasedSketchIdsRef = useRef<Set<string>>(new Set());
+  const [eraserCursor, setEraserCursor] = useState<{ x: number; y: number } | null>(null);
   const isRulerDraggingRef = useRef(false);
   const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; pxRadius: number } | null>(
     null
@@ -380,6 +508,10 @@ export function LeafletMapCanvas({
   } | null>(null);
   const [calibrateStart, setCalibrateStart] = useState<CampaignMapPoint | null>(null);
   const [currentZoom, setCurrentZoom] = useState<number>(config.zoom ?? 13);
+  const [mapReadySeq, setMapReadySeq] = useState(0);
+  const [pendingSketches, setPendingSketches] = useState<
+    { id: string; points: CampaignMapPoint[]; color: string; weight: number; style: "solid" | "dashed" }[]
+  >([]);
   const [offscreenPing, setOffscreenPing] = useState<{
     angleDeg: number;
     leftPct: number;
@@ -405,12 +537,23 @@ export function LeafletMapCanvas({
     onMapPing,
     onCalibrateScale,
     onViewportChange,
+    onCreateSketch,
+    onDeleteSketch,
+    onSelectHex,
     placingMode,
     brushRadius,
     fog,
     pins,
+    sketches,
+    showSketches,
     isStoryteller,
-    isImageMode: config.mode === "image" && Boolean(config.imageUrl),
+    currentUserId,
+    isCollaborativePlayerMap,
+    sketchColor,
+    sketchWeight,
+    sketchStyle,
+    sketchShape,
+    isImageMode: blankCanvas || (config.mode === "image" && Boolean(config.imageUrl)),
   });
   callbacksRef.current = {
     onSelectPin,
@@ -427,12 +570,23 @@ export function LeafletMapCanvas({
     onMapPing,
     onCalibrateScale,
     onViewportChange,
+    onCreateSketch,
+    onDeleteSketch,
+    onSelectHex,
     placingMode,
     brushRadius,
     fog,
     pins,
+    sketches,
+    showSketches,
     isStoryteller,
-    isImageMode: config.mode === "image" && Boolean(config.imageUrl),
+    currentUserId,
+    isCollaborativePlayerMap,
+    sketchColor,
+    sketchWeight,
+    sketchStyle,
+    sketchShape,
+    isImageMode: blankCanvas || (config.mode === "image" && Boolean(config.imageUrl)),
   };
 
   const boundsSouth = config.bounds?.south ?? null;
@@ -544,19 +698,36 @@ export function LeafletMapCanvas({
         mapRef.current = null;
       }
 
-      const useImage = config.mode === "image" && Boolean(config.imageUrl);
+      const useImage = !blankCanvas && config.mode === "image" && Boolean(config.imageUrl);
+      const useSimpleCrs = blankCanvas || useImage;
       const tile = TILE_URLS[config.tileStyle] ?? TILE_URLS.dark;
 
       const map = L.map(containerRef.current, {
-        crs: useImage ? L.CRS.Simple : L.CRS.EPSG3857,
-        minZoom: useImage ? -2 : 2,
-        maxZoom: useImage ? 4 : tile.maxZoom,
+        crs: useSimpleCrs ? L.CRS.Simple : L.CRS.EPSG3857,
+        minZoom: useSimpleCrs ? -2 : 2,
+        maxZoom: useSimpleCrs ? 4 : tile.maxZoom,
         zoomControl: false,
-        attributionControl: !useImage,
-        maxBoundsViscosity: !useImage && hasTerrainBounds ? 0.85 : 0,
+        attributionControl: !useSimpleCrs,
+        maxBoundsViscosity: !useSimpleCrs && hasTerrainBounds ? 0.85 : 0,
       });
 
-      if (useImage && config.imageUrl) {
+      if (blankCanvas) {
+        if (config.imageUrl) {
+          const imgBounds: LType.LatLngBoundsExpression = [
+            [0, 0],
+            [config.imageHeight || 1000, config.imageWidth || 1600],
+          ];
+          L.imageOverlay(config.imageUrl, imgBounds, { opacity: 0.92 }).addTo(map);
+          map.fitBounds(imgBounds);
+        } else {
+          const blankBounds: LType.LatLngBoundsExpression = [
+            [0, 0],
+            [1600, 2400],
+          ];
+          map.fitBounds(blankBounds);
+          map.setView([800, 1200], 0);
+        }
+      } else if (useImage && config.imageUrl) {
         const bounds: LType.LatLngBoundsExpression = [
           [0, 0],
           [config.imageHeight || 1000, config.imageWidth || 1600],
@@ -617,6 +788,7 @@ export function LeafletMapCanvas({
       const overlayTiles = L.layerGroup().addTo(map);
       overlayTilesRef.current = overlayTiles;
 
+      hexLayerRef.current = L.layerGroup().addTo(map);
       const group = L.layerGroup().addTo(map);
       layersRef.current = group;
       pingLayerRef.current = L.layerGroup().addTo(map);
@@ -644,6 +816,7 @@ export function LeafletMapCanvas({
       emitViewport();
       setCurrentZoom(map.getZoom());
       redrawFog();
+      setMapReadySeq((s) => s + 1);
 
       map.on("move zoom viewreset resize", redrawFog);
       map.on("moveend zoomend", () => {
@@ -698,7 +871,13 @@ export function LeafletMapCanvas({
           callbacksRef.current.onMapClick(bestLat, bestLng);
           return;
         }
-        if (mode !== "none" && mode !== "fog-reveal" && mode !== "fog-hide") {
+        if (
+          mode !== "none" &&
+          mode !== "fog-reveal" &&
+          mode !== "fog-hide" &&
+          mode !== "sketch" &&
+          mode !== "sketch-erase"
+        ) {
           callbacksRef.current.onMapClick(ev.latlng.lat, ev.latlng.lng);
         }
       });
@@ -776,6 +955,7 @@ export function LeafletMapCanvas({
       rulerLayerRef.current = null;
     };
   }, [
+    blankCanvas,
     config.mode,
     config.imageUrl,
     config.imageWidth,
@@ -830,17 +1010,37 @@ export function LeafletMapCanvas({
     drawFogRef.current();
   }, [fog, isStoryteller]);
 
-  // Enable/disable map dragging when in Fog Brush or Ruler mode
+  // Enable/disable map dragging when in Fog Brush, Sketch, or Ruler mode
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (placingMode === "fog-reveal" || placingMode === "fog-hide" || placingMode === "ruler") {
+    if (
+      placingMode === "fog-reveal" ||
+      placingMode === "fog-hide" ||
+      placingMode === "sketch" ||
+      placingMode === "sketch-erase" ||
+      placingMode === "ruler"
+    ) {
       map.dragging.disable();
     } else {
       map.dragging.enable();
       setBrushCursor(null);
       isPaintingRef.current = false;
       lastPaintLatLngRef.current = null;
+    }
+    if (placingMode !== "sketch") {
+      isSketchingRef.current = false;
+      sketchPointsRef.current = [];
+      lastSketchClientPtRef.current = null;
+      if (sketchPreviewRef.current) {
+        sketchPreviewRef.current.remove();
+        sketchPreviewRef.current = null;
+      }
+    }
+    if (placingMode !== "sketch-erase") {
+      isErasingSketchRef.current = false;
+      erasedSketchIdsRef.current.clear();
+      setEraserCursor(null);
     }
     if (placingMode !== "polygon" && placingMode !== "route") setDraftCursor(null);
     if (placingMode !== "ruler") {
@@ -850,7 +1050,7 @@ export function LeafletMapCanvas({
     if (placingMode !== "calibrate") {
       setCalibrateStart(null);
     }
-  }, [placingMode]);
+  }, [placingMode, mapReadySeq]);
 
   // Render pins, zones (circle or polygon), party token, and live polygon draft cleanly.
   useEffect(() => {
@@ -871,13 +1071,14 @@ export function LeafletMapCanvas({
     for (const zone of zones) {
       if (!isVisibleAtZoom(zone.minZoom, zone.maxZoom)) continue;
       const safeColor = zone.color || "#9f1239";
+      const isRumorZone = zone.certainty === "rumor";
       const isHoverOnly = zone.displayMode === "hover";
-      const baseStrokeOpacity = zone.isVisible ? (isHoverOnly ? 0.28 : 0.9) : 0.45;
-      const baseFillOpacity = zone.isVisible ? (isHoverOnly ? 0.03 : 0.16) : 0.08;
+      const baseStrokeOpacity = zone.isVisible ? (isHoverOnly ? 0.28 : isRumorZone ? 0.72 : 0.9) : 0.45;
+      const baseFillOpacity = zone.isVisible ? (isHoverOnly ? 0.03 : isRumorZone ? 0.08 : 0.16) : 0.08;
       const commonStyle: LType.PathOptions = {
         color: safeColor,
         weight: zone.isVisible ? 2 : 1.5,
-        dashArray: zone.isVisible ? undefined : "6 6",
+        dashArray: !zone.isVisible || isRumorZone ? "6 6" : undefined,
         opacity: baseStrokeOpacity,
         fillColor: safeColor,
         fillOpacity: baseFillOpacity,
@@ -894,7 +1095,9 @@ export function LeafletMapCanvas({
             });
 
       shapeLayer.bindTooltip(
-        tooltipText(`${zone.name}${!zone.isVisible ? " (Oculto)" : ""}`),
+        tooltipText(
+          `${zone.name}${isRumorZone ? " (Rumor ?)" : ""}${!zone.isVisible ? " (Oculto)" : ""}`
+        ),
         { sticky: true }
       );
       if (isHoverOnly) {
@@ -1001,7 +1204,7 @@ export function LeafletMapCanvas({
 
       const partyMarker = L.marker([lat, lng], {
         icon: partyIcon,
-        draggable: isStoryteller && placingMode === "none",
+        draggable: (isStoryteller || isCollaborativePlayerMap) && placingMode === "none",
         zIndexOffset: 500,
       });
       partyMarker.bindTooltip("Grupo de Exploradores", {
@@ -1021,30 +1224,47 @@ export function LeafletMapCanvas({
       const svg = CATEGORY_SVG[pin.category] ?? CATEGORY_SVG.custom;
       const safeColor = /^#[0-9a-f]{3,8}$/i.test(pin.color) ? pin.color : "#d4a359";
       const isSecretPin = Boolean(pin.isSecret) || !pin.isVisible || pin.visibilityMode === "hidden";
+      const isRumorPin = pin.certainty === "rumor";
+      const resourceStatus = pin.resourceStatus ?? "intact";
+      const isDepletedPin = resourceStatus === "depleted";
+      const isPartialPin = resourceStatus === "partial";
+      const renderColor = isDepletedPin ? "#71717a" : safeColor;
+      const pinOpacity = isDepletedPin ? 0.48 : isSecretPin || isRumorPin ? 0.78 : 1;
       const isAlwaysVisible = pin.visibilityMode === "always_visible";
+      const isResourceMatch = Boolean(
+        highlightedResource && pinMatchesResource(pin, highlightedResource)
+      );
       const isRegion = pin.category === "city" || pin.category === "region";
       const canDrag =
         placingMode === "none" &&
-        (isStoryteller || (Boolean(currentUserId) && pin.createdBy === currentUserId));
+        (isStoryteller ||
+          isCollaborativePlayerMap ||
+          (Boolean(currentUserId) && pin.createdBy === currentUserId));
 
       const doorBadge = pin.subMapId
         ? `<span title="Possui mapa interno" style="position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:9999px;background:#059669;border:1.5px solid #09090d;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,0.6);"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg></span>`
-        : "";
+        : isDepletedPin
+          ? `<span title="Recurso Esgotado" style="position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #ef4444;display:flex;align-items:center;justify-content:center;color:#ef4444;font-size:9px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">✕</span>`
+          : isPartialPin
+            ? `<span title="Recurso Parcial" style="position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;color:#f59e0b;font-size:9px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">½</span>`
+            : isRumorPin
+              ? `<span title="Rumor / Incerto" style="position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">?</span>`
+              : "";
       const html = isRegion
         ? `
           <div style="position:relative;
             display:inline-flex;align-items:center;gap:6px;
             padding:5px 11px;border-radius:9999px;
             background:rgba(12,12,18,0.88);
-            border:${isSelected ? "2px solid #ffffff" : isSecretPin ? "1.5px dashed #fbbf24" : `1.5px solid ${safeColor}`};
+            border:${isSelected ? "2px solid #ffffff" : isSecretPin || isRumorPin ? "1.5px dashed #fbbf24" : `1.5px solid ${renderColor}`};
             color:#f4f4f5;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;
             white-space:nowrap;
             box-shadow:0 6px 18px rgba(0,0,0,0.7);
-            opacity:${!isSecretPin ? 1 : 0.72};
+            opacity:${pinOpacity};
             transform:translate(-50%,-50%) ${isSelected ? "scale(1.08)" : "scale(1)"};
             transition:transform 150ms ease;
           ">
-            <span style="display:inline-flex;color:${safeColor};">${svg}</span>
+            <span style="display:inline-flex;color:${renderColor};">${svg}</span>
             <span>${pin.label.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</span>
             ${doorBadge}
           </div>
@@ -1053,12 +1273,12 @@ export function LeafletMapCanvas({
           <div style="position:relative;
             display:flex;align-items:center;justify-content:center;
             width:32px;height:32px;border-radius:9999px;
-            background:${safeColor};
-            border:${isSelected ? "3px solid #ffffff" : !isSecretPin ? "2px solid rgba(17,16,20,0.9)" : "2px dashed #fbbf24"};
+            background:${renderColor};
+            border:${isSelected ? "3px solid #ffffff" : isSecretPin || isRumorPin ? "2px dashed #fbbf24" : "2px solid rgba(17,16,20,0.9)"};
             color:#111014;
-            box-shadow:0 6px 14px rgba(0,0,0,0.55);
-            opacity:${!isSecretPin ? 1 : 0.72};
-            transform:${isSelected ? "scale(1.15)" : "scale(1)"};
+            box-shadow:${isResourceMatch ? "0 0 0 3px #fbbf24, 0 0 18px rgba(251,191,36,0.7), " : ""}0 6px 14px rgba(0,0,0,0.55);
+            opacity:${pinOpacity};
+            transform:${isSelected ? "scale(1.15)" : isResourceMatch ? "scale(1.12)" : "scale(1)"};
             transition:transform 150ms ease;
           ">${svg}${doorBadge}</div>
         `;
@@ -1077,7 +1297,9 @@ export function LeafletMapCanvas({
         pane: isAlwaysVisible ? "alwaysVisiblePane" : "markerPane",
       });
       marker.bindTooltip(
-        tooltipText(`${pin.label}${isSecretPin ? " (Oculto)" : isAlwaysVisible ? " (Sempre Visível)" : ""}`),
+        tooltipText(
+          `${pin.label}${isDepletedPin ? " (Esgotado)" : isPartialPin ? " (Parcial)" : ""}${isRumorPin ? " (Rumor ?)" : ""}${isSecretPin ? " (Oculto)" : isAlwaysVisible ? " (Sempre Visível)" : ""}`
+        ),
         { direction: "top", offset: [0, isRegion ? -16 : -14] }
       );
       marker.on("click", (ev) => {
@@ -1215,7 +1437,7 @@ export function LeafletMapCanvas({
       });
       const lblMarker = L.marker([lbl.lat, lbl.lng], {
         icon: labelIcon,
-        draggable: isStoryteller && placingMode === "none",
+        draggable: (isStoryteller || isCollaborativePlayerMap) && placingMode === "none",
         interactive: !isBrushMode,
       });
       lblMarker.on("click", (ev) => {
@@ -1231,6 +1453,64 @@ export function LeafletMapCanvas({
         callbacksRef.current.onLabelMove?.(lbl.id, pos.lat, pos.lng);
       });
       lblMarker.addTo(group);
+    }
+
+    for (const sketch of showSketches ? sketches : []) {
+      const latLngs = toLeafletLatLngs(sketch.points);
+      if (latLngs.length < 2) continue;
+      const canErase =
+        placingMode === "sketch-erase" &&
+        (isStoryteller || (Boolean(currentUserId) && sketch.createdBy === currentUserId));
+      const stroke = L.polyline(latLngs, {
+        color: sketch.color || "#d4a359",
+        weight: Math.max(1, Math.min(20, sketch.weight || 3)),
+        opacity: 0.9,
+        dashArray: sketch.style === "dashed" ? "8 6" : undefined,
+        lineCap: "round",
+        lineJoin: "round",
+        interactive: placingMode === "sketch-erase",
+      });
+      if (placingMode === "sketch-erase") {
+        stroke.bindTooltip(
+          tooltipText(
+            canErase
+              ? "Clique para apagar traço"
+              : `Traço de ${sketch.createdByName || "outro jogador"} (apenas autor ou Mestre pode apagar)`
+          ),
+          { sticky: true }
+        );
+        stroke.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          if (canErase) {
+            callbacksRef.current.onDeleteSketch?.(sketch.id);
+          }
+        });
+        stroke.on("mouseover", () => {
+          if (canErase && isErasingSketchRef.current) {
+            callbacksRef.current.onDeleteSketch?.(sketch.id);
+            return;
+          }
+          if (canErase) stroke.setStyle({ opacity: 0.45, color: "#ef4444" });
+        });
+        stroke.on("mouseout", () => {
+          if (canErase) stroke.setStyle({ opacity: 0.9, color: sketch.color || "#d4a359" });
+        });
+      }
+      stroke.addTo(group);
+    }
+
+    for (const pending of showSketches ? pendingSketches : []) {
+      const latLngs = toLeafletLatLngs(pending.points);
+      if (latLngs.length < 2) continue;
+      L.polyline(latLngs, {
+        color: pending.color || "#d4a359",
+        weight: Math.max(1, Math.min(20, pending.weight || 3)),
+        opacity: 0.75,
+        dashArray: pending.style === "dashed" ? "8 6" : undefined,
+        lineCap: "round",
+        lineJoin: "round",
+        interactive: false,
+      }).addTo(group);
     }
 
     // Render live draggable vertices when editing a polygon or route
@@ -1263,6 +1543,9 @@ export function LeafletMapCanvas({
     zones,
     routes,
     labels,
+    sketches,
+    pendingSketches,
+    mapReadySeq,
     fog.partyToken,
     selectedPinId,
     selectedRouteId,
@@ -1270,11 +1553,178 @@ export function LeafletMapCanvas({
     editingGeometry,
     currentZoom,
     isStoryteller,
+    isCollaborativePlayerMap,
     currentUserId,
     placingMode,
     draftPolygonPoints,
     draftRoutePoints,
     draftCursor,
+    showSketches,
+    highlightedResource,
+  ]);
+
+  // Render Hexcrawl layer on blankCanvas (always beneath pins/routes/sketches)
+  useEffect(() => {
+    const L = leafletRef.current;
+    const hexGroup = hexLayerRef.current;
+    if (!L || !hexGroup) return;
+
+    hexGroup.clearLayers();
+    if (!blankCanvas || !showHexGrid) return;
+
+    const hexByKey = new Map<string, CampaignMapHex>();
+    for (const h of hexes) {
+      hexByKey.set(hexKey(h.q, h.r), h);
+    }
+    if (!hexByKey.has("0_0")) {
+      hexByKey.set("0_0", {
+        id: "0_0",
+        campaignId: "",
+        mapId: "player_map",
+        q: 0,
+        r: 0,
+        name: refugeName || "Refúgio",
+        biome: "refuge",
+        danger: "safe",
+        certainty: "confirmed",
+        looted: false,
+        resources: {},
+        notes: "",
+        createdBy: null,
+      });
+    }
+
+    for (const [key, hex] of hexByKey.entries()) {
+      const meta = HEX_BIOME_MAP[hex.biome] ?? HEX_BIOME_MAP.plains;
+      const isSelected = selectedHexId === key;
+      const isMatch = Boolean(
+        highlightedResource && hexHasAvailableResource(hex, highlightedResource)
+      );
+      const isDimmed = Boolean(highlightedResource && !isMatch);
+      const isRumor = hex.certainty === "rumor";
+
+      const verts = hexPolygonVertices(hex.q, hex.r, HEX_RADIUS * 0.965);
+      const latLngs = verts.map((v) => [v.lat, v.lng] as LType.LatLngTuple);
+
+      const poly = L.polygon(latLngs, {
+        color: isSelected
+          ? "#ffffff"
+          : isMatch
+            ? "#fbbf24"
+            : hex.looted
+              ? "#52525b"
+              : meta.borderColor,
+        weight: isSelected ? 3 : isMatch ? 3.2 : 1.5,
+        opacity: isDimmed ? 0.35 : isRumor ? 0.78 : 0.9,
+        dashArray: isRumor ? "6 5" : undefined,
+        fillColor: hex.looted ? "#18181b" : meta.fillColor,
+        fillOpacity: isDimmed ? 0.12 : isMatch ? 0.48 : hex.looted ? 0.22 : 0.34,
+        className: isMatch ? "chronicle-hex-highlight" : undefined,
+      });
+
+      poly.on("click", (ev) => {
+        if (callbacksRef.current.placingMode !== "none") return;
+        L.DomEvent.stopPropagation(ev);
+        callbacksRef.current.onSelectHex?.({
+          q: hex.q,
+          r: hex.r,
+          key,
+          isFrontier: false,
+        });
+      });
+
+      poly.addTo(hexGroup);
+
+      const center = axialToLatLng(hex.q, hex.r, HEX_RADIUS);
+      const activeResDots = HEX_RESERVE_KEYS.filter((rk) => {
+        const st = hex.resources?.[rk];
+        return st === "available" || st === "scarce";
+      })
+        .map((rk) => {
+          const rMeta = HEX_RESERVE_META[rk];
+          const isScarce = hex.resources?.[rk] === "scarce";
+          return `<span title="${rMeta.label}${isScarce ? " (Escasso)" : ""}" style="width:6px;height:6px;border-radius:9999px;background:${rMeta.color};opacity:${isScarce ? 0.55 : 1};border:1px solid #09090d;"></span>`;
+        })
+        .join("");
+
+      const dangerBadge =
+        hex.danger === "dangerous" || hex.danger === "deadly"
+          ? `<span title="${HEX_DANGER_META[hex.danger].label}" style="width:6px;height:6px;border-radius:9999px;background:${HEX_DANGER_META[hex.danger].color};border:1px solid #09090d;"></span>`
+          : "";
+
+      const displayName = (hex.name || (key === "0_0" ? refugeName || "Refúgio" : meta.shortLabel))
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      const labelHtml = `
+        <div class="chronicle-hex-label" style="opacity:${isDimmed ? 0.45 : hex.looted ? 0.55 : 0.95};">
+          <div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:9999px;background:rgba(12,12,16,0.78);border:1px solid ${hex.looted ? "#52525b" : meta.borderColor};color:${hex.looted ? "#a1a1aa" : meta.accentColor};">
+            ${meta.svg}
+          </div>
+          <span class="chronicle-hex-label-name" style="${hex.looted ? "text-decoration:line-through;color:#a1a1aa;" : ""}">${displayName}${isRumor ? " ?" : ""}</span>
+          ${activeResDots || dangerBadge ? `<div style="display:flex;align-items:center;gap:2px;">${activeResDots}${dangerBadge}</div>` : ""}
+        </div>
+      `;
+
+      const centerMarker = L.marker([center.lat, center.lng], {
+        interactive: false,
+        icon: L.divIcon({
+          html: labelHtml,
+          className: "chronicle-leaflet-pin",
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        }),
+      });
+      centerMarker.addTo(hexGroup);
+    }
+
+    const frontier = computeFrontierHexes(hexByKey.keys());
+    for (const f of frontier) {
+      const isSelected = selectedHexId === f.key;
+      const verts = hexPolygonVertices(f.q, f.r, HEX_RADIUS * 0.965);
+      const latLngs = verts.map((v) => [v.lat, v.lng] as LType.LatLngTuple);
+
+      const poly = L.polygon(latLngs, {
+        color: isSelected ? "#fbbf24" : "#a1a1aa",
+        weight: isSelected ? 2.5 : 1,
+        opacity: isSelected ? 0.95 : 0.32,
+        dashArray: "4 6",
+        fillColor: "#18181b",
+        fillOpacity: isSelected ? 0.25 : 0.08,
+        className: "chronicle-hex-frontier",
+      });
+
+      poly.on("mouseover", () => {
+        if (callbacksRef.current.placingMode === "none" && selectedHexId !== f.key) {
+          poly.setStyle({ opacity: 0.68, fillOpacity: 0.18 });
+        }
+      });
+      poly.on("mouseout", () => {
+        if (selectedHexId !== f.key) {
+          poly.setStyle({ opacity: 0.32, fillOpacity: 0.08 });
+        }
+      });
+      poly.on("click", (ev) => {
+        if (callbacksRef.current.placingMode !== "none") return;
+        L.DomEvent.stopPropagation(ev);
+        callbacksRef.current.onSelectHex?.({
+          q: f.q,
+          r: f.r,
+          key: f.key,
+          isFrontier: true,
+        });
+      });
+
+      poly.addTo(hexGroup);
+    }
+  }, [
+    blankCanvas,
+    showHexGrid,
+    hexes,
+    selectedHexId,
+    highlightedResource,
+    refugeName,
+    mapReadySeq,
   ]);
 
   // Imperative zoom command from custom bottom-left zoom pill
@@ -1492,6 +1942,128 @@ export function LeafletMapCanvas({
   }, [focusTarget, config.mode]);
 
   const isBrushMode = placingMode === "fog-reveal" || placingMode === "fog-hide";
+  const isSketchMode = placingMode === "sketch";
+  const isSketchEraseMode = placingMode === "sketch-erase";
+
+  const appendSketchPoint = (clientX: number, clientY: number, force = false) => {
+    const map = mapRef.current;
+    const el = containerRef.current;
+    const L = leafletRef.current;
+    if (!map || !el || !L) return;
+
+    const rect = el.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const prevPx = lastSketchClientPtRef.current;
+    if (!force && prevPx && Math.hypot(x - prevPx.x, y - prevPx.y) < 5) {
+      return;
+    }
+    lastSketchClientPtRef.current = { x, y };
+
+    const latlng = map.containerPointToLatLng([x, y]);
+    const currentShape = callbacksRef.current.sketchShape || "free";
+    let nextPts: CampaignMapPoint[];
+    if (currentShape === "free") {
+      nextPts = [...sketchPointsRef.current, { lat: latlng.lat, lng: latlng.lng }];
+      if (nextPts.length > 290) return;
+    } else {
+      if (force || !sketchOriginRef.current) {
+        sketchOriginRef.current = { lat: latlng.lat, lng: latlng.lng };
+        nextPts = [sketchOriginRef.current];
+      } else {
+        nextPts = buildShapeSketchPoints(currentShape, sketchOriginRef.current, {
+          lat: latlng.lat,
+          lng: latlng.lng,
+        });
+      }
+    }
+    sketchPointsRef.current = nextPts;
+
+    const latLngTuples = nextPts.map((p) => [p.lat, p.lng] as LType.LatLngTuple);
+    if (!sketchPreviewRef.current) {
+      sketchPreviewRef.current = L.polyline(latLngTuples, {
+        color: callbacksRef.current.sketchColor || "#d4a359",
+        weight: callbacksRef.current.sketchWeight || 3,
+        opacity: 0.9,
+        dashArray: callbacksRef.current.sketchStyle === "dashed" ? "8 6" : undefined,
+        lineCap: "round",
+        lineJoin: "round",
+        interactive: false,
+      }).addTo(map);
+    } else {
+      sketchPreviewRef.current.setLatLngs(latLngTuples);
+    }
+  };
+
+  useEffect(() => {
+    setPendingSketches([]);
+  }, [sketches]);
+
+  const finishSketchStroke = () => {
+    if (!isSketchingRef.current) return;
+    isSketchingRef.current = false;
+    lastSketchClientPtRef.current = null;
+    sketchOriginRef.current = null;
+    let pts = sketchPointsRef.current;
+    sketchPointsRef.current = [];
+    if (sketchPreviewRef.current) {
+      sketchPreviewRef.current.remove();
+      sketchPreviewRef.current = null;
+    }
+    if ((callbacksRef.current.sketchShape || "free") === "free" && pts.length >= 3) {
+      pts = smoothSketchPoints(pts, 290);
+    }
+    if (pts.length >= 2) {
+      const tempId = `pending-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      setPendingSketches((prev) => [
+        ...prev,
+        {
+          id: tempId,
+          points: pts,
+          color: callbacksRef.current.sketchColor || "#d4a359",
+          weight: callbacksRef.current.sketchWeight || 3,
+          style: callbacksRef.current.sketchStyle || "solid",
+        },
+      ]);
+      callbacksRef.current.onCreateSketch?.(pts);
+    }
+  };
+
+  const eraseSketchesNearClientPoint = (clientX: number, clientY: number, performErase: boolean) => {
+    const map = mapRef.current;
+    const el = containerRef.current;
+    if (!map || !el) return;
+
+    const rect = el.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    setEraserCursor({ x, y });
+
+    if (!performErase || !callbacksRef.current.showSketches) return;
+
+    const gm = callbacksRef.current.isStoryteller;
+    const uid = callbacksRef.current.currentUserId;
+    for (const sketch of callbacksRef.current.sketches) {
+      if (erasedSketchIdsRef.current.has(sketch.id)) continue;
+      const canErase = gm || (Boolean(uid) && sketch.createdBy === uid);
+      if (!canErase || sketch.points.length < 2) continue;
+
+      const hitRadius = 16 + (sketch.weight || 3) / 2;
+      let hit = false;
+      for (let i = 1; i < sketch.points.length; i++) {
+        const a = map.latLngToContainerPoint([sketch.points[i - 1].lat, sketch.points[i - 1].lng]);
+        const b = map.latLngToContainerPoint([sketch.points[i].lat, sketch.points[i].lng]);
+        if (distancePointToSegmentPx(x, y, a.x, a.y, b.x, b.y) <= hitRadius) {
+          hit = true;
+          break;
+        }
+      }
+      if (hit) {
+        erasedSketchIdsRef.current.add(sketch.id);
+        callbacksRef.current.onDeleteSketch?.(sketch.id);
+      }
+    }
+  };
 
   const emitBrushAtClientPoint = (clientX: number, clientY: number, force = false) => {
     const map = mapRef.current;
@@ -1535,20 +2107,59 @@ export function LeafletMapCanvas({
     <div
       className="relative h-full w-full overflow-hidden bg-[#09090d]"
       onPointerDown={(e) => {
+        if (isSketchEraseMode && e.button === 0) {
+          e.preventDefault();
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
+          isErasingSketchRef.current = true;
+          eraseSketchesNearClientPoint(e.clientX, e.clientY, true);
+          return;
+        }
+        if (isSketchMode && e.button === 0) {
+          e.preventDefault();
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore if pointer capture unsupported
+          }
+          isSketchingRef.current = true;
+          sketchPointsRef.current = [];
+          lastSketchClientPtRef.current = null;
+          appendSketchPoint(e.clientX, e.clientY, true);
+          return;
+        }
         if (!isBrushMode || e.button !== 0) return;
         isPaintingRef.current = true;
         lastPaintLatLngRef.current = null;
         emitBrushAtClientPoint(e.clientX, e.clientY, true);
       }}
       onPointerMove={(e) => {
+        if (isSketchEraseMode) {
+          eraseSketchesNearClientPoint(e.clientX, e.clientY, isErasingSketchRef.current);
+          return;
+        }
+        if (isSketchMode && isSketchingRef.current) {
+          appendSketchPoint(e.clientX, e.clientY, false);
+          return;
+        }
         if (!isBrushMode) return;
         emitBrushAtClientPoint(e.clientX, e.clientY, false);
       }}
       onPointerUp={() => {
+        isErasingSketchRef.current = false;
+        erasedSketchIdsRef.current.clear();
+        finishSketchStroke();
         isPaintingRef.current = false;
         lastPaintLatLngRef.current = null;
       }}
       onPointerLeave={() => {
+        isErasingSketchRef.current = false;
+        erasedSketchIdsRef.current.clear();
+        setEraserCursor(null);
+        finishSketchStroke();
         isPaintingRef.current = false;
         lastPaintLatLngRef.current = null;
         setBrushCursor(null);
@@ -1556,16 +2167,49 @@ export function LeafletMapCanvas({
     >
       <div
         ref={containerRef}
-        className={cn("h-full w-full bg-[#09090d]")}
+        className={cn(
+          "h-full w-full",
+          blankCanvas ? "chronicle-blank-map-canvas" : "bg-[#09090d]"
+        )}
         style={{
-          backgroundColor: "#09090d",
+          backgroundColor: blankCanvas ? "var(--bg-base, #12100e)" : "#09090d",
+          backgroundImage: blankCanvas
+            ? showBlankGrid
+              ? "radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent, #d4a359) 8%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--border, #3f3f46) 35%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--border, #3f3f46) 35%, transparent) 1px, transparent 1px)"
+              : "radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent, #d4a359) 8%, transparent) 0%, transparent 65%)"
+            : undefined,
+          backgroundSize: blankCanvas && showBlankGrid ? "100% 100%, 48px 48px, 48px 48px" : undefined,
           cursor: isBrushMode
             ? "none"
-            : placingMode !== "none"
+            : isSketchMode || isSketchEraseMode || placingMode !== "none"
               ? "crosshair"
               : "grab",
         }}
       />
+      {blankCanvas && (
+        <div
+          className="pointer-events-none absolute bottom-16 right-4 z-[405] flex flex-col items-center gap-1 opacity-45 select-none"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 64 64"
+            className="h-14 w-14 text-[var(--accent,#d4a359)]"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          >
+            <circle cx="32" cy="32" r="24" strokeDasharray="3 3" opacity="0.65" />
+            <circle cx="32" cy="32" r="4" />
+            <polygon points="32,4 36,28 32,24 28,28" fill="currentColor" stroke="none" />
+            <polygon points="32,60 36,36 32,40 28,36" opacity="0.55" fill="currentColor" stroke="none" />
+            <polygon points="4,32 28,28 24,32 28,36" opacity="0.55" fill="currentColor" stroke="none" />
+            <polygon points="60,32 36,28 40,32 36,36" opacity="0.55" fill="currentColor" stroke="none" />
+          </svg>
+          <span className="font-mono-num text-[9px] tracking-[0.22em] text-[var(--text-secondary,#a1a1aa)]">
+            N
+          </span>
+        </div>
+      )}
       {atmosphere !== "none" && (
         <div
           className="pointer-events-none absolute inset-0 z-[410] transition-opacity duration-300"
@@ -1604,6 +2248,15 @@ export function LeafletMapCanvas({
           </span>
           <span>{offscreenPing.userName}</span>
         </button>
+      )}
+      {isSketchEraseMode && eraserCursor && (
+        <div
+          className="pointer-events-none absolute z-[1000] h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-rose-400 bg-rose-500/15"
+          style={{
+            left: eraserCursor.x,
+            top: eraserCursor.y,
+          }}
+        />
       )}
       {isBrushMode && brushCursor && (
         <div

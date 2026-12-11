@@ -338,6 +338,7 @@ export async function updateCampaignSettings(
       | "wallpaperBlur"
       | "ecdiseCaseUrl"
       | "allowPlayerHomebrew"
+      | "playerCartographyMode"
       | "genericPresets"
     >
   >
@@ -381,6 +382,9 @@ export async function updateCampaignSettings(
   }
   if (patch.allowPlayerHomebrew !== undefined) {
     sanitized.allowPlayerHomebrew = Boolean(patch.allowPlayerHomebrew);
+  }
+  if (patch.playerCartographyMode !== undefined) {
+    sanitized.playerCartographyMode = Boolean(patch.playerCartographyMode);
   }
   if (patch.genericPresets !== undefined) {
     sanitized.genericPresets = patch.genericPresets.slice(0, 10).map((preset) => ({

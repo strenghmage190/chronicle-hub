@@ -3,9 +3,12 @@ import {
   assertNoUndefinedPayload,
   buildMapConfigData,
   buildMapFogData,
+  buildMapHexCreateData,
+  buildMapHexUpdateData,
   buildMapLabelCreateData,
   buildMapPinCreateData,
   buildMapRouteCreateData,
+  buildMapSketchCreateData,
   buildMapZoneCreateData,
   computeRouteLengthMeters,
   normalizeMapId,
@@ -232,5 +235,87 @@ describe("map Firestore payload sanitization", () => {
     expect(label.minZoom).toBe(10);
     expect(label.maxZoom).toBe(18);
     expect(() => assertNoUndefinedPayload(label, "label")).not.toThrow();
+  });
+
+  it("accepts player_map in normalizeMapId and builds valid sketch payloads", () => {
+    expect(normalizeMapId("player_map")).toBe("player_map");
+
+    const sketch = buildMapSketchCreateData("campaign-1", {
+      mapId: "player_map",
+      points: [
+        { lat: 100, lng: 200 },
+        { lat: 120, lng: 240 },
+      ],
+      color: "#d4a359",
+      weight: 4,
+      createdBy: "user-1",
+      createdByName: "Alice",
+    });
+
+    expect(sketch.mapId).toBe("player_map");
+    expect(sketch.color).toBe("#d4a359");
+    expect(sketch.weight).toBe(4);
+    expect(sketch.createdBy).toBe("user-1");
+    expect(sketch.createdByName).toBe("Alice");
+    expect(() => assertNoUndefinedPayload(sketch, "sketch")).not.toThrow();
+
+    expect(() =>
+      buildMapSketchCreateData("campaign-1", {
+        points: [{ lat: 10, lng: 20 }],
+      })
+    ).toThrow(/2 pontos/);
+  });
+
+  it("sanitizes certainty and resourceStatus on pins without undefined", () => {
+    const pin = buildMapPinCreateData("campaign-1", {
+      mapId: "player_map",
+      label: "Fonte d'Água",
+      lat: 800,
+      lng: 1200,
+      certainty: "rumor",
+      resourceStatus: "depleted",
+    });
+
+    expect(pin.certainty).toBe("rumor");
+    expect(pin.resourceStatus).toBe("depleted");
+    expect(() => assertNoUndefinedPayload(pin, "pin")).not.toThrow();
+  });
+
+  it("builds and updates mapHex payloads without undefined fields", () => {
+    const created = buildMapHexCreateData("campaign-1", {
+      q: 2,
+      r: -1,
+      name: "Mata do Pinhal",
+      biome: "forest",
+      danger: "caution",
+      certainty: "rumor",
+      looted: false,
+      resources: {
+        wood: "available",
+        water: "scarce",
+        bogus: "available" as unknown as "available",
+      } as Record<string, "available" | "scarce">,
+      notes: "Pegadas frescas",
+      createdBy: "user-1",
+      createdByName: "Alice",
+    });
+
+    expect(created.mapId).toBe("player_map");
+    expect(created.q).toBe(2);
+    expect(created.r).toBe(-1);
+    expect(created.biome).toBe("forest");
+    expect(created.danger).toBe("caution");
+    expect(created.certainty).toBe("rumor");
+    expect(created.resources).toEqual({ wood: "available", water: "scarce" });
+    expect(() => assertNoUndefinedPayload(created, "hex")).not.toThrow();
+
+    const updated = buildMapHexUpdateData({
+      looted: true,
+      resources: { wood: "depleted" },
+    });
+    expect(updated.looted).toBe(true);
+    expect(updated.resources).toEqual({ wood: "depleted" });
+    expect("createdAt" in updated).toBe(false);
+    expect(() => assertNoUndefinedPayload(updated, "hex update")).not.toThrow();
   });
 });
