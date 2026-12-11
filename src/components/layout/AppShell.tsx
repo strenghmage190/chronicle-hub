@@ -780,13 +780,20 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
         className={cn(
           "min-w-0 flex-1",
           isMapPage
-            ? "h-[calc(100dvh-124px)] overflow-hidden p-0 md:h-screen"
+            ? "flex h-[calc(100dvh-124px)] flex-none flex-col overflow-hidden p-0 md:h-screen md:flex-1"
             : pathname === `${base}/compendium` || /^\/c\/[^/]+\/characters\/[^/]+$/.test(pathname)
               ? "pb-24 md:pb-10 lg:pb-0"
               : "pb-24 md:pb-10"
         )}
       >
-        {children}
+        <LiveWorldBar
+          campaignId={campaign.id}
+          showDawnCountdown={campaign.system === "vtm_v5" || campaign.system === "vtm_v20"}
+          userId={member.uid}
+          userName={member.displayName || user?.displayName || "Jogador"}
+          isStoryteller={isStoryteller}
+        />
+        {isMapPage ? <div className="relative min-h-0 flex-1">{children}</div> : children}
       </main>
 
       <div id="campaign-modal-root" className="contents" />
@@ -890,12 +897,6 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
 
       {/* Realtime Handout Spotlight */}
       {campaign.system === "beyonders" && !isStoryteller && <BeyondersChallengeListener key={campaign.id + member.uid} campaignId={campaign.id} uid={member.uid} />}
-      <LiveWorldBar
-        campaignId={campaign.id}
-        userId={member.uid}
-        userName={member.displayName || user?.displayName || "Jogador"}
-        isStoryteller={isStoryteller}
-      />
       <SpotlightOverlay campaignId={campaign.id} isStoryteller={isStoryteller} />
     </div>
   );

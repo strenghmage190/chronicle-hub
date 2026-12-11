@@ -29,6 +29,7 @@ import type {
   WorldClockWeather,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
+import { normalizeMapId } from "./map";
 
 export async function publishSpotlight(
   campaignId: string,
@@ -178,13 +179,6 @@ export function subscribeInitiativeState(
   );
 }
 
-function normalizeLiveMapId(value: unknown): string {
-  if (typeof value !== "string") return "main";
-  const trimmed = value.trim().slice(0, 80);
-  if (/^(main|sub_[a-zA-Z0-9_-]+)$/.test(trimmed)) return trimmed;
-  return "main";
-}
-
 export async function publishMapPing(
   campaignId: string,
   input: Omit<CampaignMapPing, "updatedAt">
@@ -193,7 +187,7 @@ export async function publishMapPing(
   const safeId = (input.id || `ping_${Date.now()}`).trim().slice(0, 64) || "ping";
   await setDoc(doc(db, "campaigns", campaignId, "liveState", "mapPing"), {
     id: safeId,
-    mapId: normalizeLiveMapId(input.mapId),
+    mapId: normalizeMapId(input.mapId),
     lat: Number.isFinite(input.lat) ? input.lat : 0,
     lng: Number.isFinite(input.lng) ? input.lng : 0,
     userId: input.userId.slice(0, 128),
@@ -234,7 +228,7 @@ export async function publishMapCamera(
 ): Promise<void> {
   const db = requireFirebaseDb();
   await setDoc(doc(db, "campaigns", campaignId, "liveState", "mapCamera"), {
-    mapId: normalizeLiveMapId(input.mapId),
+    mapId: normalizeMapId(input.mapId),
     lat: Number.isFinite(input.lat) ? input.lat : 0,
     lng: Number.isFinite(input.lng) ? input.lng : 0,
     zoom: Number.isFinite(input.zoom) ? Math.max(0, Math.min(20, input.zoom)) : 12,

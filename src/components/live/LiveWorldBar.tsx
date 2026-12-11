@@ -67,6 +67,7 @@ interface LiveWorldBarProps {
   userId: string;
   userName: string;
   isStoryteller: boolean;
+  showDawnCountdown: boolean;
 }
 
 export function LiveWorldBar({
@@ -74,6 +75,7 @@ export function LiveWorldBar({
   userId,
   userName,
   isStoryteller,
+  showDawnCountdown,
 }: LiveWorldBarProps) {
   const { pushToast } = useToast();
   const [clock, setClock] = useState<CampaignWorldClock | null>(null);
@@ -149,13 +151,13 @@ export function LiveWorldBar({
 
   return (
     <>
-      <div className="no-print pointer-events-none fixed right-3 bottom-3 z-[480] flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-end gap-2">
+      <div className="no-print relative z-[var(--z-base)] flex shrink-0 flex-wrap items-center justify-end gap-1 border-b border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 sm:gap-2 sm:px-3">
         {clock ? (
           <div
-            className="pointer-events-auto flex items-center gap-2 rounded-full border border-[var(--border)] bg-[#111314]/92 px-3 py-1.5 text-[11px] shadow-xl backdrop-blur-md"
+            className="pointer-events-auto flex items-center gap-2 rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px]"
             title={clock.notes || "Relógio e clima da mesa"}
           >
-            <WeatherIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+            <WeatherIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
             <span className="font-semibold text-[var(--text-primary)]">
               Dia {clock.day}
             </span>
@@ -168,7 +170,7 @@ export function LiveWorldBar({
             <span className="hidden text-[var(--text-secondary)] sm:inline">
               {SEASON_LABELS[clock.season]} · {WEATHER_META[clock.weather].label}
             </span>
-            {clock.dawnCountdown !== null ? (
+            {showDawnCountdown && clock.dawnCountdown !== null ? (
               <span className="font-mono-num rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
                 Amanhecer: {clock.dawnCountdown}
               </span>
@@ -177,8 +179,8 @@ export function LiveWorldBar({
         ) : null}
 
         {hasSoundtrack && soundtrack ? (
-          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[var(--border)] bg-[#111314]/92 px-3 py-1.5 text-[11px] shadow-xl backdrop-blur-md">
-            <Music className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+          <div className="pointer-events-auto flex items-center gap-2 rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px]">
+            <Music className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
             <span className="max-w-[140px] truncate font-medium text-[var(--text-primary)]">
               {soundtrack.title}
             </span>
@@ -232,10 +234,11 @@ export function LiveWorldBar({
           <button
             type="button"
             onClick={() => setWhisperOpen(true)}
-            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#111314]/92 px-3 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] shadow-xl backdrop-blur-md transition hover:border-[var(--accent)]"
+            aria-label="Bilhete ao Mestre"
+            className="btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-surface)] px-2 text-[11px] font-semibold sm:min-h-7 text-[var(--text-primary)] transition hover:border-[var(--accent)]"
           >
-            <MessageSquareLock className="h-3.5 w-3.5 text-amber-300" />
-            <span>Bilhete ao Mestre</span>
+            <MessageSquareLock className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span className="hidden sm:inline">Bilhete ao Mestre</span>
           </button>
         ) : null}
       </div>

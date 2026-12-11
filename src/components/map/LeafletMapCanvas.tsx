@@ -694,6 +694,7 @@ export function LeafletMapCanvas({
 
       leafletRef.current = L;
       if (mapRef.current) {
+        mapRef.current.stop();
         mapRef.current.remove();
         mapRef.current = null;
       }
@@ -1687,10 +1688,10 @@ export function LeafletMapCanvas({
       const poly = L.polygon(latLngs, {
         color: isSelected ? "#fbbf24" : "#a1a1aa",
         weight: isSelected ? 2.5 : 1,
-        opacity: isSelected ? 0.95 : 0.32,
+        opacity: isSelected ? 0.95 : 0.2,
         dashArray: "4 6",
         fillColor: "#18181b",
-        fillOpacity: isSelected ? 0.25 : 0.08,
+        fillOpacity: isSelected ? 0.25 : 0.04,
         className: "chronicle-hex-frontier",
       });
 
@@ -1701,7 +1702,7 @@ export function LeafletMapCanvas({
       });
       poly.on("mouseout", () => {
         if (selectedHexId !== f.key) {
-          poly.setStyle({ opacity: 0.32, fillOpacity: 0.08 });
+          poly.setStyle({ opacity: 0.2, fillOpacity: 0.04 });
         }
       });
       poly.on("click", (ev) => {
@@ -1877,13 +1878,15 @@ export function LeafletMapCanvas({
     marker.addTo(pingGroup);
 
     const updateOffscreen = () => {
-      const bounds = map.getBounds();
-      if (bounds.contains([livePing.lat, livePing.lng])) {
+      const size = map.getSize();
+      const targetPt = map.latLngToContainerPoint([livePing.lat, livePing.lng]);
+      const hudBottom = blankCanvas ? (size.x < 640 ? 122 : 102) : 66;
+      const markerInView = targetPt.y >= hudBottom && map.getBounds().contains([livePing.lat, livePing.lng]);
+      marker.setOpacity(markerInView ? 1 : 0);
+      if (markerInView) {
         setOffscreenPing(null);
         return;
       }
-      const size = map.getSize();
-      const targetPt = map.latLngToContainerPoint([livePing.lat, livePing.lng]);
       const cx = size.x / 2;
       const cy = size.y / 2;
       const dx = targetPt.x - cx;
@@ -1897,7 +1900,7 @@ export function LeafletMapCanvas({
       setOffscreenPing({
         angleDeg,
         leftPct: (px / Math.max(1, size.x)) * 100,
-        topPct: (py / Math.max(1, size.y)) * 100,
+        topPct: (Math.max(hudBottom, py) / Math.max(1, size.y)) * 100,
         userName: livePing.userName || "Jogador",
         color: safeColor,
         lat: livePing.lat,
@@ -1906,7 +1909,7 @@ export function LeafletMapCanvas({
     };
 
     updateOffscreen();
-    map.on("move zoom", updateOffscreen);
+    map.on("move zoom resize", updateOffscreen);
 
     const timer = window.setTimeout(() => {
       pingGroup.clearLayers();
@@ -1914,10 +1917,10 @@ export function LeafletMapCanvas({
     }, 4500);
 
     return () => {
-      map.off("move zoom", updateOffscreen);
+      map.off("move zoom resize", updateOffscreen);
       window.clearTimeout(timer);
     };
-  }, [livePing]);
+  }, [blankCanvas, livePing, mapReadySeq]);
 
   // Smooth flyTo / flyToBounds when navigating to city, pin, or zone.
   useEffect(() => {
@@ -2230,7 +2233,7 @@ export function LeafletMapCanvas({
             });
           }}
           style={{
-            left: `${offscreenPing.leftPct}%`,
+            left: `clamp(4.5rem, ${offscreenPing.leftPct}%, calc(100% - 4.5rem))`,
             top: `${offscreenPing.topPct}%`,
             borderColor: offscreenPing.color,
           }}
@@ -2246,7 +2249,7 @@ export function LeafletMapCanvas({
           >
             ➤
           </span>
-          <span>{offscreenPing.userName}</span>
+          <span className="max-w-24 truncate">{offscreenPing.userName}</span>
         </button>
       )}
       {isSketchEraseMode && eraserCursor && (

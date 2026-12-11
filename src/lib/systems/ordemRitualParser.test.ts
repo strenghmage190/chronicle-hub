@@ -16,6 +16,21 @@ describe("ordemRitualParser", () => {
     expect(calcOrdemRitualDt(0, 2, "Sobrevivente", 3)).toBe(15);
   });
 
+  it("calcula o custo padrão e o adicional de um ritual antigo sem costPe", () => {
+    const legacyRitual = {
+      id: "eletrocussao",
+      name: "Eletrocussão",
+      element: "Energia",
+      circle: 1,
+      execution: "padrao",
+      range: "Curto",
+      description: "Um raio atinge o alvo.\n\nDiscente (+2 PE): aumenta o dano.",
+    } as OrdemRitual;
+
+    expect(parseOrdemRitual(legacyRitual).versions.map((version) => version.costPe)).toEqual([1, 3]);
+    expect(parseOrdemRitual({ ...legacyRitual, costPe: 0 }).versions[0].costPe).toBe(0);
+  });
+
   it("limpa prefixo sujo em Decadência e extrai mudanças por versão", () => {
     const decadencia: OrdemRitual = {
       id: "decadencia",
