@@ -63,8 +63,8 @@ export function OrdemMiniSheet({
     <MiniSheetCardShell
       character={char}
       campaignId={campaignId}
-      accentBarClass="from-[#b08d57] via-[#876b45] to-transparent"
-      cardClassName="ring-1 ring-inset ring-[#b08d57]/25"
+      accentBarClass="from-[var(--accent)] via-[var(--accent-muted)]/60 to-transparent"
+      cardClassName="ring-1 ring-inset ring-[var(--border)]"
       cornerBrackets
       alertClassName={
         isDying || isInsane ? "border-rose-500/65" : undefined
@@ -105,9 +105,9 @@ export function OrdemMiniSheet({
       }
       statStrip={
         <div className="grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-1.5">
-          <StatPill label="DEF" value={ordem.defense} tone="amber" />
+          <StatPill label="DEF" value={ordem.defense} tone="accent" />
           <StatPill label="DESL" value={ordem.movement || "9m"} />
-          <StatPill label="PE/Tr" value={pePerTurn} tone="amber" />
+          <StatPill label="PE/Tr" value={pePerTurn} tone="accent" />
           <StatPill label="Carga" value={`${usedLoad}/${maxLoad}`} />
         </div>
       }

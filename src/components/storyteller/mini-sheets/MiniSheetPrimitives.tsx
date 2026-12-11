@@ -85,7 +85,7 @@ export function StatPill({
 }: {
   label: string;
   value: ReactNode;
-  tone?: "neutral" | "rose" | "cyan" | "amber" | "violet" | "emerald";
+  tone?: "neutral" | "rose" | "cyan" | "amber" | "violet" | "emerald" | "accent";
 }) {
   const valueColor =
     tone === "neutral" ? "text-[var(--text-primary)]" : GAUGE_TEXT_CLASS[tone];
