@@ -1,0 +1,70 @@
+/* ==========================================================================
+   VAMPIRO V20 — Códice Clássico 20 Anos
+   ========================================================================== */
+
+@media screen {
+  .v20-codex-sheet {
+    --v20-gold: #c9a66b;
+    --v20-silver: #d8bbce;
+    --v20-crimson: #9f1239;
+    position: relative;
+    background-image:
+      radial-gradient(ellipse 70% 35% at 50% 0%, rgba(159, 18, 57, 0.08), transparent 65%),
+      radial-gradient(ellipse 45% 30% at 90% 10%, rgba(216, 187, 206, 0.06), transparent 60%);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .v20-codex-sheet[data-blood-low="true"] {
+    background-image:
+      radial-gradient(ellipse 75% 40% at 50% 0%, rgba(185, 28, 28, 0.16), transparent 68%),
+      radial-gradient(ellipse 50% 35% at 90% 12%, rgba(159, 18, 57, 0.1), transparent 62%);
+  }
+
+  .v20-codex-sheet .v20-panel {
+    border: 1px solid color-mix(in srgb, var(--v20-gold) 38%, var(--border));
+    box-shadow:
+      inset 0 0 0 1px rgba(216, 187, 206, 0.08),
+      0 14px 28px -18px rgba(0, 0, 0, 0.78);
+  }
+
+  .v20-codex-sheet[data-blood-low="true"]:not([data-fx="off"]) {
+    box-shadow: inset 0 0 85px rgba(159, 18, 57, 0.16);
+  }
+
+  .v20-codex-sheet[data-wound-penalty="2"]:not([data-fx="off"]),
+  .v20-codex-sheet[data-wound-penalty="5"]:not([data-fx="off"]) {
+    box-shadow: inset 0 0 110px rgba(185, 28, 28, 0.24);
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  .v20-codex-sheet {
+    background: #ffffff !important;
+    color: #111111 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .v20-codex-sheet section,
+  .v20-codex-sheet .rpg-panel {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border-color: #b4a89a !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .v20-codex-sheet :is(h1, h2, h3, h4, p, span, strong, label, dt, dd) {
+    color: #111111 !important;
+  }
+
+  .v20-codex-sheet .no-print {
+    display: none !important;
+  }
+}

@@ -1,4 +1,5 @@
 "use client";
+import "../assim-sheet.css";
 import { cn } from "@/lib/utils";
 import { ASSIMILACAO_HEALTH_LEVELS } from "@/lib/systems/assimilacao";
 

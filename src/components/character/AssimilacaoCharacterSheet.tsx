@@ -1,6 +1,7 @@
 "use client";
 
 import { Arsenal } from "@/components/compendium/Arsenal";
+import "./assim-sheet.css";
 
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
@@ -1571,6 +1572,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       data-edition="assimilacao"
       data-system="assimilacao"
       data-assimilation={data.assimilationLevel}
+      data-fx={organicEffects ? "on" : "off"}
       data-det-low={data.determinationPoints > 0 && data.determinationPoints <= 2 ? "true" : undefined}
       data-det-zero={data.determinationPoints === 0 ? "true" : undefined}
       style={{ "--infection": data.assimilationLevel / 10 } as React.CSSProperties}

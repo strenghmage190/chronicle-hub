@@ -81,7 +81,11 @@
   }
 
   /* 2. Vinheta arterial periférica em Fome 4-5 */
-  .v5-hunger-sheet[data-beast-effects="off"] .v5-hunger-vignette {
+  .v5-hunger-sheet[data-beast-effects="off"] .v5-hunger-vignette,
+  .v5-hunger-sheet[data-fx="off"] .v5-hunger-vignette,
+  [data-fx="off"] .v5-hunger-sheet .v5-hunger-vignette,
+  .v5-hunger-sheet[data-fx="off"] .v5-film-grain,
+  [data-fx="off"] .v5-hunger-sheet .v5-film-grain {
     display: none;
   }
   .v5-hunger-vignette {
@@ -204,6 +208,11 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.v5-hunger-sheet[data-fx="off"] *,
+[data-fx="off"] .v5-hunger-sheet * {
+  animation: none !important;
 }
 
 @keyframes v5-sheet-arrival { from { opacity: .4; } to { opacity: 1; } }

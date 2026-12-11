@@ -1,6 +1,7 @@
 "use client";
 
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+import "./ordem-sheet.css";
 
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
@@ -1005,7 +1006,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         true
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold text-[#111114]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-foreground)]"
                   >
                     <Plus className="h-3.5 w-3.5" /> Ritual
                   </button>
@@ -2052,12 +2053,17 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     </div>
   );
 
+  const mentalCritical = usePd
+    ? pdCurrent <= Math.max(1, Math.floor(pdMax * 0.25))
+    : ordem.sanCurrent <= Math.max(1, Math.floor(ordem.sanMax * 0.25));
+
   return (
     <div
       data-edition="ordem_paranormal"
       data-system="ordem"
       data-affinity={ordem.affinity ? ordem.affinity.toLowerCase() : undefined}
-      className="system-surface edition-sheet arcana-dossier lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible"
+      data-mental-critical={mentalCritical ? "true" : undefined}
+      className="system-surface edition-sheet ordem-sheet-root arcana-dossier lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible"
       style={{"--exposure": Math.max(ordem.nex / 99, 1 - (usePd ? pdCurrent / Math.max(1, pdMax) : ordem.sanCurrent / Math.max(1, ordem.sanMax)))} as React.CSSProperties}
     >
     <SheetCockpitLayout

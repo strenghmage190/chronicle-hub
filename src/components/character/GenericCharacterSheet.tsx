@@ -1,6 +1,7 @@
 "use client";
 
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+import "./generic-sheet.css";
 
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
@@ -206,8 +207,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-        <div className="h-44 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]" />
-        <div className="h-80 animate-pulse rounded-2xl border border-[#2a2a2e] bg-[#161618]" />
+        <div className="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[#161618]" />
+        <div className="h-80 animate-pulse rounded-2xl border border-[var(--border)] bg-[#161618]" />
       </div>
     );
   }
@@ -215,10 +216,10 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   if (!character) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <p className="font-display text-xl text-zinc-200">Ficha não encontrada</p>
+        <p className="font-display text-xl text-[var(--text-primary)]">Ficha não encontrada</p>
         <Link
           href={`/c/${campaign.id}/characters`}
-          className="mt-3 inline-flex items-center gap-2 text-sm text-zinc-300"
+          className="mt-3 inline-flex items-center gap-2 text-sm text-[var(--text-secondary)]"
         >
           <ArrowLeft className="h-4 w-4" /> Voltar
         </Link>
@@ -298,7 +299,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}
-          className="no-print inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-100"
+          className="no-print inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
           <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
         </Link>
@@ -320,8 +321,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             })),
           ]} />
           {isStoryteller && members.length > 0 ? (
-            <label className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-[#2a2a2e] bg-[#141416] px-2.5 py-1 text-[11px] text-zinc-300">
-              <span className="text-zinc-500">Dono:</span>
+            <label className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
+              <span className="text-[var(--text-muted)]">Dono:</span>
               <select
                 value={character.userId}
                 onChange={(e) => {
@@ -335,7 +336,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                     true
                   );
                 }}
-                className="min-w-0 max-w-full truncate bg-transparent font-medium text-zinc-100 focus:outline-none"
+                className="min-w-0 max-w-full truncate bg-transparent font-medium text-[var(--text-primary)] focus:outline-none"
               >
                 {members.map((m) => (
                   <option key={m.uid} value={m.uid} className="bg-zinc-900">
@@ -347,7 +348,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           ) : null}
 
           {saveState === "saving" ? (
-            <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
+            <span className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Salvando...
             </span>
           ) : saveState === "saved" ? (
@@ -358,7 +359,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:border-zinc-500 hover:text-[var(--text-primary)]"
             title="Imprimir ou salvar ficha como PDF"
           >
             <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
@@ -377,7 +378,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             <button
               type="button"
               onClick={handleDelete}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a2e] px-2.5 py-1.5 text-xs text-zinc-400 hover:border-red-800 hover:text-red-300"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:border-red-800 hover:text-red-300"
             >
               <Trash2 className="h-3.5 w-3.5" /> Excluir
             </button>
@@ -387,7 +388,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
 
       <div
         className={cn(
-          "space-y-6 rounded-2xl border border-[#2a2a2e] bg-[#161618]/95 p-4 shadow-2xl sm:p-6",
+          "space-y-6 rounded-2xl border border-[var(--border)] generic-sheet-card p-4 shadow-2xl sm:p-6",
           flash === "damage" && "animate-damage-flash",
           flash === "xp" && "animate-xp-glow"
         )}
@@ -399,14 +400,14 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               <img
                 src={character.avatarUrl}
                 alt={character.name}
-                className="aspect-square w-full max-w-[200px] rounded-2xl border border-[#2a2a2e] object-cover"
+                className="aspect-square w-full max-w-[200px] rounded-2xl border border-[var(--border)] object-cover"
               />
             ) : (
               <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 p-4 text-center">
-                <span className="font-display text-5xl font-bold text-zinc-200">
+                <span className="font-display text-5xl font-bold text-[var(--text-primary)]">
                   {character.name.slice(0, 1).toUpperCase()}
                 </span>
-                <span className="mt-1 text-xs text-zinc-400">
+                <span className="mt-1 text-xs text-[var(--text-secondary)]">
                   {generic.archetype || "Sistema Livre"}
                 </span>
               </div>
@@ -424,7 +425,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">
+              <label className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase">
                 Personagem
               </label>
               <input
@@ -432,11 +433,11 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 disabled={!canEdit}
                 value={character.name}
                 onChange={(e) => queuePatch({ name: e.target.value })}
-                className="font-display w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm font-semibold text-zinc-100"
+                className="font-display w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm font-semibold text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">
+              <label className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase">
                 Jogador
               </label>
               <input
@@ -444,11 +445,11 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 disabled={!canEdit}
                 value={character.playerName}
                 onChange={(e) => queuePatch({ playerName: e.target.value })}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">
+              <label className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase">
                 Arquétipo / Classe / Caminho
               </label>
               <input
@@ -457,11 +458,11 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 value={generic.archetype}
                 onChange={(e) => updateGeneric({ archetype: e.target.value })}
                 placeholder="Ex.: Vidente, Mercenário, Espadachim..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">
+              <label className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase">
                 Nível / Sequência / Estágio
               </label>
               <input
@@ -470,11 +471,11 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 value={generic.levelLabel}
                 onChange={(e) => updateGeneric({ levelLabel: e.target.value })}
                 placeholder="Ex.: Sequência 8, Nível 3..."
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-[11px] font-semibold text-zinc-400 uppercase">
+              <label className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase">
                 Conceito
               </label>
               <input
@@ -482,7 +483,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 disabled={!canEdit}
                 value={character.concept}
                 onChange={(e) => queuePatch({ concept: e.target.value })}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] px-3 py-2 text-sm text-zinc-100"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </div>
           </div>
@@ -498,7 +499,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         {/* XP */}
         <section className="flex flex-wrap items-center gap-4 rounded-xl border border-amber-700/30 bg-[#141310] px-4 py-3">
           <Sparkles className="h-4 w-4 text-amber-400" />
-          <label className="text-xs text-zinc-400">
+          <label className="text-xs text-[var(--text-secondary)]">
             XP / Pontos Disponíveis:
             <input
               type="number"
@@ -508,19 +509,19 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               onChange={(e) =>
                 queuePatch({ xpCurrent: Math.max(0, Number(e.target.value) || 0) })
               }
-              className="font-mono-num ml-2 w-20 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2 py-1 text-sm font-bold text-amber-300"
+              className="font-mono-num ml-2 w-20 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-sm font-bold text-amber-300"
             />
           </label>
         </section>
 
         {/* Tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-[#2a2a2e] pb-2">
+        <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
           <button
             type="button"
             onClick={() => setActiveTab("stats")}
             className={cn(
               "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
-              activeTab === "stats" ? "bg-zinc-800 text-white" : "text-zinc-400"
+              activeTab === "stats" ? "bg-zinc-800 text-white" : "text-[var(--text-secondary)]"
             )}
           >
             <Swords className="h-3.5 w-3.5" /> Atributos & Perícias
@@ -530,7 +531,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             onClick={() => setActiveTab("abilities")}
             className={cn(
               "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
-              activeTab === "abilities" ? "bg-zinc-800 text-white" : "text-zinc-400"
+              activeTab === "abilities" ? "bg-zinc-800 text-white" : "text-[var(--text-secondary)]"
             )}
           >
             <Flame className="h-3.5 w-3.5" /> Poderes ({generic.abilities.length})
@@ -540,7 +541,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             onClick={() => setActiveTab("inventory")}
             className={cn(
               "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
-              activeTab === "inventory" ? "bg-zinc-800 text-white" : "text-zinc-400"
+              activeTab === "inventory" ? "bg-zinc-800 text-white" : "text-[var(--text-secondary)]"
             )}
           >
             <Backpack className="h-3.5 w-3.5" /> Inventário & Notas
@@ -553,7 +554,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold",
                 activeTab === "secrets"
                   ? "bg-violet-950/70 text-violet-100"
-                  : "text-zinc-400"
+                  : "text-[var(--text-secondary)]"
               )}
             >
               <Lock className="h-3.5 w-3.5" /> Segredos do Mestre
@@ -564,9 +565,9 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         {activeTab === "stats" ? (
           <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Custom Attributes */}
-            <div className="min-w-0 space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5 sm:p-4">
+            <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-display text-base font-semibold text-zinc-200">
+                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
                   Atributos
                 </h4>
                 {canEdit ? (
@@ -583,7 +584,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                         true
                       )
                     }
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-100"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-[var(--text-primary)]"
                   >
                     <Plus className="h-3.5 w-3.5" /> Atributo
                   </button>
@@ -603,7 +604,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="min-w-0 flex-1 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-sm text-zinc-100"
+                      className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-sm text-[var(--text-primary)]"
                     />
                     <input
                       type="text"
@@ -616,7 +617,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="font-mono-num w-16 shrink-0 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2 py-1.5 text-center text-sm font-bold text-zinc-100 sm:w-20"
+                      className="font-mono-num w-16 shrink-0 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1.5 text-center text-sm font-bold text-[var(--text-primary)] sm:w-20"
                     />
                     {canEdit ? (
                       <button
@@ -631,7 +632,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                             true
                           )
                         }
-                        className="shrink-0 p-1 text-zinc-500 hover:text-red-400"
+                        className="shrink-0 p-1 text-[var(--text-muted)] hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -642,9 +643,9 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             </div>
 
             {/* Custom Skills */}
-            <div className="min-w-0 space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5 sm:p-4">
+            <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-display text-base font-semibold text-zinc-200">
+                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
                   Perícias & Testes
                 </h4>
                 {canEdit ? (
@@ -661,7 +662,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                         true
                       )
                     }
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-100"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-[var(--text-primary)]"
                   >
                     <Plus className="h-3.5 w-3.5" /> Perícia
                   </button>
@@ -681,7 +682,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="min-w-0 flex-1 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2.5 py-1.5 text-sm text-zinc-100"
+                      className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-sm text-[var(--text-primary)]"
                     />
                     <input
                       type="text"
@@ -694,7 +695,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="font-mono-num w-16 shrink-0 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] px-2 py-1.5 text-center text-sm font-bold text-zinc-100 sm:w-20"
+                      className="font-mono-num w-16 shrink-0 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1.5 text-center text-sm font-bold text-[var(--text-primary)] sm:w-20"
                     />
                     {canEdit ? (
                       <button
@@ -707,7 +708,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                             true
                           )
                         }
-                        className="shrink-0 p-1 text-zinc-500 hover:text-red-400"
+                        className="shrink-0 p-1 text-[var(--text-muted)] hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -720,9 +721,9 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         ) : null}
 
         {activeTab === "abilities" ? (
-          <div className="min-w-0 space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-3.5 sm:p-4">
+          <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3.5 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-display text-base font-semibold text-zinc-200">
+              <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
                 Poderes, Talentos & Habilidades
               </h4>
               {canEdit ? (
@@ -749,7 +750,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               {generic.abilities.map((ab) => (
                 <div
                   key={ab.id}
-                  className="min-w-0 space-y-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-3"
+                  className="min-w-0 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-3"
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-2">
                     <input
@@ -763,7 +764,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="min-w-0 flex-1 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs font-semibold text-zinc-100"
+                      className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[#161618] px-2 py-1 text-xs font-semibold text-[var(--text-primary)]"
                     />
                     <input
                       type="text"
@@ -777,7 +778,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="w-20 shrink-0 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-xs text-zinc-300 sm:w-24"
+                      className="w-20 shrink-0 rounded border border-[var(--border)] bg-[#161618] px-2 py-1 text-xs text-[var(--text-secondary)] sm:w-24"
                     />
                     {canEdit ? (
                       <button
@@ -790,7 +791,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                             true
                           )
                         }
-                        className="shrink-0 p-1 text-zinc-500 hover:text-red-400"
+                        className="shrink-0 p-1 text-[var(--text-muted)] hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -808,7 +809,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                       })
                     }
                     placeholder="Descrição..."
-                    className="w-full rounded border border-[#2a2a2e] bg-[#161618] p-2 text-xs text-zinc-300"
+                    className="w-full rounded border border-[var(--border)] bg-[#161618] p-2 text-xs text-[var(--text-secondary)]"
                   />
                 </div>
               ))}
@@ -819,9 +820,9 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         {activeTab === "inventory" ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="lg:col-span-2"><InventoryArsenal characterId={characterId} canEdit={canEdit}/></div>
-            <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
+            <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
               <div className="flex items-center justify-between">
-                <h4 className="font-display text-base font-semibold text-zinc-200">
+                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
                   Inventário
                 </h4>
                 {canEdit ? (
@@ -854,7 +855,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 {character.inventory.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center gap-2 rounded-lg border border-[#2a2a2e] bg-[#0d0d0d] p-2.5"
+                    className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-2.5"
                   >
                     <input
                       type="number"
@@ -870,7 +871,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="font-mono-num w-14 rounded border border-[#2a2a2e] bg-[#161618] px-2 py-1 text-center text-xs text-zinc-200"
+                      className="font-mono-num w-14 rounded border border-[var(--border)] bg-[#161618] px-2 py-1 text-center text-xs text-[var(--text-primary)]"
                     />
                     <input
                       type="text"
@@ -883,7 +884,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="flex-1 rounded border border-[#2a2a2e] bg-[#161618] px-2.5 py-1 text-xs text-zinc-100"
+                      className="flex-1 rounded border border-[var(--border)] bg-[#161618] px-2.5 py-1 text-xs text-[var(--text-primary)]"
                     />
                     {canEdit ? (
                       <button
@@ -896,7 +897,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                             true
                           )
                         }
-                        className="text-zinc-500 hover:text-red-400"
+                        className="text-[var(--text-muted)] hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -906,10 +907,10 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               </div>
             </div>
 
-            <div className="space-y-3 rounded-xl border border-[#2a2a2e] bg-[#141416] p-4">
+            <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
               <div className="flex items-center gap-2">
-                <BookMarked className="h-4 w-4 text-zinc-400" />
-                <h4 className="font-display text-base font-semibold text-zinc-200">
+                <BookMarked className="h-4 w-4 text-[var(--text-secondary)]" />
+                <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
                   Anotações Pessoais
                 </h4>
               </div>
@@ -918,7 +919,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 disabled={!canEdit}
                 value={character.personalNotes}
                 onChange={(e) => queuePatch({ personalNotes: e.target.value })}
-                className="w-full rounded-xl border border-[#2a2a2e] bg-[#0d0d0d] p-3 text-sm text-zinc-200"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3 text-sm text-[var(--text-primary)]"
               />
             </div>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
+import "./v20-codex-sheet.css";
 
 import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
@@ -313,7 +314,12 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   return (
-    <div data-edition="vtm_v20" className="system-surface edition-sheet mx-auto max-w-6xl space-y-5 overflow-x-hidden px-4 py-5 pb-24 sm:px-6">
+    <div
+      data-edition="vtm_v20"
+      data-blood-low={v20.bloodPoolCurrent <= 3 ? "true" : "false"}
+      data-wound-penalty={woundPenalty === null ? "torpor" : String(Math.abs(woundPenalty))}
+      className="system-surface edition-sheet v20-codex-sheet mx-auto max-w-6xl space-y-5 overflow-x-hidden px-4 py-5 pb-24 sm:px-6"
+    >
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/c/${campaign.id}/characters`}

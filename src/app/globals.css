@@ -1185,7 +1185,7 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   --bg-pattern: radial-gradient(ellipse at 50% 22%, rgb(217 155 38 / 6%), transparent 60%);
 }
 
-[data-theme="assimilacao-overgrown"], .assim-sheet {
+[data-theme="assimilacao-overgrown"] {
   --assim-moss: #52b788;
   --assim-spore: #84cc16;
   --assim-amber: #d99b26;
@@ -1194,27 +1194,7 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   --assim-teal: #38bdf8;
 }
 
-.assim-desk-bg {
-  background-color: #090e0b;
-  background-image:
-    radial-gradient(ellipse at 50% 25%, rgb(9 14 11 / 38%), rgb(9 14 11 / 88%)),
-    url("/images/assimilacao/scenes/overgrown-desk.webp");
-  background-size: cover;
-  background-position: center;
-  background-attachment: scroll;
-}
-
-.assim-paper-surface {
-  background-color: #121613;
-  background-image:
-    linear-gradient(160deg, rgb(18 22 19 / 90%), rgb(14 18 15 / 95%)),
-    url("/images/assimilacao/scenes/field-journal-paper.webp");
-  background-size: cover;
-  background-position: center;
-}
-
-[data-theme="assimilacao-overgrown"] .rpg-panel,
-.assim-sheet section {
+[data-theme="assimilacao-overgrown"] .rpg-panel {
   border-radius: 4px 12px 6px 10px;
   background-image: linear-gradient(140deg, rgb(132 204 22 / 4%), transparent 48%);
 }
@@ -1229,128 +1209,6 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 [data-theme="assimilacao-overgrown"] .rpg-corner[data-pos="bl"] { scale: 1 -1; }
 [data-theme="assimilacao-overgrown"] .rpg-corner[data-pos="br"] { scale: -1 -1; }
 
-.assim-sheet :is(h2, h3) {
-  color: var(--text-primary);
-  font: 600 1.2rem/1.15 var(--font-cormorant), Georgia, serif;
-  text-transform: none;
-  letter-spacing: .01em;
-}
-.assim-sheet :focus-visible, .assim-die:focus-visible {
-  outline: 2px solid var(--assim-amber);
-  outline-offset: 2px;
-}
-.assim-track {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 3px;
-  margin-block: .65rem;
-}
-.assim-track button { height: 24px; cursor: pointer; }
-.assim-track button:disabled { cursor: default; }
-.assim-track button::before {
-  display: block;
-  content: "";
-  height: 14px;
-  border-radius: 2px;
-  background: var(--assim-moss);
-  box-shadow: inset 0 0 6px rgb(132 204 22 / 35%);
-  clip-path: polygon(0 0, 50% 38%, 100% 0, 100% 100%, 50% 62%, 0 100%);
-  transition: background-color 200ms ease, transform 150ms ease;
-}
-.assim-track [data-human="true"]::before {
-  background: var(--assim-amber);
-  box-shadow: inset 0 0 6px rgb(243 200 116 / 35%);
-}
-.assim-track button:not(:disabled):hover::before {
-  transform: scaleY(1.14);
-}
-.assim-resource {
-  --resource: var(--assim-moss);
-  border-inline-start: 3px solid var(--resource);
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--resource) 10%, var(--bg-base));
-}
-.assim-resource[data-resource="determination"] { --resource: var(--assim-amber); }
-.assim-resource[data-resource="assimilation"] { --resource: var(--assim-moss); }
-.assim-resource .font-mono-num, .assim-resource .uppercase {
-  color: color-mix(in srgb, var(--resource) 55%, #f6efe0);
-}
-.assim-health { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
-.assim-health [data-band] {
-  --band: var(--assim-moss);
-  border-top: 2px solid var(--band);
-  background: color-mix(in srgb, var(--band) 10%, var(--bg-base));
-}
-.assim-health [data-band="rust"] { --band: var(--assim-amber); }
-.assim-health [data-band="blood"] { --band: var(--assim-rust); }
-.assim-drop { width: 12px; height: 15px; background: transparent; border: 0; cursor: pointer; padding: 0; }
-.assim-drop:disabled { cursor: default; }
-.assim-drop::before {
-  display: block;
-  content: "";
-  width: 9px;
-  height: 11px;
-  margin: auto;
-  border-radius: 75% 0 67% 50%;
-  transform: rotate(-34deg);
-  border: 1.5px solid color-mix(in srgb, var(--band) 45%, #5f6658);
-  background: rgb(9 14 11 / 55%);
-  transition: background 150ms ease, transform 150ms ease, border-color 150ms ease;
-}
-.assim-drop[aria-pressed="true"]::before {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--band) 72%, white), var(--band) 60%);
-  border-color: var(--band);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--band) 45%, transparent);
-}
-.assim-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
-.assim-tabs button {
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  min-height: 38px;
-  padding-inline: .65rem;
-}
-.assim-tabs [aria-pressed="true"] {
-  border-color: var(--assim-amber);
-  color: var(--text-primary);
-  background: rgb(217 155 38 / 10%);
-}
-.assim-rating { color: var(--accent-muted); font: .76rem/1 var(--font-jetbrains), monospace; letter-spacing: .04em; }
-.assim-die[aria-pressed="true"] {
-  border-color: var(--assim-amber);
-  background: rgb(217 155 38 / 14%);
-  box-shadow: inset 0 -3px var(--assim-amber);
-}
-@media (max-width: 48rem) {
-  .assim-health { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 64rem) {
-  .assim-pool { position: sticky; top: 0; z-index: 20; }
-}
-@page assim-field { size: A4 portrait; margin: 12mm; }
-@media print {
-  .assim-sheet {
-    page: assim-field;
-    --bg-base: #fffdf8;
-    --bg-surface: #fffdf8;
-    --bg-surface-elevated: #efe6d2;
-    --text-primary: #25251e;
-    --text-secondary: #383a30;
-    --text-muted: #4f5045;
-    --accent-muted: #6a3d23;
-    --border: #ada690;
-    background: #fffdf8;
-  }
-  .assim-sheet > div { padding: 0; }
-  .assim-sheet > div > .grid:not(.no-print) { display: block; }
-  .assim-sheet :is(aside, main) { display: block; }
-  .assim-sheet section, .assim-sheet .assim-health [data-band] { break-inside: avoid; }
-  .assim-sheet button:not(.assim-drop, .text-left, [data-human]), .assim-sheet input[type="file"] { display: none; }
-  .assim-sheet .assim-resource :is(.font-mono-num, .uppercase) { color: #292c24; }
-  .assim-sheet .assim-health { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 .assim-glyph {
   display: inline-block;
   width: 1.55em;
@@ -1361,78 +1219,7 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 .assim-glyph[data-kind="adaptacao"] { color: #38bdf8; filter: drop-shadow(0 0 4px rgb(56 189 248 / 35%)); }
 .assim-glyph[data-kind="pressao"] { color: #f43f5e; filter: drop-shadow(0 0 4px rgb(244 63 94 / 35%)); }
 
-@keyframes assim-spore-float {
-  0% { transform: translateY(0) translateX(0) scale(0.8); opacity: 0; }
-  15% { opacity: 0.75; }
-  85% { opacity: 0.55; }
-  100% { transform: translateY(-90vh) translateX(14px) scale(1.15); opacity: 0; }
-}
-@keyframes assim-mycelium-pulse {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.68; }
-}
-@keyframes assim-lantern-flicker {
-  0%, 100% { box-shadow: 0 0 18px rgb(217 155 38 / 12%); border-color: rgb(217 155 38 / 38%); }
-  35% { box-shadow: 0 0 8px rgb(217 155 38 / 5%); border-color: rgb(217 155 38 / 20%); }
-  65% { box-shadow: 0 0 22px rgb(217 155 38 / 18%); border-color: rgb(217 155 38 / 45%); }
-}
-@keyframes assim-assimilate-pulse {
-  0% { box-shadow: 0 0 0 0 rgb(132 204 22 / 65%); }
-  50% { box-shadow: 0 0 34px 8px rgb(82 183 136 / 38%); }
-  100% { box-shadow: 0 0 0 0 rgb(132 204 22 / 0%); }
-}
-.assim-spore-dot {
-  animation: assim-spore-float var(--spore-dur, 11s) linear var(--spore-delay, 0s) infinite;
-}
-.assim-mycelium-pulse {
-  animation: assim-mycelium-pulse 3.6s ease-in-out infinite;
-}
-.assim-det-low-card {
-  animation: assim-lantern-flicker 2.8s ease-in-out infinite;
-}
-.assim-pulse-burst {
-  animation: assim-assimilate-pulse 750ms ease-out 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .assim-spore-dot,
-  .assim-mycelium-pulse,
-  .assim-det-low-card,
-  .assim-pulse-burst {
-    animation: none !important;
-  }
-  .assim-vines-layer,
-  .assim-vines-layer * {
-    transition: none !important;
-  }
-}
-@media screen {
-  .assim-sheet [data-inactive="true"] { display: none; }
-}
 @media print {
-  .assim-sheet .assim-glyph { color: #363c30; }
-}
-.assim-rule {
-  color: var(--text-secondary);
-  margin-top: .5rem;
-  font-size: .82rem;
-  line-height: 1.55;
-}
-.assim-rule summary { cursor: pointer; color: var(--accent-muted); }
-.assim-rule p { margin-top: .4rem; }
-@media print {
-  .assim-rule { display: none; }
-}
-@media print {
-  .assim-portrait :is(label, input, p) { display: none; }
-}
-.assim-sheet .assim-rating { white-space: nowrap; }
-@media screen {
-  .assim-sheet header button.bg-\[var\(--accent\)\],
-  .assim-sheet .no-print button.bg-\[var\(--accent\)\] { color: var(--accent-foreground); }
-  .assim-die[aria-pressed="false"] { opacity: .4; }
-}
-@media print {
-  .assim-sheet :is(input, textarea, select, strong, span, small, p) { color: #32362d; }
   [data-theme="terminal-ecdise"] .ordem-dossier-surface,
   .ordem-dossier-surface {
     background-color: #f6f2e8 !important;
@@ -1797,9 +1584,9 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 .lotm-arena-scope {
   --lotm-bg-deep: #0b0914;
   --lotm-bg-card: linear-gradient(160deg, rgba(22, 17, 36, 0.94) 0%, rgba(11, 9, 20, 0.97) 100%);
-  --lotm-gold: #d4af37;
-  --lotm-gold-bright: #ffd700;
-  --lotm-gold-border: rgba(212, 175, 55, 0.32);
+  --lotm-gold: #c89b3c;
+  --lotm-gold-bright: #ebd089;
+  --lotm-gold-border: rgba(200, 155, 60, 0.32);
   --lotm-crimson: #e11d48;
   --lotm-astral: #0ea5e9;
   --lotm-arcane: #a855f7;
@@ -1815,25 +1602,32 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   min-height: 34px;
   padding: 0.4rem 0.85rem;
   border-radius: 8px;
-  border: 1px solid rgba(212, 175, 55, 0.28);
+  border: 1px solid rgba(200, 155, 60, 0.28);
   background: linear-gradient(180deg, rgba(30, 24, 48, 0.9) 0%, rgba(16, 12, 28, 0.95) 100%);
   color: #e6d7b8;
-  font-family: var(--font-cinzel), var(--fonte-titulo), serif;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
   cursor: pointer;
   transition: all 0.2s ease;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
+.lotm-arena-scope :where(.lotm-btn-gold, .btn-accent) {
+  font-family: var(--font-cinzel), var(--fonte-titulo), serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .lotm-arena-scope :where(button:hover:not(:disabled)) {
-  border-color: rgba(255, 215, 0, 0.65);
-  background: linear-gradient(180deg, rgba(212, 175, 55, 0.22) 0%, rgba(35, 25, 55, 0.95) 100%);
-  color: #ffd700;
+  border-color: rgba(235, 208, 137, 0.65);
+  background: linear-gradient(180deg, rgba(200, 155, 60, 0.22) 0%, rgba(35, 25, 55, 0.95) 100%);
+  color: #ebd089;
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(212, 175, 55, 0.2);
+  box-shadow: 0 4px 14px rgba(200, 155, 60, 0.2);
 }
 
 .lotm-arena-scope :where(button:disabled) {
@@ -1845,7 +1639,7 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   min-height: 36px;
   padding: 0.45rem 0.75rem;
   border-radius: 8px;
-  border: 1px solid rgba(212, 175, 55, 0.25);
+  border: 1px solid rgba(200, 155, 60, 0.25);
   background: rgba(8, 6, 16, 0.88);
   color: #f3e6c8;
   font-size: 0.82rem;
@@ -1854,8 +1648,8 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 }
 
 .lotm-arena-scope :where(select:focus, input:focus, textarea:focus) {
-  border-color: #ffd700;
-  box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
+  border-color: var(--lotm-gold-bright);
+  box-shadow: 0 0 12px rgba(200, 155, 60, 0.25);
 }
 
 /* Banner de Rodada e Turno ("Relógio do Conflito") */
@@ -2092,7 +1886,7 @@ div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-
 }
 @media(max-width:767px) {
   .shield-round .lotm-chip-row,.shield-action-grid,.shield-player-actions { gap:.5rem; }
-  .shield-round button,.shield-player-actions > *,.shield-action-grid button { min-height:40px; }
+  .shield-round button,.shield-player-actions > *,.shield-action-grid button { min-height:44px; }
   .shield-action-grid > button { overflow-wrap:anywhere; }
 }
 
@@ -2450,11 +2244,7 @@ div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-
   }
 }
 
-@media screen {
-  .assim-sheet section { background-color:rgba(13,18,14,.78); backdrop-filter:blur(10px); border-color:color-mix(in srgb,var(--assim-moss) calc(22% + 38% * var(--infection)),transparent); }
-  .assim-sheet .assim-tabs { flex-wrap:nowrap; overflow-x:auto; gap:0; }
-  .assim-sheet .assim-tabs button { flex:1 0 auto; padding-inline:.22rem; }
-}
+
 
 /* ==========================================================================
    ARSENAL & FORJA — Superfícies Táteis, Micro-Métricas e Assinaturas por Sistema
