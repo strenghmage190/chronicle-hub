@@ -385,6 +385,8 @@ function distancePointToSegmentPx(
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
+const EMPTY_SKETCHES: CampaignMapSketch[] = [];
+
 export function LeafletMapCanvas({
   config,
   fog,
@@ -392,7 +394,7 @@ export function LeafletMapCanvas({
   zones,
   routes = [],
   labels = [],
-  sketches = [],
+  sketches = EMPTY_SKETCHES,
   hexes = [],
   showHexGrid = false,
   selectedHexId = null,
@@ -686,6 +688,8 @@ export function LeafletMapCanvas({
         crs: useSimpleCrs ? L.CRS.Simple : L.CRS.EPSG3857,
         minZoom: useSimpleCrs ? -2 : 2,
         maxZoom: useSimpleCrs ? 4 : tile.maxZoom,
+        // Leaflet 1.9's CSS zoom fallback can fire after remove() deletes the map pane.
+        zoomAnimation: false,
         zoomControl: false,
         attributionControl: !useSimpleCrs,
         maxBoundsViscosity: !useSimpleCrs && hasTerrainBounds ? 0.85 : 0,
@@ -2041,7 +2045,7 @@ export function LeafletMapCanvas({
   };
 
   useEffect(() => {
-    setPendingSketches([]);
+    setPendingSketches((pending) => pending.length > 0 ? [] : pending);
   }, [sketches]);
 
   const finishSketchStroke = () => {

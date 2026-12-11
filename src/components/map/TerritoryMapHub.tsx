@@ -2150,7 +2150,7 @@ export function TerritoryMapHub() {
             zones={filteredZones}
             routes={filteredRoutes}
             labels={filteredLabels}
-            sketches={isPlayerMapView ? sketches : []}
+            sketches={isPlayerMapView ? sketches : undefined}
             hexes={isPlayerMapView ? hexes : []}
             showHexGrid={isPlayerMapView && showHexGrid}
             selectedHexId={isPlayerMapView ? selectedHexTarget?.key ?? null : null}
