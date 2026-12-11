@@ -19,8 +19,7 @@ export function RefugeWorkersPanel({ sheet, canEdit, onOpen }: {
 }) {
   const workers = sheet.assimilacao.workers ?? [];
   return (
-    <details>
-      <summary className="min-h-11 cursor-pointer py-3 font-display font-semibold">Moradores e equipes · {workers.length}</summary>
+    <section aria-label="Moradores e equipes">
       <div className="space-y-2">
         {canEdit && <button type="button" className={control} onClick={() => onOpen({})}>Cadastrar morador ou equipe</button>}
         {workers.length === 0 && <p className="text-sm text-[var(--text-secondary)]">Nenhum morador cadastrado para trabalhar.</p>}
@@ -42,7 +41,7 @@ export function RefugeWorkersPanel({ sheet, canEdit, onOpen }: {
           })}
         </ul>
       </div>
-    </details>
+    </section>
   );
 }
 

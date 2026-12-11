@@ -119,6 +119,7 @@ export interface AssimilacaoBuilding {
 }
 
 export interface AssimilacaoGroupData {
+  mapPosition?: { q: number; r: number };
   grants?: number;
   creationPointsTotal: number;
   stats: RefugioStatsMap;
@@ -838,6 +839,8 @@ export function normalizeGroupSheet(
       };
       const rawRes = (rawAssim.reserveBreakdown ?? {}) as Partial<RefugioReserveBreakdown>;
       return {
+        ...(rawAssim.mapPosition && Number.isSafeInteger(rawAssim.mapPosition.q) && Number.isSafeInteger(rawAssim.mapPosition.r)
+          ? { mapPosition: { q: rawAssim.mapPosition.q, r: rawAssim.mapPosition.r } } : {}),
         grants: clampGroupMetric(Number(rawAssim.grants ?? 0), 0, Number.MAX_SAFE_INTEGER),
         creationPointsTotal: clampGroupMetric(Number(rawAssim.creationPointsTotal ?? base.assimilacao.creationPointsTotal), 0, 200),
         stats: {

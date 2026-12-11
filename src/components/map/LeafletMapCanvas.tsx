@@ -3,7 +3,8 @@
 import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
 import { buildShapeSketchPoints } from "@/lib/map/sketchGeometry";
-import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import {
   HEX_BIOME_MAP,
@@ -16,6 +17,7 @@ import {
   hexHasAvailableResource,
   hexKey,
   hexPolygonVertices,
+  latLngToAxial,
   pinMatchesResource,
   smoothSketchPoints,
 } from "@/lib/map/hexGrid";
@@ -156,6 +158,15 @@ interface LeafletMapCanvasProps {
   selectedHexId?: string | null;
   highlightedResource?: MapHexResourceKey | null;
   refugeName?: string;
+  refuges?: { q: number; r: number; name: string }[];
+  viewportKey?: string;
+  blueprint?: {
+    width: number;
+    height: number;
+    editing: boolean;
+    content: ReactNode;
+  };
+  home?: { q: number; r: number };
   showSketches?: boolean;
   blankCanvas?: boolean;
   showBlankGrid?: boolean;
@@ -387,6 +398,7 @@ export function LeafletMapCanvas({
   selectedHexId = null,
   highlightedResource = null,
   refugeName = "Refúgio",
+  refuges, viewportKey, home, blueprint,
   showSketches = true,
   blankCanvas = false,
   showBlankGrid = true,
@@ -497,6 +509,7 @@ export function LeafletMapCanvas({
     onSelectSketch,
     onDeleteSketch,
     onSelectHex,
+    selectEmptyHex: showHexGrid && Boolean(refuges),
     placingMode,
     brushRadius,
     fog,
@@ -531,6 +544,7 @@ export function LeafletMapCanvas({
     onSelectSketch,
     onDeleteSketch,
     onSelectHex,
+    selectEmptyHex: showHexGrid && Boolean(refuges),
     placingMode,
     brushRadius,
     fog,
@@ -639,6 +653,14 @@ export function LeafletMapCanvas({
     ctx.globalCompositeOperation = "source-over";
   };
 
+  const [overlayNode, setOverlayNode] = useState<SVGSVGElement | null>(null);
+  const blueprintWidth = blueprint?.width;
+  const blueprintHeight = blueprint?.height;
+  const editingBlueprint = blueprint?.editing;
+  const initialExtent = useRef({ width: blueprintWidth, height: blueprintHeight });
+  const homeRef = useRef(home);
+  useEffect(() => { homeRef.current = home; }, [home]);
+
   // Initialize / re-initialize Leaflet whenever mode, tileStyle, custom image, or terrain bounds change.
   useEffect(() => {
     let cancelled = false;
@@ -683,7 +705,19 @@ export function LeafletMapCanvas({
             [1600, 2400],
           ];
           map.fitBounds(blankBounds);
-          map.setView([800, 1200], 0);
+          const center = homeRef.current && axialToLatLng(homeRef.current.q, homeRef.current.r);
+          const { width, height } = initialExtent.current;
+          if (width && height) {
+            map.fitBounds([[-height / 2, -width / 2], [height / 2, width / 2]], { padding: [20, 72], maxZoom: 1 });
+          } else {
+            map.setView(center ?? [800, 1200], 0);
+          }
+        }
+        if (viewportKey) {
+          try {
+            const view = JSON.parse(localStorage.getItem(viewportKey) || "null");
+            if (view && [view.lat, view.lng, view.zoom].every(Number.isFinite)) map.setView([view.lat, view.lng], view.zoom);
+          } catch { /* Storage can be unavailable. */ }
         }
       } else if (useImage && config.imageUrl) {
         const bounds: LType.LatLngBoundsExpression = [
@@ -781,6 +815,10 @@ export function LeafletMapCanvas({
 
       map.on("move zoom viewreset resize", redrawFog);
       map.on("moveend zoomend", () => {
+        if (viewportKey) {
+          const { lat, lng } = map.getCenter();
+          try { localStorage.setItem(viewportKey, JSON.stringify({ lat, lng, zoom: map.getZoom() })); } catch { /* Storage can be unavailable. */ }
+        }
         setCurrentZoom(map.getZoom());
         emitViewport();
         redrawFog();
@@ -792,6 +830,13 @@ export function LeafletMapCanvas({
           return;
         }
         const mode = callbacksRef.current.placingMode;
+        if (mode === "none" && callbacksRef.current.selectEmptyHex && ev.originalEvent.target === map.getContainer()) {
+          const { q, r } = latLngToAxial(ev.latlng.lat, ev.latlng.lng);
+          if (Math.abs(q) <= 25 && Math.abs(r) <= 25) {
+            callbacksRef.current.onSelectHex?.({ q, r, key: hexKey(q, r), isFrontier: true });
+          }
+          return;
+        }
         if (mode === "ruler") {
           const pt = { lat: ev.latlng.lat, lng: ev.latlng.lng };
           setRulerPoints((prev) => {
@@ -917,6 +962,7 @@ export function LeafletMapCanvas({
     };
   }, [
     blankCanvas,
+    viewportKey,
     config.mode,
     config.imageUrl,
     config.imageWidth,
@@ -971,12 +1017,41 @@ export function LeafletMapCanvas({
     drawFogRef.current();
   }, [fog, isStoryteller]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!mapReadySeq || !map || !L || !blueprintWidth || !blueprintHeight) return;
+    const node = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    node.setAttribute("viewBox", `${-blueprintWidth / 2} ${-blueprintHeight / 2} ${blueprintWidth} ${blueprintHeight}`);
+    const layer = L.svgOverlay(node, [
+      [-blueprintHeight / 2, -blueprintWidth / 2], [blueprintHeight / 2, blueprintWidth / 2],
+    ], { interactive: true }).addTo(map);
+    // Portal clicks reach React before Leaflet can discard a click after a pan.
+    let panned = false;
+    const startGesture = () => { panned = false; };
+    const markDrag = () => { panned = true; };
+    map.on("dragstart", markDrag);
+    node.addEventListener("pointerdown", startGesture, true);
+    const suppressDragClick = (event: MouseEvent) => {
+      if (event.detail && panned) event.stopImmediatePropagation();
+    };
+    node.addEventListener("click", suppressDragClick, true);
+    setOverlayNode(node);
+    return () => {
+      map.off("dragstart", markDrag);
+      node.removeEventListener("pointerdown", startGesture, true);
+      node.removeEventListener("click", suppressDragClick, true);
+      layer.remove();
+      setOverlayNode(null);
+    };
+  }, [mapReadySeq, blueprintWidth, blueprintHeight]);
+
   // Enable/disable map dragging when in Fog Brush, Sketch, or Ruler mode
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     if (
-      placingMode === "fog-reveal" ||
+      editingBlueprint || placingMode === "fog-reveal" ||
       placingMode === "fog-hide" ||
       placingMode === "sketch" ||
       placingMode === "sketch-erase" ||
@@ -1011,7 +1086,7 @@ export function LeafletMapCanvas({
     if (placingMode !== "calibrate") {
       setCalibrateStart(null);
     }
-  }, [placingMode, mapReadySeq]);
+  }, [placingMode, editingBlueprint, mapReadySeq]);
 
   // Render pins, zones (circle or polygon), party token, and live polygon draft cleanly.
   useEffect(() => {
@@ -1547,21 +1622,17 @@ export function LeafletMapCanvas({
     for (const h of hexes) {
       hexByKey.set(hexKey(h.q, h.r), h);
     }
-    if (!hexByKey.has("0_0")) {
-      hexByKey.set("0_0", {
-        id: "0_0",
-        campaignId: "",
-        mapId: "player_map",
-        q: 0,
-        r: 0,
-        name: refugeName || "Refúgio",
-        biome: "refuge",
-        danger: "safe",
-        certainty: "confirmed",
-        looted: false,
-        resources: {},
-        notes: "",
-        createdBy: null,
+    const refugeNames = new Map<string, string[]>();
+    const bases = refuges ?? (hexByKey.has("0_0") ? [] : [{ q: 0, r: 0, name: refugeName }]);
+    for (const { q, r, name } of bases) {
+      const key = hexKey(q, r);
+      const names = [...(refugeNames.get(key) ?? []), name];
+      refugeNames.set(key, names);
+      const sector = hexByKey.get(key);
+      hexByKey.set(key, {
+        id: key, campaignId: "", mapId: "player_map", q, r, danger: "safe",
+        certainty: "confirmed", looted: false, resources: {}, notes: "", createdBy: null,
+        ...sector, name: names.join(" / "), biome: "refuge",
       });
     }
 
@@ -1624,7 +1695,7 @@ export function LeafletMapCanvas({
           ? `<span title="${HEX_DANGER_META[hex.danger].label}" style="width:6px;height:6px;border-radius:9999px;background:${HEX_DANGER_META[hex.danger].color};border:1px solid #09090d;"></span>`
           : "";
 
-      const displayName = (hex.name || (key === "0_0" ? refugeName || "Refúgio" : meta.shortLabel))
+      const displayName = (hex.name || meta.shortLabel)
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
 
@@ -1697,6 +1768,7 @@ export function LeafletMapCanvas({
     selectedHexId,
     highlightedResource,
     refugeName,
+    refuges,
     mapReadySeq,
   ]);
 
@@ -2159,6 +2231,7 @@ export function LeafletMapCanvas({
               : "grab",
         }}
       />
+      {overlayNode && blueprint && createPortal(blueprint.content, overlayNode)}
       {blankCanvas && (
         <div
           className="pointer-events-none absolute bottom-16 right-4 z-[405] flex flex-col items-center gap-1 opacity-45 select-none"

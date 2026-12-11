@@ -375,7 +375,7 @@ export function MasterMapWorkspace({
 
       {target ? (
         <HexInspectorPanel
-          campaignSystem={campaignSystem}
+          isRefuge={target.q === 0 && target.r === 0}
           hex={hex}
           coords={target}
           isFrontier={!hex && target.isFrontier}

@@ -61,6 +61,14 @@ describe("hexGrid math & stroke smoothing", () => {
     expect(expanded.length).toBe(8);
   });
 
+  it("grows around distant refuges without creating sectors at the old origin", () => {
+    const keys = computeFrontierHexes(["8_-3", "-6_4"]).map((hex) => hex.key);
+    expect(keys).toHaveLength(12);
+    expect(keys).toContain("9_-3");
+    expect(keys).toContain("-5_4");
+    expect(keys).not.toContain("1_0");
+  });
+
   it("matches hex and pin resources while respecting looted and depleted states", () => {
     expect(
       hexHasAvailableResource({ looted: false, resources: { wood: "available" } }, "wood")

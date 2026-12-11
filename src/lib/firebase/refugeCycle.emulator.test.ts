@@ -67,4 +67,13 @@ it.skipIf(!host)("grava o ciclo, o relógio e a coleta juntos, uma vez e com per
   expect((await getDocFromServer(doc(db, "campaigns", id, "liveState", "worldClock"))).get("day")).toBe(2);
   expect((await getDocFromServer(doc(db, "campaigns", id, "groupSheets", "main", "refugeCycles", "1"))).get("report"))
     .toContain("Pinhal: caça escassa.");
+
+  db = player.connection;
+  await paintRefugeSectors(id, "refuge_main", ["-1_0", "1_0", "0_0"], { refugeTerrain: "woods" });
+  for (const key of ["-1_0", "1_0"]) {
+    expect((await getDocFromServer(doc(db, "campaigns", id, "mapHexes", `refuge_main_${key}`))).get("refugeTerrain")).toBe("woods");
+  }
+  expect((await getDocFromServer(doc(db, "campaigns", id, "mapHexes", "refuge_main_1_0"))).data())
+    .toMatchObject({ hasRoad: true, hasRiver: true });
+  expect((await getDocFromServer(doc(db, "campaigns", id, "mapHexes", "refuge_main_0_0"))).exists()).toBe(false);
 }, 30000);

@@ -58,7 +58,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent } from "react";
 import { appCheckHeaders } from "@/lib/firebase/config";
 import type { GeocodeResult } from "@/app/api/geocode/route";
@@ -115,7 +115,8 @@ import {
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { watchExpeditions } from "@/lib/firebase/expeditions";
-import { subscribeGroupSheet } from "@/lib/firebase/groupSheet";
+import { RefugeLocationControls } from "./RefugeLocationControls";
+import { subscribeGroupSheet, subscribeRefugeLocations, type RefugeLocation } from "@/lib/firebase/groupSheet";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { axialToLatLng, hexKey } from "@/lib/map/hexGrid";
 import type { Expedition } from "@/lib/systems/expedition";
@@ -159,7 +160,7 @@ import type {
   NpcComposite,
 } from "@/lib/v5/types";
 import { buildCampaignMentionTargets } from "@/lib/wiki/mentions";
-import { refugeMapId, refugeSheetId } from "@/lib/map/refugeMap";
+import { refugeSheetId } from "@/lib/map/refugeMap";
 import { HexInspectorPanel } from "./HexInspectorPanel";
 import type { MapFocusTarget, MapPlacingMode, MapViewportSnapshot } from "./LeafletMapCanvas";
 import { PlayerMapToolbar } from "./PlayerMapToolbar";
@@ -403,7 +404,6 @@ export function TerritoryMapHub() {
   const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const searchParams = useSearchParams();
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const isPlayerCartographyOnly = Boolean(campaign.playerCartographyMode);
@@ -440,6 +440,13 @@ export function TerritoryMapHub() {
   const [hoursPerHex, setHoursPerHex] = useState<number>(2);
   const [hexSaving, setHexSaving] = useState(false);
   const [groupSheet, setGroupSheet] = useState<GroupSheetData | null>(null);
+  const [refugeMap, setRefugeMap] = useState<{ campaignId: string; locations: RefugeLocation[] } | null>(null);
+  const refugeLocations = refugeMap?.campaignId === campaign.id ? refugeMap.locations : undefined;
+  const placedRefuges = useMemo(() => refugeLocations?.flatMap((sheet) =>
+    sheet.position ? [{ ...sheet.position, name: sheet.name }] : []), [refugeLocations]);
+  const home = refugeLocations?.find((sheet) => sheet.id === "main")?.position;
+  const basesHere = placedRefuges?.filter((sheet) => sheet.q === selectedHexTarget?.q && sheet.r === selectedHexTarget.r);
+  const selectedIsRefuge = campaign.system === "assimilacao" ? Boolean(basesHere?.length) : selectedHexTarget?.key === "0_0";
   const [campaignCharacters, setCampaignCharacters] = useState<CharacterData[]>([]);
   const [expeditions, setExpeditions] = useState<Expedition[]>([]);
   const [expeditionModalOpen, setExpeditionModalOpen] = useState(false);
@@ -677,15 +684,22 @@ export function TerritoryMapHub() {
       setExpeditions([]);
       return;
     }
+    const stopLocations = subscribeRefugeLocations(campaign.id,
+      (locations) => setRefugeMap({ campaignId: campaign.id, locations }),
+      (error) => {
+        setRefugeMap({ campaignId: campaign.id, locations: [] });
+        pushToast({ title: "Falha ao carregar os Refúgios", description: formatFirebaseError(error), variant: "error" });
+      });
     const uGroup = subscribeGroupSheet(campaign.id, campaign.system, setGroupSheet);
     const uChars = subscribeCampaignCharacters(campaign.id, setCampaignCharacters);
     const uExp = watchExpeditions(campaign.id, "main", setExpeditions, () => {});
     return () => {
+      stopLocations();
       uGroup();
       uChars();
       uExp();
     };
-  }, [campaign.id, campaign.system]);
+  }, [campaign.id, campaign.system, pushToast]);
 
   const pins = useMemo(
     () => allPins.filter((p) => normalizeMapId(p.mapId) === activeMapId),
@@ -1900,7 +1914,7 @@ export function TerritoryMapHub() {
   };
 
   const handleDeleteHex = async () => {
-    if (!selectedHexTarget || selectedHexTarget.key === "0_0") return;
+    if (!selectedHexTarget || selectedIsRefuge) return;
     setHexSaving(true);
     try {
       await deleteMapHex(campaign.id, selectedHexTarget.key);
@@ -2129,7 +2143,7 @@ export function TerritoryMapHub() {
         )}
       >
         <div className="absolute inset-0 z-0">
-          <LeafletMapCanvas
+          {(!isPlayerMapView || campaign.system !== "assimilacao" || refugeLocations) && <LeafletMapCanvas
             config={config}
             fog={fog}
             pins={filteredPins}
@@ -2142,6 +2156,9 @@ export function TerritoryMapHub() {
             selectedHexId={isPlayerMapView ? selectedHexTarget?.key ?? null : null}
             highlightedResource={isPlayerMapView ? highlightedResource : null}
             refugeName={groupSheet?.name || "Refúgio"}
+            refuges={placedRefuges}
+            home={home ?? undefined}
+            viewportKey={isPlayerMapView && user ? `player-map-view:${campaign.id}:${user.uid}` : undefined}
             showSketches={showSketches}
             onSelectHex={(target) => {
               clearSelections();
@@ -2236,7 +2253,7 @@ export function TerritoryMapHub() {
                 void handleCreateCircleZoneAt(lat, lng);
               }
             }}
-          />
+          />}
         </div>
 
         {isPlayerMapView && campaign.system === "assimilacao" && groupSheet ? (
@@ -2260,12 +2277,17 @@ export function TerritoryMapHub() {
 
         {isPlayerMapView && selectedHexTarget && !selectedPin && !selectedZone && !selectedRoute && !selectedLabel ? (
           <HexInspectorPanel
-            onEnterRefuge={() => router.push(`/c/${campaign.id}/map?map=${refugeMapId("main")}`)}
-            campaignSystem={campaign.system ?? "generic"}
+            key={selectedHexTarget.key}
+            isRefuge={selectedIsRefuge}
+            origin={home ?? undefined}
+            refugeControls={campaign.system === "assimilacao" && refugeLocations && (
+              <RefugeLocationControls campaignId={campaign.id} userId={user?.uid} locations={refugeLocations}
+                isStoryteller={isStoryteller} q={selectedHexTarget.q} r={selectedHexTarget.r} onError={reportWriteError} />
+            )}
             hex={hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key) ?? null}
-            isFrontier={selectedHexTarget.isFrontier}
+            isFrontier={selectedHexTarget.isFrontier && !selectedIsRefuge}
             coords={{ q: selectedHexTarget.q, r: selectedHexTarget.r }}
-            refugeName={groupSheet?.name || "Refúgio"}
+            refugeName={basesHere?.map((base) => base.name).join(" / ") || "Refúgio"}
             hoursPerHex={hoursPerHex}
             canDelete={canDeleteOnCurrentMap(
               hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key)?.createdBy
@@ -3361,8 +3383,8 @@ export function TerritoryMapHub() {
                 const center = axialToLatLng(selectedHexTarget.q, selectedHexTarget.r);
                 const label =
                   existingHex?.name ||
-                  (selectedHexTarget.key === "0_0"
-                    ? groupSheet?.name || "Refúgio"
+                  (selectedIsRefuge
+                    ? basesHere?.[0]?.name || "Refúgio"
                     : `Setor (${selectedHexTarget.q}, ${selectedHexTarget.r})`);
                 setPointcrawlOrigin({ label, lat: center.lat, lng: center.lng });
               }
