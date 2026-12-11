@@ -18,18 +18,19 @@ export function CombatRoster({
   remove,
   children,
   readOnly = false,
-  onInspect, renderPanels,
+  onInspect, renderPanels, initialSelection = "",
 }: {
   rows: RosterRow[];
   editInitiative(id: string, value: number): void;
   remove(id: string): void;
   children(id: string): ReactNode;
   readOnly?: boolean;
+  initialSelection?: string;
   onInspect?(): void;
   renderPanels?(roster: ReactNode, inspector: ReactNode): ReactNode;
 }) {
   const [grouped, setGrouped] = useState(false);
-  const [chosen, choose] = useState("");
+  const [chosen, choose] = useState(initialSelection);
   const inspector = useRef<HTMLDivElement>(null);
   const sorted = [...rows].sort((a, b) => b.initiative - a.initiative);
   const selected = sorted.find((r) => r.id === chosen) ?? sorted.find((r) => r.active) ?? sorted[0];

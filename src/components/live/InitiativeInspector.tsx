@@ -6,6 +6,8 @@ import { Lock, Unlock } from "lucide-react";
 import { getOrdemElementSymbolSrc } from "@/lib/systems/ordemAssets";
 import { SceneFavors } from "@/components/session/SceneFavors";
 import { InspectorTabs } from "./CombatRoster";
+import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
+import { mutationByCode } from "@/lib/compendium/assimilacao";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { sheetRollOptions } from "@/lib/dice/sheetOptions";
 import { normalizeGenericData } from "@/lib/systems/generic";
@@ -66,6 +68,13 @@ export function InitiativeInspector({
         : (char?.disciplines?.flatMap((d) => [d.name, ...d.powers.map((p) => p.name)]) ??
           block?.disciplinesOrPowers ??
           []);
+  const mutations = block?.system === "assimilacao"
+    ? (block.assimilationMutationCodes ?? []).flatMap((code) => {
+        const card = mutationByCode.get(code);
+        return card ? [card] : [];
+      })
+    : [];
+  const otherPowers = powers.filter((power) => !mutations.some((card) => card.name === power));
   const avatar = char?.avatarUrl || portrait;
   const symbol =
     char && system.startsWith("vtm") ? getClanSymbolSrc(char.clan) : getOrdemElementSymbolSrc(block?.element);
@@ -180,11 +189,17 @@ export function InitiativeInspector({
       )}
       {tab === "Poderes / Rituais" && (
         <div className="space-y-1 text-sm">
-          {powers.map((p, i) => (
+          {mutations.map((card) => (
+            <details key={card.cardCode} className="rounded-[var(--radius-control)] border border-[var(--border)] px-2.5">
+              <summary className="min-h-11 cursor-pointer content-center font-medium">{card.cardCode} · {card.name}</summary>
+              <p className="pb-2 text-[var(--text-secondary)]"><AssimilationRuleText text={card.levelOne} /></p>
+            </details>
+          ))}
+          {otherPowers.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
           {block?.tactics && <p>{block.tactics}</p>}
-          {!powers.length && !block?.tactics && "Sem poderes registrados."}
+          {!mutations.length && !otherPowers.length && !block?.tactics && "Sem poderes registrados."}
         </div>
       )}
     </article>
