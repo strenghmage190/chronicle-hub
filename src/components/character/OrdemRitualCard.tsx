@@ -324,8 +324,8 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
         </div>
       }
     >
-      <div className="space-y-2 text-left">
-        <dl className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+      <div className="space-y-1.5 text-left">
+        <dl className="grid grid-cols-2 gap-1">
           {metaItems.map((item) => {
             const isChanged =
               item.key !== "dt" && active.changedFields.includes(item.key);
@@ -333,7 +333,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
               <div
                 key={item.key}
                 className={cn(
-                  "rounded-md border px-2 py-1",
+                  "rounded-md border px-1.5 py-0.5",
                   isChanged
                     ? "border-[var(--accent)]/55 bg-[var(--accent)]/12"
                     : "border-white/10 bg-black/25"
