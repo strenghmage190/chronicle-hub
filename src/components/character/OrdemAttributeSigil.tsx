@@ -69,7 +69,7 @@ export function OrdemAttributeSigil({
   const affinityLogo = affinity ? getOrdemElementCutoutSrc(affinity, "light") : null;
 
   return (
-    <div className="relative mx-auto w-full max-w-[280px] select-none py-1">
+    <div className="ordem-attribute-sigil relative mx-auto w-full max-w-[280px] select-none py-1">
       <svg
         viewBox="0 0 280 280"
         className="h-auto w-full overflow-visible"
@@ -93,7 +93,7 @@ export function OrdemAttributeSigil({
             key={idx}
             points={pts}
             fill="none"
-            stroke="color-mix(in srgb, var(--accent, #c5a059) 16%, transparent)"
+            stroke="var(--sigil-grid, color-mix(in srgb, var(--accent, #c5a059) 16%, transparent))"
             strokeWidth={idx === 4 ? "1.1" : "0.8"}
           />
         ))}
@@ -132,7 +132,7 @@ export function OrdemAttributeSigil({
           cx={CX}
           cy={CY}
           r="24"
-          fill="#111115"
+          fill="var(--sigil-surface, #111115)"
           stroke="var(--accent, #c5a059)"
           strokeOpacity="0.65"
           strokeWidth="1.4"
@@ -199,7 +199,7 @@ export function OrdemAttributeSigil({
             <div className="relative flex flex-col items-center">
               {/* Hover Dice Pill */}
               {isHovered && !isEditMode ? (
-                <span className="font-mono-num pointer-events-none absolute -top-5 z-20 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-[var(--accent)]/60 bg-[#111115]/95 px-1.5 py-0.5 text-[9px] font-bold text-[#e6dfd3] shadow-md">
+                <span className="font-mono-num pointer-events-none absolute -top-5 z-20 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-[var(--accent)]/60 bg-[var(--sigil-surface,#111115)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--sigil-value,#e6dfd3)] shadow-md">
                   <Dices className="h-2.5 w-2.5 text-[var(--accent)]" />
                   {diceBadge}
                 </span>
@@ -214,7 +214,7 @@ export function OrdemAttributeSigil({
                 }}
                 title={`Rolar ${label} (${diceBadge}) · Shift+Clique ou botão direito para modificadores`}
                 className={cn(
-                  "group relative flex h-12 w-12 flex-col items-center justify-center rounded-full border-2 bg-[#141418] shadow-lg transition-transform duration-150",
+                  "group relative flex h-12 w-12 flex-col items-center justify-center rounded-full border-2 bg-[var(--sigil-surface,#141418)] shadow-lg transition-transform duration-150",
                   isHovered
                     ? "scale-110 border-[var(--accent)] shadow-[0_0_14px_rgba(197,160,89,0.35)]"
                     : "border-[var(--accent)]/65 hover:border-[var(--accent)]"
@@ -224,22 +224,22 @@ export function OrdemAttributeSigil({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-[3px] rounded-full border border-[var(--accent)]/25"
                 />
-                <span className="text-[8px] font-bold tracking-widest text-[#b8b0a2]">
+                <span className="text-[9px] font-bold tracking-widest text-[var(--sigil-label,#b8b0a2)]">
                   {v.short}
                 </span>
-                <span className="font-mono-num text-base font-extrabold leading-none text-[#ece7de]">
+                <span className="font-mono-num text-lg font-extrabold leading-none text-[var(--sigil-value,#ece7de)]">
                   {val}
                 </span>
               </button>
 
               {isEditMode && canEdit && onChangeAttribute ? (
-                <div className="mt-1 flex items-center gap-0.5 rounded-full border border-[var(--border)] bg-[#111115]/95 px-1 py-0.5 shadow">
+                <div className="mt-1 flex items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--sigil-surface,#111115)] px-1 py-0.5 shadow">
                   <button
                     type="button"
                     aria-label={`Diminuir ${label}`}
                     disabled={val <= 0}
                     onClick={() => onChangeAttribute(v.key, Math.max(0, val - 1))}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-[#c9c1b4] hover:bg-white/10 disabled:opacity-30"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--sigil-label,#c9c1b4)] hover:bg-white/10 disabled:opacity-30"
                   >
                     <Minus className="h-2.5 w-2.5" />
                   </button>
@@ -248,7 +248,7 @@ export function OrdemAttributeSigil({
                     aria-label={`Aumentar ${label}`}
                     disabled={val >= 8}
                     onClick={() => onChangeAttribute(v.key, Math.min(8, val + 1))}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-[#c9c1b4] hover:bg-white/10 disabled:opacity-30"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--sigil-label,#c9c1b4)] hover:bg-white/10 disabled:opacity-30"
                   >
                     <Plus className="h-2.5 w-2.5" />
                   </button>
