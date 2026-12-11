@@ -235,6 +235,12 @@ function formatDurationMinutes(hours: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
+function tooltipText(value: string): HTMLElement {
+  const label = document.createElement("span");
+  label.textContent = value;
+  return label;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -888,7 +894,7 @@ export function LeafletMapCanvas({
             });
 
       shapeLayer.bindTooltip(
-        `${zone.name}${!zone.isVisible ? " (Oculto)" : ""}`,
+        tooltipText(`${zone.name}${!zone.isVisible ? " (Oculto)" : ""}`),
         { sticky: true }
       );
       if (isHoverOnly) {
@@ -1013,7 +1019,7 @@ export function LeafletMapCanvas({
       if (!isVisibleAtZoom(pin.minZoom, pin.maxZoom)) continue;
       const isSelected = pin.id === selectedPinId;
       const svg = CATEGORY_SVG[pin.category] ?? CATEGORY_SVG.custom;
-      const safeColor = pin.color || "#d4a359";
+      const safeColor = /^#[0-9a-f]{3,8}$/i.test(pin.color) ? pin.color : "#d4a359";
       const isSecretPin = Boolean(pin.isSecret) || !pin.isVisible || pin.visibilityMode === "hidden";
       const isAlwaysVisible = pin.visibilityMode === "always_visible";
       const isRegion = pin.category === "city" || pin.category === "region";
@@ -1071,7 +1077,7 @@ export function LeafletMapCanvas({
         pane: isAlwaysVisible ? "alwaysVisiblePane" : "markerPane",
       });
       marker.bindTooltip(
-        `${pin.label}${isSecretPin ? " (Oculto)" : isAlwaysVisible ? " (Sempre Visível)" : ""}`,
+        tooltipText(`${pin.label}${isSecretPin ? " (Oculto)" : isAlwaysVisible ? " (Sempre Visível)" : ""}`),
         { direction: "top", offset: [0, isRegion ? -16 : -14] }
       );
       marker.on("click", (ev) => {
@@ -1117,7 +1123,7 @@ export function LeafletMapCanvas({
         line.on("mouseout", () => line.setStyle({ opacity: baseOpacity }));
       }
       line.bindTooltip(
-        `${route.name}${!route.isVisible ? " (Oculta)" : ""}`,
+        tooltipText(`${route.name}${!route.isVisible ? " (Oculta)" : ""}`),
         { sticky: true }
       );
       line.on("click", (ev) => {
