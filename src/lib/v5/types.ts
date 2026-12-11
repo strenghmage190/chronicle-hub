@@ -755,6 +755,10 @@ export type MapHexBiome =
   | "plains"
   | "swamp"
   | "hills"
+  | "desert"
+  | "coast"
+  | "cave"
+  | "tundra"
   | "assimilated";
 
 export type MapHexDanger = "safe" | "caution" | "dangerous" | "deadly";

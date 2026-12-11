@@ -1479,6 +1479,10 @@ const VALID_HEX_BIOMES = new Set<MapHexBiome>([
   "plains",
   "swamp",
   "hills",
+  "desert",
+  "coast",
+  "cave",
+  "tundra",
   "assimilated",
 ]);
 
