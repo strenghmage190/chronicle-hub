@@ -33,6 +33,7 @@ import type {
   MapLayerId,
   MapPinCategory,
   MapPinVisibilityMode,
+  MapResourceStatus,
   MapRouteStyle,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
@@ -197,6 +198,11 @@ export function normalizeCertainty(value: unknown): MapCertainty {
   return value === "rumor" ? "rumor" : "confirmed";
 }
 
+export function normalizeResourceStatus(value: unknown): MapResourceStatus {
+  if (value === "partial" || value === "depleted") return value;
+  return "intact";
+}
+
 function sanitizeOptionalZoom(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   return Math.max(0, Math.min(20, Math.round(value)));
@@ -324,6 +330,7 @@ interface MapPinCreateInput {
   isSecret?: boolean;
   visibilityMode?: MapPinVisibilityMode;
   certainty?: MapCertainty;
+  resourceStatus?: MapResourceStatus;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
@@ -365,6 +372,7 @@ export function buildMapPinCreateData(
     isSecret,
     visibilityMode,
     certainty: normalizeCertainty(input.certainty),
+    resourceStatus: normalizeResourceStatus(input.resourceStatus),
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
@@ -575,6 +583,7 @@ function normalizePinDocument(
     isSecret,
     visibilityMode,
     certainty: normalizeCertainty(data.certainty),
+    resourceStatus: normalizeResourceStatus(data.resourceStatus),
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
@@ -655,6 +664,9 @@ export async function updateMapPin(
   if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
   if (patch.inGameDate !== undefined) sanitized.inGameDate = cleanString(patch.inGameDate, "", 80);
   if (patch.certainty !== undefined) sanitized.certainty = normalizeCertainty(patch.certainty);
+  if (patch.resourceStatus !== undefined) {
+    sanitized.resourceStatus = normalizeResourceStatus(patch.resourceStatus);
+  }
   if (patch.visibilityMode !== undefined) {
     sanitized.visibilityMode = normalizeMapVisibilityMode(patch.visibilityMode);
     const secret = sanitized.visibilityMode === "hidden";

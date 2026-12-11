@@ -410,6 +410,15 @@ export function TerritoryMapHub() {
   const [showBlankGrid, setShowBlankGrid] = useState(true);
   const [togglingCartography, setTogglingCartography] = useState(false);
   const [playerMapAttachOpen, setPlayerMapAttachOpen] = useState(false);
+  const [pointcrawlOpen, setPointcrawlOpen] = useState(false);
+  const [pcName, setPcName] = useState("");
+  const [pcCategory, setPcCategory] = useState<MapPinCategory>("location");
+  const [pcDirection, setPcDirection] = useState<"N" | "NE" | "L" | "SE" | "S" | "SO" | "O" | "NO">("N");
+  const [pcDistance, setPcDistance] = useState<"near" | "medium" | "far">("medium");
+  const [pcTravelNote, setPcTravelNote] = useState("");
+  const [pcCertainty, setPcCertainty] = useState<"confirmed" | "rumor">("confirmed");
+  const [pcMoveParty, setPcMoveParty] = useState(true);
+  const [pcSubmitting, setPcSubmitting] = useState(false);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
@@ -765,18 +774,18 @@ export function TerritoryMapHub() {
       } else if (k === "p") {
         setPlacingMode("pin");
         setCreateMenuOpen(false);
-      } else if (k === "t" && isStoryteller) {
+      } else if (k === "t" && canEditCurrentMap) {
         setPlacingMode("label");
         setCreateMenuOpen(false);
-      } else if (k === "r" && isStoryteller) {
+      } else if (k === "r" && canEditCurrentMap) {
         setDraftPolygonPoints([]);
         setPlacingMode("polygon");
         setCreateMenuOpen(false);
-      } else if (k === "l" && isStoryteller) {
+      } else if (k === "l" && canEditCurrentMap) {
         setDraftRoutePoints([]);
         setPlacingMode("route");
         setCreateMenuOpen(false);
-      } else if (k === "f" && isStoryteller) {
+      } else if (k === "f" && isStoryteller && !isPlayerMapView) {
         setFogPanelOpen((v) => !v);
       } else if (k === "m") {
         setPlacingMode((m) => (m === "ruler" ? "none" : "ruler"));
@@ -788,6 +797,8 @@ export function TerritoryMapHub() {
   }, [
     isFullscreen,
     isStoryteller,
+    canEditCurrentMap,
+    isPlayerMapView,
     placingMode,
     cityPopoverOpen,
     pinCategoryPopoverOpen,
@@ -1597,8 +1608,38 @@ export function TerritoryMapHub() {
     }
   };
 
+  const nextPlayerMapCoords = () => {
+    const playerPins = allPins.filter((p) => normalizeMapId(p.mapId) === "player_map").length;
+    const playerZones = allZones.filter((z) => normalizeMapId(z.mapId) === "player_map").length;
+    const idx = playerPins + playerZones;
+    if (idx === 0) return { lat: 800, lng: 1200 };
+    const angle = idx * 1.1;
+    const dist = 70 + (idx % 4) * 45;
+    return {
+      lat: Math.round(800 + Math.sin(angle) * dist),
+      lng: Math.round(1200 + Math.cos(angle) * dist),
+    };
+  };
+
+  const handleProjectToSpotlight = async (title: string, subtitle?: string, body?: string) => {
+    if (!isStoryteller || !user?.uid) return;
+    try {
+      await publishSpotlight(campaign.id, {
+        kind: "location",
+        title,
+        subtitle: subtitle || undefined,
+        body: body || undefined,
+        triggeredBy: user.uid,
+      });
+      pushToast({ title: `"${title}" projetado no Spotlight`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao projetar no Spotlight", err);
+    }
+  };
+
   const handleSendPinToPlayerMap = async (pin: CampaignMapPin) => {
     if (!isStoryteller) return;
+    const pos = nextPlayerMapCoords();
     try {
       await createMapPin(campaign.id, {
         mapId: "player_map",
@@ -1606,14 +1647,15 @@ export function TerritoryMapHub() {
         label: pin.label,
         subtitle: pin.subtitle,
         description: pin.description,
-        lat: 800,
-        lng: 1200,
+        lat: pos.lat,
+        lng: pos.lng,
         category: pin.category,
         color: pin.color,
         isVisible: true,
         isSecret: false,
         visibilityMode: "always_visible",
         certainty: pin.certainty ?? "confirmed",
+        resourceStatus: pin.resourceStatus ?? "intact",
         createdBy: user?.uid ?? null,
         createdByName: "Mestre (Fragmento)",
       });
@@ -1625,14 +1667,15 @@ export function TerritoryMapHub() {
 
   const handleSendZoneToPlayerMap = async (zone: CampaignMapZone) => {
     if (!isStoryteller) return;
+    const pos = nextPlayerMapCoords();
     try {
       await createMapZone(campaign.id, {
         mapId: "player_map",
         layer: "player_notes",
         name: zone.name,
         color: zone.color,
-        lat: 800,
-        lng: 1200,
+        lat: pos.lat,
+        lng: pos.lng,
         radius: 140,
         shape: "circle",
         points: [],
@@ -1671,6 +1714,85 @@ export function TerritoryMapHub() {
       pushToast({ title: `"${route.name}" enviada ao Mapa dos Jogadores`, variant: "success" });
     } catch (err) {
       reportWriteError("Erro ao enviar rota aos jogadores", err);
+    }
+  };
+
+  const handleCreatePointcrawlDestination = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedPin || !isPlayerMapView || pcSubmitting) return;
+    const cleanName = pcName.trim() || "Novo Destino";
+    const distMap = { near: 120, medium: 240, far: 400 } as const;
+    const d = distMap[pcDistance];
+    const dirAngles: Record<typeof pcDirection, number> = {
+      L: 0,
+      NE: Math.PI / 4,
+      N: Math.PI / 2,
+      NO: (3 * Math.PI) / 4,
+      O: Math.PI,
+      SO: (5 * Math.PI) / 4,
+      S: (3 * Math.PI) / 2,
+      SE: (7 * Math.PI) / 4,
+    };
+    const angle = dirAngles[pcDirection];
+    const targetLat = Math.round(selectedPin.lat + Math.sin(angle) * d);
+    const targetLng = Math.round(selectedPin.lng + Math.cos(angle) * d);
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
+
+    setPcSubmitting(true);
+    try {
+      const newPinId = await createMapPin(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        label: cleanName,
+        subtitle: pcTravelNote.trim(),
+        description: "",
+        lat: targetLat,
+        lng: targetLng,
+        category: pcCategory,
+        color: PIN_CATEGORY_META[pcCategory].defaultColor,
+        isVisible: true,
+        isSecret: false,
+        visibilityMode: "always_visible",
+        certainty: pcCertainty,
+        resourceStatus: "intact",
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
+      });
+
+      await createMapRoute(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        name: pcTravelNote.trim() || `${selectedPin.label} → ${cleanName}`,
+        color: pcCertainty === "rumor" ? "#fbbf24" : "#d4a359",
+        style: pcCertainty === "rumor" ? "dashed" : "solid",
+        weight: 3,
+        directional: true,
+        points: [
+          { lat: selectedPin.lat, lng: selectedPin.lng },
+          { lat: targetLat, lng: targetLng },
+        ],
+        notes: pcTravelNote.trim(),
+        isVisible: true,
+        createdBy: user?.uid ?? null,
+        createdByName: authorName,
+      });
+
+      if (pcMoveParty) {
+        handlePartyTokenMove(targetLat, targetLng);
+      }
+
+      setPointcrawlOpen(false);
+      setPcName("");
+      setPcTravelNote("");
+      clearSelections();
+      setSelectedPinId(newPinId);
+      setFocusTarget({ lat: targetLat, lng: targetLng, zoom: 0, seq: Date.now() });
+      pushToast({ title: `Destino "${cleanName}" conectado`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao criar destino no Pointcrawl", err);
+    } finally {
+      setPcSubmitting(false);
     }
   };
 
@@ -2724,6 +2846,29 @@ export function TerritoryMapHub() {
                             <span className="truncate font-medium">{lbl.text}</span>
                           </button>
                         ))}
+                        {isStoryteller && !isPlayerMapView && unplacedLocations.length > 0 ? (
+                          <div className="mt-2 border-t border-[var(--border)] pt-2">
+                            <div className="flex items-center justify-between px-1.5 py-1 text-[9px] font-semibold tracking-wider text-amber-300/90 uppercase">
+                              <span>Locais da Wiki sem pin</span>
+                              <span>{unplacedLocations.length}</span>
+                            </div>
+                            {unplacedLocations.slice(0, 8).map((loc) => (
+                              <button
+                                key={loc.id}
+                                type="button"
+                                onClick={() => {
+                                  setPendingLocationId(loc.id);
+                                  setPlacingMode("pin");
+                                }}
+                                className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
+                                title="Clique e depois posicione no mapa"
+                              >
+                                <span className="truncate">{loc.name}</span>
+                                <Plus className="h-3 w-3 shrink-0 text-amber-400" />
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -3175,11 +3320,24 @@ export function TerritoryMapHub() {
             </span>
             <span className="h-3 w-px bg-[var(--border)]" />
             <span>
-              {config.mode === "image"
-                ? config.pixelsPerMeter
-                  ? `${config.pixelsPerMeter} px/m`
-                  : "Planta"
-                : "500m"}
+              {isPlayerMapView
+                ? "Caderno"
+                : config.mode === "image"
+                  ? config.pixelsPerMeter
+                    ? `${config.pixelsPerMeter} px/m`
+                    : "Planta"
+                  : (() => {
+                      const lat = currentViewport?.lat ?? config.centerLat;
+                      const z = currentViewport?.zoom ?? config.zoom;
+                      const rawMeters =
+                        ((156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, z)) * 80;
+                      const steps = [
+                        10, 25, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000,
+                      ];
+                      const snapped =
+                        steps.find((s) => s >= rawMeters) ?? steps[steps.length - 1];
+                      return snapped >= 1000 ? `${snapped / 1000}km` : `${snapped}m`;
+                    })()}
             </span>
           </div>
           <div className="flex items-center border-l border-[var(--border)] pl-1">
@@ -3237,7 +3395,7 @@ export function TerritoryMapHub() {
               <MapPin className="h-4 w-4" />
               <span>Pin</span>
             </button>
-            {isStoryteller ? (
+            {canEditCurrentMap ? (
               <>
                 <button
                   type="button"
@@ -3766,6 +3924,62 @@ export function TerritoryMapHub() {
 
                     <div className="space-y-1">
                       <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                        Estado do Recurso
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(
+                          [
+                            { id: "intact", label: "Intacto" },
+                            { id: "partial", label: "Parcial" },
+                            { id: "depleted", label: "Esgotado" },
+                          ] as const
+                        ).map((opt) => {
+                          const currentStatus = selectedPin.resourceStatus ?? "intact";
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  resourceStatus: opt.id,
+                                })
+                              }
+                              className={cn(
+                                "rounded-md border py-1 text-[10px] font-semibold transition",
+                                currentStatus === opt.id
+                                  ? opt.id === "depleted"
+                                    ? "border-rose-500/60 bg-rose-950/70 text-rose-200"
+                                    : opt.id === "partial"
+                                      ? "border-amber-500/60 bg-amber-950/70 text-amber-200"
+                                      : "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                                  : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {isPlayerMapView ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPcName("");
+                          setPcTravelNote("");
+                          setPcCertainty("confirmed");
+                          setPointcrawlOpen(true);
+                        }}
+                        className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold"
+                      >
+                        <Compass className="h-3.5 w-3.5" />
+                        + Novo Destino (Pointcrawl)
+                      </button>
+                    ) : null}
+
+                    <div className="space-y-1">
+                      <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
                         Descrição (@menções e Markdown)
                       </span>
                       <MentionTextarea
@@ -3979,6 +4193,22 @@ export function TerritoryMapHub() {
                         title="Copiar marcador para o Mapa dos Jogadores"
                       >
                         Enviar p/ Jogadores
+                      </button>
+                    ) : null}
+                    {isStoryteller ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleProjectToSpotlight(
+                            linkedLocation?.name ?? selectedPin.label,
+                            selectedPin.subtitle || linkedLocation?.district,
+                            selectedPin.description || linkedLocation?.description
+                          )
+                        }
+                        className="rounded-lg border border-[var(--border)] bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/10 hover:text-[var(--text-primary)]"
+                        title="Projetar local no Spotlight da mesa"
+                      >
+                        Spotlight
                       </button>
                     ) : null}
                   </div>
@@ -4320,6 +4550,22 @@ export function TerritoryMapHub() {
                         title="Copiar território para o Mapa dos Jogadores"
                       >
                         Enviar p/ Jogadores
+                      </button>
+                    ) : null}
+                    {isStoryteller ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleProjectToSpotlight(
+                            selectedZone.name,
+                            "Território",
+                            selectedZone.notes
+                          )
+                        }
+                        className="rounded-lg border border-[var(--border)] bg-white/[0.04] px-2 py-1 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/10 hover:text-[var(--text-primary)]"
+                        title="Projetar território no Spotlight da mesa"
+                      >
+                        Spotlight
                       </button>
                     ) : null}
                   </div>
@@ -5128,6 +5374,188 @@ export function TerritoryMapHub() {
               showPreview
             />
           </div>
+        </Modal>
+      ) : null}
+
+      {pointcrawlOpen && selectedPin ? (
+        <Modal
+          open={pointcrawlOpen}
+          onClose={() => setPointcrawlOpen(false)}
+          title="Novo Destino (Pointcrawl)"
+          subtitle={`A partir de "${selectedPin.label}"`}
+          maxWidthClass="max-w-md"
+          footer={
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPointcrawlOpen(false)}
+                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="pointcrawl-form"
+                disabled={pcSubmitting}
+                className="btn-accent rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {pcSubmitting ? "Criando..." : "Criar & Conectar"}
+              </button>
+            </div>
+          }
+        >
+          <form
+            id="pointcrawl-form"
+            onSubmit={(e) => void handleCreatePointcrawlDestination(e)}
+            className="space-y-3"
+          >
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Nome do local descoberto
+              </label>
+              <input
+                type="text"
+                value={pcName}
+                onChange={(e) => setPcName(e.target.value)}
+                placeholder="Ex.: Posto Abandonado, Nascente, Ruínas..."
+                autoFocus
+                className="input-dark w-full rounded-lg px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Categoria
+              </label>
+              <div className="grid grid-cols-4 gap-1">
+                {(["location", "water", "shelter", "danger", "resources", "animals", "note"] as MapPinCategory[]).map(
+                  (cat) => {
+                    const meta = PIN_CATEGORY_META[cat];
+                    const CatIcon = meta.icon;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setPcCategory(cat)}
+                        className={cn(
+                          "flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-medium transition",
+                          pcCategory === cat
+                            ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                            : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                        )}
+                      >
+                        <span className="inline-flex" style={{ color: meta.defaultColor }}>
+                          <CatIcon className="h-3 w-3" />
+                        </span>
+                        <span className="truncate">{meta.shortLabel}</span>
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Direção na bússola
+                </label>
+                <div className="grid grid-cols-4 gap-1">
+                  {(["NO", "N", "NE", "L", "O", "SO", "S", "SE"] as const).map((dir) => (
+                    <button
+                      key={dir}
+                      type="button"
+                      onClick={() => setPcDirection(dir)}
+                      className={cn(
+                        "rounded-md border py-1 text-[10px] font-semibold transition",
+                        pcDirection === dir
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                          : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                      )}
+                    >
+                      {dir}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[var(--text-secondary)]">
+                  Distância
+                </label>
+                <div className="grid grid-cols-1 gap-1">
+                  {(
+                    [
+                      { id: "near", label: "Perto (~1h)" },
+                      { id: "medium", label: "Médio (~3h)" },
+                      { id: "far", label: "Longe (~6h+)" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setPcDistance(opt.id)}
+                      className={cn(
+                        "rounded-md border px-2 py-1 text-[10px] font-semibold transition",
+                        pcDistance === opt.id
+                          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                          : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                Nota da trilha / tempo de viagem
+              </label>
+              <input
+                type="text"
+                value={pcTravelNote}
+                onChange={(e) => setPcTravelNote(e.target.value)}
+                placeholder="Ex.: 3h • Mata fechada"
+                className="input-dark w-full rounded-lg px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-1">
+                {(
+                  [
+                    { id: "confirmed", label: "Confirmado" },
+                    { id: "rumor", label: "Rumor ?" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPcCertainty(opt.id)}
+                    className={cn(
+                      "rounded-md border px-2.5 py-1 text-[10px] font-semibold transition",
+                      pcCertainty === opt.id
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                        : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={pcMoveParty}
+                  onChange={(e) => setPcMoveParty(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[var(--accent)]"
+                />
+                Mover grupo para lá
+              </label>
+            </div>
+          </form>
         </Modal>
       ) : null}
 

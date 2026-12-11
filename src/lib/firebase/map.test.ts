@@ -263,4 +263,19 @@ describe("map Firestore payload sanitization", () => {
       })
     ).toThrow(/2 pontos/);
   });
+
+  it("sanitizes certainty and resourceStatus on pins without undefined", () => {
+    const pin = buildMapPinCreateData("campaign-1", {
+      mapId: "player_map",
+      label: "Fonte d'Água",
+      lat: 800,
+      lng: 1200,
+      certainty: "rumor",
+      resourceStatus: "depleted",
+    });
+
+    expect(pin.certainty).toBe("rumor");
+    expect(pin.resourceStatus).toBe("depleted");
+    expect(() => assertNoUndefinedPayload(pin, "pin")).not.toThrow();
+  });
 });

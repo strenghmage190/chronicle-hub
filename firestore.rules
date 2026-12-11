@@ -1420,6 +1420,7 @@ service cloud.firestore {
         'maxZoom',
         'displayMode',
         'certainty',
+        'resourceStatus',
         'createdAt',
         'updatedAt'
       ];
@@ -1464,6 +1465,7 @@ service cloud.firestore {
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
+        (!('resourceStatus' in data) || (data.resourceStatus is string && data.resourceStatus in ['intact', 'partial', 'depleted'])) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }

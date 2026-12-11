@@ -1189,6 +1189,11 @@ export function LeafletMapCanvas({
       const safeColor = /^#[0-9a-f]{3,8}$/i.test(pin.color) ? pin.color : "#d4a359";
       const isSecretPin = Boolean(pin.isSecret) || !pin.isVisible || pin.visibilityMode === "hidden";
       const isRumorPin = pin.certainty === "rumor";
+      const resourceStatus = pin.resourceStatus ?? "intact";
+      const isDepletedPin = resourceStatus === "depleted";
+      const isPartialPin = resourceStatus === "partial";
+      const renderColor = isDepletedPin ? "#71717a" : safeColor;
+      const pinOpacity = isDepletedPin ? 0.48 : isSecretPin || isRumorPin ? 0.78 : 1;
       const isAlwaysVisible = pin.visibilityMode === "always_visible";
       const isRegion = pin.category === "city" || pin.category === "region";
       const canDrag =
@@ -1199,24 +1204,28 @@ export function LeafletMapCanvas({
 
       const doorBadge = pin.subMapId
         ? `<span title="Possui mapa interno" style="position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:9999px;background:#059669;border:1.5px solid #09090d;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,0.6);"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg></span>`
-        : isRumorPin
-          ? `<span title="Rumor / Incerto" style="position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">?</span>`
-          : "";
+        : isDepletedPin
+          ? `<span title="Recurso Esgotado" style="position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #ef4444;display:flex;align-items:center;justify-content:center;color:#ef4444;font-size:9px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">✕</span>`
+          : isPartialPin
+            ? `<span title="Recurso Parcial" style="position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;color:#f59e0b;font-size:9px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">½</span>`
+            : isRumorPin
+              ? `<span title="Rumor / Incerto" style="position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">?</span>`
+              : "";
       const html = isRegion
         ? `
           <div style="position:relative;
             display:inline-flex;align-items:center;gap:6px;
             padding:5px 11px;border-radius:9999px;
             background:rgba(12,12,18,0.88);
-            border:${isSelected ? "2px solid #ffffff" : isSecretPin || isRumorPin ? "1.5px dashed #fbbf24" : `1.5px solid ${safeColor}`};
+            border:${isSelected ? "2px solid #ffffff" : isSecretPin || isRumorPin ? "1.5px dashed #fbbf24" : `1.5px solid ${renderColor}`};
             color:#f4f4f5;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;
             white-space:nowrap;
             box-shadow:0 6px 18px rgba(0,0,0,0.7);
-            opacity:${!isSecretPin && !isRumorPin ? 1 : 0.78};
+            opacity:${pinOpacity};
             transform:translate(-50%,-50%) ${isSelected ? "scale(1.08)" : "scale(1)"};
             transition:transform 150ms ease;
           ">
-            <span style="display:inline-flex;color:${safeColor};">${svg}</span>
+            <span style="display:inline-flex;color:${renderColor};">${svg}</span>
             <span>${pin.label.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</span>
             ${doorBadge}
           </div>
@@ -1225,11 +1234,11 @@ export function LeafletMapCanvas({
           <div style="position:relative;
             display:flex;align-items:center;justify-content:center;
             width:32px;height:32px;border-radius:9999px;
-            background:${safeColor};
+            background:${renderColor};
             border:${isSelected ? "3px solid #ffffff" : isSecretPin || isRumorPin ? "2px dashed #fbbf24" : "2px solid rgba(17,16,20,0.9)"};
             color:#111014;
             box-shadow:0 6px 14px rgba(0,0,0,0.55);
-            opacity:${!isSecretPin && !isRumorPin ? 1 : 0.78};
+            opacity:${pinOpacity};
             transform:${isSelected ? "scale(1.15)" : "scale(1)"};
             transition:transform 150ms ease;
           ">${svg}${doorBadge}</div>
@@ -1250,7 +1259,7 @@ export function LeafletMapCanvas({
       });
       marker.bindTooltip(
         tooltipText(
-          `${pin.label}${isRumorPin ? " (Rumor ?)" : ""}${isSecretPin ? " (Oculto)" : isAlwaysVisible ? " (Sempre Visível)" : ""}`
+          `${pin.label}${isDepletedPin ? " (Esgotado)" : isPartialPin ? " (Parcial)" : ""}${isRumorPin ? " (Rumor ?)" : ""}${isSecretPin ? " (Oculto)" : isAlwaysVisible ? " (Sempre Visível)" : ""}`
         ),
         { direction: "top", offset: [0, isRegion ? -16 : -14] }
       );

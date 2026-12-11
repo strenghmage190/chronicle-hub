@@ -566,6 +566,7 @@ export type MapPinCategory =
 export type MapLabelsVisibility = "off" | "gm_only" | "all";
 export type MapPinVisibilityMode = "hidden" | "fog_dependent" | "always_visible";
 export type MapCertainty = "confirmed" | "rumor";
+export type MapResourceStatus = "intact" | "partial" | "depleted";
 export type MapLayerId =
   | "general"
   | "political"
@@ -648,6 +649,7 @@ export interface CampaignMapPin {
   isSecret?: boolean;
   visibilityMode?: MapPinVisibilityMode;
   certainty?: MapCertainty;
+  resourceStatus?: MapResourceStatus;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
