@@ -1,0 +1,356 @@
+/* Contrato de camadas compartilhado com DESIGN.md e /devkit. */
+:root {
+  --z-base: 0; --z-sticky: 20; --z-nav: 30; --z-fab: 40;
+  --z-modal: 50; --z-submodal: 60; --z-popover: 70;
+  --z-spotlight: 80; --z-toast: 90;
+}
+
+/* Acabamento dos controles e diálogos compartilhados */
+:root,
+[data-theme="obsidian"] {
+  --btn-top: #d6ad82;
+  --btn-bottom: #996f4f;
+  --btn-ink: #21160f;
+  --btn-rim: #dbc2a380;
+  --btn-halo: #b5895c55;
+  --btn-radius: 7px;
+  --modal-aura: #af825d28;
+}
+[data-theme="dark-fantasy"] {
+  --btn-top: #e6a746;
+  --btn-bottom: #a56228;
+  --btn-ink: #201308;
+  --btn-rim: #ffd29a85;
+  --btn-halo: #e6893555;
+  --modal-aura: #b563242e;
+}
+[data-theme="victorian-occult"] {
+  --btn-top: #e8ca80;
+  --btn-bottom: #ab813b;
+  --btn-ink: #251a10;
+  --btn-rim: rgba(255, 232, 163, 0.35);
+  --btn-halo: #d0a65366;
+  --modal-aura: #7766bc3d;
+}
+[data-theme="crimson-gothic"] {
+  --btn-top: #991b1b;
+  --btn-bottom: #7f1d1d;
+  --btn-ink: #fdf2e9;
+  --btn-rim: rgba(212, 163, 89, 0.45);
+  --btn-halo: #b637455e;
+  --modal-aura: #a0213438;
+}
+/* V20 Clássico (Anos 90): Mármore Verde-Esmeralda & Ouro Antigo */
+[data-edition="vtm_v20"] {
+  --bg-base: #06130f;
+  --bg-surface: #0b2019;
+  --bg-surface-elevated: #112b22;
+  --accent: #b8913a;
+  --accent-muted: #d8b563;
+  --accent-soft: rgba(184, 145, 58, 0.16);
+  --border: rgba(201, 162, 77, 0.28);
+  --text-primary: #f3efe2;
+  --text-secondary: #d5ceb8;
+  --text-muted: #98a89d;
+  --btn-top: #144031;
+  --btn-bottom: #0c291f;
+  --btn-ink: #f5ebd2;
+  --btn-rim: rgba(216, 181, 99, 0.52);
+  --btn-halo: rgba(201, 162, 77, 0.3);
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(28, 86, 62, 0.26), transparent 55%),
+    radial-gradient(ellipse at 82% 88%, rgba(184, 145, 58, 0.1), transparent 50%);
+}
+[data-theme="terminal-ecdise"],
+[data-theme="cyber-noir"] {
+  --btn-top: #245769;
+  --btn-bottom: #143842;
+  --btn-ink: #e7fcff;
+  --btn-rim: #6bced7a3;
+  --btn-halo: #26a9b450;
+  --btn-radius: 4px;
+  --modal-aura: #117e8e2d;
+}
+[data-theme="cyber-noir"] {
+  --btn-top: #59d3e4;
+  --btn-bottom: #2699b4;
+  --btn-ink: #06232d;
+  --btn-rim: #99efffc9;
+}
+[data-theme="assimilacao-overgrown"] {
+  --btn-top: #9e572b;
+  --btn-bottom: #7c3f1d;
+  --btn-ink: #fff5df;
+  --btn-rim: #bb906c88;
+  --btn-halo: #35221966;
+  --btn-radius: 3px 8px 4px 6px;
+  --modal-aura: #84834b33;
+}
+.btn-accent,
+.btn-ghost-glass,
+.btn-danger,
+.lotm-btn-danger,
+.lotm-btn-gold {
+  border: 1px solid var(--btn-rim);
+  transition:
+    background-color 180ms,
+    border-color 180ms,
+    box-shadow 180ms,
+    translate 180ms;
+}
+@layer components {
+  .btn-accent,
+  .lotm-btn-gold {
+    position: relative;
+  }
+}
+.btn-accent,
+.lotm-btn-gold {
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--btn-radius);
+  color: var(--btn-ink);
+  background: linear-gradient(180deg, var(--btn-top), var(--btn-bottom));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 0 0 1px var(--btn-rim),
+    0 4px 14px rgb(0 0 0 / 0.45);
+}
+.lotm-btn-gold {
+  --btn-top: #ead098;
+  --btn-bottom: #ac823c;
+  --btn-ink: #281c0e;
+  --btn-rim: #ffe1a066;
+  font-weight: 700;
+}
+[data-theme="victorian-occult"] .btn-accent {
+  letter-spacing: 0.06em;
+}
+:is([data-theme="terminal-ecdise"], [data-theme="cyber-noir"]) .btn-accent {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 7px),
+    calc(100% - 7px) 100%,
+    0 100%
+  );
+  text-transform: uppercase;
+}
+[data-theme="assimilacao-overgrown"] .btn-accent {
+  background-image:
+    repeating-linear-gradient(112deg, transparent 0 4px, #46281814 4px 5px),
+    linear-gradient(var(--btn-top), var(--btn-bottom));
+  box-shadow:
+    inset 0 1px 0 #ccab82,
+    0 3px 7px #1c171160;
+}
+.btn-ghost-glass {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.05), rgb(0 0 0 / 0.12)),
+    var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+.btn-danger,
+.lotm-btn-danger {
+  border-color: rgba(244, 63, 94, 0.38);
+  color: #fda4af;
+  background: linear-gradient(180deg, #702037b3, #471224bf);
+  box-shadow: inset 0 1px 0 #fda4af26;
+}
+@media (hover: hover) {
+  :is(.btn-accent, .lotm-btn-gold):not(:disabled):hover {
+    box-shadow:
+      inset 0 1px 0 var(--btn-rim),
+      0 3px 13px var(--btn-halo);
+  }
+  .btn-ghost-glass:hover:not(:disabled) {
+    border-color: var(--accent);
+    background-color: var(--bg-surface-elevated);
+  }
+  :is(.btn-danger, .lotm-btn-danger):hover:not(:disabled) {
+    box-shadow: 0 2px 10px #a321404d;
+    border-color: #dc7187;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.btn-accent, .lotm-btn-gold):hover:not(:disabled)::after {
+    position: absolute;
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 30%,
+      #fff6 48%,
+      transparent 65%
+    );
+    animation: button-sheen 460ms ease-out both;
+  }
+  [data-theme="assimilacao-overgrown"] .btn-accent:hover::after {
+    content: none;
+  }
+}
+@keyframes button-sheen {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+:is(
+    .btn-accent,
+    .lotm-btn-gold,
+    .btn-danger,
+    .lotm-btn-danger,
+    .btn-ghost-glass
+  ):active:not(:disabled) {
+  translate: 0 1px;
+}
+:is(
+  .btn-accent,
+  .lotm-btn-gold,
+  .btn-danger,
+  .lotm-btn-danger,
+  .btn-ghost-glass
+):disabled {
+  background: linear-gradient(#414047, #303038);
+  color: #fff;
+  border-color: #c6c4c9;
+  opacity: 0.48;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+:is(
+  .btn-accent,
+  .lotm-btn-gold,
+  .btn-danger,
+  .lotm-btn-danger,
+  .btn-ghost-glass
+):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -3px;
+}
+.rpg-modal-backdrop {
+  background:
+    radial-gradient(ellipse at center, transparent, #05050770),
+    rgb(0 0 0 / 0.75);
+  backdrop-filter: blur(8px);
+}
+.rpg-modal-frame {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--btn-rim);
+  border-radius: var(--btn-radius);
+  background:
+    radial-gradient(ellipse 80% 10rem at 50% 0, var(--modal-aura), transparent),
+    linear-gradient(var(--bg-surface-elevated), var(--bg-surface));
+  box-shadow:
+    inset 0 0 0 2px var(--bg-surface),
+    inset 0 0 0 3px var(--btn-rim),
+    0 24px 70px #0009;
+}
+.rpg-modal-head {
+  position: relative;
+  border-bottom: 1px solid var(--border);
+}
+.rpg-modal-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 7% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+[data-theme="victorian-occult"] .rpg-modal-head::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--btn-top);
+  transform: rotate(45deg);
+}
+[data-theme="terminal-ecdise"] .rpg-modal-frame {
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 3px, #578d9710 3px 4px),
+    linear-gradient(var(--bg-surface-elevated), var(--bg-surface));
+  border-top: 2px solid var(--btn-rim);
+}
+[data-theme="crimson-gothic"] .rpg-modal-frame .rpg-corner {
+  display: block;
+  color: #c89967;
+}
+[data-theme="crimson-gothic"] .rpg-modal-frame .rpg-corner::before {
+  content: "✥";
+}
+.rpg-modal-close {
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff26;
+  background: #ffffff0d;
+  border-radius: 50%;
+  color: var(--text-secondary);
+}
+.rpg-modal-close:hover {
+  color: #fecdd3;
+  border-color: #e78a9d;
+  background: #5d2435;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rpg-modal-backdrop {
+    animation: modal-fade 180ms ease-out;
+  }
+  .rpg-modal-frame {
+    animation: modal-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .rpg-modal-close svg {
+    transition: transform 180ms;
+  }
+  .rpg-modal-close:hover svg {
+    transform: rotate(90deg);
+  }
+}
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .btn-accent,
+    .lotm-btn-gold,
+    .btn-ghost-glass,
+    .btn-danger,
+    .lotm-btn-danger
+  ) {
+    transition: none;
+  }
+  :is(
+      .btn-accent,
+      .lotm-btn-gold,
+      .btn-ghost-glass,
+      .btn-danger,
+      .lotm-btn-danger
+    ):active:not(:disabled) {
+    translate: none;
+  }
+}
+
+
+

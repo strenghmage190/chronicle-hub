@@ -1,0 +1,48 @@
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .app-canvas,
+  .campaign-canvas,
+  .gothic-backdrop,
+  .rpg-panel,
+  .surface-glass {
+    background: #ffffff !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    border-color: #d4d4d8 !important;
+  }
+
+  * {
+    color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+
+@media print {
+  [data-theme="terminal-ecdise"] .ordem-dossier-surface,
+  .ordem-dossier-surface {
+    background-color: #f6f2e8 !important;
+    background-image: url("/images/ordem/papers/paper-page-01.webp") !important;
+    background-size: cover !important;
+    color: #111827 !important;
+    border-color: #3f3f46 !important;
+  }
+  .ordem-dossier-surface::before {
+    display: none !important;
+  }
+  [data-theme="terminal-ecdise"] .ordem-dossier-surface :is(h1, h2, h3, h4, p, span, input, textarea, select, label) {
+    color: #111827 !important;
+  }
+}
+

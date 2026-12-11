@@ -1,0 +1,14 @@
+/* ==========================================================================
+   Landing Page — Slate-Blue Dot Grid & Utilities
+   ========================================================================== */
+
+.landing-dot-grid {
+  background-color: #09090d;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.landing-heading {
+  font-family: var(--font-space-grotesk), var(--font-inter), sans-serif;
+}
+

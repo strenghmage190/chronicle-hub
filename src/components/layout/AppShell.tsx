@@ -614,7 +614,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
       {pendingHref ? (
         <div
           aria-hidden="true"
-          className="no-print pointer-events-none fixed top-0 right-0 left-0 z-[70] h-0.5 animate-pulse bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"
+          className="no-print pointer-events-none fixed top-0 right-0 left-0 z-[var(--z-popover)] h-0.5 animate-pulse bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"
         />
       ) : null}
       <CampaignBackdrop
@@ -627,7 +627,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] backdrop-blur-xl transition-all duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
+          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] backdrop-blur-md transition-all duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
           sidebarCollapsed ? "w-16" : "w-[264px]"
         )}
       >
@@ -714,7 +714,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-sidebar)] px-3 py-2.5 backdrop-blur-xl md:hidden">
+      <header className="no-print sticky top-0 z-[var(--z-nav)] flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-sidebar)] px-3 py-2.5 backdrop-blur-md md:hidden">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
@@ -760,7 +760,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
       {/* Mobile Slide-Over Navigation Drawer */}
       {mobileMenuOpen ? (
         <div
-          className="fixed inset-0 z-50 flex bg-black/75 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-[var(--z-modal)] flex bg-black/75 backdrop-blur-sm md:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Menu de navegação"
@@ -768,7 +768,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
         >
-          <aside className="h-full w-[290px] max-w-[85vw] border-r border-[var(--border)] bg-[var(--bg-sidebar)] shadow-2xl backdrop-blur-xl">
+          <aside className="h-full w-[290px] max-w-[85vw] border-r border-[var(--border)] bg-[var(--bg-sidebar)] shadow-2xl backdrop-blur-md">
             {renderSidebarBody(true)}
           </aside>
         </div>
@@ -802,7 +802,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
       {/* Mobile Bottom Navigation (5 items, >=44px touch targets) */}
       <nav
         aria-label="Menu rápido mobile"
-        className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border)] bg-[var(--bg-sidebar)] px-1 py-1 backdrop-blur-xl md:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-[var(--z-nav)] grid grid-cols-5 border-t border-[var(--border)] bg-[var(--bg-sidebar)] px-1 py-1 backdrop-blur-md md:hidden"
       >
         {mobileBottomItems.map((item) => {
           const Icon = item.icon;
