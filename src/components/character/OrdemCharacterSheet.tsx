@@ -307,9 +307,9 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-6 sm:px-6">
         <div className="h-12 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]" />
         <div className="grid gap-4 lg:grid-cols-[310px_minmax(0,1fr)_310px]">
-          <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
-          <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
-          <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+          <div className="h-96 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
+          <div className="h-96 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
+          <div className="h-96 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
         </div>
       </div>
     );

@@ -207,8 +207,8 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-        <div className="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[#161618]" />
-        <div className="h-80 animate-pulse rounded-2xl border border-[var(--border)] bg-[#161618]" />
+        <div className="h-44 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
+        <div className="h-80 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
       </div>
     );
   }
@@ -400,10 +400,10 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
               <img
                 src={character.avatarUrl}
                 alt={character.name}
-                className="aspect-square w-full max-w-[200px] rounded-2xl border border-[var(--border)] object-cover"
+                className="aspect-square w-full max-w-[200px] rounded-[var(--radius-card)] border border-[var(--border)] object-cover"
               />
             ) : (
-              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 p-4 text-center">
+              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-[var(--radius-card)] border border-zinc-700 bg-zinc-900 p-4 text-center">
                 <span className="font-display text-5xl font-bold text-[var(--text-primary)]">
                   {character.name.slice(0, 1).toUpperCase()}
                 </span>
@@ -764,7 +764,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[#161618] px-2 py-1 text-xs font-semibold text-[var(--text-primary)]"
+                      className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-semibold text-[var(--text-primary)]"
                     />
                     <input
                       type="text"
@@ -778,7 +778,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="w-20 shrink-0 rounded border border-[var(--border)] bg-[#161618] px-2 py-1 text-xs text-[var(--text-secondary)] sm:w-24"
+                      className="w-20 shrink-0 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-secondary)] sm:w-24"
                     />
                     {canEdit ? (
                       <button
@@ -809,7 +809,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                       })
                     }
                     placeholder="Descrição..."
-                    className="w-full rounded border border-[var(--border)] bg-[#161618] p-2 text-xs text-[var(--text-secondary)]"
+                    className="w-full rounded border border-[var(--border)] bg-[var(--bg-surface)] p-2 text-xs text-[var(--text-secondary)]"
                   />
                 </div>
               ))}
@@ -871,7 +871,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="font-mono-num w-14 rounded border border-[var(--border)] bg-[#161618] px-2 py-1 text-center text-xs text-[var(--text-primary)]"
+                      className="font-mono-num w-14 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-1 text-center text-xs text-[var(--text-primary)]"
                     />
                     <input
                       type="text"
@@ -884,7 +884,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                           ),
                         })
                       }
-                      className="flex-1 rounded border border-[var(--border)] bg-[#161618] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+                      className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
                     />
                     {canEdit ? (
                       <button

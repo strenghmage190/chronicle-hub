@@ -67,7 +67,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-tight",
+        "inline-flex items-center gap-1 rounded-[var(--radius-badge)] border px-2 py-0.5 text-[10px] font-semibold leading-tight",
         BADGE_TONE_CLASS[tone],
         className
       )}
@@ -90,7 +90,7 @@ export function StatPill({
   const valueColor =
     tone === "neutral" ? "text-[var(--text-primary)]" : GAUGE_TEXT_CLASS[tone];
   return (
-    <div className="flex items-center justify-between gap-1.5 rounded-lg border border-white/[0.06] bg-black/40 px-2 py-1">
+    <div className="flex items-center justify-between gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 px-2 py-1">
       <span className="truncate text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
         {label}
       </span>
@@ -126,7 +126,7 @@ export function GaugeResourceRow({
   const showStep5 = step5 || max >= 20;
 
   return (
-    <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
+    <div className="space-y-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           {icon}
@@ -161,7 +161,7 @@ export function GaugeResourceRow({
               onClick={() => onDelta(-5)}
               disabled={current <= min}
               aria-label={`Reduzir ${label} em 5`}
-              className="btn-ghost-glass font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
+              className="btn-ghost-glass font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35"
             >
               -5
             </button>
@@ -171,7 +171,7 @@ export function GaugeResourceRow({
             onClick={() => onDelta(-1)}
             disabled={current <= min}
             aria-label={`Reduzir ${label}`}
-            className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg active:scale-95 disabled:opacity-35"
+            className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
@@ -181,7 +181,7 @@ export function GaugeResourceRow({
             disabled={current >= max}
             aria-label={`Aumentar ${label}`}
             className={cn(
-              "btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg active:scale-95 disabled:opacity-35",
+              "btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35",
               GAUGE_TEXT_CLASS[color]
             )}
           >
@@ -194,7 +194,7 @@ export function GaugeResourceRow({
               disabled={current >= max}
               aria-label={`Aumentar ${label} em 5`}
               className={cn(
-                "btn-ghost-glass font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-lg px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35",
+                "btn-ghost-glass font-mono-num tabular-nums whitespace-nowrap flex h-8 min-w-8 items-center justify-center rounded-[var(--radius-control)] px-1.5 text-[11px] font-semibold active:scale-95 disabled:opacity-35",
                 GAUGE_TEXT_CLASS[color]
               )}
             >
@@ -250,7 +250,7 @@ export function MiniSheetCardShell({
   return (
     <article
       className={cn(
-        "session-type font-sans surface-glass relative flex flex-col justify-between overflow-hidden rounded-2xl",
+        "session-type font-sans surface-glass relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)]",
         cardClassName,
         alertClassName
       )}
@@ -297,11 +297,11 @@ export function MiniSheetCardShell({
                 <img
                   src={avatarSrc}
                   alt={character.name}
-                  className="h-11 w-11 shrink-0 rounded-xl border border-white/[0.1] object-cover"
+                  className="rpg-portrait h-11 w-11 shrink-0 object-cover"
                 />
               ) : (
                 <div
-                  className="font-display flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] text-base font-semibold text-white"
+                  className="rpg-portrait font-display flex h-11 w-11 shrink-0 items-center justify-center text-base font-semibold text-[var(--text-primary)]"
                   style={{
                     backgroundImage:
                       "linear-gradient(135deg, var(--accent-soft), rgba(0,0,0,0.6))",
@@ -327,7 +327,7 @@ export function MiniSheetCardShell({
                 onClick={onWhisper}
                 title="Enviar sussurro privado"
                 aria-label={`Sussurro para ${character.name}`}
-                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--accent-muted)]"
+                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-[var(--accent-muted)]"
               >
                 <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>}
@@ -336,7 +336,7 @@ export function MiniSheetCardShell({
                 onClick={onSecret}
                 title="Segredos do Mestre"
                 aria-label={`Segredos de ${character.name}`}
-                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-violet-300"
+                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-violet-300"
               >
                 <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
@@ -352,7 +352,7 @@ export function MiniSheetCardShell({
                   }
                   aria-expanded={peekOpen}
                   className={cn(
-                    "btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg",
+                    "btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)]",
                     peekOpen
                       ? "border-[var(--accent)]/50 text-[var(--accent-muted)]"
                       : "text-[var(--text-secondary)]"
@@ -369,7 +369,7 @@ export function MiniSheetCardShell({
                 href={`/c/${campaignId}/characters/${character.id}`}
                 title="Abrir ficha completa"
                 aria-label={`Abrir ficha de ${character.name}`}
-                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-white"
+                className="btn-ghost-glass flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-[var(--text-secondary)] hover:text-white"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
@@ -409,7 +409,7 @@ export function MiniSheetCardShell({
               onClick={() => onAdjustXp(-1)}
               disabled={character.xpCurrent <= 0}
               aria-label={`Reduzir XP de ${character.name}`}
-              className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg active:scale-95 disabled:opacity-35"
+              className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] active:scale-95 disabled:opacity-35"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
@@ -417,7 +417,7 @@ export function MiniSheetCardShell({
               type="button"
               onClick={() => onAdjustXp(1)}
               aria-label={`Adicionar XP para ${character.name}`}
-              className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/45 bg-amber-950/60 text-amber-200 transition hover:bg-amber-900/70 active:scale-95"
+              className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-amber-500/45 bg-amber-950/60 text-amber-200 transition hover:bg-amber-900/70 active:scale-95"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>

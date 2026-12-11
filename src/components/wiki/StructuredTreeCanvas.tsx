@@ -351,7 +351,7 @@ export function StructuredTreeCanvas({
       onPointerUp={handlePointerUpOrCancel}
       onPointerCancel={handlePointerUpOrCancel}
       onWheel={handleWheel}
-      className="relative h-[68vh] min-h-[460px] w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/80 select-none touch-none"
+      className="relative h-[68vh] min-h-[460px] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/80 select-none touch-none"
       style={{
         backgroundImage:
           "radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 0)",
@@ -711,7 +711,7 @@ export function StructuredTreeCanvas({
       {editMode && selectedLayoutNode && (
         <div
           data-tree-interactive="true"
-          className="absolute right-2 bottom-2 left-2 z-30 flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-2 shadow-xl backdrop-blur sm:right-auto sm:bottom-3 sm:left-1/2 sm:-translate-x-1/2 sm:flex-nowrap sm:px-3"
+          className="absolute right-2 bottom-2 left-2 z-30 flex flex-wrap items-center justify-center gap-1.5 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/95 p-2 shadow-xl backdrop-blur sm:right-auto sm:bottom-3 sm:left-1/2 sm:-translate-x-1/2 sm:flex-nowrap sm:px-3"
         >
           <span className="hidden max-w-[140px] truncate pr-1 text-xs font-semibold text-[var(--text-primary)] sm:inline">
             {resolveDisplay(selectedLayoutNode.member).name}

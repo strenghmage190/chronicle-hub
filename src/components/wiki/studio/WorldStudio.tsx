@@ -144,7 +144,7 @@ function Studio({kind}: {kind:Kind}) {
       {shortcuts.map(t => <button type="button" key={t.title} className="world-shortcut" onClick={()=>start(undefined,t)}><Plus size={14}/>{t.title}</button>)}
     </div>}
   </div> :
-    sealed ? <article className="mx-auto max-w-lg space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/60 px-6 py-10 text-center">
+    sealed ? <article className="mx-auto max-w-lg space-y-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/60 px-6 py-10 text-center">
       {a.avatarUrl ? (
         <img className={`rpg-portrait mx-auto size-28 rounded-full object-cover ${a.status==="dead" ? "grayscale" : ""}`} alt="" src={a.avatarUrl}/>
       ) : (

@@ -34,7 +34,7 @@ export function BacklinksPanel({
   if (mentions.length === 0 && trees.length === 0 && !extra) return null;
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/40 p-4">
+    <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/40 p-4">
       <h3 className="text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
         Conexões & Referências
       </h3>

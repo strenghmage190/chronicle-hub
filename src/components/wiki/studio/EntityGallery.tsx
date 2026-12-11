@@ -37,7 +37,7 @@ export function EntityGallery({
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/40 p-4">
+    <div className="space-y-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/40 p-4">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
           Galeria de Referências ({images.length}/12)
@@ -125,7 +125,7 @@ export function EntityGallery({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl"
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl"
           >
             <button
               type="button"

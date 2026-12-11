@@ -667,7 +667,7 @@ export function SessionDashboard() {
             {tableTab !== "Mesa & jogadores" ? null : loading ? (
               <p className="rounded-lg border border-[var(--border)] p-3 text-sm text-[var(--text-secondary)]" role="status">Carregando fichas…</p>
             ) : characters.length === 0 ? (
-              <div className="surface-glass relative overflow-hidden rounded-2xl p-8 text-center sm:p-10">
+              <div className="surface-glass relative overflow-hidden rounded-[var(--radius-card)] p-8 text-center sm:p-10">
                 <div
                   className="pointer-events-none absolute inset-0 opacity-70"
                   style={{
@@ -677,7 +677,7 @@ export function SessionDashboard() {
                 />
 
                 <div className="relative mx-auto max-w-lg space-y-5">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.1] bg-[var(--accent-soft)]">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[var(--radius-card)] border border-white/[0.1] bg-[var(--accent-soft)]">
                     <Shield className="h-7 w-7 text-[var(--accent-muted)]" strokeWidth={1.75} />
                   </div>
 

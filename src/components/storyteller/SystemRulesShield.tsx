@@ -19,7 +19,7 @@ export function SystemRulesShield({
   const meta = getSystemMeta(system);
 
   return (
-    <section className="surface-glass @container rounded-2xl">
+    <section className="surface-glass @container rounded-[var(--radius-card)]">
       {!expanded && <button
         type="button"
         onClick={() => setOpen((v) => !v)}

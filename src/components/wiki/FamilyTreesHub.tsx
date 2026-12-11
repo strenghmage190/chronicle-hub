@@ -785,7 +785,7 @@ export function FamilyTreesHub() {
           />
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
+        <div className="flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/50 p-10 text-center">
           <Users className="h-10 w-10 text-[var(--text-muted)]" />
           <h3 className="mt-3 text-base font-semibold text-[var(--text-primary)]">
             Nenhuma árvore criada ainda

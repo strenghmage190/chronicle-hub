@@ -233,8 +233,8 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-        <div className="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
-        <div className="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+        <div className="h-44 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
+        <div className="h-96 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
       </div>
     );
   }
@@ -443,10 +443,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               <img
                 src={character.avatarUrl}
                 alt={character.name}
-                className="aspect-square w-full max-w-[200px] rounded-2xl border border-[var(--border)] object-cover"
+                className="aspect-square w-full max-w-[200px] rounded-[var(--radius-card)] border border-[var(--border)] object-cover"
               />
             ) : (
-              <div className="relative flex aspect-square w-full max-w-[200px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
+              <div className="relative flex aspect-square w-full max-w-[200px] flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
                 <WodSymbol
                   src={getClanSymbolSrc(character.clan)}
                   alt={character.clan}

@@ -337,7 +337,7 @@ export const MentionText = memo(function MentionText({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl"
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl"
           >
             <button
               type="button"

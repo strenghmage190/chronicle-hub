@@ -331,8 +331,8 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-        <div className="h-36 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
-        <div className="h-80 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+        <div className="h-36 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
+        <div className="h-80 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
       </div>
     );
   }

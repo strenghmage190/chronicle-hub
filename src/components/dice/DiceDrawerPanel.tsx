@@ -908,7 +908,7 @@ function StandardDiceDrawer({
         aria-label="Rolador de Dados e Feed da Mesa"
         data-edition={system==="beyonders"?undefined:system}
         data-loom={system === "beyonders" || undefined}
-        className="system-surface session-dice edition-dice flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88dvh] md:max-w-4xl md:rounded-2xl"
+        className="system-surface session-dice edition-dice flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[var(--border)] bg-[var(--bg-surface)] shadow-2xl md:max-h-[88dvh] md:max-w-4xl md:rounded-[var(--radius-card)]"
       >
         {/* Modal Header */}
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 sm:px-6">
@@ -1729,7 +1729,7 @@ function StandardDiceDrawer({
 
             {/* Visual Dice Tray Stage */}
             {system !== "beyonders" && !(system==="vtm_v5"&&oracle) && <div
-              className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
+              className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 shadow-inner"
               style={{
                 backgroundImage: "url('/images/dice/tray-texture.png')",
                 backgroundSize: "cover",

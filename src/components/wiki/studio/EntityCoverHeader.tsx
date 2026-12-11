@@ -46,7 +46,7 @@ export function EntityCoverHeader({
 }: EntityCoverHeaderProps) {
   const [tag, setTag] = useState("");
   return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-raised)]/70">
+    <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-raised)]/70">
       {/* 16:9 / compact atmospheric banner */}
       <div className="relative h-36 w-full overflow-hidden bg-[var(--bg-surface)] sm:h-48">
         {coverUrl ? (
@@ -78,7 +78,7 @@ export function EntityCoverHeader({
         <div className="-mt-10 flex flex-col gap-3 sm:-mt-12 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex min-w-0 items-end gap-3.5">
             {(avatarUrl !== undefined || avatarFallback) && (
-              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg sm:h-24 sm:w-24">
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-card)] border-2 border-[var(--bg-surface)] bg-[var(--bg-surface)] shadow-lg sm:h-24 sm:w-24">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}

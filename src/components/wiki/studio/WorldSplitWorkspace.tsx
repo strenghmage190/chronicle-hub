@@ -24,13 +24,13 @@ export function WorldSplitWorkspace({
       <aside
         className={`${
           hasSelection ? "hidden lg:block" : "block"
-        } rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-3 lg:sticky lg:top-4 lg:self-start lg:h-[calc(100vh-160px)] lg:overflow-y-auto`}
+        } rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/80 p-3 lg:sticky lg:top-4 lg:self-start lg:h-[calc(100vh-160px)] lg:overflow-y-auto`}
       >
         {sidebar}
       </aside>
 
       <section
-        className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/80 p-4 sm:p-6"
+        className="min-w-0 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/80 p-4 sm:p-6"
       >
         {hasSelection && (
           <div className="mb-4 flex items-center lg:hidden">

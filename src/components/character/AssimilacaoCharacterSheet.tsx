@@ -702,7 +702,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const journal = (
     <>
       {/* Saúde em 6 Níveis */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4">
+      <section className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 text-rose-400" />
@@ -817,7 +817,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       {/* Propósitos e características também são montados para impressão. */}
       <div className="grid gap-4">
           {/* Propósitos */}
-          <section data-inactive={tab !== "propositos"} className="assim-paper-surface rounded-2xl border border-[var(--border)] p-4 space-y-3">
+          <section data-inactive={tab !== "propositos"} className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-amber-400" />
               <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
@@ -894,7 +894,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           </section>
 
           {/* Características */}
-          <section data-inactive={tab !== "traits"} className="assim-paper-surface rounded-2xl border border-[var(--border)] p-4 space-y-3">
+          <section data-inactive={tab !== "traits"} className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-amber-400" />
@@ -965,7 +965,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         </div>
 
       {/* Assimilações e mutações */}
-      <section data-inactive={tab !== "mutacoes"} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3">
+      <section data-inactive={tab !== "mutacoes"} className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Dna className="h-4 w-4 text-[var(--text-secondary)]" />
@@ -1163,7 +1163,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       {tab === "equipamentos" ? (
         <div className="grid gap-4">
           <Arsenal label="+ Abrir Arsenal & Forja" characterId={characterId} canEdit={canEdit}/>
-          <section className="assim-paper-surface rounded-2xl border border-[var(--border)] p-4 space-y-3">
+          <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Backpack className="h-4 w-4 text-amber-400" />
@@ -1326,7 +1326,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-2">
+          <section className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-2">
             <h3 className="text-xs font-bold tracking-wider uppercase text-[var(--text-primary)]">
               Anotações Gerais
             </h3>
@@ -1358,7 +1358,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const skills = (
     <>
       {/* Mini-Barra Sticky de Parada Ativa */}
-      <div className="assim-pool no-print rounded-2xl border border-amber-500/40 bg-[var(--bg-surface)]/95 p-3 backdrop-blur-md">
+      <div className="assim-pool no-print rounded-[var(--radius-card)] border border-amber-500/40 bg-[var(--bg-surface)]/95 p-3 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <span className="block text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
@@ -1392,7 +1392,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       </div>
 
       {/* Conhecimentos (d10) — Filete Âmbar */}
-      <div className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3">
+      <div className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-3">
         <div className="mb-2.5 flex items-center justify-between">
           <h3 className="text-xs font-bold tracking-wider text-amber-300 uppercase">
             Conhecimentos (d10)
@@ -1478,7 +1478,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       </div>
 
       {/* Práticas (d10) — Filete Verde Esporo */}
-      <div className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3">
+      <div className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-3">
         <div className="mb-2.5 flex items-center justify-between">
           <h3 className="text-xs font-bold tracking-wider uppercase" style={{ color: "var(--assim-moss)" }}>
             Práticas (d10)
