@@ -1,3 +1,4 @@
+import { normalizeRefugeWorkers, type RefugeWorker } from "./refugeWorkers";
 import type { CampaignSystem } from "@/lib/systems/types";
 
 export type BoonType = "trivial" | "minor" | "major" | "blood";
@@ -134,6 +135,8 @@ export interface AssimilacaoGroupData {
   };
   projects: GroupProjectItem[];
   residentNpcIds: string[];
+  workers?: RefugeWorker[];
+  refugeDay?: number;
   threats: string[];
   stockpile: GroupInventoryItem[];
 }
@@ -368,6 +371,10 @@ export const ASSIMILACAO_BUILDING_CATALOG: Omit<AssimilacaoBuilding, "id" | "bui
     level: 1,
     effect: "Antecipa ameaças externas e melhora reação a cercos.",
   },
+  { name: "Posto de Caça / Armadilhas", category: "recursos", cost: 2, level: 1, effect: "Produz Animais com caçadores alocados." },
+  { name: "Serraria / Lenheiro", category: "recursos", cost: 2, level: 1, effect: "Produz Madeira com coletores alocados." },
+  { name: "Garimpo / Posto de Sucata", category: "recursos", cost: 2, level: 1, effect: "Produz Minerais com coletores alocados." },
+  { name: "Compostagem / Laboratório", category: "especial", cost: 2, level: 1, effect: "Converte sobras de alimentos em Biomassa." },
   {
     name: "Gerador / Rede de Energia",
     category: "especial",
@@ -396,6 +403,10 @@ export const BUILDING_TERMS: Record<string, {
   "Fonte de Água / Cisterna": { stat: "population", benefit: "+1 teto de População", materials: {wood: 1, minerals: 2} },
   "Celeiro & Despensa": { stat: "reserves", benefit: "+1 teto de Reservas", materials: {wood: 2, minerals: 1} },
   "Horta / Estufa Protegida": { stat: "reserves", benefit: "+1 teto de Reservas", materials: {plants: 2, biomass: 1} },
+  "Posto de Caça / Armadilhas": { benefit: "Produção de Animais", materials: { wood: 2, plants: 1 } },
+  "Serraria / Lenheiro": { benefit: "Produção de Madeira", materials: { wood: 1, minerals: 2 } },
+  "Garimpo / Posto de Sucata": { benefit: "Produção de Minerais", materials: { wood: 2, minerals: 1 } },
+  "Compostagem / Laboratório": { benefit: "Produção de Biomassa", materials: { wood: 1, minerals: 1, biomass: 1 } },
   "Oficina de Manufaturas": { facility: "workshop", benefit: "Oficina de itens", materials: {wood: 2, minerals: 1} },
   "Enfermaria": { facility: "infirmary", benefit: "Tratamento de ferimentos", materials: {plants: 2, minerals: 1} },
   "Dormitórios Estruturados": { stat: "morale", benefit: "+1 teto de Moral", materials: {wood: 2} },
@@ -889,6 +900,8 @@ export function normalizeGroupSheet(
           : []), ...(Array.isArray(rawAssim.buildings) ? rawAssim.buildings : [])
             .filter(b => !b.built && !rawAssim.projects?.some(p => p.id === b.id))
             .map(b => ({id: b.id, title: b.name, current: 0, max: 3}))],
+        workers: normalizeRefugeWorkers(rawAssim.workers),
+        refugeDay: clampGroupMetric(Number(rawAssim.refugeDay ?? 0), 0, 9999),
         residentNpcIds: Array.isArray(rawAssim.residentNpcIds)
           ? rawAssim.residentNpcIds.map(String)
           : [],

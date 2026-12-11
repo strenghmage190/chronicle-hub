@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import {
   AlertTriangle,
   Flame,
@@ -14,7 +14,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import { axialToLatLng, hexDistance, hexPolygonVertices, latLngToAxial } from "@/lib/map/hexGrid";
+import { axialToLatLng, hexDistance, hexKey, hexPolygonVertices, latLngToAxial } from "@/lib/map/hexGrid";
 import {
   BUILDING_CATEGORIES,
   generateRefugeHexCoords,
@@ -24,7 +24,10 @@ import {
   type GroupSheetData,
   type RefugioBuildingCategory,
 } from "@/lib/systems/groupSheet";
-import { REFUGE_TERRAINS, type RefugeTerrain } from "@/lib/map/refugeMap";
+import { REFUGE_TERRAINS, refugeRoadAccess, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
+import { REFUGE_HEX_SIZE as HEX_SIZE, RefugeSectorArt } from "./RefugeSectorArt";
+import { refugeAdjacency } from "@/lib/systems/refugeCycle";
+import { REFUGE_ROLES } from "@/lib/systems/refugeWorkers";
 import { cn } from "@/lib/utils";
 
 interface RefugeHexBlueprintProps {
@@ -33,13 +36,17 @@ interface RefugeHexBlueprintProps {
   onAdjustProject: (projectId: string, delta: number) => void;
   onMoveBuildingHex: (buildingId: string, q: number, r: number) => Promise<boolean>;
   onOpenCatalog: (sector: { q: number; r: number }) => void;
-  terrain: Record<string, RefugeTerrain>;
+  sectors: RefugeSectors;
+  paint?: (keys: string[]) => void;
+  showBuildings: boolean;
+  onOpenBuildings: () => void;
+  residentAvatars: ReadonlyMap<string, string>;
+  onAllocate: (building: AssimilacaoBuilding) => void;
   onTerrainChange: (q: number, r: number, terrain: RefugeTerrain) => void;
   drawLayer?: (bounds: { x: number; y: number; width: number; height: number }) => ReactNode;
   drawing: boolean;
 }
 
-const HEX_SIZE = 44;
 const ORIGIN_AXIAL = { q: 0, r: 0 };
 const ORIGIN = { lat: 0, lng: 0 };
 
@@ -85,7 +92,12 @@ export function RefugeHexBlueprint({
   onAdjustProject,
   onMoveBuildingHex,
   onOpenCatalog,
-  terrain,
+  sectors,
+  paint,
+  showBuildings,
+  onOpenBuildings,
+  residentAvatars,
+  onAllocate,
   onTerrainChange,
   drawLayer,
   drawing,
@@ -102,6 +114,28 @@ export function RefugeHexBlueprint({
   const selectedKey = coords.some((sector) => sector.key === selection) ? selection : "0_0";
   const [movingBuildingId, setMovingBuildingId] = useState<string | null>(null);
   const [savingMove, setSavingMove] = useState(false);
+  const strokeRef = useRef<{ keys: Set<string>; x: number; y: number } | null>(null);
+  const [painted, setPainted] = useState<ReadonlySet<string>>(() => new Set());
+
+  function samplePaint(event: PointerEvent<SVGSVGElement>) {
+    const stroke = strokeRef.current;
+    const matrix = event.currentTarget.getScreenCTM();
+    if (!stroke || !matrix) return;
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    const lastX = Number.isFinite(stroke.x) ? stroke.x : point.x;
+    const lastY = Number.isFinite(stroke.y) ? stroke.y : point.y;
+    const count = Math.min(200, Math.ceil(Math.hypot(point.x - lastX, point.y - lastY) / (HEX_SIZE / 4)) || 1);
+    for (let index = 1; index <= count; index++) {
+      const x = lastX + (point.x - lastX) * index / count;
+      const y = lastY + (point.y - lastY) * index / count;
+      const cell = latLngToAxial(-y, x, HEX_SIZE, ORIGIN);
+      const distance = hexDistance(ORIGIN_AXIAL, cell);
+      if (distance > 0 && distance <= ringRadius) stroke.keys.add(hexKey(cell.q, cell.r));
+    }
+    stroke.x = point.x;
+    stroke.y = point.y;
+    setPainted(new Set(stroke.keys));
+  }
 
   const waterLow = (assim.reserveBreakdown.water ?? 0) <= 0;
   const foodLow =
@@ -129,6 +163,10 @@ export function RefugeHexBlueprint({
 
   const selectedBuilding: AssimilacaoBuilding | null =
     selectedKey === "0_0" ? null : assignments.get(selectedKey) ?? null;
+  const workers = assim.workers ?? [];
+  const selectedWorkers = selectedBuilding ? workers.filter((worker) => worker.buildingId === selectedBuilding.id) : [];
+  const roadAccess = useMemo(() => refugeRoadAccess(sectors), [sectors]);
+  const getAdjacentTags = (building: AssimilacaoBuilding) => refugeAdjacency(building, sectors, assim.buildings, roadAccess, ringRadius);
   const selectedProject = selectedBuilding
     ? assim.projects.find((p) => p.id === selectedBuilding.id) ?? null
     : null;
@@ -136,6 +174,10 @@ export function RefugeHexBlueprint({
 
   const handleHexClick = async (q: number, r: number, key: string) => {
     if (savingMove || drawing) return;
+    if (paint) {
+      if (key !== "0_0") paint([key]);
+      return;
+    }
     if (movingBuildingId && canEdit) {
       if (key === "0_0" || assignments.has(key)) return;
       setSavingMove(true);
@@ -196,7 +238,26 @@ export function RefugeHexBlueprint({
         <div className="relative flex items-center justify-center rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-3 lg:col-span-3">
           <svg
             viewBox={viewBox}
-            className="max-h-[340px] w-full select-none"
+            className={cn("max-h-[420px] w-full select-none", paint && "touch-none cursor-crosshair")}
+            onPointerDown={paint ? (event) => {
+              if (!event.isPrimary || event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              strokeRef.current = { keys: new Set(), x: NaN, y: NaN };
+              samplePaint(event);
+            } : undefined}
+            onPointerMove={paint ? samplePaint : undefined}
+            onPointerUp={paint ? (event) => {
+              if (!event.isPrimary || !strokeRef.current) return;
+              samplePaint(event);
+              const keys = [...strokeRef.current.keys];
+              strokeRef.current = null;
+              setPainted(new Set());
+              if (keys.length) paint(keys);
+            } : undefined}
+            onLostPointerCapture={() => {
+              strokeRef.current = null;
+              setPainted(new Set());
+            }}
             role="group"
             aria-label="Planta hexagonal do Refúgio"
           >
@@ -214,10 +275,10 @@ export function RefugeHexBlueprint({
                 ? hasScarcity
                   ? "#3a151b"
                   : "#2d1f11"
-                : bld && catStyle
-                  ? catStyle.fill
-                  : REFUGE_TERRAINS[terrain[pt.key] ?? "clear"].fill;
-              const stroke = isSelected
+                : sectors[pt.key]?.refugeTerrain && sectors[pt.key].refugeTerrain !== "clear"
+                  ? REFUGE_TERRAINS[sectors[pt.key].refugeTerrain].fill
+                  : catStyle?.fill ?? REFUGE_TERRAINS.clear.fill;
+              const stroke = painted.has(pt.key) || isSelected
                 ? "var(--text-primary)"
                 : isMoveTarget
                   ? "#fbbf24"
@@ -233,12 +294,14 @@ export function RefugeHexBlueprint({
               const progressPct =
                 proj && proj.max > 0 ? Math.min(100, Math.round((proj.current / proj.max) * 100)) : 0;
 
+              const staff = bld ? workers.filter((worker) => worker.buildingId === bld.id && !worker.expeditionId) : [];
+              const tags = bld ? getAdjacentTags(bld) : [];
               return (
                 <g
                   key={pt.key}
                   role="button"
                   tabIndex={drawing ? -1 : 0}
-                  aria-label={isCenter ? "Pátio central" : `Setor (${pt.q}, ${pt.r}) · ${bld?.name ?? REFUGE_TERRAINS[terrain[pt.key] ?? "clear"].label}`}
+                  aria-label={isCenter ? "Pátio central" : `Setor (${pt.q}, ${pt.r}) · ${bld?.name ?? REFUGE_TERRAINS[sectors[pt.key]?.refugeTerrain ?? "clear"].label}`}
                   aria-pressed={isSelected}
                   aria-disabled={drawing || savingMove || Boolean(movingBuildingId && !isMoveTarget)}
                   onKeyDown={(event) => {
@@ -246,7 +309,7 @@ export function RefugeHexBlueprint({
                     event.preventDefault();
                     void handleHexClick(pt.q, pt.r, pt.key);
                   }}
-                  onClick={() => void handleHexClick(pt.q, pt.r, pt.key)}
+                  onClick={paint ? undefined : () => void handleHexClick(pt.q, pt.r, pt.key)}
                   className={cn(
                     "cursor-pointer transition-opacity focus-visible:outline focus-visible:outline-[var(--accent)]",
                     savingMove && "pointer-events-none opacity-60"
@@ -263,6 +326,7 @@ export function RefugeHexBlueprint({
                     }
                   />
 
+                  <RefugeSectorArt q={pt.q} r={pt.r} sectorKey={pt.key} sectors={sectors} radius={ringRadius} />
                   {isCenter ? (
                     <g transform={`translate(${pt.x}, ${pt.y})`}>
                       <Flame
@@ -356,6 +420,23 @@ export function RefugeHexBlueprint({
                       +
                     </text>
                   )}
+                  {tags.length > 0 && <circle cx={pt.x - 20} cy={pt.y - 15} r={3} fill="#b5ca83"><title>{tags.join(" · ")}</title></circle>}
+                  {staff.slice(0, 3).map((worker, index) => {
+                    const avatar = worker.npcId ? residentAvatars.get(worker.npcId) : undefined;
+                    const x = pt.x + (index - 1) * 13;
+                    const y = pt.y - 29;
+                    const clipId = `refuge-worker-${worker.id}`;
+                    return (
+                      <g key={worker.id} pointerEvents="none">
+                        <title>{worker.name} · {REFUGE_ROLES[worker.role]}</title>
+                        <circle cx={x} cy={y} r={6} fill="var(--bg-base)" stroke="var(--accent)" />
+                        {avatar ? <>
+                          <clipPath id={clipId}><circle cx={x} cy={y} r={5} /></clipPath>
+                          <image x={x - 5} y={y - 5} width={10} height={10} href={avatar} clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
+                        </> : <text textAnchor="middle" x={x} y={y + 2.4} fontSize={6.5} fill="var(--text-primary)">{worker.name.charAt(0).toUpperCase()}</text>}
+                      </g>
+                    );
+                  })}
                 </g>
               );
             })}
@@ -439,6 +520,15 @@ export function RefugeHexBlueprint({
                 </p>
               </div>
 
+              {getAdjacentTags(selectedBuilding).length > 0 && <ul className="flex flex-wrap gap-1">
+                {getAdjacentTags(selectedBuilding).map((tag) => <li key={tag} className="rounded-[var(--radius-badge)] border border-[var(--border)] px-2 py-1 text-xs text-amber-200">{tag}</li>)}
+              </ul>}
+              {selectedWorkers.length > 0 && <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+                {selectedWorkers.map((worker) => <li key={worker.id}>{worker.name} · {worker.expeditionId ? "Em expedição" : REFUGE_ROLES[worker.role]}</li>)}
+              </ul>}
+              {canEdit && <button type="button" className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-sm"
+                onClick={() => onAllocate(selectedBuilding)}>+ Alocar morador</button>}
+
               {inShortage(selectedBuilding) && (
                 <p className="text-xs text-amber-300">Reservas insuficientes para esta construção.</p>
               )}
@@ -493,7 +583,7 @@ export function RefugeHexBlueprint({
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => setMovingBuildingId(selectedBuilding.id)}
+                    onClick={() => { setMovingBuildingId(selectedBuilding.id); onOpenBuildings(); }}
                     className="btn-ghost-glass inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
                   >
                     <Move className="h-3.5 w-3.5 text-amber-300" />
@@ -521,7 +611,7 @@ export function RefugeHexBlueprint({
                 Terreno
                 <select
                   className="input-dark mt-1 min-h-11 w-full"
-                  value={terrain[selectedKey] ?? "clear"}
+                  value={sectors[selectedKey]?.refugeTerrain ?? "clear"}
                   disabled={!canEdit}
                   onChange={(event) => onTerrainChange(selectedCoords.q, selectedCoords.r, event.target.value as RefugeTerrain)}
                 >
@@ -559,7 +649,7 @@ export function RefugeHexBlueprint({
           ) : null}
         </div>
       </div>
-      <section aria-labelledby="refuge-unplaced" className="space-y-2">
+      {showBuildings && <section aria-labelledby="refuge-unplaced" className="space-y-2">
         <h3 id="refuge-unplaced" className="font-display font-semibold">Construções para posicionar</h3>
         {unplaced.length === 0 ? <p className="text-sm text-[var(--text-secondary)]">Nenhuma construção sem local.</p> : (
           <ul className="grid gap-2 sm:grid-cols-2">
@@ -579,7 +669,7 @@ export function RefugeHexBlueprint({
             ))}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

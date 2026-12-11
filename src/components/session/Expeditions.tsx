@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { refugeExpeditionParty } from "@/lib/systems/refugeWorkers";
 import { emptyCargo, type Expedition } from "@/lib/systems/expedition";
 import { REFUGIO_RESERVE_TYPE_META, type GroupSheetData } from "@/lib/systems/groupSheet";
 import { recordExpedition, watchExpeditions } from "@/lib/firebase/expeditions";
@@ -31,6 +32,7 @@ export function Expeditions({
     () => watchExpeditions(sheet.campaignId, sheet.id, setRows, (e) => setLoadError(e.message)),
     [sheet.campaignId, sheet.id],
   );
+  const availableParty = [...characters, ...refugeExpeditionParty(sheet.assimilacao.workers)];
   return (
     <details className="scene-tool">
       <summary>Expedições do Refúgio · {rows.filter((r) => r.status === "away").length} em campo</summary>
@@ -121,7 +123,7 @@ export function Expeditions({
                 const form = e.currentTarget,
                   f = new FormData(form);
                 void run(async () => {
-                  const party = characters
+                  const party = availableParty
                     .filter((c) => f.getAll("party").includes(c.id))
                     .map(({ id, name }) => ({ id, name }));
                   if (!party.length) throw Error("Escolha quem participa da expedição.");
@@ -144,7 +146,7 @@ export function Expeditions({
               </label>
               <fieldset>
                 <legend>Participantes</legend>
-                {characters.map((c) => (
+                {availableParty.map((c) => (
                   <label key={c.id} className="scene-check">
                     <input type="checkbox" name="party" value={c.id} />
                     {c.name}

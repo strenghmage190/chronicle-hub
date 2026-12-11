@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { recordExpedition } from "@/lib/firebase/expeditions";
+import { refugeExpeditionParty } from "@/lib/systems/refugeWorkers";
 import { emptyCargo, type Expedition } from "@/lib/systems/expedition";
 import { REFUGIO_RESERVE_TYPE_META, type GroupSheetData } from "@/lib/systems/groupSheet";
 import { cn, safeUuid } from "@/lib/utils";
@@ -40,6 +41,7 @@ export function QuickExpeditionModal({
   onMarkTargetHex,
 }: QuickExpeditionModalProps) {
   const { pushToast } = useToast();
+  const availableParty = [...characters, ...refugeExpeditionParty(groupSheet.assimilacao.workers)];
   const awayExpeditions = expeditions.filter((e) => e.status === "away");
   const [tab, setTab] = useState<"new" | "away">(
     awayExpeditions.length > 0 && !initialDestination ? "away" : "new"
@@ -69,7 +71,7 @@ export function QuickExpeditionModal({
   const handleLaunch = async (e: FormEvent) => {
     e.preventDefault();
     if (!userId || !canEdit || busy) return;
-    const party = characters
+    const party = availableParty
       .filter((c) => selectedParty.includes(c.id))
       .map(({ id, name }) => ({ id, name }));
     if (party.length === 0) {
@@ -254,13 +256,13 @@ export function QuickExpeditionModal({
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 Participantes
               </span>
-              {characters.length === 0 ? (
+              {availableParty.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)]">
                   Nenhum personagem cadastrado na campanha.
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
-                  {characters.map((c) => {
+                  {availableParty.map((c) => {
                     const checked = selectedParty.includes(c.id);
                     return (
                       <button

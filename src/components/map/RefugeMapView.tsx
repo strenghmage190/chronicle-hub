@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ChevronRight, Pencil, Trash2, Undo2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRight, Trash2, Undo2 } from "lucide-react";
 import { RefugeHexBlueprint } from "@/components/group/RefugeHexBlueprint";
+import { RefugeBuildDock, type RefugeTool } from "@/components/group/RefugeBuildDock";
+import { RefugeCyclePanel } from "@/components/group/RefugeCyclePanel";
+import { RefugeWorkerDialog, RefugeWorkersPanel, type RefugeWorkerRequest } from "@/components/group/RefugeWorkersPanel";
 import { RefugeShopModal } from "@/components/group/RefugeShopModal";
 import { RefugeSketchLayer, REFUGE_DRAWING_TOOLS, type RefugeDrawingTool } from "@/components/group/RefugeSketchLayer";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -15,18 +19,21 @@ import { adjustGroupProjectStep, moveRefugeBuildingHex, purchaseRefugeBuilding, 
 import {
   createMapLabel, createMapPin, createMapRoute, createMapSketch,
   deleteMapLabel, deleteMapPin, deleteMapRoute, deleteMapSketch,
-  subscribeMapLabels, subscribeMapPins, subscribeMapRoutes, subscribeMapSketches,
+  subscribeMapHexes, subscribeMapLabels, subscribeMapPins, subscribeMapRoutes, subscribeMapSketches,
 } from "@/lib/firebase/map";
-import { saveRefugeTerrain, subscribeRefugeTerrain } from "@/lib/firebase/refugeMap";
-import { refugeMapId, type RefugeTerrain } from "@/lib/map/refugeMap";
+import { advanceRefugeCycle, refugeForecastKey, saveRefugeWorker, subscribeRefugeCycleLog } from "@/lib/firebase/refugeCycle";
+import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
+import { paintRefugeSectors, saveRefugeTerrain, subscribeRefugeSectors } from "@/lib/firebase/refugeMap";
+import { refugeMapId, type RefugeFortification, type RefugeSector, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
 import type { GroupSheetData } from "@/lib/systems/groupSheet";
-import type { CampaignMapLabel, CampaignMapPin, CampaignMapPoint, CampaignMapRoute, CampaignMapSketch } from "@/lib/v5/types";
+import type { CampaignMapHex, CampaignMapLabel, CampaignMapPin, CampaignMapPoint, CampaignMapRoute, CampaignMapSketch, NpcPublic } from "@/lib/v5/types";
 
 const actionClass = "btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium";
 
 export function RefugeMapView({ sheetId }: { sheetId: string }) {
   const { campaign, isStoryteller } = useCampaign();
   const { user } = useAuth();
+  const advanceClockOnEntry = useSearchParams()?.get("ciclo") === "1";
   const { pushToast } = useToast();
   const campaignId = campaign.id;
   const mapId = refugeMapId(sheetId);
@@ -34,14 +41,29 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
 
   const [sheet, setSheet] = useState<GroupSheetData | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [terrain, setTerrain] = useState<Record<string, RefugeTerrain>>({});
+  const [sectors, setSectors] = useState<RefugeSectors>({});
   const [sketches, setSketches] = useState<CampaignMapSketch[]>([]);
   const [pins, setPins] = useState<CampaignMapPin[]>([]);
   const [routes, setRoutes] = useState<CampaignMapRoute[]>([]);
   const [labels, setLabels] = useState<CampaignMapLabel[]>([]);
+  const [macroHexes, setMacroHexes] = useState<CampaignMapHex[]>([]);
+  const [cycleLogs, setCycleLogs] = useState<{ day: number; report: string }[]>([]);
+  const [npcs, setNpcs] = useState<NpcPublic[]>([]);
+  const [workerRequest, setWorkerRequest] = useState<RefugeWorkerRequest | null>(null);
+  const residentAvatars = useMemo(() => new Map(npcs.flatMap((npc) => npc.avatarUrl ? [[npc.id, npc.avatarUrl] as const] : [])), [npcs]);
   const [catalogSector, setCatalogSector] = useState<{ q: number; r: number } | null>(null);
 
-  const [drawing, setDrawing] = useState(false);
+  const [mode, setMode] = useState<RefugeTool>("inspect");
+  const [terrain, setTerrain] = useState<RefugeTerrain>("grass");
+  const [fortification, setFortification] = useState<RefugeFortification>("fence");
+  const [erase, setErase] = useState(false);
+  const drawing = mode === "drawing";
+  const brush: Partial<RefugeSector> | null =
+    mode === "terrain" ? { refugeTerrain: terrain }
+    : mode === "road" ? { hasRoad: !erase }
+    : mode === "river" ? { hasRiver: !erase }
+    : mode === "fortification" ? { fortification }
+    : null;
   const [tool, setTool] = useState<RefugeDrawingTool>("free");
   const [color, setColor] = useState("#e3bc7a");
   const [weight, setWeight] = useState(3);
@@ -61,17 +83,20 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
     });
     const subscriptions = [
       subscribeGroupSheet(campaignId, "assimilacao", setSheet, (error) => setLoadError(formatFirebaseError(error)), sheetId),
-      subscribeRefugeTerrain(campaignId, mapId, setTerrain, report),
+      subscribeRefugeSectors(campaignId, mapId, setSectors, report),
       subscribeMapSketches(campaignId, setSketches, report, mapId),
       subscribeMapPins(campaignId, isStoryteller, setPins, report, mapId),
       subscribeMapRoutes(campaignId, isStoryteller, setRoutes, report, mapId),
       subscribeMapLabels(campaignId, isStoryteller, setLabels, report, mapId),
+      subscribeMapHexes(campaignId, setMacroHexes, report),
+      subscribeRefugeCycleLog(campaignId, sheetId, setCycleLogs, report),
+      subscribeCampaignNpcs(campaignId, false, setNpcs, report),
     ];
     return () => subscriptions.forEach((unsubscribe) => unsubscribe());
   }, [campaignId, isStoryteller, mapId, pushToast, sheetId]);
 
-  async function save(title: string, operation: () => Promise<unknown>) {
-    if (!canEdit) return false;
+  async function save(title: string, operation: () => Promise<unknown>, allowed = canEdit) {
+    if (!allowed) return false;
     try {
       await operation();
       return true;
@@ -117,13 +142,21 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
 
         {loadError ? <p role="alert">{loadError}</p> : !sheet ? <p role="status">Carregando ficha do Refúgio…</p> : (
           <RpgPanel className="space-y-4 p-3 sm:p-5">
-            <div role="group" aria-label="Modo da planta" className="flex flex-wrap gap-2">
-              <button type="button" className={actionClass} aria-pressed={!drawing} onClick={() => setDrawing(false)}>Planta</button>
-              <button type="button" className={actionClass} aria-pressed={drawing} onClick={() => { setDrawing(true); setShowAnnotations(true); }}>
-                <Pencil size={16} aria-hidden /> Desenho
-              </button>
-              {!drawing && <button type="button" className={actionClass} aria-pressed={showAnnotations} onClick={() => setShowAnnotations((visible) => !visible)}>Anotações</button>}
-            </div>
+            <RefugeCyclePanel
+              sheet={sheet}
+              sectors={sectors}
+              macroHexes={macroHexes}
+              logs={cycleLogs}
+              advanceClockOnEntry={advanceClockOnEntry}
+              isStoryteller={isStoryteller && Boolean(user)}
+              advance={async (day, result, overrides, clock) => {
+                if (!user || !isStoryteller) return false;
+                return save("Falha ao virar o dia", () =>
+                  advanceRefugeCycle(campaignId, sheetId, user.uid, day, refugeForecastKey(result), overrides, clock), true);
+              }}
+            />
+
+            {!drawing && <button type="button" className={actionClass} aria-pressed={showAnnotations} onClick={() => setShowAnnotations((visible) => !visible)}>Anotações</button>}
 
             {drawing && (canEdit ? (
               <div className="flex flex-wrap items-end gap-3">
@@ -158,8 +191,13 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
 
             <RefugeHexBlueprint
               sheet={sheet}
-              canEdit={canEdit && !drawing}
-              terrain={terrain}
+              canEdit={canEdit && !drawing && !brush}
+              sectors={sectors}
+              paint={canEdit && brush ? (keys) => void save("Falha ao pintar setores", () => paintRefugeSectors(campaignId, mapId, keys, brush)) : undefined}
+              showBuildings={mode === "buildings"}
+              onOpenBuildings={() => setMode("buildings")}
+              residentAvatars={residentAvatars}
+              onAllocate={(building) => setWorkerRequest({ building })}
               drawing={drawing && canEdit}
               onAdjustProject={(id, delta) => {
                 if (user) void save("Falha ao atualizar obra", () => adjustGroupProjectStep(campaignId, user.uid, id, delta, "assimilacao", sheetId));
@@ -202,6 +240,37 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                 ))}
               </ul>
             )}
+
+            <RefugeWorkersPanel sheet={sheet} canEdit={canEdit} onOpen={setWorkerRequest} />
+            {canEdit && workerRequest && (
+              <RefugeWorkerDialog
+                sheet={sheet}
+                request={workerRequest}
+                npcs={npcs}
+                sectors={sectors}
+                macroHexes={macroHexes}
+                close={() => setWorkerRequest(null)}
+                save={(worker) => user
+                  ? save("Falha ao salvar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, worker))
+                  : Promise.resolve(false)}
+              />
+            )}
+
+            <RefugeBuildDock
+              tool={mode}
+              onTool={(next) => {
+                setMode(next);
+                setErase(false);
+                if (next === "drawing") setShowAnnotations(true);
+              }}
+              canEdit={canEdit}
+              terrain={terrain}
+              setTerrain={setTerrain}
+              fortification={fortification}
+              setFortification={setFortification}
+              erase={erase}
+              setErase={setErase}
+            />
 
             <RefugeShopModal
               open={Boolean(catalogSector && canEdit)}

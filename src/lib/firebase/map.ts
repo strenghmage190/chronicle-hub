@@ -1567,7 +1567,7 @@ export function buildMapHexUpdateData(
   return sanitized;
 }
 
-function normalizeMapHexDocument(
+export function normalizeMapHexDocument(
   campaignId: string,
   id: string,
   data: DocumentData

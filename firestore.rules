@@ -777,10 +777,20 @@ service cloud.firestore {
         data.updatedBy == request.auth.uid;
     }
 
+    function refugeDay(data) {
+      return data.get('assimilacao', {}).get('refugeDay', 0);
+    }
+
+    function validRefugeRoster(data) {
+      let workers = data.get('assimilacao', {}).get('workers', []);
+      return workers is list && workers.size() <= 40 && isValidIntRange(refugeDay(data), 0, 9999);
+    }
+
     function isValidGroupSheet(data, campaignId) {
       return hasOnlyAllowedFields(data, ['id','campaignId','memberIds','allowPlayerEdit','name','subtitle','imageUrl','locationId','pinId','notes','vampire','assimilacao','team','updatedAt','updatedBy']) &&
         data.campaignId == campaignId &&
         data.allowPlayerEdit is bool &&
+        validRefugeRoster(data) &&
         data.name is string &&
         data.name.size() <= 160 &&
         (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240)) &&
@@ -1435,8 +1445,9 @@ service cloud.firestore {
     // Refuge terrain has its own coordinate namespace in mapHexes. Building placement
     // is transacted with the group sheet, which owns the building inventory.
     function isValidRefugeTerrain(data, campaignId, hexId) {
-      let fields = ['campaignId', 'mapId', 'q', 'r', 'refugeTerrain', 'updatedAt'];
-      return data.keys().hasOnly(fields) && data.keys().hasAll(fields) &&
+      let required = ['campaignId', 'mapId', 'q', 'r', 'refugeTerrain', 'updatedAt'];
+      return data.keys().hasOnly(['campaignId', 'mapId', 'q', 'r', 'refugeTerrain', 'updatedAt',
+        'hasRoad', 'hasRiver', 'fortification', 'notes']) && data.keys().hasAll(required) &&
         data.campaignId == campaignId &&
         isRefugeMapDocument(data) &&
         isValidIntRange(data.q, -8, 8) &&
@@ -1444,7 +1455,11 @@ service cloud.firestore {
         isValidIntRange(data.q + data.r, -8, 8) &&
         (data.q != 0 || data.r != 0) &&
         hexId == data.mapId + '_' + string(data.q) + '_' + string(data.r) &&
-        data.refugeTerrain in ['clear', 'fertile', 'water', 'woods', 'stone', 'wall'] &&
+        data.refugeTerrain in ['clear', 'grass', 'fertile', 'water', 'woods', 'mud', 'stone', 'ruin', 'wall'] &&
+        data.get('hasRoad', false) is bool &&
+        data.get('hasRiver', false) is bool &&
+        data.get('fortification', 'none') in ['none', 'fence', 'wall', 'gate'] &&
+        isValidString(data.get('notes', ''), 0, 500) &&
         data.updatedAt == request.time;
     }
 
@@ -3086,12 +3101,26 @@ service cloud.firestore {
           && validCargo(request.resource.data.consumed) && validCargo(request.resource.data.found)
           && boundedText(request.resource.data.wounds,2000) && request.resource.data.updatedAt == request.time);
       }
+      match /groupSheets/{sheetId}/refugeCycles/{dayId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'assimilacao' &&
+          request.resource.data.keys().hasOnly(['day', 'report', 'updatedAt', 'updatedBy']) &&
+          isValidIntRange(request.resource.data.day, 1, 9999) &&
+          dayId == string(request.resource.data.day) &&
+          isValidString(request.resource.data.report, 1, 18000) &&
+          request.resource.data.updatedBy == request.auth.uid &&
+          request.resource.data.updatedAt == request.time &&
+          refugeDay(getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/groupSheets/$(sheetId)).data) == request.resource.data.day;
+      }
+
       match /groupSheets/{sheetId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create: if canWriteCampaign() && (isValidGroupSheet(request.resource.data, campaignId) && (
           isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && sheetId == 'main' && request.resource.data.allowPlayerEdit == true &&
+           refugeDay(request.resource.data) == 0 &&
            request.resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) == 12 &&
            request.resource.data.get('assimilacao', {}).get('grants', 0) == 0)
         ));
@@ -3102,6 +3131,7 @@ service cloud.firestore {
             (
               isCampaignMember(campaignId) &&
               resource.data.allowPlayerEdit == true &&
+              refugeDay(request.resource.data) == refugeDay(resource.data) &&
               request.resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) == resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) &&
               request.resource.data.get('assimilacao', {}).get('grants', 0) == resource.data.get('assimilacao', {}).get('grants', 0) &&
               request.resource.data.allowPlayerEdit == true

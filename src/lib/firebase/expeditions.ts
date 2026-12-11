@@ -1,6 +1,7 @@
 import { collection, doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { normalizeGroupSheet, type RefugioReserveBreakdown } from "@/lib/systems/groupSheet";
+import { expeditionWorkerId } from "@/lib/systems/refugeWorkers";
 import { reconcileCargo, type Expedition } from "@/lib/systems/expedition";
 const group = (campaign: string, sheet: string) =>
   doc(requireFirebaseDb(), "campaigns", campaign, "groupSheets", sheet);
@@ -40,9 +41,17 @@ export async function recordExpedition(
       saved?.carried ?? entry.carried,
       report,
     );
+    const party = new Set((saved ?? entry).party.map(({ id }) => id).filter((id) => id.startsWith("worker:")));
+    const workers = (data.assimilacao.workers ?? []).map((worker) => {
+      if (!party.delete(expeditionWorkerId(worker.id))) return worker;
+      if (report) return worker.expeditionId === entry.id ? { ...worker, expeditionId: null } : worker;
+      if (worker.expeditionId) throw new Error(`${worker.name} já está em expedição.`);
+      return { ...worker, expeditionId: entry.id };
+    });
+    if (!report && party.size) throw new Error("Há moradores indisponíveis nesta expedição.");
     const audit = { updatedBy: uid, updatedAt: serverTimestamp() };
-    if (groupSnap.exists()) tx.update(ref, { "assimilacao.reserveBreakdown": reserveBreakdown, ...audit });
-    else tx.set(ref, { ...data, assimilacao: { ...data.assimilacao, reserveBreakdown }, ...audit });
+    if (groupSnap.exists()) tx.update(ref, { "assimilacao.reserveBreakdown": reserveBreakdown, "assimilacao.workers": workers, ...audit });
+    else tx.set(ref, { ...data, assimilacao: { ...data.assimilacao, reserveBreakdown, workers }, ...audit });
     if (report) tx.update(trip, { ...report, status: "returned", updatedAt: serverTimestamp() });
     else
       tx.set(trip, {

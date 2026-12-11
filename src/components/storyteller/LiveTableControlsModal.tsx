@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Clock, Music, Pause, Play, Plus, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -11,6 +12,7 @@ import {
   subscribeSoundtrack,
   subscribeWorldClock,
 } from "@/lib/firebase/live";
+import { refugeMapId } from "@/lib/map/refugeMap";
 import { cn, safeUuid } from "@/lib/utils";
 import type {
   CampaignSoundtrack,
@@ -225,6 +227,15 @@ export function LiveTableControlsModal({
               >
                 +1 Dia
               </button>
+              {system === "assimilacao" && (
+                <Link
+                  href={`/c/${campaignId}/map?map=${refugeMapId("main")}&ciclo=1`}
+                  onClick={onClose}
+                  className="btn-ghost-glass inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-3 text-sm"
+                >
+                  Virar dia no Refúgio
+                </Link>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
