@@ -11,6 +11,10 @@
   font-family: inherit;
 }
 
+.chronicle-blank-map-canvas.leaflet-container {
+  background-color: var(--bg-base, #12100e) !important;
+}
+
 .leaflet-control-zoom a {
   background: rgba(17, 16, 20, 0.9) !important;
   color: #f4f4f5 !important;

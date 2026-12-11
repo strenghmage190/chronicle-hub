@@ -404,6 +404,10 @@ export function LeafletMapCanvas({
   } | null>(null);
   const [calibrateStart, setCalibrateStart] = useState<CampaignMapPoint | null>(null);
   const [currentZoom, setCurrentZoom] = useState<number>(config.zoom ?? 13);
+  const [mapReadySeq, setMapReadySeq] = useState(0);
+  const [pendingSketches, setPendingSketches] = useState<
+    { id: string; points: CampaignMapPoint[]; color: string; weight: number }[]
+  >([]);
   const [offscreenPing, setOffscreenPing] = useState<{
     angleDeg: number;
     leftPct: number;
@@ -686,6 +690,7 @@ export function LeafletMapCanvas({
       emitViewport();
       setCurrentZoom(map.getZoom());
       redrawFog();
+      setMapReadySeq((s) => s + 1);
 
       map.on("move zoom viewreset resize", redrawFog);
       map.on("moveend zoomend", () => {
@@ -917,7 +922,7 @@ export function LeafletMapCanvas({
     if (placingMode !== "calibrate") {
       setCalibrateStart(null);
     }
-  }, [placingMode]);
+  }, [placingMode, mapReadySeq]);
 
   // Render pins, zones (circle or polygon), party token, and live polygon draft cleanly.
   useEffect(() => {
@@ -1346,6 +1351,19 @@ export function LeafletMapCanvas({
       stroke.addTo(group);
     }
 
+    for (const pending of pendingSketches) {
+      const latLngs = toLeafletLatLngs(pending.points);
+      if (latLngs.length < 2) continue;
+      L.polyline(latLngs, {
+        color: pending.color || "#d4a359",
+        weight: Math.max(1, Math.min(20, pending.weight || 3)),
+        opacity: 0.75,
+        lineCap: "round",
+        lineJoin: "round",
+        interactive: false,
+      }).addTo(group);
+    }
+
     // Render live draggable vertices when editing a polygon or route
     if (editingGeometry && editingGeometry.points.length > 0) {
       editingGeometry.points.forEach((pt, idx) => {
@@ -1377,6 +1395,8 @@ export function LeafletMapCanvas({
     routes,
     labels,
     sketches,
+    pendingSketches,
+    mapReadySeq,
     fog.partyToken,
     selectedPinId,
     selectedRouteId,
@@ -1645,6 +1665,10 @@ export function LeafletMapCanvas({
     }
   };
 
+  useEffect(() => {
+    setPendingSketches([]);
+  }, [sketches]);
+
   const finishSketchStroke = () => {
     if (!isSketchingRef.current) return;
     isSketchingRef.current = false;
@@ -1656,6 +1680,16 @@ export function LeafletMapCanvas({
       sketchPreviewRef.current = null;
     }
     if (pts.length >= 2) {
+      const tempId = `pending-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      setPendingSketches((prev) => [
+        ...prev,
+        {
+          id: tempId,
+          points: pts,
+          color: callbacksRef.current.sketchColor || "#d4a359",
+          weight: callbacksRef.current.sketchWeight || 3,
+        },
+      ]);
       callbacksRef.current.onCreateSketch?.(pts);
     }
   };
@@ -1707,6 +1741,12 @@ export function LeafletMapCanvas({
           return;
         }
         if (isSketchMode && e.button === 0) {
+          e.preventDefault();
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore if pointer capture unsupported
+          }
           isSketchingRef.current = true;
           sketchPointsRef.current = [];
           lastSketchClientPtRef.current = null;
