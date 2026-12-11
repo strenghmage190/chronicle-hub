@@ -193,7 +193,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [selectedAttr, setSelectedAttr] = useState<AttributeKey | null>(null);
   const [specSkill, setSpecSkill] = useState<SkillKey>("stealth");
   const [specLabel, setSpecLabel] = useState("");
-  const [editMode, setEditMode] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [portraitEditorOpen, setPortraitEditorOpen] = useState(false);
   const [clanPickerOpen, setClanPickerOpen] = useState(false);
   const [predatorPickerOpen, setPredatorPickerOpen] = useState(false);
@@ -360,7 +360,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   if (!character) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <p className="font-display text-xl text-zinc-200">Ficha não encontrada</p>
+        <p className="font-display text-xl text-[var(--text-primary)]">Ficha não encontrada</p>
         <Link
           href={`/c/${campaign.id}/characters`}
           className="mt-4 inline-flex items-center gap-2 text-sm text-red-400 hover:text-red-300"
@@ -396,7 +396,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     ? character.systemData.activeResonance as V5ActiveResonance
     : null);
   const clanCompendium = V5_CLAN_COMPENDIUM.find((c) => c.name === character.clan);
-  const effectiveCanEdit = canEdit && editMode;
+  const effectiveCanEdit = canEdit;
   const willpowerAvailable = Math.max(
     0,
     character.willpowerMax - character.willpowerSuperficial - character.willpowerAggravated
@@ -603,7 +603,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const leftColumn = (
     <div className="space-y-2.5">
       {/* Identidade Compacta com DNA do Vitral */}
-      <section className="relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/85 p-3">
+      <section className="relative overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/85 p-3">
         <ClanStainedBackdrop clan={character.clan} />
         <div className="relative z-10 flex items-start gap-3">
           <div className="relative shrink-0">
@@ -611,10 +611,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               <img
                 src={character.avatarUrl}
                 alt={character.name}
-                className="rpg-portrait h-[68px] w-[68px] rounded-xl border border-[var(--border)] object-cover"
+                className="rpg-portrait h-[68px] w-[68px] rounded-[var(--radius-control)] border border-[var(--border)] object-cover"
               />
             ) : (
-              <div className="rpg-portrait flex h-[68px] w-[68px] items-center justify-center rounded-xl border border-[var(--border)] bg-gradient-to-br from-[var(--accent)]/25 to-[var(--bg-base)]">
+              <div className="rpg-portrait flex h-[68px] w-[68px] items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-gradient-to-br from-[var(--accent)]/25 to-[var(--bg-base)]">
                 <span className="font-display text-2xl font-bold text-[var(--text-primary)]">
                   {character.name.slice(0, 1).toUpperCase()}
                 </span>
@@ -629,15 +629,31 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <WodSymbol
-                src={getClanSymbolSrc(character.clan)}
-                alt={character.clan}
-                className="h-5 w-5 text-[var(--accent-muted)]"
-              />
-              <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
-                {character.name}
-              </h1>
+            <div className="flex items-start justify-between gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <WodSymbol
+                  src={getClanSymbolSrc(character.clan)}
+                  alt={character.clan}
+                  className="h-5 w-5 shrink-0 text-[var(--accent-muted)]"
+                />
+                <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
+                  {character.name}
+                </h1>
+              </div>
+              {canEdit ? (
+                <button
+                  type="button"
+                  onClick={() => setProfileEditorOpen((v) => !v)}
+                  aria-expanded={profileEditorOpen}
+                  title={profileEditorOpen ? "Fechar detalhes da ficha" : "Editar perfil da ficha"}
+                  className={cn(
+                    "no-print flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)]",
+                    profileEditorOpen ? "btn-accent" : "btn-ghost-glass"
+                  )}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
             </div>
             <p className="truncate text-xs text-[var(--text-secondary)]">
               {character.clan} · {character.predatorType || "Sem Predador"}
@@ -696,13 +712,13 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </div>
         </div>
 
-        {effectiveCanEdit ? (
+        {profileEditorOpen && canEdit ? (
           <div className="relative z-10 mt-2.5 space-y-2.5 border-t border-[var(--border)] pt-2.5">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setPortraitEditorOpen((v) => !v)}
-                className="btn-ghost-glass inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium"
+                className="btn-ghost-glass inline-flex min-h-[32px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[11px] font-medium"
               >
                 <Pencil className="h-3 w-3" />
                 {portraitEditorOpen ? "Fechar retrato" : "Alterar retrato"}
@@ -752,7 +768,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         generation: Math.max(4, Math.min(16, Number(e.target.value) || 13)),
                       })
                     }
-                    className="input-dark font-mono-num min-h-[38px] w-full rounded-xl px-2 text-xs"
+                    className="input-dark font-mono-num min-h-[38px] w-full rounded-[var(--radius-control)] px-2 text-xs"
                   />
                 </div>
                 <div className="space-y-1">
@@ -769,7 +785,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         bloodPotency: Math.max(0, Math.min(10, Number(e.target.value) || 0)),
                       })
                     }
-                    className="input-dark font-mono-num min-h-[38px] w-full rounded-xl px-2 text-xs"
+                    className="input-dark font-mono-num min-h-[38px] w-full rounded-[var(--radius-control)] px-2 text-xs"
                   />
                 </div>
               </div>
@@ -796,7 +812,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 <button
                   type="button"
                   onClick={() => setClanPickerOpen((v) => !v)}
-                  className="btn-ghost-glass inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs"
+                  className="btn-ghost-glass inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs"
                 >
                   <WodSymbol src={getClanSymbolSrc(character.clan)} className="h-4 w-4 text-[var(--accent-muted)]" />
                   <span>{character.clan}</span>
@@ -804,7 +820,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 </button>
               </div>
               {clanPickerOpen && (
-                <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/90 p-2">
+                <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/90 p-2">
                   {V5_CLANS.map((c) => (
                     <button
                       key={c.name}
@@ -815,7 +831,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         setClanPickerOpen(false);
                       }}
                       className={cn(
-                        "flex min-h-8 items-center gap-1.5 rounded-lg border px-2 text-left text-[11px] transition",
+                        "flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] border px-2 text-left text-[11px] transition",
                         character.clan === c.name
                           ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
                           : "border-transparent text-[var(--text-secondary)] hover:bg-white/5"
@@ -838,7 +854,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 <button
                   type="button"
                   onClick={() => setPredatorPickerOpen((v) => !v)}
-                  className="btn-ghost-glass inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs"
+                  className="btn-ghost-glass inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs"
                 >
                   <PredatorEmblem name={character.predatorType || "Outro"} />
                   <span className="max-w-[140px] truncate">{character.predatorType || "Definir"}</span>
@@ -846,7 +862,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 </button>
               </div>
               {predatorPickerOpen && (
-                <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/90 p-2">
+                <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/90 p-2">
                   {PREDATOR_TYPES.map((p) => (
                     <button
                       key={p}
@@ -857,7 +873,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         setPredatorPickerOpen(false);
                       }}
                       className={cn(
-                        "flex min-h-8 items-center gap-1.5 rounded-lg border px-2 text-left text-[11px] transition",
+                        "flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] border px-2 text-left text-[11px] transition",
                         character.predatorType === p
                           ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
                           : "border-transparent text-[var(--text-secondary)] hover:bg-white/5"
@@ -883,7 +899,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     aria-pressed={sect === s}
                     onClick={() => patchSystemData({ sect: s, sealedSect: s })}
                     className={cn(
-                      "rounded-lg border px-2 py-1 text-[11px] transition",
+                      "rounded-[var(--radius-control)] border px-2 py-1 text-[11px] transition",
                       sect === s
                         ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
                         : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -942,7 +958,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <div
         data-hunger-level={character.hunger}
         className={cn(
-          "v5-hunger-card space-y-2 rounded-xl border bg-[var(--bg-surface)]/80 p-2.5",
+          "v5-hunger-card space-y-2 rounded-[var(--radius-control)] border bg-[var(--bg-surface)]/80 p-2.5",
           character.hunger >= 4 ? "bestial-hunger border-red-600/75" : character.hunger === 3 ? "border-red-800/60" : "border-[var(--border)]"
         )}
       >
@@ -986,7 +1002,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               onClick={() => void runQuickRouse("blush")}
               title="Rubor da Vida (1 Checagem de Sangue)"
               className={cn(
-                "inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border px-1.5 text-[10px] font-semibold transition",
+                "inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border px-1.5 text-[10px] font-semibold transition",
                 blushOfLife
                   ? "border-rose-500/70 bg-rose-950/70 text-rose-100"
                   : "border-rose-500/25 bg-rose-950/20 text-rose-200/90 hover:border-rose-500/60 hover:bg-rose-950/40"
@@ -1000,7 +1016,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               disabled={quickRouseBusy || currentCharacter.healthSuperficial <= 0}
               onClick={() => void runQuickRouse("mend")}
               title={`Curar Dano Superficial (${bpInfo.mending})`}
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-emerald-500/25 bg-emerald-950/20 px-1.5 text-[10px] font-semibold text-emerald-200/90 transition hover:border-emerald-500/60 hover:bg-emerald-950/40 disabled:opacity-45"
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-emerald-500/25 bg-emerald-950/20 px-1.5 text-[10px] font-semibold text-emerald-200/90 transition hover:border-emerald-500/60 hover:bg-emerald-950/40 disabled:opacity-45"
             >
               <HeartPulse className="h-3 w-3 shrink-0 text-emerald-400" />
               <span className="truncate">Curar</span>
@@ -1010,7 +1026,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               disabled={quickRouseBusy}
               onClick={() => void runQuickRouse("rouse")}
               title="Rouse Check rápido (1d10 direto)"
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-red-500/30 bg-red-950/25 px-1.5 text-[10px] font-semibold text-red-200/90 transition hover:border-red-500/65 hover:bg-red-950/45"
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-red-500/30 bg-red-950/25 px-1.5 text-[10px] font-semibold text-red-200/90 transition hover:border-red-500/65 hover:bg-red-950/45"
             >
               <Droplet className="h-3 w-3 shrink-0 text-red-400" />
               <span className="truncate">Rouse 1d10</span>
@@ -1019,7 +1035,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         )}
 
         {/* Slot de Ressonância de Sangue Ativa */}
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[var(--bg-base)]/75 px-2.5 py-1.5 text-[11px]">
+        <div className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-white/10 bg-[var(--bg-base)]/75 px-2.5 py-1.5 text-[11px]">
           {activeResonance ? (
             <>
               <div className="min-w-0 flex-1">
@@ -1094,7 +1110,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       />
 
       {/* Atributos Compactos */}
-      <section className="v5-panel-surface space-y-2.5 rounded-xl border border-[var(--border)] p-3">
+      <section className="v5-panel-surface space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold tracking-wider text-amber-200/90 uppercase">
             Atributos
@@ -1157,7 +1173,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   const centerColumn = (
-    <section className="v5-panel-surface space-y-4 rounded-xl border border-[var(--border)] p-4">
+    <section className="v5-panel-surface space-y-4 rounded-[var(--radius-control)] border border-[var(--border)] p-4">
       <div className="vtm-scroll sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
         {(
           [
@@ -1282,7 +1298,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       {activeTab === "clan_predator" ? (
         <div className="space-y-4 text-xs">
           {/* Dossiê do Clã com Vitral */}
-          <div className="relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
+          <div className="relative overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
             <ClanStainedBackdrop clan={character.clan} />
             <div className="relative z-10 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1318,11 +1334,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               </div>
               {clanCompendium ? (
                 <div className="grid gap-2 pt-1 sm:grid-cols-2">
-                  <div className="rounded-lg border border-red-900/40 bg-red-950/20 p-2.5">
+                  <div className="rounded-[var(--radius-control)] border border-red-900/40 bg-red-950/20 p-2.5">
                     <p className="font-semibold text-red-300">Perdição</p>
                     <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">{clanCompendium.bane}</p>
                   </div>
-                  <div className="rounded-lg border border-amber-900/40 bg-amber-950/20 p-2.5">
+                  <div className="rounded-[var(--radius-control)] border border-amber-900/40 bg-amber-950/20 p-2.5">
                     <p className="font-semibold text-amber-300">Compulsão</p>
                     <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">{clanCompendium.compulsion}</p>
                   </div>
@@ -1333,7 +1349,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
           <div className="grid gap-3 md:grid-cols-2">
             {/* Tipo de Predador */}
-            <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+            <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
               <div className="flex items-center gap-2">
                 <PredatorEmblem name={character.predatorType || "Outro"} />
                 <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
@@ -1362,11 +1378,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             </div>
 
             {/* Corte, Seita, Status & Culto */}
-            <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
               <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                 Corte, Seita & Culto
               </h3>
-              {effectiveCanEdit ? (
+              {profileEditorOpen && canEdit ? (
                 <div className="space-y-2">
                   <div>
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Seita</span>
@@ -1378,7 +1394,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                           aria-pressed={sect === s}
                           onClick={() => patchSystemData({ sect: s, sealedSect: s })}
                           className={cn(
-                            "rounded-lg border px-2 py-1 text-[11px]",
+                            "rounded-[var(--radius-control)] border px-2 py-1 text-[11px]",
                             sect === s
                               ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
                               : "border-[var(--border)] text-[var(--text-muted)]"
@@ -1408,7 +1424,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                             aria-pressed={statusRank === n}
                             onClick={() => patchSystemData({ status: n })}
                             className={cn(
-                              "font-mono-num h-8 w-8 rounded-lg border text-xs font-bold",
+                              "font-mono-num h-8 w-8 rounded-[var(--radius-control)] border text-xs font-bold",
                               statusRank === n
                                 ? "border-[var(--accent)] bg-[var(--accent)]/25 text-[var(--text-primary)]"
                                 : "border-[var(--border)] text-[var(--text-muted)]"
@@ -1447,11 +1463,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           </div>
 
           {/* Ambição, Desejo, Abraço & Marca da Morte */}
-          <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+          <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
             <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
               Ambição, Desejo & História do Abraço
             </h3>
-            {effectiveCanEdit ? (
+            {profileEditorOpen && canEdit ? (
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <FieldInput label="Ambição" value={character.ambition} disabled={!effectiveCanEdit} onChange={(v) => queuePatch({ ambition: v })} />
                 <FieldInput label="Desejo" value={character.desire} disabled={!effectiveCanEdit} onChange={(v) => queuePatch({ desire: v })} />
@@ -1468,17 +1484,17 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     value={embraceMemory}
                     onChange={(e) => patchSystemData({ embraceMemory: e.target.value }, false)}
                     placeholder="O que aconteceu na noite em que você morreu e despertou..."
-                    className="input-dark w-full rounded-xl p-2.5 text-xs"
+                    className="input-dark w-full rounded-[var(--radius-control)] p-2.5 text-xs"
                   />
                 </div>
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-amber-500/25 bg-amber-950/15 p-2.5">
+                <div className="rounded-[var(--radius-control)] border border-amber-500/25 bg-amber-950/15 p-2.5">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Ambição</p>
                   <p className="mt-0.5 text-xs text-[var(--text-primary)]">{character.ambition || "Não definida"}</p>
                 </div>
-                <div className="rounded-lg border border-rose-500/25 bg-rose-950/15 p-2.5">
+                <div className="rounded-[var(--radius-control)] border border-rose-500/25 bg-rose-950/15 p-2.5">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-300">Desejo</p>
                   <p className="mt-0.5 text-xs text-[var(--text-primary)]">{character.desire || "Não definido"}</p>
                 </div>
@@ -1539,7 +1555,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   const rightColumn = (
-    <section className="v5-panel-surface flex flex-col gap-2.5 rounded-xl border border-[var(--border)] p-3.5 lg:h-full">
+    <section className="v5-panel-surface flex flex-col gap-2.5 rounded-[var(--radius-control)] border border-[var(--border)] p-3.5 lg:h-full">
       <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
         <div className="flex gap-3">
           <button
@@ -1706,7 +1722,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5">
-                    {effectiveCanEdit ? (
+                    {profileEditorOpen && canEdit ? (
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -1771,14 +1787,14 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         </>
       ) : (
         <div className="vtm-scroll space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
-          {effectiveCanEdit ? (
-            <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-2.5">
+          {profileEditorOpen && canEdit ? (
+            <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-2.5">
               <input
                 type="text"
                 value={specSkillSearch}
                 onChange={(e) => setSpecSkillSearch(e.target.value)}
                 placeholder="Filtrar perícia..."
-                className="input-dark min-h-8 w-full rounded-lg px-2.5 text-xs"
+                className="input-dark min-h-8 w-full rounded-[var(--radius-control)] px-2.5 text-xs"
               />
               <div className="vtm-scroll flex max-h-28 flex-wrap gap-1 overflow-y-auto pr-1">
                 {SKILLS.filter((s) =>
@@ -1806,7 +1822,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   value={specLabel}
                   onChange={(e) => setSpecLabel(e.target.value)}
                   placeholder="Ex.: Furtividade Urbana"
-                  className="input-dark min-h-[36px] flex-1 rounded-lg px-2.5 text-xs"
+                  className="input-dark min-h-[36px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
                 />
                 <button
                   type="button"
@@ -1823,7 +1839,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     );
                     setSpecLabel("");
                   }}
-                  className="btn-accent rounded-lg px-3 text-xs font-semibold"
+                  className="btn-accent rounded-[var(--radius-control)] px-3 text-xs font-semibold"
                 >
                   Add
                 </button>
@@ -1837,13 +1853,13 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               return (
                 <div
                   key={sp.id}
-                  className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/70 px-2.5 py-1.5 text-xs"
+                  className="flex items-center justify-between rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/70 px-2.5 py-1.5 text-xs"
                 >
                   <span>
                     <strong className="text-[var(--text-primary)]">{sk?.label}:</strong>{" "}
                     <span className="text-[var(--text-secondary)]">{sp.label}</span>
                   </span>
-                  {effectiveCanEdit ? (
+                  {profileEditorOpen && canEdit ? (
                     <button
                       type="button"
                       onClick={() =>
@@ -1905,9 +1921,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
               </button>
             </div>
           }
-          canEdit={canEdit}
-          isEditMode={editMode}
-          onToggleEditMode={() => setEditMode((v) => !v)}
           onOpenTree={() => router.push(`/c/${campaign.id}/relations`)}
           onOpenCompendium={() => setCompendium({ open: true, mode: "powers" })}
           onOpenDice={openGlobalDice}
@@ -2064,7 +2077,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 Vantagens, Qualidades & Defeitos
               </h2>
               {character.advantages.length === 0 ? (
-                <p className="text-zinc-500">Nenhum item.</p>
+                <p className="text-[var(--text-muted)]">Nenhum item.</p>
               ) : (
                 character.advantages.map((adv) => (
                   <p key={adv.id}>
@@ -2080,7 +2093,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 Pilares & Convicções
               </h2>
               {character.touchstones.length === 0 ? (
-                <p className="text-zinc-500">Nenhum Pilar.</p>
+                <p className="text-[var(--text-muted)]">Nenhum Pilar.</p>
               ) : (
                 character.touchstones.map((ts) => (
                   <p key={ts.id}>
@@ -2255,7 +2268,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#2a2a2e] text-zinc-400">
+              <tr className="border-b border-[#2a2a2e] text-[var(--text-secondary)]">
                 <th className="px-2 py-2">Nível</th>
                 <th className="px-2 py-2">Surto</th>
                 <th className="px-2 py-2">Cura / Teste</th>
@@ -2272,7 +2285,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   className={cn(
                     row.level === character.bloodPotency
                       ? "bg-[#8a0303]/25 text-white"
-                      : "text-zinc-300"
+                      : "text-[var(--text-secondary)]"
                   )}
                 >
                   <td className="font-mono-num px-2 py-2 font-bold">{row.level}</td>
@@ -2281,7 +2294,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   <td className="px-2 py-2">{row.powerBonus}</td>
                   <td className="px-2 py-2">{row.rouseReroll}</td>
                   <td className="font-mono-num px-2 py-2">{row.baneSeverity}</td>
-                  <td className="px-2 py-2 text-zinc-400">{row.feedingPenalty}</td>
+                  <td className="px-2 py-2 text-[var(--text-secondary)]">{row.feedingPenalty}</td>
                 </tr>
               ))}
             </tbody>
@@ -2316,7 +2329,7 @@ function FieldInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75",
+          "min-h-[40px] w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-75",
           bold && "font-display font-semibold"
         )}
       />
@@ -2409,7 +2422,7 @@ function DisciplinesTab({
         <button
           type="button"
           onClick={() => onOpenCompendium()}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
         >
           <BookOpen className="h-4 w-4 text-[var(--accent)]" />
           Compêndio de Poderes
@@ -2420,7 +2433,7 @@ function DisciplinesTab({
             <button
               type="button"
               onClick={() => setShowDiscPicker((v) => !v)}
-              className="btn-accent inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
+              className="btn-accent inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-control)] px-4 text-xs font-semibold"
             >
               <Plus className="h-3.5 w-3.5" />
               Adicionar Disciplina
@@ -2430,7 +2443,7 @@ function DisciplinesTab({
       </div>
 
       {canEdit && showDiscPicker ? (
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/90 p-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/90 p-3 sm:grid-cols-3">
           {V5_DISCIPLINES.map((discName) => {
             const owned = disciplines.some((d) => d.name.toLowerCase() === discName.toLowerCase());
             return (
@@ -2439,7 +2452,7 @@ function DisciplinesTab({
                 type="button"
                 disabled={owned}
                 onClick={() => addDiscipline(discName)}
-                className="flex min-h-9 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 text-left text-xs text-[var(--text-primary)] transition hover:border-[var(--accent)] disabled:opacity-40"
+                className="flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 text-left text-xs text-[var(--text-primary)] transition hover:border-[var(--accent)] disabled:opacity-40"
               >
                 <WodSymbol src={getDisciplineSymbolSrc(discName)} className="h-4 w-4 shrink-0 text-[var(--accent-muted)]" />
                 <span className="truncate">{discName}</span>
@@ -2450,7 +2463,7 @@ function DisciplinesTab({
       ) : null}
 
       {disciplines.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-sm text-[var(--text-muted)]">
+        <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-6 text-center text-sm text-[var(--text-muted)]">
           Nenhuma Disciplina adicionada ainda.
         </p>
       ) : (
@@ -2458,7 +2471,7 @@ function DisciplinesTab({
           {disciplines.map((disc) => (
             <div
               key={disc.id}
-              className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5"
+              className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
                 <div className="flex items-center gap-2">
@@ -2548,7 +2561,7 @@ function DisciplinesTab({
                               onChange={(e) =>
                                 updatePower(disc.id, power.id, { name: e.target.value })
                               }
-                              className="input-dark min-h-9 w-full rounded-lg px-2.5 py-1 text-xs font-semibold"
+                              className="input-dark min-h-9 w-full rounded-[var(--radius-control)] px-2.5 py-1 text-xs font-semibold"
                             />
                           </label>
                           <label className="space-y-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -2563,7 +2576,7 @@ function DisciplinesTab({
                                   level: Math.max(1, Math.min(5, Number(e.target.value) || 1)),
                                 })
                               }
-                              className="input-dark font-mono-num min-h-9 w-full rounded-lg px-2 py-1 text-center text-xs"
+                              className="input-dark font-mono-num min-h-9 w-full rounded-[var(--radius-control)] px-2 py-1 text-center text-xs"
                             />
                           </label>
                         </div>
@@ -2577,7 +2590,7 @@ function DisciplinesTab({
                                 updatePower(disc.id, power.id, { cost: e.target.value })
                               }
                               placeholder="Ex.: 1 Checagem de Sangue ou Grátis"
-                              className="input-dark min-h-9 w-full rounded-lg px-2.5 py-1 text-xs"
+                              className="input-dark min-h-9 w-full rounded-[var(--radius-control)] px-2.5 py-1 text-xs"
                             />
                           </label>
                           <label className="space-y-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -2589,7 +2602,7 @@ function DisciplinesTab({
                                 updatePower(disc.id, power.id, { dicePool: e.target.value })
                               }
                               placeholder="Ex.: Raciocínio + Prontidão"
-                              className="input-dark min-h-9 w-full rounded-lg px-2.5 py-1 text-xs"
+                              className="input-dark min-h-9 w-full rounded-[var(--radius-control)] px-2.5 py-1 text-xs"
                             />
                           </label>
                         </div>
@@ -2602,7 +2615,7 @@ function DisciplinesTab({
                               updatePower(disc.id, power.id, { description: e.target.value })
                             }
                             placeholder="Descreva o efeito mecânico do poder..."
-                            className="input-dark w-full rounded-lg p-2 text-xs"
+                            className="input-dark w-full rounded-[var(--radius-control)] p-2 text-xs"
                           />
                         </label>
                       </div>
@@ -2689,7 +2702,7 @@ function AdvantagesAndTouchstonesTab({
   return (
     <div className="grid gap-4 2xl:grid-cols-2">
       {/* Vantagens, Antecedentes e Defeitos */}
-      <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
             Vantagens, Qualidades & Defeitos
@@ -2698,7 +2711,7 @@ function AdvantagesAndTouchstonesTab({
             <button
               type="button"
               onClick={onOpenCompendium}
-              className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium"
+              className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
             >
               <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" />
               Compêndio
@@ -2707,7 +2720,7 @@ function AdvantagesAndTouchstonesTab({
               <button
                 type="button"
                 onClick={() => setShowAddAdv((v) => !v)}
-                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Adicionar
@@ -2723,7 +2736,7 @@ function AdvantagesAndTouchstonesTab({
             advantages.map((adv) => (
               <div
                 key={adv.id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+                className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -2766,7 +2779,7 @@ function AdvantagesAndTouchstonesTab({
         </div>
 
         {editMode && showAddAdv ? (
-          <div className="space-y-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+          <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
             <ChoiceChips
               label="Tipo"
               value={type}
@@ -2784,7 +2797,7 @@ function AdvantagesAndTouchstonesTab({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Nome (ex.: Recursos, Refúgio...)"
-                className="input-dark min-h-[36px] min-w-[150px] flex-1 rounded-lg px-2.5 text-xs"
+                className="input-dark min-h-[36px] min-w-[150px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
               />
               <DotRating value={dots} min={1} max={5} onChange={setDots} />
             </div>
@@ -2794,12 +2807,12 @@ function AdvantagesAndTouchstonesTab({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Notas / efeito..."
-                className="input-dark min-h-[36px] min-w-[160px] flex-1 rounded-lg px-2.5 text-xs"
+                className="input-dark min-h-[36px] min-w-[160px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
               />
               <button
                 type="button"
                 onClick={() => setShowAddAdv(false)}
-                className="btn-ghost-glass min-h-[36px] rounded-lg px-3 text-xs font-medium"
+                className="btn-ghost-glass min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-medium"
               >
                 Cancelar
               </button>
@@ -2816,7 +2829,7 @@ function AdvantagesAndTouchstonesTab({
                   setDots(1);
                   setShowAddAdv(false);
                 }}
-                className="btn-accent min-h-[36px] rounded-lg px-3 text-xs font-semibold"
+                className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
               >
                 Salvar
               </button>
@@ -2826,7 +2839,7 @@ function AdvantagesAndTouchstonesTab({
       </div>
 
       {/* Pilares e Convicções em Polaroids */}
-      <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
             Pilares & Convicções (Touchstones)
@@ -2835,7 +2848,7 @@ function AdvantagesAndTouchstonesTab({
             <button
               type="button"
               onClick={() => setShowAddTs((v) => !v)}
-              className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+              className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
             >
               <Plus className="h-3.5 w-3.5" />
               Adicionar
@@ -2858,7 +2871,7 @@ function AdvantagesAndTouchstonesTab({
                   key={ts.id}
                   data-status={status}
                   className={cn(
-                    "relative flex flex-col justify-between gap-2.5 rounded-lg border bg-[#161116] p-2.5 shadow-md transition",
+                    "relative flex flex-col justify-between gap-2.5 rounded-[var(--radius-control)] border bg-[#161116] p-2.5 shadow-md transition",
                     status === "destroyed"
                       ? "border-red-700/75 opacity-80"
                       : status === "injured"
@@ -2960,7 +2973,7 @@ function AdvantagesAndTouchstonesTab({
         </div>
 
         {editMode && showAddTs ? (
-          <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
             <ChoiceChips
               label="Vínculo"
               value={tsBond}
@@ -2977,7 +2990,7 @@ function AdvantagesAndTouchstonesTab({
               value={tsName}
               onChange={(e) => setTsName(e.target.value)}
               placeholder="Nome do Pilar mortal..."
-              className="input-dark min-h-[36px] w-full rounded-lg px-2.5 text-xs"
+              className="input-dark min-h-[36px] w-full rounded-[var(--radius-control)] px-2.5 text-xs"
             />
             <div className="flex gap-2">
               <input
@@ -2985,12 +2998,12 @@ function AdvantagesAndTouchstonesTab({
                 value={tsConviction}
                 onChange={(e) => setTsConviction(e.target.value)}
                 placeholder="Convicção ligada a ele..."
-                className="input-dark min-h-[36px] flex-1 rounded-lg px-2.5 text-xs"
+                className="input-dark min-h-[36px] flex-1 rounded-[var(--radius-control)] px-2.5 text-xs"
               />
               <button
                 type="button"
                 onClick={() => setShowAddTs(false)}
-                className="btn-ghost-glass min-h-[36px] rounded-lg px-3 text-xs font-medium"
+                className="btn-ghost-glass min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-medium"
               >
                 Cancelar
               </button>
@@ -3006,7 +3019,7 @@ function AdvantagesAndTouchstonesTab({
                   setTsConviction("");
                   setShowAddTs(false);
                 }}
-                className="btn-accent min-h-[36px] rounded-lg px-3 text-xs font-semibold"
+                className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
               >
                 Salvar
               </button>
@@ -3067,7 +3080,7 @@ function InventoryAndNotesTab({
   return (
     <div className="space-y-4">
       {/* O Que Você Carrega na Noite */}
-      <section className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      <section className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
             O Que Você Carrega na Noite
@@ -3082,7 +3095,7 @@ function InventoryAndNotesTab({
             return (
               <div
                 key={slot.key}
-                className="flex flex-col justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+                className="flex flex-col justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
               >
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-muted)]">
@@ -3150,7 +3163,7 @@ function InventoryAndNotesTab({
       </section>
 
       <div className="grid gap-4 2xl:grid-cols-2">
-      <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="min-w-0 font-display text-base font-semibold text-[var(--text-primary)]">
             Inventário & Pertences
@@ -3161,7 +3174,7 @@ function InventoryAndNotesTab({
                 <button
                   type="button"
                   onClick={onOpenCompendium}
-                  className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+                  className="btn-ghost-glass inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   Compêndio
@@ -3170,7 +3183,7 @@ function InventoryAndNotesTab({
               <button
                 type="button"
                 onClick={() => setShowAddItem((v) => !v)}
-                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold"
+                className="btn-accent inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Adicionar
@@ -3186,7 +3199,7 @@ function InventoryAndNotesTab({
             otherItems.map((item) => (
               <div
                 key={item.id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3"
+                className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3"
               >
                 <div>
                   <p className="text-sm font-medium text-[var(--text-primary)]">
@@ -3219,21 +3232,21 @@ function InventoryAndNotesTab({
         </div>
 
         {canEdit && showAddItem ? (
-          <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
             <div className="flex flex-wrap gap-2">
               <input
                 type="text"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
                 placeholder="Item (ex.: Pistola 9mm, Celular descartável)"
-                className="min-h-[36px] min-w-[160px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
+                className="min-h-[36px] min-w-[160px] flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-primary)]"
               />
               <input
                 type="text"
                 value={itemCategory}
                 onChange={(e) => setItemCategory(e.target.value)}
                 placeholder="Categoria"
-                className="min-h-[36px] w-28 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
+                className="min-h-[36px] w-28 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
               />
               <input
                 type="number"
@@ -3241,7 +3254,7 @@ function InventoryAndNotesTab({
                 max={999}
                 value={itemQty}
                 onChange={(e) => setItemQty(Math.max(1, Number(e.target.value) || 1))}
-                className="font-mono-num min-h-[36px] w-16 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 text-center text-xs text-[var(--text-primary)]"
+                className="font-mono-num min-h-[36px] w-16 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 text-center text-xs text-[var(--text-primary)]"
               />
             </div>
             <div className="flex gap-2">
@@ -3250,7 +3263,7 @@ function InventoryAndNotesTab({
                 value={itemNotes}
                 onChange={(e) => setItemNotes(e.target.value)}
                 placeholder="Observações..."
-                className="min-h-[36px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
+                className="min-h-[36px] flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 text-xs text-[var(--text-secondary)]"
               />
               <button
                 type="button"
@@ -3271,7 +3284,7 @@ function InventoryAndNotesTab({
                   setItemQty(1);
                   setShowAddItem(false);
                 }}
-                className="btn-accent min-h-[36px] rounded-lg px-3 text-xs font-semibold"
+                className="btn-accent min-h-[36px] rounded-[var(--radius-control)] px-3 text-xs font-semibold"
               >
                 Salvar
               </button>
@@ -3280,7 +3293,7 @@ function InventoryAndNotesTab({
         ) : null}
       </div>
 
-      <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      <div className="min-w-0 space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex items-center gap-2">
           <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
           <h4 className="font-display text-base font-semibold text-[var(--text-primary)]">
@@ -3294,10 +3307,10 @@ function InventoryAndNotesTab({
             onChange={(e) => onNotesChange(e.target.value)}
             maxLength={20000}
             placeholder="Diário pessoal, contatos, dívidas de favores (Boons), pistas..."
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+            className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
           />
         ) : personalNotes.trim() ? (
-          <div className="rounded-lg bg-[var(--bg-surface)]/50 p-3">
+          <div className="rounded-[var(--radius-control)] bg-[var(--bg-surface)]/50 p-3">
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-secondary)]">
               {personalNotes}
             </p>
@@ -3337,7 +3350,7 @@ function HavenTab({
 
   if (!havenPlan || havenDots <= 0) {
     return (
-      <div className="space-y-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-base)]/60 p-6 text-center">
+      <div className="space-y-3 rounded-[var(--radius-control)] border border-dashed border-[var(--border)] bg-[var(--bg-base)]/60 p-6 text-center">
         <Home className="mx-auto h-8 w-8 text-[var(--accent-muted)]" />
         <div className="space-y-1">
           <h3 className="font-display text-base font-semibold text-[var(--text-primary)]">
@@ -3354,7 +3367,7 @@ function HavenTab({
                 key={dots}
                 type="button"
                 onClick={() => onAddHaven(dots)}
-                className="btn-ghost-glass min-h-9 rounded-lg px-3 text-xs font-semibold"
+                className="btn-ghost-glass min-h-9 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
               >
                 + Refúgio ({dots}•)
               </button>
@@ -3368,7 +3381,7 @@ function HavenTab({
   return (
     <div className="space-y-4">
       {canEdit && (
-        <div className="grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-3.5 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-3.5 sm:grid-cols-2">
           <FieldInput
             label="Nome do Refúgio"
             value={havenName}
@@ -3388,7 +3401,7 @@ function HavenTab({
                     aria-pressed={havenPlan.id === p.id}
                     onClick={() => onUpdateSystemData({ havenSite: p.id })}
                     className={cn(
-                      "rounded-lg border px-2.5 py-1.5 text-xs transition",
+                      "rounded-[var(--radius-control)] border px-2.5 py-1.5 text-xs transition",
                       havenPlan.id === p.id
                         ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
                         : "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
@@ -3410,7 +3423,7 @@ function HavenTab({
         name={havenName}
       />
 
-      <section className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
+      <section className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-4">
         <div className="flex items-center justify-between">
           <h4 className="font-display text-sm font-semibold text-[var(--text-primary)]">
             Resumo Tático do Refúgio ({havenDots}•)
@@ -3420,7 +3433,7 @@ function HavenTab({
         {benefits.length > 0 ? (
           <dl className="grid gap-2 sm:grid-cols-2">
             {benefits.map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-white/10 bg-[var(--bg-surface)] px-3 py-2 text-xs">
+              <div key={label} className="rounded-[var(--radius-control)] border border-white/10 bg-[var(--bg-surface)] px-3 py-2 text-xs">
                 <dt className="font-semibold text-amber-200">{label}</dt>
                 <dd className="mt-0.5 text-[var(--text-secondary)]">{value}</dd>
               </div>
