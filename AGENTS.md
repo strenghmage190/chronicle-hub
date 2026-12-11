@@ -32,3 +32,10 @@
 ## Interface e CSS
 Para qualquer tarefa de UI/CSS, siga `DESIGN.md` e [.agents/skills/chronicle-craft/SKILL.md](.agents/skills/chronicle-craft/SKILL.md). Crie a branch a partir da `main` antes de editar.
 Rode `npx vitest run src/lib/designGuard.test.ts` e, se alterar lógica ou atualização de dados, rode também o teste Vitest do módulo afetado.
+
+## Arquitetura multissistema
+
+- Parta de `src/lib/systems/catalog.ts` para IDs, nomes em pt-BR e temas. Preserve as fichas salvas e os fluxos de V20 e Sistema Livre ao alterar o núcleo compartilhado.
+- Compartilhe autenticação, permissões, sincronização, histórico e shells. Mantenha validação de ficha, resolução de dados, recursos e ferramentas do Mestre junto ao módulo do RPG. Confira as regras da edição nos materiais adotados pelo projeto antes de automatizar custos ou progressão.
+- Ao ampliar um sistema ou planejar uma extensão, consulte [Sistemas e extensões](docs/sistemas-e-extensoes.md). Use a infraestrutura Firebase existente e carregue recursos opcionais pesados sob demanda.
+- Delimite o público na leitura dos dados. Rolagens secretas, nós ocultos e mensagens individuais exigem autorização também em projeções, exportações e integrações externas.
