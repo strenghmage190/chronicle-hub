@@ -7,6 +7,8 @@ import { applySheetFields, changedSheetFields } from "@/lib/systems/sheetPatch";
 
 import {
   ArrowLeft,
+  ArrowRight,
+  Undo2,
   Backpack,
   BookOpen,
   Check,
@@ -1126,11 +1128,31 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 const card = mutationByCode.get(code);
                 if (!card || data.passedMutationCards.includes(code)) return null;
                 const acquiredLevels = data.mutations.find(m => m.cardCode === code && m.name === card.name)?.acquiredLevels;
-                return <MutationCard key={code} mutation={{...card, acquiredLevels}} progressiveReveal levelAction={n => levelAction(code,n)}
-                  actions={canEdit && <button className="btn-ghost-glass" disabled={manifesting} onClick={() => manifest({type:"pass",code})}>Passar carta</button>}/>;
+                return (
+                  <MutationCard key={code} mutation={{ ...card, acquiredLevels }} progressiveReveal
+                    levelAction={n => levelAction(code, n)}
+                    actions={canEdit && (
+                      <button type="button" className="btn-ghost-glass assim-hand-action w-full"
+                        aria-label={`Passar carta ${code} · ${card.name}`} disabled={manifesting}
+                        onClick={() => manifest({ type: "pass", code })}>
+                        Passar carta <ArrowRight size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                  />
+                );
               })}
             </div>
-            {data.passedMutationCards.map(code => <button key={code} className="btn-ghost-glass" disabled={!canEdit || manifesting} onClick={() => manifest({type:"restore",code})}>Retomar {code}</button>)}
+            {data.passedMutationCards.length > 0 && (
+              <div role="group" aria-label="Cartas passadas" className="flex flex-wrap gap-2">
+                {data.passedMutationCards.map(code => (
+                  <button key={code} type="button" className="btn-ghost-glass assim-hand-action"
+                    title={mutationByCode.get(code)?.name}
+                    disabled={!canEdit || manifesting} onClick={() => manifest({ type: "restore", code })}>
+                    <Undo2 size={15} aria-hidden="true" /> Retomar {code}
+                  </button>
+                ))}
+              </div>
+            )}
           </>}
           <h3>Mutações adquiridas</h3>
           {(() => {
