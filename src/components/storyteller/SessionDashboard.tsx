@@ -18,7 +18,12 @@ import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
-import { EnemyForgeWizard, type ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
+import type { ForgeSeed } from "@/components/wiki/studio/EnemyForgeWizard";
+
+const EnemyForgeWizard = dynamic(
+  () => import("@/components/wiki/studio/EnemyForgeWizard").then((m) => m.EnemyForgeWizard),
+  { ssr: false }
+);
 import { BeyondersMissions } from "./BeyondersMissions";
 import { HungerTracker } from "@/components/ui/HungerTracker";
 import { V20HealthTrack } from "@/components/character/shared/V20HealthTrack";

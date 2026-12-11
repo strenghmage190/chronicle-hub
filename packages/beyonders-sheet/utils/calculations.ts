@@ -177,7 +177,10 @@ export function getBeyondersSoulResources(character: {
 // Calculates derived pools using primary PathwayData fields.
 export const computeDerivedFromPrimary = (
   agent: AgentData,
-  pathway: PathwayData
+  pathway: Pick<
+    PathwayData,
+    "pvBase" | "pvPorAvanço" | "peBase" | "pePorAvanço" | "vontadeBonus" | "sanidade"
+  >
 ) => {
   const { attributes, character, protections } = agent;
   // sequence undefined (new character) → treat as 9 (starting level, no levels advanced)

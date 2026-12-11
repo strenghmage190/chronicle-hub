@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { mergeCompendiumItems } from "@/lib/compendium/merge";
-import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { subscribeHomebrewItems, type StoredHomebrewItem } from "@/lib/firebase/homebrew";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -73,7 +73,7 @@ export function useWizardCatalog(params: {
     };
   }, [campaignId, isStoryteller]);
 
-  const officialItems = useMemo(() => getOfficialCompendiumItems(system), [system]);
+  const officialItems = useOfficialCompendiumItems(system, true);
 
   const items = useMemo(
     () =>

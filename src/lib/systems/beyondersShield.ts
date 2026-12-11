@@ -1,4 +1,4 @@
-import PATHWAYS_DATA from "../../../packages/beyonders-sheet/data/pathways";
+import { PATHWAY_DERIVED_STATS } from "../../../packages/beyonders-sheet/data/pathwayStats";
 import { computeDerivedFromPrimary, getBeyondersSoulResources } from "../../../packages/beyonders-sheet/utils/calculations";
 import type { AgentData } from "../../../packages/beyonders-sheet/types";
 import { paRequirementsBySequence } from "../../../packages/beyonders-sheet/constants";
@@ -31,7 +31,7 @@ export function shieldStats(agent: ShieldAgent) {
   const points = number(pointsField, boon ? 0 : number("pa", 0));
   const digestion = points + number(boon ? "boonPaSpent" : "paTotalGasto", 0);
   const { humanity, divinity, willpower, whisperPoints } = getBeyondersSoulResources(ch);
-  const path = PATHWAYS_DATA[pathway];
+  const path = PATHWAY_DERIVED_STATS[pathway];
   const derived =
     path &&
     computeDerivedFromPrimary(

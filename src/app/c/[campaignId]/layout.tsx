@@ -152,37 +152,6 @@ export default function CampaignLayout({ children }: { children: ReactNode }) {
       ? isCampaignStoryteller(campaign, effectiveMember, user?.uid)
       : false;
 
-  // Idle-prefetch main sidebar routes once campaign context is ready
-  useEffect(() => {
-    if (!campaign || !effectiveMember) return;
-    const base = `/c/${campaign.id}`;
-    const routes = [
-      isStoryteller ? `${base}/session` : base,
-      `${base}/characters`,
-      `${base}/npcs`,
-      `${base}/factions`,
-      `${base}/locations`,
-      `${base}/map`,
-      `${base}/relations`,
-      `${base}/diary`,
-      `${base}/documents`,
-    ];
-
-    const prefetchAll = () => {
-      for (const route of routes) {
-        router.prefetch(route);
-      }
-    };
-
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      const idleId = window.requestIdleCallback(prefetchAll, { timeout: 1500 });
-      return () => window.cancelIdleCallback(idleId);
-    }
-
-    const timer = setTimeout(prefetchAll, 400);
-    return () => clearTimeout(timer);
-  }, [campaign, effectiveMember, isStoryteller, router]);
-
   const contextValue = useMemo(
     () =>
       campaign && effectiveMember

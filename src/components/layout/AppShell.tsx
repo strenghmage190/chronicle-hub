@@ -627,7 +627,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] transition-all duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
+          "no-print hidden shrink-0 border-r border-[var(--border)] bg-[var(--bg-sidebar)] transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col",
           sidebarCollapsed ? "w-16" : "w-[264px]"
         )}
       >
