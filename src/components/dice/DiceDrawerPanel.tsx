@@ -1629,13 +1629,13 @@ function StandardDiceDrawer({
                           return (
                             <>
                               <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-                                <span className="rounded-lg border border-lime-500/45 bg-lime-950/40 px-2.5 py-1 text-lime-300">
+                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="sucesso">
                                   <AssimilationGlyph kind="sucesso" /> {sumS} Sucesso{sumS === 1 ? "" : "s"}
                                 </span>
-                                <span className="rounded-lg border border-sky-400/45 bg-sky-950/40 px-2.5 py-1 text-sky-300">
+                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="adaptacao">
                                   <AssimilationGlyph kind="adaptacao" /> {sumA} Adaptaç{sumA === 1 ? "ão" : "ões"}
                                 </span>
-                                <span className="rounded-lg border border-rose-500/45 bg-rose-950/40 px-2.5 py-1 text-rose-300">
+                                <span className="assim-result-count rounded-lg px-2.5 py-1" data-kind="pressao">
                                   <AssimilationGlyph kind="pressao" /> {sumP} Press{sumP === 1 ? "ão" : "ões"}
                                 </span>
                               </div>
@@ -1677,7 +1677,7 @@ function StandardDiceDrawer({
                                           d.sucesso > 0
                                             ? "text-lime-300"
                                             : d.adaptacao > 0
-                                              ? "text-sky-300"
+                                              ? "text-[#bac89e]"
                                               : d.pressao > 0
                                                 ? "text-rose-300"
                                                 : "text-[var(--text-muted)]"
@@ -1701,7 +1701,7 @@ function StandardDiceDrawer({
                                       +1 Manter (Empenho)
                                     </button>
                                   )}
-                                  <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
+                                  <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="assim-cta-primary max-w-fit">
                                     Confirmar Seleção
                                   </button>
                                 </div>

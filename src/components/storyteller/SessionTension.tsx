@@ -126,7 +126,7 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
   return (
     <section aria-label={label} className={"session-tension space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4"}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-display flex flex-auto items-center gap-2 text-lg">
+        <h2 className={`font-display flex items-center gap-2 text-lg ${assimilation ? "" : "flex-auto"}`}>
           {assimilation && <AssimilationGlyph kind="pressao" />}
           {label}
         </h2>
@@ -134,7 +134,7 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, onOp
           <button
             type="button"
             onClick={onOpenComplications}
-            className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs font-semibold text-rose-200"
+            className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs font-semibold text-[var(--text-secondary)]"
           >
             Complicações
           </button>
