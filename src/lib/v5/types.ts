@@ -198,6 +198,7 @@ export interface Campaign {
   wallpaperBlur?: number;
   ecdiseCaseUrl?: string | null;
   allowPlayerHomebrew?: boolean;
+  playerCartographyMode?: boolean;
   genericPresets?: CampaignGenericPreset[];
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -672,6 +673,8 @@ export interface CampaignMapZone {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  createdBy?: string | null;
+  createdByName?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -692,6 +695,8 @@ export interface CampaignMapRoute {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  createdBy?: string | null;
+  createdByName?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -711,6 +716,22 @@ export interface CampaignMapLabel {
   minZoom?: number | null;
   maxZoom?: number | null;
   isVisible: boolean;
+  createdBy?: string | null;
+  createdByName?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CampaignMapSketch {
+  id: string;
+  campaignId: string;
+  mapId: string;
+  points: CampaignMapPoint[];
+  color: string;
+  weight: number;
+  style?: MapRouteStyle;
+  createdBy: string | null;
+  createdByName?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

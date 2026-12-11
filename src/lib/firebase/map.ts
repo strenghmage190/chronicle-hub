@@ -24,6 +24,7 @@ import type {
   CampaignMapPin,
   CampaignMapPoint,
   CampaignMapRoute,
+  CampaignMapSketch,
   CampaignMapZone,
   MapDisplayMode,
   MapLabelFont,
@@ -172,7 +173,7 @@ export function normalizeMapLayer(value: unknown, fallback: MapLayerId = "genera
 export function normalizeMapId(value: unknown): string {
   if (typeof value !== "string") return "main";
   const trimmed = value.trim().slice(0, 80);
-  if (/^(main|sub_[a-zA-Z0-9_-]+)$/.test(trimmed)) return trimmed;
+  if (/^(main|player_map|sub_[a-zA-Z0-9_-]+)$/.test(trimmed)) return trimmed;
   return "main";
 }
 
@@ -386,6 +387,8 @@ interface MapZoneCreateInput {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  createdBy?: string | null;
+  createdByName?: string;
 }
 
 export function buildMapZoneCreateData(
@@ -413,6 +416,8 @@ export function buildMapZoneCreateData(
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
+    createdBy: cleanNullableString(input.createdBy),
+    createdByName: cleanString(input.createdByName, "", 80),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -572,6 +577,8 @@ function normalizeZoneDocument(
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
+    createdBy: cleanNullableString(data.createdBy),
+    createdByName: cleanString(data.createdByName, "", 80),
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   };
@@ -708,7 +715,8 @@ export function subscribeMapPins(
   campaignId: string,
   isStoryteller: boolean,
   onData: (pins: CampaignMapPin[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  onlyMapId?: string
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -716,11 +724,16 @@ export function subscribeMapPins(
     return () => {};
   }
 
+  const scopedMapId = onlyMapId ? normalizeMapId(onlyMapId) : null;
   return subscribeCached<CampaignMapPin[]>(
-    `mapPins:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    `mapPins:${campaignId}:${isStoryteller ? "gm" : "player"}:${scopedMapId ?? "all"}`,
     (emitData, emitError) => {
       const col = collection(db, "campaigns", campaignId, "mapPins");
-      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+      const q = scopedMapId
+        ? query(col, where("mapId", "==", scopedMapId))
+        : isStoryteller
+          ? query(col)
+          : query(col, where("isVisible", "==", true));
 
       return onSnapshot(
         q,
@@ -789,7 +802,8 @@ export function subscribeMapZones(
   campaignId: string,
   isStoryteller: boolean,
   onData: (zones: CampaignMapZone[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  onlyMapId?: string
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -797,11 +811,16 @@ export function subscribeMapZones(
     return () => {};
   }
 
+  const scopedMapId = onlyMapId ? normalizeMapId(onlyMapId) : null;
   return subscribeCached<CampaignMapZone[]>(
-    `mapTerritories:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    `mapTerritories:${campaignId}:${isStoryteller ? "gm" : "player"}:${scopedMapId ?? "all"}`,
     (emitData, emitError) => {
       const col = collection(db, "campaigns", campaignId, "mapTerritories");
-      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+      const q = scopedMapId
+        ? query(col, where("mapId", "==", scopedMapId))
+        : isStoryteller
+          ? query(col)
+          : query(col, where("isVisible", "==", true));
 
       return onSnapshot(
         q,
@@ -824,6 +843,17 @@ export async function saveMapFog(
   fog: Partial<CampaignMapFog>,
   mapId = "main"
 ): Promise<void> {
+  const normalized = normalizeMapId(mapId);
+  if (normalized === "player_map") {
+    const db = requireFirebaseDb();
+    const safeFog = normalizeMapFogData({
+      enabled: false,
+      strokes: [],
+      partyToken: fog.partyToken ?? null,
+    });
+    await setDoc(doc(db, "campaigns", campaignId, "mapFog", "player_map"), buildMapFogData(safeFog));
+    return;
+  }
   await publishMap(campaignId, mapId, undefined, fog);
 }
 
@@ -919,6 +949,8 @@ interface MapRouteCreateInput {
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
+  createdBy?: string | null;
+  createdByName?: string;
 }
 
 export function buildMapRouteCreateData(
@@ -945,6 +977,8 @@ export function buildMapRouteCreateData(
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
+    createdBy: cleanNullableString(input.createdBy),
+    createdByName: cleanString(input.createdByName, "", 80),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -973,6 +1007,8 @@ function normalizeRouteDocument(
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
+    createdBy: cleanNullableString(data.createdBy),
+    createdByName: cleanString(data.createdByName, "", 80),
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   };
@@ -1033,7 +1069,8 @@ export function subscribeMapRoutes(
   campaignId: string,
   isStoryteller: boolean,
   onData: (routes: CampaignMapRoute[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  onlyMapId?: string
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -1041,11 +1078,16 @@ export function subscribeMapRoutes(
     return () => {};
   }
 
+  const scopedMapId = onlyMapId ? normalizeMapId(onlyMapId) : null;
   return subscribeCached<CampaignMapRoute[]>(
-    `mapRoutes:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    `mapRoutes:${campaignId}:${isStoryteller ? "gm" : "player"}:${scopedMapId ?? "all"}`,
     (emitData, emitError) => {
       const col = collection(db, "campaigns", campaignId, "mapRoutes");
-      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
+      const q = scopedMapId
+        ? query(col, where("mapId", "==", scopedMapId))
+        : isStoryteller
+          ? query(col)
+          : query(col, where("isVisible", "==", true));
 
       return onSnapshot(
         q,
@@ -1076,6 +1118,8 @@ interface MapLabelCreateInput {
   minZoom?: number | null;
   maxZoom?: number | null;
   isVisible?: boolean;
+  createdBy?: string | null;
+  createdByName?: string;
 }
 
 export function buildMapLabelCreateData(
@@ -1096,6 +1140,8 @@ export function buildMapLabelCreateData(
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     isVisible: input.isVisible !== false,
+    createdBy: cleanNullableString(input.createdBy),
+    createdByName: cleanString(input.createdByName, "", 80),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -1123,6 +1169,8 @@ function normalizeLabelDocument(
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     isVisible: data.isVisible !== false,
+    createdBy: cleanNullableString(data.createdBy),
+    createdByName: cleanString(data.createdByName, "", 80),
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   };
@@ -1177,6 +1225,117 @@ export function subscribeMapLabels(
   campaignId: string,
   isStoryteller: boolean,
   onData: (labels: CampaignMapLabel[]) => void,
+  onError?: (err: Error) => void,
+  onlyMapId?: string
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  const scopedMapId = onlyMapId ? normalizeMapId(onlyMapId) : null;
+  return subscribeCached<CampaignMapLabel[]>(
+    `mapLabels:${campaignId}:${isStoryteller ? "gm" : "player"}:${scopedMapId ?? "all"}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "mapLabels");
+      const q = scopedMapId
+        ? query(col, where("mapId", "==", scopedMapId))
+        : isStoryteller
+          ? query(col)
+          : query(col, where("isVisible", "==", true));
+
+      return onSnapshot(
+        q,
+        (snap) => {
+          const items = snap.docs
+            .map((d) => normalizeLabelDocument(campaignId, d.id, d.data()))
+            .sort((a, b) => a.text.localeCompare(b.text, "pt-BR"));
+          emitData(items);
+        },
+        (err) => emitError(err)
+      );
+    },
+    onData,
+    onError
+  );
+}
+
+interface MapSketchCreateInput {
+  mapId?: string;
+  points: CampaignMapPoint[];
+  color?: string;
+  weight?: number;
+  style?: MapRouteStyle;
+  createdBy?: string | null;
+  createdByName?: string;
+}
+
+export function buildMapSketchCreateData(
+  campaignId: string,
+  input: MapSketchCreateInput
+): Record<string, unknown> {
+  const points = sanitizeMapPoints(input.points, 300);
+  if (points.length < 2) {
+    throw new Error("Um traço livre precisa de pelo menos 2 pontos.");
+  }
+
+  const data: Record<string, unknown> = {
+    campaignId,
+    mapId: normalizeMapId(input.mapId || "player_map"),
+    points,
+    color: cleanString(input.color, "#d4a359", 32) || "#d4a359",
+    weight: Math.max(1, Math.min(20, finiteNumber(input.weight, 3))),
+    style: normalizeRouteStyle(input.style),
+    createdBy: cleanNullableString(input.createdBy),
+    createdByName: cleanString(input.createdByName, "", 80),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "traço do mapa");
+  return data;
+}
+
+function normalizeSketchDocument(
+  campaignId: string,
+  id: string,
+  data: DocumentData
+): CampaignMapSketch {
+  return {
+    id,
+    campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    mapId: normalizeMapId(data.mapId || "player_map"),
+    points: sanitizeMapPoints(data.points, 300),
+    color: cleanString(data.color, "#d4a359", 32) || "#d4a359",
+    weight: Math.max(1, Math.min(20, finiteNumber(data.weight, 3))),
+    style: normalizeRouteStyle(data.style),
+    createdBy: cleanNullableString(data.createdBy),
+    createdByName: cleanString(data.createdByName, "", 80),
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function createMapSketch(
+  campaignId: string,
+  input: MapSketchCreateInput
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const ref = await addDoc(
+    collection(db, "campaigns", campaignId, "mapSketches"),
+    buildMapSketchCreateData(campaignId, input)
+  );
+  return ref.id;
+}
+
+export async function deleteMapSketch(campaignId: string, sketchId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "mapSketches", sketchId));
+}
+
+export function subscribeMapSketches(
+  campaignId: string,
+  onData: (sketches: CampaignMapSketch[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
   const db = getFirebaseDb();
@@ -1185,18 +1344,16 @@ export function subscribeMapLabels(
     return () => {};
   }
 
-  return subscribeCached<CampaignMapLabel[]>(
-    `mapLabels:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+  return subscribeCached<CampaignMapSketch[]>(
+    `mapSketches:${campaignId}`,
     (emitData, emitError) => {
-      const col = collection(db, "campaigns", campaignId, "mapLabels");
-      const q = isStoryteller ? query(col) : query(col, where("isVisible", "==", true));
-
+      const col = collection(db, "campaigns", campaignId, "mapSketches");
       return onSnapshot(
-        q,
+        query(col),
         (snap) => {
           const items = snap.docs
-            .map((d) => normalizeLabelDocument(campaignId, d.id, d.data()))
-            .sort((a, b) => a.text.localeCompare(b.text, "pt-BR"));
+            .map((d) => normalizeSketchDocument(campaignId, d.id, d.data()))
+            .filter((s) => s.points.length >= 2);
           emitData(items);
         },
         (err) => emitError(err)

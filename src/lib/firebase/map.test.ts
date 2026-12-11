@@ -6,6 +6,7 @@ import {
   buildMapLabelCreateData,
   buildMapPinCreateData,
   buildMapRouteCreateData,
+  buildMapSketchCreateData,
   buildMapZoneCreateData,
   computeRouteLengthMeters,
   normalizeMapId,
@@ -232,5 +233,34 @@ describe("map Firestore payload sanitization", () => {
     expect(label.minZoom).toBe(10);
     expect(label.maxZoom).toBe(18);
     expect(() => assertNoUndefinedPayload(label, "label")).not.toThrow();
+  });
+
+  it("accepts player_map in normalizeMapId and builds valid sketch payloads", () => {
+    expect(normalizeMapId("player_map")).toBe("player_map");
+
+    const sketch = buildMapSketchCreateData("campaign-1", {
+      mapId: "player_map",
+      points: [
+        { lat: 100, lng: 200 },
+        { lat: 120, lng: 240 },
+      ],
+      color: "#d4a359",
+      weight: 4,
+      createdBy: "user-1",
+      createdByName: "Alice",
+    });
+
+    expect(sketch.mapId).toBe("player_map");
+    expect(sketch.color).toBe("#d4a359");
+    expect(sketch.weight).toBe(4);
+    expect(sketch.createdBy).toBe("user-1");
+    expect(sketch.createdByName).toBe("Alice");
+    expect(() => assertNoUndefinedPayload(sketch, "sketch")).not.toThrow();
+
+    expect(() =>
+      buildMapSketchCreateData("campaign-1", {
+        points: [{ lat: 10, lng: 20 }],
+      })
+    ).toThrow(/2 pontos/);
   });
 });
