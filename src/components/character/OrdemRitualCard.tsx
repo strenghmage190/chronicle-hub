@@ -393,7 +393,7 @@ export const OrdemRitualCard = memo(function OrdemRitualCard({
               </div>
             ) : null}
 
-            <div className="rounded-md border border-[var(--accent)]/40 border-l-2 border-l-[var(--accent)] bg-[var(--accent)]/10 px-2.5 py-2">
+            <div className="rounded-md border border-[var(--accent)]/50 bg-[var(--accent)]/10 px-2.5 py-2">
               <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
                 <span className="font-mono-num text-[10.5px] font-bold tracking-wide text-[#f3d478] uppercase">
                   {active.label} · {active.costPe} PE
