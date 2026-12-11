@@ -247,7 +247,7 @@ rules_version = '2';
 //   - createdAt: timestamp (required)
 //
 // Subcollection: campaigns/{campaignId}/liveState
-// Document ID: 'spotlight' | 'initiative' | 'mapCamera' | 'mapPing' | 'assimilationClocks'
+// Document ID: 'spotlight' | 'initiative' | 'mapCamera' | 'mapPing' | 'assimilationClocks' | 'sefirahPendulum'
 // Fields (spotlight):
 //   - kind: string (required, 'npc' | 'location' | 'faction' | 'document' | 'custom')
 //   - title: string (required, 0..160 chars)
@@ -285,6 +285,10 @@ rules_version = '2';
 //   - updatedAt: timestamp (required)
 // Fields (assimilationClocks):
 //   - items: list (required, max 50 items)
+//   - updatedAt: timestamp (required)
+// Fields (sefirahPendulum):
+//   - question: string (required, 0..300 chars)
+//   - verdict: string | null (required key, nullable, 'sim' | 'nao' | 'interferencia' | 'perigo')
 //   - updatedAt: timestamp (required)
 //
 // Subcollection: campaigns/{campaignId}/mapConfig
@@ -2380,6 +2384,11 @@ service cloud.firestore {
                 request.resource.data.items is list && request.resource.data.items.size() <= 50 &&
                 request.resource.data.updatedAt == request.time) ||
               (docId == 'chaosPool' && beyArenaCampaign() && isValidChaosPool(request.resource.data)) ||
+              (docId == 'sefirahPendulum' && beyArenaCampaign() &&
+                request.resource.data.keys().hasOnly(['question', 'verdict', 'updatedAt']) &&
+                boundedText(request.resource.data.question, 300) &&
+                (request.resource.data.verdict == null || (request.resource.data.verdict is string && request.resource.data.verdict in ['sim', 'nao', 'interferencia', 'perigo'])) &&
+                request.resource.data.updatedAt == request.time) ||
               (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
               (docId == 'initiative' && isValidLiveInitiative(request.resource.data)) ||
               (docId == 'mapCamera' && isValidMapCamera(request.resource.data)) ||
