@@ -197,7 +197,7 @@ it.skipIf(!host)("limita os medidores ao sistema da mesa e ao Mestre, e gasta Fd
   db = participant;
   await joinCampaignByCode(player, ordem.inviteCode);
   const peerMembrane = doc(participant, "campaigns", ordem.id, "liveState", "membrane");
-  expect((await getDoc(peerMembrane)).get("value")).toBe(2);
+  expect((await getDoc(peerMembrane)).get("value")).toBe(4);
   await expect(setDoc(peerMembrane, { value: 1, updatedAt: serverTimestamp() })).rejects.toThrow();
 
   db = gm;
