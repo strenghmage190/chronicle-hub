@@ -2,7 +2,7 @@
 
 import { ActingReview } from "@/components/session/ActingReview";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Award, ChevronRight, Trash2 } from "lucide-react";
 import { narrativeFaceSymbols } from "../../../packages/beyonders-sheet/utils/narrativeDice";
 import { NarrativeSymbol } from "../../../packages/beyonders-sheet/src/features/narrative-dice/components/NarrativeSymbol";
@@ -14,7 +14,11 @@ import { subscribeChaosPool } from "@/lib/firebase/beyondersCombat";
 import { rollCorruption } from "@/lib/systems/beyondersArena";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { BEYONDERS_TAROT_DECK, getPathwaySymbolSrc, type TarotDraw } from "@/lib/systems/beyondersAssets";
-import { Timestamp } from "firebase/firestore";
+import { doc, onSnapshot, Timestamp } from "firebase/firestore";
+import { requireFirebaseDb } from "@/lib/firebase/config";
+import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
+import { spendableAssimilationSymbols, type AssimilationObjectiveClock } from "@/lib/systems/assimilationRollSymbols";
+import { AssimilationPressureActions } from "./AssimilationPressureActions";
 import { subscribeDiceLogs, subscribeSecretDiceLogs } from "@/lib/firebase/dice";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -113,11 +117,32 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
   const [shared, setShared] = useState<DiceLogEntry[]>([]),
     [secret, setSecret] = useState<DiceLogEntry[]>([]);
   const [error, setError] = useState("");
-  const { campaign, member } = useCampaign();
+  const { campaign, member, isStoryteller } = useCampaign();
   const [acting,setActing]=useState<DiceLogEntry|null>(null);
   const [authors, setAuthors] = useState<Record<string, string>>({});
   useEffect(() => subscribeCampaignMembers(campaignId, members => setAuthors(Object.fromEntries(members.map(m => [m.uid, m.displayName])))), [campaignId]);
   const isBeyonders = campaign.system === "beyonders";
+  const canApplyPressure = campaign.system === "assimilacao" && isStoryteller;
+  const [pressureBank, setPressureBank] = useState<number | null>(null);
+  const [clocks, setClocks] = useState<AssimilationObjectiveClock[]>([]);
+  useEffect(() => {
+    if (!canApplyPressure) return;
+    const db = requireFirebaseDb();
+    const stopBank = onSnapshot(doc(db, "campaigns", campaignId, "liveState", "collapsePressure"),
+      (snapshot) => setPressureBank(snapshot.data()?.value ?? 0),
+      () => setPressureBank(null));
+    const stopClocks = onSnapshot(doc(db, "campaigns", campaignId, "liveState", "assimilationClocks"),
+      (snapshot) => {
+        const items = snapshot.data()?.items;
+        setClocks(Array.isArray(items) ? items.filter((clock) => clock.successes < clock.target) : []);
+      },
+      () => setClocks([]));
+    return () => {
+      stopBank();
+      stopClocks();
+    };
+  }, [campaignId, canApplyPressure]);
+
   const [credits, setCredits] = useState<{ campaignId: string; rollIds: Set<string> }>();
   useEffect(() => {
     if (!isBeyonders) return;
@@ -156,6 +181,25 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
       title="Rolagens da Mesa em Tempo Real"
       entries={[...shared, ...secret].map(entry => ({...entry, rollerName: authors[entry.rollerUid] ?? "Ex-membro"}))}
       error={error}
+      renderRollActions={canApplyPressure ? (entry) => {
+        const { adaptations, pressures } = spendableAssimilationSymbols(entry);
+        if (adaptations === 0 && pressures === 0) return null;
+        const character = pressures > 0 ? characters.find((candidate) =>
+          (candidate.system ?? campaign.system) === "assimilacao" && candidate.id === entry.details?.characterId,
+        ) : undefined;
+        const equipment = character
+          ? normalizeAssimilacaoData(character.systemData).equipment.filter((item) => item.quality !== "Quebrado")
+          : [];
+        return (
+          <>
+            {adaptations > 0 && <p className="text-xs text-[var(--text-secondary)]">
+              Adaptações gastas <span className="font-mono-num">{entry.adaptationsSpent ?? 0}/{adaptations}</span>
+            </p>}
+            {pressures > 0 && <AssimilationPressureActions entry={entry} uid={member.uid} total={pressures}
+              bank={pressureBank} clocks={clocks} equipment={equipment} />}
+          </>
+        );
+      } : undefined}
       creditedRollIds={isBeyonders && credits?.campaignId === campaignId ? credits.rollIds : undefined}
     /></>
   );
@@ -172,7 +216,7 @@ export function RollFeed({
   modal = false,
   secretFilter = false,
   system,
-  creditedRollIds, onMark,
+  creditedRollIds, onMark, renderRollActions,
 }: {
   limit?: number;
   onDelete?: (entry: DiceLogEntry) => void;
@@ -180,6 +224,7 @@ export function RollFeed({
   secretFilter?: boolean;
   system: CampaignSystem;
   creditedRollIds?: ReadonlySet<string>;
+  renderRollActions?: (entry: DiceLogEntry) => ReactNode;
   onMark?(entry:DiceLogEntry):void;
   characters?: CharacterData[];
   title: string;
@@ -401,6 +446,7 @@ export function RollFeed({
                 </button>
               )}
               </Entry>
+              {renderRollActions?.(r)}
               {onMark && <button type="button" className="btn-ghost-glass rounded px-2 py-1 text-xs" onClick={()=>onMark(r)}>Marcar atuação</button>}
             </li>
           );

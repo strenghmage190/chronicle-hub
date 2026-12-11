@@ -1,5 +1,6 @@
 "use client";
 
+import type { AssimilationObjectiveClock } from "@/lib/systems/assimilationRollSymbols";
 import { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { Plus, Trash2 } from "lucide-react";
@@ -34,14 +35,6 @@ const stateKeys: Record<TensionSystem, string> = {
   assimilacao: "collapsePressure",
   vtm_v20: "domainTension",
 };
-
-export interface AssimilationObjectiveClock {
-  id: string;
-  title: string;
-  successes: number;
-  target: number;
-  pressures: number;
-}
 
 const ASSIMILATION_COMPLICATIONS = [
   {

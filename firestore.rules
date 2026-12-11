@@ -2436,7 +2436,7 @@ service cloud.firestore {
         allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
-      // 13. Realtime Dice Logs (append-only for storyteller & campaign members; storyteller can delete)
+      // 13. Realtime Dice Logs (immutable results; only Assimilação spends can be updated)
       match /rollLimits/{uid} {
         function validRollWindow() {
           let d = request.resource.data;
@@ -2450,6 +2450,34 @@ service cloud.firestore {
         let window = getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/rollLimits/$(request.auth.uid)).data;
         return window.at == request.time && id in window.rolls;
       }
+      function canSpendRollSymbols() {
+        return resource.data.system == 'assimilacao' &&
+          getAfter(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') == 'assimilacao' &&
+          resource.data.rollType == 'assimilacao_pool' &&
+          resource.data.details.get('symbolsSpendable', false) == true;
+      }
+
+      function updatesRollAdaptations() {
+        let next = request.resource.data.get('adaptationsSpent', -1);
+        let previous = resource.data.get('adaptationsSpent', 0);
+        let total = resource.data.details.get('adaptacao', 0);
+        return request.auth.uid == resource.data.rollerUid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adaptationsSpent']) &&
+          total is int && next is int && next >= 0 && next <= total &&
+          next in [previous - 1, previous + 1];
+      }
+
+      function appliesRollPressure() {
+        let next = request.resource.data.get('pressureUses', []);
+        let previous = resource.data.get('pressureUses', []);
+        let total = resource.data.details.get('pressao', 0);
+        let index = previous.size();
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pressureUses']) &&
+          next is list && total is int && next.size() == index + 1 && next.size() <= total &&
+          next[index] in ['collapse', 'clock', 'event', 'wear', 'complication'] &&
+          next == previous.concat([next[index]]);
+      }
+
       match /diceLogs/{rollId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
@@ -2458,7 +2486,9 @@ service cloud.firestore {
           request.resource.data.rollerUid == request.auth.uid && authorizedRoll(rollId) &&
           isValidDiceLog(request.resource.data, campaignId));
 
-        allow update: if false;
+        allow update: if canWriteCampaign() && canSpendRollSymbols() &&
+          (((isCampaignMember(campaignId) || isStoryteller(campaignId)) && updatesRollAdaptations()) ||
+            (isStoryteller(campaignId) && appliesRollPressure()));
 
         allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
@@ -3017,7 +3047,8 @@ service cloud.firestore {
           request.resource.data.rollerUid == request.auth.uid && authorizedRoll(rollId) &&
           isValidDiceLog(request.resource.data, campaignId));
 
-        allow update: if false;
+        allow update: if canWriteCampaign() && canSpendRollSymbols() &&
+          isStoryteller(campaignId) && (updatesRollAdaptations() || appliesRollPressure());
       }
 
       // 22. Interactive Family / Bloodline / Hierarchy Trees

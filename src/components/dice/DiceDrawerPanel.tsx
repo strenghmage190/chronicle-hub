@@ -19,6 +19,8 @@ import { ASSIMILACAO_INSTINCTS, normalizeAssimilacaoData, type AssimilacaoInstin
 import { AssimilacaoPoolSelector, readAptitude, type Aptitude } from "./AssimilacaoPoolSelector";
 import { AssimTrayStepper } from "./assimilacao/AssimTrayStepper";
 import { AssimilationGlyph } from "./AssimilationGlyph";
+import { AssimilationAdaptationSpend } from "./AssimilationAdaptationSpend";
+import { spendableAssimilationSymbols } from "@/lib/systems/assimilationRollSymbols";
 import {
   Check,
   Dices,
@@ -125,6 +127,7 @@ type TrayResult =
       label: string;
       res: AssimilacaoRollResult;
       confirmed: boolean;
+      logId?: string;
       owner: string;
       secret: boolean;
       sheetId?: string;
@@ -817,14 +820,23 @@ function StandardDiceDrawer({
           setTrayResult({ ...trayResult, testOutcome });
         }
         const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
-        await log(campaign.id, {
+        const logId = await log(campaign.id, {
           rollerUid: user.uid, rollerName: trayResult.owner, system: "assimilacao",
           rollType: "assimilacao_pool", label: trayResult.label,
           summary: `${kept.dice.length}/${res.dice.length} mantidos · Sucesso ${kept.sucesso} · Adaptação ${kept.adaptacao} · Pressão ${pressure}`,
-          details: { dice: kept.dice.map(d => `${d.dieType}:${formatAssimilacaoFace(d)}`), keptIndices: assimKeptIndices, keepCount: res.keepCount, sucesso: kept.sucesso, adaptacao: kept.adaptacao, pressao: pressure },
+          details: {
+            dice: kept.dice.map(d => `${d.dieType}:${formatAssimilacaoFace(d)}`),
+            keptIndices: assimKeptIndices,
+            keepCount: res.keepCount,
+            sucesso: kept.sucesso,
+            adaptacao: kept.adaptacao,
+            pressao: pressure,
+            characterId: trayResult.sheetId,
+            symbolsSpendable: !trayResult.isAssimilationTest,
+          },
           outcome: kept.sucesso ? "success" : pressure ? "pressure" : "neutral",
         });
-        setTrayResult({ ...trayResult, confirmed: true, testOutcome });
+        setTrayResult({ ...trayResult, confirmed: true, logId, testOutcome });
       }
     } catch (err) {
       pushToast({ title: empenho ? "Erro ao aplicar Empenho" : "Erro ao confirmar seleção", description: formatFirebaseError(err), variant: "error" });
@@ -1594,6 +1606,9 @@ function StandardDiceDrawer({
                         {(() => {
                           const { sucesso: sumS, adaptacao: sumA, pressao: rolledPressure } = summarizeKeptDice(trayResult.res, assimKeptIndices);
                           const sumP = trayResult.clarity ? 0 : rolledPressure;
+                          const saved = trayResult.logId && combinedLogs.find((entry) =>
+                            entry.id === trayResult.logId && Boolean(entry.isSecret) === trayResult.secret,
+                          );
                           return (
                             <>
                               <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
@@ -1719,6 +1734,10 @@ function StandardDiceDrawer({
                                     </p>
                                   ) : null}
                                 </div>
+                              )}
+                              {saved && !trayResult.isAssimilationTest && sumA > 0 && (
+                                <AssimilationAdaptationSpend key={saved.id} campaignId={campaign.id} rollId={saved.id}
+                                  secret={saved.isSecret} total={sumA} spent={saved.adaptationsSpent ?? 0} />
                               )}
                               {!trayResult.isAssimilationTest && (sumA > 0 || sumP > 0) && (
                                 <div className="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5 text-[11px]">
@@ -2236,13 +2255,14 @@ function StandardDiceDrawer({
                       ? (entry.details.dice as number[])
                       : null;
 
+                  const { adaptations } = spendableAssimilationSymbols(entry);
                   const isMessy = entry.outcome === "messy_critical";
                   const isBestial =
                     entry.outcome === "bestial_failure" || entry.outcome === "botch";
 
                   return (
                     <div
-                      key={entry.id}
+                      key={String(!!entry.isSecret) + entry.id}
                       className={cn(
                         "space-y-1.5 rounded-xl border bg-[var(--bg-surface)] p-3",
                         isMessy || isBestial
@@ -2284,6 +2304,14 @@ function StandardDiceDrawer({
                         ) : null}
                       </div>
 
+                      {adaptations > 0 && (entry.rollerUid === user?.uid ? (
+                        <AssimilationAdaptationSpend campaignId={campaign.id} rollId={entry.id}
+                          secret={entry.isSecret} total={adaptations} spent={entry.adaptationsSpent ?? 0} />
+                      ) : (
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          Adaptações gastas <span className="font-mono-num">{entry.adaptationsSpent ?? 0}/{adaptations}</span>
+                        </p>
+                      ))}
                       {normalDice || hungerDice ? (
                         <div className="flex flex-wrap gap-1 pt-0.5">
                           {(normalDice ?? []).map((d, i) => (

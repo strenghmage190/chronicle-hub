@@ -499,6 +499,8 @@ export interface DiceLogEntry {
   summary: string;
   details: Record<string, unknown>;
   outcome: string;
+  adaptationsSpent?: number;
+  pressureUses?: import("@/lib/systems/assimilationRollSymbols").AssimilationPressureUse[];
   isSecret?: boolean;
   createdAt?: unknown;
 }
