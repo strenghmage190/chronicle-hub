@@ -16,12 +16,14 @@
       radial-gradient(circle at center, #1a1a1f 0%, #08080a 100%),
       url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect fill='%23111111' width='40' height='40'/><circle cx='4' cy='4' r='1' fill='%23222222' opacity='0.06'/></svg>");
     width: 760px;
-    max-width: calc(100% - 40px);
+    max-width: calc(100% - 24px);
+    max-height: 90dvh;
     height: auto;
     border-radius: 12px;
-    padding: 30px;
+    padding: 20px;
     position: relative;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     z-index: 10;
     /* Borda dupla e sombras estilo bronze */
     border: 1px solid #cfaa48;
@@ -63,20 +65,22 @@
 
 .craft-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  margin-bottom: 30px;
+  gap: 6px;
+  margin-bottom: 24px;
   border-bottom: 1px solid rgba(138, 43, 226, 0.08);
   padding-bottom: 10px;
 }
 .step-dot {
   font-family: 'Cinzel', serif;
-  font-size: 1.1rem;
+  font-size: clamp(0.75rem, 2.4vw, 1rem);
   color: #8b7a6d;
   background: transparent;
-  padding: 6px 16px;
+  padding: 4px 10px;
   text-transform: uppercase;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
   border: 1px solid transparent;
   transition: all 0.3s ease;
 }

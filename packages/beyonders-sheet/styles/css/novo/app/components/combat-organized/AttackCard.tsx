@@ -207,9 +207,9 @@ export function AttackCard({
             setOpenAttack(isOpen ? null : atk.id);
           }
         }}
-        className="p-3.5 flex items-center justify-between cursor-pointer hover:bg-zinc-800/30 transition-colors gap-3"
+        className="p-3.5 flex flex-wrap items-center justify-between cursor-pointer hover:bg-zinc-800/30 transition-colors gap-2.5 sm:flex-nowrap sm:gap-3"
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-red-950/40 border border-red-900/40 flex items-center justify-center text-red-400 shrink-0">
             <Target className="w-4 h-4" />
           </div>
@@ -242,7 +242,7 @@ export function AttackCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 shrink-0 sm:flex-nowrap sm:gap-2">
           <button
             onClick={(e) => {
               e.stopPropagation();

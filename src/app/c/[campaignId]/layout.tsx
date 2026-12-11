@@ -192,13 +192,8 @@ export default function CampaignLayout({ children }: { children: ReactNode }) {
   );
 
   if (
-    authLoading ||
-    !user ||
-    !loadedCampaign ||
-    !loadedMember ||
-    !campaign ||
-    !effectiveMember ||
-    !contextValue
+    (!campaign || !effectiveMember || !contextValue) &&
+    (authLoading || !user || !loadedCampaign || !loadedMember)
   ) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-base)]">

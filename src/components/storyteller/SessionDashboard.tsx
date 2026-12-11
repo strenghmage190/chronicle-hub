@@ -9,6 +9,7 @@ import { SessionRollFeed } from "./SessionRollFeed";
 import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { AwardPreview, BeyondersMiniSheet } from "./mini-sheets/BeyondersMiniSheet";
 import { TarotOracle } from "@/components/dice/TarotOracle";
+import { SefirahPendulum } from "./beyonders/SefirahPendulum";
 import { Check, Copy, Dices, KeyRound, Shield, UserPlus, Zap } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -135,6 +136,21 @@ export function SessionDashboard() {
       assimilacao: "/images/themes/assimilacao.jpg",
       generic: "/images/themes/chronicle-obsidian.jpg",
     }[campaignSystem];
+  const [grayFogMeeting, setGrayFogMeeting] = useState(false);
+  const MAJOR_ARCANA_CODENAMES = [
+    "O Louco",
+    "A Justiça",
+    "O Enforcado",
+    "O Mundo",
+    "O Eremita",
+    "A Estrela",
+    "A Lua",
+    "O Sol",
+    "O Julgamento",
+    "O Mago",
+  ];
+  const maskCharacterName = (name: string, index: number) =>
+    occult && grayFogMeeting ? MAJOR_ARCANA_CODENAMES[index % MAJOR_ARCANA_CODENAMES.length] : name;
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [rollerOpen, setRollerOpen] = useState(false);
 
@@ -485,6 +501,17 @@ export function SessionDashboard() {
           </button>
           {occult && (
             <button
+              type="button"
+              aria-pressed={grayFogMeeting}
+              onClick={() => setGrayFogMeeting((v) => !v)}
+              className={grayFogMeeting ? "border border-amber-400/60 bg-amber-950/40 text-amber-200" : undefined}
+            >
+              <ShieldSealIcon kind="tarot" />
+              {grayFogMeeting ? "Névoa Cinzenta (Ativa)" : "Reunião Névoa Cinzenta"}
+            </button>
+          )}
+          {occult && (
+            <button
               onClick={() => {
                 setSideTab("Tarô rápido");
                 revealEcho(n=>n+1);
@@ -526,7 +553,8 @@ export function SessionDashboard() {
             <SessionRollFeed key={campaign.id} campaignId={campaign.id} characters={characters} />
           </div>
           {occult && (
-            <div hidden={sideTab !== "Tarô rápido"} className="surface-glass rounded-xl p-4">
+            <div hidden={sideTab !== "Tarô rápido"} className="surface-glass space-y-3 rounded-xl p-4">
+              <SefirahPendulum campaignId={campaign.id} />
               <TarotOracle secret members={members} />
             </div>
           )}
@@ -711,7 +739,7 @@ export function SessionDashboard() {
               </div>
             ) : (
               <div className={occult ? "grid gap-2.5 @min-[510px]:grid-cols-2" : "grid gap-4 @min-[640px]:grid-cols-2"}>
-                {characters.map((char) => {
+                {characters.map((char, idx) => {
                   const charSystem = char.system ?? campaignSystem;
                   const onWhisper = () => {
                     if (!char.userId) {
@@ -797,7 +825,7 @@ export function SessionDashboard() {
                       <BeyondersMiniSheet
                         onForce={occult && isStoryteller ? () => setDecreeTarget(char) : undefined}
                         key={char.id}
-                        character={char}
+                        character={grayFogMeeting ? { ...char, name: maskCharacterName(char.name, idx), avatarUrl: null } : char}
                         campaignId={campaign.id}
                         onWhisper={onWhisper}
                         onSecret={onSecret}
