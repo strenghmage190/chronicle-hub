@@ -399,46 +399,58 @@ export function AssimilacaoMiniSheet({
 
       {/* Pressões Inoportunas */}
       {pressureMutations.length > 0 || totalPressures > 0 ? (
-        <div className="space-y-1.5 rounded-xl border border-rose-500/25 bg-rose-950/20 p-2.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-semibold text-rose-200">Pressões Inoportunas</span>
-            <span className="font-mono-num text-rose-300">{totalPressures}/10</span>
-          </div>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
-            <div
-              className="h-full rounded-full bg-rose-500 transition-all duration-200"
-              style={{ width: `${Math.min(100, (totalPressures / 10) * 100)}%` }}
-            />
-          </div>
-          {pressureMutations.map((m) => (
-            <div key={m.id} className="flex items-center justify-between gap-2 text-xs">
-              <span className="truncate text-[var(--text-secondary)]">{m.name}</span>
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => onAdjustPressure(m.id, -1)}
-                  disabled={(m.pressures ?? 0) <= 0}
-                  aria-label={`Reduzir pressão de ${m.name}`}
-                  className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg disabled:opacity-35"
-                >
-                  <Minus className="h-3 w-3" />
-                </button>
-                <span className="font-mono-num w-8 text-center font-semibold text-rose-200">
-                  {m.pressures ?? 0}/10
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onAdjustPressure(m.id, 1)}
-                  disabled={(m.pressures ?? 0) >= 10}
-                  aria-label={`Aumentar pressão de ${m.name}`}
-                  className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg text-rose-300 disabled:opacity-35"
-                >
-                  <Plus className="h-3 w-3" />
-                </button>
-              </div>
+        <details
+          open={pressureMutations.length <= 2}
+          className="group rounded-xl border border-rose-500/25 bg-rose-950/20 p-2.5"
+        >
+          <summary className="cursor-pointer list-none space-y-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-semibold text-rose-200">
+                Pressões Inoportunas ({pressureMutations.length})
+              </span>
+              <span className="flex items-center gap-1.5 font-mono-num text-rose-300">
+                {totalPressures}/10
+                <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+              </span>
             </div>
-          ))}
-        </div>
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+              <div
+                className="h-full rounded-full bg-rose-500 transition-all duration-200"
+                style={{ width: `${Math.min(100, (totalPressures / 10) * 100)}%` }}
+              />
+            </div>
+          </summary>
+          <div className="mt-2 max-h-36 space-y-1.5 overflow-y-auto pr-0.5">
+            {pressureMutations.map((m) => (
+              <div key={m.id} className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate text-[var(--text-secondary)]">{m.name}</span>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onAdjustPressure(m.id, -1)}
+                    disabled={(m.pressures ?? 0) <= 0}
+                    aria-label={`Reduzir pressão de ${m.name}`}
+                    className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg disabled:opacity-35"
+                  >
+                    <Minus className="h-3 w-3" />
+                  </button>
+                  <span className="font-mono-num w-8 text-center font-semibold text-rose-200">
+                    {m.pressures ?? 0}/10
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onAdjustPressure(m.id, 1)}
+                    disabled={(m.pressures ?? 0) >= 10}
+                    aria-label={`Aumentar pressão de ${m.name}`}
+                    className="btn-ghost-glass flex h-7 w-7 items-center justify-center rounded-lg text-rose-300 disabled:opacity-35"
+                  >
+                    <Plus className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
       ) : null}
 
       {/* Acordeão curto de Propósitos Pessoais */}
