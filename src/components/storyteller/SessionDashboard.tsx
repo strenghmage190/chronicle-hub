@@ -710,7 +710,13 @@ export function SessionDashboard() {
                 </div>
               </div>
             ) : (
-              <div className={occult ? "grid gap-2.5 @min-[510px]:grid-cols-2" : "grid gap-4 @min-[640px]:grid-cols-2"}>
+              <div className={
+                occult
+                  ? "grid gap-2.5 @min-[510px]:grid-cols-2"
+                  : characters.length === 1
+                    ? "grid grid-cols-1 gap-4"
+                    : "grid gap-4 @min-[760px]:grid-cols-2"
+              }>
                 {characters.map((char) => {
                   const charSystem = char.system ?? campaignSystem;
                   const onWhisper = () => {

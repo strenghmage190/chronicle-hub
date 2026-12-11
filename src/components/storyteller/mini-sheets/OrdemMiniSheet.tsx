@@ -104,7 +104,7 @@ export function OrdemMiniSheet({
         </>
       }
       statStrip={
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-1.5">
           <StatPill label="DEF" value={ordem.defense} tone="amber" />
           <StatPill label="DESL" value={ordem.movement || "9m"} />
           <StatPill label="PE/Tr" value={pePerTurn} tone="amber" />
@@ -172,19 +172,19 @@ export function OrdemMiniSheet({
       onAdjustXp={onAdjustXp}
     >
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs"
+        <button type="button" className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs"
           onClick={() => requestDiceRoll({ label: "Teste de Sanidade · Vontade", characterId: char.id, characterName: char.name,
             attributeKey: "pre", skillKey: "Vontade", ordemAttr: ordem.attributes.pre, ordemBonus: ordem.skills.Vontade ?? 0 })}>Teste de Sanidade</button>
-        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs"
+        <button type="button" className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs"
           onClick={() => requestDiceRoll({ label: "Custo do Paranormal · Ocultismo (DT 20+PE)", characterId: char.id, characterName: char.name,
             attributeKey: "int", skillKey: "Ocultismo", ordemAttr: ordem.attributes.int, ordemBonus: ordem.skills.Ocultismo ?? 0 })}>Custo do Paranormal</button>
-        {[1, 2].map(cost => <button key={cost} type="button" className="btn-ghost-glass min-h-10 px-2 text-xs"
+        {[1, 2].map(cost => <button key={cost} type="button" className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs"
           disabled={(usePd ? pdCurrent : ordem.sanCurrent) <= 0} onClick={() => onAdjustOrdem(usePd ? "pd" : "san", -cost)}>Dano mental −{cost}</button>)}
-        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs text-rose-300"
+        <button type="button" className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs text-rose-300"
           disabled={isDying} onClick={() => onAdjustOrdem("pv", -ordem.pvCurrent)}>Morrendo</button>
-        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs text-purple-300"
+        <button type="button" className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs text-purple-300"
           disabled={isInsane} onClick={() => onAdjustOrdem(usePd ? "pd" : "san", -(usePd ? pdCurrent : ordem.sanCurrent))}>Enlouquecendo</button>
-        <button type="button" className="btn-ghost-glass min-h-10 px-2 text-xs" onClick={onWhisper}>Sussurrar</button>
+        <button type="button" className="btn-ghost-glass min-h-9 rounded-lg px-2.5 text-xs" onClick={onWhisper}>Sussurrar</button>
       </div>
       <GaugeResourceRow
         label="PV"
