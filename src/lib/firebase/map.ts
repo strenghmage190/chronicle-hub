@@ -19,6 +19,7 @@ import type {
   CampaignMapConfig,
   CampaignMapFog,
   CampaignMapFogStroke,
+  CampaignMapHex,
   CampaignMapLabel,
   CampaignMapPartyToken,
   CampaignMapPin,
@@ -28,6 +29,11 @@ import type {
   CampaignMapZone,
   MapDisplayMode,
   MapCertainty,
+  MapHexBiome,
+  MapHexDanger,
+  MapHexResourceKey,
+  MapHexResourceStatus,
+  MapHexResources,
   MapLabelFont,
   MapLabelSize,
   MapLayerId,
@@ -1407,6 +1413,210 @@ export function subscribeMapSketches(
             .map((d) => normalizeSketchDocument(campaignId, d.id, d.data()))
             .filter((s) => s.points.length >= 2);
           emitData(items);
+        },
+        (err) => emitError(err)
+      );
+    },
+    onData,
+    onError
+  );
+}
+
+const VALID_HEX_BIOMES = new Set<MapHexBiome>([
+  "refuge",
+  "forest",
+  "ruins",
+  "water",
+  "road",
+  "plains",
+  "swamp",
+  "hills",
+  "assimilated",
+]);
+
+const VALID_HEX_DANGERS = new Set<MapHexDanger>([
+  "safe",
+  "caution",
+  "dangerous",
+  "deadly",
+]);
+
+const VALID_HEX_RESOURCE_KEYS: MapHexResourceKey[] = [
+  "water",
+  "plants",
+  "animals",
+  "wood",
+  "minerals",
+  "biomass",
+];
+
+export function normalizeMapHexBiome(value: unknown): MapHexBiome {
+  if (typeof value === "string" && VALID_HEX_BIOMES.has(value as MapHexBiome)) {
+    return value as MapHexBiome;
+  }
+  return "plains";
+}
+
+export function normalizeMapHexDanger(value: unknown): MapHexDanger {
+  if (typeof value === "string" && VALID_HEX_DANGERS.has(value as MapHexDanger)) {
+    return value as MapHexDanger;
+  }
+  return "caution";
+}
+
+export function normalizeMapHexResources(value: unknown): MapHexResources {
+  if (!value || typeof value !== "object") return {};
+  const raw = value as Record<string, unknown>;
+  const out: MapHexResources = {};
+  for (const key of VALID_HEX_RESOURCE_KEYS) {
+    const status = raw[key];
+    if (status === "available" || status === "scarce" || status === "depleted") {
+      out[key] = status as MapHexResourceStatus;
+    }
+  }
+  return out;
+}
+
+export interface MapHexUpsertInput {
+  q: number;
+  r: number;
+  name?: string;
+  biome?: MapHexBiome;
+  danger?: MapHexDanger;
+  certainty?: MapCertainty;
+  looted?: boolean;
+  resources?: MapHexResources;
+  notes?: string;
+  createdBy?: string | null;
+  createdByName?: string;
+}
+
+export function buildMapHexCreateData(
+  campaignId: string,
+  input: MapHexUpsertInput
+): Record<string, unknown> {
+  const q = clampInt(finiteNumber(input.q, 0), -50, 50);
+  const r = clampInt(finiteNumber(input.r, 0), -50, 50);
+  const data: Record<string, unknown> = {
+    campaignId,
+    mapId: "player_map",
+    q: q === 0 ? 0 : q,
+    r: r === 0 ? 0 : r,
+    name: cleanString(input.name, "", 120),
+    biome: normalizeMapHexBiome(input.biome),
+    danger: normalizeMapHexDanger(input.danger),
+    certainty: normalizeCertainty(input.certainty),
+    looted: Boolean(input.looted),
+    resources: normalizeMapHexResources(input.resources),
+    notes: cleanString(input.notes, "", 2000),
+    createdBy: cleanNullableString(input.createdBy),
+    createdByName: cleanString(input.createdByName, "", 80),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  assertNoUndefinedPayload(data, "hexágono do mapa");
+  return data;
+}
+
+export function buildMapHexUpdateData(
+  patch: Partial<
+    Pick<CampaignMapHex, "name" | "biome" | "danger" | "certainty" | "looted" | "resources" | "notes">
+  >
+): Record<string, unknown> {
+  const sanitized: Record<string, unknown> = {};
+  if (patch.name !== undefined) sanitized.name = cleanString(patch.name, "", 120);
+  if (patch.biome !== undefined) sanitized.biome = normalizeMapHexBiome(patch.biome);
+  if (patch.danger !== undefined) sanitized.danger = normalizeMapHexDanger(patch.danger);
+  if (patch.certainty !== undefined) sanitized.certainty = normalizeCertainty(patch.certainty);
+  if (patch.looted !== undefined) sanitized.looted = Boolean(patch.looted);
+  if (patch.resources !== undefined) sanitized.resources = normalizeMapHexResources(patch.resources);
+  if (patch.notes !== undefined) sanitized.notes = cleanString(patch.notes, "", 2000);
+  sanitized.updatedAt = serverTimestamp();
+  assertNoUndefinedPayload(sanitized, "hexágono do mapa");
+  return sanitized;
+}
+
+function normalizeMapHexDocument(
+  campaignId: string,
+  id: string,
+  data: DocumentData
+): CampaignMapHex {
+  const q = clampInt(finiteNumber(data.q, 0), -50, 50);
+  const r = clampInt(finiteNumber(data.r, 0), -50, 50);
+  return {
+    id,
+    campaignId: cleanString(data.campaignId, campaignId, 128) || campaignId,
+    mapId: "player_map",
+    q: q === 0 ? 0 : q,
+    r: r === 0 ? 0 : r,
+    name: cleanString(data.name, "", 120),
+    biome: normalizeMapHexBiome(data.biome),
+    danger: normalizeMapHexDanger(data.danger),
+    certainty: normalizeCertainty(data.certainty),
+    looted: Boolean(data.looted),
+    resources: normalizeMapHexResources(data.resources),
+    notes: cleanString(data.notes, "", 2000),
+    createdBy: cleanNullableString(data.createdBy),
+    createdByName: cleanString(data.createdByName, "", 80),
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+}
+
+export async function upsertMapHex(
+  campaignId: string,
+  input: MapHexUpsertInput,
+  exists: boolean
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const q = clampInt(finiteNumber(input.q, 0), -50, 50);
+  const r = clampInt(finiteNumber(input.r, 0), -50, 50);
+  const hexId = `${q === 0 ? 0 : q}_${r === 0 ? 0 : r}`;
+  const ref = doc(db, "campaigns", campaignId, "mapHexes", hexId);
+
+  if (exists) {
+    await updateDoc(
+      ref,
+      buildMapHexUpdateData({
+        name: input.name,
+        biome: input.biome,
+        danger: input.danger,
+        certainty: input.certainty,
+        looted: input.looted,
+        resources: input.resources,
+        notes: input.notes,
+      })
+    );
+  } else {
+    await setDoc(ref, buildMapHexCreateData(campaignId, input));
+  }
+  return hexId;
+}
+
+export async function deleteMapHex(campaignId: string, hexId: string): Promise<void> {
+  const db = requireFirebaseDb();
+  await deleteDoc(doc(db, "campaigns", campaignId, "mapHexes", hexId));
+}
+
+export function subscribeMapHexes(
+  campaignId: string,
+  onData: (hexes: CampaignMapHex[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  return subscribeCached<CampaignMapHex[]>(
+    `mapHexes:${campaignId}`,
+    (emitData, emitError) => {
+      const col = collection(db, "campaigns", campaignId, "mapHexes");
+      return onSnapshot(
+        query(col),
+        (snap) => {
+          emitData(snap.docs.map((d) => normalizeMapHexDocument(campaignId, d.id, d.data())));
         },
         (err) => emitError(err)
       );

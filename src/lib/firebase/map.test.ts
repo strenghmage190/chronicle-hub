@@ -3,6 +3,8 @@ import {
   assertNoUndefinedPayload,
   buildMapConfigData,
   buildMapFogData,
+  buildMapHexCreateData,
+  buildMapHexUpdateData,
   buildMapLabelCreateData,
   buildMapPinCreateData,
   buildMapRouteCreateData,
@@ -277,5 +279,43 @@ describe("map Firestore payload sanitization", () => {
     expect(pin.certainty).toBe("rumor");
     expect(pin.resourceStatus).toBe("depleted");
     expect(() => assertNoUndefinedPayload(pin, "pin")).not.toThrow();
+  });
+
+  it("builds and updates mapHex payloads without undefined fields", () => {
+    const created = buildMapHexCreateData("campaign-1", {
+      q: 2,
+      r: -1,
+      name: "Mata do Pinhal",
+      biome: "forest",
+      danger: "caution",
+      certainty: "rumor",
+      looted: false,
+      resources: {
+        wood: "available",
+        water: "scarce",
+        bogus: "available" as unknown as "available",
+      } as Record<string, "available">,
+      notes: "Pegadas frescas",
+      createdBy: "user-1",
+      createdByName: "Alice",
+    });
+
+    expect(created.mapId).toBe("player_map");
+    expect(created.q).toBe(2);
+    expect(created.r).toBe(-1);
+    expect(created.biome).toBe("forest");
+    expect(created.danger).toBe("caution");
+    expect(created.certainty).toBe("rumor");
+    expect(created.resources).toEqual({ wood: "available", water: "scarce" });
+    expect(() => assertNoUndefinedPayload(created, "hex")).not.toThrow();
+
+    const updated = buildMapHexUpdateData({
+      looted: true,
+      resources: { wood: "depleted" },
+    });
+    expect(updated.looted).toBe(true);
+    expect(updated.resources).toEqual({ wood: "depleted" });
+    expect("createdAt" in updated).toBe(false);
+    expect(() => assertNoUndefinedPayload(updated, "hex update")).not.toThrow();
   });
 });

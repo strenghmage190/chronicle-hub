@@ -11,10 +11,13 @@ import { expect, it, vi } from "vitest";
 import { createCampaign, joinCampaignByCode } from "./campaigns";
 import {
   buildMapConfigData,
+  buildMapHexCreateData,
   buildMapRouteCreateData,
   createMapRoute,
+  deleteMapHex,
   savePlayerMapAttachment,
   updateMapRoute,
+  upsertMapHex,
 } from "./map";
 
 let db: ReturnType<typeof getFirestore>;
@@ -174,6 +177,87 @@ it.skipIf(!host)(
       doc(db, "campaigns", campaignId, "playerMaps", "main")
     );
     expect(mainGeo.get("imageUrl")).toBeNull();
+  },
+  30000
+);
+
+it.skipIf(!host)(
+  "permite criar/atualizar mapHexes válidos e rejeita recursos ou coordenadas inválidas",
+  async () => {
+    const owner = client("map-hex-owner");
+    const member = client("map-hex-member");
+
+    db = owner.connection;
+    const { id: campaignId, inviteCode } = await createCampaign(owner.user, {
+      name: "Mapa Hexes",
+      system: "assimilacao",
+      theme: "obsidian",
+    });
+
+    db = member.connection;
+    await joinCampaignByCode(member.user, inviteCode);
+
+    // Campaign member creates a hex on player_map
+    const hexId = await upsertMapHex(
+      campaignId,
+      {
+        q: 1,
+        r: -1,
+        name: "Pinhal Norte",
+        biome: "forest",
+        danger: "caution",
+        certainty: "rumor",
+        looted: false,
+        resources: { wood: "available", water: "scarce" },
+        notes: "Trilha estreita",
+        createdBy: member.user.uid,
+        createdByName: member.user.displayName ?? "Player",
+      },
+      false
+    );
+    expect(hexId).toBe("1_-1");
+
+    // Any campaign member or storyteller can update the hex
+    db = owner.connection;
+    await upsertMapHex(
+      campaignId,
+      {
+        q: 1,
+        r: -1,
+        name: "Pinhal Norte",
+        biome: "forest",
+        danger: "dangerous",
+        certainty: "confirmed",
+        looted: true,
+        resources: { wood: "depleted", water: "scarce" },
+        notes: "Saqueado na sessão 2",
+      },
+      true
+    );
+    const hexSnap = await getDocFromServer(doc(db, "campaigns", campaignId, "mapHexes", "1_-1"));
+    expect(hexSnap.get("looted")).toBe(true);
+    expect(hexSnap.get("danger")).toBe("dangerous");
+
+    // Invalid resource key or mismatched doc id is rejected
+    db = member.connection;
+    const badResource = {
+      ...buildMapHexCreateData(campaignId, { q: 2, r: 0, createdBy: member.user.uid }),
+      resources: { gold: "available" },
+    };
+    await expect(
+      setDoc(doc(db, "campaigns", campaignId, "mapHexes", "2_0"), badResource)
+    ).rejects.toMatchObject({ code: "permission-denied" });
+
+    const mismatchedCoord = buildMapHexCreateData(campaignId, {
+      q: 3,
+      r: 0,
+      createdBy: member.user.uid,
+    });
+    await expect(
+      setDoc(doc(db, "campaigns", campaignId, "mapHexes", "9_9"), mismatchedCoord)
+    ).rejects.toMatchObject({ code: "permission-denied" });
+
+    await expect(deleteMapHex(campaignId, "1_-1")).resolves.toBeUndefined();
   },
   30000
 );

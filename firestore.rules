@@ -1721,6 +1721,72 @@ service cloud.firestore {
         (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
+    function isValidMapHex(data, expectedCampaignId, hexId) {
+      let allowed = [
+        'campaignId',
+        'mapId',
+        'q',
+        'r',
+        'name',
+        'biome',
+        'danger',
+        'certainty',
+        'looted',
+        'resources',
+        'notes',
+        'createdBy',
+        'createdByName',
+        'createdAt',
+        'updatedAt'
+      ];
+      let required = [
+        'campaignId',
+        'mapId',
+        'q',
+        'r',
+        'name',
+        'biome',
+        'danger',
+        'certainty',
+        'looted',
+        'resources',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hexId.matches('^-?[0-9]{1,2}_-?[0-9]{1,2}$') &&
+        hasOnlyAllowedFields(data, allowed) &&
+        hasRequiredFields(data, required) &&
+        data.campaignId is string &&
+        data.campaignId == expectedCampaignId &&
+        data.mapId is string &&
+        data.mapId == 'player_map' &&
+        isValidIntRange(data.q, -50, 50) &&
+        isValidIntRange(data.r, -50, 50) &&
+        hexId == string(data.q) + '_' + string(data.r) &&
+        isValidString(data.name, 0, 120) &&
+        isValidString(data.notes, 0, 2000) &&
+        data.biome is string &&
+        data.biome in ['refuge', 'forest', 'ruins', 'water', 'road', 'plains', 'swamp', 'hills', 'assimilated'] &&
+        data.danger is string &&
+        data.danger in ['safe', 'caution', 'dangerous', 'deadly'] &&
+        data.certainty is string &&
+        data.certainty in ['confirmed', 'rumor'] &&
+        data.looted is bool &&
+        data.resources is map &&
+        data.resources.keys().hasOnly(['water', 'plants', 'animals', 'wood', 'minerals', 'biomass']) &&
+        (!('water' in data.resources) || (data.resources.water is string && data.resources.water in ['available', 'scarce', 'depleted'])) &&
+        (!('plants' in data.resources) || (data.resources.plants is string && data.resources.plants in ['available', 'scarce', 'depleted'])) &&
+        (!('animals' in data.resources) || (data.resources.animals is string && data.resources.animals in ['available', 'scarce', 'depleted'])) &&
+        (!('wood' in data.resources) || (data.resources.wood is string && data.resources.wood in ['available', 'scarce', 'depleted'])) &&
+        (!('minerals' in data.resources) || (data.resources.minerals is string && data.resources.minerals in ['available', 'scarce', 'depleted'])) &&
+        (!('biomass' in data.resources) || (data.resources.biomass is string && data.resources.biomass in ['available', 'scarce', 'depleted'])) &&
+        isValidOptionalNullableString(data, 'createdBy', 128) &&
+        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidFamilyTree(data, expectedCampaignId) {
       let fields = [
         'campaignId',
@@ -2738,6 +2804,29 @@ service cloud.firestore {
           );
 
         allow update: if false;
+
+        allow delete: if canWriteCampaign() &&
+          (
+            isStoryteller(campaignId) ||
+            (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid)
+          );
+      }
+
+      // 20f. Campaign Player Cartography Hexes
+      match /mapHexes/{hexId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+
+        allow create: if canWriteCampaign() &&
+          isValidMapHex(request.resource.data, campaignId, hexId) &&
+          (
+            isStoryteller(campaignId) ||
+            (isCampaignMember(campaignId) && request.resource.data.createdBy == request.auth.uid)
+          );
+
+        allow update: if canWriteCampaign() &&
+          (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
+          areImmutableFieldsUnchanged(['campaignId', 'mapId', 'q', 'r', 'createdAt']) &&
+          isValidMapHex(request.resource.data, campaignId, hexId);
 
         allow delete: if canWriteCampaign() &&
           (

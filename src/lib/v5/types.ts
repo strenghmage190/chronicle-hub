@@ -743,6 +743,48 @@ export interface CampaignMapSketch {
   updatedAt?: unknown;
 }
 
+export type MapHexBiome =
+  | "refuge"
+  | "forest"
+  | "ruins"
+  | "water"
+  | "road"
+  | "plains"
+  | "swamp"
+  | "hills"
+  | "assimilated";
+
+export type MapHexDanger = "safe" | "caution" | "dangerous" | "deadly";
+export type MapHexResourceStatus = "available" | "scarce" | "depleted";
+export type MapHexResourceKey =
+  | "water"
+  | "plants"
+  | "animals"
+  | "wood"
+  | "minerals"
+  | "biomass";
+
+export type MapHexResources = Partial<Record<MapHexResourceKey, MapHexResourceStatus>>;
+
+export interface CampaignMapHex {
+  id: string;
+  campaignId: string;
+  mapId: string;
+  q: number;
+  r: number;
+  name: string;
+  biome: MapHexBiome;
+  danger: MapHexDanger;
+  certainty: MapCertainty;
+  looted: boolean;
+  resources: MapHexResources;
+  notes: string;
+  createdBy: string | null;
+  createdByName?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface CampaignMapPing {
   id: string;
   mapId: string;
