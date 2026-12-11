@@ -213,6 +213,31 @@
       background: var(--pattern), linear-gradient(145deg, var(--bg-surface-elevated), var(--bg-surface));
     }
 
+    & .arcana[data-system="ordem"] .arcana-rules {
+      --color-text: var(--text-primary);
+      --color-muted: var(--text-secondary);
+      --color-primary: var(--accent);
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+
+      & dl > div {
+        background: var(--bg-surface);
+      }
+
+      & dt {
+        color: var(--text-secondary);
+        font-size: 0.6875rem;
+      }
+
+      & dd { font-size: 0.8125rem; }
+
+      & .text-amber-200 {
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+      }
+    }
+
     & .ordem-attribute-sigil {
       --sigil-surface: var(--bg-surface-elevated);
       --sigil-label: var(--text-secondary);
