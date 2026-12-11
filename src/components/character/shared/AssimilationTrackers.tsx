@@ -2,18 +2,18 @@
 import { cn } from "@/lib/utils";
 import { ASSIMILACAO_HEALTH_LEVELS } from "@/lib/systems/assimilacao";
 
-const SHORT_HEALTH_LABELS: Record<number, string> = {
-  6: "Saudável",
-  5: "Escoriação",
-  4: "Laceração",
-  3: "Ferimentos",
-  2: "Debilit.",
-  1: "Incapaz",
+const HEALTH_EFFECT_SUMMARY: Record<number, string> = {
+  6: "Sem penalidade · Repouso 8 h",
+  5: "Sem penalidade · Repouso 8 h",
+  4: "−1 Sucesso · 1 semana",
+  3: "−1 Sucesso · 1 semana",
+  2: "Incapaz de agir · −2 Sucessos",
+  1: "Inconsciente · 2 Adaptações",
 };
 
 /**
- * Barra Biológica Escalonada Compacta de 6 níveis (N6 Saudável -> N1 Incapaz).
- * Gotas acesas = saúde restante; gotas vazias = dano sofrido.
+ * Grid compacto 3×2 dos 6 níveis completos de Saúde (Nível 6 — Saudável -> Nível 1 — Incapacitação).
+ * Gotas cheias = saúde restante; gotas vazias/escuras = dano sofrido.
  */
 export function HealthBands({
   healthDamage,
@@ -32,54 +32,59 @@ export function HealthBands({
     <div className="assim-health mt-2.5">
       {ASSIMILACAO_HEALTH_LEVELS.map((lvl, lvlIdx) => {
         const lvlStart = lvlIdx * healthPerLevel;
-        const isCurrent = lvlIdx === currentHealthLevelIndex && healthDamage > 0;
+        const isCurrent = lvlIdx === currentHealthLevelIndex;
         const isCleared = healthDamage >= (lvlIdx + 1) * healthPerLevel;
         const band = lvl.level >= 5 ? "moss" : lvl.level >= 3 ? "rust" : "blood";
-        const shortName = SHORT_HEALTH_LABELS[lvl.level] ?? lvl.label;
+        const effectSummary = HEALTH_EFFECT_SUMMARY[lvl.level] ?? lvl.penalty;
 
         return (
           <div
             key={lvl.level}
             data-band={band}
+            data-current={isCurrent ? "true" : undefined}
             title={`${lvl.label} — ${lvl.penalty}`}
             className={cn(
-              "flex flex-col justify-between gap-1.5 rounded-lg border px-2 py-1.5 transition",
+              "flex min-w-0 flex-col justify-between gap-1 rounded-xl border px-2.5 py-2 transition",
               isCurrent
-                ? "border-[var(--assim-rust)]/70 bg-[var(--assim-rust)]/15 ring-1 ring-[var(--assim-rust)]/35"
+                ? band === "moss"
+                  ? "border-[var(--assim-moss)] bg-[var(--assim-moss)]/16 ring-1 ring-[var(--assim-moss)]/45 shadow-[0_0_12px_rgba(82,183,136,0.18)]"
+                  : band === "rust"
+                    ? "border-[var(--assim-amber)] bg-[var(--assim-amber)]/16 ring-1 ring-[var(--assim-amber)]/45 shadow-[0_0_12px_rgba(217,155,38,0.18)]"
+                    : "border-rose-500/80 bg-rose-950/35 ring-1 ring-rose-500/45 shadow-[0_0_12px_rgba(244,63,94,0.2)]"
                 : isCleared
                   ? "border-[var(--border)] opacity-55"
                   : "border-[var(--border)]"
             )}
           >
-            <div className="flex items-center justify-between gap-1 min-w-0">
-              <span className="font-mono-num shrink-0 text-[10px] font-bold text-[var(--text-primary)]">
-                N{lvl.level}
+            <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 min-w-0">
+              <span className="text-[11px] font-bold leading-tight text-[var(--text-primary)]">
+                {lvl.label}
               </span>
-              <span className="truncate text-[10px] font-medium text-[var(--text-secondary)]">
-                {shortName}
-              </span>
+              <div className="flex shrink-0 items-center gap-0.5">
+                {Array.from({ length: healthPerLevel }, (_, boxIdx) => {
+                  const globalIndex = lvlStart + boxIdx;
+                  const damaged = globalIndex < healthDamage;
+                  const healthy = !damaged;
+                  return (
+                    <button
+                      key={boxIdx}
+                      aria-label={`${lvl.label}, ponto ${boxIdx + 1} (${healthy ? "saudável" : "ferido"})`}
+                      aria-pressed={healthy}
+                      data-healthy={healthy}
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() =>
+                        onDamage(damaged ? globalIndex : globalIndex + 1)
+                      }
+                      className="assim-drop"
+                    />
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex items-center justify-center gap-0.5">
-              {Array.from({ length: healthPerLevel }, (_, boxIdx) => {
-                const globalIndex = lvlStart + boxIdx;
-                const damaged = globalIndex < healthDamage;
-                const healthy = !damaged;
-                return (
-                  <button
-                    key={boxIdx}
-                    aria-label={`${shortName}, ponto ${boxIdx + 1} (${healthy ? "saudável" : "ferido"})`}
-                    aria-pressed={healthy}
-                    data-healthy={healthy}
-                    type="button"
-                    disabled={!canEdit}
-                    onClick={() =>
-                      onDamage(damaged ? globalIndex : globalIndex + 1)
-                    }
-                    className="assim-drop"
-                  />
-                );
-              })}
-            </div>
+            <p className="text-[10px] leading-tight text-[var(--text-muted)]">
+              {effectSummary}
+            </p>
           </div>
         );
       })}

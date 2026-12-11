@@ -116,10 +116,18 @@ export function AssimilationTugOfWarCard({
         {stage.symptom}
       </p>
 
-      {/* Barra Física Unificada de 10 Segmentos + Nó Central de Tensão */}
-      <div className="relative my-2">
+      {/* Corda Trançada Unificada de 10 Elos (⋈⋈⋈) + Nó Central de Tensão */}
+      <div className="relative my-2.5 px-1">
+        {/* Fio interno tensionado contínuo */}
         <div
-          className="grid grid-cols-10 gap-1"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-2 top-1/2 h-[2px] -translate-y-1/2 rounded-full opacity-60"
+          style={{
+            background: `linear-gradient(90deg, #d99b26 0%, #d99b26 ${data.determinationLevel * 10}%, #52b788 ${data.determinationLevel * 10}%, #52b788 100%)`,
+          }}
+        />
+        <div
+          className="relative grid grid-cols-10 gap-0.5"
           role="group"
           aria-label="Cabo de Guerra — Determinação vs Assimilação"
         >
@@ -140,12 +148,35 @@ export function AssimilationTugOfWarCard({
                     )
                   }
                   className={cn(
-                    "h-6 rounded-[4px] border transition-all duration-300",
-                    isAvailable
-                      ? "border-[#f3c874] bg-[#d99b26] shadow-[0_0_8px_rgba(217,155,38,0.45)]"
-                      : "border-dashed border-amber-500/45 bg-amber-950/25 hover:border-amber-400/70"
+                    "group relative flex h-7 items-center justify-center rounded-sm transition-transform duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f3c874]",
+                    canEdit ? "cursor-pointer hover:scale-y-110" : "cursor-default"
                   )}
-                />
+                >
+                  <svg
+                    viewBox="0 0 36 24"
+                    className={cn(
+                      "h-6 w-full overflow-visible transition-all duration-300",
+                      isAvailable && "drop-shadow-[0_0_6px_rgba(217,155,38,0.55)]"
+                    )}
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M2,4 C9,4 14,10 18,12 C22,10 27,4 34,4 L34,20 C27,20 22,14 18,12 C14,14 9,20 2,20 Z"
+                      fill={isAvailable ? "#D99B26" : "#181208"}
+                      stroke={isAvailable ? "#f3c874" : "rgba(217,155,38,0.4)"}
+                      strokeWidth={isAvailable ? "1.6" : "1.3"}
+                      strokeDasharray={isAvailable ? undefined : "3 2"}
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M4,6 C10,7 14,11 18,12 C22,13 26,17 32,18"
+                      fill="none"
+                      stroke={isAvailable ? "#fde68a" : "rgba(217,155,38,0.28)"}
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
               );
             }
 
@@ -164,23 +195,48 @@ export function AssimilationTugOfWarCard({
                   )
                 }
                 className={cn(
-                  "h-6 rounded-[4px] border transition-all duration-300",
-                  isSceneAvailable
-                    ? "border-[#84cc16] bg-[#52b788] shadow-[0_0_8px_rgba(132,204,22,0.4)]"
-                    : "border-[#52b788]/30 bg-[#0f1d14] hover:border-[#84cc16]/60"
+                  "group relative flex h-7 items-center justify-center rounded-sm transition-transform duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#84cc16]",
+                  canEdit ? "cursor-pointer hover:scale-y-110" : "cursor-default"
                 )}
-              />
+              >
+                <svg
+                  viewBox="0 0 36 24"
+                  className={cn(
+                    "h-6 w-full overflow-visible transition-all duration-300",
+                    isSceneAvailable && "drop-shadow-[0_0_6px_rgba(82,183,136,0.5)]"
+                  )}
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2,4 C9,4 14,10 18,12 C22,10 27,4 34,4 L34,20 C27,20 22,14 18,12 C14,14 9,20 2,20 Z"
+                    fill={isSceneAvailable ? "#52B788" : "#0e1a12"}
+                    stroke={isSceneAvailable ? "#84cc16" : "rgba(82,183,136,0.34)"}
+                    strokeWidth={isSceneAvailable ? "1.6" : "1.3"}
+                    strokeDasharray={isSceneAvailable ? undefined : "3 2"}
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M4,18 C10,17 14,13 18,12 C22,11 26,7 32,6"
+                    fill="none"
+                    stroke={isSceneAvailable ? "#bbf7d0" : "rgba(82,183,136,0.25)"}
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
             );
           })}
         </div>
 
-        {/* Nó Central de Tensão deslizante */}
+        {/* Nó Central Físico da Corda deslizante */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-500 ease-out"
-          style={{ left: `${(data.determinationLevel / 10) * 100}%` }}
+          className="pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-500 ease-out"
+          style={{ left: `calc(0.25rem + (100% - 0.5rem) * ${data.determinationLevel / 10})` }}
         >
-          <div className="h-8 w-1.5 rounded-full bg-[#e6dfcc] shadow-[0_0_10px_rgba(230,223,204,0.85)] ring-2 ring-[#090e0b]" />
+          <div className="flex h-8 w-3 items-center justify-center rounded-full border-2 border-[#090e0b] bg-gradient-to-b from-[#f3ebd8] via-[#d8cbb0] to-[#9b8d72] shadow-[0_0_12px_rgba(230,223,204,0.8)]">
+            <div className="h-4 w-1 rounded-full bg-[#4a3f2d]/60" />
+          </div>
         </div>
       </div>
 

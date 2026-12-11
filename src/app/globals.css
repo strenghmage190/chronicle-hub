@@ -1088,7 +1088,7 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 .assim-resource .font-mono-num, .assim-resource .uppercase {
   color: color-mix(in srgb, var(--resource) 55%, #f6efe0);
 }
-.assim-health { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; }
+.assim-health { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
 .assim-health [data-band] {
   --band: var(--assim-moss);
   border-top: 2px solid var(--band);
@@ -1136,7 +1136,7 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   box-shadow: inset 0 -3px var(--assim-amber);
 }
 @media (max-width: 48rem) {
-  .assim-health { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .assim-health { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 64rem) {
   .assim-pool { position: sticky; top: 0; z-index: 20; }
