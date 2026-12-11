@@ -304,20 +304,6 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
               </ul></details>
             )}
 
-            {canEdit && workerRequest && (
-              <RefugeWorkerDialog
-                sheet={sheet}
-                request={workerRequest}
-                npcs={npcs}
-                sectors={sectors}
-                macroHexes={macroHexes}
-                close={() => setWorkerRequest(null)}
-                save={(worker) => user
-                  ? save("Falha ao salvar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, worker))
-                  : Promise.resolve(false)}
-              />
-            )}
-
             <RefugeBuildDock
               tool={mode}
               onTool={(next) => {
@@ -335,16 +321,32 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
               setErase={setErase}
             />
 
-            <RefugeShopModal
-              open={Boolean(catalogSector && canEdit)}
-              onClose={() => setCatalogSector(null)}
-              data={sheet.assimilacao}
-              isStoryteller={isStoryteller}
-              buy={(plan, payment, completed, steps) => {
-                if (!user || !catalogSector || ((payment === "grant" || completed) && !isStoryteller)) return Promise.resolve(false);
-                return save("Falha ao iniciar construção", () => purchaseRefugeBuilding(campaignId, user.uid, sheetId, plan, payment, completed, steps, catalogSector));
-              }}
-            />
+            <div className="relative z-[600]">
+              {canEdit && workerRequest && (
+                <RefugeWorkerDialog
+                  sheet={sheet}
+                  request={workerRequest}
+                  npcs={npcs}
+                  sectors={sectors}
+                  macroHexes={macroHexes}
+                  close={() => setWorkerRequest(null)}
+                  save={(worker) => user
+                    ? save("Falha ao salvar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, worker))
+                    : Promise.resolve(false)}
+                />
+              )}
+
+              <RefugeShopModal
+                open={Boolean(catalogSector && canEdit)}
+                onClose={() => setCatalogSector(null)}
+                data={sheet.assimilacao}
+                isStoryteller={isStoryteller}
+                buy={(plan, payment, completed, steps) => {
+                  if (!user || !catalogSector || ((payment === "grant" || completed) && !isStoryteller)) return Promise.resolve(false);
+                  return save("Falha ao iniciar construção", () => purchaseRefugeBuilding(campaignId, user.uid, sheetId, plan, payment, completed, steps, catalogSector));
+                }}
+              />
+            </div>
           </>
         )}
     </main>
