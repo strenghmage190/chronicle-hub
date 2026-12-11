@@ -294,7 +294,7 @@ describe("map Firestore payload sanitization", () => {
         wood: "available",
         water: "scarce",
         bogus: "available" as unknown as "available",
-      } as Record<string, "available">,
+      } as Record<string, "available" | "scarce">,
       notes: "Pegadas frescas",
       createdBy: "user-1",
       createdByName: "Alice",

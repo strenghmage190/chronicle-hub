@@ -4,10 +4,25 @@ import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import {
+  HEX_BIOME_MAP,
+  HEX_DANGER_META,
+  HEX_RADIUS,
+  HEX_RESERVE_KEYS,
+  HEX_RESERVE_META,
+  axialToLatLng,
+  computeFrontierHexes,
+  hexHasAvailableResource,
+  hexKey,
+  hexPolygonVertices,
+  pinMatchesResource,
+  smoothSketchPoints,
+} from "@/lib/map/hexGrid";
 import type {
   CampaignMapBounds,
   CampaignMapConfig,
   CampaignMapFog,
+  CampaignMapHex,
   CampaignMapLabel,
   CampaignMapPin,
   CampaignMapPing,
@@ -15,6 +30,7 @@ import type {
   CampaignMapRoute,
   CampaignMapSketch,
   CampaignMapZone,
+  MapHexResourceKey,
   MapPinCategory,
 } from "@/lib/v5/types";
 
@@ -134,6 +150,12 @@ interface LeafletMapCanvasProps {
   routes?: CampaignMapRoute[];
   labels?: CampaignMapLabel[];
   sketches?: CampaignMapSketch[];
+  hexes?: CampaignMapHex[];
+  showHexGrid?: boolean;
+  selectedHexId?: string | null;
+  highlightedResource?: MapHexResourceKey | null;
+  refugeName?: string;
+  showSketches?: boolean;
   blankCanvas?: boolean;
   showBlankGrid?: boolean;
   isCollaborativePlayerMap?: boolean;
@@ -182,6 +204,7 @@ interface LeafletMapCanvasProps {
   onViewportChange?: (snapshot: MapViewportSnapshot) => void;
   onCreateSketch?: (points: CampaignMapPoint[]) => void;
   onDeleteSketch?: (sketchId: string) => void;
+  onSelectHex?: (target: { q: number; r: number; key: string; isFrontier: boolean }) => void;
 }
 
 function createFogPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
@@ -406,6 +429,12 @@ export function LeafletMapCanvas({
   routes = [],
   labels = [],
   sketches = [],
+  hexes = [],
+  showHexGrid = false,
+  selectedHexId = null,
+  highlightedResource = null,
+  refugeName = "Refúgio",
+  showSketches = true,
   blankCanvas = false,
   showBlankGrid = true,
   isCollaborativePlayerMap = false,
@@ -445,12 +474,14 @@ export function LeafletMapCanvas({
   onViewportChange,
   onCreateSketch,
   onDeleteSketch,
+  onSelectHex,
 }: LeafletMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const fogCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fogPatternRef = useRef<CanvasPattern | null>(null);
   const mapRef = useRef<LType.Map | null>(null);
   const leafletRef = useRef<typeof LType | null>(null);
+  const hexLayerRef = useRef<LType.LayerGroup | null>(null);
   const layersRef = useRef<LType.LayerGroup | null>(null);
   const pingLayerRef = useRef<LType.LayerGroup | null>(null);
   const rulerLayerRef = useRef<LType.LayerGroup | null>(null);
@@ -508,11 +539,13 @@ export function LeafletMapCanvas({
     onViewportChange,
     onCreateSketch,
     onDeleteSketch,
+    onSelectHex,
     placingMode,
     brushRadius,
     fog,
     pins,
     sketches,
+    showSketches,
     isStoryteller,
     currentUserId,
     isCollaborativePlayerMap,
@@ -539,11 +572,13 @@ export function LeafletMapCanvas({
     onViewportChange,
     onCreateSketch,
     onDeleteSketch,
+    onSelectHex,
     placingMode,
     brushRadius,
     fog,
     pins,
     sketches,
+    showSketches,
     isStoryteller,
     currentUserId,
     isCollaborativePlayerMap,
@@ -753,6 +788,7 @@ export function LeafletMapCanvas({
       const overlayTiles = L.layerGroup().addTo(map);
       overlayTilesRef.current = overlayTiles;
 
+      hexLayerRef.current = L.layerGroup().addTo(map);
       const group = L.layerGroup().addTo(map);
       layersRef.current = group;
       pingLayerRef.current = L.layerGroup().addTo(map);
@@ -1195,6 +1231,9 @@ export function LeafletMapCanvas({
       const renderColor = isDepletedPin ? "#71717a" : safeColor;
       const pinOpacity = isDepletedPin ? 0.48 : isSecretPin || isRumorPin ? 0.78 : 1;
       const isAlwaysVisible = pin.visibilityMode === "always_visible";
+      const isResourceMatch = Boolean(
+        highlightedResource && pinMatchesResource(pin, highlightedResource)
+      );
       const isRegion = pin.category === "city" || pin.category === "region";
       const canDrag =
         placingMode === "none" &&
@@ -1237,9 +1276,9 @@ export function LeafletMapCanvas({
             background:${renderColor};
             border:${isSelected ? "3px solid #ffffff" : isSecretPin || isRumorPin ? "2px dashed #fbbf24" : "2px solid rgba(17,16,20,0.9)"};
             color:#111014;
-            box-shadow:0 6px 14px rgba(0,0,0,0.55);
+            box-shadow:${isResourceMatch ? "0 0 0 3px #fbbf24, 0 0 18px rgba(251,191,36,0.7), " : ""}0 6px 14px rgba(0,0,0,0.55);
             opacity:${pinOpacity};
-            transform:${isSelected ? "scale(1.15)" : "scale(1)"};
+            transform:${isSelected ? "scale(1.15)" : isResourceMatch ? "scale(1.12)" : "scale(1)"};
             transition:transform 150ms ease;
           ">${svg}${doorBadge}</div>
         `;
@@ -1416,7 +1455,7 @@ export function LeafletMapCanvas({
       lblMarker.addTo(group);
     }
 
-    for (const sketch of sketches) {
+    for (const sketch of showSketches ? sketches : []) {
       const latLngs = toLeafletLatLngs(sketch.points);
       if (latLngs.length < 2) continue;
       const canErase =
@@ -1460,7 +1499,7 @@ export function LeafletMapCanvas({
       stroke.addTo(group);
     }
 
-    for (const pending of pendingSketches) {
+    for (const pending of showSketches ? pendingSketches : []) {
       const latLngs = toLeafletLatLngs(pending.points);
       if (latLngs.length < 2) continue;
       L.polyline(latLngs, {
@@ -1520,6 +1559,172 @@ export function LeafletMapCanvas({
     draftPolygonPoints,
     draftRoutePoints,
     draftCursor,
+    showSketches,
+    highlightedResource,
+  ]);
+
+  // Render Hexcrawl layer on blankCanvas (always beneath pins/routes/sketches)
+  useEffect(() => {
+    const L = leafletRef.current;
+    const hexGroup = hexLayerRef.current;
+    if (!L || !hexGroup) return;
+
+    hexGroup.clearLayers();
+    if (!blankCanvas || !showHexGrid) return;
+
+    const hexByKey = new Map<string, CampaignMapHex>();
+    for (const h of hexes) {
+      hexByKey.set(hexKey(h.q, h.r), h);
+    }
+    if (!hexByKey.has("0_0")) {
+      hexByKey.set("0_0", {
+        id: "0_0",
+        campaignId: "",
+        mapId: "player_map",
+        q: 0,
+        r: 0,
+        name: refugeName || "Refúgio",
+        biome: "refuge",
+        danger: "safe",
+        certainty: "confirmed",
+        looted: false,
+        resources: {},
+        notes: "",
+        createdBy: null,
+      });
+    }
+
+    for (const [key, hex] of hexByKey.entries()) {
+      const meta = HEX_BIOME_MAP[hex.biome] ?? HEX_BIOME_MAP.plains;
+      const isSelected = selectedHexId === key;
+      const isMatch = Boolean(
+        highlightedResource && hexHasAvailableResource(hex, highlightedResource)
+      );
+      const isDimmed = Boolean(highlightedResource && !isMatch);
+      const isRumor = hex.certainty === "rumor";
+
+      const verts = hexPolygonVertices(hex.q, hex.r, HEX_RADIUS * 0.965);
+      const latLngs = verts.map((v) => [v.lat, v.lng] as LType.LatLngTuple);
+
+      const poly = L.polygon(latLngs, {
+        color: isSelected
+          ? "#ffffff"
+          : isMatch
+            ? "#fbbf24"
+            : hex.looted
+              ? "#52525b"
+              : meta.borderColor,
+        weight: isSelected ? 3 : isMatch ? 3.2 : 1.5,
+        opacity: isDimmed ? 0.35 : isRumor ? 0.78 : 0.9,
+        dashArray: isRumor ? "6 5" : undefined,
+        fillColor: hex.looted ? "#18181b" : meta.fillColor,
+        fillOpacity: isDimmed ? 0.12 : isMatch ? 0.48 : hex.looted ? 0.22 : 0.34,
+        className: isMatch ? "chronicle-hex-highlight" : undefined,
+      });
+
+      poly.on("click", (ev) => {
+        if (callbacksRef.current.placingMode !== "none") return;
+        L.DomEvent.stopPropagation(ev);
+        callbacksRef.current.onSelectHex?.({
+          q: hex.q,
+          r: hex.r,
+          key,
+          isFrontier: false,
+        });
+      });
+
+      poly.addTo(hexGroup);
+
+      const center = axialToLatLng(hex.q, hex.r, HEX_RADIUS);
+      const activeResDots = HEX_RESERVE_KEYS.filter((rk) => {
+        const st = hex.resources?.[rk];
+        return st === "available" || st === "scarce";
+      })
+        .map((rk) => {
+          const rMeta = HEX_RESERVE_META[rk];
+          const isScarce = hex.resources?.[rk] === "scarce";
+          return `<span title="${rMeta.label}${isScarce ? " (Escasso)" : ""}" style="width:6px;height:6px;border-radius:9999px;background:${rMeta.color};opacity:${isScarce ? 0.55 : 1};border:1px solid #09090d;"></span>`;
+        })
+        .join("");
+
+      const dangerBadge =
+        hex.danger === "dangerous" || hex.danger === "deadly"
+          ? `<span title="${HEX_DANGER_META[hex.danger].label}" style="width:6px;height:6px;border-radius:9999px;background:${HEX_DANGER_META[hex.danger].color};border:1px solid #09090d;"></span>`
+          : "";
+
+      const displayName = (hex.name || (key === "0_0" ? refugeName || "Refúgio" : meta.shortLabel))
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      const labelHtml = `
+        <div class="chronicle-hex-label" style="opacity:${isDimmed ? 0.45 : hex.looted ? 0.55 : 0.95};">
+          <div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:9999px;background:rgba(12,12,16,0.78);border:1px solid ${hex.looted ? "#52525b" : meta.borderColor};color:${hex.looted ? "#a1a1aa" : meta.accentColor};">
+            ${meta.svg}
+          </div>
+          <span class="chronicle-hex-label-name" style="${hex.looted ? "text-decoration:line-through;color:#a1a1aa;" : ""}">${displayName}${isRumor ? " ?" : ""}</span>
+          ${activeResDots || dangerBadge ? `<div style="display:flex;align-items:center;gap:2px;">${activeResDots}${dangerBadge}</div>` : ""}
+        </div>
+      `;
+
+      const centerMarker = L.marker([center.lat, center.lng], {
+        interactive: false,
+        icon: L.divIcon({
+          html: labelHtml,
+          className: "chronicle-leaflet-pin",
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        }),
+      });
+      centerMarker.addTo(hexGroup);
+    }
+
+    const frontier = computeFrontierHexes(hexByKey.keys());
+    for (const f of frontier) {
+      const isSelected = selectedHexId === f.key;
+      const verts = hexPolygonVertices(f.q, f.r, HEX_RADIUS * 0.965);
+      const latLngs = verts.map((v) => [v.lat, v.lng] as LType.LatLngTuple);
+
+      const poly = L.polygon(latLngs, {
+        color: isSelected ? "#fbbf24" : "#a1a1aa",
+        weight: isSelected ? 2.5 : 1,
+        opacity: isSelected ? 0.95 : 0.32,
+        dashArray: "4 6",
+        fillColor: "#18181b",
+        fillOpacity: isSelected ? 0.25 : 0.08,
+        className: "chronicle-hex-frontier",
+      });
+
+      poly.on("mouseover", () => {
+        if (callbacksRef.current.placingMode === "none" && selectedHexId !== f.key) {
+          poly.setStyle({ opacity: 0.68, fillOpacity: 0.18 });
+        }
+      });
+      poly.on("mouseout", () => {
+        if (selectedHexId !== f.key) {
+          poly.setStyle({ opacity: 0.32, fillOpacity: 0.08 });
+        }
+      });
+      poly.on("click", (ev) => {
+        if (callbacksRef.current.placingMode !== "none") return;
+        L.DomEvent.stopPropagation(ev);
+        callbacksRef.current.onSelectHex?.({
+          q: f.q,
+          r: f.r,
+          key: f.key,
+          isFrontier: true,
+        });
+      });
+
+      poly.addTo(hexGroup);
+    }
+  }, [
+    blankCanvas,
+    showHexGrid,
+    hexes,
+    selectedHexId,
+    highlightedResource,
+    refugeName,
+    mapReadySeq,
   ]);
 
   // Imperative zoom command from custom bottom-left zoom pill
@@ -1799,11 +2004,14 @@ export function LeafletMapCanvas({
     isSketchingRef.current = false;
     lastSketchClientPtRef.current = null;
     sketchOriginRef.current = null;
-    const pts = sketchPointsRef.current;
+    let pts = sketchPointsRef.current;
     sketchPointsRef.current = [];
     if (sketchPreviewRef.current) {
       sketchPreviewRef.current.remove();
       sketchPreviewRef.current = null;
+    }
+    if ((callbacksRef.current.sketchShape || "free") === "free" && pts.length >= 3) {
+      pts = smoothSketchPoints(pts, 290);
     }
     if (pts.length >= 2) {
       const tempId = `pending-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1831,7 +2039,7 @@ export function LeafletMapCanvas({
     const y = clientY - rect.top;
     setEraserCursor({ x, y });
 
-    if (!performErase) return;
+    if (!performErase || !callbacksRef.current.showSketches) return;
 
     const gm = callbacksRef.current.isStoryteller;
     const uid = callbacksRef.current.currentUserId;

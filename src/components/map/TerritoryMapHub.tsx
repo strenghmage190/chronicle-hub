@@ -13,6 +13,7 @@ import {
   CloudFog,
   Compass,
   Crosshair,
+  Dices,
   DoorOpen,
   Droplets,
   Eraser,
@@ -112,6 +113,18 @@ import {
   updateMapZone,
 } from "@/lib/firebase/map";
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { watchExpeditions } from "@/lib/firebase/expeditions";
+import { subscribeGroupSheet } from "@/lib/firebase/groupSheet";
+import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { axialToLatLng, hexKey } from "@/lib/map/hexGrid";
+import type { Expedition } from "@/lib/systems/expedition";
+import type { GroupSheetData } from "@/lib/systems/groupSheet";
+import {
+  deleteMapHex,
+  subscribeMapHexes,
+  upsertMapHex,
+} from "@/lib/firebase/map";
 import {
   subscribeCampaignFactions,
   subscribeCampaignLocations,
@@ -125,6 +138,7 @@ import type {
   CampaignMapConfig,
   CampaignMapFog,
   CampaignMapFogStroke,
+  CampaignMapHex,
   CampaignMapLabel,
   CampaignMapPin,
   CampaignMapPing,
@@ -132,7 +146,9 @@ import type {
   CampaignMapRoute,
   CampaignMapSketch,
   CampaignMapZone,
+  CharacterData,
   MapDisplayMode,
+  MapHexResourceKey,
   MapLabelFont,
   MapLabelSize,
   MapLabelsVisibility,
@@ -143,7 +159,11 @@ import type {
   NpcComposite,
 } from "@/lib/v5/types";
 import { buildCampaignMentionTargets } from "@/lib/wiki/mentions";
+import { HexInspectorPanel } from "./HexInspectorPanel";
 import type { MapFocusTarget, MapPlacingMode, MapViewportSnapshot } from "./LeafletMapCanvas";
+import { PlayerMapToolbar } from "./PlayerMapToolbar";
+import { QuickExpeditionModal } from "./QuickExpeditionModal";
+import { RefugeResourceRadar } from "./RefugeResourceRadar";
 
 const LeafletMapCanvas = dynamic(
   () => import("./LeafletMapCanvas").then((m) => m.LeafletMapCanvas),
@@ -401,6 +421,29 @@ export function TerritoryMapHub() {
   const [allRoutes, setAllRoutes] = useState<CampaignMapRoute[]>([]);
   const [allLabels, setAllLabels] = useState<CampaignMapLabel[]>([]);
   const [sketches, setSketches] = useState<CampaignMapSketch[]>([]);
+  const [hexes, setHexes] = useState<CampaignMapHex[]>([]);
+  const [showHexGrid, setShowHexGrid] = useState(campaign.system === "assimilacao");
+  const [showSketches, setShowSketches] = useState(true);
+  const [playerMapToolTab, setPlayerMapToolTab] = useState<"explore" | "draw">("explore");
+  const [selectedHexTarget, setSelectedHexTarget] = useState<{
+    q: number;
+    r: number;
+    key: string;
+    isFrontier: boolean;
+  } | null>(null);
+  const [highlightedResource, setHighlightedResource] = useState<MapHexResourceKey | null>(null);
+  const [hoursPerHex, setHoursPerHex] = useState<number>(2);
+  const [hexSaving, setHexSaving] = useState(false);
+  const [groupSheet, setGroupSheet] = useState<GroupSheetData | null>(null);
+  const [campaignCharacters, setCampaignCharacters] = useState<CharacterData[]>([]);
+  const [expeditions, setExpeditions] = useState<Expedition[]>([]);
+  const [expeditionModalOpen, setExpeditionModalOpen] = useState(false);
+  const [expeditionInitialDest, setExpeditionInitialDest] = useState("");
+  const [pointcrawlOrigin, setPointcrawlOrigin] = useState<{
+    label: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [sketchColor, setSketchColor] = useState("#d4a359");
   const [sketchWeight, setSketchWeight] = useState(3);
   const [sketchStyle, setSketchStyle] = useState<"solid" | "dashed">("solid");
@@ -568,6 +611,13 @@ export function TerritoryMapHub() {
             setSketches([]);
             return () => {};
           })();
+    const u5d =
+      isStoryteller || isPlayerCartographyOnly
+        ? subscribeMapHexes(campaign.id, setHexes)
+        : (() => {
+            setHexes([]);
+            return () => {};
+          })();
     const u6 = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
     const u7 = subscribeCampaignFactions(campaign.id, isStoryteller, setFactions);
     const u8 = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
@@ -606,6 +656,7 @@ export function TerritoryMapHub() {
       u5();
       u5b();
       u5c();
+      u5d();
       u6();
       u7();
       u8();
@@ -613,6 +664,23 @@ export function TerritoryMapHub() {
       u10();
     };
   }, [campaign.id, isStoryteller, isPlayerCartographyOnly, user?.uid, pushToast]);
+
+  useEffect(() => {
+    if (campaign.system !== "assimilacao") {
+      setGroupSheet(null);
+      setCampaignCharacters([]);
+      setExpeditions([]);
+      return;
+    }
+    const uGroup = subscribeGroupSheet(campaign.id, campaign.system, setGroupSheet);
+    const uChars = subscribeCampaignCharacters(campaign.id, setCampaignCharacters);
+    const uExp = watchExpeditions(campaign.id, "main", setExpeditions, () => {});
+    return () => {
+      uGroup();
+      uChars();
+      uExp();
+    };
+  }, [campaign.id, campaign.system]);
 
   const pins = useMemo(
     () => allPins.filter((p) => normalizeMapId(p.mapId) === activeMapId),
@@ -767,6 +835,45 @@ export function TerritoryMapHub() {
       }
 
       if (isTyping || hasOverlayOpen) return;
+      if (isPlayerMapView && playerMapToolTab === "draw") {
+        if (e.key === "1") {
+          setPlacingMode("none");
+          return;
+        }
+        if (e.key === "2") {
+          setSketchShape("free");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "3") {
+          setSketchShape("arrow");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "4") {
+          setSketchShape("line");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "5") {
+          setSketchShape("rect");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "6") {
+          setSketchShape("circle");
+          setPlacingMode("sketch");
+          return;
+        }
+        if (e.key === "7") {
+          setPlacingMode("label");
+          return;
+        }
+        if (e.key === "8") {
+          setPlacingMode("sketch-erase");
+          return;
+        }
+      }
       const k = e.key.toLowerCase();
       if (k === "v") {
         setPlacingMode("none");
@@ -808,6 +915,7 @@ export function TerritoryMapHub() {
     radialMenu,
     editingGeometry,
     hasOverlayOpen,
+    playerMapToolTab,
   ]);
 
   const hiddenLayersSet = useMemo(
@@ -1506,6 +1614,7 @@ export function TerritoryMapHub() {
     setSelectedZoneId(null);
     setSelectedRouteId(null);
     setSelectedLabelId(null);
+    setSelectedHexTarget(null);
     setEditingGeometry(null);
     setJustCreatedItemId(null);
   };
@@ -1717,9 +1826,117 @@ export function TerritoryMapHub() {
     }
   };
 
+  const handleExploreRoll = (kind: "map" | "track", title: string) => {
+    if (campaign.system === "assimilacao") {
+      if (kind === "map") {
+        requestDiceRoll({
+          label: `Explorar: Percepção + Geografia (${title})`,
+          assimInstinct: "percepcao",
+          assimAptitude: "geografia",
+        });
+      } else {
+        requestDiceRoll({
+          label: `Rastrear: Sagacidade + Sobrevivência (${title})`,
+          assimInstinct: "sagacidade",
+          assimAptitude: "sobrevivencia",
+        });
+      }
+      return;
+    }
+    requestDiceRoll({
+      label: kind === "map" ? `Explorar: ${title}` : `Rastrear: ${title}`,
+    });
+  };
+
+  const handleSaveHex = async (payload: {
+    q: number;
+    r: number;
+    name: string;
+    biome: CampaignMapHex["biome"];
+    danger: CampaignMapHex["danger"];
+    certainty: CampaignMapHex["certainty"];
+    looted: boolean;
+    resources: CampaignMapHex["resources"];
+    notes: string;
+  }) => {
+    if (!canEditCurrentMap || !isPlayerMapView || hexSaving) return;
+    const key = hexKey(payload.q, payload.r);
+    const exists = hexes.some((h) => hexKey(h.q, h.r) === key);
+    const authorName =
+      user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
+    setHexSaving(true);
+    try {
+      await upsertMapHex(
+        campaign.id,
+        {
+          ...payload,
+          createdBy: user?.uid ?? null,
+          createdByName: authorName,
+        },
+        exists
+      );
+      setSelectedHexTarget({ q: payload.q, r: payload.r, key, isFrontier: false });
+      pushToast({
+        title: exists ? "Hexágono atualizado" : "Setor registrado no mapa",
+        variant: "success",
+      });
+    } catch (err) {
+      reportWriteError("Erro ao salvar hexágono", err);
+    } finally {
+      setHexSaving(false);
+    }
+  };
+
+  const handleDeleteHex = async () => {
+    if (!selectedHexTarget || selectedHexTarget.key === "0_0") return;
+    setHexSaving(true);
+    try {
+      await deleteMapHex(campaign.id, selectedHexTarget.key);
+      setSelectedHexTarget(null);
+      pushToast({ title: "Hexágono removido", variant: "info" });
+    } catch (err) {
+      reportWriteError("Erro ao apagar hexágono", err);
+    } finally {
+      setHexSaving(false);
+    }
+  };
+
+  const handleMarkTargetHexAfterExpedition = async (
+    hex: CampaignMapHex,
+    mode: "scarce" | "depleted" | "looted"
+  ) => {
+    const nextResources = { ...hex.resources };
+    if (mode === "scarce" || mode === "depleted") {
+      for (const rk of Object.keys(nextResources) as MapHexResourceKey[]) {
+        if (nextResources[rk]) nextResources[rk] = mode;
+      }
+    }
+    await upsertMapHex(
+      campaign.id,
+      {
+        q: hex.q,
+        r: hex.r,
+        name: hex.name,
+        biome: hex.biome,
+        danger: hex.danger,
+        certainty: "confirmed",
+        looted: mode === "looted" ? true : hex.looted,
+        resources: nextResources,
+        notes: hex.notes,
+      },
+      true
+    );
+    pushToast({ title: "Estado do setor atualizado no mapa", variant: "success" });
+  };
+
   const handleCreatePointcrawlDestination = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedPin || !isPlayerMapView || pcSubmitting) return;
+    const origin =
+      pointcrawlOrigin ??
+      (selectedPin
+        ? { label: selectedPin.label, lat: selectedPin.lat, lng: selectedPin.lng }
+        : null);
+    if (!origin || !isPlayerMapView || pcSubmitting) return;
     const cleanName = pcName.trim() || "Novo Destino";
     const distMap = { near: 120, medium: 240, far: 400 } as const;
     const d = distMap[pcDistance];
@@ -1734,8 +1951,8 @@ export function TerritoryMapHub() {
       SE: (7 * Math.PI) / 4,
     };
     const angle = dirAngles[pcDirection];
-    const targetLat = Math.round(selectedPin.lat + Math.sin(angle) * d);
-    const targetLng = Math.round(selectedPin.lng + Math.cos(angle) * d);
+    const targetLat = Math.round(origin.lat + Math.sin(angle) * d);
+    const targetLng = Math.round(origin.lng + Math.cos(angle) * d);
     const authorName =
       user?.displayName || user?.email?.split("@")[0] || (isStoryteller ? "Mestre" : "Jogador");
 
@@ -1763,13 +1980,13 @@ export function TerritoryMapHub() {
       await createMapRoute(campaign.id, {
         mapId: "player_map",
         layer: "player_notes",
-        name: pcTravelNote.trim() || `${selectedPin.label} → ${cleanName}`,
+        name: pcTravelNote.trim() || `${origin.label} → ${cleanName}`,
         color: pcCertainty === "rumor" ? "#fbbf24" : "#d4a359",
         style: pcCertainty === "rumor" ? "dashed" : "solid",
         weight: 3,
         directional: true,
         points: [
-          { lat: selectedPin.lat, lng: selectedPin.lng },
+          { lat: origin.lat, lng: origin.lng },
           { lat: targetLat, lng: targetLng },
         ],
         notes: pcTravelNote.trim(),
@@ -1783,6 +2000,7 @@ export function TerritoryMapHub() {
       }
 
       setPointcrawlOpen(false);
+      setPointcrawlOrigin(null);
       setPcName("");
       setPcTravelNote("");
       clearSelections();
@@ -1847,6 +2065,16 @@ export function TerritoryMapHub() {
             routes={filteredRoutes}
             labels={filteredLabels}
             sketches={isPlayerMapView ? sketches : []}
+            hexes={isPlayerMapView ? hexes : []}
+            showHexGrid={isPlayerMapView && showHexGrid}
+            selectedHexId={isPlayerMapView ? selectedHexTarget?.key ?? null : null}
+            highlightedResource={isPlayerMapView ? highlightedResource : null}
+            refugeName={groupSheet?.name || "Refúgio"}
+            showSketches={showSketches}
+            onSelectHex={(target) => {
+              clearSelections();
+              setSelectedHexTarget(target);
+            }}
             blankCanvas={isPlayerMapView}
             showBlankGrid={showBlankGrid}
             isCollaborativePlayerMap={isPlayerMapView}
@@ -1864,7 +2092,7 @@ export function TerritoryMapHub() {
             currentUserId={user?.uid ?? null}
             placingMode={placingMode}
             rulerShape={rulerShape}
-            campaignSystem={campaign.system}
+            campaignSystem={campaign.system ?? "generic"}
             atmosphere={atmosphere}
             brushRadius={brushRadius}
             draftPolygonPoints={draftPolygonPoints}
@@ -1938,6 +2166,61 @@ export function TerritoryMapHub() {
             }}
           />
         </div>
+
+        {isPlayerMapView && campaign.system === "assimilacao" && groupSheet ? (
+          <RefugeResourceRadar
+            groupSheet={groupSheet}
+            hexes={hexes}
+            pins={pins}
+            expeditions={expeditions}
+            highlightedResource={highlightedResource}
+            hoursPerHex={hoursPerHex}
+            onToggleResource={setHighlightedResource}
+            onCycleHoursPerHex={() =>
+              setHoursPerHex((h) => (h === 1 ? 2 : h === 2 ? 4 : 1))
+            }
+            onOpenExpeditions={() => {
+              setExpeditionInitialDest("");
+              setExpeditionModalOpen(true);
+            }}
+          />
+        ) : null}
+
+        {isPlayerMapView && selectedHexTarget && !selectedPin && !selectedZone && !selectedRoute && !selectedLabel ? (
+          <HexInspectorPanel
+            campaignId={campaign.id}
+            campaignSystem={campaign.system ?? "generic"}
+            hex={hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key) ?? null}
+            isFrontier={selectedHexTarget.isFrontier}
+            coords={{ q: selectedHexTarget.q, r: selectedHexTarget.r }}
+            refugeName={groupSheet?.name || "Refúgio"}
+            hoursPerHex={hoursPerHex}
+            canDelete={canDeleteOnCurrentMap(
+              hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key)?.createdBy
+            )}
+            canExpedition={
+              campaign.system === "assimilacao" &&
+              Boolean(groupSheet) &&
+              (isStoryteller || Boolean(groupSheet?.allowPlayerEdit))
+            }
+            saving={hexSaving}
+            onSave={handleSaveHex}
+            onDelete={handleDeleteHex}
+            onClose={() => setSelectedHexTarget(null)}
+            onExpandPointcrawl={(origin) => {
+              setPointcrawlOrigin(origin);
+              setPcName("");
+              setPcTravelNote("");
+              setPcCertainty("confirmed");
+              setPointcrawlOpen(true);
+            }}
+            onOpenExpedition={(destTitle) => {
+              setExpeditionInitialDest(destTitle);
+              setExpeditionModalOpen(true);
+            }}
+            onRollExplore={handleExploreRoll}
+          />
+        ) : null}
 
         {/* Top Floating HUD Bar — 1 clean row */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-center justify-between gap-2">
@@ -3004,125 +3287,63 @@ export function TerritoryMapHub() {
           </div>
         ) : null}
 
-        {isPlayerMapView && placingMode === "sketch" ? (
-          <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-16">
-            <div className="flex items-center gap-0.5">
-              {(
-                [
-                  { id: "free", label: "Livre", icon: Pencil },
-                  { id: "line", label: "Linha reta", icon: Minus },
-                  { id: "rect", label: "Retângulo", icon: Square },
-                  { id: "circle", label: "Círculo", icon: Circle },
-                  { id: "arrow", label: "Seta", icon: ArrowUpRight },
-                ] as const
-              ).map((sh) => {
-                const ShIcon = sh.icon;
-                return (
-                  <button
-                    key={sh.id}
-                    type="button"
-                    onClick={() => setSketchShape(sh.id)}
-                    className={cn(
-                      "grid h-6 w-6 shrink-0 place-items-center rounded-md transition",
-                      sketchShape === sh.id
-                        ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                        : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
-                    )}
-                    title={sh.label}
-                    aria-label={sh.label}
-                  >
-                    <ShIcon className="h-3.5 w-3.5" />
-                  </button>
-                );
-              })}
-            </div>
-            <span className="h-4 w-px shrink-0 bg-[var(--border)]" />
-            <div className="flex items-center gap-1">
-              {[
-                { color: "#d4a359", label: "Tinta / Caminho" },
-                { color: "#38bdf8", label: "Rio / Água" },
-                { color: "#65a30d", label: "Mata / Floresta" },
-                { color: "#a8a29e", label: "Montanha / Pedra" },
-                { color: "#cf5268", label: "Perigo / Fronteira" },
-                { color: "#f4f4f5", label: "Giz / Nota" },
-              ].map((item) => (
-                <button
-                  key={item.color}
-                  type="button"
-                  onClick={() => setSketchColor(item.color)}
-                  className={cn(
-                    "h-4 w-4 shrink-0 rounded-full border transition",
-                    sketchColor === item.color ? "scale-110 border-white" : "border-white/25"
-                  )}
-                  style={{ backgroundColor: item.color }}
-                  title={item.label}
-                  aria-label={item.label}
-                />
-              ))}
-            </div>
-            <span className="h-4 w-px shrink-0 bg-[var(--border)]" />
-            <div className="flex items-center gap-1">
-              {[2, 4, 7].map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  onClick={() => setSketchWeight(w)}
-                  className={cn(
-                    "rounded-md px-1.5 py-0.5 font-mono-num text-[10px] font-semibold transition",
-                    sketchWeight === w
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                      : "text-[var(--text-secondary)] hover:bg-white/5"
-                  )}
-                >
-                  {w}px
-                </button>
-              ))}
-            </div>
-            <span className="h-4 w-px shrink-0 bg-[var(--border)]" />
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  { id: "solid", label: "Sólido" },
-                  { id: "dashed", label: "Tracejado" },
-                ] as const
-              ).map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setSketchStyle(st.id)}
-                  className={cn(
-                    "rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition",
-                    sketchStyle === st.id
-                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
-                      : "text-[var(--text-secondary)] hover:bg-white/5"
-                  )}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
-            <span className="h-4 w-px shrink-0 bg-[var(--border)]" />
-            <button
-              type="button"
-              onClick={() => void handleUndoLastSketch()}
-              disabled={
-                !sketches.some(
-                  (s) => isStoryteller || (Boolean(user?.uid) && s.createdBy === user?.uid)
-                )
+        {isPlayerMapView ? (
+          <PlayerMapToolbar
+            toolTab={playerMapToolTab}
+            onChangeToolTab={setPlayerMapToolTab}
+            placingMode={placingMode}
+            onChangePlacingMode={setPlacingMode}
+            sketchShape={sketchShape}
+            onChangeSketchShape={setSketchShape}
+            sketchColor={sketchColor}
+            onChangeSketchColor={setSketchColor}
+            sketchWeight={sketchWeight}
+            onChangeSketchWeight={setSketchWeight}
+            sketchStyle={sketchStyle}
+            onChangeSketchStyle={setSketchStyle}
+            showHexGrid={showHexGrid}
+            onToggleHexGrid={() => setShowHexGrid((v) => !v)}
+            showSketches={showSketches}
+            onToggleSketches={() => setShowSketches((v) => !v)}
+            showBlankGrid={showBlankGrid}
+            onToggleBlankGrid={() => setShowBlankGrid((v) => !v)}
+            canUndoSketch={sketches.some(
+              (s) => isStoryteller || (Boolean(user?.uid) && s.createdBy === user?.uid)
+            )}
+            onUndoLastSketch={() => void handleUndoLastSketch()}
+            canExpandPointcrawl={Boolean(selectedPin || selectedHexTarget)}
+            onOpenPointcrawl={() => {
+              if (selectedPin) {
+                setPointcrawlOrigin({
+                  label: selectedPin.label,
+                  lat: selectedPin.lat,
+                  lng: selectedPin.lng,
+                });
+              } else if (selectedHexTarget) {
+                const existingHex = hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key);
+                const center = axialToLatLng(selectedHexTarget.q, selectedHexTarget.r);
+                const label =
+                  existingHex?.name ||
+                  (selectedHexTarget.key === "0_0"
+                    ? groupSheet?.name || "Refúgio"
+                    : `Setor (${selectedHexTarget.q}, ${selectedHexTarget.r})`);
+                setPointcrawlOrigin({ label, lat: center.lat, lng: center.lng });
               }
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-white disabled:opacity-35"
-              title="Desfazer meu último traço"
-            >
-              <Undo2 className="h-3 w-3" />
-              <span className="hidden sm:inline">Desfazer</span>
-            </button>
-          </div>
-        ) : null}
-
-        <nav
-          aria-label="Ferramentas do mapa"
-          className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5"
-        >
+              setPcName("");
+              setPcTravelNote("");
+              setPcCertainty("confirmed");
+              setPointcrawlOpen(true);
+            }}
+            onResetDrafts={() => {
+              setDraftRoutePoints([]);
+              setDraftPolygonPoints([]);
+            }}
+          />
+        ) : (
+          <nav
+            aria-label="Ferramentas do mapa"
+            className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5"
+          >
           <button
             type="button"
             onClick={() => setPlacingMode("none")}
@@ -3311,6 +3532,7 @@ export function TerritoryMapHub() {
             </>
           ) : null}
         </nav>
+        )}
 
         {/* Bottom-Left Custom Zoom Pill */}
         <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-xl sm:flex md:bottom-5">
@@ -3963,19 +4185,34 @@ export function TerritoryMapHub() {
                     </div>
 
                     {isPlayerMapView ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPcName("");
-                          setPcTravelNote("");
-                          setPcCertainty("confirmed");
-                          setPointcrawlOpen(true);
-                        }}
-                        className="btn-accent flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold"
-                      >
-                        <Compass className="h-3.5 w-3.5" />
-                        + Novo Destino (Pointcrawl)
-                      </button>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPointcrawlOrigin({
+                              label: selectedPin.label,
+                              lat: selectedPin.lat,
+                              lng: selectedPin.lng,
+                            });
+                            setPcName("");
+                            setPcTravelNote("");
+                            setPcCertainty("confirmed");
+                            setPointcrawlOpen(true);
+                          }}
+                          className="btn-accent flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold"
+                        >
+                          <Compass className="h-3.5 w-3.5" />
+                          + Expandir daqui
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleExploreRoll("map", selectedPin.label)}
+                          className="btn-ghost-glass flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold"
+                        >
+                          <Dices className="h-3.5 w-3.5 text-amber-300" />
+                          Rolar Exploração
+                        </button>
+                      </div>
                     ) : null}
 
                     <div className="space-y-1">
@@ -5377,12 +5614,15 @@ export function TerritoryMapHub() {
         </Modal>
       ) : null}
 
-      {pointcrawlOpen && selectedPin ? (
+      {pointcrawlOpen && (pointcrawlOrigin || selectedPin) ? (
         <Modal
           open={pointcrawlOpen}
-          onClose={() => setPointcrawlOpen(false)}
+          onClose={() => {
+            setPointcrawlOpen(false);
+            setPointcrawlOrigin(null);
+          }}
           title="Novo Destino (Pointcrawl)"
-          subtitle={`A partir de "${selectedPin.label}"`}
+          subtitle={`A partir de "${pointcrawlOrigin?.label ?? selectedPin?.label ?? ""}"`}
           maxWidthClass="max-w-md"
           footer={
             <div className="flex justify-end gap-2">
@@ -5557,6 +5797,26 @@ export function TerritoryMapHub() {
             </div>
           </form>
         </Modal>
+      ) : null}
+
+      {groupSheet ? (
+        <QuickExpeditionModal
+          open={expeditionModalOpen}
+          onClose={() => setExpeditionModalOpen(false)}
+          campaignId={campaign.id}
+          userId={user?.uid ?? null}
+          groupSheet={groupSheet}
+          characters={campaignCharacters}
+          expeditions={expeditions}
+          canEdit={isStoryteller || Boolean(groupSheet.allowPlayerEdit)}
+          initialDestination={expeditionInitialDest}
+          targetHex={
+            selectedHexTarget
+              ? hexes.find((h) => hexKey(h.q, h.r) === selectedHexTarget.key) ?? null
+              : null
+          }
+          onMarkTargetHex={handleMarkTargetHexAfterExpedition}
+        />
       ) : null}
 
     </>
