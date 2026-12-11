@@ -3,6 +3,20 @@
    ========================================================================== */
 
 @media screen {
+  .ordem-sheet-root {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% 18%, rgba(28, 22, 18, 0.35), transparent 68%),
+      radial-gradient(circle at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.82) 100%),
+      url("/images/ordem/scenes/ordo-desk.webp");
+    background-size: cover;
+    background-position: center;
+  }
+
+  .ordem-sheet-root[data-fx="off"],
+  [data-fx="off"] .ordem-sheet-root {
+    background-image: none;
+  }
+
   .ordem-sheet-root[data-mental-critical="true"]:not([data-fx="off"]) {
     box-shadow: inset 0 0 95px rgba(14, 116, 144, 0.16);
   }
@@ -13,6 +27,147 @@
 
   .ordem-sheet-root[data-affinity="medo"] .sheet-cockpit > header button.bg-\[var\(--accent\)\] {
     color: var(--accent-foreground);
+  }
+
+  .ordem-dossier-panel {
+    border-radius: 3px;
+    border-top: 2px solid color-mix(in srgb, var(--accent) 55%, var(--border-strong));
+  }
+
+  .ordem-folder-tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.35rem 0.65rem;
+    border-bottom: 1px dashed var(--border);
+    background: color-mix(in srgb, var(--accent) 8%, var(--bg-base));
+    font-family: var(--font-typewriter), var(--font-jetbrains), monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .ordem-photo-pin {
+    position: relative;
+    border-radius: 2px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  }
+
+  .ordem-brass-clip {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 34px;
+    height: 10px;
+    border-radius: 9999px;
+    border: 1.5px solid #9c7a44;
+    background: linear-gradient(180deg, #d7b678, #8e6b35);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .ordem-typewriter {
+    font-family: var(--font-typewriter), var(--font-jetbrains), monospace;
+  }
+
+  .ordem-signature {
+    font-family: var(--font-signature), var(--font-cormorant), cursive;
+  }
+
+  .ordem-status-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 2px solid currentColor;
+    border-radius: 2px;
+    padding: 2px 7px;
+    font-family: var(--font-typewriter), var(--font-jetbrains), monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transform: rotate(-2deg);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  }
+  .ordem-status-stamp[data-tone="danger"] { color: #f87171; background: rgba(127, 29, 29, 0.28); }
+  .ordem-status-stamp[data-tone="warn"] { color: #fb7185; background: rgba(136, 19, 55, 0.24); }
+  .ordem-status-stamp[data-tone="mental"] { color: #a5b4fc; background: rgba(49, 46, 129, 0.28); }
+  .ordem-status-stamp[data-tone="load"] { color: #fbbf24; background: rgba(120, 53, 15, 0.26); }
+
+  .ordem-tactical-btn {
+    border-radius: 2px;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+  .ordem-tactical-btn[data-active="true"] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--accent);
+  }
+
+  .ordem-punch-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    border: 1px solid currentColor;
+    background: transparent;
+    flex-shrink: 0;
+  }
+  .ordem-punch-dot[data-trained="true"] {
+    background: currentColor;
+  }
+
+  /* Modo Papel Manila físico (como o Wizard Dossiê Ordo Realitas) */
+  .ordem-sheet-root[data-paper="manila"] {
+    --bg-base: #cfc3ad;
+    --bg-surface: #ddd3c0;
+    --bg-surface-elevated: #e8e0cf;
+    --text-primary: #141311;
+    --text-secondary: #3a342c;
+    --text-muted: #5c5347;
+    --border: rgba(20, 19, 17, 0.28);
+    --border-strong: rgba(20, 19, 17, 0.52);
+    --accent: #8f131b;
+    --accent-foreground: #f8f3eb;
+    --accent-muted: #7f1d1d;
+    --accent-soft: rgba(143, 19, 27, 0.14);
+    color: #141311;
+  }
+
+  .ordem-sheet-root[data-paper="manila"] .ordem-dossier-panel {
+    background-color: #ddd3c0;
+    background-image:
+      linear-gradient(rgba(221, 211, 192, 0.86), rgba(221, 211, 192, 0.9)),
+      url("/images/ordem/scenes/manila-dossier-paper.webp");
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+  }
+
+  .ordem-sheet-root[data-paper="manila"] .ordem-status-stamp[data-tone="danger"] { color: #991b1b; background: rgba(153, 27, 27, 0.1); }
+  .ordem-sheet-root[data-paper="manila"] .ordem-status-stamp[data-tone="warn"] { color: #9f1239; background: rgba(159, 18, 57, 0.1); }
+  .ordem-sheet-root[data-paper="manila"] .ordem-status-stamp[data-tone="mental"] { color: #3730a3; background: rgba(55, 48, 163, 0.1); }
+  .ordem-sheet-root[data-paper="manila"] .ordem-status-stamp[data-tone="load"] { color: #92400e; background: rgba(146, 64, 14, 0.1); }
+
+  /* Overrides de contraste para classes legadas escuras quando em Papel Manila */
+  .ordem-sheet-root[data-paper="manila"] :is(.text-\[\#e6dfd3\], .text-\[\#ece7de\]) {
+    color: #141311 !important;
+  }
+  .ordem-sheet-root[data-paper="manila"] .text-\[\#b8b0a2\] {
+    color: #4b453b !important;
+  }
+  .ordem-sheet-root[data-paper="manila"] :is(.text-\[\#d4af37\], .text-\[\#f3d478\]) {
+    color: #8f131b !important;
+  }
+  .ordem-sheet-root[data-paper="manila"] :is(.bg-black\/30, .bg-black\/35) {
+    background-color: rgba(20, 19, 17, 0.08) !important;
   }
 
   .ordem-ritual-card {

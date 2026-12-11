@@ -115,6 +115,28 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [isEditMode, setIsEditMode] = useState(false);
   const [centerTab, setCenterTab] = useState<OrdemCenterTab>("rituals");
+  const [paperMode, setPaperMode] = useState<"slate" | "manila">("slate");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("chronicle:ordem-paper-mode");
+      if (saved === "manila" || saved === "slate") setPaperMode(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const togglePaperMode = useCallback(() => {
+    setPaperMode((prev) => {
+      const next = prev === "slate" ? "manila" : "slate";
+      try {
+        window.localStorage.setItem("chronicle:ordem-paper-mode", next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const [skillFilter, setSkillFilter] = useState<"all" | "trained">("all");
   const [skillSearch, setSkillSearch] = useState("");
   const [ritualElementFilter, setRitualElementFilter] = useState<OrdemElement | "Todos">("Todos");
@@ -433,22 +455,31 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const leftColumn = (
     <div
       className={cn(
-        "ordem-dossier-surface space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl",
+        "ordem-dossier-surface ordem-dossier-panel space-y-3 border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl",
         flash === "damage" && "animate-damage-flash",
         flash === "xp" && "animate-xp-glow"
       )}
     >
+      <div className="ordem-folder-tab -mx-3.5 -mt-3.5 mb-1">
+        <span>ORDO REALITAS // AGENTE</span>
+        <span>{ordem.patente}</span>
+      </div>
+
       {/* Identidade */}
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 pt-1">
         {character.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={character.avatarUrl}
-            alt={character.name}
-            className="h-18 w-18 shrink-0 rounded-xl border border-[var(--accent)]/40 object-cover"
-          />
+          <div className="ordem-photo-pin h-18 w-18 shrink-0 overflow-visible bg-[var(--bg-base)]">
+            <span className="ordem-brass-clip" aria-hidden="true" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={character.avatarUrl}
+              alt={character.name}
+              className="h-full w-full rounded-[2px] object-cover"
+            />
+          </div>
         ) : (
-          <div className="flex h-18 w-18 shrink-0 flex-col items-center justify-center rounded-xl border border-[var(--accent)]/35 bg-gradient-to-br from-[#23201b] to-[#111114]">
+          <div className="ordem-photo-pin flex h-18 w-18 shrink-0 flex-col items-center justify-center bg-gradient-to-br from-[#23201b] to-[#111114]">
+            <span className="ordem-brass-clip" aria-hidden="true" />
             <span className="font-display text-3xl font-bold text-[var(--accent)]">
               {character.name.slice(0, 1).toUpperCase()}
             </span>
@@ -461,7 +492,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               type="text"
               value={character.name}
               onChange={(e) => queuePatch({ name: e.target.value })}
-              className="font-display w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-base font-bold text-[var(--text-primary)]"
+              className="font-display w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-base font-bold text-[var(--text-primary)]"
             />
           ) : (
             <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
@@ -473,14 +504,19 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             {ordem.classe}
             {ordem.trilha ? ` · ${ordem.trilha}` : ""}
           </p>
-          <p className="truncate text-[11px] text-[#b8b0a2]">
+          <p className="ordem-typewriter truncate text-[10.5px] text-[#b8b0a2]">
             {ordem.origem || "Origem não definida"} · {ordem.patente}
           </p>
+          {character.playerName ? (
+            <p className="ordem-signature truncate text-sm leading-none text-[var(--accent-muted)]">
+              {character.playerName}
+            </p>
+          ) : null}
         </div>
       </div>
 
       {/* Barra Unificada de 4 Métricas */}
-      <div className="grid grid-cols-4 divide-x divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/75 py-1.5 text-center">
+      <div className="grid grid-cols-4 divide-x divide-[var(--border)] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 py-1.5 text-center">
         <div className="px-1">
           <span className="block text-[9px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
             {ordem.classe === "Sobrevivente" ? "ESTÁGIO" : "NEX"}
@@ -711,29 +747,29 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         </div>
       ) : null}
 
-      {/* Badges automáticas de condição */}
+      {/* Carimbos automáticos de condição */}
       {(isDying || isBloodied || isMaddening || isDisturbed || overloaded) ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 py-0.5">
           {isDying ? (
-            <span className="rounded-full border border-red-500/70 bg-red-950/70 px-2 py-0.5 text-[10px] font-bold text-red-200">
+            <span className="ordem-status-stamp" data-tone="danger">
               Morrendo
             </span>
           ) : isBloodied ? (
-            <span className="rounded-full border border-rose-500/50 bg-rose-950/50 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
+            <span className="ordem-status-stamp" data-tone="warn">
               Machucado
             </span>
           ) : null}
           {isMaddening ? (
-            <span className="rounded-full border border-indigo-400/70 bg-indigo-950/70 px-2 py-0.5 text-[10px] font-bold text-indigo-200">
+            <span className="ordem-status-stamp" data-tone="mental">
               Enlouquecendo
             </span>
           ) : isDisturbed ? (
-            <span className="rounded-full border border-indigo-400/50 bg-indigo-950/50 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">
+            <span className="ordem-status-stamp" data-tone="mental">
               Perturbado
             </span>
           ) : null}
           {overloaded ? (
-            <span className="rounded-full border border-red-500/60 bg-red-950/60 px-2 py-0.5 text-[10px] font-semibold text-red-200">
+            <span className="ordem-status-stamp" data-tone="load">
               Sobrecarga ({usedLoad}/{maxLoad})
             </span>
           ) : null}
@@ -931,7 +967,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   );
 
   const centerColumn = (
-    <div className="ordem-dossier-surface flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 shadow-xl">
+    <div className="ordem-dossier-surface ordem-dossier-panel flex flex-col border border-[var(--border)] bg-[var(--bg-surface)]/90 shadow-xl">
+      <div className="ordem-folder-tab">
+        <span>ARQUIVO // OPERAÇÕES</span>
+        <span>{ordem.classe === "Sobrevivente" ? `ESTÁGIO ${ordem.survivorStage ?? 1}` : `NEX ${ordem.nex}%`}</span>
+      </div>
       {/* Abas com underline aceso */}
       <div className="no-print sticky top-0 z-20 flex flex-wrap items-center gap-1 border-b border-[var(--border)] bg-[var(--bg-surface)]/95 px-3 pt-2 backdrop-blur-md">
         {(
@@ -1006,7 +1046,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         true
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-foreground)]"
+                    className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-semibold"
                   >
                     <Plus className="h-3.5 w-3.5" /> Ritual
                   </button>
@@ -1028,11 +1068,12 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                       <button
                         key={el}
                         type="button"
+                        data-active={active ? "true" : "false"}
                         onClick={() => setRitualElementFilter(el)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition",
+                          "ordem-tactical-btn inline-flex items-center gap-1 border px-2 py-1 text-[11px] font-semibold",
                           active
-                            ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[#e6dfd3]"
+                            ? "border-[var(--accent)]"
                             : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         )}
                       >
@@ -1187,13 +1228,14 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                               <button
                                 type="button"
                                 key={option.name}
+                                data-active={activeOption.name === option.name ? "true" : "false"}
                                 onClick={() =>
                                   setRitualVersionById((prev) => ({ ...prev, [ritual.id]: option.name }))
                                 }
                                 className={cn(
-                                  "font-mono-num min-w-0 truncate whitespace-nowrap rounded border px-1 py-1 text-[9.5px] font-semibold transition",
+                                  "ordem-tactical-btn font-mono-num min-w-0 truncate whitespace-nowrap border px-1 py-1 text-[9.5px] font-semibold",
                                   activeOption.name === option.name
-                                    ? "border-[var(--accent)] bg-[var(--accent)]/25 text-[#ece7de]"
+                                    ? "border-[var(--accent)]"
                                     : "border-[var(--border)] bg-black/30 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                                 )}
                               >
@@ -1205,7 +1247,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                             <button
                               type="button"
                               onClick={() => openRitual(activeOption.name, activeOption.cost, true)}
-                              className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--border)] bg-black/35 px-1.5 py-1.5 text-[10.5px] font-semibold text-[#ece7de] hover:border-[var(--accent)]"
+                              className="ordem-tactical-btn inline-flex items-center justify-center gap-1 whitespace-nowrap border border-[var(--border)] bg-black/35 px-1.5 py-1.5 text-[10.5px] font-semibold text-[#ece7de] hover:border-[var(--accent)]"
                             >
                               <Dices className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" /> Rolar
                             </button>
@@ -1213,7 +1255,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                               <button
                                 type="button"
                                 onClick={handleCastRitual}
-                                className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-1.5 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
+                                className="ordem-tactical-btn inline-flex items-center justify-center gap-1 whitespace-nowrap border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-1.5 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
                               >
                                 <Sparkles className="h-3 w-3 shrink-0 text-[var(--accent)]" /> Conjurar {activeOption.cost}
                               </button>
@@ -1860,7 +1902,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   );
 
   const rightColumn = (
-    <div className="ordem-dossier-surface flex flex-col gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl lg:h-full lg:min-h-0">
+    <div className="ordem-dossier-surface ordem-dossier-panel flex flex-col gap-2.5 border border-[var(--border)] bg-[var(--bg-surface)]/90 p-3.5 shadow-xl lg:h-full lg:min-h-0">
+      <div className="ordem-folder-tab -mx-3.5 -mt-3.5 mb-0.5">
+        <span>PERÍCIAS // TREINAMENTO</span>
+        <span>{ORDEM_SKILLS.length} REGISTROS</span>
+      </div>
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
           Perícias ({ORDEM_SKILLS.length})
@@ -2032,7 +2078,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   </button>
                   <span
                     className={cn(
-                      "font-mono-num shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold",
+                      "font-mono-num inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold",
                       bonus >= 15
                         ? "border-rose-500/60 bg-rose-600/20 text-rose-200"
                         : bonus >= 10
@@ -2042,6 +2088,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                             : "border-transparent text-zinc-500"
                     )}
                   >
+                    <span className="ordem-punch-dot" data-trained={bonus >= 5 ? "true" : "false"} aria-hidden="true" />
                     {bonus === 15 ? "Expert +15" : bonus === 10 ? "Veterano +10" : bonus === 5 ? "Treinado +5" : "Destreinado"}
                   </span>
                 </div>
@@ -2061,6 +2108,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     <div
       data-edition="ordem_paranormal"
       data-system="ordem"
+      data-paper={paperMode}
       data-affinity={ordem.affinity ? ordem.affinity.toLowerCase() : undefined}
       data-mental-critical={mentalCritical ? "true" : undefined}
       className="system-surface edition-sheet ordem-sheet-root arcana-dossier lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible"
@@ -2072,6 +2120,17 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       backHref={`/c/${campaign.id}/characters`}
       backLabel="Fichas"
       saveStatusText={saveStatusText}
+      headerStatus={
+        <button
+          type="button"
+          onClick={togglePaperMode}
+          aria-pressed={paperMode === "manila"}
+          title="Alternar papel do dossiê entre Ardósia Noturna e Papel Manila"
+          className="btn-ghost-glass ordem-typewriter inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] px-2 text-[10.5px] font-semibold"
+        >
+          {paperMode === "manila" ? "Manila" : "Ardósia"}
+        </button>
+      }
       canEdit={canEdit}
       isEditMode={isEditMode}
       onToggleEditMode={() => setIsEditMode((v) => !v)}
