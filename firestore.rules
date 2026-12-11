@@ -247,7 +247,7 @@ rules_version = '2';
 //   - createdAt: timestamp (required)
 //
 // Subcollection: campaigns/{campaignId}/liveState
-// Document ID: 'spotlight' | 'initiative' | 'mapCamera' | 'mapPing'
+// Document ID: 'spotlight' | 'initiative' | 'mapCamera' | 'mapPing' | 'assimilationClocks'
 // Fields (spotlight):
 //   - kind: string (required, 'npc' | 'location' | 'faction' | 'document' | 'custom')
 //   - title: string (required, 0..160 chars)
@@ -282,6 +282,9 @@ rules_version = '2';
 //   - userName: string (required, 1..80 chars)
 //   - color: string (required, 1..32 chars)
 //   - createdAtMs: number (required)
+//   - updatedAt: timestamp (required)
+// Fields (assimilationClocks):
+//   - items: list (required, max 50 items)
 //   - updatedAt: timestamp (required)
 //
 // Subcollection: campaigns/{campaignId}/mapConfig
@@ -2370,6 +2373,11 @@ service cloud.firestore {
                 request.resource.data.keys().hasOnly(['value', 'updatedAt']) &&
                 request.resource.data.value is int && request.resource.data.value >= 0 &&
                 request.resource.data.value <= (docId == 'membrane' ? 4 : 10) &&
+                request.resource.data.updatedAt == request.time) ||
+              (docId == 'assimilationClocks' &&
+                get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') == 'assimilacao' &&
+                request.resource.data.keys().hasOnly(['items', 'updatedAt']) &&
+                request.resource.data.items is list && request.resource.data.items.size() <= 50 &&
                 request.resource.data.updatedAt == request.time) ||
               (docId == 'chaosPool' && beyArenaCampaign() && isValidChaosPool(request.resource.data)) ||
               (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
