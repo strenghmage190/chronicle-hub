@@ -20,6 +20,8 @@ import { DEFAULT_MAP_CONFIG, DEFAULT_MAP_FOG } from "@/lib/firebase/map";
 import { axialToLatLng, hexDistance, hexKey, hexPolygonVertices, latLngToAxial } from "@/lib/map/hexGrid";
 import {
   BUILDING_CATEGORIES,
+  REFUGIO_RESERVE_TYPE_META,
+  calculateRefugioSpentPoints,
   generateRefugeHexCoords,
   refugeRingRadius,
   resolveRefugeHexAssignments,
@@ -29,6 +31,7 @@ import {
 } from "@/lib/systems/groupSheet";
 import { REFUGE_TERRAINS, refugeRoadAccess, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
 import { REFUGE_HEX_SIZE as HEX_SIZE, RefugeSectorArt } from "./RefugeSectorArt";
+import { RefugeOrganicDivider, RefugeReserveIcon, RESERVE_VISUAL } from "./RefugeReserveIcon";
 import { refugeAdjacency } from "@/lib/systems/refugeCycle";
 import { REFUGE_ROLES } from "@/lib/systems/refugeWorkers";
 import { cn } from "@/lib/utils";
@@ -696,35 +699,80 @@ export function RefugeHexBlueprint({
           ) : (
             <div className="space-y-3">
               <div>
-                <span className="font-mono-num text-[10px] font-semibold text-[var(--text-muted)]">
-                  Setor ({selectedCoords.q}, {selectedCoords.r})
+                <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] border border-[var(--assim-moss,#52b788)]/40 bg-[var(--assim-moss,#52b788)]/10 px-2 py-0.5 font-mono-num text-[10px] font-semibold tracking-wider text-[var(--assim-moss,#52b788)] uppercase">
+                  <Sprout className="h-3 w-3" aria-hidden />
+                  Setor disponível
                 </span>
-                <h3 className="font-display mt-0.5 text-sm font-bold text-[var(--text-primary)]">
+                <h3 className="font-display mt-1.5 text-base font-bold text-[var(--text-primary)]">
                   Terreno Livre no Refúgio
                 </h3>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  Espaço disponível para erguer uma nova instalação ou realocar uma estrutura
-                  existente.
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Espaço pronto para erguer uma nova instalação ou realocar uma estrutura existente.
                 </p>
               </div>
-              <label className="block text-xs text-[var(--text-secondary)]">
-                Terreno
-                <select
-                  className="input-dark mt-1 min-h-11 w-full"
-                  value={sectors[selectedKey]?.refugeTerrain ?? "clear"}
-                  disabled={!canEdit}
-                  onChange={(event) => onTerrainChange(selectedCoords.q, selectedCoords.r, event.target.value as RefugeTerrain)}
-                >
-                  {Object.entries(REFUGE_TERRAINS).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
-                </select>
-              </label>
+              <RefugeOrganicDivider />
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                  Terreno do setor
+                </span>
+                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Terreno">
+                  {Object.entries(REFUGE_TERRAINS).map(([id, item]) => {
+                    const active = (sectors[selectedKey]?.refugeTerrain ?? "clear") === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={!canEdit}
+                        aria-pressed={active}
+                        onClick={() => onTerrainChange(selectedCoords.q, selectedCoords.r, id as RefugeTerrain)}
+                        className={cn(
+                          "flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-xs transition",
+                          active
+                            ? "border-[var(--assim-moss,#52b788)] bg-[var(--assim-moss,#52b788)]/15 font-semibold text-[var(--text-primary)]"
+                            : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
+                          !canEdit && "cursor-not-allowed opacity-50"
+                        )}
+                      >
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/20"
+                          style={{ backgroundColor: item.fill }}
+                          aria-hidden
+                        />
+                        <span className="min-w-0 truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="space-y-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/70 p-2.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold tracking-wider text-[var(--text-muted)] uppercase">Reservas</span>
+                  <span className="font-mono-num font-bold text-[var(--assim-amber,#d99b26)]">
+                    {assim.creationPointsTotal - calculateRefugioSpentPoints(assim)} pts
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1 text-[11px]">
+                  {REFUGIO_RESERVE_TYPE_META.map(({ key }) => (
+                    <div
+                      key={key}
+                      title={RESERVE_VISUAL[key].short}
+                      className="flex items-center justify-between gap-1 rounded border border-[var(--border)]/70 bg-[var(--bg-surface)]/70 px-1.5 py-1"
+                    >
+                      <RefugeReserveIcon reserve={key} size={12} />
+                      <span className="font-mono-num font-semibold text-[var(--text-primary)]">
+                        {assim.reserveBreakdown[key] ?? 0}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
               {canEdit ? (
                 <button
                   type="button"
                   onClick={() => onOpenCatalog(selectedCoords)}
-                  className="btn-accent inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-3 py-2 text-xs font-semibold"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--assim-moss,#52b788)]/70 bg-[var(--assim-moss,#52b788)]/20 px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--assim-moss,#52b788)]/30"
                 >
-                  <Hammer className="h-3.5 w-3.5" />
+                  <Hammer className="h-4 w-4 text-[var(--assim-moss,#52b788)]" aria-hidden />
                   Construir aqui
                 </button>
               ) : null}

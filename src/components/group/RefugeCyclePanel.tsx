@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Clock3 } from "lucide-react";
+import { RefugeOrganicDivider, RefugeReserveIcon } from "@/components/group/RefugeReserveIcon";
 import { REFUGIO_RESERVE_TYPE_META, type GroupSheetData, type RefugioReserveBreakdown } from "@/lib/systems/groupSheet";
 import { simulateRefugeCycle, type RefugeCycleOverrides } from "@/lib/systems/refugeCycle";
 import type { RefugeSectors } from "@/lib/map/refugeMap";
@@ -53,12 +54,25 @@ export function RefugeCyclePanel({
           onClick={() => void submit()}
         ><Clock3 size={16} aria-hidden />{pending ? "Registrando…" : "Virar dia"}</button>}
       </div>
+      <RefugeOrganicDivider />
       <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
         {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
-          <div className="min-w-0 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2" key={key}>
-            <p className="text-[var(--text-secondary)]">{label}</p>
-            <p className="font-mono-num">+{forecast.production[key]} −{forecast.consumed[key]}{forecast.adjustments[key] !== 0 && <span> {forecast.adjustments[key] > 0 ? "+" : "−"}{Math.abs(forecast.adjustments[key])}</span>}</p>
-            <p className="text-xs text-[var(--text-secondary)]">Saldo {forecast.reserves[key]}</p>
+          <div className="min-w-0 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]/65 px-3 py-2" key={key}>
+            <p className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+              <RefugeReserveIcon reserve={key} size={13} />
+              <span className="truncate">{label}</span>
+            </p>
+            <p className="font-mono-num mt-1 text-sm font-semibold">
+              <span className="text-[var(--assim-moss,#52b788)]">+{forecast.production[key]}</span>
+              {" "}
+              <span className="text-[var(--assim-rust,#c44536)]">−{forecast.consumed[key]}</span>
+              {forecast.adjustments[key] !== 0 && (
+                <span className="text-[var(--assim-amber,#d99b26)]">
+                  {" "}{forecast.adjustments[key] > 0 ? "+" : "−"}{Math.abs(forecast.adjustments[key])}
+                </span>
+              )}
+            </p>
+            <p className="font-mono-num text-[11px] text-[var(--text-muted)]">Saldo {forecast.reserves[key]}</p>
           </div>
         ))}
       </div>
