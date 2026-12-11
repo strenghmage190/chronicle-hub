@@ -190,6 +190,7 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
             ) : <p className="text-sm text-[var(--text-secondary)]">Desenho em modo de leitura.</p>)}
 
             <RefugeHexBlueprint
+              viewerId={user?.uid}
               sheet={sheet}
               canEdit={canEdit && !drawing && !brush}
               sectors={sectors}

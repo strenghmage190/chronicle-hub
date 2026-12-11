@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import {
   Compass,
   Dices,
-  DoorOpen,
   GitBranch,
   PackageCheck,
   ShieldAlert,
@@ -32,8 +31,9 @@ import type {
 } from "@/lib/v5/types";
 
 interface HexInspectorPanelProps {
-  onEnterRefuge?: () => void;
-  campaignSystem: string;
+  refugeControls?: ReactNode;
+  isRefuge: boolean;
+  origin?: { q: number; r: number };
   hex: CampaignMapHex | null;
   isFrontier: boolean;
   coords: { q: number; r: number };
@@ -67,8 +67,9 @@ const NEXT_STATUS: Record<MapHexResourceStatus, MapHexResourceStatus> = {
 };
 
 export function HexInspectorPanel({
-  onEnterRefuge,
-  campaignSystem,
+  refugeControls,
+  isRefuge,
+  origin = { q: 0, r: 0 },
   hex,
   isFrontier,
   coords,
@@ -84,12 +85,11 @@ export function HexInspectorPanel({
   onOpenExpedition,
   onRollExplore,
 }: HexInspectorPanelProps) {
-  const isOriginRefuge = coords.q === 0 && coords.r === 0;
-  const dist = hexDistance({ q: 0, r: 0 }, coords);
+  const dist = hexDistance(origin, coords);
 
   const [name, setName] = useState("");
-  const [biome, setBiome] = useState<MapHexBiome>(isOriginRefuge ? "refuge" : "forest");
-  const [danger, setDanger] = useState<MapHexDanger>(isOriginRefuge ? "safe" : "caution");
+  const [biome, setBiome] = useState<MapHexBiome>("forest");
+  const [danger, setDanger] = useState<MapHexDanger>("caution");
   const [certainty, setCertainty] = useState<MapCertainty>("confirmed");
   const [looted, setLooted] = useState(false);
   const [resources, setResources] = useState<MapHexResources>({});
@@ -105,19 +105,19 @@ export function HexInspectorPanel({
       setResources({ ...hex.resources });
       setNotes(hex.notes);
     } else {
-      setName(isOriginRefuge ? refugeName || "Refúgio" : "");
-      setBiome(isOriginRefuge ? "refuge" : "forest");
-      setDanger(isOriginRefuge ? "safe" : "caution");
+      setName("");
+      setBiome("forest");
+      setDanger("caution");
       setCertainty("confirmed");
       setLooted(false);
       setResources({});
       setNotes("");
     }
-  }, [hex, coords.q, coords.r, isOriginRefuge, refugeName]);
+  }, [hex, coords.q, coords.r]);
 
   const effectiveTitle =
     name.trim() ||
-    (isOriginRefuge ? refugeName || "Refúgio" : `Setor (${coords.q}, ${coords.r})`);
+    (isRefuge ? refugeName || "Refúgio" : `Setor (${coords.q}, ${coords.r})`);
 
   const handleToggleResource = (key: MapHexResourceKey) => {
     setResources((prev) => {
@@ -151,7 +151,7 @@ export function HexInspectorPanel({
     });
   };
 
-  const availableBiomes = isOriginRefuge
+  const availableBiomes = isRefuge
     ? HEX_BIOMES
     : HEX_BIOMES.filter((b) => b.id !== "refuge");
 
@@ -167,8 +167,8 @@ export function HexInspectorPanel({
               ({coords.q}, {coords.r})
             </span>
             <span className="text-[10px] font-medium text-[var(--text-muted)]">
-              {isOriginRefuge
-                ? "Refúgio Central"
+              {isRefuge
+                ? refugeName
                 : `A ${dist} hex${dist > 1 ? "es" : ""} · ~${dist * hoursPerHex}h`}
             </span>
           </div>
@@ -186,15 +186,7 @@ export function HexInspectorPanel({
         </button>
       </div>
 
-      {isOriginRefuge && campaignSystem === "assimilacao" && onEnterRefuge && (
-        <button
-          type="button"
-          onClick={onEnterRefuge}
-          className="btn-accent mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-semibold"
-        >
-          <DoorOpen size={16} aria-hidden /> Entrar no Refúgio
-        </button>
-      )}
+      {refugeControls}
 
       <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 flex flex-1 flex-col gap-3">
         <div className="space-y-1">
@@ -206,7 +198,7 @@ export function HexInspectorPanel({
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
-            placeholder={isOriginRefuge ? refugeName || "Refúgio" : "Ex.: Supermercado Alagado"}
+            placeholder={isRefuge ? refugeName || "Refúgio" : "Ex.: Supermercado Alagado"}
             className="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs"
           />
         </div>
@@ -421,7 +413,7 @@ export function HexInspectorPanel({
               <GitBranch className="h-3.5 w-3.5 text-amber-300" />
               <span className="truncate">+ Expandir</span>
             </button>
-            {canExpedition && !isOriginRefuge ? (
+            {canExpedition && !isRefuge ? (
               <button
                 type="button"
                 onClick={() => onOpenExpedition(effectiveTitle, `${coords.q}_${coords.r}`)}
@@ -435,7 +427,7 @@ export function HexInspectorPanel({
         </div>
 
         <div className="mt-auto flex items-center gap-2 border-t border-[var(--border)] pt-2.5">
-          {!isFrontier && !isOriginRefuge && canDelete ? (
+          {!isFrontier && !isRefuge && canDelete ? (
             <button
               type="button"
               disabled={saving}

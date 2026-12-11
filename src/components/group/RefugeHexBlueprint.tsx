@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import {
   AlertTriangle,
   Flame,
@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 
 interface RefugeHexBlueprintProps {
   sheet: GroupSheetData;
+  viewerId?: string;
   canEdit: boolean;
   onAdjustProject: (projectId: string, delta: number) => void;
   onMoveBuildingHex: (buildingId: string, q: number, r: number) => Promise<boolean>;
@@ -88,6 +89,7 @@ const CATEGORY_STYLE: Record<
 
 export function RefugeHexBlueprint({
   sheet,
+  viewerId,
   canEdit,
   onAdjustProject,
   onMoveBuildingHex,
@@ -110,7 +112,18 @@ export function RefugeHexBlueprint({
     [assim.buildings, coords]
   );
 
-  const [selection, setSelectedKey] = useState("0_0");
+  const storageKey = viewerId && `refuge-sector:${sheet.campaignId}:${sheet.id}:${viewerId}`;
+  const [selection, setSelection] = useState("0_0");
+  useEffect(() => {
+    try { setSelection((storageKey && localStorage.getItem(storageKey)) || "0_0"); }
+    catch { setSelection("0_0"); }
+  }, [storageKey]);
+
+  function setSelectedKey(key: string) {
+    setSelection(key);
+    try { if (storageKey) localStorage.setItem(storageKey, key); }
+    catch { /* Selection remains available for this visit. */ }
+  }
   const selectedKey = coords.some((sector) => sector.key === selection) ? selection : "0_0";
   const [movingBuildingId, setMovingBuildingId] = useState<string | null>(null);
   const [savingMove, setSavingMove] = useState(false);

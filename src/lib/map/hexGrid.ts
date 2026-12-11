@@ -261,7 +261,7 @@ export function computeFrontierHexes(
   maxCoord = 25
 ): Array<{ q: number; r: number; key: string }> {
   const explored = new Set<string>(exploredKeys);
-  explored.add("0_0");
+  if (!explored.size) explored.add("0_0");
 
   const frontierMap = new Map<string, { q: number; r: number; key: string }>();
   for (const key of explored) {

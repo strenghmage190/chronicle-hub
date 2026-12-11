@@ -56,12 +56,38 @@ export function subscribeGroupSheetOptions(
   }, onError);
 }
 
-export async function createGroupSheet(campaignId: string, system: CampaignSystem, userId: string, name: string) {
+export type RefugeLocation = GroupSheetOption & {
+  position: { q: number; r: number } | null;
+  allowPlayerEdit: boolean;
+};
+
+export function subscribeRefugeLocations(campaignId: string, onData: (items: RefugeLocation[]) => void, onError: (error: Error) => void) {
+  const main = createDefaultGroupSheet(campaignId, "assimilacao");
+  const primary = { id: main.id, name: main.name, allowPlayerEdit: main.allowPlayerEdit, position: { q: 0, r: 0 } };
+  const db = getFirebaseDb();
+  if (!db) {
+    onData([primary]);
+    return () => {};
+  }
+  return onSnapshot(collection(db, "campaigns", campaignId, "groupSheets"), (snapshot) => {
+    const locations = snapshot.docs.map((doc) => {
+      const sheet = normalizeGroupSheet(doc.data(), campaignId, "assimilacao", doc.id);
+      return { id: sheet.id, name: sheet.name, allowPlayerEdit: sheet.allowPlayerEdit,
+        position: sheet.assimilacao.mapPosition ?? (sheet.id === main.id ? primary.position : null) };
+    });
+    if (!locations.some((sheet) => sheet.id === main.id)) locations.unshift(primary);
+    onData(locations);
+  }, onError);
+}
+
+export async function createGroupSheet(campaignId: string, system: CampaignSystem, userId: string, name: string, position?: { q: number; r: number }) {
   const ref = doc(collection(requireFirebaseDb(), "campaigns", campaignId, "groupSheets"));
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 160) throw new Error("Use um nome de 1 a 160 caracteres.");
+  const sheet = createDefaultGroupSheet(campaignId, system, ref.id);
+  if (position) sheet.assimilacao.mapPosition = position;
   await setDoc(ref, {
-    ...createDefaultGroupSheet(campaignId, system, ref.id),
+    ...sheet,
     name: trimmed,
     memberIds: [],
     allowPlayerEdit: false,

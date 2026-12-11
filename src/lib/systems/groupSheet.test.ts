@@ -20,6 +20,14 @@ import {
 } from "./groupSheet";
 
 describe("groupSheet helpers", () => {
+  it("keeps each refuge's territorial position independent of its blueprint", () => {
+    const sheet = createDefaultGroupSheet("campaign", "assimilacao", "outpost");
+    sheet.assimilacao.mapPosition = { q: -8, r: 4 };
+    const loaded = normalizeGroupSheet(sheet, "campaign", "assimilacao", "outpost");
+    expect(loaded.assimilacao.mapPosition).toEqual({ q: -8, r: 4 });
+    expect(normalizeGroupSheet(null, "campaign", "assimilacao").assimilacao.mapPosition).toBeUndefined();
+  });
+
   it("creates system-specific defaults", () => {
     const vampire = createDefaultGroupSheet("c1", "vtm_v5");
     expect(vampire.name).toBe("Coterie sem Nome");
