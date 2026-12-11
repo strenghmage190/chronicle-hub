@@ -40,8 +40,13 @@ export function getFirebaseApp(): FirebaseApp | null {
 export async function appCheckHeaders(): Promise<Record<string, string>> {
   getFirebaseApp();
   if (!appCheck) return {};
-  const { token } = await getToken(appCheck);
-  return { "X-Firebase-AppCheck": token };
+  try {
+    const { token } = await getToken(appCheck);
+    return { "X-Firebase-AppCheck": token };
+  } catch {
+    // Firestore applies the project's enforcement mode to the quota write.
+    return {};
+  }
 }
 
 export function getFirebaseAuth(): Auth | null {
