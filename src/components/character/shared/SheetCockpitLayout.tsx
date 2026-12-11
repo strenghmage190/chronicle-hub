@@ -20,7 +20,7 @@ interface SheetCockpitLayoutProps {
   onToggleEditMode?: () => void;
   onOpenTree?: () => void;
   onOpenCompendium?: () => void;
-  onOpenDice: () => void;
+  onOpenDice?: () => void;
   onPrint?: () => void;
   leftColumn: ReactNode;
   centerColumn: ReactNode;
@@ -131,14 +131,14 @@ export function SheetCockpitLayout({
             </button>
           ) : null}
 
-          <button
+          {onOpenDice && <button
             type="button"
             onClick={onOpenDice}
             className="btn-accent inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-semibold"
           >
             <Dices className="h-3.5 w-3.5" />
             <span>Dados</span>
-          </button>
+          </button>}
 
           {onPrint ? (
             <button

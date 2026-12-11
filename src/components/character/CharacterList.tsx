@@ -90,15 +90,19 @@ export function CharacterList() {
           description: formatFirebaseError(err),
           variant: "error",
         });
-      }
+      },
+      true,
     );
     return () => unsub();
   }, [campaign.id, pushToast]);
 
+  const active = characters.filter((character) => !character.assimilationMemorialAt);
+  const memorials = characters.filter((character) => character.assimilationMemorialAt);
   const stats = useMemo(() => {
-    const mineCount = characters.filter((c) => c.userId === user?.uid).length;
+    const current = characters.filter((character) => !character.assimilationMemorialAt);
+    const mineCount = current.filter((c) => c.userId === user?.uid).length;
     return [
-      { value: characters.length, label: characters.length === 1 ? "Ficha" : "Fichas", accent: true },
+      { value: current.length, label: current.length === 1 ? "Ficha ativa" : "Fichas ativas", accent: true },
       { value: mineCount, label: mineCount === 1 ? "Sua" : "Suas" },
     ];
   }, [characters, user?.uid]);
@@ -135,11 +139,11 @@ export function CharacterList() {
             <div key={i} className="surface-glass h-48 animate-pulse rounded-2xl" />
           ))}
         </div>
-      ) : characters.length === 0 ? (
+      ) : active.length === 0 ? (
         <div className="surface-glass rounded-2xl p-10 text-center">
           <Users className="mx-auto mb-3 h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
           <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Nenhum personagem criado ainda
+            Nenhuma ficha ativa
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
             Crie sua ficha no sistema {sysMeta.shortName} com sincronização automática entre jogadores e Mestre.
@@ -150,16 +154,28 @@ export function CharacterList() {
             className="btn-accent mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold"
           >
             <Plus className="h-4 w-4" />
-            Criar primeira ficha
+            Criar ficha
           </button>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {characters.map((char) => (
+          {active.map((char) => (
             <CharacterListCard key={char.id} char={char} campaignId={campaign.id}
               campaignSystem={campaignSystem} isMine={char.userId === user?.uid} />
           ))}
         </div>
+      )}
+
+      {memorials.length > 0 && (
+        <section aria-labelledby="character-memorials" className="space-y-3">
+          <h2 id="character-memorials" className="font-display text-xl">Memorial</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {memorials.map((char) => (
+              <CharacterListCard key={char.id} char={char} campaignId={campaign.id}
+                campaignSystem={campaignSystem} isMine={char.userId === user?.uid} />
+            ))}
+          </div>
+        </section>
       )}
 
       {createOpen && user ? (
@@ -296,7 +312,9 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
       </div>
 
       <div className="mt-4 space-y-2.5 border-t border-white/[0.08] pt-3">
-        {charSystem === "vtm_v5" ? (
+        {char.assimilationMemorialAt ? (
+          <p className="text-sm text-[var(--text-secondary)]">Perdido para a Assimilação · Ficha arquivada</p>
+        ) : charSystem === "vtm_v5" ? (
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">

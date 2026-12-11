@@ -143,6 +143,14 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       characterId,
       (doc) => {
         setCharacter(doc);
+        if (doc?.assimilationMemorialAt) {
+          if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+          pendingSystemPatchRef.current = {};
+          pendingMetaRef.current = {};
+          mutationBaseRef.current = null;
+          flushRef.current = null;
+          setSaving(false);
+        }
         draftRef.current = doc ? normalizeAssimilacaoData(applySheetFields(doc.systemData ?? {}, pendingSystemPatchRef.current)) : null;
         setData(draftRef.current);
         setLoading(false);
@@ -163,8 +171,9 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     };
   }, [campaign.id, characterId, pushToast]);
 
+  const memorial = Boolean(character?.assimilationMemorialAt);
   const canEdit = Boolean(
-    character && user && (isStoryteller || character.userId === user.uid)
+    !memorial && character && user && (isStoryteller || character.userId === user.uid)
   );
 
   const persist = useCallback(
@@ -278,6 +287,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const { label: secondLabel, value: secondDice } = readAptitude(data, aptitude);
 
   const handleRollSelectedPool = (useEmpenho = false, chosenAptitude = aptitude) => {
+    if (memorial) return;
     const selected = readAptitude(data, chosenAptitude);
     requestDiceRoll({
       label: `${instLabel} + ${selected.label}${useEmpenho ? " (+Empenho)" : ""}`,
@@ -293,6 +303,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   };
 
   const handleRollAssimilationTest = (overrideLevel?: number) => {
+    if (memorial) return;
     const level = overrideLevel ?? data.assimilationLevel;
     requestDiceRoll({
       label: `Teste de Assimilação (Nível ${level})`,
@@ -1195,7 +1206,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       {/* Equipamentos e notas */}
       {tab === "equipamentos" ? (
         <div className="grid gap-4">
-          <Arsenal label="+ Abrir Arsenal & Forja" characterId={characterId} canEdit={canEdit}/>
+          {!memorial && <Arsenal label="+ Abrir Arsenal & Forja" characterId={characterId} canEdit={canEdit}/>}
           <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1407,6 +1418,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           <button
             type="button"
+            disabled={memorial}
             onClick={() => handleRollSelectedPool(false)}
             className="btn-accent inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-bold"
           >
@@ -1414,7 +1426,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           </button>
           <button
             type="button"
-            disabled={data.determinationPoints <= 0}
+            disabled={memorial || data.determinationPoints <= 0}
             onClick={() => handleRollSelectedPool(true)}
             title="Gasta 1 Ponto de Determinação para manter +1 dado"
             className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[var(--radius-control)] border border-amber-500/45 bg-amber-950/35 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-950/55 disabled:opacity-40"
@@ -1495,6 +1507,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   ) : (
                     <button
                       type="button"
+                      disabled={memorial}
                       title={`Rolar ${instLabel} + ${label}`}
                       aria-label={`Rolar ${instLabel} + ${label}`}
                       onClick={() => { setAptitude(key); handleRollSelectedPool(false, key); }}
@@ -1581,6 +1594,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   ) : (
                     <button
                       type="button"
+                      disabled={memorial}
                       title={`Rolar ${instLabel} + ${label}`}
                       aria-label={`Rolar ${instLabel} + ${label}`}
                       onClick={() => { setAptitude(key); handleRollSelectedPool(false, key); }}
@@ -1618,9 +1632,9 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         <SheetCockpitLayout
           lockDesktopViewport
-          arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
+          arsenalAction={!memorial && <Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
-          saveStatusText={saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
+          saveStatusText={memorial ? "Memorial · Somente leitura" : saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
           headerStatus={
             <button
               type="button"
@@ -1640,7 +1654,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           }
           mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}
           onOpenTree={() => setMapOpen(true)}
-          onOpenDice={() => handleRollSelectedPool(false)}
+          onOpenDice={memorial ? undefined : () => handleRollSelectedPool(false)}
           onOpenCompendium={() => setCompendiumOpen(true)}
           onPrint={() => window.print()}
           leftColumn={identity}

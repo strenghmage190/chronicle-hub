@@ -2186,6 +2186,8 @@ service cloud.firestore {
 
       // 5. Campaign Characters
       match /limits/characters {
+        allow get: if isStoryteller(campaignId);
+
         function adding() {
           let id = request.resource.data.lastId;
           return validAllocation(30) && !exists(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(id)) &&
@@ -2197,13 +2199,38 @@ service cloud.firestore {
             d.ids == resource.data.ids.removeAll([d.lastId]) &&
             !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(d.lastId));
         }
-        allow create, update: if canWriteCampaign() && isCampaignMember(campaignId) && (adding() || removing());
+        function releasingMemorialSlot() {
+          let d = request.resource.data;
+          let path = /databases/$(database)/documents/campaigns/$(campaignId)/characters/$(d.lastId);
+          return d.keys().hasOnly(['ids','lastId']) && resource != null && d.lastId in resource.data.ids &&
+            d.ids == resource.data.ids.removeAll([d.lastId]) &&
+            !('assimilationMemorialAt' in get(path).data) &&
+            getAfter(path).data.get('assimilationMemorialAt', null) == request.time;
+        }
+        allow create, update: if canWriteCampaign() &&
+          ((isCampaignMember(campaignId) && (adding() || removing())) ||
+            (isStoryteller(campaignId) && releasingMemorialSlot()));
       }
 
       match /characters/{characterId} {
+        function archivingLostInfected() {
+          let d = request.resource.data;
+          let system = get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5');
+          let npcId = 'memorial-' + characterId;
+          let npc = /databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId);
+          let stats = /databases/$(database)/documents/campaigns/$(campaignId)/npcStatblocks/$(npcId);
+          return isStoryteller(campaignId) && system == 'assimilacao' &&
+            resource.data.get('system', system) == 'assimilacao' &&
+            d.diff(resource.data).affectedKeys().hasOnly(['assimilationMemorialAt', 'updatedAt']) &&
+            d.assimilationMemorialAt == request.time && d.updatedAt == request.time &&
+            !exists(npc) && getAfter(npc).data.visibilityState == 'hidden' &&
+            getAfter(npc).data.relationship == 'hostile' &&
+            getAfter(stats).data.system == 'assimilacao';
+        }
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create: if canWriteCampaign() &&
+          !('assimilationMemorialAt' in request.resource.data) &&
           characterId in getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.ids &&
           getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.lastId == characterId && ((
             isStoryteller(campaignId) ||
@@ -2211,23 +2238,22 @@ service cloud.firestore {
           ) &&
           isValidCharacter(request.resource.data, campaignId));
 
-        allow update: if canWriteCampaign() && ((
-            (
-              isStoryteller(campaignId) &&
-              areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-              request.resource.data.userId in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.memberIds
-            ) ||
-            (
-              isCampaignMember(campaignId) &&
-              resource.data.userId == request.auth.uid &&
-              request.resource.data.xpCurrent <= resource.data.xpCurrent &&
-              request.resource.data.xpTotal == resource.data.xpTotal &&
-              areImmutableFieldsUnchanged(['campaignId', 'userId', 'createdAt'])
-            )
-          ) &&
-          isValidCharacter(request.resource.data, campaignId));
+        allow update: if canWriteCampaign() &&
+          !('assimilationMemorialAt' in resource.data) &&
+          ('assimilationMemorialAt' in request.resource.data
+            ? archivingLostInfected()
+            : (((isStoryteller(campaignId) &&
+                  areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
+                  request.resource.data.userId in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.memberIds) ||
+                (isCampaignMember(campaignId) &&
+                  resource.data.userId == request.auth.uid &&
+                  request.resource.data.xpCurrent <= resource.data.xpCurrent &&
+                  request.resource.data.xpTotal == resource.data.xpTotal &&
+                  areImmutableFieldsUnchanged(['campaignId', 'userId', 'createdAt']))) &&
+                isValidCharacter(request.resource.data, campaignId)));
 
         allow delete: if canWriteCampaign() &&
+          !('assimilationMemorialAt' in resource.data) &&
           !(characterId in getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.ids) &&
           !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)/beyonders/sheet) &&
           (isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid));

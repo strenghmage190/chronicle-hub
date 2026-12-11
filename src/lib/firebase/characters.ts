@@ -381,7 +381,8 @@ export async function deleteCharacter(
 export function subscribeCampaignCharacters(
   campaignId: string,
   onData: (characters: CharacterData[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  includeMemorials = false,
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -411,7 +412,7 @@ export function subscribeCampaignCharacters(
         (err) => emitError(err)
       );
     },
-    onData,
+    includeMemorials ? onData : (items) => onData(items.filter((character) => !character.assimilationMemorialAt)),
     onError
   );
 }

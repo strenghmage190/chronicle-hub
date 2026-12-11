@@ -209,9 +209,11 @@ function StandardDiceDrawer({
   const [assimD12, setAssimD12] = useState(0);
   const [assimKeep, setAssimKeep] = useState(1);
   const route = useParams<{ characterId?: string }>();
-  const sheetId = rollRequest?.detail.npcRoll ? undefined : rollRequest?.detail.characterId ?? route?.characterId ?? (activeCharacter?.campaignId === campaign.id ? activeCharacter.id : undefined);
+  const requestedSheetId = rollRequest?.detail.npcRoll ? undefined : rollRequest?.detail.characterId ?? route?.characterId ?? (activeCharacter?.campaignId === campaign.id ? activeCharacter.id : undefined);
   const [sheetDocument, setSheetDocument] = useState<CharacterData | null>(null);
-  const currentSheet = sheetDocument?.id === sheetId ? sheetDocument : null;
+  const requestedSheet = sheetDocument?.id === requestedSheetId ? sheetDocument : null;
+  const sheetId = requestedSheet?.assimilationMemorialAt ? undefined : requestedSheetId;
+  const currentSheet = sheetId ? requestedSheet : null;
   const sheet = useMemo(() => currentSheet && campaign.system === "assimilacao"
     ? { id: currentSheet.id, name: currentSheet.name, data: normalizeAssimilacaoData(currentSheet.systemData) }
     : null, [currentSheet, campaign.system]);
@@ -230,9 +232,9 @@ function StandardDiceDrawer({
   const appliedRequest = useRef<number | undefined>(undefined);
   const assimBusy = useRef(false);
   useEffect(() => {
-    if (!sheetId) return;
-    return subscribeCharacter(campaign.id, sheetId, setSheetDocument);
-  }, [campaign.id, campaign.system, sheetId]);
+    if (!requestedSheetId) return;
+    return subscribeCharacter(campaign.id, requestedSheetId, setSheetDocument);
+  }, [campaign.id, requestedSheetId]);
 
   const [assimKeptIndices, setAssimKeptIndices] = useState<number[]>([]);
 
@@ -760,6 +762,11 @@ function StandardDiceDrawer({
 
   const handleRollAssimilacao = async (byInstinct = false) => {
     if (!user || assimBusy.current || (byInstinct && !sheet)) return;
+    if (requestedSheetId && !requestedSheet) return;
+    if (requestedSheet?.assimilationMemorialAt && rollRequest?.detail.characterId === requestedSheetId) {
+      pushToast({ title: "Ficha arquivada no Memorial", variant: "error" });
+      return;
+    }
     assimBusy.current = true;
     setRolling(true);
     try {

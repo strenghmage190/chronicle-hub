@@ -14,6 +14,7 @@ import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { normalizeAssimilacaoData, type AssimilacaoInstinctKey } from "@/lib/systems/assimilacao";
 import { subscribeNpcStatblock } from "@/lib/firebase/npcStatblocks";
+import { AssimilationThreatMutations } from "@/components/wiki/studio/AssimilationThreatMutations";
 import { EnemyInitiativeBadge } from "@/components/wiki/studio/NpcEnemyStatblockPanel";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData, InitiativeEntry, NpcEnemyStatblock } from "@/lib/v5/types";
@@ -74,7 +75,10 @@ export function InitiativeInspector({
         return card ? [card] : [];
       })
     : [];
-  const otherPowers = powers.filter((power) => !mutations.some((card) => card.name === power));
+  const acquiredMutations = block?.assimilationMutations ?? [];
+  const otherPowers = powers.filter((power) =>
+    !mutations.some((card) => card.name === power) && !acquiredMutations.some((card) => card.name === power),
+  );
   const avatar = char?.avatarUrl || portrait;
   const symbol =
     char && system.startsWith("vtm") ? getClanSymbolSrc(char.clan) : getOrdemElementSymbolSrc(block?.element);
@@ -189,6 +193,7 @@ export function InitiativeInspector({
       )}
       {tab === "Poderes / Rituais" && (
         <div className="space-y-1 text-sm">
+          <AssimilationThreatMutations mutations={acquiredMutations} />
           {mutations.map((card) => (
             <details key={card.cardCode} className="rounded-[var(--radius-control)] border border-[var(--border)] px-2.5">
               <summary className="min-h-11 cursor-pointer content-center font-medium">{card.cardCode} · {card.name}</summary>
@@ -199,7 +204,7 @@ export function InitiativeInspector({
             <p key={i}>{p}</p>
           ))}
           {block?.tactics && <p>{block.tactics}</p>}
-          {!mutations.length && !otherPowers.length && !block?.tactics && "Sem poderes registrados."}
+          {!mutations.length && !acquiredMutations.length && !otherPowers.length && !block?.tactics && "Sem poderes registrados."}
         </div>
       )}
     </article>
