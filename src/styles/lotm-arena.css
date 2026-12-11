@@ -392,4 +392,3 @@ div:has(> .shield-combat) > header > div:first-child { min-height:auto; padding-
   .shield-round button,.shield-player-actions > *,.shield-action-grid button { min-height:44px; }
   .shield-action-grid > button { overflow-wrap:anywhere; }
 }
-

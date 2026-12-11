@@ -174,4 +174,3 @@
   .group-sheet .rpg-panel .flex:has(> .group-emblem) { flex-wrap: wrap; }
   .group-sheet .rpg-panel .flex:has(> .group-emblem) > [role="group"] { margin-left: auto; }
 }
-
