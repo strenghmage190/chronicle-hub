@@ -84,7 +84,7 @@ export function RefugeWorkersPanel({ sheet, canEdit, onOpen, onRemove }: {
           Nenhum morador cadastrado para trabalhar ainda.
         </p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2">
           {workers.map((worker) => {
             const location = sheet.assimilacao.buildings.find((building) => building.id === worker.buildingId);
             const RoleIcon = ROLE_ICONS[worker.role] ?? Pause;
@@ -351,7 +351,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
           <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
             Função
           </span>
-          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Função">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" role="group" aria-label="Função">
             {(Object.entries(REFUGE_ROLES) as [RefugeRole, string][]).map(([key, label]) => {
               const RoleIcon = ROLE_ICONS[key];
               const active = draft.role === key;

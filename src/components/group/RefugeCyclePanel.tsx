@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Clock3, Minus, Plus, Users } from "lucide-react";
-import { RefugeOrganicDivider, RefugeReserveIcon } from "@/components/group/RefugeReserveIcon";
+import { RefugeOrganicDivider, RefugeReserveIcon, RESERVE_VISUAL } from "@/components/group/RefugeReserveIcon";
 import { REFUGIO_RESERVE_TYPE_META, type GroupSheetData, type RefugioReserveBreakdown } from "@/lib/systems/groupSheet";
 import { REFUGE_ROLES } from "@/lib/systems/refugeWorkers";
 import { simulateRefugeCycle, type RefugeCycleOverrides } from "@/lib/systems/refugeCycle";
@@ -66,10 +66,10 @@ export function RefugeCyclePanel({
       <RefugeOrganicDivider />
       <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
         {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
-          <div className="min-w-0 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 py-2.5" key={key}>
+          <div className="min-w-0 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-3 py-2.5" key={key} title={label}>
             <p className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
               <RefugeReserveIcon reserve={key} size={13} />
-              <span className="truncate">{label}</span>
+              <span className="truncate">{RESERVE_VISUAL[key].short}</span>
             </p>
             <p className="font-mono-num mt-1 text-sm font-semibold">
               <span className="text-[var(--assim-moss,#52b788)]">+{forecast.production[key]}</span>
@@ -106,7 +106,7 @@ export function RefugeCyclePanel({
               return (
                 <li
                   key={worker.id}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-surface)]/80 px-2 py-1 text-[11px] text-[var(--text-secondary)]"
+                  className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-surface)]/80 px-2 py-1 text-[11px] text-[var(--text-secondary)]"
                 >
                   <strong className="text-[var(--text-primary)]">{worker.name}</strong>
                   <span>· {REFUGE_ROLES[worker.role]}</span>

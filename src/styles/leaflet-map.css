@@ -379,9 +379,10 @@
   .refuge-map-nav { max-width: calc(100% - 1.5rem); }
   .refuge-map-top-actions { top: 4.5rem; right: .75rem; }
   .refuge-map-quickbar { top: 8.25rem; left: .75rem; }
+  .refuge-map-popover { max-height: calc(100dvh - 15rem); }
   .refuge-production, .refuge-map-inspector { top: 8.25rem; }
   .refuge-workers { top: 12rem; }
-  .refuge-map-inspector { max-height: calc(100% - 16.5rem); }
+  .refuge-map-inspector { max-height: calc(100dvh - 16.5rem); }
   .refuge-map-zoom { bottom: 5.5rem; left: .75rem; }
   .refuge-map-annotation-tools { top: 12rem; max-width: calc(100% - 1.5rem); }
 }

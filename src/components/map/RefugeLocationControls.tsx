@@ -56,9 +56,9 @@ export function RefugeLocationControls({ campaignId, userId, isStoryteller, loca
           <DoorOpen size={14} className="shrink-0 text-[var(--assim-amber,#d99b26)]" aria-hidden />
         </Link>
       ))}
-      {userId && (movable.length > 0 || isStoryteller) && (
+      {userId && (movable.length > 0 || (isStoryteller && here.length === 0)) && (
         <details className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 px-3 py-1">
-          <summary className="flex min-h-9 cursor-pointer items-center gap-2 py-1.5 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase hover:text-[var(--text-primary)]">
+          <summary className="flex min-h-9 cursor-pointer items-center gap-2 py-1.5 text-xs font-semibold tracking-wide text-[var(--text-primary)] uppercase hover:text-[var(--assim-moss,#52b788)]">
             <Flame size={13} className="text-[var(--assim-moss,#52b788)]" aria-hidden />
             Posicionar Refúgio neste setor
           </summary>

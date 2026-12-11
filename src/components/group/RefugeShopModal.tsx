@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { GroupEmblem } from "@/components/rpg/GroupEmblems";
-import { RefugeOrganicDivider, RefugeReserveIcon } from "@/components/group/RefugeReserveIcon";
+import { RefugeOrganicDivider, RefugeReserveIcon, RESERVE_VISUAL } from "@/components/group/RefugeReserveIcon";
 import {
   ASSIMILACAO_BUILDING_CATALOG,
   BUILDING_CATEGORIES,
@@ -77,11 +77,12 @@ export function RefugeBalance({
         {REFUGIO_RESERVE_TYPE_META.map(({ key, label }) => (
           <li
             key={key}
+            title={label}
             className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 px-2.5 py-1.5"
           >
             <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
               <RefugeReserveIcon reserve={key} size={13} />
-              <span className="truncate">{label}</span>
+              <span className="truncate">{RESERVE_VISUAL[key].short}</span>
             </span>
             <b className="font-mono-num shrink-0 text-[var(--text-primary)]">{data.reserveBreakdown[key]}</b>
           </li>

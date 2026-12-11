@@ -185,6 +185,7 @@ export function RefugeHexBlueprint({
   const [savingMove, setSavingMove] = useState(false);
   const [confirmDemolishId, setConfirmDemolishId] = useState<string | null>(null);
   const [demolishing, setDemolishing] = useState(false);
+  const [savingRadius, setSavingRadius] = useState(false);
   const strokeRef = useRef<{ keys: Set<string>; x: number; y: number } | null>(null);
   const [painted, setPainted] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -270,7 +271,7 @@ export function RefugeHexBlueprint({
     <svg
       x={minX} y={minY} width={bounds.width} height={bounds.height}
       viewBox={viewBox}
-      className={cn("select-none", paint && "touch-none cursor-crosshair")}
+      className={cn("select-none focus:outline-none", paint && "touch-none cursor-crosshair")}
       onPointerDown={paint ? (event) => {
         if (!event.isPrimary || event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -585,7 +586,7 @@ export function RefugeHexBlueprint({
       </div>
       {((inspecting || showBuildings) && !paint && !drawing && !movingBuildingId) && (
         <aside aria-label="Inspetor do setor" className="refuge-map-inspector refuge-map-panel chronicle-scroll">
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+          <div className="sticky top-0 z-10 -mx-3.5 -mt-3.5 mb-1 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--bg-surface)]/95 px-3.5 py-2.5 backdrop-blur-md">
             <strong className="font-mono-num text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
               Setor ({selectedCoords.q}, {selectedCoords.r})
             </strong>
@@ -636,8 +637,12 @@ export function RefugeHexBlueprint({
                     <button
                       type="button"
                       aria-label="Reduzir anel do Refúgio"
-                      disabled={(assim.refugeRadius ?? ringRadius) <= 2}
-                      onClick={() => void onRadiusChange(Math.max(2, (assim.refugeRadius ?? ringRadius) - 1))}
+                      disabled={savingRadius || (assim.refugeRadius ?? ringRadius) <= 2}
+                      onClick={async () => {
+                        setSavingRadius(true);
+                        try { await onRadiusChange(Math.max(2, (assim.refugeRadius ?? ringRadius) - 1)); }
+                        finally { setSavingRadius(false); }
+                      }}
                       className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
                     >
                       <Minus size={13} aria-hidden />
@@ -645,8 +650,12 @@ export function RefugeHexBlueprint({
                     <button
                       type="button"
                       aria-label="Expandir anel do Refúgio"
-                      disabled={ringRadius >= 8}
-                      onClick={() => void onRadiusChange(Math.min(8, ringRadius + 1))}
+                      disabled={savingRadius || ringRadius >= 8}
+                      onClick={async () => {
+                        setSavingRadius(true);
+                        try { await onRadiusChange(Math.min(8, ringRadius + 1)); }
+                        finally { setSavingRadius(false); }
+                      }}
                       className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition hover:border-[var(--assim-moss,#52b788)] disabled:opacity-40"
                     >
                       <Plus size={13} aria-hidden />
@@ -829,11 +838,12 @@ export function RefugeHexBlueprint({
                       <button
                         key={id}
                         type="button"
+                        title={item.label}
                         disabled={!canEdit}
                         aria-pressed={active}
                         onClick={() => onTerrainChange(selectedCoords.q, selectedCoords.r, id as RefugeTerrain)}
                         className={cn(
-                          "flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-xs transition",
+                          "flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-[11px] transition",
                           active
                             ? "border-[var(--assim-moss,#52b788)] bg-[var(--assim-moss,#52b788)]/15 font-semibold text-[var(--text-primary)]"
                             : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
@@ -845,7 +855,7 @@ export function RefugeHexBlueprint({
                           style={{ backgroundColor: item.fill }}
                           aria-hidden
                         />
-                        <span className="min-w-0 truncate">{item.label}</span>
+                        <span className="min-w-0 truncate">{item.label.split(" / ")[0]}</span>
                       </button>
                     );
                   })}

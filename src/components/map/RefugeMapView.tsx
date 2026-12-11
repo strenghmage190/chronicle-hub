@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Clock3, Eye, EyeOff, Maximize, Minimize, Trash2, Undo2, Users } from "lucide-react";
 import { RefugeHexBlueprint } from "@/components/group/RefugeHexBlueprint";
 import { RefugeBuildDock, type RefugeTool } from "@/components/group/RefugeBuildDock";
@@ -337,35 +338,38 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
               setErase={setErase}
             />
 
-            <div className="relative z-[600]">
-              {canEdit && workerRequest && (
-                <RefugeWorkerDialog
-                  sheet={sheet}
-                  request={workerRequest}
-                  npcs={npcs}
-                  sectors={sectors}
-                  macroHexes={macroHexes}
-                  close={() => setWorkerRequest(null)}
-                  save={(worker) => user
-                    ? save("Falha ao salvar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, worker))
-                    : Promise.resolve(false)}
-                  remove={(workerId) => user
-                    ? save("Falha ao remover morador", () => removeRefugeWorker(campaignId, sheetId, user.uid, workerId))
-                    : Promise.resolve(false)}
-                />
-              )}
+            {typeof document !== "undefined" && createPortal(
+              <div className="relative z-[600]">
+                {canEdit && workerRequest && (
+                  <RefugeWorkerDialog
+                    sheet={sheet}
+                    request={workerRequest}
+                    npcs={npcs}
+                    sectors={sectors}
+                    macroHexes={macroHexes}
+                    close={() => setWorkerRequest(null)}
+                    save={(worker) => user
+                      ? save("Falha ao salvar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, worker))
+                      : Promise.resolve(false)}
+                    remove={(workerId) => user
+                      ? save("Falha ao remover morador", () => removeRefugeWorker(campaignId, sheetId, user.uid, workerId))
+                      : Promise.resolve(false)}
+                  />
+                )}
 
-              <RefugeShopModal
-                open={Boolean(catalogSector && canEdit)}
-                onClose={() => setCatalogSector(null)}
-                data={sheet.assimilacao}
-                isStoryteller={isStoryteller}
-                buy={(plan, payment, completed, steps) => {
-                  if (!user || !catalogSector || ((payment === "grant" || completed) && !isStoryteller)) return Promise.resolve(false);
-                  return save("Falha ao iniciar construção", () => purchaseRefugeBuilding(campaignId, user.uid, sheetId, plan, payment, completed, steps, catalogSector));
-                }}
-              />
-            </div>
+                <RefugeShopModal
+                  open={Boolean(catalogSector && canEdit)}
+                  onClose={() => setCatalogSector(null)}
+                  data={sheet.assimilacao}
+                  isStoryteller={isStoryteller}
+                  buy={(plan, payment, completed, steps) => {
+                    if (!user || !catalogSector || ((payment === "grant" || completed) && !isStoryteller)) return Promise.resolve(false);
+                    return save("Falha ao iniciar construção", () => purchaseRefugeBuilding(campaignId, user.uid, sheetId, plan, payment, completed, steps, catalogSector));
+                  }}
+                />
+              </div>,
+              document.body
+            )}
           </>
         )}
     </main>
