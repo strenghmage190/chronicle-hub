@@ -22,13 +22,19 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AssimilacaoCompendiumDrawer,
-  type AssimilacaoCompendiumMode,
-} from "@/components/character/AssimilacaoCompendiumDrawer";
+import type { AssimilacaoCompendiumMode } from "@/components/character/AssimilacaoCompendiumDrawer";
+
+const AssimilacaoCompendiumDrawer = dynamic(
+  () =>
+    import("@/components/character/AssimilacaoCompendiumDrawer").then(
+      (m) => m.AssimilacaoCompendiumDrawer
+    ),
+  { ssr: false }
+);
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -1385,7 +1391,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const skills = (
     <>
       {/* Mini-Barra Sticky de Parada Ativa */}
-      <div className="assim-pool no-print rounded-[var(--radius-card)] border border-amber-500/40 bg-[var(--bg-surface)]/95 p-3 backdrop-blur-md">
+      <div className="assim-pool no-print rounded-[var(--radius-card)] border border-amber-500/40 bg-[var(--bg-surface)]/95 p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <span className="block text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">

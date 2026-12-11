@@ -1590,7 +1590,7 @@ export function LeafletMapCanvas({
             top: `${offscreenPing.topPct}%`,
             borderColor: offscreenPing.color,
           }}
-          className="absolute z-[510] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border-2 bg-[#0b0b10]/95 px-2.5 py-1 text-[11px] font-semibold text-zinc-100 shadow-2xl backdrop-blur-md transition hover:scale-105"
+          className="absolute z-[510] flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border-2 bg-[#0b0b10]/96 px-2.5 py-1 text-[11px] font-semibold text-zinc-100 shadow-2xl transition-transform hover:scale-105"
           title={`Ir para ping de ${offscreenPing.userName}`}
         >
           <span

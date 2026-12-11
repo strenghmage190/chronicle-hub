@@ -66,7 +66,7 @@ import type {
   TrackerField,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
-import { subscribeCached } from "./liveStore";
+import { getCachedSnapshot, subscribeCached } from "./liveStore";
 
 const COUNT_CACHE_TTL_MS = 60_000;
 const characterCountCache = new Map<string, { count: number; at: number }>();
@@ -428,8 +428,17 @@ export function subscribeCharacter(
     return () => {};
   }
 
+  const charKey = `character:${campaignId}:${characterId}`;
+  if (getCachedSnapshot<CharacterData | null>(charKey) === undefined) {
+    const list = getCachedSnapshot<CharacterData[]>(`characters:${campaignId}`);
+    const match = list?.find((item) => item.id === characterId);
+    if (match) {
+      onData(match);
+    }
+  }
+
   return subscribeCached<CharacterData | null>(
-    `character:${campaignId}:${characterId}`,
+    charKey,
     (emitData, emitError) =>
       onSnapshot(
         doc(db, "campaigns", campaignId, "characters", characterId),

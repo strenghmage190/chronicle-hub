@@ -32,13 +32,16 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  CompendiumDrawer,
-  type CompendiumMode,
-} from "@/components/character/CompendiumDrawer";
+import type { CompendiumMode } from "@/components/character/CompendiumDrawer";
+
+const CompendiumDrawer = dynamic(
+  () => import("@/components/character/CompendiumDrawer").then((m) => m.CompendiumDrawer),
+  { ssr: false }
+);
 import { BloodTree } from "./BloodTree";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc, getDisciplineSymbolSrc } from "@/lib/v5/wodAssets";
