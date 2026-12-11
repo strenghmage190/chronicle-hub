@@ -13,6 +13,7 @@ import {
   Sprout,
   Users,
   Wrench,
+  X,
 } from "lucide-react";
 import { LeafletMapCanvas } from "@/components/map/LeafletMapCanvas";
 import { DEFAULT_MAP_CONFIG, DEFAULT_MAP_FOG } from "@/lib/firebase/map";
@@ -54,6 +55,24 @@ interface RefugeHexBlueprintProps {
 
 const ORIGIN_AXIAL = { q: 0, r: 0 };
 const ORIGIN = { lat: 0, lng: 0 };
+
+function splitHexLabel(name: string): [string, string?] {
+  if (name.length <= 13) return [name];
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2) return [`${name.slice(0, 12)}…`];
+  let first = "";
+  let restIdx = 0;
+  for (let i = 0; i < words.length; i++) {
+    const candidate = first ? `${first} ${words[i]}` : words[i];
+    if (candidate.length <= 12 || i === 0) {
+      first = candidate;
+      restIdx = i + 1;
+    } else break;
+  }
+  const second = words.slice(restIdx).join(" ");
+  if (!second) return [first.length > 13 ? `${first.slice(0, 12)}…` : first];
+  return [first, second.length > 13 ? `${second.slice(0, 12)}…` : second];
+}
 
 const CATEGORY_STYLE: Record<
   RefugioBuildingCategory,
@@ -244,36 +263,70 @@ export function RefugeHexBlueprint({
       role="group"
       aria-label="Planta hexagonal do Refúgio"
     >
+      <defs>
+        <radialGradient id="refuge-hearth-grad" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stopColor="#4c2c13" />
+          <stop offset="100%" stopColor="#21150c" />
+        </radialGradient>
+        <radialGradient id="refuge-scarcity-grad" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stopColor="#521622" />
+          <stop offset="100%" stopColor="#260c12" />
+        </radialGradient>
+        <radialGradient id="refuge-aura-grad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor={hasScarcity ? "rgba(244, 63, 94, 0.14)" : "rgba(245, 158, 11, 0.12)"} />
+          <stop offset="65%" stopColor="rgba(132, 204, 22, 0.04)" />
+          <stop offset="100%" stopColor="transparent" />
+        </radialGradient>
+      </defs>
+      <circle
+        cx={0}
+        cy={0}
+        r={HEX_SIZE * (ringRadius + 1.15) * 1.75}
+        fill="url(#refuge-aura-grad)"
+        stroke="rgba(255, 255, 255, 0.05)"
+        strokeWidth={1}
+        strokeDasharray="4 6"
+        pointerEvents="none"
+      />
       {svgPoints.map((pt) => {
         const isCenter = pt.key === "0_0";
         const bld = isCenter ? null : assignments.get(pt.key) ?? null;
         const proj = bld ? assim.projects.find((p) => p.id === bld.id) : null;
         const isSelected = selectedKey === pt.key;
         const isMoveTarget = Boolean(canEdit && movingBuildingId && !isCenter && !bld);
-        const verts = hexPolygonVertices(pt.q, pt.r, HEX_SIZE, ORIGIN, 0.95);
+        const verts = hexPolygonVertices(pt.q, pt.r, HEX_SIZE, ORIGIN, 0.94);
         const pointsAttr = verts.map((v) => `${v.lng},${-v.lat}`).join(" ");
+        const innerPointsAttr = (isCenter || bld)
+          ? hexPolygonVertices(pt.q, pt.r, HEX_SIZE, ORIGIN, 0.83).map((v) => `${v.lng},${-v.lat}`).join(" ")
+          : null;
+        const haloPointsAttr = isSelected
+          ? hexPolygonVertices(pt.q, pt.r, HEX_SIZE, ORIGIN, 0.99).map((v) => `${v.lng},${-v.lat}`).join(" ")
+          : null;
 
         const catStyle = bld ? CATEGORY_STYLE[bld.category] : null;
         const fill = painted.has(pt.key) && brushTerrain ? REFUGE_TERRAINS[brushTerrain].fill : isCenter
           ? hasScarcity
-            ? "#3a151b"
-            : "#2d1f11"
+            ? "url(#refuge-scarcity-grad)"
+            : "url(#refuge-hearth-grad)"
           : sectors[pt.key]?.refugeTerrain && sectors[pt.key].refugeTerrain !== "clear"
             ? REFUGE_TERRAINS[sectors[pt.key].refugeTerrain].fill
             : catStyle?.fill ?? REFUGE_TERRAINS.clear.fill;
-        const stroke = painted.has(pt.key) || isSelected
+        const stroke = painted.has(pt.key)
           ? "var(--text-primary)"
-          : isMoveTarget
-            ? "#fbbf24"
-            : isCenter
-              ? hasScarcity
-                ? "#f43f5e"
-                : "#f59e0b"
-              : bld && catStyle
-                ? catStyle.stroke
-                : "rgba(255,255,255,0.14)";
+          : isSelected
+            ? "var(--accent)"
+            : isMoveTarget
+              ? "#fbbf24"
+              : isCenter
+                ? hasScarcity
+                  ? "#f43f5e"
+                  : "#f59e0b"
+                : bld && catStyle
+                  ? catStyle.stroke
+                  : "rgba(255,255,255,0.14)";
 
         const Icon = bld && catStyle ? catStyle.icon : null;
+        const labelLines = bld ? splitHexLabel(bld.name) : [];
         const progressPct =
           proj && proj.max > 0 ? Math.min(100, Math.round((proj.current / proj.max) * 100)) : 0;
 
@@ -294,24 +347,47 @@ export function RefugeHexBlueprint({
             }}
             onClick={paint ? undefined : () => void handleHexClick(pt.q, pt.r, pt.key)}
             className={cn(
-              "cursor-pointer transition-opacity focus-visible:outline focus-visible:outline-[var(--accent)]",
+              "refuge-hex-cell cursor-pointer focus-visible:outline focus-visible:outline-[var(--accent)]",
+              isCenter && (hasScarcity ? "refuge-hex-scarcity-glow" : "refuge-hex-hearth-glow"),
               savingMove && "pointer-events-none opacity-60"
             )}
           >
+            {haloPointsAttr && (
+              <polygon
+                points={haloPointsAttr}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth={1.6}
+                strokeOpacity={0.85}
+                className="refuge-hex-selected-halo"
+                pointerEvents="none"
+              />
+            )}
             <polygon
+              className="refuge-hex-poly"
               points={pointsAttr}
               fill={fill}
-              fillOpacity={0.92}
+              fillOpacity={isCenter || bld ? 0.96 : 0.88}
               stroke={stroke}
-              strokeWidth={isSelected ? 2.6 : isMoveTarget ? 2 : 1.4}
+              strokeWidth={isSelected ? 2.2 : isMoveTarget ? 2 : isCenter || bld ? 1.6 : 1.2}
               strokeDasharray={
-                bld && !bld.built ? "5 3" : !bld && !isCenter ? "3 4" : undefined
+                bld && !bld.built ? "5 3" : !bld && !isCenter && !isSelected ? "3 4" : undefined
               }
             />
+            {innerPointsAttr && (
+              <polygon
+                points={innerPointsAttr}
+                fill="none"
+                stroke={isCenter ? (hasScarcity ? "rgba(244,63,94,0.28)" : "rgba(245,158,11,0.26)") : "rgba(255,255,255,0.08)"}
+                strokeWidth={0.8}
+                pointerEvents="none"
+              />
+            )}
 
             <RefugeSectorArt q={pt.q} r={pt.r} sectorKey={pt.key} sectors={sectors} radius={ringRadius} />
             {isCenter ? (
               <g transform={`translate(${pt.x}, ${pt.y})`}>
+                <circle cx={0} cy={-5} r={13} fill={hasScarcity ? "rgba(244,63,94,0.14)" : "rgba(245,158,11,0.14)"} pointerEvents="none" />
                 <Flame
                   x={-9}
                   y={-15}
@@ -321,27 +397,29 @@ export function RefugeHexBlueprint({
                 />
                 <text
                   x={0}
-                  y={13}
+                  y={15}
                   textAnchor="middle"
                   fill="#f4f4f5"
-                  fontSize={8.5}
+                  fontSize={7.8}
                   fontWeight={700}
+                  letterSpacing={0.6}
                 >
                   FOGUEIRA
                 </text>
               </g>
             ) : bld && catStyle && Icon ? (
               <g transform={`translate(${pt.x}, ${pt.y})`}>
-                <Icon x={-8} y={-17} width={16} height={16} color={catStyle.accent} />
+                <Icon x={-7.5} y={-20} width={15} height={15} color={catStyle.accent} />
                 <text
                   x={0}
-                  y={7}
+                  y={labelLines.length > 1 ? 1 : 4}
                   textAnchor="middle"
                   fill="#f4f4f5"
-                  fontSize={7.8}
+                  fontSize={7.1}
                   fontWeight={600}
                 >
-                  {bld.name.length > 12 ? `${bld.name.slice(0, 11)}…` : bld.name}
+                  <tspan x={0} dy={0}>{labelLines[0]}</tspan>
+                  {labelLines[1] && <tspan x={0} dy={8.5}>{labelLines[1]}</tspan>}
                 </text>
                 {inShortage(bld) && (
                   <g>
@@ -352,10 +430,10 @@ export function RefugeHexBlueprint({
                 {bld.built ? (
                   <text
                     x={0}
-                    y={19}
+                    y={labelLines.length > 1 ? 21 : 18}
                     textAnchor="middle"
                     fill={catStyle.accent}
-                    fontSize={7.2}
+                    fontSize={6.8}
                     fontWeight={700}
                   >
                     Nv.{bld.level}
@@ -394,11 +472,12 @@ export function RefugeHexBlueprint({
             ) : (
               <text
                 x={pt.x}
-                y={pt.y + 3}
+                y={pt.y + 3.5}
                 textAnchor="middle"
-                fill="rgba(255,255,255,0.28)"
+                fill="rgba(255,255,255,0.55)"
                 fontSize={12}
-                fontWeight={600}
+                fontWeight={500}
+                className="refuge-hex-plus"
               >
                 +
               </text>
@@ -458,17 +537,33 @@ export function RefugeHexBlueprint({
         blueprint={{ width: bounds.width, height: bounds.height, editing: Boolean(paint || drawing), content: blueprint }}
         onSelectPin={() => {}} onSelectZone={() => {}} onPinMove={() => {}} onMapClick={() => {}}
       />
-      <div className="absolute bottom-32 left-2 z-[460] flex gap-1 sm:bottom-4">
+      <div className="refuge-map-zoom refuge-map-panel">
         {[-1, 1].map((delta) => (
-          <button key={delta} type="button" className="btn-ghost-glass min-h-11 min-w-11" aria-label={delta > 0 ? "Aproximar mapa" : "Afastar mapa"}
-            onClick={() => setZoomCommand((last) => ({ delta, seq: (last?.seq ?? 0) + 1 }))}>{delta > 0 ? "+" : "−"}</button>
+          <button
+            key={delta}
+            type="button"
+            className="btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)]"
+            aria-label={delta > 0 ? "Aproximar mapa" : "Afastar mapa"}
+            onClick={() => setZoomCommand((last) => ({ delta, seq: (last?.seq ?? 0) + 1 }))}
+          >
+            {delta > 0 ? <Plus size={16} aria-hidden /> : <Minus size={16} aria-hidden />}
+          </button>
         ))}
       </div>
       {((inspecting || showBuildings) && !paint && !drawing && !movingBuildingId) && (
-        <aside aria-label="Inspetor do setor" className="refuge-map-inspector refuge-map-panel">
-          <div className="flex items-center justify-between gap-2">
-            <strong>Setor ({selectedCoords.q}, {selectedCoords.r})</strong>
-            <button type="button" className="btn-ghost-glass min-h-11 px-3" onClick={() => { setInspecting(false); onCloseBuildings(); }}>Fechar</button>
+        <aside aria-label="Inspetor do setor" className="refuge-map-inspector refuge-map-panel chronicle-scroll">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+            <strong className="font-mono-num text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+              Setor ({selectedCoords.q}, {selectedCoords.r})
+            </strong>
+            <button
+              type="button"
+              className="btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] px-2.5 text-xs"
+              aria-label="Fechar"
+              onClick={() => { setInspecting(false); onCloseBuildings(); }}
+            >
+              <X size={15} aria-hidden />
+            </button>
           </div>
           {selectedKey === "0_0" ? (
             <div className="space-y-3">

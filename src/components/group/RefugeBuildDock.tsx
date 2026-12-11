@@ -25,12 +25,12 @@ export function RefugeBuildDock({
 }) {
   return (
     <div className="refuge-map-dock refuge-map-panel flex flex-col-reverse gap-2">
-      <div role="group" aria-label="Construção do Refúgio" className="chronicle-scroll flex gap-1 overflow-x-auto">
+      <div role="group" aria-label="Construção do Refúgio" className="chronicle-scroll flex items-center gap-1 overflow-x-auto">
         {TOOLS.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
-            className={`${tool === id ? "btn-accent" : "btn-ghost-glass"} inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-sm`}
+            className={`${tool === id ? "btn-accent font-semibold" : "btn-ghost-glass font-medium"} inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-sm`}
             aria-pressed={tool === id}
             disabled={!canEdit && id !== "inspect" && id !== "drawing"}
             onClick={() => onTool(id)}
@@ -40,16 +40,16 @@ export function RefugeBuildDock({
         ))}
       </div>
       {canEdit && tool === "terrain" && (
-        <label className="flex flex-wrap items-center gap-2 text-sm">
+        <label className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-1 pb-2 text-xs font-medium text-[var(--text-secondary)]">
           Terreno
           <select className="input-dark min-h-11 max-w-full" value={terrain} onChange={(event) => setTerrain(event.target.value as RefugeTerrain)}>
             {Object.entries(REFUGE_TERRAINS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
           </select>
-          <small>Pinte por clique ou arraste fora do pátio central.</small>
+          <small className="text-[11px] text-[var(--text-muted)]">Pinte por clique ou arraste fora do pátio central.</small>
         </label>
       )}
       {canEdit && tool === "fortification" && (
-        <label className="flex flex-wrap items-center gap-2 text-sm">
+        <label className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-1 pb-2 text-xs font-medium text-[var(--text-secondary)]">
           Fortificação
           <select className="input-dark min-h-11 max-w-full" value={fortification} onChange={(event) => setFortification(event.target.value as RefugeFortification)}>
             {Object.entries(REFUGE_FORTIFICATIONS).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
@@ -57,9 +57,11 @@ export function RefugeBuildDock({
         </label>
       )}
       {canEdit && (tool === "road" || tool === "river") && (
-        <button className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-sm" type="button" aria-pressed={erase} onClick={() => setErase(!erase)}>
-          {erase ? "Apagando" : "Apagar trechos"}
-        </button>
+        <div className="flex items-center border-b border-[var(--border)] px-1 pb-2">
+          <button className={`${erase ? "btn-accent font-semibold" : "btn-ghost-glass"} min-h-11 rounded-[var(--radius-control)] px-3 text-sm`} type="button" aria-pressed={erase} onClick={() => setErase(!erase)}>
+            {erase ? "Apagando trechos" : "Apagar trechos"}
+          </button>
+        </div>
       )}
     </div>
   );
