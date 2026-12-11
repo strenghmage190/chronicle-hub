@@ -2318,10 +2318,10 @@ export function TerritoryMapHub() {
 
         {/* Top Floating HUD Bar — 1 clean row */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-          <div className="pointer-events-auto hidden min-w-0 items-center gap-2 rounded-xl border sm:flex border-[var(--border)] bg-[var(--bg-surface)]/95 px-2.5 py-1.5 shadow-xl">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-950/60 text-rose-400">
-              <Compass className="h-4 w-4" />
-            </div>
+          <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-2.5 py-1.5 shadow-xl">
+            <button type="button" aria-label={listOpen ? "Fechar painel do mapa" : "Abrir painel do mapa"} aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[var(--accent-muted)] hover:bg-[var(--accent-soft)]">
+              <List className="h-4 w-4" />
+            </button>
             {activeMapId === "main" ? (
               <div className="hidden min-w-0 flex-col sm:flex">
                 <span className="text-[9px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
@@ -2914,7 +2914,7 @@ export function TerritoryMapHub() {
             "pointer-events-auto absolute z-[500] flex flex-col rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 shadow-2xl transition-[width,height] duration-200",
             listOpen
               ? "top-16 bottom-24 left-3 w-[264px] max-w-[calc(100vw-24px)]"
-              : "top-16 left-3 h-[42px] w-[42px] items-center justify-center p-1"
+              : "hidden"
           )}
         >
           {listOpen ? (
@@ -3296,20 +3296,11 @@ export function TerritoryMapHub() {
                 </>
               )}
             </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setListOpen(true)}
-              aria-label="Abrir painel do mapa"
-              className="grid h-8 w-8 place-items-center rounded-lg text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
-            >
-              <List className="h-4 w-4" />
-            </button>
-          )}
+          ) : null}
         </section>
 
         {/* Bottom-Center Icon Dock (Felt + LegendKeeper style) */}
-        {isPlayerMapView && (placingMode === "none" || placingMode === "pin") ? (
+        {isPlayerMapView && placingMode === "pin" ? (
           <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-2 py-1 shadow-xl backdrop-blur-md md:bottom-16">
             <span className="hidden px-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase sm:inline">
               Carimbos

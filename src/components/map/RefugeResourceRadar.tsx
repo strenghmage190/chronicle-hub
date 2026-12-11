@@ -36,7 +36,7 @@ export function RefugeResourceRadar({
   onCycleHoursPerHex,
   onOpenExpeditions,
 }: RefugeResourceRadarProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const breakdown = groupSheet.assimilacao.reserveBreakdown;
   const awayCount = expeditions.filter((e) => e.status === "away").length;
 
@@ -52,6 +52,7 @@ export function RefugeResourceRadar({
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
+          aria-expanded={!collapsed}
           onClick={() => setCollapsed((v) => !v)}
           className="flex min-w-0 items-center gap-1.5 text-left"
         >
@@ -65,7 +66,7 @@ export function RefugeResourceRadar({
           )}
         </button>
 
-        <div className="flex items-center gap-1">
+        <div className={collapsed ? "hidden" : "flex items-center gap-1"}>
           <button
             type="button"
             onClick={onCycleHoursPerHex}
