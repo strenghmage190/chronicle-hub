@@ -59,9 +59,28 @@ export function SessionTensionView({ system, value, setValue, adjust, busy, chil
             <p className="text-sm" aria-live="polite">{state.effect}</p>
           </div>
         </div>
-        <fieldset disabled={busy}>
-          <ChoiceChips label="Integridade do vidro" value={value}
-            choices={membrane.map(({ label }, index) => ({ value: index, label }))} onChange={setValue} />
+        <fieldset disabled={busy} className="min-w-0 space-y-1.5">
+          <legend className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Integridade do vidro
+          </legend>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+            {membrane.map(({ label }, index) => {
+              const active = index === value;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setValue(index)}
+                  className="ordem-membrane-step btn-ghost-glass flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition"
+                  data-step={index}
+                >
+                  <span className="ordem-membrane-pip h-2 w-2 shrink-0 rounded-full" aria-hidden="true" />
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
+          </div>
         </fieldset>
       </section>
     );

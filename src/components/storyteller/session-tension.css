@@ -27,6 +27,25 @@
   color: var(--membrane-edge);
   opacity: .52;
 }
+.ordem-membrane-step[data-step="0"],
+.ordem-membrane-step[data-step="1"] { --step-dot: #b08d57; }
+.ordem-membrane-step[data-step="2"] { --step-dot: #d4a864; }
+.ordem-membrane-step[data-step="3"] { --step-dot: #cb736a; }
+.ordem-membrane-step[data-step="4"] { --step-dot: #ef4444; }
+.ordem-membrane-pip {
+  background-color: var(--step-dot, var(--accent));
+  opacity: 0.6;
+}
+.ordem-membrane-step[aria-pressed="true"] {
+  border-color: var(--step-dot, var(--accent));
+  background: color-mix(in srgb, var(--step-dot, var(--accent)) 18%, var(--bg-surface));
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 12px color-mix(in srgb, var(--step-dot, var(--accent)) 22%, transparent);
+}
+.ordem-membrane-step[aria-pressed="true"] .ordem-membrane-pip {
+  opacity: 1;
+  box-shadow: 0 0 6px var(--step-dot, var(--accent));
+}
 .session-dashboard[data-edition="assimilacao"],
 .session-dice[data-edition="assimilacao"] {
   --bg-base: #0f1511;
