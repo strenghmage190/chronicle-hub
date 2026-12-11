@@ -15,6 +15,7 @@ import {
   Heart,
   Loader2,
   Lock,
+  Pencil,
   Plus,
   Sparkles,
   Sprout,
@@ -99,7 +100,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<AssimTab>("traits");
-  const [isEditMode, setIsEditMode] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [organicEffects, setOrganicEffects] = useState(true);
 
 
@@ -400,9 +401,21 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
     <>
       {/* Identidade: Compacta no Modo Jogo, Completa no Modo Edição */}
       <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-3">
-        {isEditMode && canEdit ? (
+        {profileEditorOpen && canEdit ? (
           <div className="flex flex-col gap-3">
-            <div className="assim-portrait w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Editar identidade
+              </span>
+              <button
+                type="button"
+                onClick={() => setProfileEditorOpen(false)}
+                className="btn-accent rounded-[var(--radius-control)] px-2.5 py-1 text-[11px] font-semibold"
+              >
+                Concluir
+              </button>
+            </div>
+            <div className="assim-portrait w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-2">
               <ImageUpload
                 showPreview
                 label="Retrato do infectado"
@@ -427,7 +440,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                       void updateCharacter(campaign.id, character.id, { name: v });
                     }
                   }}
-                  className="input-dark mt-1 w-full rounded-xl px-3 py-1.5 text-sm font-bold"
+                  className="input-dark mt-1 w-full rounded-[var(--radius-control)] px-3 py-1.5 text-sm font-bold"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -439,7 +452,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     type="text"
                     value={data.geracao}
                     onChange={(e) => patchData((p) => ({ ...p, geracao: e.target.value }))}
-                    className="input-dark mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs"
+                    className="input-dark mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs"
                   />
                 </div>
                 <div>
@@ -456,7 +469,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                         xpDisponivel: Math.max(0, Number(e.target.value) || 0),
                       }))
                     }
-                    className="input-dark font-mono-num mt-1 w-full rounded-xl px-2.5 py-1.5 text-center text-xs font-bold text-amber-300"
+                    className="input-dark font-mono-num mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-center text-xs font-bold text-amber-300"
                   />
                 </div>
               </div>
@@ -469,7 +482,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   value={data.refugio}
                   placeholder="Refúgio"
                   onChange={(e) => patchData((p) => ({ ...p, refugio: e.target.value }))}
-                  className="input-dark mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs"
+                  className="input-dark mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs"
                 />
               </div>
               <div>
@@ -483,7 +496,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   onChange={(e) =>
                     patchData((p) => ({ ...p, eventoMarcante: e.target.value }))
                   }
-                  className="input-dark mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs"
+                  className="input-dark mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs"
                 />
               </div>
               <div>
@@ -495,44 +508,58 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   value={data.ocupacao}
                   placeholder="Ex.: Socorrista, Mecânico, Batedora..."
                   onChange={(e) => patchData((p) => ({ ...p, ocupacao: e.target.value }))}
-                  className="input-dark mt-1 w-full rounded-xl px-2.5 py-1.5 text-xs"
+                  className="input-dark mt-1 w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs"
                 />
               </div>
             </div>
           </div>
         ) : (
           <div className="space-y-2.5">
-            <div className="flex items-center gap-3 min-w-0">
-              {character.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={character.avatarUrl}
-                  alt={character.name}
-                  className="h-16 w-16 shrink-0 rounded-xl border border-[var(--border-strong)] object-cover"
-                />
-              ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-base)] text-[10px] text-[var(--text-muted)]">
-                  Sem foto
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <h1 className="font-display truncate text-lg font-bold leading-tight text-[var(--text-primary)]">
-                  {character.name}
-                </h1>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
-                  <span className="rounded-md border border-[var(--border)] bg-[var(--bg-base)]/80 px-2 py-0.5 font-medium text-[var(--text-secondary)]">
-                    {data.geracao || "Pós-Colapso"}
-                  </span>
-                  {data.refugio ? (
-                    <span className="rounded-md border border-[var(--border)] bg-[var(--bg-base)]/80 px-2 py-0.5 text-[var(--text-muted)]">
-                      {data.refugio}
+            <div className="flex items-start justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
+                {character.avatarUrl ? (
+                  <div className="assim-field-tape shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={character.avatarUrl}
+                      alt={character.name}
+                      className="rpg-portrait h-16 w-16 shrink-0 object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="assim-field-tape rpg-portrait flex h-16 w-16 shrink-0 items-center justify-center border border-dashed border-[var(--border)] bg-[var(--bg-base)] text-[10px] text-[var(--text-muted)]">
+                    Sem foto
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <h1 className="font-display truncate text-lg font-bold leading-tight text-[var(--text-primary)]">
+                    {character.name}
+                  </h1>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <span className="rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-base)]/80 px-2 py-0.5 font-medium text-[var(--text-secondary)]">
+                      {data.geracao || "Pós-Colapso"}
                     </span>
-                  ) : null}
-                  <span className="font-mono-num rounded-md border border-amber-500/35 bg-amber-950/30 px-2 py-0.5 font-bold text-amber-300">
-                    {data.xpDisponivel} XP
-                  </span>
+                    {data.refugio ? (
+                      <span className="rounded-[var(--radius-badge)] border border-[var(--border)] bg-[var(--bg-base)]/80 px-2 py-0.5 text-[var(--text-muted)]">
+                        {data.refugio}
+                      </span>
+                    ) : null}
+                    <span className="font-mono-num rounded-[var(--radius-badge)] border border-amber-500/35 bg-amber-950/30 px-2 py-0.5 font-bold text-amber-300">
+                      {data.xpDisponivel} XP
+                    </span>
+                  </div>
                 </div>
               </div>
+              {canEdit ? (
+                <button
+                  type="button"
+                  onClick={() => setProfileEditorOpen(true)}
+                  title="Editar identidade do infectado"
+                  className="btn-ghost-glass no-print flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
             </div>
 
             <div className="space-y-1.5 border-t border-[var(--border)] pt-2 text-[11px]">
@@ -589,7 +616,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       <AssimilationTugOfWarCard
         data={data}
         canEdit={canEdit}
-        isEditMode={isEditMode}
+        isEditMode={canEdit}
         isStoryteller={isStoryteller}
         accumulatedPressures={accumulatedPressures}
         isLostToAssimilation={isLostToAssimilation}
@@ -618,7 +645,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             Instintos (d6)
           </h3>
           <span className="text-[10px] text-[var(--text-muted)]">
-            {isEditMode ? "Ajuste pontos" : "Clique p/ selecionar"}
+            {"Clique p/ selecionar · ± ajusta"}
           </span>
         </div>
         <div className="space-y-1">
@@ -629,7 +656,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <div
                 key={key}
                 className={cn(
-                  "flex items-center justify-between rounded-xl border border-l-2 px-2.5 py-1 transition",
+                  "flex items-center justify-between rounded-[var(--radius-control)] border border-l-2 px-2.5 py-1 transition",
                   isSelected
                     ? "border-amber-400/70 border-l-amber-400 bg-amber-950/25"
                     : "border-[var(--border)] border-l-amber-500/40 bg-[var(--bg-base)]/65 hover:border-[var(--border-strong)]"
@@ -643,7 +670,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   {label}
                 </button>
                 <div className="flex items-center gap-1.5">
-                  {isEditMode && canEdit ? (
+                  {canEdit ? (
                     <button
                       type="button"
                       disabled={val <= 1}
@@ -664,7 +691,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   <span className="font-mono-num text-[10px] font-bold text-amber-300">
                     {val}d6
                   </span>
-                  {isEditMode && canEdit ? (
+                  {canEdit ? (
                     <button
                       type="button"
                       disabled={val >= 8}
@@ -686,11 +713,11 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
         </div>
       </section>
 
-      {isEditMode && canEdit ? (
+      {canEdit ? (
         <button
           type="button"
           onClick={() => void handleDelete()}
-          className="inline-flex items-center gap-1 rounded-lg border border-red-900/60 bg-red-950/30 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-950/60"
+          className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-red-900/60 bg-red-950/30 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-950/60"
         >
           <Trash2 className="h-3.5 w-3.5" /> Excluir Infectado
         </button>
@@ -720,7 +747,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   healthDamage: Math.min(totalHealthMax, p.healthDamage + 1),
                 }))
               }
-              className="rounded-lg border border-rose-500/45 bg-rose-950/35 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-950/55 disabled:opacity-40"
+              className="rounded-[var(--radius-control)] border border-rose-500/45 bg-rose-950/35 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-950/55 disabled:opacity-40"
             >
               -1 Dano
             </button>
@@ -733,7 +760,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   healthDamage: Math.max(0, p.healthDamage - 1),
                 }))
               }
-              className="rounded-lg border border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/20 px-2.5 py-1 text-[11px] font-semibold text-[#e6dfcc] transition hover:bg-[var(--assim-moss)]/30 disabled:opacity-40"
+              className="rounded-[var(--radius-control)] border border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/20 px-2.5 py-1 text-[11px] font-semibold text-[#e6dfcc] transition hover:bg-[var(--assim-moss)]/30 disabled:opacity-40"
             >
               +1 Curar
             </button>
@@ -750,7 +777,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 if (totalPendingDraws) setTab("mutacoes");
               }}
               className={cn(
-                "rounded-lg border px-2 py-1 text-[11px] disabled:opacity-40",
+                "rounded-[var(--radius-control)] border px-2 py-1 text-[11px] disabled:opacity-40",
                 totalPendingDraws > 0
                   ? "border-amber-500/60 bg-amber-950/40 font-semibold text-amber-200"
                   : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
@@ -767,7 +794,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   ...p,
                   healthDamage: p.healthDamage - getNaturalRecoveryAmount(p, "week"),
                 }))}
-                className="rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-[11px] text-[var(--text-secondary)] disabled:opacity-40"
+                className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-[11px] text-[var(--text-secondary)] disabled:opacity-40"
               >
                 Concluir semana de recuperação
               </button>
@@ -803,7 +830,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             type="button"
             onClick={() => setTab(t.id)}
             className={cn(
-              "shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition",
+              "shrink-0 whitespace-nowrap rounded-[var(--radius-control)] border px-2.5 py-1.5 text-[11px] font-semibold transition",
               tab === t.id
                 ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]"
                 : "border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -828,7 +855,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             {data.purposes.map((purp, idx) => (
               <div
                 key={purp.id}
-                className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-3 space-y-2"
+                className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-3 space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase text-[var(--text-secondary)]">
@@ -887,7 +914,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                       ),
                     }))
                   }
-                  className="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs"
+                  className="input-dark w-full rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs"
                 />
               </div>
             ))}
@@ -908,13 +935,13 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   setCompendiumMode("traits");
                   setCompendiumOpen(true);
                 }}
-                className="btn-accent inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold"
+                className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[11px] font-semibold"
               >
                 <BookOpen className="h-3.5 w-3.5" /> Compêndio
               </button>
             </div>
             {data.traits.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--text-muted)]">
+              <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--text-muted)]">
                 Nenhuma característica adicionada. Abra o Compêndio para escolher!
               </p>
             ) : (
@@ -922,7 +949,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 {data.traits.map((t) => (
                   <div
                     key={t.id}
-                    className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-3"
+                    className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -938,7 +965,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                           </span>
                         ) : null}
                       </div>
-                      {isEditMode && canEdit ? (
+                      {canEdit ? (
                         <button
                           type="button"
                           aria-label={`Remover ${t.name}`}
@@ -991,7 +1018,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   type="button"
                   disabled={manifesting}
                   onClick={() => manifest({type: "grant"})}
-                  className="rounded-lg border border-[var(--assim-moss)]/45 bg-[var(--assim-moss)]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--assim-moss)]/25"
+                  className="rounded-[var(--radius-control)] border border-[var(--assim-moss)]/45 bg-[var(--assim-moss)]/15 px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--assim-moss)]/25"
                 >
                   +1 Singular ♣ (Mestre)
                 </button>
@@ -1002,7 +1029,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   setCompendiumMode("mutations");
                   setCompendiumOpen(true);
                 }}
-                className="btn-accent inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-semibold"
+                className="btn-accent inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-[11px] font-semibold"
               >
                 <BookOpen className="h-3.5 w-3.5" /> Compêndio (52 Cartas)
               </button>
@@ -1010,7 +1037,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           </div>
 
           {totalPendingDraws > 0 ? (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-950/20 p-3 space-y-2.5">
+            <div className="rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-950/20 p-3 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold text-amber-200">
@@ -1024,7 +1051,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   <button
                     type="button"
                     disabled={manifesting} onClick={() => manifest({type: "draw"})}
-                    className="btn-accent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold"
+                    className="btn-accent inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-1.5 text-[11px] font-bold"
                   >
                     <Dices className="h-3.5 w-3.5" /> Sortear Todas ({totalPendingDraws})
                   </button>
@@ -1061,7 +1088,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     <div
                       key={cat}
                       className={cn(
-                        "flex min-w-0 flex-col items-stretch gap-2 rounded-lg border px-2 py-2 text-[11px]",
+                        "flex min-w-0 flex-col items-stretch gap-2 rounded-[var(--radius-control)] border px-2 py-2 text-[11px]",
                         count > 0 ? tone : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)]"
                       )}
                     >
@@ -1105,7 +1132,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               (m) => (m.acquiredLevels?.length ?? (m.rank ? 1 : 0)) > 0
             );
             return activeMutations.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
+            <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
               Nenhuma Assimilação manifestada ainda.
             </p>
           ) : (
@@ -1171,20 +1198,20 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   Equipamentos & Artefatos
                 </h3>
               </div>
-              {isEditMode && canEdit ? (
+              {canEdit ? (
                 <button
                   type="button"
                   onClick={() => setPkgMenuOpen((v) => !v)}
                   aria-expanded={pkgMenuOpen}
-                  className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-950/50"
+                  className="rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-950/30 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-950/50"
                 >
                   + Pacote Inicial
                 </button>
               ) : null}
             </div>
 
-            {isEditMode && canEdit && pkgMenuOpen ? (
-              <div className="flex flex-wrap gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5">
+            {canEdit && pkgMenuOpen ? (
+              <div className="flex flex-wrap gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-2.5">
                 {ASSIMILACAO_EQUIPMENT_PACKAGES.map((pkg) => (
                   <button
                     key={pkg.id}
@@ -1205,7 +1232,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                       setPkgMenuOpen(false);
                       pushToast({ title: `${pkg.name} aplicado`, variant: "success" });
                     }}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-amber-400/60 hover:text-[var(--text-primary)]"
+                    className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-amber-400/60 hover:text-[var(--text-primary)]"
                   >
                     + {pkg.name}
                   </button>
@@ -1213,21 +1240,21 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               </div>
             ) : null}
 
-            {isEditMode && canEdit ? (
+            {canEdit ? (
               <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
                   value={newEquipName}
                   onChange={(e) => setNewEquipName(e.target.value)}
                   placeholder="Novo equipamento ou artefato..."
-                  className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+                  className="flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
                 />
                 <input
                   type="text"
                   value={newEquipNotes}
                   onChange={(e) => setNewEquipNotes(e.target.value)}
                   placeholder="Obs."
-                  className="w-28 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                  className="w-28 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                 />
                 <button
                   type="button"
@@ -1248,7 +1275,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                     setNewEquipName("");
                     setNewEquipNotes("");
                   }}
-                  className="btn-accent rounded-xl px-3 text-xs font-bold"
+                  className="btn-accent rounded-[var(--radius-control)] px-3 text-xs font-bold"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -1260,7 +1287,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               {data.equipment.map((eq) => (
                 <div
                   key={eq.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs"
                 >
                   <div>
                     <span className="font-semibold text-[var(--text-primary)]">{eq.name}</span>
@@ -1336,7 +1363,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               value={data.notes}
               onChange={(e) => patchData((p) => ({ ...p, notes: e.target.value }))}
               placeholder="Histórico, cicatrizes, contatos do refúgio..."
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-3 text-xs text-[var(--text-primary)]"
+              className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-3 text-xs text-[var(--text-primary)]"
             />
           </section>
         </div>
@@ -1375,7 +1402,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           <button
             type="button"
             onClick={() => handleRollSelectedPool(false)}
-            className="btn-accent inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
+            className="btn-accent inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs font-bold"
           >
             <Dices className="h-3.5 w-3.5" /> Rolar
           </button>
@@ -1384,7 +1411,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             disabled={data.determinationPoints <= 0}
             onClick={() => handleRollSelectedPool(true)}
             title="Gasta 1 Ponto de Determinação para manter +1 dado"
-            className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-amber-500/45 bg-amber-950/35 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-950/55 disabled:opacity-40"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[var(--radius-control)] border border-amber-500/45 bg-amber-950/35 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-950/55 disabled:opacity-40"
           >
             + Empenho (1 Det.)
           </button>
@@ -1398,7 +1425,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             Conhecimentos (d10)
           </h3>
           <span className="text-[10px] text-[var(--text-muted)]">
-            {isEditMode ? "Ajuste pontos" : "Clique p/ selecionar"}
+            {"Clique p/ selecionar · ± ajusta"}
           </span>
         </div>
         <div className="space-y-1.5">
@@ -1409,11 +1436,11 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <div
                 key={key}
                 className={cn(
-                  "flex items-center justify-between gap-1.5 rounded-xl border border-l-2 px-2.5 py-1 transition",
+                  "flex items-center justify-between gap-1.5 rounded-[var(--radius-control)] border border-l-2 px-2.5 py-1 transition",
                   isSelected
                     ? "border-amber-400/70 border-l-amber-400 bg-amber-950/25"
                     : "border-[var(--border)] border-l-amber-500/50 bg-[var(--bg-base)]/65 hover:border-[var(--border-strong)]",
-                  val === 0 && !isSelected && !isEditMode && "opacity-50 hover:opacity-90"
+                  val === 0 && !isSelected && "opacity-50 hover:opacity-90"
                 )}
               >
                 <button
@@ -1424,7 +1451,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   {label}
                 </button>
                 <div className="flex items-center gap-1.5">
-                  {isEditMode && canEdit ? (
+                  {canEdit ? (
                     <button
                       type="button"
                       disabled={val <= 0}
@@ -1445,7 +1472,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   <span className="font-mono-num text-[10px] font-bold text-amber-300">
                     {val}d10
                   </span>
-                  {isEditMode && canEdit ? (
+                  {canEdit ? (
                     <button
                       type="button"
                       disabled={val >= 8}
@@ -1484,7 +1511,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             Práticas (d10)
           </h3>
           <span className="text-[10px] text-[var(--text-muted)]">
-            {isEditMode ? "Ajuste pontos" : "Clique p/ selecionar"}
+            {"Clique p/ selecionar · ± ajusta"}
           </span>
         </div>
         <div className="space-y-1.5">
@@ -1495,11 +1522,11 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <div
                 key={key}
                 className={cn(
-                  "flex items-center justify-between gap-1.5 rounded-xl border border-l-2 px-2.5 py-1 transition",
+                  "flex items-center justify-between gap-1.5 rounded-[var(--radius-control)] border border-l-2 px-2.5 py-1 transition",
                   isSelected
                     ? "border-[var(--assim-moss)]/75 border-l-[var(--assim-spore)] bg-[var(--assim-moss)]/15"
                     : "border-[var(--border)] border-l-[var(--assim-moss)]/55 bg-[var(--bg-base)]/65 hover:border-[var(--border-strong)]",
-                  val === 0 && !isSelected && !isEditMode && "opacity-50 hover:opacity-90"
+                  val === 0 && !isSelected && "opacity-50 hover:opacity-90"
                 )}
               >
                 <button
@@ -1510,7 +1537,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   {label}
                 </button>
                 <div className="flex items-center gap-1.5">
-                  {isEditMode && canEdit ? (
+                  {canEdit ? (
                     <button
                       type="button"
                       disabled={val <= 0}
@@ -1531,7 +1558,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                   <span className="font-mono-num text-[10px] font-bold" style={{ color: "var(--assim-moss)" }}>
                     {val}d10
                   </span>
-                  {isEditMode && canEdit ? (
+                  {canEdit ? (
                     <button
                       type="button"
                       disabled={val >= 8}
@@ -1595,7 +1622,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               onClick={() => setOrganicEffects((v) => !v)}
               title="Ativar ou desativar vinhas e esporos orgânicos"
               className={cn(
-                "inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition",
+                "inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition",
                 organicEffects
                   ? "border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/15 text-[var(--text-primary)]"
                   : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)]"
@@ -1605,9 +1632,6 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <span className="hidden md:inline">Efeitos orgânicos</span>
             </button>
           }
-          canEdit={canEdit}
-          isEditMode={isEditMode}
-          onToggleEditMode={() => setIsEditMode((v) => !v)}
           mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}
           onOpenTree={() => setMapOpen(true)}
           onOpenDice={() => handleRollSelectedPool(false)}

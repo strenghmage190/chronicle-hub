@@ -14,6 +14,7 @@ import {
   Dices,
   Flame,
   Lock,
+  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -123,7 +124,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
-  const [isEditMode, setIsEditMode] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [centerTab, setCenterTab] = useState<OrdemCenterTab>("rituals");
   const [paperMode, setPaperMode] = useState<"slate" | "manila">("slate");
 
@@ -307,7 +309,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   if (loading) {
     return (
       <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-6 sm:px-6">
-        <div className="h-12 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]" />
+        <div className="h-12 animate-pulse rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)]" />
         <div className="grid gap-4 lg:grid-cols-[310px_minmax(0,1fr)_310px]">
           <div className="h-96 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
           <div className="h-96 animate-pulse rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]" />
@@ -660,18 +662,34 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         )}
 
         <div className="min-w-0 flex-1 space-y-1">
-          {isEditMode && canEdit ? (
-            <input
-              type="text"
-              value={character.name}
-              onChange={(e) => queuePatch({ name: e.target.value })}
-              className="font-display w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-base font-bold text-[var(--text-primary)]"
-            />
-          ) : (
-            <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
-              {character.name}
-            </h1>
-          )}
+          <div className="flex items-start justify-between gap-1.5">
+            {profileEditorOpen && canEdit ? (
+              <input
+                type="text"
+                value={character.name}
+                onChange={(e) => queuePatch({ name: e.target.value })}
+                className="font-display w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-base font-bold text-[var(--text-primary)]"
+              />
+            ) : (
+              <h1 className="font-display truncate text-lg font-bold text-[var(--text-primary)]">
+                {character.name}
+              </h1>
+            )}
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() => setProfileEditorOpen((v) => !v)}
+                aria-expanded={profileEditorOpen}
+                title={profileEditorOpen ? "Fechar detalhes do agente" : "Editar perfil do agente"}
+                className={cn(
+                  "no-print flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-control)]",
+                  profileEditorOpen ? "btn-accent" : "btn-ghost-glass"
+                )}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
 
           <p className="truncate text-xs font-semibold text-[#d4af37]">
             {ordem.classe}
@@ -720,8 +738,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         </div>
       </div>
 
-      {isEditMode && canEdit ? (
-        <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/65 p-2.5">
+      {profileEditorOpen && canEdit ? (
+        <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 p-2.5">
           <ImageUpload
             label=""
             value={character.avatarUrl}
@@ -913,7 +931,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           <button
             type="button"
             onClick={handleDelete}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-900/50 bg-red-950/30 py-1.5 text-xs font-medium text-red-300 hover:bg-red-950/60"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-red-900/50 bg-red-950/30 py-1.5 text-xs font-medium text-red-300 hover:bg-red-950/60"
           >
             <Trash2 className="h-3.5 w-3.5" /> Excluir Ficha
           </button>
@@ -951,12 +969,12 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
       {/* Modo Sobrevivendo ao Horror (PD) + Afinidade Elemental (50%+ NEX) */}
       {canEdit ? (
-        <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/55 p-2.5">
+        <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/55 p-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-semibold tracking-wider text-[#b8b0a2] uppercase">
               Sistema Vital
             </span>
-            <div className="inline-flex shrink-0 items-center rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px] font-bold">
+            <div className="inline-flex shrink-0 items-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px] font-bold">
               <button
                 type="button"
                 onClick={() => {
@@ -1039,7 +1057,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           current={ordem.pvCurrent}
           max={ordem.pvMax}
           disabled={!canEdit}
-          isEditMode={isEditMode}
+          isEditMode={canEdit}
           onDelta={(d) => void handleAdjustResource("pv", d)}
           onMaxChange={(m) =>
             updateOrdem(
@@ -1056,7 +1074,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             current={pdCurrent}
             max={pdMax}
             disabled={!canEdit}
-            isEditMode={isEditMode}
+            isEditMode={canEdit}
             onDelta={(d) => void handleAdjustResource("pd", d)}
             onMaxChange={(m) =>
               updateOrdem(
@@ -1074,7 +1092,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               current={ordem.sanCurrent}
               max={ordem.sanMax}
               disabled={!canEdit}
-              isEditMode={isEditMode}
+              isEditMode={canEdit}
               onDelta={(d) => void handleAdjustResource("san", d)}
               onMaxChange={(m) =>
                 updateOrdem(
@@ -1090,7 +1108,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               current={ordem.peCurrent}
               max={ordem.peMax}
               disabled={!canEdit}
-              isEditMode={isEditMode}
+              isEditMode={canEdit}
               onDelta={(d) => void handleAdjustResource("pe", d)}
               onMaxChange={(m) =>
                 updateOrdem(
@@ -1112,7 +1130,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         <OrdemAttributeSigil
           attributes={ordem.attributes}
           affinity={ordem.affinity}
-          isEditMode={isEditMode}
+          isEditMode={canEdit}
           canEdit={canEdit}
           onRollAttribute={(attrKey, label, val, shiftKey) => {
             if (shiftKey || !directRollMode) {
@@ -1192,11 +1210,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     setCompendiumTab("rituals");
                     setCompendiumOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--accent)]/45 bg-[var(--accent)]/15 px-2.5 py-1.5 text-xs font-semibold text-[#e6dfd3] hover:bg-[var(--accent)]/25"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-[var(--accent)]/45 bg-[var(--accent)]/15 px-2.5 py-1.5 text-xs font-semibold text-[#e6dfd3] hover:bg-[var(--accent)]/25"
                 >
                   <BookOpen className="h-3.5 w-3.5 text-[var(--accent)]" /> Compêndio
                 </button>
-                {canEdit && isEditMode ? (
+                {canEdit ? (
                   <button
                     type="button"
                     onClick={() =>
@@ -1262,17 +1280,17 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   value={ritualSearch}
                   onChange={(e) => setRitualSearch(e.target.value)}
                   placeholder="Filtrar ritual..."
-                  className="min-h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none sm:w-44"
+                  className="min-h-8 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none sm:w-44"
                 />
               </div>
             ) : null}
 
             {ordem.rituals.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
+              <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
                 Nenhum ritual aprendido. Use o Compêndio para adicionar rituais.
               </p>
             ) : (
-              <div className={isEditMode ? "space-y-2" : "arcana-grid"}>
+              <div className="arcana-grid">
                 {ordem.rituals
                   .filter((r) => ritualElementFilter === "Todos" || r.element === ritualElementFilter)
                   .filter((r) => !ritualSearch.trim() || r.name.toLowerCase().includes(ritualSearch.trim().toLowerCase()))
@@ -1282,7 +1300,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                       ritual={ritual}
                       dtRitual={ritualDt}
                       canEdit={canEdit}
-                      isEditMode={isEditMode}
+                      isEditMode={canEdit}
                       isFlashing={castingRitualId === ritual.id}
                       onCast={handleCastRitual}
                       onRollDamageOnly={handleRollRitualDamageOnly}
@@ -1322,11 +1340,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     setCompendiumTab("abilities");
                     setCompendiumOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-950/40 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/50"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-amber-500/40 bg-amber-950/40 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-900/50"
                 >
                   <BookOpen className="h-3.5 w-3.5" /> Compêndio
                 </button>
-                {canEdit && isEditMode ? (
+                {canEdit ? (
                   <button
                     type="button"
                     onClick={() =>
@@ -1347,7 +1365,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         true
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-amber-700 px-2.5 py-1.5 text-xs font-semibold text-white"
+                    className="inline-flex items-center gap-1 rounded-[var(--radius-control)] bg-amber-700 px-2.5 py-1.5 text-xs font-semibold text-white"
                   >
                     <Plus className="h-3.5 w-3.5" /> Habilidade
                   </button>
@@ -1356,11 +1374,11 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             </div>
 
             {ordem.abilities.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
+              <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
                 Nenhuma habilidade ou poder adicionado.
               </p>
             ) : (
-              <div className={isEditMode ? "space-y-2" : "arcana-grid"}>
+              <div className="arcana-grid">
                 {ordem.abilities.map((ab) => {
                   const tone = getOrdemElementTone(ab.element);
                   const peCost = parsePeCostNumber(ab.costPe);
@@ -1392,7 +1410,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                           autoRoll: true,
                         })
                       }
-                      isEditMode={canEdit && isEditMode}
+                      isEditMode={canEdit}
                       onRemove={() =>
                         updateOrdem(
                           { abilities: ordem.abilities.filter((a) => a.id !== ab.id) },
@@ -1488,7 +1506,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         {centerTab === "inventory" ? (
           <div className="space-y-4">
             <InventoryArsenal characterId={characterId} canEdit={canEdit}/>
-            <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
+            <div className="space-y-2.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
@@ -1507,7 +1525,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   </p>
                 </div>
 
-                {canEdit && isEditMode ? (
+                {canEdit ? (
                   <button
                     type="button"
                     onClick={() =>
@@ -1528,7 +1546,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         true
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[#111114] hover:opacity-90"
+                    className="inline-flex items-center gap-1 rounded-[var(--radius-control)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[#111114] hover:opacity-90"
                   >
                     <Plus className="h-3.5 w-3.5" /> Adicionar Item
                   </button>
@@ -1574,21 +1592,33 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   Nenhum equipamento no inventário.
                 </p>
               ) : (
-                ordemItems.map((item) => item.curseElement && !isEditMode ? (
-                  <CollectibleArcanaCard key={item.id} theme={{system:"ordem", element:item.curseElement}}
-                    title={item.name} inscription={`Item amaldiçoado · Cat. ${item.prestigeCategory}`}
-                    subtitle={item.curseElement === "Nenhum" ? undefined : item.curseElement}
-                    cost={`${item.quantity} × ${item.spaces} espaços`}
-                    art={item.curseElement === "Nenhum" ? "◇" : <OrdemElementSymbol element={item.curseElement} size="lg"/>}>
-                    {item.notes || "Sem anotações."}
-                  </CollectibleArcanaCard>
+                ordemItems.map((item) => item.curseElement && editingItemId !== item.id ? (
+                  <div key={item.id} className="relative">
+                    <CollectibleArcanaCard theme={{system:"ordem", element:item.curseElement}}
+                      title={item.name} inscription={`Item amaldiçoado · Cat. ${item.prestigeCategory}`}
+                      subtitle={item.curseElement === "Nenhum" ? undefined : item.curseElement}
+                      cost={`${item.quantity} × ${item.spaces} espaços`}
+                      art={item.curseElement === "Nenhum" ? "◇" : <OrdemElementSymbol element={item.curseElement} size="lg"/>}>
+                      {item.notes || "Sem anotações."}
+                    </CollectibleArcanaCard>
+                    {canEdit ? (
+                      <button
+                        type="button"
+                        onClick={() => setEditingItemId(item.id)}
+                        title="Editar item"
+                        className="btn-ghost-glass no-print absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)]"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                    ) : null}
+                  </div>
                 ) : (
                   <div
                     key={item.id}
-                    className="space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 p-2.5"
+                    className="space-y-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 p-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      {isEditMode && canEdit ? (
+                      {canEdit ? (
                         <>
                           <input
                             type="text"
@@ -1733,7 +1763,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                         </>
                       )}
                     </div>
-                    {isEditMode && canEdit ? (
+                    {profileEditorOpen && canEdit ? (
                       <input
                         type="text"
                         value={item.notes}
@@ -1755,7 +1785,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               )}
             </div>
 
-            <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
+            <div className="space-y-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-3">
               <div className="flex items-center gap-2">
                 <BookMarked className="h-4 w-4 text-[var(--text-muted)]" />
                 <h4 className="font-display text-sm font-semibold text-[var(--text-primary)]">
@@ -1768,7 +1798,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 value={character.personalNotes}
                 onChange={(e) => queuePatch({ personalNotes: e.target.value })}
                 placeholder="Anotações de investigação, contatos da Ordo Realitas..."
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-2.5 text-xs text-[var(--text-primary)]"
+                className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-2.5 text-xs text-[var(--text-primary)]"
               />
             </div>
           </div>
@@ -1803,7 +1833,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             onClick={() => setDirectRollMode((v) => !v)}
             title="Quando ativo, clicar na perícia ou atributo rola imediatamente (Shift+Clique ou ± abre modificadores)"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold transition",
+              "inline-flex items-center gap-1 rounded-[var(--radius-control)] border px-2 py-0.5 text-[10px] font-bold transition",
               directRollMode
                 ? "border-[var(--accent)]/60 bg-[var(--accent)]/18 text-[#e6dfd3]"
                 : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-muted)]"
@@ -1812,7 +1842,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             <Zap className="h-2.5 w-2.5 text-[var(--accent)]" />
             Direto
           </button>
-          <div className="flex items-center gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px]">
+          <div className="flex items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] p-0.5 text-[10px]">
             <button
               type="button"
               onClick={() => setSkillFilter("all")}
@@ -1848,7 +1878,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           value={skillSearch}
           onChange={(e) => setSkillSearch(e.target.value)}
           placeholder="Filtrar perícia..."
-          className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-base)] py-1.5 pr-2.5 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+          className="w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)] py-1.5 pr-2.5 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
         />
       </div>
 
@@ -1868,8 +1898,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
             <div
               key={skill}
               className={cn(
-                "group flex items-center justify-between gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/75 px-2 py-1.5 transition",
-                bonus === 0 && !isEditMode && "opacity-50 hover:opacity-95"
+                "group flex items-center justify-between gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-2 py-1.5 transition",
+                bonus === 0 && "opacity-75 hover:opacity-100"
               )}
             >
               <span aria-hidden="true" className={cn("w-1 shrink-0 self-stretch rounded-full", stripeClass)} />
@@ -1915,35 +1945,6 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 ) : null}
               </button>
 
-              {isEditMode && canEdit ? (
-                <div className="flex shrink-0 items-center gap-0.5">
-                  {([0, 5, 10, 15] as const).map((rank) => (
-                    <button
-                      key={rank}
-                      type="button"
-                      onClick={() =>
-                        updateOrdem(
-                          {
-                            skills: {
-                              ...ordem.skills,
-                              [skill]: rank as OrdemTrainingBonus,
-                            },
-                          },
-                          true
-                        )
-                      }
-                      className={cn(
-                        "font-mono-num rounded border px-1.5 py-0.5 text-[10px] font-bold",
-                        bonus === rank
-                          ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
-                          : "border-[var(--border)] text-[var(--text-muted)]"
-                      )}
-                    >
-                      +{rank}
-                    </button>
-                  ))}
-                </div>
-              ) : (
                 <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
@@ -1961,23 +1962,40 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                   >
                     ±
                   </button>
-                  <span
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => {
+                      if (!canEdit) return;
+                      const nextRank: OrdemTrainingBonus =
+                        bonus === 0 ? 5 : bonus === 5 ? 10 : bonus === 10 ? 15 : 0;
+                      updateOrdem(
+                        {
+                          skills: {
+                            ...ordem.skills,
+                            [skill]: nextRank,
+                          },
+                        },
+                        true
+                      );
+                    }}
+                    title={canEdit ? "Clique para alternar treinamento (0 → +5 → +10 → +15)" : undefined}
                     className={cn(
-                      "font-mono-num inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold",
+                      "font-mono-num inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold transition",
                       bonus >= 15
                         ? "border-rose-500/60 bg-rose-600/20 text-rose-200"
                         : bonus >= 10
                           ? "border-[#d4af37]/50 bg-[#d4af37]/15 text-[#f3d478]"
                           : bonus >= 5
                             ? "border-zinc-400/40 bg-zinc-200/10 text-zinc-100"
-                            : "border-transparent text-zinc-500"
+                            : "border-transparent text-[var(--text-muted)]",
+                      canEdit && "hover:border-[var(--accent)]"
                     )}
                   >
                     <span className="ordem-punch-dot" data-trained={bonus >= 5 ? "true" : "false"} aria-hidden="true" />
                     {bonus === 15 ? "Expert +15" : bonus === 10 ? "Veterano +10" : bonus === 5 ? "Treinado +5" : "Destreinado"}
-                  </span>
+                  </button>
                 </div>
-              )}
             </div>
           );
         })}
@@ -2016,9 +2034,6 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           {paperMode === "manila" ? "Manila" : "Ardósia"}
         </button>
       }
-      canEdit={canEdit}
-      isEditMode={isEditMode}
-      onToggleEditMode={() => setIsEditMode((v) => !v)}
       onOpenTree={() => router.push(`/c/${campaign.id}/relations`)}
       onOpenCompendium={() => {
         setCompendiumTab("rituals");
