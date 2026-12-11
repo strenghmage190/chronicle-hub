@@ -51,7 +51,7 @@ Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
 | Livre · noir | cyber-noir | #06070c / #22d3ee | Use ciano para destaque e contraste no grafite. |
 
 Use caminhos reais sob `/images/`. O Asset Browser oferece o caminho e a expressão de acesso quando há catálogo.
-Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--text-primary` e `--text-secondary` para a estrutura comum.
+Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Em `SheetCockpitLayout` e barras de ação, use botões canônicos (`.btn-accent`, `.btn-ghost-glass`, `.btn-danger`, `.lotm-btn-gold`, `.ordem-tactical-btn`, `.v5-ritual-btn`). Na ficha de Ordem, o toggle Ardósia / Papel Manila (`data-paper="manila"`) preserva o visual de pasta física da criação de personagem.
 Copie a spec do sistema ativo antes de transportar uma peça para outra tela.
 
 ### Identidade em jogo

@@ -1,7 +1,7 @@
 ---
 name: noctis-v5-ui
 description: >-
-  Regras obrigatórias de UI/UX, direção de arte Horror Editorial e mecânicas oficiais de Vampiro: A Máscara V5 para o projeto Noctis. Usar sempre que editar qualquer tela, modal ou componente do fluxo V5.
+  Regras obrigatórias de UI/UX, direção de arte Horror Editorial e mecânicas oficiais de Vampiro: A Máscara V5 para o projeto Noctis / Chronicle Hub. Usar sempre que editar qualquer tela, modal ou componente do fluxo V5.
 ---
 
 # Direção de Arte & UX — Vampiro: A Máscara V5
@@ -10,13 +10,15 @@ description: >-
    - NUNCA use `<select>` HTML nativo nem `<details><summary>` crus com setinha padrão do navegador. Substitua por seletores visuais, chips clicáveis, acordeões estilizados ou painéis in-place.
    - NUNCA repita os mesmos blocos de sugestões idênticos em colunas vizinhas.
    - NUNCA pré-selecione Clã ou Predador no estado inicial da criação guiada (começar como "A definir").
+   - NUNCA use `<progress>` nativo, `var(--font-mono)`, `background-attachment: fixed` ou `text-white` sobre `bg-[var(--accent)]`.
 
-2. **Estética "Horror Editorial" (1360x768 sem scroll desnecessário):**
-   - Paleta: Obsidiana `#07050a`, vidro fumê `rgba(11, 7, 10, 0.80)` com `backdrop-filter: blur(10px)`, chumbo escuro `#050306`, carmesim arterial `#DC143C`, ouro envelhecido `#D4AF37`.
-   - Tipografia: `Cinzel` para títulos/atos, `Cormorant Garamond` itálico para citações/epítetos, `Inter` para regras, `JetBrains Mono` para metadados técnicos.
-   - Zero emojis no lugar de ícones — use exclusivamente SVGs limpos e coerentes.
+2. **Estética "Horror Editorial" & Continuidade Ritual → Ficha (`v5-hunger-sheet.css`):**
+   - Paleta: Obsidiana `#07050a`, vidro fumê `rgba(11, 7, 10, 0.80)`, chumbo escuro `#050306`, carmesim arterial `#DC143C` / `#9F1239`, ouro envelhecido `#D4AF37` / `#C9A66B`.
+   - Tipografia: `Cinzel` (`.font-display`) para títulos/atos, `Cormorant Garamond` / `Newsreader` (`.rpg-prose`) para citações e verbetes, `Inter` para regras, `JetBrains Mono` (`.font-mono-num` / `var(--font-jetbrains)`) para metadados técnicos.
+   - Geometria e controles: `rounded-[var(--radius-card)]` (`4px` em `crimson-gothic`), `.rpg-portrait` em arco gótico, Polaroids em Pilares & Convicções, botões canônicos (`.btn-accent`, `.btn-ghost-glass`, `.v5-ritual-btn`), `.chronicle-scroll` e suporte completo a `[data-fx="off"]` / `[data-beast-effects="off"]` e `prefers-reduced-motion: reduce`.
+   - Zero emojis no lugar de ícones — use exclusivamente SVGs limpos e coerentes (`WodSymbol`, `PredatorEmblem`, ícones Lucide).
 
 3. **Fidelidade Mecânica V5 (Galápagos PT-BR):**
    - Perícias não possuem atributo fixo; use o combinador dinâmico Atributo + Perícia na ficha.
    - Benefícios do Predador (Ato III) nunca devem vazar para o cálculo do Ato II (Clã).
-   - Sempre preserve compatibilidade com o schema do Firestore e respeite `prefers-reduced-motion: reduce`.
+   - Sempre preserve compatibilidade com o schema do Firestore e use updates granulares por campo/transação.
