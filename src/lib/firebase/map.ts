@@ -27,6 +27,7 @@ import type {
   CampaignMapSketch,
   CampaignMapZone,
   MapDisplayMode,
+  MapCertainty,
   MapLabelFont,
   MapLabelSize,
   MapLayerId,
@@ -192,6 +193,10 @@ export function normalizeDisplayMode(value: unknown): MapDisplayMode {
   return value === "hover" ? "hover" : "always";
 }
 
+export function normalizeCertainty(value: unknown): MapCertainty {
+  return value === "rumor" ? "rumor" : "confirmed";
+}
+
 function sanitizeOptionalZoom(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value)) return null;
   return Math.max(0, Math.min(20, Math.round(value)));
@@ -318,6 +323,7 @@ interface MapPinCreateInput {
   isVisible?: boolean;
   isSecret?: boolean;
   visibilityMode?: MapPinVisibilityMode;
+  certainty?: MapCertainty;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
@@ -358,6 +364,7 @@ export function buildMapPinCreateData(
     isVisible: !isSecret,
     isSecret,
     visibilityMode,
+    certainty: normalizeCertainty(input.certainty),
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
@@ -384,6 +391,7 @@ interface MapZoneCreateInput {
   points?: CampaignMapPoint[];
   notes?: string;
   isVisible?: boolean;
+  certainty?: MapCertainty;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
@@ -413,6 +421,7 @@ export function buildMapZoneCreateData(
     points: shape === "polygon" ? points : [],
     notes: cleanString(input.notes, "", 2000),
     isVisible: input.isVisible !== false,
+    certainty: normalizeCertainty(input.certainty),
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
@@ -512,6 +521,29 @@ export async function saveMapConfig(
   await publishMap(campaignId, mapId, config, undefined);
 }
 
+/**
+ * Attaches (or clears) a found-map image on `playerMaps/player_map` so players
+ * can draw over an in-game map fragment they discovered.
+ */
+export async function savePlayerMapAttachment(
+  campaignId: string,
+  imageUrl: string | null,
+  imageWidth = 1600,
+  imageHeight = 1000
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const payload = buildMapConfigData({
+    mode: imageUrl ? "image" : "geo",
+    imageUrl: imageUrl || null,
+    imageWidth,
+    imageHeight,
+    centerLat: Math.round(imageHeight / 2),
+    centerLng: Math.round(imageWidth / 2),
+    zoom: 0,
+  });
+  await setDoc(doc(db, "campaigns", campaignId, "playerMaps", "player_map"), payload);
+}
+
 function normalizePinDocument(
   campaignId: string,
   id: string,
@@ -542,6 +574,7 @@ function normalizePinDocument(
     isVisible,
     isSecret,
     visibilityMode,
+    certainty: normalizeCertainty(data.certainty),
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
@@ -574,6 +607,7 @@ function normalizeZoneDocument(
     points,
     notes: cleanString(data.notes, "", 2000),
     isVisible: data.isVisible !== false,
+    certainty: normalizeCertainty(data.certainty),
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
@@ -620,6 +654,7 @@ export async function updateMapPin(
   if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
   if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
   if (patch.inGameDate !== undefined) sanitized.inGameDate = cleanString(patch.inGameDate, "", 80);
+  if (patch.certainty !== undefined) sanitized.certainty = normalizeCertainty(patch.certainty);
   if (patch.visibilityMode !== undefined) {
     sanitized.visibilityMode = normalizeMapVisibilityMode(patch.visibilityMode);
     const secret = sanitized.visibilityMode === "hidden";
@@ -787,6 +822,7 @@ export async function updateMapZone(
   if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
   if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
   if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
+  if (patch.certainty !== undefined) sanitized.certainty = normalizeCertainty(patch.certainty);
   sanitized.updatedAt = serverTimestamp();
 
   assertNoUndefinedPayload(sanitized, "território");
@@ -946,6 +982,7 @@ interface MapRouteCreateInput {
   directional?: boolean;
   notes?: string;
   isVisible?: boolean;
+  certainty?: MapCertainty;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
@@ -974,6 +1011,7 @@ export function buildMapRouteCreateData(
     directional: Boolean(input.directional),
     notes: cleanString(input.notes, "", 2000),
     isVisible: input.isVisible !== false,
+    certainty: normalizeCertainty(input.certainty),
     minZoom: sanitizeOptionalZoom(input.minZoom),
     maxZoom: sanitizeOptionalZoom(input.maxZoom),
     displayMode: normalizeDisplayMode(input.displayMode),
@@ -1004,6 +1042,7 @@ function normalizeRouteDocument(
     directional: Boolean(data.directional),
     notes: cleanString(data.notes, "", 2000),
     isVisible: data.isVisible !== false,
+    certainty: normalizeCertainty(data.certainty),
     minZoom: sanitizeOptionalZoom(data.minZoom),
     maxZoom: sanitizeOptionalZoom(data.maxZoom),
     displayMode: normalizeDisplayMode(data.displayMode),
@@ -1054,6 +1093,7 @@ export async function updateMapRoute(
   if (patch.minZoom !== undefined) sanitized.minZoom = sanitizeOptionalZoom(patch.minZoom);
   if (patch.maxZoom !== undefined) sanitized.maxZoom = sanitizeOptionalZoom(patch.maxZoom);
   if (patch.displayMode !== undefined) sanitized.displayMode = normalizeDisplayMode(patch.displayMode);
+  if (patch.certainty !== undefined) sanitized.certainty = normalizeCertainty(patch.certainty);
   sanitized.updatedAt = serverTimestamp();
 
   assertNoUndefinedPayload(sanitized, "rota do mapa");

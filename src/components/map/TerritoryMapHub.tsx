@@ -95,6 +95,7 @@ import {
   normalizeMapLayer,
   saveMapConfig,
   saveMapFog,
+  savePlayerMapAttachment,
   subscribeMapConfig,
   subscribeMapFog,
   subscribeMapLabels,
@@ -401,6 +402,7 @@ export function TerritoryMapHub() {
   const [sketchWeight, setSketchWeight] = useState(3);
   const [showBlankGrid, setShowBlankGrid] = useState(true);
   const [togglingCartography, setTogglingCartography] = useState(false);
+  const [playerMapAttachOpen, setPlayerMapAttachOpen] = useState(false);
   const [locations, setLocations] = useState<CampaignLocation[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
@@ -513,13 +515,13 @@ export function TerritoryMapHub() {
 
   useEffect(() => {
     const effectiveMapId = !isStoryteller && isPlayerCartographyOnly ? "player_map" : activeMapId;
-    const u1 =
-      effectiveMapId === "player_map"
-        ? (() => {
-            setConfig(DEFAULT_MAP_CONFIG);
-            return () => {};
-          })()
-        : subscribeMapConfig(campaign.id, setConfig, undefined, effectiveMapId, isStoryteller);
+    const u1 = subscribeMapConfig(
+      campaign.id,
+      setConfig,
+      undefined,
+      effectiveMapId,
+      effectiveMapId === "player_map" ? false : isStoryteller
+    );
     const u2 = subscribeMapFog(
       campaign.id,
       (nextFog) => {
@@ -1579,6 +1581,83 @@ export function TerritoryMapHub() {
     }
   };
 
+  const handleSendPinToPlayerMap = async (pin: CampaignMapPin) => {
+    if (!isStoryteller) return;
+    try {
+      await createMapPin(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        label: pin.label,
+        subtitle: pin.subtitle,
+        description: pin.description,
+        lat: 800,
+        lng: 1200,
+        category: pin.category,
+        color: pin.color,
+        isVisible: true,
+        isSecret: false,
+        visibilityMode: "always_visible",
+        certainty: pin.certainty ?? "confirmed",
+        createdBy: user?.uid ?? null,
+        createdByName: "Mestre (Fragmento)",
+      });
+      pushToast({ title: `"${pin.label}" enviado ao Mapa dos Jogadores`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao enviar pin aos jogadores", err);
+    }
+  };
+
+  const handleSendZoneToPlayerMap = async (zone: CampaignMapZone) => {
+    if (!isStoryteller) return;
+    try {
+      await createMapZone(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        name: zone.name,
+        color: zone.color,
+        lat: 800,
+        lng: 1200,
+        radius: 140,
+        shape: "circle",
+        points: [],
+        notes: zone.notes,
+        isVisible: true,
+        certainty: zone.certainty ?? "confirmed",
+        createdBy: user?.uid ?? null,
+        createdByName: "Mestre (Fragmento)",
+      });
+      pushToast({ title: `"${zone.name}" enviada ao Mapa dos Jogadores`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao enviar território aos jogadores", err);
+    }
+  };
+
+  const handleSendRouteToPlayerMap = async (route: CampaignMapRoute) => {
+    if (!isStoryteller) return;
+    try {
+      await createMapRoute(campaign.id, {
+        mapId: "player_map",
+        layer: "player_notes",
+        name: route.name,
+        color: route.color,
+        style: route.style,
+        weight: route.weight,
+        directional: route.directional,
+        points: [
+          { lat: 760, lng: 1120 },
+          { lat: 840, lng: 1280 },
+        ],
+        notes: route.notes,
+        isVisible: true,
+        createdBy: user?.uid ?? null,
+        createdByName: "Mestre (Fragmento)",
+      });
+      pushToast({ title: `"${route.name}" enviada ao Mapa dos Jogadores`, variant: "success" });
+    } catch (err) {
+      reportWriteError("Erro ao enviar rota aos jogadores", err);
+    }
+  };
+
   const handleGeometryPointsChange = (nextPoints: CampaignMapPoint[]) => {
     if (!editingGeometry) return;
     setEditingGeometry({ ...editingGeometry, points: nextPoints });
@@ -1813,6 +1892,36 @@ export function TerritoryMapHub() {
                   Jogadores
                 </button>
               </div>
+            ) : null}
+            {isStoryteller && isPlayerMapView ? (
+              <button
+                type="button"
+                onClick={() => setPlayerMapAttachOpen(true)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition",
+                  config.imageUrl
+                    ? "bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                    : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                )}
+                title="Entregar um mapa/fragmento encontrado como imagem de fundo para os jogadores"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">
+                  {config.imageUrl ? "Mapa Anexo" : "Anexar Mapa"}
+                </span>
+              </button>
+            ) : null}
+            {isStoryteller && isPlayerCartographyOnly ? (
+              <button
+                type="button"
+                disabled={togglingCartography}
+                onClick={() => void handleTogglePlayerCartographyMode(false)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
+                title="Liberar o Mapa Real para os jogadores"
+              >
+                <Unlock className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline">Liberar Mapa Real</span>
+              </button>
             ) : null}
             {!isPlayerMapView && config.mode === "geo" ? (
               <button
@@ -2695,6 +2804,43 @@ export function TerritoryMapHub() {
         </section>
 
         {/* Bottom-Center Icon Dock (Felt + LegendKeeper style) */}
+        {isPlayerMapView && (placingMode === "none" || placingMode === "pin") ? (
+          <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 px-2 py-1 shadow-xl backdrop-blur-md md:bottom-16">
+            <span className="hidden px-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase sm:inline">
+              Carimbos
+            </span>
+            {(["water", "shelter", "danger", "resources", "animals", "note"] as MapPinCategory[]).map(
+              (cat) => {
+                const meta = PIN_CATEGORY_META[cat];
+                const Icon = meta.icon;
+                const active = placingMode === "pin" && pendingPinCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setPendingPinCategory(cat);
+                      setPlacingMode(active ? "none" : "pin");
+                    }}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition",
+                      active
+                        ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
+                        : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]"
+                    )}
+                    title={`Carimbo rápido: ${meta.label}`}
+                  >
+                    <span className="inline-flex" style={{ color: active ? undefined : meta.defaultColor }}>
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="hidden sm:inline">{meta.label}</span>
+                  </button>
+                );
+              }
+            )}
+          </div>
+        ) : null}
+
         {isPlayerMapView && placingMode === "sketch" ? (
           <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-[var(--border)] bg-[#141617]/95 px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-16">
             <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
@@ -3493,6 +3639,41 @@ export function TerritoryMapHub() {
 
                     <div className="space-y-1">
                       <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                        Certeza da Informação
+                      </span>
+                      <div className="grid grid-cols-2 gap-1">
+                        {(
+                          [
+                            { id: "confirmed", label: "Confirmado" },
+                            { id: "rumor", label: "Rumor ?" },
+                          ] as const
+                        ).map((opt) => {
+                          const currentCertainty = selectedPin.certainty ?? "confirmed";
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                void updateMapPin(campaign.id, selectedPin.id, {
+                                  certainty: opt.id,
+                                })
+                              }
+                              className={cn(
+                                "rounded-md border py-1 text-[10px] font-semibold transition",
+                                currentCertainty === opt.id
+                                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                                  : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
                         Descrição (@menções e Markdown)
                       </span>
                       <MentionTextarea
@@ -3696,6 +3877,16 @@ export function TerritoryMapHub() {
                         className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                    {isStoryteller && !isPlayerMapView ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleSendPinToPlayerMap(selectedPin)}
+                        className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                        title="Copiar marcador para o Mapa dos Jogadores"
+                      >
+                        Enviar p/ Jogadores
                       </button>
                     ) : null}
                   </div>
@@ -3977,7 +4168,44 @@ export function TerritoryMapHub() {
                   <p className="text-xs text-[var(--text-secondary)]">{selectedZone.notes}</p>
                 ) : null}
 
-                <div className="flex items-center justify-between gap-1.5 pt-1">
+                    {canEditCurrentMap ? (
+                      <div className="space-y-1">
+                        <span className="block text-[9px] font-semibold text-[var(--text-muted)] uppercase">
+                          Certeza
+                        </span>
+                        <div className="grid grid-cols-2 gap-1">
+                          {(
+                            [
+                              { id: "confirmed", label: "Confirmado" },
+                              { id: "rumor", label: "Rumor ?" },
+                            ] as const
+                          ).map((opt) => {
+                            const currentCertainty = selectedZone.certainty ?? "confirmed";
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  void updateMapZone(campaign.id, selectedZone.id, {
+                                    certainty: opt.id,
+                                  })
+                                }
+                                className={cn(
+                                  "rounded-md border py-1 text-[10px] font-semibold transition",
+                                  currentCertainty === opt.id
+                                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
+                                    : "border-[var(--border)] text-[var(--text-secondary)] hover:bg-white/5"
+                                )}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <div className="flex items-center justify-between gap-1.5 pt-1">
                   <div className="flex items-center gap-1">
                     {canDeleteOnCurrentMap(selectedZone.createdBy) ? (
                       <button
@@ -3990,6 +4218,16 @@ export function TerritoryMapHub() {
                         className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                    {isStoryteller && !isPlayerMapView ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleSendZoneToPlayerMap(selectedZone)}
+                        className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                        title="Copiar território para o Mapa dos Jogadores"
+                      >
+                        Enviar p/ Jogadores
                       </button>
                     ) : null}
                   </div>
@@ -4242,6 +4480,16 @@ export function TerritoryMapHub() {
                         className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                    {isStoryteller && !isPlayerMapView ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleSendRouteToPlayerMap(selectedRoute)}
+                        className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                        title="Copiar rota para o Mapa dos Jogadores"
+                      >
+                        Enviar p/ Jogadores
                       </button>
                     ) : null}
                   </div>
@@ -4728,6 +4976,66 @@ export function TerritoryMapHub() {
               </div>
             )}
           </form>
+        </Modal>
+      ) : null}
+
+      {playerMapAttachOpen ? (
+        <Modal
+          open={playerMapAttachOpen}
+          onClose={() => setPlayerMapAttachOpen(false)}
+          title="Anexar Mapa Encontrado"
+          subtitle="Entregue uma imagem de mapa/fragmento encontrado pelos jogadores para que eles desenhem em cima."
+          maxWidthClass="max-w-lg"
+          footer={
+            <div className="flex items-center justify-between gap-2">
+              {config.imageUrl ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await savePlayerMapAttachment(campaign.id, null);
+                      pushToast({ title: "Mapa anexo removido", variant: "info" });
+                      setPlayerMapAttachOpen(false);
+                    } catch (err) {
+                      reportWriteError("Erro ao remover mapa anexo", err);
+                    }
+                  }}
+                  className="btn-danger rounded-xl px-4 py-2 text-xs font-semibold"
+                >
+                  Remover Anexo
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => setPlayerMapAttachOpen(false)}
+                className="btn-ghost-glass rounded-xl px-4 py-2 text-xs font-medium"
+              >
+                Fechar
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <ImageUpload
+              label="Imagem do mapa encontrado"
+              value={config.imageUrl}
+              onChange={async (url) => {
+                try {
+                  await savePlayerMapAttachment(campaign.id, url);
+                  pushToast({
+                    title: url ? "Mapa encontrado anexado!" : "Mapa anexo removido",
+                    variant: "success",
+                  });
+                } catch (err) {
+                  reportWriteError("Erro ao anexar mapa encontrado", err);
+                }
+              }}
+              aspect="free"
+              showPreview
+            />
+          </div>
         </Modal>
       ) : null}
 

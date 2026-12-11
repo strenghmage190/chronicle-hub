@@ -404,6 +404,7 @@ export interface RelationEdgeRecord {
   label: string;
   notes: string;
   isVisible: boolean;
+  certainty?: MapCertainty;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -564,6 +565,7 @@ export type MapPinCategory =
 
 export type MapLabelsVisibility = "off" | "gm_only" | "all";
 export type MapPinVisibilityMode = "hidden" | "fog_dependent" | "always_visible";
+export type MapCertainty = "confirmed" | "rumor";
 export type MapLayerId =
   | "general"
   | "political"
@@ -645,6 +647,7 @@ export interface CampaignMapPin {
   isVisible: boolean;
   isSecret?: boolean;
   visibilityMode?: MapPinVisibilityMode;
+  certainty?: MapCertainty;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
@@ -670,6 +673,7 @@ export interface CampaignMapZone {
   points?: CampaignMapPoint[];
   notes: string;
   isVisible: boolean;
+  certainty?: MapCertainty;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;
@@ -692,6 +696,7 @@ export interface CampaignMapRoute {
   directional?: boolean;
   notes: string;
   isVisible: boolean;
+  certainty?: MapCertainty;
   minZoom?: number | null;
   maxZoom?: number | null;
   displayMode?: MapDisplayMode;

@@ -1419,6 +1419,7 @@ service cloud.firestore {
         'minZoom',
         'maxZoom',
         'displayMode',
+        'certainty',
         'createdAt',
         'updatedAt'
       ];
@@ -1462,6 +1463,7 @@ service cloud.firestore {
         (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
+        (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1486,6 +1488,7 @@ service cloud.firestore {
         'minZoom',
         'maxZoom',
         'displayMode',
+        'certainty',
         'createdAt',
         'updatedAt'
       ];
@@ -1524,6 +1527,7 @@ service cloud.firestore {
         (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
+        (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -2475,10 +2479,11 @@ service cloud.firestore {
       // 18. Campaign Tactical Map Config
       match /playerMaps/{mapId} {
         allow read: if isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && !isPlayerCartographyOnly(campaignId));
+          (isCampaignMember(campaignId) && (mapId == 'player_map' || !isPlayerCartographyOnly(campaignId)));
         allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
           (request.resource.data.imageUrl == null || (request.resource.data.imageUrl is string &&
             request.resource.data.imageUrl.size() < 800000 && request.resource.data.imageUrl.matches('^data:image/webp;base64,[A-Za-z0-9+/=]+$')));
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
       }
       match /mapConfig/{configId} {
         allow read: if isStoryteller(campaignId);

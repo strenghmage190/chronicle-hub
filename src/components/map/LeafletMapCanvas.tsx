@@ -596,12 +596,21 @@ export function LeafletMapCanvas({
       });
 
       if (blankCanvas) {
-        const blankBounds: LType.LatLngBoundsExpression = [
-          [0, 0],
-          [1600, 2400],
-        ];
-        map.fitBounds(blankBounds);
-        map.setView([800, 1200], 0);
+        if (config.imageUrl) {
+          const imgBounds: LType.LatLngBoundsExpression = [
+            [0, 0],
+            [config.imageHeight || 1000, config.imageWidth || 1600],
+          ];
+          L.imageOverlay(config.imageUrl, imgBounds, { opacity: 0.92 }).addTo(map);
+          map.fitBounds(imgBounds);
+        } else {
+          const blankBounds: LType.LatLngBoundsExpression = [
+            [0, 0],
+            [1600, 2400],
+          ];
+          map.fitBounds(blankBounds);
+          map.setView([800, 1200], 0);
+        }
       } else if (useImage && config.imageUrl) {
         const bounds: LType.LatLngBoundsExpression = [
           [0, 0],
@@ -943,13 +952,14 @@ export function LeafletMapCanvas({
     for (const zone of zones) {
       if (!isVisibleAtZoom(zone.minZoom, zone.maxZoom)) continue;
       const safeColor = zone.color || "#9f1239";
+      const isRumorZone = zone.certainty === "rumor";
       const isHoverOnly = zone.displayMode === "hover";
-      const baseStrokeOpacity = zone.isVisible ? (isHoverOnly ? 0.28 : 0.9) : 0.45;
-      const baseFillOpacity = zone.isVisible ? (isHoverOnly ? 0.03 : 0.16) : 0.08;
+      const baseStrokeOpacity = zone.isVisible ? (isHoverOnly ? 0.28 : isRumorZone ? 0.72 : 0.9) : 0.45;
+      const baseFillOpacity = zone.isVisible ? (isHoverOnly ? 0.03 : isRumorZone ? 0.08 : 0.16) : 0.08;
       const commonStyle: LType.PathOptions = {
         color: safeColor,
         weight: zone.isVisible ? 2 : 1.5,
-        dashArray: zone.isVisible ? undefined : "6 6",
+        dashArray: !zone.isVisible || isRumorZone ? "6 6" : undefined,
         opacity: baseStrokeOpacity,
         fillColor: safeColor,
         fillOpacity: baseFillOpacity,
@@ -966,7 +976,9 @@ export function LeafletMapCanvas({
             });
 
       shapeLayer.bindTooltip(
-        tooltipText(`${zone.name}${!zone.isVisible ? " (Oculto)" : ""}`),
+        tooltipText(
+          `${zone.name}${isRumorZone ? " (Rumor ?)" : ""}${!zone.isVisible ? " (Oculto)" : ""}`
+        ),
         { sticky: true }
       );
       if (isHoverOnly) {
@@ -1093,6 +1105,7 @@ export function LeafletMapCanvas({
       const svg = CATEGORY_SVG[pin.category] ?? CATEGORY_SVG.custom;
       const safeColor = /^#[0-9a-f]{3,8}$/i.test(pin.color) ? pin.color : "#d4a359";
       const isSecretPin = Boolean(pin.isSecret) || !pin.isVisible || pin.visibilityMode === "hidden";
+      const isRumorPin = pin.certainty === "rumor";
       const isAlwaysVisible = pin.visibilityMode === "always_visible";
       const isRegion = pin.category === "city" || pin.category === "region";
       const canDrag =
@@ -1103,18 +1116,20 @@ export function LeafletMapCanvas({
 
       const doorBadge = pin.subMapId
         ? `<span title="Possui mapa interno" style="position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border-radius:9999px;background:#059669;border:1.5px solid #09090d;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,0.6);"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg></span>`
-        : "";
+        : isRumorPin
+          ? `<span title="Rumor / Incerto" style="position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:9999px;background:#18181f;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.6);">?</span>`
+          : "";
       const html = isRegion
         ? `
           <div style="position:relative;
             display:inline-flex;align-items:center;gap:6px;
             padding:5px 11px;border-radius:9999px;
             background:rgba(12,12,18,0.88);
-            border:${isSelected ? "2px solid #ffffff" : isSecretPin ? "1.5px dashed #fbbf24" : `1.5px solid ${safeColor}`};
+            border:${isSelected ? "2px solid #ffffff" : isSecretPin || isRumorPin ? "1.5px dashed #fbbf24" : `1.5px solid ${safeColor}`};
             color:#f4f4f5;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;
             white-space:nowrap;
             box-shadow:0 6px 18px rgba(0,0,0,0.7);
-            opacity:${!isSecretPin ? 1 : 0.72};
+            opacity:${!isSecretPin && !isRumorPin ? 1 : 0.78};
             transform:translate(-50%,-50%) ${isSelected ? "scale(1.08)" : "scale(1)"};
             transition:transform 150ms ease;
           ">
@@ -1128,10 +1143,10 @@ export function LeafletMapCanvas({
             display:flex;align-items:center;justify-content:center;
             width:32px;height:32px;border-radius:9999px;
             background:${safeColor};
-            border:${isSelected ? "3px solid #ffffff" : !isSecretPin ? "2px solid rgba(17,16,20,0.9)" : "2px dashed #fbbf24"};
+            border:${isSelected ? "3px solid #ffffff" : isSecretPin || isRumorPin ? "2px dashed #fbbf24" : "2px solid rgba(17,16,20,0.9)"};
             color:#111014;
             box-shadow:0 6px 14px rgba(0,0,0,0.55);
-            opacity:${!isSecretPin ? 1 : 0.72};
+            opacity:${!isSecretPin && !isRumorPin ? 1 : 0.78};
             transform:${isSelected ? "scale(1.15)" : "scale(1)"};
             transition:transform 150ms ease;
           ">${svg}${doorBadge}</div>
@@ -1151,7 +1166,9 @@ export function LeafletMapCanvas({
         pane: isAlwaysVisible ? "alwaysVisiblePane" : "markerPane",
       });
       marker.bindTooltip(
-        tooltipText(`${pin.label}${isSecretPin ? " (Oculto)" : isAlwaysVisible ? " (Sempre Visível)" : ""}`),
+        tooltipText(
+          `${pin.label}${isRumorPin ? " (Rumor ?)" : ""}${isSecretPin ? " (Oculto)" : isAlwaysVisible ? " (Sempre Visível)" : ""}`
+        ),
         { direction: "top", offset: [0, isRegion ? -16 : -14] }
       );
       marker.on("click", (ev) => {
