@@ -167,6 +167,7 @@ interface LeafletMapCanvasProps {
   selectedPinId: string | null;
   selectedRouteId?: string | null;
   selectedLabelId?: string | null;
+  selectedSketchId?: string | null;
   focusTarget: MapFocusTarget | null;
   zoomCommand?: { delta: number; seq: number } | null;
   editingGeometry?: {
@@ -205,6 +206,7 @@ interface LeafletMapCanvasProps {
   onViewportChange?: (snapshot: MapViewportSnapshot) => void;
   onCreateSketch?: (points: CampaignMapPoint[]) => void;
   onDeleteSketch?: (sketchId: string) => void;
+  onSelectSketch?: (sketchId: string) => void;
   onSelectHex?: (target: { q: number; r: number; key: string; isFrontier: boolean }) => void;
 }
 
@@ -396,6 +398,7 @@ export function LeafletMapCanvas({
   selectedPinId,
   selectedRouteId = null,
   selectedLabelId = null,
+  selectedSketchId = null,
   focusTarget,
   zoomCommand = null,
   editingGeometry = null,
@@ -424,12 +427,14 @@ export function LeafletMapCanvas({
   onCalibrateScale,
   onViewportChange,
   onCreateSketch,
+  onSelectSketch,
   onDeleteSketch,
   onSelectHex,
 }: LeafletMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const fogCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fogPatternRef = useRef<CanvasPattern | null>(null);
+  const canSelectSketch = Boolean(onSelectSketch);
   const mapRef = useRef<LType.Map | null>(null);
   const leafletRef = useRef<typeof LType | null>(null);
   const hexLayerRef = useRef<LType.LayerGroup | null>(null);
@@ -489,6 +494,7 @@ export function LeafletMapCanvas({
     onCalibrateScale,
     onViewportChange,
     onCreateSketch,
+    onSelectSketch,
     onDeleteSketch,
     onSelectHex,
     placingMode,
@@ -522,6 +528,7 @@ export function LeafletMapCanvas({
     onCalibrateScale,
     onViewportChange,
     onCreateSketch,
+    onSelectSketch,
     onDeleteSketch,
     onSelectHex,
     placingMode,
@@ -717,6 +724,9 @@ export function LeafletMapCanvas({
       const refPane = map.createPane("referencePane");
       refPane.style.zIndex = "350";
       refPane.style.pointerEvents = "none";
+
+      // Keep the hex grid below routes and freehand strokes when layers are redrawn.
+      if (blankCanvas) map.createPane("hexPane").style.zIndex = "390";
 
       // Dedicated Fog of War pane above territories (overlayPane=400) and below markers (markerPane=600)
       const fogPane = map.createPane("fogPane");
@@ -1412,15 +1422,23 @@ export function LeafletMapCanvas({
       const canErase =
         placingMode === "sketch-erase" &&
         (isStoryteller || (Boolean(currentUserId) && sketch.createdBy === currentUserId));
+      const canSelect = placingMode === "none" && canSelectSketch;
+      const isSelected = sketch.id === selectedSketchId;
       const stroke = L.polyline(latLngs, {
         color: sketch.color || "#d4a359",
-        weight: Math.max(1, Math.min(20, sketch.weight || 3)),
+        weight: Math.max(1, Math.min(20, sketch.weight || 3)) + (isSelected ? 3 : 0),
         opacity: 0.9,
         dashArray: sketch.style === "dashed" ? "8 6" : undefined,
         lineCap: "round",
         lineJoin: "round",
-        interactive: placingMode === "sketch-erase",
+        interactive: placingMode === "sketch-erase" || canSelect,
       });
+      if (canSelect) {
+        stroke.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          callbacksRef.current.onSelectSketch?.(sketch.id);
+        });
+      }
       if (placingMode === "sketch-erase") {
         stroke.bindTooltip(
           tooltipText(
@@ -1500,6 +1518,8 @@ export function LeafletMapCanvas({
     fog.partyToken,
     selectedPinId,
     selectedRouteId,
+    selectedSketchId,
+    canSelectSketch,
     selectedLabelId,
     editingGeometry,
     currentZoom,
@@ -1558,6 +1578,7 @@ export function LeafletMapCanvas({
       const latLngs = verts.map((v) => [v.lat, v.lng] as LType.LatLngTuple);
 
       const poly = L.polygon(latLngs, {
+        pane: "hexPane",
         color: isSelected
           ? "#ffffff"
           : isMatch
@@ -1636,6 +1657,7 @@ export function LeafletMapCanvas({
       const latLngs = verts.map((v) => [v.lat, v.lng] as LType.LatLngTuple);
 
       const poly = L.polygon(latLngs, {
+        pane: "hexPane",
         color: isSelected ? "#fbbf24" : "#a1a1aa",
         weight: isSelected ? 2.5 : 1,
         opacity: isSelected ? 0.95 : 0.32,

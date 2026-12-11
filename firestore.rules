@@ -2983,6 +2983,30 @@ service cloud.firestore {
           );
       }
 
+      // The master draft is stored away from the shared map and its projections.
+      match /masterMapLabels/{labelId} {
+        allow read: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.mapId == 'player_map' &&
+          isValidMapLabel(request.resource.data, campaignId);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
+      match /masterMapSketches/{sketchId} {
+        allow read: if isStoryteller(campaignId);
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.mapId == 'player_map' &&
+          isValidMapSketch(request.resource.data, campaignId);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
+      match /masterMapHexes/{hexId} {
+        allow read: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          isValidMapHex(request.resource.data, campaignId, hexId);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
       // 21. Storyteller-only Secret Dice Logs (zero player access)
       match /secretDiceLogs/{rollId} {
         allow read: if isStoryteller(campaignId);
