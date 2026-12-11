@@ -294,11 +294,10 @@ export function createDefaultCharacterPayload(params: {
 
 const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+export const CAMPAIGN_INVITE_PATTERN = /^[A-Z0-9]{1,7}-[A-HJ-NP-Z2-9]{16}$/;
+
 export function generateInviteCode(prefix = "NOITE"): string {
-  let suffix = "";
-  for (let i = 0; i < 4; i++) {
-    const idx = Math.floor(Math.random() * INVITE_ALPHABET.length);
-    suffix += INVITE_ALPHABET[idx];
-  }
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const suffix = Array.from(bytes, byte => INVITE_ALPHABET[byte % INVITE_ALPHABET.length]).join("");
   return `${prefix}-${suffix}`;
 }

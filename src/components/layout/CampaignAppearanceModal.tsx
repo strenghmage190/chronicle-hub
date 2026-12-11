@@ -24,6 +24,7 @@ import {
   normalizeCampaignTheme,
 } from "@/lib/systems/catalog";
 import type { CampaignTheme } from "@/lib/systems/types";
+import { CAMPAIGN_INVITE_PATTERN } from "@/lib/v5/rules";
 import { cn } from "@/lib/utils";
 import type { Campaign, CampaignMember } from "@/lib/v5/types";
 
@@ -50,6 +51,8 @@ export function CampaignAppearanceModal({
   const { pushToast } = useToast();
   const { user } = useAuth();
   const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
+  const inviteActive = CAMPAIGN_INVITE_PATTERN.test(campaign.inviteCode);
+  const inviteLabel = inviteActive ? campaign.inviteCode : "Convite antigo. O titular pode renová-lo em Membros & Backup.";
   const isOwner = user?.uid === campaign.storytellerId;
 
   const [tab, setTab] = useState<"appearance" | "general" | "members">("appearance");
@@ -469,10 +472,11 @@ export function CampaignAppearanceModal({
               </span>
               <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3.5 py-2.5">
                 <span className="font-mono-num text-sm font-semibold text-[var(--text-primary)]">
-                  {campaign.inviteCode}
+                  {inviteLabel}
                 </span>
                 <button
                   type="button"
+                  disabled={!inviteActive}
                   onClick={handleCopyInvite}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
@@ -529,15 +533,16 @@ export function CampaignAppearanceModal({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold text-[var(--text-primary)]">
-                    Código de convite ativo
+                    Código de convite
                   </p>
                   <p className="font-mono-num text-sm font-bold text-[var(--accent-muted)]">
-                    {campaign.inviteCode}
+                    {inviteLabel}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    disabled={!inviteActive}
                     onClick={handleCopyInvite}
                     className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
                   >
@@ -610,10 +615,10 @@ export function CampaignAppearanceModal({
                           <button
                             type="button"
                             onClick={async () => {
-                              if (!window.confirm(`Remover "${m.displayName}" desta campanha?`)) return;
+                              if (!window.confirm(`Remover "${m.displayName}" desta campanha e trocar o código de convite?`)) return;
                               try {
                                 await removeCampaignMember(campaign.id, m.uid);
-                                pushToast({ title: "Membro removido", variant: "info" });
+                                pushToast({ title: "Membro removido e convite renovado", variant: "info" });
                               } catch (err) {
                                 pushToast({ title: "Erro ao remover membro", description: formatFirebaseError(err), variant: "error" });
                               }

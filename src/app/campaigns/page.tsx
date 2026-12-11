@@ -720,7 +720,7 @@ function CampaignsLobbyContent() {
                 aria-label="Código de convite da campanha"
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                placeholder="MESA-7K4M"
+                placeholder="Cole o código da mesa"
                 className="font-mono-num h-11 min-w-0 flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 text-sm tracking-wider text-[var(--text-primary)] uppercase placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none sm:w-48"
               />
               <button
@@ -768,7 +768,7 @@ function CampaignsLobbyContent() {
             autoFocus
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-            placeholder="MESA-7K4M"
+            placeholder="Cole o código da mesa"
             className="font-mono-num h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 text-sm tracking-wider text-[var(--text-primary)] uppercase placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
           />
         </form>

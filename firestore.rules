@@ -495,13 +495,7 @@ service cloud.firestore {
     function isPrimaryStoryteller(campaignId) {
       return isAuthenticated() &&
         exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
-        (
-          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid ||
-          (
-            exists(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)) &&
-            get(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid)).data.role == 'storyteller'
-          )
-        );
+        get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid;
     }
 
     function isCoStoryteller(campaignId) {
@@ -539,7 +533,7 @@ service cloud.firestore {
 
     function isValidInviteCode(data, code) {
       let fields = ['campaignId', 'campaignName', 'storytellerId', 'createdAt'];
-      return code.matches('^[A-Z0-9-]{4,24}$') &&
+      return isStrongInvite(code) &&
         hasOnlyAllowedFields(data, fields) &&
         hasRequiredFields(data, fields) &&
         isValidString(data.campaignId, 1, 128) &&
@@ -1727,11 +1721,48 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
+    function isStrongInvite(code) {
+      return code is string && code.matches('^[A-Z0-9]{1,7}-[A-HJ-NP-Z2-9]{16}$');
+    }
+
+    function hasInviteAttempt(code) {
+      return isAuthenticated() && isStrongInvite(code) &&
+        get(/databases/$(database)/documents/inviteAttempts/$(request.auth.uid)).data.code == code;
+    }
+
+    match /inviteAttempts/{uid} {
+      function validAttempt() {
+        let d = request.resource.data;
+        return isOwner(uid) && d.keys().hasOnly(['code', 'count', 'startedAt']) &&
+          isStrongInvite(d.code) && d.count is int && d.count >= 1 && d.count <= 20;
+      }
+      allow get: if isOwner(uid);
+      allow create: if validAttempt() && request.resource.data.count == 1 &&
+        request.resource.data.startedAt == request.time;
+      allow update: if validAttempt() && (
+        (request.resource.data.count == resource.data.count + 1 &&
+          request.resource.data.startedAt == resource.data.startedAt &&
+          request.time < resource.data.startedAt + duration.value(60, 's')) ||
+        (request.resource.data.count == 1 && request.resource.data.startedAt == request.time &&
+          request.time >= resource.data.startedAt + duration.value(60, 's'))
+      );
+    }
+
+    // Permanent reservation survives administrative recursive deletion of a campaign.
+    match /campaignIds/{campaignId} {
+      allow create: if isAuthenticated() &&
+        request.resource.data.keys().hasOnly(['reservedAt']) &&
+        request.resource.data.reservedAt == request.time &&
+        getAfter(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid;
+    }
+
     // 2. Invite codes (lookup by exact code only; list explicitly denied)
     match /inviteCodes/{code} {
-      allow get: if isAuthenticated();
+      allow get: if hasInviteAttempt(code);
       allow list: if false;
-      allow create: if isAuthenticated() && isValidInviteCode(request.resource.data, code);
+      allow create: if isAuthenticated() && isValidInviteCode(request.resource.data, code) &&
+        getAfter(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.storytellerId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.inviteCode == code;
       allow update: if false;
       allow delete: if isAuthenticated() && resource.data.storytellerId == request.auth.uid;
     }
@@ -1745,11 +1776,17 @@ service cloud.firestore {
       allow create: if isAuthenticated() &&
         request.resource.data.storytellerId == request.auth.uid &&
         request.resource.data.memberIds == [request.auth.uid] &&
+        campaignId.matches('^c2_[A-Za-z0-9]{20}$') &&
+        !exists(/databases/$(database)/documents/campaignIds/$(campaignId)) &&
+        existsAfter(/databases/$(database)/documents/campaignIds/$(campaignId)) &&
+        isStrongInvite(request.resource.data.inviteCode) &&
         isValidCampaign(request.resource.data);
 
       allow update: if isAuthenticated() &&
         isValidCampaign(request.resource.data) &&
         areImmutableFieldsUnchanged(['storytellerId', 'createdAt']) &&
+        (request.resource.data.inviteCode == resource.data.inviteCode || isStrongInvite(request.resource.data.inviteCode)) &&
+        (request.resource.data.memberIds.hasAll(resource.data.memberIds) || request.resource.data.inviteCode != resource.data.inviteCode) &&
         (
           // Primary storyteller updating campaign settings, regenerating invite code, or managing members
           (
@@ -1790,6 +1827,7 @@ service cloud.firestore {
           // Player joining via invite code in an atomic batch with members/{uid} creation
           (
             !(request.auth.uid in resource.data.memberIds) &&
+            hasInviteAttempt(resource.data.inviteCode) &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt']) &&
             request.resource.data.inviteCode == resource.data.inviteCode &&
             request.resource.data.memberIds.hasAll(resource.data.memberIds) &&
@@ -1801,7 +1839,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isAuthenticated() && resource.data.storytellerId == request.auth.uid;
+      allow delete: if false;
 
       // 4. Campaign Members
       match /members/{uid} {
@@ -1812,7 +1850,7 @@ service cloud.firestore {
           !('beyondersPermissions' in request.resource.data) &&
           (
             // Storyteller can create/repair any valid member document in their campaign
-            isStoryteller(campaignId) ||
+            isPrimaryStoryteller(campaignId) ||
             (
               uid == request.auth.uid &&
               request.resource.data.uid == request.auth.uid &&
@@ -1828,6 +1866,7 @@ service cloud.firestore {
                   request.resource.data.role == 'player' &&
                   exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
                   ('inviteCodeUsed' in request.resource.data) &&
+                  hasInviteAttempt(request.resource.data.inviteCodeUsed) &&
                   request.resource.data.inviteCodeUsed == get(/databases/$(database)/documents/campaigns/$(campaignId)).data.inviteCode
                 )
               )
@@ -1856,7 +1895,7 @@ service cloud.firestore {
           areImmutableFieldsUnchanged(['uid', 'email', 'displayName', 'inviteCodeUsed', 'joinedAt']);
 
         allow delete: if (
-            isStoryteller(campaignId) &&
+            isPrimaryStoryteller(campaignId) &&
             uid != request.auth.uid &&
             uid != get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId
           ) ||

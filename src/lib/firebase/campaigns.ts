@@ -8,6 +8,7 @@ import {
   getDocs,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   updateDoc,
   where,
@@ -18,7 +19,7 @@ import type { CompendiumItem } from "@/lib/compendium/schema";
 import { buildChronicleMarkdown, type CampaignExportPayload } from "@/lib/export/chronicle";
 import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
-import { generateInviteCode } from "@/lib/v5/rules";
+import { CAMPAIGN_INVITE_PATTERN, generateInviteCode } from "@/lib/v5/rules";
 import type {
   Campaign,
   CampaignFaction,
@@ -82,19 +83,14 @@ export async function createCampaign(
 
   const sysMeta = getSystemMeta(options.system ?? "vtm_v5");
 
-  // Pick an unused invite code using system-appropriate prefix
-  let inviteCode = generateInviteCode(sysMeta.invitePrefix);
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const existing = await getDoc(doc(db, "inviteCodes", inviteCode));
-    if (!existing.exists()) break;
-    inviteCode = generateInviteCode(sysMeta.invitePrefix);
-  }
-
-  const campaignRef = doc(collection(db, "campaigns"));
+  const inviteCode = generateInviteCode(sysMeta.invitePrefix);
+  const campaigns = collection(db, "campaigns");
+  const campaignRef = doc(campaigns, "c2_" + doc(campaigns).id);
   const memberRef = doc(db, "campaigns", campaignRef.id, "members", user.uid);
   const inviteRef = doc(db, "inviteCodes", inviteCode);
 
   const batch = writeBatch(db);
+  batch.set(doc(db, "campaignIds", campaignRef.id), { reservedAt: serverTimestamp() });
   batch.set(campaignRef, {
     name: cleanName,
     description: (options.description ?? "").trim(),
@@ -137,9 +133,23 @@ export async function joinCampaignByCode(
 ): Promise<{ id: string; name: string }> {
   const db = requireFirebaseDb();
   const normalizedCode = rawCode.trim().toUpperCase();
-  if (!normalizedCode || normalizedCode.length < 4) {
-    throw new Error("Digite um código de convite válido.");
+  if (!CAMPAIGN_INVITE_PATTERN.test(normalizedCode)) {
+    throw new Error("Código de convite não encontrado. Peça um código atualizado ao titular da mesa.");
   }
+
+  const attemptRef = doc(db, "inviteAttempts", user.uid);
+  await runTransaction(db, async tx => {
+    const previous = (await tx.get(attemptRef)).data();
+    const restart = !previous || previous.startedAt.toMillis() + 60_000 <= Date.now();
+    if (!restart && previous.count >= 20) {
+      throw new Error("Muitas tentativas de convite. Aguarde um minuto.");
+    }
+    tx.set(attemptRef, {
+      code: normalizedCode,
+      count: restart ? 1 : previous.count + 1,
+      startedAt: restart ? serverTimestamp() : previous.startedAt,
+    });
+  });
 
   const inviteSnap = await getDoc(doc(db, "inviteCodes", normalizedCode));
   if (!inviteSnap.exists()) {
@@ -388,36 +398,32 @@ export async function updateCampaignSettings(
 }
 
 export async function regenerateCampaignInviteCode(campaign: Campaign): Promise<string> {
+  return rotateCampaignInvite(campaign.id);
+}
+
+async function rotateCampaignInvite(campaignId: string, removedUid?: string): Promise<string> {
   const db = requireFirebaseDb();
-  const sysMeta = getSystemMeta(campaign.system ?? "vtm_v5");
-
-  let nextCode = generateInviteCode(sysMeta.invitePrefix);
-  for (let attempt = 0; attempt < 6; attempt++) {
-    if (nextCode === campaign.inviteCode) {
-      nextCode = generateInviteCode(sysMeta.invitePrefix);
-      continue;
-    }
-    const existing = await getDoc(doc(db, "inviteCodes", nextCode));
-    if (!existing.exists()) break;
-    nextCode = generateInviteCode(sysMeta.invitePrefix);
-  }
-
-  const batch = writeBatch(db);
-  batch.set(doc(db, "inviteCodes", nextCode), {
-    campaignId: campaign.id,
-    campaignName: campaign.name,
-    storytellerId: campaign.storytellerId,
-    createdAt: serverTimestamp(),
+  const campaignRef = doc(db, "campaigns", campaignId);
+  return runTransaction(db, async tx => {
+    const snapshot = await tx.get(campaignRef);
+    if (!snapshot.exists()) throw new Error("Campanha não encontrada.");
+    const campaign = snapshot.data() as Campaign;
+    const nextCode = generateInviteCode(getSystemMeta(campaign.system ?? "vtm_v5").invitePrefix);
+    tx.set(doc(db, "inviteCodes", nextCode), {
+      campaignId,
+      campaignName: campaign.name,
+      storytellerId: campaign.storytellerId,
+      createdAt: serverTimestamp(),
+    });
+    tx.delete(doc(db, "inviteCodes", campaign.inviteCode));
+    if (removedUid) tx.delete(doc(campaignRef, "members", removedUid));
+    tx.update(campaignRef, {
+      inviteCode: nextCode,
+      ...(removedUid ? { memberIds: arrayRemove(removedUid) } : {}),
+      updatedAt: serverTimestamp(),
+    });
+    return nextCode;
   });
-  batch.update(doc(db, "campaigns", campaign.id), {
-    inviteCode: nextCode,
-    updatedAt: serverTimestamp(),
-  });
-  if (campaign.inviteCode) {
-    batch.delete(doc(db, "inviteCodes", campaign.inviteCode));
-  }
-  await batch.commit();
-  return nextCode;
 }
 
 export async function saveBeyondersPermissions(
@@ -445,14 +451,7 @@ export async function removeCampaignMember(
   campaignId: string,
   memberUid: string
 ): Promise<void> {
-  const db = requireFirebaseDb();
-  const batch = writeBatch(db);
-  batch.delete(doc(db, "campaigns", campaignId, "members", memberUid));
-  batch.update(doc(db, "campaigns", campaignId), {
-    memberIds: arrayRemove(memberUid),
-    updatedAt: serverTimestamp(),
-  });
-  await batch.commit();
+  await rotateCampaignInvite(campaignId, memberUid);
 }
 
 export async function exportCampaignSnapshot(

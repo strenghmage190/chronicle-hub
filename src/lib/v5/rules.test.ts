@@ -166,6 +166,6 @@ describe("Character Tracker Field Mutations", () => {
 
   it("generates uppercase invite codes", () => {
     const code = generateInviteCode();
-    expect(code).toMatch(/^NOITE-[A-Z0-9]{4}$/);
+    expect(code).toMatch(/^NOITE-[A-HJ-NP-Z2-9]{16}$/);
   });
 });
