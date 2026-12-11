@@ -64,6 +64,16 @@ describe("virada de dia do Refúgio", () => {
     expect(paused.foodMissing).toBe(0);
   });
 
+  it("aplica uma vigília por ciclo e respeita o teto de Defesa", () => {
+    const sheet = createDefaultGroupSheet("mesa", "assimilacao");
+    sheet.assimilacao.stats.defense = { current: 0, max: 1 };
+    sheet.assimilacao.buildings = [building("tower", "Torre de Vigia", 1, 0)];
+    sheet.assimilacao.workers = [worker("vigia", "guard", "tower")];
+    const result = simulateRefugeCycle(sheet, {}, []);
+    expect(result.next.stats.defense.current).toBe(1);
+    expect(simulateRefugeCycle({ ...sheet, assimilacao: result.next }, {}, []).next.stats.defense.current).toBe(1);
+  });
+
   it("consome recurso do setor externo e recusa um destino perigoso ou esgotado", () => {
     const sheet = createDefaultGroupSheet("mesa", "assimilacao");
     sheet.assimilacao.buildings = [building("hunt", "Posto de Caça", 1, 0)];

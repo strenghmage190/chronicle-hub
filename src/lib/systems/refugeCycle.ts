@@ -202,7 +202,8 @@ export function simulateRefugeCycle(
   }
 
   const shortage = waterMissing + foodMissing > 0;
-  const stats = shortage ? applyRefugioStatDelta(progressed.stats, "morale", "current", -1) : progressed.stats;
+  const perimeter = watch ? applyRefugioStatDelta(progressed.stats, "defense", "current", 1) : progressed.stats;
+  const stats = shortage ? applyRefugioStatDelta(perimeter, "morale", "current", -1) : perimeter;
   const affected = shortage ? workers.find((worker) => workerCanWork(worker) && !healed.has(worker.id)) : undefined;
   const nextWorkers = workers.map((worker): RefugeWorker => {
     if (healed.has(worker.id)) return { ...worker, status: "healthy" };
@@ -213,7 +214,7 @@ export function simulateRefugeCycle(
   if (foodMissing) reports.push(`Fome · faltaram ${foodMissing} de comida.`);
   if (stats.morale.current < data.stats.morale.current) reports.push("Moral −1 por escassez.");
   if (affected) reports.push(`${affected.name} ficou ${affected.status === "tired" ? "doente" : "com cansaço"}.`);
-  if (watch) reports.push("Vigília ativa para a próxima noite.");
+  if (watch) reports.push(`Vigília ativa · Defesa ${stats.defense.current}/${stats.defense.max}.`);
 
   const housing = data.buildings.reduce((capacity, building) =>
     capacity + (building.built && refugeBuildingKey(building) && refugeActivity(building)?.key === "housing" ? 2 * building.level : 0), 2);
