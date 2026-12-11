@@ -62,7 +62,7 @@ export function AssimilationLivingVines({
   return (
     <div
       aria-hidden="true"
-      className="assim-vines-layer no-print pointer-events-none fixed inset-0 z-[1] overflow-hidden bg-[#090e0b]"
+      className="assim-vines-layer no-print pointer-events-none absolute inset-0 z-[1] overflow-hidden bg-[#090e0b]"
     >
       {/* 4 Estágios de Fundo em Crossfade Suave */}
       {STAGES.map((stage) => {
