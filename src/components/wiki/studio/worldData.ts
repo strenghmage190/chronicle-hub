@@ -30,6 +30,7 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   const [trees, setTrees] = useState<FamilyTreeRecord[]>([]);
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
   const [docs, setDocs] = useState<DiscoveredDocument[]>([]);
+  const [eventLimit, setEventLimit] = useState(40);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   useEffect(() => {
     if (!uid) return;
@@ -41,16 +42,19 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
       subscribeMapPins(campaign, gm, setPins, onError), subscribeMapZones(campaign, gm, setZones, onError),
       subscribeFamilyTrees(campaign, gm, uid, setTrees, onError),
       subscribeCampaignSessions(campaign, gm, setSessions, onError),
-      subscribeCampaignDocuments(campaign, gm, uid, setDocs, onError), subscribeTimelineEvents(campaign, gm, setEvents, onError),
+      subscribeCampaignDocuments(campaign, gm, uid, setDocs, onError),
     ];
     return () => stops.forEach(stop => stop());
   }, [campaign, gm, uid, onError]);
+  useEffect(() => {
+    if (uid) return subscribeTimelineEvents(campaign, gm, setEvents, onError, eventLimit);
+  }, [campaign, gm, uid, onError, eventLimit]);
   const targets = useMemo(() => buildCampaignMentionTargets(campaign, npcs, factions, locations), [campaign, npcs, factions, locations]);
   const articles = useMemo(() => ({ npc: npcs.map(n => ({ ...n.details, ...n })), location: locations, faction: factions }), [npcs, locations, factions]);
-  return { npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
+  return { moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
 }
 
-export type WorldData = ReturnType<typeof useWorldData>;
+export type WorldData = Omit<ReturnType<typeof useWorldData>, "moreEvents" | "loadMoreEvents">;
 
 export function backlinks(world: WorldData, campaign: string, kind: Kind, id: string) {
   const base = `/c/${campaign}`;

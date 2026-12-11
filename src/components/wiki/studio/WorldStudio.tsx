@@ -179,6 +179,7 @@ function Studio({kind}: {kind:Kind}) {
         </main>
         <div className="min-w-0 space-y-4"><WorldInfobox a={a} kind={kind} world={world} edit={edit} gm={gm} base={base} system={system} statusLabels={statusLabels} change={change} create={quickCreate}/>
           <BacklinksPanel campaignId={campaign.id} mentions={mentions} trees={world.trees.flatMap(t=>t.members.filter(m=>m.linkedType===kind && m.linkedId===a.id).map(m=>({treeId:t.id,treeName:t.name,memberId:m.id})))}/>
+          {world.moreEvents && <button type="button" className="btn-ghost-glass" onClick={world.loadMoreEvents}>Buscar referências em eventos anteriores</button>}
         </div>
       </div>
     </fieldset>;

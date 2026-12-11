@@ -37,6 +37,8 @@ function formatEvidenceObject(format: ClueFormat, objectText: string): string {
 
 export function InvestigationBoard() {
   const { campaign, isStoryteller } = useCampaign();
+  const [eventLimit, setEventLimit] = useState(40);
+  const [moreEvents, setMoreEvents] = useState(false);
   const [clues, setClues] = useState<TimelineEvent[]>([]);
   const [people, setPeople] = useState<NpcComposite[]>([]);
   const [places, setPlaces] = useState<CampaignLocation[]>([]);
@@ -54,17 +56,16 @@ export function InvestigationBoard() {
   useEffect(() => {
     const fail = (e: Error) => setLoadError(e.message);
     const off = [
-      subscribeTimelineEvents(
-        campaign.id,
-        isStoryteller,
-        (rows) => setClues(rows.filter((r) => r.eventType === "mystery" && r.era.startsWith(prefix))),
-        fail,
-      ),
       subscribeCampaignNpcs(campaign.id, isStoryteller, setPeople, fail),
       subscribeCampaignLocations(campaign.id, isStoryteller, setPlaces, fail),
     ];
     return () => off.forEach((fn) => fn());
   }, [campaign.id, isStoryteller]);
+
+  useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, rows => {
+    setMoreEvents(rows.length === eventLimit);
+    setClues(rows.filter(row => row.eventType === "mystery" && row.era.startsWith(prefix)));
+  }, error => setLoadError(error.message), eventLimit), [campaign.id, isStoryteller, eventLimit]);
 
   const scenes = [...new Set(clues.map((c) => c.era.slice(prefix.length)))].sort();
   const shown = clues.filter((c) => (!filter || c.era === prefix + filter) && (!review || !c.isVisible));
@@ -85,6 +86,7 @@ export function InvestigationBoard() {
             Polaroids, recortes de arquivo e fitas cassete ligadas ao caso.
           </p>
         </div>
+        {moreEvents && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Buscar pistas anteriores</button>}
         {isStoryteller && (
           <button
             type="button"
