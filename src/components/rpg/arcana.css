@@ -88,6 +88,17 @@
     monospace;
   color: var(--ink);
 }
+.arcana-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: #d6cfc3;
+  opacity: 0.92;
+}
 .arcana-index {
   display: flex;
   width: 100%;
@@ -403,6 +414,12 @@
 .arcana[data-revealed="true"] .arcana-rules {
   background: linear-gradient(140deg, var(--ground), #090607 70%);
   white-space: pre-line;
+}
+.arcana[data-system="ordem"][data-revealed="true"] .arcana-rules {
+  padding: 0.55rem 0.65rem;
+  font-size: 0.74rem;
+  max-height: 15.5rem;
+  overflow-y: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
   .arcana-grid .arcana[data-revealed="true"] {

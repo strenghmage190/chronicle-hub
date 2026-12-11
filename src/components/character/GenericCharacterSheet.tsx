@@ -38,6 +38,7 @@ import {
   updateCharacter,
 } from "@/lib/firebase/characters";
 import {
+  applyGenericResourceDelta,
   normalizeGenericData,
   type GenericSystemData,
 } from "@/lib/systems/generic";
@@ -238,9 +239,23 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
 
   const handleAdjustResource = (resourceId: string, delta: number) => {
     if (!canEdit) return;
-    void adjustGenericResource(campaign.id, character.id, resourceId, delta).catch(err => pushToast({
-      title: "Erro ao atualizar recurso", description: formatFirebaseError(err), variant: "error",
-    }));
+    setCharacter((prev) => {
+      if (!prev) return prev;
+      const genericData = normalizeGenericData(prev.systemData);
+      const nextGeneric = applyGenericResourceDelta(genericData, resourceId, delta);
+      return {
+        ...prev,
+        systemData: nextGeneric as unknown as Record<string, unknown>,
+      };
+    });
+    void adjustGenericResource(campaign.id, character.id, resourceId, delta).catch((err) => {
+      if (prevRef.current) setCharacter(prevRef.current);
+      pushToast({
+        title: "Erro ao atualizar recurso",
+        description: formatFirebaseError(err),
+        variant: "error",
+      });
+    });
   };
 
   const handleSaveAsPreset = async () => {

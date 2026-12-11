@@ -211,6 +211,19 @@ export function getOrdemStartingTrainingBonus(nex: number, improvedAt35: boolean
   return veteran || improvedAgain ? 10 : 5;
 }
 
+export type OrdemRitualVersionKey = "Normal" | "Discente" | "Verdadeira";
+
+export interface OrdemRitualVersionOverride {
+  costPe?: number;
+  execution?: string;
+  range?: string;
+  target?: string;
+  duration?: string;
+  resistance?: string;
+  damageFormula?: string;
+  damageType?: string;
+}
+
 export interface OrdemRitual {
   id: string;
   name: string;
@@ -219,6 +232,12 @@ export interface OrdemRitual {
   costPe: number;
   execution: string;
   range: string;
+  target?: string;
+  duration?: string;
+  resistance?: string;
+  damageFormula?: string;
+  damageType?: string;
+  versions?: Partial<Record<OrdemRitualVersionKey, OrdemRitualVersionOverride>>;
   description: string;
 }
 
@@ -373,6 +392,19 @@ export function calcParanormalCost(peSpent: number): {
     sanLossOnFail: spent,
     permanentLossMargin: 5,
   };
+}
+
+export function calcOrdemRitualDt(
+  nex: number,
+  pre: number,
+  classe?: OrdemClass,
+  survivorStage = 1
+): number {
+  const limit =
+    classe === "Sobrevivente"
+      ? Math.max(1, Math.min(5, Math.trunc(survivorStage || 1)))
+      : getOrdemExposureSteps(nex);
+  return 10 + limit + Math.trunc(pre || 0);
 }
 
 export const ORDEM_PATENTE_LIMITS: Record<string, Record<Exclude<OrdemItemCategory, "0">, number>> = {

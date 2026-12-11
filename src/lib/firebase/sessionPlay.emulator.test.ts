@@ -188,7 +188,8 @@ it.skipIf(!host)("limita os medidores ao sistema da mesa e ao Mestre, e gasta Fd
   const ordem = await createCampaign(master, { name: "Operação Vigília", system: "ordem_paranormal" });
   const membrane = doc(gm, "campaigns", ordem.id, "liveState", "membrane");
   await setDoc(membrane, { value: 2, updatedAt: serverTimestamp() });
-  await expect(setDoc(membrane, { value: 4, updatedAt: serverTimestamp() })).rejects.toThrow();
+  await setDoc(membrane, { value: 4, updatedAt: serverTimestamp() });
+  await expect(setDoc(membrane, { value: 5, updatedAt: serverTimestamp() })).rejects.toThrow();
   await expect(setDoc(doc(gm, "campaigns", ordem.id, "liveState", "collapsePressure"),
     { value: 1, updatedAt: serverTimestamp() })).rejects.toThrow();
 

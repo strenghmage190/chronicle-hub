@@ -1,39 +1,36 @@
-.session-dashboard[data-edition="ordem_paranormal"],
-.session-dice[data-edition="ordem_paranormal"] {
-  --bg-base: #121214;
-  --bg-surface: #1d1c1c;
-  --bg-surface-elevated: #252322;
-  --border: #514438;
-  --accent: #b08d57;
-  --accent-muted: #dfbe87;
-  --accent-soft: #3a2d20;
-  --text-primary: #f3ece3;
-  --text-secondary: #d3c6b5;
-  --text-muted: #b6a898;
-}
 .ordem-membrane {
   --membrane-edge: var(--accent);
-  border-color: var(--membrane-edge);
+  border-color: color-mix(in srgb, var(--membrane-edge) 55%, var(--border));
   background: var(--bg-base);
 }
 .ordem-membrane[data-state="2"] { --membrane-edge: #d4a864; }
 .ordem-membrane[data-state="3"] { --membrane-edge: #cb736a; }
 .ordem-membrane[data-state="4"] { --membrane-edge: #ef4444; }
 .ordem-membrane-glass {
-  border-color: color-mix(in srgb, var(--membrane-edge) 65%, transparent);
-  background: linear-gradient(150deg, #343032, #171618 43%, #232123);
+  border-color: color-mix(in srgb, var(--membrane-edge) 55%, transparent);
+  background: linear-gradient(150deg, var(--bg-surface-elevated), var(--bg-base) 55%, var(--bg-surface));
 }
 .ordem-membrane-glass svg {
   color: var(--membrane-edge);
   opacity: .52;
 }
-.session-dashboard[data-edition="assimilacao"],
-.session-dice[data-edition="assimilacao"] {
-  --bg-base: #0f1511;
-  --bg-surface: #1b251c;
-  --border: #45533f;
-  --accent: #d99b26;
-  --accent-muted: #f1c66b;
-  --assim-moss: #82c9a2;
+.ordem-membrane-step[data-step="0"],
+.ordem-membrane-step[data-step="1"] { --step-dot: var(--accent); }
+.ordem-membrane-step[data-step="2"] { --step-dot: #d4a864; }
+.ordem-membrane-step[data-step="3"] { --step-dot: #cb736a; }
+.ordem-membrane-step[data-step="4"] { --step-dot: #ef4444; }
+.ordem-membrane-pip {
+  background-color: var(--step-dot, var(--accent));
+  opacity: 0.6;
 }
-.session-dashboard[data-edition="assimilacao"] .session-tension .assim-glyph { color: var(--assim-moss); }
+.ordem-membrane-step[aria-pressed="true"] {
+  border-color: var(--step-dot, var(--accent));
+  background: color-mix(in srgb, var(--step-dot, var(--accent)) 18%, var(--bg-surface));
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 12px color-mix(in srgb, var(--step-dot, var(--accent)) 22%, transparent);
+}
+.ordem-membrane-step[aria-pressed="true"] .ordem-membrane-pip {
+  opacity: 1;
+  box-shadow: 0 0 6px var(--step-dot, var(--accent));
+}
+.session-dashboard[data-edition="assimilacao"] .session-tension .assim-glyph { color: var(--assim-moss, #82c9a2); }

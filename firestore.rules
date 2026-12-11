@@ -2369,7 +2369,7 @@ service cloud.firestore {
                   (docId == 'membrane' ? 'ordem_paranormal' : docId == 'collapsePressure' ? 'assimilacao' : 'vtm_v20') &&
                 request.resource.data.keys().hasOnly(['value', 'updatedAt']) &&
                 request.resource.data.value is int && request.resource.data.value >= 0 &&
-                request.resource.data.value <= (docId == 'membrane' ? 3 : 10) &&
+                request.resource.data.value <= (docId == 'membrane' ? 4 : 10) &&
                 request.resource.data.updatedAt == request.time) ||
               (docId == 'chaosPool' && beyArenaCampaign() && isValidChaosPool(request.resource.data)) ||
               (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||

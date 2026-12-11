@@ -38,7 +38,7 @@ export const CampaignBackdrop = memo(function CampaignBackdrop({
         src={activeUrl}
         alt=""
         decoding="async"
-        className="h-full w-full scale-105 object-cover transition-[opacity,filter] duration-500"
+        className="h-full w-full scale-105 object-cover transition-opacity duration-300"
         style={{
           opacity: imgOpacity,
           filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
