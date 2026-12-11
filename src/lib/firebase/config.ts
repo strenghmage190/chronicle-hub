@@ -1,4 +1,4 @@
-import { initializeAppCheck, getToken, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
+import { initializeAppCheck, getToken, CustomProvider, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import {
@@ -32,7 +32,19 @@ export function getFirebaseApp(): FirebaseApp | null {
   const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   const key = process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY;
   if (typeof window !== "undefined" && key && !appCheck) {
-    appCheck = initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider(key), isTokenAutoRefreshEnabled: true});
+    const local = process.env.NODE_ENV === "development" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+    const provider = local ? new CustomProvider({
+      async getToken() {
+        const response = await fetch("/api/local-app-check", {
+          method: "POST",
+          headers: { "X-Local-App-Check": "1" },
+        });
+        if (!response.ok) throw new Error("Falha ao verificar o App Check local.");
+        return response.json();
+      },
+    }) : new ReCaptchaEnterpriseProvider(key);
+    appCheck = initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
   }
   return app;
 }

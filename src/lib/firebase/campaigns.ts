@@ -51,7 +51,7 @@ function getDisplayNameFromUser(user: User): string {
     user.displayName?.trim() ||
     user.email?.split("@")[0]?.trim() ||
     "Membro da Mesa"
-  );
+  ).slice(0, 80);
 }
 
 export interface CreateCampaignOptions {
@@ -80,6 +80,9 @@ export async function createCampaign(
   if (!cleanName) {
     throw new Error("Informe o nome da campanha.");
   }
+
+  if (cleanName.length > 120) throw new Error("Use até 120 caracteres no nome da campanha.");
+  if ((options.description ?? "").trim().length > 2000) throw new Error("Use até 2000 caracteres na descrição da campanha.");
 
   const sysMeta = getSystemMeta(options.system ?? "vtm_v5");
 

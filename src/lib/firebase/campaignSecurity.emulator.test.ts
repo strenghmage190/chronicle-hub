@@ -21,7 +21,7 @@ it.skipIf(!host)("reserva o ID, restringe a gestão ao titular e revoga o convit
   const deputy = client("campaign-deputy");
   const member = client("campaign-member");
   db = owner.connection;
-  const { id, inviteCode } = await createCampaign(owner.user, "Mesa");
+  const { id, inviteCode } = await createCampaign({ ...owner.user, displayName: "M".repeat(81) }, { name: "AH", system: "beyonders", theme: "dark-fantasy" });
   const campaignRef = doc(db, "campaigns", id);
   await expect(deleteDoc(campaignRef)).rejects.toMatchObject({ code: "permission-denied" });
   await expect(deleteDoc(doc(db, "campaignIds", id))).rejects.toMatchObject({ code: "permission-denied" });
