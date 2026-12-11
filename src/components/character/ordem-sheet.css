@@ -170,6 +170,111 @@
     background-color: rgba(20, 19, 17, 0.08) !important;
   }
 
+  .ordem-sheet-root[data-paper="manila"] {
+    & .sheet-cockpit > header,
+    & .ordem-modifier-popover {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    & .sheet-cockpit > header :is(.btn-ghost-glass, button:not(.btn-accent)),
+    & .ordem-modifier-popover button {
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    & .sheet-cockpit > header .btn-accent,
+    & .ordem-modifier-popover button:has(.lucide-dices) {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
+
+    & .ordem-modifier-popover button[aria-pressed="true"],
+    & .sheet-cockpit > header button[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: inset 0 -2px var(--accent);
+    }
+
+    & .ordem-modifier-popover label {
+      color: var(--text-secondary);
+    }
+
+    & .arcana[data-system="ordem"] {
+      --ink: color-mix(in srgb, var(--ground) 85%, #463829);
+      color: var(--text-primary);
+      background: var(--bg-surface-elevated);
+      border-color: var(--border-strong);
+    }
+
+    & .arcana-cover {
+      background: var(--pattern), linear-gradient(145deg, var(--bg-surface-elevated), var(--bg-surface));
+    }
+
+    & .arcana[data-system="ordem"] .arcana-rules {
+      --color-text: var(--text-primary);
+      --color-muted: var(--text-secondary);
+      --color-primary: var(--accent);
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+
+      & dl > div {
+        background: var(--bg-surface);
+      }
+
+      & dt {
+        color: var(--text-secondary);
+        font-size: 0.6875rem;
+      }
+
+      & dd { font-size: 0.8125rem; }
+
+      & .text-amber-200 {
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+      }
+    }
+
+    & .ordem-attribute-sigil {
+      --sigil-surface: var(--bg-surface-elevated);
+      --sigil-label: var(--text-secondary);
+      --sigil-value: var(--text-primary);
+      --sigil-grid: var(--border);
+      background: var(--bg-surface);
+      border-radius: var(--radius-card);
+    }
+
+    & .ordem-attribute-sigil img { filter: brightness(0) opacity(.8); }
+
+    & .ordem-attribute-sigil button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    & .arcana-meta { color: var(--text-secondary); }
+    & .arcana-art img { filter: brightness(0) opacity(.85); }
+
+    & [data-training]:not([data-training="0"]) {
+      background: var(--bg-surface-elevated);
+      border-color: var(--border-strong);
+      box-shadow: inset 2px 0 var(--accent);
+    }
+
+    & [data-training]:not([data-training="0"]) .ordem-training-badge {
+      color: var(--accent) !important;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    & [data-training] > button:hover,
+    & [data-training] .text-amber-300 {
+      color: var(--accent);
+    }
+  }
+
   .ordem-ritual-card {
     border-inline-start: 3px solid var(--accent);
   }

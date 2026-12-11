@@ -171,7 +171,7 @@ const LeafletMapCanvas = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-[#09090d] text-sm text-[var(--text-muted)]">
+      <div className="flex h-full w-full items-center justify-center bg-[var(--bg-base)] text-sm text-[var(--text-muted)]">
         Carregando mapa tático...
       </div>
     ),
@@ -2055,7 +2055,7 @@ export function TerritoryMapHub() {
     <>
       <div
         className={cn(
-          "isolate overflow-hidden bg-[#09090d]",
+          "isolate overflow-hidden bg-[var(--bg-base)]",
           isFullscreen
             ? "fixed inset-0 z-40 h-dvh w-screen"
             : "relative z-0 h-full w-full"
@@ -2229,7 +2229,7 @@ export function TerritoryMapHub() {
 
         {/* Top Floating HUD Bar — 1 clean row */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-center justify-between gap-2">
-          <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[#111314]/95 px-2.5 py-1.5 shadow-xl">
+          <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-2.5 py-1.5 shadow-xl">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-950/60 text-rose-400">
               <Compass className="h-4 w-4" />
             </div>
@@ -2284,7 +2284,7 @@ export function TerritoryMapHub() {
             )}
           </div>
 
-          <div className="pointer-events-auto relative flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[#111314]/95 p-1 shadow-xl">
+          <div className="pointer-events-auto relative flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-1 shadow-xl">
             {isStoryteller ? (
               <div
                 className="flex items-center rounded-lg border border-[var(--border)] bg-black/40 p-0.5"
@@ -2857,7 +2857,7 @@ export function TerritoryMapHub() {
         {/* Collapsible Left Panel (Legend / List / Wiki Dossier + Filters + Manage Layers) */}
         <section
           className={cn(
-            "pointer-events-auto absolute z-[500] flex flex-col rounded-xl border border-[var(--border)] bg-[#141617]/96 shadow-2xl transition-[width,height] duration-200",
+            "pointer-events-auto absolute z-[500] flex flex-col rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 shadow-2xl transition-[width,height] duration-200",
             listOpen
               ? "top-16 bottom-24 left-3 w-[264px] max-w-[calc(100vw-24px)]"
               : "top-16 left-3 h-[42px] w-[42px] items-center justify-center p-1"
@@ -2873,7 +2873,7 @@ export function TerritoryMapHub() {
                     className={cn(
                       "h-7 rounded-md text-[11px] font-semibold transition",
                       leftTab === "legend"
-                        ? "bg-[#2c2e2f] text-[var(--text-primary)] shadow"
+                        ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     )}
                   >
@@ -2885,7 +2885,7 @@ export function TerritoryMapHub() {
                     className={cn(
                       "h-7 rounded-md text-[11px] font-semibold transition",
                       leftTab === "list"
-                        ? "bg-[#2c2e2f] text-[var(--text-primary)] shadow"
+                        ? "bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     )}
                   >
@@ -2956,7 +2956,7 @@ export function TerritoryMapHub() {
                       className={cn(
                         "grid h-6 w-6 place-items-center rounded-md transition",
                         filtersOpen || selectedCategories.length > 0
-                          ? "bg-[#b83f55]/35 text-white"
+                          ? "bg-[var(--accent-soft)] text-[var(--text-primary)]"
                           : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       )}
                     >
@@ -2964,7 +2964,7 @@ export function TerritoryMapHub() {
                     </button>
 
                     {filtersOpen ? (
-                      <div className="absolute top-10 right-0 left-0 z-[530] space-y-1.5 rounded-xl border border-[var(--border)] bg-[#1c1e20] p-2.5 shadow-2xl">
+                      <div className="absolute top-10 right-0 left-0 z-[530] space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-2.5 shadow-2xl">
                         <div className="flex items-center justify-between text-[10px]">
                           <strong className="text-[var(--text-primary)]">Filtrar categorias</strong>
                           <button
@@ -3173,7 +3173,7 @@ export function TerritoryMapHub() {
                     </button>
 
                     {layersPopoverOpen ? (
-                      <div className="absolute bottom-12 left-0 z-[530] w-64 space-y-1.5 rounded-xl border border-[var(--border)] bg-[#1c1e20] p-3 shadow-2xl">
+                      <div className="absolute bottom-12 left-0 z-[530] w-64 space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] p-3 shadow-2xl">
                         <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                           <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
                             Camadas Temáticas
@@ -3256,7 +3256,7 @@ export function TerritoryMapHub() {
 
         {/* Bottom-Center Icon Dock (Felt + LegendKeeper style) */}
         {isPlayerMapView && (placingMode === "none" || placingMode === "pin") ? (
-          <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 px-2 py-1 shadow-xl backdrop-blur-md md:bottom-16">
+          <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/95 px-2 py-1 shadow-xl backdrop-blur-md md:bottom-16">
             <span className="hidden px-1 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase sm:inline">
               Carimbos
             </span>
@@ -3347,7 +3347,7 @@ export function TerritoryMapHub() {
         ) : (
           <nav
             aria-label="Ferramentas do mapa"
-            className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5"
+            className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 p-1 shadow-2xl md:bottom-5"
           >
           <button
             type="button"
@@ -3355,7 +3355,7 @@ export function TerritoryMapHub() {
             className={cn(
               "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
               placingMode === "none"
-                ? "bg-[#b83f55] text-white shadow"
+                ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                 : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
             )}
             title="Selecionar / Navegar (V) — Alt+Clique para Ping"
@@ -3369,7 +3369,7 @@ export function TerritoryMapHub() {
             className={cn(
               "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
               placingMode === "pin"
-                ? "bg-[#b83f55] text-white shadow"
+                ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                 : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
             )}
             title="Novo Pin (P)"
@@ -3385,7 +3385,7 @@ export function TerritoryMapHub() {
                 className={cn(
                   "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
                   placingMode === "label"
-                    ? "bg-[#b83f55] text-white shadow"
+                    ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                     : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
                 )}
                 title="Rótulo de Texto (T)"
@@ -3401,7 +3401,7 @@ export function TerritoryMapHub() {
                 className={cn(
                   "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
                   placingMode === "polygon" || placingMode === "zone"
-                    ? "bg-[#b83f55] text-white shadow"
+                    ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                     : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
                 )}
                 title="Território / Região (R)"
@@ -3417,7 +3417,7 @@ export function TerritoryMapHub() {
                 className={cn(
                   "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
                   placingMode === "route"
-                    ? "bg-[#b83f55] text-white shadow"
+                    ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                     : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
                 )}
                 title="Rota / Caminho (L)"
@@ -3491,7 +3491,7 @@ export function TerritoryMapHub() {
                     className={cn(
                       "relative grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
                       fogPanelOpen || placingMode === "fog-reveal" || placingMode === "fog-hide"
-                        ? "bg-[#b83f55] text-white shadow"
+                        ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                         : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
                     )}
                     title="Névoa de Guerra (F)"
@@ -3515,7 +3515,7 @@ export function TerritoryMapHub() {
             className={cn(
               "grid h-8 w-8 shrink-0 place-items-center rounded-lg transition",
               placingMode === "ruler" || placingMode === "calibrate"
-                ? "bg-[#b83f55] text-white shadow"
+                ? "bg-[var(--accent)] text-[var(--accent-foreground)] shadow"
                 : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"
             )}
             title="Régua de Distância & Tempo (M)"
@@ -3540,7 +3540,7 @@ export function TerritoryMapHub() {
         )}
 
         {/* Bottom-Left Custom Zoom Pill */}
-        <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-xl sm:flex md:bottom-5">
+        <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 p-1 shadow-xl sm:flex md:bottom-5">
           <div className="flex items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)]">
             <span className="font-mono-num">
               {Math.round(currentViewport?.zoom ?? config.zoom)}z
@@ -3896,7 +3896,7 @@ export function TerritoryMapHub() {
 
         {/* Floating Right Contextual Inspector (Felt + LegendKeeper style) */}
         {(selectedPin || selectedZone || selectedRoute || selectedLabel) ? (
-          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[304px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-3.5 shadow-2xl">
+          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[304px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]/96 p-3.5 shadow-2xl">
             {selectedPin ? (
               <>
                 <div className="flex items-center justify-between">
