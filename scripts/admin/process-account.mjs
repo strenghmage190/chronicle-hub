@@ -21,9 +21,9 @@ if (mode === "apply") {
     // Remove personal references before clearing membership, so a retry rediscovers the campaign.
     const sheets = await campaign.ref.collection("characters").where("userId","==",uid).get();
     for (const sheet of sheets.docs) {
-      await sheet.ref.update({userId:"deleted-account",playerName:"Ex-membro", personalNotes:"", avatarUrl:null});
       // The private Beyonders sheet may include free-form personal notes.
       await db.recursiveDelete(sheet.ref.collection("beyonders").doc("sheet"));
+      await sheet.ref.update({userId:"deleted-account",playerName:"Ex-membro", personalNotes:"", avatarUrl:null});
     }
     for (const name of ["diceLogs","secretDiceLogs"]) {
       const logs = await campaign.ref.collection(name).where("rollerUid","==",uid).get();
