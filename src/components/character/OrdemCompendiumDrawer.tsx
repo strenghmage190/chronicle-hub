@@ -24,6 +24,11 @@ export interface OrdemCompendiumRitualSelection {
   costPe: number;
   execution: string;
   range: string;
+  target?: string;
+  duration?: string;
+  resistance?: string;
+  damageFormula?: string;
+  damageType?: string;
   description: string;
 }
 

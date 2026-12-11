@@ -1,9 +1,31 @@
 "use client";
 
-import { AlertTriangle, Dices, Lock, Minus, Plus, RotateCcw, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Check, Dices, Lock, Minus, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { OrdemRollResult } from "@/lib/dice/engine";
+import type { OrdemElement } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
+
+export interface OrdemRitualCastRollInfo {
+  ritualName: string;
+  versionLabel: string;
+  element: OrdemElement;
+  peSpent: number;
+  dt: number;
+  sanLossOnFail: number;
+  usePd: boolean;
+  passed: boolean;
+  severeFail: boolean;
+  damageOnly?: boolean;
+  damageRoll?: {
+    formula: string;
+    kind: "dano" | "cura" | "bonus";
+    label: string;
+    dice: number[];
+    modifier: number;
+    total: number;
+  } | null;
+}
 
 export interface OrdemDirectRollResult {
   id: string;
@@ -15,24 +37,33 @@ export interface OrdemDirectRollResult {
   extraBonus: number;
   secret: boolean;
   res: OrdemRollResult;
+  ritualCast?: OrdemRitualCastRollInfo;
 }
 
 export function OrdemDirectRollToast({
   roll,
   onReroll,
+  onApplyParanormalLoss,
   onClose,
 }: {
   roll: OrdemDirectRollResult | null;
   onReroll: (roll: OrdemDirectRollResult) => void;
+  onApplyParanormalLoss?: (loss: number, reduceMax: boolean) => void;
   onClose: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [appliedLossId, setAppliedLossId] = useState<string | null>(null);
+
+  const ritualCast = roll?.ritualCast;
+  const applied = Boolean(roll && appliedLossId === roll.id);
+  const needsLossPrompt = Boolean(ritualCast && !ritualCast.damageOnly && !ritualCast.passed && !applied);
 
   useEffect(() => {
     if (!roll || hovered) return;
-    const t = setTimeout(onClose, 6500);
+    const timeoutMs = needsLossPrompt ? 12000 : 6500;
+    const t = setTimeout(onClose, timeoutMs);
     return () => clearTimeout(t);
-  }, [roll, hovered, onClose]);
+  }, [roll, hovered, needsLossPrompt, onClose]);
 
   if (!roll) return null;
 
@@ -48,12 +79,14 @@ export function OrdemDirectRollToast({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
-        "no-print fixed right-4 bottom-4 z-[var(--z-toast)] w-[min(335px,calc(100vw-2rem))] rounded-xl border bg-[#141418]/95 p-3 shadow-2xl backdrop-blur-md transition-all",
-        isNat20
-          ? "border-[#d4af37] shadow-[0_0_24px_rgba(212,175,55,0.35)]"
-          : isNat1
-            ? "border-rose-500 shadow-[0_0_22px_rgba(225,29,72,0.3)]"
-            : "border-[#b08d57]/70"
+        "no-print fixed right-4 bottom-4 z-[var(--z-toast)] w-[min(365px,calc(100vw-2rem))] rounded-xl border bg-[#141418]/95 p-3 shadow-2xl backdrop-blur-md transition-all",
+        ritualCast?.damageOnly
+          ? "border-[#b08d57]/70"
+          : isNat20
+            ? "border-[#d4af37] shadow-[0_0_24px_rgba(212,175,55,0.35)]"
+            : isNat1 || (ritualCast && !ritualCast.passed)
+              ? "border-rose-500/80 shadow-[0_0_22px_rgba(225,29,72,0.28)]"
+              : "border-[#b08d57]/70"
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -90,62 +123,157 @@ export function OrdemDirectRollToast({
         </div>
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1">
-          {roll.res.dice.map((die, idx) => {
-            const isChosen = die === roll.res.chosen;
-            return (
+      {!ritualCast?.damageOnly ? (
+        <div className="mt-2">
+          {ritualCast ? (
+            <div className="mb-1 flex items-center justify-between text-[10px]">
+              <span className="font-semibold tracking-wider text-[#b8b0a2] uppercase">
+                Ocultismo · DT {ritualCast.dt}
+              </span>
               <span
-                key={`${idx}-${die}`}
                 className={cn(
-                  "font-mono-num inline-flex h-7 min-w-7 items-center justify-center rounded-md border px-1.5 text-xs font-bold",
-                  isChosen && isNat20
-                    ? "border-[#d4af37] bg-[#d4af37]/25 text-[#f3d478]"
-                    : isChosen && isNat1
-                      ? "border-rose-500 bg-rose-600/25 text-rose-200"
-                      : isChosen
-                        ? "border-[#b08d57] bg-[#b08d57]/20 text-[#ece7de]"
-                        : "border-white/10 bg-black/30 text-[#938b7f] opacity-65"
+                  "rounded px-1.5 py-0.5 font-bold uppercase",
+                  ritualCast.passed
+                    ? "bg-emerald-950/70 text-emerald-300"
+                    : ritualCast.severeFail
+                      ? "bg-rose-950/80 text-rose-200"
+                      : "bg-amber-950/80 text-amber-200"
                 )}
               >
-                {die}
+                {ritualCast.passed ? "Passou" : ritualCast.severeFail ? "Falha ≥5" : "Falhou"}
               </span>
-            );
-          })}
-        </div>
+            </div>
+          ) : null}
 
-        <div className="font-mono-num shrink-0 text-right">
-          <span className="text-[11px] text-[#b8b0a2]">
-            {roll.res.chosen} {bonusStr} ={" "}
-          </span>
-          <strong
-            className={cn(
-              "text-lg font-extrabold",
-              isNat20 ? "text-[#f3d478]" : isNat1 ? "text-rose-300" : "text-[#e6dfd3]"
-            )}
-          >
-            {roll.res.total}
-          </strong>
-        </div>
-      </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1">
+              {roll.res.dice.map((die, idx) => {
+                const isChosen = die === roll.res.chosen;
+                return (
+                  <span
+                    key={`${idx}-${die}`}
+                    className={cn(
+                      "font-mono-num inline-flex h-7 min-w-7 items-center justify-center rounded-md border px-1.5 text-xs font-bold",
+                      isChosen && isNat20
+                        ? "border-[#d4af37] bg-[#d4af37]/25 text-[#f3d478]"
+                        : isChosen && isNat1
+                          ? "border-rose-500 bg-rose-600/25 text-rose-200"
+                          : isChosen
+                            ? "border-[#b08d57] bg-[#b08d57]/20 text-[#ece7de]"
+                            : "border-white/10 bg-black/30 text-[#938b7f] opacity-65"
+                    )}
+                  >
+                    {die}
+                  </span>
+                );
+              })}
+            </div>
 
-      {isNat20 || isNat1 ? (
-        <p
-          className={cn(
-            "mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider",
-            isNat20 ? "text-[#f3d478]" : "text-rose-300"
-          )}
-        >
-          {isNat20 ? (
-            <>
-              <Sparkles className="h-3 w-3" /> 20 Natural!
-            </>
-          ) : (
-            <>
-              <AlertTriangle className="h-3 w-3" /> 1 Natural (Desastre)
-            </>
-          )}
-        </p>
+            <div className="font-mono-num shrink-0 text-right">
+              <span className="text-[11px] text-[#b8b0a2]">
+                {roll.res.chosen} {bonusStr} ={" "}
+              </span>
+              <strong
+                className={cn(
+                  "text-lg font-extrabold",
+                  isNat20 ? "text-[#f3d478]" : isNat1 ? "text-rose-300" : "text-[#e6dfd3]"
+                )}
+              >
+                {roll.res.total}
+              </strong>
+            </div>
+          </div>
+
+          {isNat20 || isNat1 ? (
+            <p
+              className={cn(
+                "mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider",
+                isNat20 ? "text-[#f3d478]" : "text-rose-300"
+              )}
+            >
+              {isNat20 ? (
+                <>
+                  <Sparkles className="h-3 w-3" /> 20 Natural!
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="h-3 w-3" /> 1 Natural (Desastre)
+                </>
+              )}
+            </p>
+          ) : null}
+
+          {ritualCast && !ritualCast.passed && ritualCast.sanLossOnFail > 0 && onApplyParanormalLoss ? (
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-rose-500/35 bg-rose-950/30 px-2.5 py-1.5">
+              <span className="text-[11px] text-rose-200">
+                Custo do Paranormal:{" "}
+                <strong className="font-mono-num">
+                  −{ritualCast.sanLossOnFail} {ritualCast.usePd ? "PD" : "SAN"}
+                  {ritualCast.severeFail ? " e −1 Máx" : ""}
+                </strong>
+              </span>
+              {applied ? (
+                <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-300">
+                  <Check className="h-3 w-3" /> Aplicada
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onApplyParanormalLoss(ritualCast.sanLossOnFail, ritualCast.severeFail);
+                    setAppliedLossId(roll.id);
+                  }}
+                  className="rounded border border-rose-500/60 bg-rose-900/60 px-2 py-0.5 text-[10.5px] font-bold text-white hover:bg-rose-800/80"
+                >
+                  Aplicar perda
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {ritualCast?.damageRoll ? (
+        <div className={cn("rounded-lg border border-white/10 bg-black/30 p-2", !ritualCast.damageOnly && "mt-2.5")}>
+          <div className="flex items-center justify-between gap-2 text-[10px]">
+            <span className="font-semibold tracking-wider text-[#b8b0a2] uppercase">
+              {ritualCast.damageRoll.kind === "cura"
+                ? "Cura"
+                : ritualCast.damageRoll.kind === "bonus"
+                  ? "Bônus de Dano"
+                  : "Dano"}{" "}
+              · {ritualCast.damageRoll.label}
+            </span>
+            <span className="font-mono-num text-[#d4af37]">{ritualCast.damageRoll.formula}</span>
+          </div>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1">
+              {ritualCast.damageRoll.dice.map((d, idx) => (
+                <span
+                  key={`${idx}-${d}`}
+                  className="font-mono-num inline-flex h-6 min-w-6 items-center justify-center rounded border border-white/12 bg-black/40 px-1.5 text-[11px] font-bold text-[#ece7de]"
+                >
+                  {d}
+                </span>
+              ))}
+              {ritualCast.damageRoll.modifier !== 0 ? (
+                <span className="font-mono-num text-[11px] text-[#b8b0a2]">
+                  {ritualCast.damageRoll.modifier > 0
+                    ? `+ ${ritualCast.damageRoll.modifier}`
+                    : `− ${Math.abs(ritualCast.damageRoll.modifier)}`}
+                </span>
+              ) : null}
+            </div>
+            <strong
+              className={cn(
+                "font-mono-num text-lg font-extrabold",
+                ritualCast.damageRoll.kind === "cura" ? "text-emerald-300" : "text-[#f3d478]"
+              )}
+            >
+              {ritualCast.damageRoll.total}
+            </strong>
+          </div>
+        </div>
       ) : null}
     </div>
   );

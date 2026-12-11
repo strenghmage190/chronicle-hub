@@ -19,13 +19,13 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
-import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
-import { ritualPeOptions } from "@/lib/systems/ordem";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { OrdemCompendiumTab } from "@/components/character/OrdemCompendiumDrawer";
+import { OrdemRitualCard } from "@/components/character/OrdemRitualCard";
+import { CollectibleArcanaCard } from "@/components/rpg/CollectibleArcanaCard";
 
 const OrdemCompendiumDrawer = dynamic(
   () => import("@/components/character/OrdemCompendiumDrawer").then((m) => m.OrdemCompendiumDrawer),
@@ -73,6 +73,7 @@ import {
   ORDEM_SKILL_ATTRIBUTE,
   ORDEM_TRAINED_ONLY_SKILLS,
   applyOrdemResourceDelta,
+  calcOrdemRitualDt,
   getOrdemCategoryLimits,
   getOrdemExposureSteps,
   ORDEM_SKILLS,
@@ -88,10 +89,15 @@ import {
   type OrdemElement,
   type OrdemInventoryItem,
   type OrdemItemCategory,
+  type OrdemRitual,
   type OrdemSystemData,
   type OrdemTrainingBonus,
 } from "@/lib/systems/ordem";
-import { getOrdemRitualSymbolSrc, ORDEM_ELEMENT_SYMBOLS } from "@/lib/systems/ordemAssets";
+import {
+  rollOrdemDiceFormula,
+  type OrdemRitualVersionView,
+} from "@/lib/systems/ordemRitualParser";
+import { ORDEM_ELEMENT_SYMBOLS } from "@/lib/systems/ordemAssets";
 import { cn, safeUuid } from "@/lib/utils";
 import type { CampaignMember, CharacterData } from "@/lib/v5/types";
 
@@ -134,14 +140,6 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const [compendiumTab, setCompendiumTab] = useState<OrdemCompendiumTab>("rituals");
   const [flash, setFlash] = useState<"none" | "damage" | "xp">("none");
   const [castingRitualId, setCastingRitualId] = useState<string | null>(null);
-  const [ritualVersionById, setRitualVersionById] = useState<Record<string, string>>({});
-  const [paranormalCostPrompt, setParanormalCostPrompt] = useState<{
-    ritualName: string;
-    peSpent: number;
-    dt: number;
-    sanLossOnFail: number;
-    permanentLossMargin: number;
-  } | null>(null);
 
   const prevRef = useRef<CharacterData | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -418,6 +416,164 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     void fn(campaign.id, payload).catch((err) =>
       pushToast({
         title: "Erro ao registrar rolagem",
+        description: formatFirebaseError(err),
+        variant: "error",
+      })
+    );
+  };
+
+  const ritualDt = calcOrdemRitualDt(
+    ordem.nex,
+    ordem.attributes.pre,
+    ordem.classe,
+    ordem.survivorStage ?? 1
+  );
+
+  const handleCastRitual = (ritual: OrdemRitual, version: OrdemRitualVersionView) => {
+    setCastingRitualId(ritual.id);
+    setTimeout(() => setCastingRitualId((prev) => (prev === ritual.id ? null : prev)), 620);
+
+    if (canEdit && version.costPe > 0) {
+      handleAdjustResource(usePd ? "pd" : "pe", -version.costPe);
+    }
+
+    const occultAttr = ordem.attributes.int;
+    const occultBonus = ordem.skills["Ocultismo"] ?? 0;
+    const occultRes = rollOrdemCheck(occultAttr, occultBonus, Math.random, 20, 0);
+    const costInfo = calcParanormalCost(version.costPe);
+    const passed = occultRes.total >= costInfo.dt;
+    const severeFail = !passed && costInfo.dt - occultRes.total >= costInfo.permanentLossMargin;
+    const dmgRes = version.damage ? rollOrdemDiceFormula(version.damage.formula) : null;
+
+    setDirectRollToast({
+      id: makeId(),
+      label: `${ritual.name} · ${version.label}`,
+      subtitle: `${version.costPe} PE`,
+      attrVal: occultAttr,
+      bonus: occultBonus,
+      extraDice: 0,
+      extraBonus: 0,
+      secret: false,
+      res: occultRes,
+      ritualCast: {
+        ritualName: ritual.name,
+        versionLabel: version.label,
+        element: ritual.element,
+        peSpent: version.costPe,
+        dt: costInfo.dt,
+        sanLossOnFail: costInfo.sanLossOnFail,
+        usePd,
+        passed,
+        severeFail,
+        damageRoll:
+          dmgRes && version.damage
+            ? {
+                formula: version.damage.formula,
+                kind: version.damage.kind,
+                label: version.damage.label,
+                dice: dmgRes.dice,
+                modifier: dmgRes.modifier,
+                total: dmgRes.total,
+              }
+            : null,
+      },
+    });
+
+    if (!user) return;
+    const summaryParts = [
+      `Ocultismo: ${occultRes.summary} (DT ${costInfo.dt} · ${passed ? "Passou" : severeFail ? "Falha ≥5" : "Falhou"})`,
+    ];
+    if (dmgRes && version.damage) {
+      summaryParts.push(`${version.damage.kind === "cura" ? "Cura" : "Dano"} ${dmgRes.summary}`);
+    }
+    void logDiceRoll(campaign.id, {
+      rollerUid: user.uid,
+      rollerName: character.name,
+      system: "ordem_paranormal",
+      rollType: "ordem_ritual",
+      label: `${ritual.name} · ${version.label} (${version.costPe} PE)`,
+      summary: summaryParts.join(" | "),
+      details: {
+        dice: occultRes.dice,
+        chosen: occultRes.chosen,
+        bonus: occultRes.bonus,
+        total: occultRes.total,
+        dt: costInfo.dt,
+        passed,
+        ...(dmgRes ? { damageTotal: dmgRes.total, damageDice: dmgRes.dice } : {}),
+      },
+      outcome: occultRes.outcome,
+    }).catch((err) =>
+      pushToast({
+        title: "Erro ao registrar conjuração",
+        description: formatFirebaseError(err),
+        variant: "error",
+      })
+    );
+  };
+
+  const handleRollRitualDamageOnly = (ritual: OrdemRitual, version: OrdemRitualVersionView) => {
+    if (!version.damage) return;
+    const dmgRes = rollOrdemDiceFormula(version.damage.formula);
+    const dummyCheck = {
+      dice: dmgRes.dice,
+      chosen: dmgRes.total,
+      bonus: dmgRes.modifier,
+      total: dmgRes.total,
+      disadvantage: false,
+      outcome: "normal" as const,
+      summary: dmgRes.summary,
+    };
+
+    setDirectRollToast({
+      id: makeId(),
+      label: `${ritual.name} · ${version.label}`,
+      subtitle: version.damage.kind === "cura" ? "Cura" : "Dano",
+      attrVal: 0,
+      bonus: 0,
+      extraDice: 0,
+      extraBonus: 0,
+      secret: false,
+      res: dummyCheck,
+      ritualCast: {
+        ritualName: ritual.name,
+        versionLabel: version.label,
+        element: ritual.element,
+        peSpent: 0,
+        dt: 0,
+        sanLossOnFail: 0,
+        usePd,
+        passed: true,
+        severeFail: false,
+        damageOnly: true,
+        damageRoll: {
+          formula: version.damage.formula,
+          kind: version.damage.kind,
+          label: version.damage.label,
+          dice: dmgRes.dice,
+          modifier: dmgRes.modifier,
+          total: dmgRes.total,
+        },
+      },
+    });
+
+    if (!user) return;
+    void logDiceRoll(campaign.id, {
+      rollerUid: user.uid,
+      rollerName: character.name,
+      system: "ordem_paranormal",
+      rollType: "ordem_damage",
+      label: `${ritual.name} · ${version.label} (${version.damage.kind})`,
+      summary: dmgRes.summary,
+      details: {
+        dice: dmgRes.dice,
+        modifier: dmgRes.modifier,
+        total: dmgRes.total,
+      },
+      outcome: "normal",
+    }).catch((err) =>
+      pushToast({
+        title: "Erro ao registrar dano",
         description: formatFirebaseError(err),
         variant: "error",
       })
@@ -1069,77 +1225,6 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
               </div>
             ) : null}
 
-            {paranormalCostPrompt ? (
-              <div className="rounded-xl border border-amber-500/50 bg-amber-950/35 p-3 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-bold text-amber-200">
-                      Custo do Paranormal — {paranormalCostPrompt.ritualName}
-                    </p>
-                    <p className="text-[11px] text-[var(--text-secondary)]">
-                      Teste de Ocultismo <strong className="font-mono-num text-amber-300">DT {paranormalCostPrompt.dt}</strong> (20 + {paranormalCostPrompt.peSpent} PE). Falha: perde{" "}
-                      <strong className="text-red-300">{paranormalCostPrompt.sanLossOnFail} {usePd ? "PD" : "SAN"}</strong>.{" "}
-                      <span className="font-semibold text-red-400">
-                        Falha por 5+: -1 {usePd ? "PD" : "SAN"} permanente.
-                      </span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        requestDiceRoll({
-                          label: `Custo do Paranormal (DT ${paranormalCostPrompt.dt})`,
-                          skillKey: "Ocultismo",
-                          characterId,
-                          characterName: character.name,
-                          ordemAttr: ordem.attributes.int,
-                          ordemBonus: ordem.skills["Ocultismo"] ?? 0,
-                          autoRoll: true,
-                        })
-                      }
-                      className="rounded bg-amber-600/85 px-2.5 py-1 text-[11px] font-bold text-black hover:bg-amber-500"
-                    >
-                      Testar Ocultismo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void handleAdjustResource(usePd ? "pd" : "san", -paranormalCostPrompt.sanLossOnFail);
-                        setParanormalCostPrompt(null);
-                      }}
-                      className="rounded border border-red-500/50 bg-red-950/60 px-2.5 py-1 text-[11px] font-semibold text-red-200"
-                    >
-                      Falhou (−{paranormalCostPrompt.sanLossOnFail})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (usePd) {
-                          const nextMax = Math.max(1, pdMax - 1);
-                          updateOrdem({ pdMax: nextMax, pdCurrent: Math.max(0, Math.min(nextMax, pdCurrent - paranormalCostPrompt.sanLossOnFail)) }, true);
-                        } else {
-                          const nextMax = Math.max(1, ordem.sanMax - 1);
-                          updateOrdem({ sanMax: nextMax, sanCurrent: Math.max(0, Math.min(nextMax, ordem.sanCurrent - paranormalCostPrompt.sanLossOnFail)) }, true);
-                        }
-                        setParanormalCostPrompt(null);
-                      }}
-                      className="rounded border border-red-600 bg-red-900/70 px-2.5 py-1 text-[11px] font-bold text-white"
-                    >
-                      Falha ≥5 (−1 Máx)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setParanormalCostPrompt(null)}
-                      className="rounded px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-white"
-                    >
-                      Passou
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
             {ordem.rituals.length === 0 ? (
               <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
                 Nenhum ritual aprendido. Use o Compêndio para adicionar rituais.
@@ -1149,250 +1234,34 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 {ordem.rituals
                   .filter((r) => ritualElementFilter === "Todos" || r.element === ritualElementFilter)
                   .filter((r) => !ritualSearch.trim() || r.name.toLowerCase().includes(ritualSearch.trim().toLowerCase()))
-                  .map((ritual) => {
-                  const tone = getOrdemElementTone(ritual.element);
-                  const options = ritualPeOptions(ritual.costPe, ritual.description);
-                  const selectedVersion = ritualVersionById[ritual.id] ?? options[0]?.name ?? "Normal";
-                  const activeOption = options.find((o) => o.name === selectedVersion) ?? options[0] ?? { name: "Normal", cost: ritual.costPe };
-                  const ritualSymbolSrc = getOrdemRitualSymbolSrc(ritual.name, ritual.element, "dark");
-                  const isFlashing = castingRitualId === ritual.id;
-                  const openRitual = (version: string, cost: number, autoRoll = false) => requestDiceRoll({
-                    label: `${ritual.name} · ${version}`, characterId, characterName: character.name,
-                    ordemAttr: ordem.attributes.pre, ordemBonus: ordem.skills["Ocultismo"] ?? 0,
-                    ordemElement: ritual.element, ordemPeCost: cost, autoRoll,
-                  });
-                  const handleCastRitual = () => {
-                    setCastingRitualId(ritual.id);
-                    setTimeout(() => setCastingRitualId((prev) => (prev === ritual.id ? null : prev)), 620);
-                    if (activeOption.cost > 0) {
-                      handleAdjustResource(usePd ? "pd" : "pe", -activeOption.cost);
-                    }
-                    setParanormalCostPrompt({
-                      ritualName: `${ritual.name} (${activeOption.name})`,
-                      peSpent: activeOption.cost,
-                      ...calcParanormalCost(activeOption.cost),
-                    });
-                  };
-                  return (
-                    <PowerAccordionRow
+                  .map((ritual) => (
+                    <OrdemRitualCard
                       key={ritual.id}
-                      cardTheme={{system:"ordem", element:ritual.element}}
-                      inscription={`${ritual.circle}º círculo · ${ritual.element}`}
-                      level={ritual.circle}
-                      name={ritual.name}
-                      cost={`${activeOption.cost} PE`}
-                      dicePool={`${ritual.execution} · ${ritual.range}`}
-                      description={ritual.description}
-                      icon={
-                        ritualSymbolSrc ? (
-                          <img
-                            src={ritualSymbolSrc}
-                            alt=""
-                            className={cn("object-contain", isFlashing && "ordem-cast-flash")}
-                          />
-                        ) : (
-                          <OrdemElementSymbol element={ritual.element} size="sm" />
+                      ritual={ritual}
+                      dtRitual={ritualDt}
+                      canEdit={canEdit}
+                      isEditMode={isEditMode}
+                      isFlashing={castingRitualId === ritual.id}
+                      onCast={handleCastRitual}
+                      onRollDamageOnly={handleRollRitualDamageOnly}
+                      onUpdate={(patch, immediate) =>
+                        updateOrdem(
+                          {
+                            rituals: ordem.rituals.map((r) =>
+                              r.id === ritual.id ? { ...r, ...patch } : r
+                            ),
+                          },
+                          immediate
                         )
                       }
-                      className={tone ? cn(tone.border, tone.bg) : undefined}
-                      canRoll={false}
-                      actions={
-                        <div className="flex w-full flex-col gap-1.5">
-                          <div className="grid grid-cols-3 gap-1">
-                            {options.map((option) => (
-                              <button
-                                type="button"
-                                key={option.name}
-                                onClick={() =>
-                                  setRitualVersionById((prev) => ({ ...prev, [ritual.id]: option.name }))
-                                }
-                                className={cn(
-                                  "font-mono-num min-w-0 truncate whitespace-nowrap rounded border px-1 py-1 text-[9.5px] font-semibold transition",
-                                  activeOption.name === option.name
-                                    ? "border-[var(--accent)] bg-[var(--accent)]/25 text-[#ece7de]"
-                                    : "border-[var(--border)] bg-black/30 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                                )}
-                              >
-                                {option.name === "Normal" ? "Padrão" : option.name === "Discente" ? "Disc" : "Verd"} {option.cost}
-                              </button>
-                            ))}
-                          </div>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openRitual(activeOption.name, activeOption.cost, true)}
-                              className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--border)] bg-black/35 px-1.5 py-1.5 text-[10.5px] font-semibold text-[#ece7de] hover:border-[var(--accent)]"
-                            >
-                              <Dices className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" /> Rolar
-                            </button>
-                            {canEdit ? (
-                              <button
-                                type="button"
-                                onClick={handleCastRitual}
-                                className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded border border-[var(--accent)]/60 bg-[var(--accent)]/20 px-1.5 py-1.5 text-[10.5px] font-bold text-[#e6dfd3] hover:bg-[var(--accent)]/35"
-                              >
-                                <Sparkles className="h-3 w-3 shrink-0 text-[var(--accent)]" /> Conjurar {activeOption.cost}
-                              </button>
-                            ) : <span />}
-                          </div>
-                        </div>
-                      }
-                      isEditMode={canEdit && isEditMode}
                       onRemove={() =>
                         updateOrdem(
                           { rituals: ordem.rituals.filter((r) => r.id !== ritual.id) },
                           true
                         )
                       }
-                      editForm={
-                        <div className="space-y-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              type="text"
-                              value={ritual.name}
-                              onChange={(e) =>
-                                updateOrdem({
-                                  rituals: ordem.rituals.map((r) =>
-                                    r.id === ritual.id ? { ...r, name: e.target.value } : r
-                                  ),
-                                })
-                              }
-                              className="min-w-[140px] flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-semibold"
-                            />
-                            <div className="flex flex-wrap gap-1">
-                              {ORDEM_ELEMENTS.map((el) => (
-                                <button
-                                  key={el}
-                                  type="button"
-                                  onClick={() =>
-                                    updateOrdem(
-                                      {
-                                        rituals: ordem.rituals.map((r) =>
-                                          r.id === ritual.id ? { ...r, element: el } : r
-                                        ),
-                                      },
-                                      true
-                                    )
-                                  }
-                                  className={cn(
-                                    "rounded border px-1.5 py-0.5 text-[10px] font-semibold",
-                                    ritual.element === el
-                                      ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
-                                      : "border-[var(--border)] text-[var(--text-muted)]"
-                                  )}
-                                >
-                                  {el}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-                            <label className="space-y-0.5 text-[var(--text-muted)]">
-                              <span>Círculo</span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={4}
-                                value={ritual.circle}
-                                onChange={(e) =>
-                                  updateOrdem(
-                                    {
-                                      rituals: ordem.rituals.map((r) =>
-                                        r.id === ritual.id
-                                          ? {
-                                              ...r,
-                                              circle: Math.max(
-                                                1,
-                                                Math.min(4, Number(e.target.value) || 1)
-                                              ),
-                                            }
-                                          : r
-                                      ),
-                                    },
-                                    true
-                                  )
-                                }
-                                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
-                              />
-                            </label>
-                            <label className="space-y-0.5 text-[var(--text-muted)]">
-                              <span>Custo PE</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={30}
-                                value={ritual.costPe}
-                                onChange={(e) =>
-                                  updateOrdem(
-                                    {
-                                      rituals: ordem.rituals.map((r) =>
-                                        r.id === ritual.id
-                                          ? {
-                                              ...r,
-                                              costPe: Math.max(0, Number(e.target.value) || 0),
-                                            }
-                                          : r
-                                      ),
-                                    },
-                                    true
-                                  )
-                                }
-                                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs text-amber-300"
-                              />
-                            </label>
-                            <label className="space-y-0.5 text-[var(--text-muted)]">
-                              <span>Execução</span>
-                              <input
-                                type="text"
-                                value={ritual.execution}
-                                onChange={(e) =>
-                                  updateOrdem({
-                                    rituals: ordem.rituals.map((r) =>
-                                      r.id === ritual.id
-                                        ? { ...r, execution: e.target.value }
-                                        : r
-                                    ),
-                                  })
-                                }
-                                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
-                              />
-                            </label>
-                            <label className="space-y-0.5 text-[var(--text-muted)]">
-                              <span>Alcance</span>
-                              <input
-                                type="text"
-                                value={ritual.range}
-                                onChange={(e) =>
-                                  updateOrdem({
-                                    rituals: ordem.rituals.map((r) =>
-                                      r.id === ritual.id ? { ...r, range: e.target.value } : r
-                                    ),
-                                  })
-                                }
-                                className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
-                              />
-                            </label>
-                          </div>
-                          <textarea
-                            rows={2}
-                            value={ritual.description}
-                            onChange={(e) =>
-                              updateOrdem({
-                                rituals: ordem.rituals.map((r) =>
-                                  r.id === ritual.id
-                                    ? { ...r, description: e.target.value }
-                                    : r
-                                ),
-                              })
-                            }
-                            placeholder="Descrição e aprimoramentos..."
-                            className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] p-2 text-xs"
-                          />
-                        </div>
-                      }
                     />
-                  );
-                })}
+                  ))}
               </div>
             )}
           </div>
@@ -2176,7 +2045,67 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     <OrdemDirectRollToast
       roll={directRollToast}
       onClose={() => setDirectRollToast(null)}
-      onReroll={(prev) => executeDirectOrdemRoll(prev)}
+      onApplyParanormalLoss={
+        canEdit
+          ? (loss, reduceMax) => {
+              if (!reduceMax) {
+                handleAdjustResource(usePd ? "pd" : "san", -loss);
+                return;
+              }
+              if (usePd) {
+                const nextMax = Math.max(1, pdMax - 1);
+                updateOrdem(
+                  { pdMax: nextMax, pdCurrent: Math.max(0, Math.min(nextMax, pdCurrent - loss)) },
+                  true
+                );
+              } else {
+                const nextMax = Math.max(1, ordem.sanMax - 1);
+                updateOrdem(
+                  { sanMax: nextMax, sanCurrent: Math.max(0, Math.min(nextMax, ordem.sanCurrent - loss)) },
+                  true
+                );
+              }
+            }
+          : undefined
+      }
+      onReroll={(prev) => {
+        if (!prev.ritualCast) {
+          executeDirectOrdemRoll(prev);
+          return;
+        }
+        const rc = prev.ritualCast;
+        if (rc.damageOnly && rc.damageRoll) {
+          const dmgRes = rollOrdemDiceFormula(rc.damageRoll.formula);
+          setDirectRollToast({
+            ...prev,
+            id: makeId(),
+            res: { ...prev.res, dice: dmgRes.dice, chosen: dmgRes.total, total: dmgRes.total, summary: dmgRes.summary },
+            ritualCast: {
+              ...rc,
+              damageRoll: { ...rc.damageRoll, dice: dmgRes.dice, modifier: dmgRes.modifier, total: dmgRes.total },
+            },
+          });
+          return;
+        }
+        const occultRes = rollOrdemCheck(prev.attrVal, prev.bonus, Math.random, 20, prev.extraDice);
+        const passed = occultRes.total >= rc.dt;
+        const severeFail = !passed && rc.dt - occultRes.total >= 5;
+        const dmgRes = rc.damageRoll ? rollOrdemDiceFormula(rc.damageRoll.formula) : null;
+        setDirectRollToast({
+          ...prev,
+          id: makeId(),
+          res: occultRes,
+          ritualCast: {
+            ...rc,
+            passed,
+            severeFail,
+            damageRoll:
+              dmgRes && rc.damageRoll
+                ? { ...rc.damageRoll, dice: dmgRes.dice, modifier: dmgRes.modifier, total: dmgRes.total }
+                : null,
+          },
+        });
+      }}
     />
     </div>
   );
