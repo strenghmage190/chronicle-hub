@@ -1,13 +1,18 @@
+import {
+  mutationByCode,
+  type AssimilacaoMutationCatalogEntry,
+} from "@/lib/compendium/assimilacao";
+import { Specimen } from "./MutationSpecimen";
 import type { ReactNode } from "react";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import type { AssimilacaoMutationCategory } from "@/lib/systems/assimilacao";
 import { CollectibleArcanaCard } from "./CollectibleArcanaCard";
 
 const specimens = {
-  evolutiva: { suit: "hearts", art: "04", label: "Evolutiva" },
-  inoportuna: { suit: "spades", art: "09", label: "Inoportuna" },
-  adaptativa: { suit: "diamonds", art: "12", label: "Adaptativa" },
-  singular: { suit: "clubs", art: "18", label: "Singular" },
+  evolutiva: { suit: "hearts", label: "Evolutiva" },
+  inoportuna: { suit: "spades", label: "Inoportuna" },
+  adaptativa: { suit: "diamonds", label: "Adaptativa" },
+  singular: { suit: "clubs", label: "Singular" },
 } as const;
 
 interface MutationCardProps {
@@ -16,9 +21,12 @@ interface MutationCardProps {
     cardCode: string;
     category: AssimilacaoMutationCategory;
     description: string;
+    levels?: AssimilacaoMutationCatalogEntry["levels"];
     levelOne?: string;
     rank?: number;
+    acquiredLevels?: number[];
   };
+  levelAction?: (level: number) => ReactNode;
   actions?: ReactNode;
   homebrew?: boolean;
 }
@@ -26,33 +34,86 @@ interface MutationCardProps {
 export function MutationCard({
   mutation,
   actions,
+  levelAction,
   homebrew,
 }: MutationCardProps) {
   const specimen = specimens[mutation.category];
+  const official = mutationByCode.get(mutation.cardCode);
+  const card =
+    !homebrew && official?.name === mutation.name ? official : undefined;
+  const levels = card?.levels ?? mutation.levels;
+  const owned =
+    mutation.acquiredLevels ?? (mutation.rank ? [mutation.rank] : []);
   return (
     <CollectibleArcanaCard
       title={mutation.name}
       theme={{ system: "assimilacao", suit: specimen.suit }}
       inscription={mutation.cardCode}
       subtitle={specimen.label}
-      cost={[mutation.rank && `Nível ${mutation.rank}`, homebrew && "Homebrew"]
-        .filter(Boolean)
-        .join(" · ")}
+      cost={
+        levels
+          ? levels.map((_, i) => (
+              <span
+                className="assim-level"
+                key={i}
+                data-owned={owned.includes(i + 1)}
+              >
+                {owned.includes(i + 1) && "✓ "}Nv. {i + 1}
+              </span>
+            ))
+          : homebrew && "Homebrew"
+      }
       art={
-        <img
-          loading="lazy"
-          src={`/images/assimilacao/infectados/infectado-${specimen.art}.webp`}
-          alt=""
-        />
+        <>
+          <Specimen code={mutation.cardCode} />
+          <span className="assim-card-corner">{mutation.cardCode}</span>
+        </>
       }
       actions={actions}
     >
-      <AssimilationRuleText text={mutation.description} />
-      {mutation.levelOne && (
-        <p>
-          <b>✦ Nível 1</b> · <AssimilationRuleText text={mutation.levelOne} />
-        </p>
+      <p>
+        <AssimilationRuleText
+          text={card?.description ?? mutation.description}
+        />
+      </p>
+      {levels ? (
+        <MutationAbilities levels={levels} action={levelAction} />
+      ) : (
+        mutation.levelOne && (
+          <p>
+            <AssimilationRuleText text={mutation.levelOne} />
+          </p>
+        )
       )}
     </CollectibleArcanaCard>
   );
+}
+
+export function MutationAbilities({
+  levels,
+  action,
+}: {
+  levels: NonNullable<AssimilacaoMutationCatalogEntry["levels"]>;
+  action?: (level: number) => ReactNode;
+}) {
+  return levels.map((ability, i) => (
+    <div key={i} className="assim-ability">
+      <strong>
+        Nv. {i + 1} · {ability.name}
+      </strong>
+      <small>
+        {ability.minimum ? `Assimilação ${ability.minimum}+ · ` : ""}Custo{" "}
+        <AssimilationRuleText
+          text={Array.from(
+            ability.cost,
+            (s) => ({ A: "[Sucesso]", B: "[Adaptação]", C: "[Pressão]" })[s],
+          ).join(" ")}
+        />
+      </small>
+      <p>
+        <AssimilationRuleText text={ability.effect} />
+      </p>
+      {action?.(i + 1)}
+    </div>
+  ));
 }

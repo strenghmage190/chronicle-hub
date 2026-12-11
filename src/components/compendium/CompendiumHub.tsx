@@ -23,6 +23,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { CompendiumMechanics } from "./CompendiumMechanics";
 import { RpgPanel, OrnamentDivider } from "@/components/rpg";
 import { CompendiumEmblem } from "@/components/rpg/CompendiumEmblem";
+import { MutationAbilities } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
@@ -557,7 +558,7 @@ function CampaignCompendium() {
             <CompendiumMechanics item={selectedItem}/>
             <OrnamentDivider/>
             <MarkdownContent content={selectedItem.descricao || "Sem descrição."} className="rpg-prose max-w-prose text-base leading-relaxed" renderText={assim ? text => <AssimilationRuleText text={text}/> : undefined}/>
-            {selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
+            {selectedItem.habilidadesAssimilacao ? <MutationAbilities levels={selectedItem.habilidadesAssimilacao}/> : selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
           </> : categoryFilter === "Arma" ? <>
             <h2 className="font-display text-3xl">Armas da campanha</h2>
             <p>{categoryItems.length ? "Selecione uma arma para consultar o dano ou rolar o ataque." : "Escolha um modelo no acervo para cadastrar a primeira arma."}</p>

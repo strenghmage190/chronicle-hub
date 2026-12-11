@@ -128,6 +128,7 @@ type TrayResult =
       sheetId?: string;
       keepAll: boolean;
       isAssimilationTest?: boolean;
+      clarity?: boolean;
       testOutcome?: {
         addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
         projectedPressures: number;
@@ -803,27 +804,23 @@ function StandardDiceDrawer({
         await spendAssimilacaoRollPoints(campaign.id, trayResult.sheetId, 1, 0);
         setTrayResult({ ...trayResult, res: { ...res, keepCount: res.keepCount + 1 } });
       } else {
-        let testOutcome:
-          | {
-              addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
-              projectedPressures: number;
-              lostToAssimilation: boolean;
-            }
-          | undefined;
-        if (trayResult.isAssimilationTest && trayResult.sheetId) {
+        const pressure = trayResult.clarity ? 0 : kept.pressao;
+        let testOutcome = trayResult.testOutcome;
+        if (trayResult.isAssimilationTest && trayResult.sheetId && !testOutcome) {
           testOutcome = await recordAssimilationTestResult(campaign.id, trayResult.sheetId, {
             sucesso: kept.sucesso,
             adaptacao: kept.adaptacao,
-            pressao: kept.pressao,
+            pressao: pressure,
           });
+          setTrayResult({ ...trayResult, testOutcome });
         }
         const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
         await log(campaign.id, {
           rollerUid: user.uid, rollerName: trayResult.owner, system: "assimilacao",
           rollType: "assimilacao_pool", label: trayResult.label,
-          summary: `${kept.dice.length}/${res.dice.length} mantidos · Sucesso ${kept.sucesso} · Adaptação ${kept.adaptacao} · Pressão ${kept.pressao}`,
-          details: { dice: kept.dice.map(d => `${d.dieType}:${formatAssimilacaoFace(d)}`), keptIndices: assimKeptIndices, keepCount: res.keepCount, sucesso: kept.sucesso, adaptacao: kept.adaptacao, pressao: kept.pressao },
-          outcome: kept.sucesso ? "success" : kept.pressao ? "pressure" : "neutral",
+          summary: `${kept.dice.length}/${res.dice.length} mantidos · Sucesso ${kept.sucesso} · Adaptação ${kept.adaptacao} · Pressão ${pressure}`,
+          details: { dice: kept.dice.map(d => `${d.dieType}:${formatAssimilacaoFace(d)}`), keptIndices: assimKeptIndices, keepCount: res.keepCount, sucesso: kept.sucesso, adaptacao: kept.adaptacao, pressao: pressure },
+          outcome: kept.sucesso ? "success" : pressure ? "pressure" : "neutral",
         });
         setTrayResult({ ...trayResult, confirmed: true, testOutcome });
       }
@@ -1961,7 +1958,8 @@ function StandardDiceDrawer({
                 ) : trayResult.kind === "assimilacao" ? (
                   <div className="space-y-3">
                     {(() => {
-                      const { sucesso: sumS, adaptacao: sumA, pressao: sumP } = summarizeKeptDice(trayResult.res, assimKeptIndices);
+                      const { sucesso: sumS, adaptacao: sumA, pressao: rolledPressure } = summarizeKeptDice(trayResult.res, assimKeptIndices);
+                      const sumP = trayResult.clarity ? 0 : rolledPressure;
                       return (
                         <>
                           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
@@ -2044,6 +2042,10 @@ function StandardDiceDrawer({
                           )}
                           {trayResult.isAssimilationTest && (
                             <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 text-xs space-y-2">
+                              {rolledPressure > 0 && !trayResult.confirmed && <button type="button" className="btn-ghost-glass" disabled={rolling || !!trayResult.testOutcome}
+                                aria-pressed={!!trayResult.clarity} onClick={() => setTrayResult({...trayResult, clarity: !trayResult.clarity})}>
+                                {trayResult.clarity ? "✓ Clareza aplicada" : "Aplicar Clareza"} · anula as Corujas desta cena
+                              </button>}
                               <p className="font-semibold text-amber-200">
                                 {trayResult.confirmed
                                   ? "Cartas adicionadas às pendências da ficha (Repouso):"

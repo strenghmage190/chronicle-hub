@@ -1,4 +1,5 @@
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
+import { resolveManifestation, type ManifestationAction } from "../systems/assimilacaoManifestation";
 import { acquireBloodNode, type BloodNode } from "@/lib/v5/bloodTree";
 import type { ShieldResource, ShieldAgent } from "@/lib/systems/beyondersShield";
 import { beyonderProfile, initialBeyondersSheet } from "@/lib/systems/beyonders";
@@ -468,6 +469,22 @@ export async function spendAssimilacaoRollPoints(
       "systemData.assimilationPoints": sheet.assimilationPoints - assimilation,
       updatedAt: serverTimestamp(),
     });
+  });
+}
+
+export async function manifestAssimilation(campaignId: string, characterId: string, action: ManifestationAction) {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "characters", characterId);
+  await runTransaction(db, async tx => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists()) throw new Error("Ficha não encontrada.");
+    const before = normalizeAssimilacaoData(snapshot.data().systemData);
+    const next = resolveManifestation(before, action);
+    const fields: Record<string, unknown> = {};
+    for (const key of ["mutationHand", "passedMutationCards", "mutationBudget", "mutations", "pendingAssimilationDraws"] as const) {
+      if (before[key] !== next[key]) fields[`systemData.${key}`] = next[key];
+    }
+    if (Object.keys(fields).length) tx.update(ref, { ...fields, updatedAt: serverTimestamp() });
   });
 }
 

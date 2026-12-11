@@ -1,0 +1,2004 @@
+[
+  {
+    "name": "Assimilação Sensitiva",
+    "cardCode": "A♥",
+    "description": "O(a) Infectado(a) desenvolve uma percepção intuitiva para criaturas assimiladas e eventos futuros, navegando pelas tensões do ambiente usando o sexto sentido.",
+    "levels": [
+      {
+        "name": "Sensibilidade",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Gasta um ponto de Determinação para sentir a presença de criaturas assimiladas em até 30 metros pelo restante da cena."
+      },
+      {
+        "name": "Consciência",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Mantenha um dado adicional sempre que o(a) Infectado(a) realizar um teste que inclua Percepção."
+      },
+      {
+        "name": "Discernimento",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Adicione [Adaptação] à face de um dado mantido que já tenha pelo menos [Adaptação] em testes de Ação do(a) Infectado(a)."
+      },
+      {
+        "name": "Presciência",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "No começo da sessão, o(a) jogador(a) rola dois dados do tipo que escolher, anotando o resultado para substituí-los por quaisquer dados do mesmo tipo rolados posteriormente por qualquer pessoa ao longo da sessão de jogo, incluindo o(a) Assimilador(a), uma vez cada dado."
+      },
+      {
+        "name": "Complicar",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Sempre que alguém realizar um teste na presença do(a) Infectado(a), você pode gastar um ponto de Determinação para escolher um dado para ser rolado novamente, substituindo o resultado anterior."
+      },
+      {
+        "name": "Vidência",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "O(a) Infectado(a) consegue prever Crises (pag. 106). No momento em que seria ativada, o(a) Assimilador(a) adia o seu efeito em até 24 horas, dando oportunidade para o(a) Infectado(a) adotar contramedidas efetivas que possam cancelá-la antes que aconteça."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Reativa",
+    "cardCode": "2♥",
+    "description": "Os reflexos do(a) Infectado(a) se tornam cada vez mais precisos, reagindo de forma instintiva e assertiva a perigos ou situações inusitadas.",
+    "levels": [
+      {
+        "name": "Ligeiro",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Recebe um ponto em Reação – pode ultrapassar o limite máximo."
+      },
+      {
+        "name": "Rápido",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Reação, você pode usar um ponto de Assimilação para adicionar [Sucesso] ao resultado."
+      },
+      {
+        "name": "Preciso",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Reação, anule [Pressão] no resultado."
+      },
+      {
+        "name": "Alígero",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Reação, substitua qualquer quantidade de [Adaptação] por [Sucesso] no resultado."
+      },
+      {
+        "name": "Hábil",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Reação, você adiciona um [Sucesso] ao resultado. Pode ser ativado em conjunto com Rápido, acumulando os efeitos."
+      },
+      {
+        "name": "Celeridade",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Reação, substitua todos os d6 por d10 na pilha de dados."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Sensorial",
+    "cardCode": "3♥",
+    "description": "Os sentidos do(a) Infectado(a) atingem níveis extraordinários, captando detalhes sutis com precisão.",
+    "levels": [
+      {
+        "name": "Perceptivo",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Recebe um ponto em Percepção – pode ultrapassar o limite máximo."
+      },
+      {
+        "name": "Alerta",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Percepção, você pode usar um ponto de Assimilação para adicionar [Sucesso] ao resultado."
+      },
+      {
+        "name": "Detalhista",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Percepção, anule [Pressão] no resultado."
+      },
+      {
+        "name": "Meticuloso",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Percepção, substitua qualquer quantidade de [Adaptação] por [Sucesso] no resultado."
+      },
+      {
+        "name": "Arguto",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Percepção, você adiciona [Sucesso] ao resultado. Pode ser ativado com Alerta, acumulando os efeitos."
+      },
+      {
+        "name": "Intuitivo",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Percepção, substitua todos os d6 por d10 na pilha de dados."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Vigorosa",
+    "cardCode": "4♥",
+    "description": "A resiliência física e mental do(a) Infectado(a) é reforçada. Corpo e mente são capazes de resistir a pressões e traumas.",
+    "levels": [
+      {
+        "name": "Resoluto",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Recebe um ponto em Resolução – pode ultrapassar o limite máximo."
+      },
+      {
+        "name": "Resistente",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Resolução, você pode usar um ponto de Assimilação para adicionar [Sucesso] ao resultado."
+      },
+      {
+        "name": "Firme",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Resolução, anule [Pressão] no resultado."
+      },
+      {
+        "name": "Vigoroso",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Resolução, você pode substituir qualquer número de [Adaptação] no resultado por [Sucesso]."
+      },
+      {
+        "name": "Persistente",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Resolução, adicione [Sucesso] ao resultado. Pode ser ativado em conjunto com Resistente, acumulando os efeitos."
+      },
+      {
+        "name": "Inabalável",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Resolução, substitua todos os d6 por d10 na pilha de dados."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Persuasiva",
+    "cardCode": "5♥",
+    "description": "O carisma e a influência do(a) Infectado(a) se ampliam de forma sensível, facilitando a comunicação e o convencimento, além de ampliar seu magnetismo e sua autoridade.",
+    "levels": [
+      {
+        "name": "Influente",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Recebe um ponto em Influência – pode ultrapassar o limite máximo."
+      },
+      {
+        "name": "Persuasivo",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Influência, você pode usar um ponto de Assimilação para adicionar [Sucesso] ao resultado."
+      },
+      {
+        "name": "Convincente",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Influência, anule [Pressão] no resultado."
+      },
+      {
+        "name": "Magnético",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Influência, você pode substituir qualquer número de [Adaptação] no resultado por [Sucesso]."
+      },
+      {
+        "name": "Carismático",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Influência, adicione [Sucesso] ao resultado. Pode ser ativado com Persuasivo, acumulando os efeitos."
+      },
+      {
+        "name": "Majestoso",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Influência, substitua todos os d6 por d10 na pilha de dados."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Brutal",
+    "cardCode": "6♥",
+    "description": "A capacidade do(a) Infectado(a) em empregar força bruta e gerar aceleração é aumentada, alcançando proeza física sobre-humana.",
+    "levels": [
+      {
+        "name": "Forte",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Recebe um ponto em Potência – pode ultrapassar o limite máximo."
+      },
+      {
+        "name": "Robusto",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Potência, você pode usar um ponto de Assimilação para adicionar [Sucesso] ao resultado."
+      },
+      {
+        "name": "Pujante",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Potência, anule [Pressão] no resultado."
+      },
+      {
+        "name": "Potente",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Potência, você pode substituir qualquer número de [Adaptação] no resultado por [Sucesso]."
+      },
+      {
+        "name": "Agressivo",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Potência, adicione [Sucesso] ao resultado. Pode ser ativado em conjunto com Robusto, acumulando os efeitos."
+      },
+      {
+        "name": "Devastador",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Potência, substitua todos os d6 por d10 na pilha de dados."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Perspicaz",
+    "cardCode": "7♥",
+    "description": "O raciocínio e a cognição do(a) Infectado(a) são aprimorados, despertando sua genialidade, revelando conexões ocultas, padrões complexos e soluções brilhantes em meio ao caos.",
+    "levels": [
+      {
+        "name": "Sagaz",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Recebe um ponto em Sagacidade – pode ultrapassar o limite máximo."
+      },
+      {
+        "name": "Mente Assimilada",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Sagacidade, você pode usar um ponto de Assimilação para adicionar [Sucesso] ao resultado."
+      },
+      {
+        "name": "Perfeccionista",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Sagacidade, anule [Pressão] no resultado."
+      },
+      {
+        "name": "Solerte",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Sagacidade, você pode substituir qualquer número de [Adaptação] no resultado por [Sucesso]."
+      },
+      {
+        "name": "Potência Mental",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Sagacidade, adicione [Sucesso] ao resultado. Pode ser ativado em conjunto com Mente Assimilada, acumulando os efeitos."
+      },
+      {
+        "name": "Genialidade",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Sagacidade, substitua todos os d6 por d10 na pilha de dados."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Regenerativa",
+    "cardCode": "8♥",
+    "description": "A capacidade regenerativa do corpo do(a) Infectado(a) é ampliada além dos limites humanos.",
+    "levels": [
+      {
+        "name": "Resistente",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Ignora a penalidade do nível de Saúde 4 (Laceração)."
+      },
+      {
+        "name": "Resiliente",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Pode se Regenerar sem ajuda médica mesmo quando reduzido ao nível de Saúde 2 (Debilitação) no Tempo de Recuperação de uma semana."
+      },
+      {
+        "name": "Vigoroso",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Recebe um ponto de Saúde adicional em cada nível de Saúde."
+      },
+      {
+        "name": "Restauração",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Ao concluir uma Recuperação, dobre os ponto de Saúde Regenerados."
+      },
+      {
+        "name": "Recuperação",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Regenera uma quantidade de ponto de Saúde igual à soma de Resolução e Potência após cada cena."
+      },
+      {
+        "name": "Reintegração",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "É capaz de se regenerar completamente em apenas um dia desde que não perca seu último ponto de Saúde, incluindo partes perdidas do corpo e sequelas ou cicatrizes."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Silvestre",
+    "cardCode": "9♥",
+    "description": "A conexão do(a) Infectado(a) com a natureza se aprofunda, concedendo habilidades extraordinárias que podem curar, comandar animais ou até modificar ambientes vivos.",
+    "levels": [
+      {
+        "name": "Sintonia Natural",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Recebe um ponto em Biologia – pode ultrapassar o limite máximo."
+      },
+      {
+        "name": "Cura Verde",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Pode gastar um ponto de Determinação para reavivar toda vegetação morta ou severamente danificada que esteja a até cinco metros, restaurando seu estado saudável original."
+      },
+      {
+        "name": "Fotossíntese",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Realiza fotossíntese completa que o torna esverdeado. Não precisa consumir alimentos. Basta o consumo habitual de água, contato direto com o solo e exposição à luz solar por duas horas diárias."
+      },
+      {
+        "name": "Animalismo",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste para influenciar o comportamento de animais, adicione [Sucesso] [Sucesso] ao resultado."
+      },
+      {
+        "name": "Refúgio Natural",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Estabelece um Refúgio Vivo em áreas naturais que equivale a um Refúgio de Nível 4 (pag. 110) e se fortalece com a presença contínua do(a) Infectado(a). Plantas e animais adaptam o ambiente para conforto, proteção e recuperação. Leve em consideração a Região em que se encontra ao investir os pontos de Refúgio."
+      },
+      {
+        "name": "Gênese",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Gaste todos seus ponto de Assimilação para fazer com que a flora e fauna locais cresçam violentamente em um raio de um quilômetro por ponto gasto. Enquanto durar a cena, as plantas e animais se movem e obedecem à vontade do(a) Infectado(a). Qualquer teste da flora ou fauna rola d12 para cada ponto de Assimilação gasto na ativação e mantém dois dados."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Opressora",
+    "cardCode": "10♥",
+    "description": "A presença do(a) Infectado(a) deixa seus rivais acuados, hesitantes e mais suscetíveis à dominância.",
+    "levels": [
+      {
+        "name": "Aproveitador",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Influência, adicione [Adaptação] ao resultado se o alvo estiver em posição de inferioridade ou dúvida."
+      },
+      {
+        "name": "Sugestão",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Gaste um ponto de Assimilação para forçar um alvo hesitante a seguir uma sugestão simples, sem colocá-lo em risco e sem machucar pessoas importantes para ele."
+      },
+      {
+        "name": "Condicionamento",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Após um teste bem-sucedido que inclua Influência, o(a) Infectado(a) pode repetir a mesma frase ou comando para outro alvo da cena repetindo o resultado sem rolar novo teste."
+      },
+      {
+        "name": "Imposição",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Mantenha um dado adicional em testes que incluam Influência em locais pacíficos."
+      },
+      {
+        "name": "Mesmerizar",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Ao obter [Sucesso] [Sucesso] ou mais em um teste que inclua Influência, pode impor uma condição narrativa ao alvo até o fim da cena – como intimidação, obediência, silêncio, vergonha ou outra condição que interfira no comportamento."
+      },
+      {
+        "name": "Dominância",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Adiciona seus pontos de Expressão à Defesa de seu Refúgio."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Esguia",
+    "cardCode": "J♥",
+    "description": "A motricidade do(a) Infectado(a) é adaptada para interagir de forma mais eficiente com o ambiente à sua volta, auxiliando a ocultação.",
+    "levels": [
+      {
+        "name": "Infiltrador",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Sempre que o(a) Infectado(a) realizar um teste que inclua Furtividade em ambiente urbano ou construído, adicione [Sucesso] ao resultado."
+      },
+      {
+        "name": "Pulso Sombrio",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Gaste um ponto de Assimilação para anular o resultado em um teste que inclua Furtividade. Role novamente e mantendo o novo resultado uma vez por teste."
+      },
+      {
+        "name": "Esguio",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Após executar Ação de Fuga do Conflito, se o(a) Infectado(a) não for o único alvo viável de uma ativação de Ameaça, outro alvo deve ser escolhido."
+      },
+      {
+        "name": "Subterfúgio",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "O(a) Infectado(a) só precisa de [Sucesso] para ter êxito em qualquer teste que inclua Furtividade fora de Conflito."
+      },
+      {
+        "name": "Auxílio das Sombras",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "O(a) Infectado(a) adiciona [Adaptação] à face de cada dado de Furtividade mantido — dados mantidos de outras Aptidões na mesma rolagem não recebem este benefício."
+      },
+      {
+        "name": "Ofuscação",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "O(a) Infectado(a) adiciona [Sucesso] à face de todos os dados em testes que incluam Furtividade."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Indomável",
+    "cardCode": "Q♥",
+    "description": "A perseverança do(a) Infectado(a) supera os seus limites, permitindo que continue lutando mesmo nas condições mais adversas.",
+    "levels": [
+      {
+        "name": "Fôlego Raro",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "Adiciona [Sucesso] ao resultado em testes que incluam Atletismo com esforço contínuo – resistência, natação, escalada, etc."
+      },
+      {
+        "name": "Perseverança",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Gaste um ponto de Assimilação para manter clareza e força de vontade até o fim da cena ao entrar no Estado Suscetível (pag. 59), permitindo ao(à) Infectado(a) continuar usando ponto de Determinação, mesmo que com isso reduza o ponto de Determinação Nível de Determinação e tenha que usar os pontos do Nível seguinte."
+      },
+      {
+        "name": "Disposição",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Sempre que realizar um teste que inclua Atletismo, mantenha um dado adicional."
+      },
+      {
+        "name": "Obstinação",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Ao obter [Sucesso] [Sucesso] ou mais em um teste de Atletismo, Restaura um ponto de Determinação no fim da cena. Máximo de um ponto por cena."
+      },
+      {
+        "name": "Irredutível",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Gaste dois ponto de Determinação para ignorar qualquer penalidade decorrente da redução do nível de Saúde na rodada."
+      },
+      {
+        "name": "Intrépido",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "O(a) Infectado(a) é imune a qualquer efeito que geraria penalid des externas ou o impediria de agir normalmente."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Primordial",
+    "cardCode": "K♥",
+    "description": "O DNA do(a) Infectado(a) integra a mais pura essência da Assimilação, permitindo-o interagir com a própria força evolutiva e com a Assimilação presente nos seres à sua volta.",
+    "levels": [
+      {
+        "name": "Primal",
+        "cost": "A",
+        "minimum": 0,
+        "effect": "O primeiro ponto de Assimilação utilizado pelo(a) Infectado(a) em cada cena de Conflito é gratuito."
+      },
+      {
+        "name": "Supressor",
+        "cost": "AA",
+        "minimum": 0,
+        "effect": "Gaste um ponto de Assimilação para anular [Pressão] no resultado de qualquer teste do(a) Infectado(a) em Conflito."
+      },
+      {
+        "name": "Subjugar",
+        "cost": "AAA",
+        "minimum": 0,
+        "effect": "Em cenas de Conflito, quando investe pontos em Neutralizar Ameaça, se o(a) Infectado(a) tem maior nível de Assimilação que o alvo, aumente em [Sucesso] [Sucesso] o resultado."
+      },
+      {
+        "name": "Proeza",
+        "cost": "AAAA",
+        "minimum": 3,
+        "effect": "Gasta dois ponto de Assimilação para substituir o nível no Instinto selecionado para o teste pelo seu nível de Assimilação para definir a pilha de dados rolados."
+      },
+      {
+        "name": "Sinergia",
+        "cost": "AAAAA",
+        "minimum": 5,
+        "effect": "Consegue pagar custos de ponto de Assimilação utilizados por aliados."
+      },
+      {
+        "name": "Poder Inesgotável",
+        "cost": "AAAAAA",
+        "minimum": 7,
+        "effect": "Não gasta ponto de Assimilação para as próprias ativações."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Anatômica",
+    "cardCode": "A♦",
+    "description": "O(a) Infectado(a) sofre transformações físicas profundas, moldando seu corpo para combate e deslocamento, porém distorce a alimentação e a motricidade fina.",
+    "levels": [
+      {
+        "name": "Presas Aumentadas",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "Gasta um ponto de Determinação para usar a característica Letal (pag. 98) ao morder. Depois de ingerir carne crua, ignora o custo pelas próximas 4 horas."
+      },
+      {
+        "name": "Nadadeiras",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "Gasta um ponto de Assimilação para se deslocar debaixo d ́água na velocidade normal. Perde um nível em Furtividade (mínimo 0)."
+      },
+      {
+        "name": "Guelras",
+        "cost": "BBB",
+        "minimum": 0,
+        "effect": "Guelras funcionais se formam nas laterais do pescoço, permitindo respirar debaixo d’água, porém consome o dobro de água."
+      },
+      {
+        "name": "Braços Alongados",
+        "cost": "BBBB",
+        "minimum": 3,
+        "effect": "Os braços do(a) Infectado(a) se alongam, aumentando seu alcance. Quando investe pontos em Neutralizar Ameaça, o alvo perde [Pressão] no resultado do turno seguinte. Perde um nível em Manufaturas (mínimo 0)."
+      },
+      {
+        "name": "Poder de carga",
+        "cost": "BBBBB",
+        "minimum": 5,
+        "effect": "O tronco e os membros permitem carregar o triplo da carga normal e dobra os pontos investidos em Neutralização de Ameaça. Perde permanentemente todos os níveis em Manufaturas."
+      },
+      {
+        "name": "Alado",
+        "cost": "BBBBBB",
+        "minimum": 7,
+        "effect": "Desenvolve asas de queratina orgânica capazes de voo pleno. Ações de Fuga recebem [Sucesso] [Sucesso] adicionais. A estrutura das asas impede o uso de coletes, mochilas ou vestimentas que cubram os ombros ou o tórax."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Cutânea",
+    "cardCode": "2♦",
+    "description": "A pele do(a) Infectado(a) ganha novas capacidades, auxiliando ao mesmo tempo que dificulta sua interação com o ambiente.",
+    "levels": [
+      {
+        "name": "Pele Aderente",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "A pele do(a) Infectado(a) passa a transpirar com substâncias adesivas e mutáveis. Pode aderir a superfícies verticais e se mover por paredes ou tetos sem testes que incluam Atletismo. Contudo, resultados em testes de Fuga correndo são reduzidos em [Sucesso]."
+      },
+      {
+        "name": "Pele Ajustável",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "A pele se ajusta à iluminação do ambiente, tornando o(a) Infectado(a) mais difícil de perceber em áreas escuras ou em sombras. Mantenha um dado a mais em testes que incluam Furtividade em baixa luz. Sofre penalidade de [Sucesso] em testes que incluam Expressão sob luz direta."
+      },
+      {
+        "name": "Sentir Vibrações",
+        "cost": "BBB",
+        "minimum": 0,
+        "effect": "A epiderme se torna altamente sensível, permitindo detectar vibrações e pressões em superfícies. Adicione [Sucesso] em testes que incluam Percepção tátil. Estímulos inesperados causam reações abruptas, reduzindo em [Sucesso] testes queincluam Reação."
+      },
+      {
+        "name": "Cheiro Nocivo",
+        "cost": "BBBB",
+        "minimum": 3,
+        "effect": "Pelo custo de um ponto de Assimilação, a pele do(a) Infectado(a) libera compostos químicos que geram uma penalidade a seres vivos pelo restante da cena, aumentando em [Pressão] o custo de ativações ou anulando [Sucesso] em testes, conforme o caso. O odor liberado provoca uma redução de [Sucesso] em testes sociais do(a) Infectado(a) e do atacante afetado por 2 cenas, contando a cena em que foi usado."
+      },
+      {
+        "name": "Mudar Corpo",
+        "cost": "BBBBB",
+        "minimum": 5,
+        "effect": "O(a) Infectado(a) pode controlar pequenas alterações de cor, calor ou textura em sua pele. Gaste um ponto de Assimilação para adicionar [Sucesso] [Sucesso] em um teste que inclua Furtividade, disfarce ou atuação corporal por cena. Roupas que cobrem o tronco anulam o efeito."
+      },
+      {
+        "name": "Sentir o Ar",
+        "cost": "BBBBBB",
+        "minimum": 7,
+        "effect": "A pele se torna um sistema de absorção sensorial completo. O(a) Infectado(a) detecta sinais elétricos, variações de temperatura e vibrações em um raio de 3 quilômetros. Pode ignorar testes que incluam Percepção em situações em que a informação seja tátil, auditiva ou sísmica. A pele queima sob sol direto, levando à perda de três ponto de Saúde por hora exposta sem proteção."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Camaleônica",
+    "cardCode": "3♦",
+    "description": "O(a) Infectado(a) desenvolve camuflagem natural, se ajusta ao ambiente e aos outros, mas perde controle sobre impulsos visuais e compromete suas sensibilidades.",
+    "levels": [
+      {
+        "name": "Camaleônico",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "A pigmentação da pele do(a) Infectado(a) pode se fundir ao ambiente. Adicione [Sucesso] em testes que incluam Furtividade ao se manter imóvel. Perde um ponto de Determinação sempre que sofre queimaduras de sol, mesmo que suaves."
+      },
+      {
+        "name": "Mudar o Rosto",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "O(a) Infectado(a) pode tensionar músculos e deslocar cartilagens menores para alterar parcialmente o formato do rosto. Mantém 1 dado adicional em testes para se disfarçar. Contudo, sofre penalidade de [Sucesso] em testes que incluam Percepção quando o sentido testado for audição."
+      },
+      {
+        "name": "Camuflagem",
+        "cost": "BBA",
+        "minimum": 0,
+        "effect": "O corpo do(a) Infectado(a) passa a reagir reflexivamente a padrões visuais externos para se ocultar. Os dados de Furtividade são substituídos por d12."
+      },
+      {
+        "name": "Visão Periférica",
+        "cost": "BBCC",
+        "minimum": 3,
+        "effect": "Os olhos do(a) Infectado(a) saltam levemente para fora das órbitas aumentando a visão periférica e podem se virar em direções distintas. Recebe um ponto em Percepção que pode ultrapassar o limite máximo e reduz a visão de profundidade, sofrendo uma penalidade de [Adaptação] em testes de pontaria que incluam Atletismo ou Armas."
+      },
+      {
+        "name": "Malemolência",
+        "cost": "BBC",
+        "minimum": 5,
+        "effect": "O corpo do(a) Infectado(a) passa a reagir a alterações emocionais, adaptando sua aparência inconscientemente ao seu humor no momento. O(a) Infectado(a) adiciona [Sucesso] [Sucesso] em interações sociais, exceto quando está tentando esconder informações, situação em que sofre penalidade de [Pressão] adicional."
+      },
+      {
+        "name": "Invisibilidade",
+        "cost": "BBBBAA",
+        "minimum": 7,
+        "effect": "O(a) Infectado(a) consegue gastar um ponto de Assimilação para ficar completamente invisível pelo restante da cena. O(a) Infectado(a) não pode voltar a ficar visível antes disso mesmo que deseje."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Escamosa",
+    "cardCode": "4♦",
+    "description": "Escamas cobrem o corpo do(a) Infectado(a), fortalecendo sua resistência mas atrapalhando a maneira que reage aos seus arredores.",
+    "levels": [
+      {
+        "name": "Escamoso",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "Escamas reduzem em um o dano cortante sofrido. Perde [Sucesso] em testes que incluam Expressão com pessoas não Assimiladas que desconhecem Assimilações."
+      },
+      {
+        "name": "Escalador",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "Escamas surgem nas mãos e pés. Anda ou escala superfícies ásperas, mantendo um dado adicional em testes que incluam Atletismo. Perde [Sucesso] em testes de Furtividade em ambientes urbanos."
+      },
+      {
+        "name": "Escorregadio",
+        "cost": "BBC",
+        "minimum": 0,
+        "effect": "As escamas se deslocam e se adaptam melhorando a locomoção em superfícies instáveis ou escorregadias. Ao tentar manter estabilidade mantém um dado adicional. Troca de pele a cada mês, sofrendo dano dobrado por 24 horas após a troca."
+      },
+      {
+        "name": "Escamas Reativas",
+        "cost": "BBBC",
+        "minimum": 3,
+        "effect": "As escamas se endurecem e podem retaliar ao toque, causando um d10 de dano em quem o atacar ou adiciona [Sucesso] para Neutralização da Ameaça, conforme o caso. O toque se torna áspero, adicionando [Pressão] a manifestações táteis de afeto."
+      },
+      {
+        "name": "Evasão Natural",
+        "cost": "BBBBA",
+        "minimum": 5,
+        "effect": "O corpo se adapta para reagir a ataques e deslocamento. Se alvejado, o(a) Infectado(a) causa duas penalidade ao atacante, aumentando em [Pressão] [Pressão] o custo de suas ativações ou anulando [Sucesso] [Sucesso] do resultado, conforme o caso."
+      },
+      {
+        "name": "Imunidade ao Calor",
+        "cost": "BBBBAA",
+        "minimum": 7,
+        "effect": "As escamas se aprimoram e são capazes de absorver calor ou luminosidade. O(a) Infectado(a) é imune a qualquer dano térmico (fogo, calor, abrasão...), mas se torna reluzente sob iluminação artificial, sofre uma penalidade de [Sucesso] [Sucesso] em testes de Furtividade nesse contexto."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Óssea",
+    "cardCode": "5♦",
+    "description": "Mutações no sistema ósseo do(a) Infectado(a), alterando sua estrutura e composição para exceder os limites do ser humano comum, porém a peculiaridade de sua anatomia traz novos desafios.",
+    "levels": [
+      {
+        "name": "Ossos Reativos",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "Espículos ósseos brotam da pele. Sempre que sofre dano de um golpe corpo a corpo, causa um ponto de dano ao agressor. Contudo, sofre uma penalidade de [Sucesso] em testes que incluam Expressão com as protuberâncias expostas."
+      },
+      {
+        "name": "Maleabilidade",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "As articulações do(a) Infectado(a) se tornam hipermóveis, capazes de se dobrarem em ângulos incomuns. Mantenha um dado adicional em testes que incluam Furtividade. Contudo, sofre penalidade de [Sucesso] em testes que incluam Atletismo que envolvam postura ou equilíbrio."
+      },
+      {
+        "name": "Lâminas Ósseas",
+        "cost": "BBA",
+        "minimum": 0,
+        "effect": "O corpo projeta lâminas ósseas nos antebraços ou joelhos. Adiciona [Sucesso] em testes de ataque corpo a corpo com Armas ou Atletismo. Contudo, adiciona [Pressão] ao resultado de testes com Medicina ou Biologia usados no corpo do(a) Infectado(a)."
+      },
+      {
+        "name": "Presas de Mamute",
+        "cost": "BBBC",
+        "minimum": 3,
+        "effect": "O(a) Infectado(a) cria presas de mamute. Em Conflito adiciona [Sucesso] e reduz uma [Adaptação] no resultado de testes para Neutralizar Ameaça."
+      },
+      {
+        "name": "Exoesqueleto",
+        "cost": "BBBAA",
+        "minimum": 5,
+        "effect": "Por três ponto de Assimilação o(a) Infectado(a) pode, até o final da cena, estender e projetar seus ossos para fora do corpo, fazendo a função de exoesqueleto. Fontes de dano cortante ou perfurante (incluindo balas de armas de fogo de até médio calibre) são ignoradas nesse tempo, período em que o(a) Infectado(a) não pode mover sua mandíbula, impossibilitado de falar."
+      },
+      {
+        "name": "Gigante",
+        "cost": "BBBBAA",
+        "minimum": 7,
+        "effect": "Por quatro pontos de Assimilação ponto de Assimilação, o(a) Infectado(a) pode dobrar de tamanho, ganhando força e agilidade sobre-humanas até o fim da cena. Todas os testes físicos do(a) Infectado(a) mantém dois dados adicionais, mas adiciona [Pressão] a todos os testes com Furtividade e/ou Percepção durante o efeito."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Gastrointestinal",
+    "cardCode": "6♦",
+    "description": "O sistema digestivo do(a) Infectado(a) pode consumir ampla variedade de nutrientes, mas exclui a dieta humana, o prazer na alimentação e pode gerar desconfortos.",
+    "levels": [
+      {
+        "name": "Saliva Ácida",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "O sistema digestivo do(a) Infectado(a) pode consumir qualquer matéria orgânica. O odor de seus ácidos estomacais causa desconforto, gerando uma penalidade de [Adaptação] em testes que incluam Influência."
+      },
+      {
+        "name": "Ruminante",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "Estômago segmentado permite ao(à) Infectado(a) armazenar alimento para até uma semana, mas precisa ruminar após cada refeição."
+      },
+      {
+        "name": "Estômago Restaurador",
+        "cost": "BBB",
+        "minimum": 0,
+        "effect": "Regenera um ponto de Saúde por refeição completa, mas não consegue comer comida processada."
+      },
+      {
+        "name": "Jato Ácido",
+        "cost": "BBBB",
+        "minimum": 3,
+        "effect": "O(a) Infectado(a) pode gastar um ponto de Assimilação e [Sucesso] de seu resultado em Ação para expelir ácido digestivo em um alvo, causando uma penalidade, aumentando em [Pressão] o custo de suas as ativações ou reduzindo em [Sucesso] os resultados obtidos em testes, conforme o caso. Este efeito dura uma rodada por nível de Assimilação do(a) Infectado(a). A saliva do(a) Infectado(a) é ácida e causa queimaduras, mesmo quando não há intenção."
+      },
+      {
+        "name": "Imunidade à Intoxicação",
+        "cost": "BBBBB",
+        "minimum": 5,
+        "effect": "O(a) Infectado(a) não sofre nenhum tipo de intoxicação ou envenenamento, porém não sente prazer em refeições, mesmo que especiais – o(a) Infectado(a) não Restaura Determinação ponto de Determinação comendo algo raro ou que goste muito, como para outros personagens."
+      },
+      {
+        "name": "Glutão",
+        "cost": "BBBBBB",
+        "minimum": 7,
+        "effect": "O(a) Infectado(a) pode se alimentar de qualquer coisa que consiga mastigar e engolir. Se ficar um dia inteiro sem comer sofre grave desconforto estomacal e perde um ponto de Determinação ponto de Determinação por hora."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Respiratória",
+    "cardCode": "7♦",
+    "description": "Aprimora o controle respiratório permitindo que o(a) Infectado(a) sobreviva em ambientes hostis, mas perturba a comunicação e amplifica reações sensoriais.",
+    "levels": [
+      {
+        "name": "Pulmão Grosso",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "Respira ar rarefeito, fumaça ou detritos sem penalidades, mas adiciona [Pressão] em testes que incluam Furtividade, pois sua respiração é ruidosa."
+      },
+      {
+        "name": "Fôlego Estendido",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Prende a respiração por até 5 minutos sem realizar testes. Odores fortes ou ataques ao olfato resultam em perda de um ponto de Determinação ponto de Determinação."
+      },
+      {
+        "name": "Sopro Poderoso",
+        "cost": "BBC",
+        "minimum": 0,
+        "effect": "Gasta um ponto de Assimilação ponto de Assimilação para expirar com grande pressão torácica. Empurra três metros ou cobre de poeira uma Ameaça, mesmo sem causar dano, adicionando [Sucesso] [Sucesso] para Fuga no Conflito. Sempre fala de forma estrondosa, reduz [Adaptação] de seus testes sociais com Furtividade que envolvam a voz, como sussurrar ou falar discretamente."
+      },
+      {
+        "name": "Fôlego Inumano",
+        "cost": "BBBB",
+        "minimum": 3,
+        "effect": "Com uma inspiração profunda aumenta sua tolerância ao estresse físico. Pode Agir por Instinto sem custo de Assimilação. Sofre penalidade de um dado mantido em testes que envolvam Conhecimentos até o final da cena."
+      },
+      {
+        "name": "Fôlego Reparador",
+        "cost": "BBBBB",
+        "minimum": 5,
+        "effect": "O controle respiratório restaura o equilíbrio psicológico. Ao perder ponto de Determinação pode perder ponto de Assimilação no lugar – se aplica apenas para perda, não para usos ativos de ponto de Determinação."
+      },
+      {
+        "name": "Fôlego Infinito",
+        "cost": "BBBBAA",
+        "minimum": 7,
+        "effect": "Pulmões do(a) Infectado(a) evoluem. O(a) Infectado(a) sobrevive sem ar por tempo indefinido. Dobra qualquer efeito de veneno ou intoxicação por vias aéreas."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Termorreguladora",
+    "cardCode": "8♦",
+    "description": "O corpo do(a) Infectado(a) regula calor com precisão letal, alterando o ambiente ao redor, mas exige cautela com toques, desgastes e equilíbrio térmico.",
+    "levels": [
+      {
+        "name": "Resistência Térmica",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "Temperatura corporal controlada. Frio ou calor moderados não o afetam, mas sua sudorese é constante e ácida, provocando irritação em quem o toca. Contato físico prolongado com outra personagem (ex: imobilizações, transporte ou socorro) o faz adicionar [Pressão] em todo teste até o fim da cena (não cumulativo)."
+      },
+      {
+        "name": "Conduzir Calor",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "O(a) Infectado(a) absorve parte do calor do ambiente. Aquece objetos ou pessoas ao toque, impede hipotermia de personagens ou reduz a temperatura de alimentos. Sua Regeneração de ponto de Saúde é reduzida pela metade sem fontes de calor para absorver."
+      },
+      {
+        "name": "Gerar Calor",
+        "cost": "BBA",
+        "minimum": 0,
+        "effect": "Libera pulsos de calor. Gastar um ponto de Assimilação aumenta a temperatura ambiente, penalizando em [Sucesso] por fatiga todos os presentes na cena nos testes que incluam Resolução ou Potência. Ou aumentam em [Pressão] o custo das Ativações de Ameaça."
+      },
+      {
+        "name": "Sangue Quente",
+        "cost": "BBBA",
+        "minimum": 3,
+        "effect": "O sangue aquece e acelera a circulação, melhorando reflexos. Gastar um ponto de Assimilação permite manter dois dados adicionais em testes que incluam Reação. Isso sobrecarrega o corpo fazendo-o perder um ponto de Determinação em ações físicas até o fim da cena."
+      },
+      {
+        "name": "Exala Vapor",
+        "cost": "BBBBA",
+        "minimum": 5,
+        "effect": "O(a) Infectado(a) emite vapor constante, ofuscando a visão dos adversários. Ataques de longo alcance que mirem alvos na área sofrem duas penalidade, aumentando em [Pressão] [Pressão] o custo de ativações ou perdendo [Sucesso] [Sucesso] dos resultados, conforme o caso. Ataques de longo alcance a partir da área afetada também sofrem duas penalidade."
+      },
+      {
+        "name": "Esquentar/Esfriar Região",
+        "cost": "BBBBBB",
+        "minimum": 7,
+        "effect": "O controle e conversão de temperatura atingem seu ápice. Gastando todos os ponto de Assimilação, pode-se alterar a temperatura de toda uma região. Cada ponto de ponto de Assimilação investido dessa maneira altera a temperatura em 3 graus Celsius (3oC) para mais ou para menos."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Neural",
+    "cardCode": "9♦",
+    "description": "O(a) Infectado(a) gera sinapses hiperativas que decifram padrões e ameaças com precisão inumana, à custa do descanso, do afeto e da criatividade espontânea.",
+    "levels": [
+      {
+        "name": "Pulso Mental",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "A resposta cognitiva do(a) Infectado(a) se aprimora. Ao gastar um ponto de Assimilação pode repetir um teste que inclua Conhecimentos, mantendo o segundo resultado. Contudo, a sobrecarga sensorial causa insônia — sua Recuperação não Restaura ponto de Determinação se não estiver em ambiente isolado, silencioso e escuro por um descanso de ao menos 6 horas."
+      },
+      {
+        "name": "Prever Dano",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "Reflexos involuntários que o fazem prever padrões repetitivos. Ao ser alvejado por um segundo efeito danoso, reduz o dano sofrido em um ponto. Perde um ponto de Determinação se estímulos visuais ou sonoros simultâneos estão em cena."
+      },
+      {
+        "name": "Prever Ameaça",
+        "cost": "BBA",
+        "minimum": 0,
+        "effect": "O cérebro está tão acelerado que antecipa e atrapalha uma Ameaça durante o Conflito. Em seu turno, gaste um ponto de Assimilação e escolha Reação ou Sagacidade como o Instinto da rolagem. Role seu teste e reserve os resultados, cada [Sucesso] pode anular [Pressão] e cada [Adaptação] pode anular outra no resultado da Ameaça. Sua Ação se resolve antes da Ameaça com os pontos restantes, se houver."
+      },
+      {
+        "name": "Sintonia Mental",
+        "cost": "BBBB",
+        "minimum": 3,
+        "effect": "Prevê possíveis falhas em Ações de outros Infectados. Gastar um ponto de Assimilação adiciona [Adaptação] ao resultado do teste de um aliado fora de Conflito dando-lhe conselhos. As previsões tornam a convivência difícil, gerando penalidade de [Pressão] nos testes que incluam Influência ou Expressão."
+      },
+      {
+        "name": "Visão Mental",
+        "cost": "BBBBA",
+        "minimum": 5,
+        "effect": "Ao obter [Sucesso] [Sucesso] ou mais em um teste de Conhecimento, permite adquirir uma informação vital sobre o tema em questão. Essa informação é confiável e válida por toda a campanha. A lógica reduz a plasticidade dos pensamentos — recebe [Pressão] adicional em rolagens criativas ou improvisadas."
+      },
+      {
+        "name": "Visão Verdadeira",
+        "cost": "BBBBAA",
+        "minimum": 7,
+        "effect": "O cérebro alcança hiperconectividade dando acesso a informações do ambiente e dos próprios instintos. Permite pedir uma informação oculta ao(à) Assimilador(a) por cena gastando ponto de Assimilação e não precisa de testes. Profundidade, precisão e relevância da informação da Aventura aumentam a cada ponto gasto."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Cardiovascular",
+    "cardCode": "10♦",
+    "description": "O(a) Infectado(a) consegue controlar seu coração ao extremo, melhorando sua resposta a crises, porém pode passar por instabilidades ao longo do dia.",
+    "levels": [
+      {
+        "name": "Sangue Frio",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "A circulação se adapta a situações de risco extremo. Não sofre penalidades em situações de tensão, medo ou risco. Sofre penalidade de [Adaptação] em testes que incluam Manufaturas pela sensibilidade reduzida."
+      },
+      {
+        "name": "Transe",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "A circulação controlada permite Restaurar o dobro da quantidade normal de ponto de Determinação em toda Recuperação em que o(a) Infectado(a) tiver sua Saúde completa."
+      },
+      {
+        "name": "Sangue Furioso",
+        "cost": "BBA",
+        "minimum": 0,
+        "effect": "O sangue retece os músculos com força explosiva. Gaste um ponto de Assimilação para manter dois dados adicionais em testes que incluam Potência ou Atletismo. Perde um ponto de Saúde no fim da rodada."
+      },
+      {
+        "name": "Fingir Morte",
+        "cost": "BBBB",
+        "minimum": 3,
+        "effect": "Reduz o fluxo sanguíneo quase parando o coração por até 5 minutos. Uma dieta pobre em ferro considera as penalidades de nível de Saúde como um Nível inferior."
+      },
+      {
+        "name": "Sangue Regenerativo",
+        "cost": "BBBBC",
+        "minimum": 5,
+        "effect": "O fluxo sanguíneo direcionado permite regeneração localizada. Ao gastar um ponto de Determinação mantém um dado adicional e Regenera um ponto de Saúde. Quando o fizer, o(a) Infectado(a) não pode anular [Pressão] em seus resultados de nenhuma forma."
+      },
+      {
+        "name": "Sangue Potente",
+        "cost": "BBBBAA",
+        "minimum": 7,
+        "effect": "O sistema cardiovascular entra em estado de hiperfluxo. Gaste todos os ponto de Assimilação para manter um dado adicional por ponto gasto em Ações físicas pelo restante da cena."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Fitomórfica",
+    "cardCode": "J♦",
+    "description": "Fusão com o mundo vegetal transforma o corpo do(a) Infectado(a) em raiz, escudo e fonte de cura, desde que jamais perca o contato com o solo.",
+    "levels": [
+      {
+        "name": "Sintonia Verde",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "O(a) Infectado(a) sente a vida vegetal ao seu redor. Ao gastar um ponto de Assimilação sente a presença, tipo e condição de plantas num raio de 30 metros, desde que esteja descalço ou com os pés nus no solo."
+      },
+      {
+        "name": "Casca Grossa",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "Casca vegetal se forma sobre a epiderme, aumentando em um a Resolução (pode ultrapassar o limite máximo). Sofre dano dobrado de queimadura (incluindo fogo, calor extremo, frio extremo ou ácido)."
+      },
+      {
+        "name": "Fotorreceptores",
+        "cost": "BBB",
+        "minimum": 0,
+        "effect": "Pelos corporais se tornam folhas e passa a realizar fotossíntese. Não precisa consumir alimentos. Basta o consumo habitual de água, contato direto com o solo e exposição à luz solar por duas horas diárias. Perde um ponto de Determinação ao final do dia se não fizer."
+      },
+      {
+        "name": "Raízes",
+        "cost": "BBBB",
+        "minimum": 3,
+        "effect": "Ao repousar, de seu corpo nascem finas raízes por onde se extrai água e nutrientes do solo mantendo estabilidade mesmo em terrenos difíceis. Dormir sem contato direto com o solo impede de Restaurar ponto de Determinação."
+      },
+      {
+        "name": "Curar o Solo",
+        "cost": "BBBBB",
+        "minimum": 5,
+        "effect": "Reduza um nível de Saúde completo para nutrir um bioma local, regenerando parte da flora: remove contaminações e restaura o solo criando conexão permanente e um vínculo emocional com o local. Testemunhar a degradação de um bioma conectado causa perda de um ponto de Determinação."
+      },
+      {
+        "name": "Cura Comunal",
+        "cost": "BBBBBB",
+        "minimum": 7,
+        "effect": "O corpo assume propriedades vegetais. Gaste dois ponto de Assimilação para converter o terreno num raio de 20 metros em um ambiente regenerativo. Aliados que tocarem o solo Regeneram um ponto de Saúde por rodada durante a cena. Mortos nesse ambiente fazem suas raízes se espalharem criando nova vegetação local com o dobro da biodiversidade original — uma marca permanente de sua existência."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Quimiorreceptora",
+    "cardCode": "Q♦",
+    "description": "O olfato do(a) Infectado(a) evolui, possibilitando que leia rastros, mentiras e histórias químicas, mas torna o mundo um tormento sensorial.",
+    "levels": [
+      {
+        "name": "Faro Apurado",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "O olfato sofre mutações e se expandem por receptores epidérmicos. Identifica substâncias químicas simples e percebe odores em níveis residuais, incluindo feromônios, álcool ou putrefação. Essa sensibilidade causa desconforto e perda de um ponto de Determinação se passar mais de 5 minutos exposto a odores intensos."
+      },
+      {
+        "name": "Farejar Toxinas",
+        "cost": "BB",
+        "minimum": 0,
+        "effect": "O organismo distingue compostos orgânicos detectando agentes tóxicos ou contaminantes antes de ingeri-los, tocá-los ou inalá-los. Essa sensibilidade impede o consumo de comidas com cheiro acentuado, inclusive preparos bem temperados. Ingerir esses alimentos nas últimas 12 horas impede a Restauração de ponto de Determinação."
+      },
+      {
+        "name": "Farejar Rastros",
+        "cost": "BBA",
+        "minimum": 0,
+        "effect": "Analisa rastros e identifica marcadores químicos residuais. Ao testar Furtividade, Sobrevivência ou Engenharia, adicione [Sucesso] [Sucesso] ao analisar um local onde algo foi movido. Testes que incluam Percepção sofrem penalidade de [Adaptação] em novos ambientes, pois essas informações novas reduzem a atenção em outras coisas."
+      },
+      {
+        "name": "Farejar Sentimentos",
+        "cost": "BBBC",
+        "minimum": 3,
+        "effect": "Detecta alterações hormonais, percebendo medo, desejo, repulsa, hesitação ou mentira baseado em alterações químicas. Gasta um ponto de Assimilação para detectar nuances ou intenções emocionais do alvo. Adicione seus dados de Percepção a testes que incluam Expressão ou Influência com este alvo. Sofre penalidade de [Pressão] em testes do mesmo tipo se realizados com mais de 5 pessoas no ambiente pela mistura de odores."
+      },
+      {
+        "name": "Secreções",
+        "cost": "BBBBB",
+        "minimum": 5,
+        "effect": "Desenvolve secreções cutâneas. Pode “marcar” uma trilha, objeto ou personagem para seguir o odor pelas próximas 24h, mesmo sem linha de visão e a longas distâncias que pode ser notado por criaturas com faro apurado, penalizando em [Sucesso] [Sucesso] testes que incluam Furtividade contra essas criaturas."
+      },
+      {
+        "name": "Farejar Psicometria",
+        "cost": "BBBBCC",
+        "minimum": 7,
+        "effect": "O sistema quimiorreceptor se integra completamente com sua função cognitiva. Gaste três ponto de Assimilação para “ler” o estado químico de qualquer área, estrutura, objeto ou cadáver, recebe uma revelação precisa do(a) Assimilador(a) sobre o passado do alvo — inclusive fatores biológicos ocultos, não revelados em testes convencionais. Essa conexão e a percepção que tudo se degrada gera penalidade de [Adaptação] [Adaptação] em testes que incluam Resolução."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Metabólica",
+    "cardCode": "K♦",
+    "description": "Um metabolismo fora de controle gera força, cura e resistência, mas cobra energia constante e consome o corpo do(a) Infectado(a) de dentro para fora.",
+    "levels": [
+      {
+        "name": "Metabolismo Acelerado",
+        "cost": "B",
+        "minimum": 0,
+        "effect": "O metabolismo opera de forma acelerada. Ao Regenerar Saúde ponto de Saúde, Recupera um ponto adicional. Precisa consumir o triplo de calorias diárias ou perde um ponto de Saúde ponto de Saúde por dia."
+      },
+      {
+        "name": "Metabolismo Afiado",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Converte gordura e músculos em energia. Mantém um dado adicional em Ações de de Reação, Potência ou Resolução física. Penalidade de [Pressão] adicional em testes que envolvam Conhecimentos."
+      },
+      {
+        "name": "Metabolismo Regenerativo",
+        "cost": "BBA",
+        "minimum": 0,
+        "effect": "Gaste dois ponto de Determinação para acelerar a Recuperação. Regenera quatro ponto de Saúde e sofre penalidade de [Sucesso] em testes físicos até o final da cena. Pode ser ativada uma vez por cena e não funciona em Conflito."
+      },
+      {
+        "name": "Imunidade Metabólica",
+        "cost": "BBCC",
+        "minimum": 3,
+        "effect": "Resiste a condições extremas (hipóxia, envenenamento leve, temperaturas), tornando-o imune a elas. Necessidade permanente de ingestão de sais e eletrólitos, não consumi-los diariamente gera uma penalidade cumulativa de [Adaptação] por dia em todos os testes."
+      },
+      {
+        "name": "Metabolismo Eficiente",
+        "cost": "BBBBB",
+        "minimum": 5,
+        "effect": "Induz breves surtos hormonais que o tornam mais eficiente. Gaste dois ponto de Assimilação para manter dois dados adicionais em teste físico. Após a Ação, perde um ponto de Saúde para cada [Pressão] mantida no resultado."
+      },
+      {
+        "name": "Metabolizar Instintos",
+        "cost": "BBBBBB",
+        "minimum": 7,
+        "effect": "Atinge domínio total sobre sua fisiologia. Gaste todos os ponto de Assimilação e distribua da maneira que preferir entre Potência, Reação e/ou Resolução. O nível desses Instintos não pode ultrapassar seu nível de Assimilação. Sofre dano de um ponto de Saúde por rodada até que desative o efeito."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Atrofiante",
+    "cardCode": "A♠",
+    "description": "Músculos e tendões definham; o corpo do(a) Infectado(a) se move em esforço contido, aprendendo a sobreviver com menos, sempre à beira de ruir.",
+    "levels": [
+      {
+        "name": "Rigidez Muscular",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "Um processo degenerativo faz com que o(a) Infectado(a) sofra rigidez muscular que penaliza em [Adaptação] em testes que incluam Potência."
+      },
+      {
+        "name": "Rigidez Articular",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A progressão da Assimilação gera rigidez nas articulações e encurtamento das fibras musculares, limitando a capacidade de movimentos contínuos. Sempre que o(a) Infectado(a) realizar um teste que inclua Potência ou Atletismo em ações como corrida, escalada ou natação, sofre uma penalidade de [Sucesso] no resultado. Anulando Pressões Quando o(a) Infectado(a) alcança um momento de Clareza de Propósito (pag. 62), ele pode optar por anular uma [Pressão] associada a uma mutação da Assimilação Inoportuna. Uma vez removidas todas as [Pressão] de uma mesma mutação, seus efeitos negativos cessam. Na maior parte das vezes, apesar dos efeitos negativos se encerrarem, as mutações físicas que o corpo sofreu ainda se mantêm, sendo uma prova da dificuldade que foi vencida. Assimilações Inoportunas representam algum grau de sofrimento ao(à) Infectado(a) por essência, são dificuldades a superar. Assimilação RPG é um jogo e não deve permitir que o sofrimento de Infectados passe a jogadores, portanto é importante que o ambiente seja confortável e acolhedor para que, em caso de gatilhos e “sangramentos”, o(a) jogador(a) tenha abertura para pedir uma narração mais cuidadosa, dando uma orientação ao(à) narrador(a). A Sessão Zero (ver pag. 231) pode ajudar a garantir que nenhum gatilho seja acionado e, caso alguma Assimilação caia em um ponto sensível, não tenha medo de substituí-la ou alterá-la."
+      },
+      {
+        "name": "Nervos Atrofiados",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "O processo degenerativo inicial da Assimilação atinge terminações nervosas periféricas. Sempre que o(a) Infectado(a) realizar um teste que inclua Reação para reagir a estímulos rápidos, sofre uma penalidade de [Sucesso] no resultado."
+      },
+      {
+        "name": "Digestão Ineficaz",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "A atrofia atinge o sistema digestivo do(a) Infectado(a), fazendo com que precise comer constantemente (mínimo de 3 vezes por hora) em pequenas quantidades ou sua próxima fase de Recuperação não terá efeito. Se o(a) Infectado(a) ingere porções maiores de alimento, tudo que foi ingerido é regurgitado e perde um ponto de Determinação e um ponto de Saúde."
+      },
+      {
+        "name": "Atrofia Muscular",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "A atrofia gera uma perda significativa de resistência. Sempre que o(a) Infectado(a) falhar em qualquer teste que inclua Potência ou Resolução, sofre um ponto de dano à Saúde ponto de Saúde por [Pressão] mantida."
+      },
+      {
+        "name": "Falência",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "A falência atinge nível sistêmico que fragiliza todo o corpo do(a) Infectado(a). Todo dano físico e todas as penalidades de nível de Saúde são dobrados contra ele."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Neuropática",
+    "cardCode": "2♠",
+    "description": "Nervos disparam sinais confusos: dor fantasma, tremores e reflexos tardios tornam o corpo do(a) Infectado(a) uma marionete de si mesmo.",
+    "levels": [
+      {
+        "name": "Debilidade",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "A Assimilação danifica o equilíbrio elétrico dos neurônios motores do(a) Infectado(a). Sempre que realizar testes que incluam Atletismo, sofre uma penalidade de [Sucesso] no resultado."
+      },
+      {
+        "name": "Inabilidade",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A degeneração nervosa reduz a adaptabilidade do controle motor fino. Sempre que o(a) Infectado(a) realizar testes que incluam Manufaturas, Erudição ou Expressão, sofre uma penalidade de [Adaptação] no resultado."
+      },
+      {
+        "name": "Tremores",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "A instabilidade neuromuscular gera tremores involuntários sob estresse. Perde um ponto de Determinação adicional por [Pressão] mantida em qualquer teste."
+      },
+      {
+        "name": "Desorientação",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "A neuropatia afeta o senso de orientação espacial. Sempre que o(a) Infectado(a) realizar testes que incluam Percepção ou Sobrevivência envolvendo distância ou direção, sofre uma penalidade de [Sucesso] [Sucesso]."
+      },
+      {
+        "name": "Fragilidade",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "A progressão da falha neural compromete a resistência corporal, amplificando a percepção da dor. Sempre que o(a) Infectado(a) sofrer dano físico direto, perde um ponto de Determinação. Caso o dano reduza seu nível de Saúde, perde dois ponto de Determinação."
+      },
+      {
+        "name": "Inaptidão",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "A falência nervosa atinge estágio crítico. Durante Conflitos, todas as Ações do(a) Infectado(a) sofrem penalidade de [Sucesso] e [Adaptação]."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Devoradora",
+    "cardCode": "3♠",
+    "description": "O metabolismo exige alimento constante; se negado, devora as reservas internas, corroendo a carne, a paciência e o foco do(a) Infectado(a).",
+    "levels": [
+      {
+        "name": "Coeficiente Calórico",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "A Assimilação altera o metabolismo do(a) Infectado(a), exigindo constante ingestão de matéria orgânica. Sempre que passar mais de quatro horas sem comer, sofre uma penalidade de [Sucesso] em todos os testes até saciar a fome."
+      },
+      {
+        "name": "Ignorância",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A necessidade alimentar afeta a cognição. Se estiver há mais de duas horas sem comer, o(a) Infectado(a) sofre uma penalidade de [Sucesso] sempre que realizar testes que incluam Conhecimentos."
+      },
+      {
+        "name": "Desarticulação",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "O instinto predatório se intensifica. Se estiver há mais de duas horas sem comer, o(a) Infectado(a) sofre uma penalidade de [Pressão] adicional em qualquer teste que inclua Influência."
+      },
+      {
+        "name": "Apetite Corrosivo",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "A degradação física avança. O(a) Infectado(a) perde um ponto de Saúde se passar mais de seis horas sem ingerir porção maior que cem gramas de alimento orgânico. Perde um ponto adicional a cada hora sem se alimentar depois das seis primeiras."
+      },
+      {
+        "name": "Apetite Vacilante",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "A assimilação do sistema digestivo atinge estágio crítico de ineficiência no consumo alimentar. Se o(a) Infectado(a) ficar um dia inteiro (24 horas) sem comer, perde todos os seus ponto de Determinação, se tornando Suscetível."
+      },
+      {
+        "name": "Ânsia Terrível",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "O controle sobre o apetite enfraquece. Caso não tenha se alimentado por duas cenas inteiras, o(a) Infectado(a) perde o controle para a fome desde o início da terceira cena. Se isso acontecer, qualquer Ação que o(a) Infectado(a) tentar que não vise exclusivamente a ingestão de matéria orgânica será rolada com Resolução como o Instinto selecionado. O(a) Infectado(a) perde um ponto de Determinação para cada nível de Assimilação sempre que o fizer. Após saciar a fome o(a) Infectado(a) volta para o controle do(a) jogador(a) e precisa lidar com as consequências de seus atos."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Secretora",
+    "cardCode": "4♠",
+    "description": "Glândulas hiperativas liberam fluidos e odores; funcionam como defesa instintiva, mas denunciam a presença do(a) Infectado(a) e afastam seus aliados.",
+    "levels": [
+      {
+        "name": "Mal Odor",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "O corpo do(a) Infectado(a) passa a secretar constantemente uma substância pegajosa e de odor forte, mesmo em repouso. Sempre que o(a) Infectado(a) realizar testes que incluam Expressão em ambientes fechados ou com pouca ventilação, sofre uma penalidade de [Sucesso]."
+      },
+      {
+        "name": "Inchaço Debilitante",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A pele do(a) Infectado(a) acumula gordura e umidade, tornando difícil o manuseio de objetos delicados. Sempre que realizar testes que incluam Manufaturas ou Armas para manipular armas de fogo, sofre penalidade de [Sucesso]."
+      },
+      {
+        "name": "Escorregadio",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "A secreção constante forma um filme escorregadio em sua pele, comprometendo equilíbrio e tração. Sempre que realizar testes que incluam Atletismo em superfícies instáveis ou escorregadias, sofre uma penalidade de [Sucesso]."
+      },
+      {
+        "name": "Fragilidade Térmica",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "A presença da secreção interfere na regulação térmica. Sempre que o(a) Infectado(a) estiver em ambientes extremos (calor ou frio intensos), dobre a penalidade aplicada."
+      },
+      {
+        "name": "Inflamável",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "A secreção do corpo do(a) Infectado(a) se torna inflamável, fazendo com que qualquer contato com fogo cause um ponto de dano à Saúde para cada ponto de Assimilação restante do(a) Infectado(a) e zerando esses pontos, deixando-o livre da secreção pelo restante da cena."
+      },
+      {
+        "name": "Bufotoxina",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "A secreção de seu corpo é tóxica. Qualquer toque causa um d10 de dano. Dormir no mesmo cômodo fechado que o(a) Infectado(a) exige de qualquer outra personagem um teste de Resolução com Medicina que tenha pelo menos [Sucesso] [Sucesso] ou perde um nível de Saúde completo."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Calcificante",
+    "cardCode": "5♠",
+    "description": "Placas endurecidas formam ossos rígidos; roubam mobilidade, impondo rigidez crescente, atrapalhando a agilidade do(a) Infectado(a).",
+    "levels": [
+      {
+        "name": "Endurecido",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "A Assimilação endurece ligamentos e tendões de forma irregular. Sempre que o(a) Infectado(a) realizar testes que incluam Furtividade ou Atletismo em ações que exijam leveza ou equilíbrio, sofre uma penalidade de [Adaptação]."
+      },
+      {
+        "name": "Descoordenado",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "Pequenas formações ósseas irregulares se acumulam em articulações e regiões móveis. Sempre que o(a) Infectado(a) realizar qualquer Ação com múltiplos movimentos corporais sucessivos – saltar e correr, atacar e se mover, levantar e atirar (...) – sofre penalidade de [Sucesso] por ação adicional, além dos custos normais da Ação."
+      },
+      {
+        "name": "Hesitante",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "A calcificação avança para a coluna, limitando movimentação. Sempre que o(a) Infectado(a) realizar testes para Fuga, cancele metade dos [Sucesso] mantidos, arredondando para cima."
+      },
+      {
+        "name": "Travado",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "A progressão da Assimilação causa episódios de travamento articular. A cada [Pressão] mantida em testes de Potência ou Reação em Conflito, aumente no mesmo valor a quantidade de [Sucesso] necessários para a Fuga do(a) Infectado(a)."
+      },
+      {
+        "name": "Combalido",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "As articulações do(a) Infectado(a) se tornaram tão rígidas que todos seus testes físicos substituem os d10 que seriam rolados por d6."
+      },
+      {
+        "name": "Condrocalcinose",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "A calcificação atinge grau tão severo que o(a) Infectado(a) sofre uma penalidade de [Pressão] [Pressão] [Pressão] adicionais em todos os testes físicos."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Fotossensível",
+    "cardCode": "6♠",
+    "description": "Luz e claridade tornam-se agressivas; pele e olhos ardem, empurrando o(a) Infectado(a) para sombras e isolamento.",
+    "levels": [
+      {
+        "name": "Visão Sensível",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "A Assimilação altera a pigmentação e sensibilidade dos olhos do(a) Infectado(a), tornando-os incapazes de se adaptar bem à claridade. Sempre que o(a) Infectado(a) estiver exposto à luz intensa, sofre penalidade de [Adaptação] em testes que incluam Percepção."
+      },
+      {
+        "name": "Pele de Vampiro",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A sensibilidade começa a reagir negativamente à radiação solar. Sempre que o(a) Infectado(a) passar mais de trinta minutos sob luz solar direta, perde um ponto de Determinação e um ponto de Saúde."
+      },
+      {
+        "name": "Enxaqueca",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "A fotossensibilidade provoca enxaquecas severas. Sempre que o(a) Infectado(a) passar uma cena inteira em local iluminado, não Restaura ponto de Determinação em sua próxima Recuperação."
+      },
+      {
+        "name": "Visão Sensível",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "As pupilas do(a) Infectado(a) não conseguem mais se adaptar rapidamente. Sempre que sair de um ambiente escuro para um iluminado ou vice-versa, sofre uma penalidade de [Sucesso] [Sucesso] em todos os testes nas primeiras rodadas."
+      },
+      {
+        "name": "Visão Curta",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "A Assimilação afeta a percepção de contraste e profundidade. O(a) Infectado(a) sofre penalidade permanente de [Sucesso] em todos os testes de ataque de longo alcance."
+      },
+      {
+        "name": "Visão Noturna",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "O(a) Infectado(a) só é capaz de enxergar na ausência total de luz. Qualquer luz é capaz de ofuscá-lo, forçando-o a fazer qualquer teste com o Instinto de Percepção e impondo penalidade de [Sucesso] [Sucesso] ao resultado."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Litodérmica",
+    "cardCode": "7♠",
+    "description": "A pele transforma-se em uma mistura metálica; enfraquece sua resistência, atrapalha sua interação e em última instância afeta até mesmo o sangue do(a) Infectado(a).",
+    "levels": [
+      {
+        "name": "Afasta Animais",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "A infecção mineral se intensifica, alterando a bioquímica superficial da pele do(a) Infectado(a). Um odor ferroso passa a exalar de seu corpo, provocando reações defensivas nos animais ao redor. Qualquer teste que envolva interação com animais sofre uma penalidade de [Sucesso]."
+      },
+      {
+        "name": "Ossos Frágeis",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "Cristais minerais começam a se formar nos ossos do(a) Infectado(a), criando saliências visíveis em partes do corpo. Essas formações comprometem a flexibilidade e a capacidade de absorção de impactos da pele, fazendo com que todo dano de impacto contra o(a) Infectado(a) seja aumentado em um ponto."
+      },
+      {
+        "name": "Eletrossensível",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "As estruturas cristalinas tornam-se um condutor elétrico e comprometem o funcionamento das glândulas sudoríparas, dificultando a regulação térmica. Sempre que o(a) Infectado(a) sofrer dano elétrico, o valor do dano é dobrado. Sempre que sofrer dano por calor ou queimadura, perde também um ponto de Determinação."
+      },
+      {
+        "name": "Carapaça Disforme",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "As formações minerais atravessam a derme, provocando dor contínua e extrema sensibilidade ao contato rígido. O(a) Infectado(a) não pode usar peças de vestuário estruturadas ou armaduras rígidas — como coletes, trajes de contenção ou qualquer equipamento similar. Além disso, caso não durma sobre uma superfície macia, sua próxima Recuperação não terá efeito."
+      },
+      {
+        "name": "Muco Oxidante",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "O corpo do(a) Infectado(a) passa a liberar resíduos oxidados pelas formações minerais, secretando um muco que enferruja qualquer equipamento ou artefato metálico em contato com o corpo do(a) Infectado(a) por uma cena completa, reduzindo um nível de Qualidade. Adicionalmente, sempre que estiver segurando um equipamento metálico que não seja um artefato e gastar um ponto de Assimilação, qualquer [Pressão] mantida no resultado reduz um nível de Qualidade do equipamento."
+      },
+      {
+        "name": "Fígado Estragado",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "A infecção mineral é Assimilada ao sangue, sobrecarregando o fígado. O(a) Infectado(a) precisa fazer tratamento semanal com sangria ou desenvolverá cirrose hepática. Caso desenvolva a doença o(a) Infectado(a) perde um nível de Saúde por semana até que faça um transplante de fígado que exige tratamento cirúrgico com o teste de Medicina de pelo menos [Sucesso] [Sucesso] [Sucesso] [Sucesso] [Sucesso]."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Entorpecida",
+    "cardCode": "8♠",
+    "description": "Os sentidos se arrastam, amortecidos; proteção contra a dor que embota a reação do(a) Infectado(a) e distorce sua orientação.",
+    "levels": [
+      {
+        "name": "Agorafobia",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "A Assimilação afeta as conexões entre os nervos ópticos e o cérebro. O(a) Infectado(a) sofre percepção distorcida de movimento e contraste em ambientes amplos ou abertos. Sempre que realizar testes que incluam Percepção em áreas externas ou grandes espaços, sofre penalidade de [Sucesso]."
+      },
+      {
+        "name": "Sensibilidade Auditiva",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A audição do(a) Infectado(a) se torna aguda e sensível. Qualquer som repentino ou alto pode provocar vertigem ou desorientação. Sempre que estiver exposto a ruídos intensos (explosões, sirenes, gritos), perde um ponto de Determinação."
+      },
+      {
+        "name": "Sentidos Sobrecarregados",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "Os sentidos do(a) Infectado(a) se sobrecarregam ao mesmo tempo. Se sofrer simultaneamente exposição a múltiplos estímulos sensoriais intensos, sofre uma penalidade de [Sucesso] em todas as Ações."
+      },
+      {
+        "name": "Desorientação Aguda",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "O desgaste nos sentidos faz com que o(a) Infectado(a) sofra uma penalidade de [Pressão] adicional ao resultado de testes que incluam Percepção ou Reação."
+      },
+      {
+        "name": "Devaneios",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "O cérebro passa a gerar alucinações táteis, visuais e sonoras espontâneas. Uma vez por sessão de jogo, em momentos de grande tensão, o(a) Assimilador(a) pode introduzir um estímulo falso, dificultando a Ação do(a) Infectado(a), com isso reduzindo em [Sucesso] [Sucesso] o resultado do teste. O(a) Assimilador(a) deve descrever a cena com as ilusões da alucinação e em seguida o que de fato aconteceu."
+      },
+      {
+        "name": "Dessensibilização Aguda",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "O(a) Infectado(a) perde 85% de todos os sentidos, perdendo todos os níveis em Percepção na Ficha de Infectados, ficando com zero. Esses níveis não podem ser comprados novamente e só retornam se forem anuladas todas as [Pressão] dessa mutação através de Clareza de Propósito. Toda rolagem que inclua Percepção só será feita se houver outra Aptidão selecionada fornecendo dados para a rolagem, do contrário é falha automática."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Aberrante",
+    "cardCode": "9♠",
+    "description": "Tecidos e órgãos redundantes surgem sem harmonia; aumentam o consumo e reduzem a eficiência da fisiologia do(a) Infectado(a).",
+    "levels": [
+      {
+        "name": "Anomorfia",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "O corpo do(a) Infectado(a) desenvolve órgãos e tecidos desnecessários em uma busca desesperada por evolução. A má formação afeta um de seus Instintos à escolha do(a) jogador(a), reduzindo em um ponto o Instinto escolhido na Ficha de Infectados. Escolha um Instinto no qual tenha pelo menos dois pontos."
+      },
+      {
+        "name": "Pernas Disformes",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "Má formação nas pernas causa perda de mobilidade. Em cada Conflito, remova o primeiro [Sucesso] que investir em Fuga."
+      },
+      {
+        "name": "Hipersensibilidade",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "A Assimilação afeta as terminações nervosas, tornando-as hipersensíveis ao toque. Sempre que o(a) Infectado(a) for tocado firmemente ou sofrer dano, perde um ponto de Determinação."
+      },
+      {
+        "name": "Recuperação Debilitada",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "Os órgãos redundantes drenam recursos fisiológicos. Sempre que o(a) Infectado(a) ativar uma Recuperação, restaura apenas metade dos ponto de Saúde e ponto de Determinação, arredondado para cima. Se já tiver outra penalidade que afete a Recuperação, apenas a mais severa deve ser aplicada."
+      },
+      {
+        "name": "Descoordenação",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "Certas partes do corpo começam a operar de forma autônoma e não coordenada com o resto do organismo. Sempre que o(a) Infectado(a) obtiver [Sucesso] [Sucesso] em um teste, um deles se transformará em [Pressão], representando um espasmo, bloqueio ou conflito interno."
+      },
+      {
+        "name": "Aberração",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "O corpo do(a) Infectado(a) se torna completamente irreconhecível, mudando completamente a aparência e a voz do(a) Infectado(a) para um aspecto de aberração retorcida e mal formada, podendo afetar até mesmo o número de membros, à escolha do(a) Assimilador(a)."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Hipersensível",
+    "cardCode": "10♠",
+    "description": "O mundo é áspero e invasivo, especialmente ao(à) Infectado(a) que sofre de hipersensibilidade; dor ou ruídos intensos podem ser particularmente agressivos.",
+    "levels": [
+      {
+        "name": "Vulnerabilidade a Dor",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "O sistema nervoso do(a) Infectado(a) se torna excesivamente responsivo a estímulos externos. Sempre que sofrer dano físico, mesmo que mínimo, o(a) Infectado(a) sofre também uma penalidade de [Sucesso] no próximo teste que incluir Potência, Reação ou Resolução."
+      },
+      {
+        "name": "Vulnerabilidade Emocional",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A sensibilidade se expande para o campo emocional. Sempre que o(a) Infectado(a) receber uma crítica, provocação ou escárnio (mesmo que narrativamente leve), sofre uma penalidade de [Adaptação] em todos os testes pelo restante da cena."
+      },
+      {
+        "name": "Dor Degradante",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "O limiar de dor do(a) Infectado(a) se reduz drasticamente. Toda vez que sofrer dano físico por ataque corpo a corpo ou queda, perde um ponto de Determinação."
+      },
+      {
+        "name": "Sensibilidade Radical",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "Estímulos ambientais se tornam insuportáveis. Em cenas com barulho intenso, temperatura extrema ou iluminação incômoda, o(a) Infectado(a) sofre uma penalidade de [Sucesso] [Sucesso] em todos os testes com Conhecimentos ou Expressão."
+      },
+      {
+        "name": "Recuperação Sensível",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "A hipersensibilidade nervosa impede o descanso reparador. Recuperações perdem 50% de eficácia caso o repouso não aconteça em ambiente controlado (ruídos reduzidos, luz baixa e temperatura amena). Essa limitação se acumula com outras penalidades de Recuperação."
+      },
+      {
+        "name": "Sensibilidade Extrema",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "O sistema nervoso entra em colapso ao ser exposto a múltiplos estímulos simultâneos. Sempre que houver três ou mais fontes de estímulo (danos, ruídos, cheiros, calor...), o(a) Infectado(a) perde imediatamente um ponto de Saúde e um ponto de Determinação e não pode manter mais do que um dado em qualquer teste feito até o fim da cena."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Mioclônica",
+    "cardCode": "J♠",
+    "description": "Espasmos e tiques rompem o controle; movimentos erráticos minam a sutileza e inviabilizam a precisão do(a) Infectado(a).",
+    "levels": [
+      {
+        "name": "Espasmos Involuntários",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "O corpo do(a) Infectado(a) responde com movimentos bruscos a estímulos banais. Sempre que o(a) jogador(a) obtiver qualquer [Pressão] em uma rolagem, o(a) Assimilador(a) pode narrar um pequeno espasmo ou reação involuntária, como um susto, chute leve ou se virar bruscamente."
+      },
+      {
+        "name": "Aflição Grave",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "Os impulsos se intensificam em situações de tensão. Sempre que o(a) Infectado(a) estiver em uma Cena de Conflito, sofre uma penalidade de [Sucesso] em qualquer. Ação que requeira controle corporal — incluindo recarga de armas, furtividade ou evitar armadilhas."
+      },
+      {
+        "name": "Movimentos Involuntários",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "A Assimilação gera impulsos sem relação com o ambiente. Ao entrar em uma nova cena, o(a) Assimilador(a) deve escolher aleatoriamente um dos membros do corpo (braço, perna, pescoço etc.), que será afetado por movimentos involuntários. Durante essa cena, o(a) Infectado(a) sofre penalidade de [Pressão] em qualquer ação que dependa daquele membro."
+      },
+      {
+        "name": "Barulhos Involuntários",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "O corpo passa a responder a não-estímulos. Em qualquer situação de calma ou silêncio absoluto, o(a) Infectado(a) é compelido a emitir sons involuntários (como estalar a língua, ranger os dentes, bater os dedos ou emitir ruídos com a garganta), o que anula automaticamente qualquer tentativa de surpresa, camuflagem ou emboscada."
+      },
+      {
+        "name": "Agitação Constante",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "A Assimilação interfere na rotina motora. O(a) Infectado(a) não consegue permanecer imóvel por mais de um minuto, mesmo que queira. Sempre que for necessário repousar ou aguardar em posição, ele perde um ponto de Determinação por minuto."
+      },
+      {
+        "name": "Debilidade Extrema",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "A compulsão se torna debilitante. Em qualquer teste físico, o(a) Infectado(a) sofre penalidade de [Sucesso], além de [Pressão] adicional. Além disso, deve descartar imediatamente a face de dado com maior número de [Sucesso] após cada rolagem."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Disfásica",
+    "cardCode": "Q♠",
+    "description": "A fala se rompe em falhas e sons truncados; pensamento rápido, mas voz irregular, distante da comunicação habitual.",
+    "levels": [
+      {
+        "name": "Desvio de Fala",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "O(a) Infectado(a) passa a sofrer lapsos de linguagem em momentos de tensão. Sempre que rolar qualquer [Pressão] em uma ação que envolva comunicação verbal, o(a) Assimilador(a) pode narrar um erro de fala — troca de palavras, gagueira ou silêncio repentino — que compromete a ação ou exige retratação."
+      },
+      {
+        "name": "Fala Debilitada",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A Assimilação desorganiza o acesso à linguagem em situações sociais. Sempre que o(a) Infectado(a) realizar testes que incluam Expressão ou Influência em diálogo com personagens do(a) Assimilador(a), sofre uma penalidade de [Sucesso] se tentar formular frases complexas ou expor argumentos longos."
+      },
+      {
+        "name": "Memória Debilitada",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "O distúrbio afeta a memória verbal. O(a) Infectado(a) não consegue repetir corretamente instruções ou relatos com mais de uma frase. Sempre que tentar transmitir informação recebida ou repassar mensagens, o conteúdo é truncado, invertido ou alterado. O(a) Assimilador(a) decide como a informação chega ao destino."
+      },
+      {
+        "name": "Fala Simplificada",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "A Assimilação afeta a articulação vocal. O(a) Infectado(a) não consegue pronunciar corretamente palavras que envolvam nomes próprios, números ou conceitos técnicos. Em testes envolvendo Engenharia, Medicina ou qualquer Conhecimento, sofre penalidade de [Sucesso] [Sucesso] se a comunicação verbal estiver envolvida."
+      },
+      {
+        "name": "Letra Ilegível",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "O distúrbio se alastra para a linguagem escrita. Toda vez que o(a) Infectado(a) tentar se comunicar por escrito, símbolos se confundem, letras se embaralham, e a mensagem não é compreendida — exceto se for entregue pessoalmente junto a um teste de Influência ou Expressão com, no mínimo, [Sucesso] [Sucesso]."
+      },
+      {
+        "name": "Fala Incompreensível",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "O colapso da linguagem é completo. O(a) Infectado(a) perde a capacidade de produzir fala compreensível durante as cenas de Conflito ou mesmo em situação de narrativa fluida que envolvam grande tensão. Se limita a emitir sons desconexos, sílabas soltas ou palavras trocadas. Todas as ações que dependam de comunicação verbal devem ser substituídas por mímica, desenhos ou sofrer penalidade de [Pressão] [Pressão] adicionais. A fala normal retorna apenas fora de cena ou com ajuda externa, como outro(a) Infectado(a) de intérprete através de um teste bem-sucedido de Influência."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Terminal",
+    "cardCode": "K♠",
+    "description": "A vitalidade se esgota lentamente; capacidades desaparecem enquanto a Assimilação toma o corpo do(a) Infectado(a) por completo.",
+    "levels": [
+      {
+        "name": "Pressão Estendida",
+        "cost": "C",
+        "minimum": 0,
+        "effect": "O corpo do(a) Infectado(a) começa a exibir falhas de funcionamento. Sempre que sofrer uma penalidade por [Pressão], essa penalidade persiste por uma cena adicional, mesmo que a causa original tenha desaparecido."
+      },
+      {
+        "name": "Recuperação Sofrida",
+        "cost": "CC",
+        "minimum": 0,
+        "effect": "A recuperação do organismo se torna ineficaz. Sempre que Regenerar qualquer quantidade de Saúde, o(a) Infectado(a) sofre 1 ponto de dano direto antes da Recuperação."
+      },
+      {
+        "name": "Pressão por Fracasso",
+        "cost": "CCC",
+        "minimum": 0,
+        "effect": "A Assimilação desregula respostas motoras e cognitivas. Sempre que o(a) Infectado(a) falhar em um teste (não mantiver qualquer [Sucesso]), sofre penalidade de [Pressão] no próximo teste — acumula se persistir falhando."
+      },
+      {
+        "name": "Aptidões Arruinadas",
+        "cost": "CCCC",
+        "minimum": 0,
+        "effect": "Aptidões começam a se desintegrar. No início de cada cena, o(a) Assimilador(a) escolhe aleatoriamente uma Aptidão do(a) Infectado(a) (Instinto, Conhecimento ou Prática). Todas as rolagens envolvendo essa Aptidão são tratadas como se não tivesse nenhum nível até o final da cena."
+      },
+      {
+        "name": "Determinação Hesitante",
+        "cost": "CCCCC",
+        "minimum": 0,
+        "effect": "O corpo perde consistência nas respostas. Sempre que o(a) Infectado(a) usar um ponto de Determinação para manter dados adicionais, ele deve descartar automaticamente [Sucesso] ou [Adaptação] do resultado, escolhido pelo(a) Assimilador(a)."
+      },
+      {
+        "name": "Inaptidão Extrema",
+        "cost": "CCCCCC",
+        "minimum": 0,
+        "effect": "O colapso corporal é inevitável. Todos os testes do(a) Infectado(a) sofrem penalidade de [Pressão] [Pressão] e ele perde permanentemente um ponto de uma Aptidão base (à escolha do(a) Assimilador(a)). Esta perda permanece até que esta mutação seja anulada. Uma Aptidão pode ser reduzida a 0 desta forma, impossibilitando qualquer teste associado a ela."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação do Bosque",
+    "cardCode": "A♣",
+    "description": "Tecidos lenhosos e raízes internas permitem ao(à) Infectado(a) regenerar-se em meio a árvores, mas longe de vegetação seu corpo definha, exigindo contato com solo fértil.",
+    "levels": [
+      {
+        "name": "Embaúba",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "A cada hora imóvel com os pés ou mãos em contato direto com vegetação viva ou solo úmido, entra em estado de simbiose e Regenera um ponto de Saúde. Dobra todo dano sofrido nesse período. Sofrer dano interrompe o efeito."
+      },
+      {
+        "name": "Eucalyptus",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Se for reduzido aos nível de Saúde 1 ou 2, o(a) Infectado(a) pode optar por permanecer imóvel por 6 horas em contato com solo fértil para habilitar sua Recuperação como se estivesse no nível de Saúde 3. Se for interrompido durante o processo, qualquer teste de Medicina para viabilizar a Recuperação receberá [Pressão] adicional no resultado."
+      },
+      {
+        "name": "Araucária",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Se passar mais de 24 horas sem contato direto com vegetação viva ou solo fértil, o(a) Infectado(a) sofre uma penalidade de [Sucesso] em todo teste que inclua Sobrevivência até restabelecer esse contato por pelo menos 1 hora."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação da Campina",
+    "cardCode": "2♣",
+    "description": "O corpo do(a) Infectado(a) se adapta ao campo aberto: postura baixa, movimentos ágeis e percepção aguçada pelo vento e vibrações do solo, garantindo vigilância constante em áreas planas.",
+    "levels": [
+      {
+        "name": "Alecrim",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Durante o dia, enquanto estiver exposto à luz solar direta por pelo menos 1 hora, pode gastar um ponto de Determinação para dispensar a necessidade de alimentação e água por 24 horas. Esse efeito não se acumula e é anulado por ambientes sem luz natural (interiores, subsolo ou neblina densa)."
+      },
+      {
+        "name": "Cágado",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "A epiderme do(a) Infectado(a) se torna parcialmente transparente para otimizar a absorção solar. Enquanto exposto ao sol, Recupera um ponto de Saúde por cena automaticamente. Contudo, sofre um d10 de ataques baseados em calor ou luz intensa (como fogo, laser ou clarões bioluminescentes)."
+      },
+      {
+        "name": "Maria-da-campina",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "A pele fotossintética do(a) Infectado(a) não tolera bem a ausência de luz natural. A cada dia passado sem exposição direta ao sol (ou fonte equivalente), sofre uma penalidade de [Sucesso] em testes de Resolução até que a exposição seja restabelecida por ao menos 1 hora."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação do Cerrado",
+    "cardCode": "3♣",
+    "description": "Casca grossa protege o(a) Infectado(a) contra lesões e aridez; o organismo armazena água em reservas internas e consegue se recuperar após longos períodos de calor intenso e seca.",
+    "levels": [
+      {
+        "name": "Tatu-canastra",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Enquanto estiver sob sol forte ou clima seco, você recebe um ponto de dano a menos de ataques físicos. Esse bônus se perde se estiver em clima úmido, submerso ou sob chuva intensa."
+      },
+      {
+        "name": "Mandacaru",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Sempre que sofrer dois ou mais pontos de dano em um mesmo ataque, a camada externa de sua carapaça se fragmenta em estilhaços, ferindo quem estiver em alcance corpo a corpo. O atacante sofre um ponto de dano direto, mas você também sofre uma penalidade de [Sucesso] em testes de Reação até a carapaça regenerar (o que só ocorre após o fim da cena)."
+      },
+      {
+        "name": "Lobo-guará",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Sua anatomia reage mal à umidade. Sempre que entrar em contato prolongado com água (chuva intensa, submersão, clima encharcado), sofre uma penalidade de [Sucesso] em testes que incluam Potência ou Furtividade até se secar completamente."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação da Colina",
+    "cardCode": "4♣",
+    "description": "Músculos e tendões do(a) Infectado(a) se avolumam para ganhar força; a resistência se prolonga em terrenos inclinados e o corpo aprende a economizar energia durante subidas íngremes.",
+    "levels": [
+      {
+        "name": "Caxinguelê",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Ignora penalidades por terreno inclinado, escorregadio ou irregular durante deslocamentos e escaladas. Sempre que investir [Sucesso] em Fuga, adicione [Sucesso]. Além disso, não pode ser derrubado ou desequilibrado por meios físicos, a menos que o ataque cause dano."
+      },
+      {
+        "name": "Porco-do-mato",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Recebe [Sucesso] adicional em testes que incluam Atletismo ao correr, saltar ou escalar, mas sofre a penalidade de [Pressão] adicional em testes que incluam Furtividade devido à rigidez dos movimentos."
+      },
+      {
+        "name": "Jabuti-piranga",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Em ambientes planos ou excessivamente nivelados (ambientes urbanos, corredores, pisos industriais), sofre menos [Sucesso] em testes que incluam Reação até deixar o local ou se adaptar por uma cena inteira."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Desértica",
+    "cardCode": "5♣",
+    "description": "Suor e metabolismo se adaptam à baixa umidade e a temperaturas extremas; o(a) Infectado(a) consome quantidades reduzidas de água e desenvolve outras maneiras de se proteger.",
+    "levels": [
+      {
+        "name": "Suculenta",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Pode permanecer até 5 dias sem consumir água sem sofrer penalidades."
+      },
+      {
+        "name": "Diabo-espinhoso",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "O corpo libera secreções que irritam olhos e mucosas. Agressores corpo a corpo sofrem d10 de dano ou [Sucesso] adicional em neutralização da Ameaça. Toda [Pressão] mantida pelo resto da cena causa d10 de dano a um aliado próximo."
+      },
+      {
+        "name": "Esquilo Terrestre",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Passa a cavar buracos para dormir em segurança, perde um ponto de Determinação se não dormir em uma toca."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Florestal",
+    "cardCode": "6♣",
+    "description": "O corpo do(a) Infectado(a) aprimora seu equilíbrio e sua capacidade de se esgueirar em terrenos densos; visão e audição se adaptam à penumbra e a movimentação entre árvores é quase imperceptível aos predadores.",
+    "levels": [
+      {
+        "name": "Morcego-narigudo",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Passa a ignorar penalidades por baixa luminosidade natural, incluindo crepúsculo, sombra densa ou penumbra. Esse efeito não se aplica à escuridão total nem à ausência de luz artificial."
+      },
+      {
+        "name": "Sucuri",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Os sons são absorvidos pela pele. Recebe [Adaptação] adicional em testes que incluem Furtividade ao se mover em vegetação densa, mas sofre [Pressão] em testes que incluem Expressão, pois a vocalização do(a) Infectado(a) se torna abafada e pouco audível."
+      },
+      {
+        "name": "Rato-do-mato",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Ao sair abruptamente de ambiente sombreado para um muito iluminado, sofre uma penalidade de [Sucesso] em testes que incluem Percepção por 1 cena, devido à saturação do nervo óptico."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação do Manguezal",
+    "cardCode": "7♣",
+    "description": "Poros filtram sal e membros se adaptam ao lodo; o(a) Infectado(a) respira e se move em áreas encharcadas, resistindo a infecções típicas de ambientes lamacentos.",
+    "levels": [
+      {
+        "name": "Mangue-vermelho",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Pode consumir água salobra ou salina sem qualquer prejuízo."
+      },
+      {
+        "name": "Caramujo-do-mangue",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Consegue respirar parcialmente pela pele em ambientes alagadiços, permanecendo submerso por até 10 minutos. No entanto, a pele do(a) Infectado(a) torna-se vulnerável, sofrendo um ponto de dano adicional contra ataques físicos."
+      },
+      {
+        "name": "Sururu",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Ao passar mais de 6 horas em ambientes secos (ambiente urbano, cerrado, alta montanha), a pele começa a rachar. Sofre uma penalidade de [Sucesso] em testes que incluam Reação até ser reidratado por imersão ou umidade ambiental."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Marinha",
+    "cardCode": "8♣",
+    "description": "Pulmões e músculos se adaptam à pressão e correntes marinhas; o(a) Infectado(a) nada com eficiência e tolera longas imersões, explorando o oceano sem risco de colapso.",
+    "levels": [
+      {
+        "name": "Toninha",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Você se move duas vezes mais rápido na água do que um humano comum, e não precisa testar Atletismo para nadar, exceto em tempestades ou redemoinhos. Dobre todos os [Sucesso] investidos em Fuga nadando."
+      },
+      {
+        "name": "Biguá",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Tem [Sucesso] adicional em testes que incluem Atletismo na água ou areia fofa, e adiciona [Pressão] em testes que incluem Manufaturas, pois a motricidade fina dos dedos foi comprometida."
+      },
+      {
+        "name": "Tartaruga-aruanã",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Sempre que estiver correndo ou saltando em pisos rígidos (metal, concreto, pedra), sofre [Pressão] em testes que incluem Potência, devido ao formato instável das extremidades."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação da Montanha",
+    "cardCode": "9♣",
+    "description": "O sangue engrossa e a circulação se ajusta; o(a) Infectado(a) suporta ar rarefeito e frio intenso, mantendo energia e estabilidade mesmo em grandes altitudes.",
+    "levels": [
+      {
+        "name": "Urubu-Rei",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Não sofre qualquer penalidade por altitudes elevadas ou ar rarefeito, mesmo acima de 3000m. Pode manter esforço físico moderado por mais tempo sem fadiga."
+      },
+      {
+        "name": "Calango-bandeira",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Pode prender a respiração por até 10 minutos mesmo em movimento, mas em climas quentes e secos perde [Adaptação] em testes de Influência ou Expressão, devido à rouquidão."
+      },
+      {
+        "name": "Tucanuçu",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Ao passar mais de 1 hora em ambientes abafados ou com alta umidade, tem a Sagacidade reduzida em um (mínimo 0), como se estivesse em constante mal-estar leve."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação do Pântano",
+    "cardCode": "10♣",
+    "description": "Pele e pulmões toleram gases e microrganismos da água estagnada; o(a) Infectado(a) detecta movimentos sutis no brejo, usando o terreno alagado como proteção natural.",
+    "levels": [
+      {
+        "name": "Guaiamu",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Ignora penalidades de movimento em terrenos encharcados ou instáveis. Pode atravessar até 2 metros de profundidade de água ou lama sem necessidade de teste."
+      },
+      {
+        "name": "Garça-azul",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Possui [Sucesso] adicional em testes que incluem Furtividade ao caminhar sobre lama ou folhas alagadas, pois seus passos não fazem barulho. Contudo, sofre [Pressão] adicional em testes que incluam Reação em ambientes fechados, onde o alongamento das pernas prejudica o equilíbrio."
+      },
+      {
+        "name": "Sapo-cururu",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Se for derrubado ou sofrer queda, deve fazer um teste de Potência ou irá sofrer um ponto de dano adicional de todos os ataques até o fim da cena, por instabilidade nas articulações."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação da Caatinga",
+    "cardCode": "J♣",
+    "description": "O organismo do(a) Infectado(a) aprende a reduzir funções em longos períodos secos; desperta com chuvas ocasionais e protege-se de predadores com pele espessa e pontiaguda.",
+    "levels": [
+      {
+        "name": "Rola-bosta",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Reduz em um ponto todo dano cortante ou perfurante sofrido por fontes naturais (espinhos, facas, garras). Esse efeito não se aplica a armas de fogo ou ataques energéticos."
+      },
+      {
+        "name": "Asa-branca",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "A pele do(a) Infectado(a) o protege contra insolação e exposição solar extrema por até 2 cenas, mesmo sem abrigo ou água. Tem Influência reduzida em um (mínimo 0), devido à aparência enrijecida e aspecto vítreo."
+      },
+      {
+        "name": "Teiú",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Em ambientes úmidos ou com pouca circulação de ar, acumula calor corporal, sofrendo uma penalidade de [Sucesso] em testes que incluem Reação após 2 horas."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação Subterrânea",
+    "cardCode": "Q♣",
+    "description": "Visão perde relevância entre os sentidos; pele e ouvido detectam vibrações e correntes de ar em túneis. O(a) Infectado(a) se orienta no escuro e resiste a confinamento e baixa oxigenação.",
+    "levels": [
+      {
+        "name": "Tatu-canastra",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Detecta movimentos ou presenças num raio de 10 metros se estiver tocando o chão com as mãos ou pés descalços, mesmo na escuridão. Não identifica outros detalhes, somente a intensidade e a distância."
+      },
+      {
+        "name": "Coruja-buraqueira",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Recebe [Sucesso] adicional em testes que incluem Percepção para identificar sons abafados ou ecos subterrâneos, mas sofre [Pressão] adicional em testes que incluem Reação relacionados a ruídos altos repentinos (tiros, explosões), por conta do sistema auditivo hipersensível."
+      },
+      {
+        "name": "Morcego-de-cauda-livre",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Ambientes com múltiplos sons sobrepostos (máquinas, motores, grandes multidões) te sobrecarregam. Tem a Sagacidade reduzida em um (mínimo 0) nesses locais até que se isole."
+      }
+    ]
+  },
+  {
+    "name": "Assimilação da Tundra",
+    "cardCode": "K♣",
+    "description": "O metabolismo do(a) Infectado(a) regula calor em ambientes congelados; seu sangue não congela e seu corpo suporta longos períodos em torpor, reduzindo desgaste no frio extremo.",
+    "levels": [
+      {
+        "name": "Líquen-de-mapa",
+        "cost": "BA",
+        "minimum": 0,
+        "effect": "Não sofre penalidades por frio intenso ou neve, mesmo abaixo de –20°C. Pode dormir ao relento sem risco de congelamento ou exaustão térmica."
+      },
+      {
+        "name": "Marmota-alpina",
+        "cost": "AC",
+        "minimum": 0,
+        "effect": "Pode entrar voluntariamente em estado de torpor por até 12 horas, reduzindo consumo de oxigênio e estabilizando ferimentos (não morre por sangramento nesse estado). Contudo, ao sair do torpor, a Potência é reduzida em um (mínimo 0) até o próximo descanso."
+      },
+      {
+        "name": "Husky siberiano",
+        "cost": "BC",
+        "minimum": 0,
+        "effect": "Os pelos de todo o corpo crescem muito formando uma proteção contra o frio. Em ambientes quentes sofre [Pressão] adicional em testes que incluam Atletismo."
+      }
+    ]
+  }
+]

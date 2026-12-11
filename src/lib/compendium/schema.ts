@@ -95,6 +95,7 @@ export const CompendiumItemSchema = z.object({
   descricao: z.string().default(""),
   livro_fonte: z.string().default("Homebrew da Campanha"),
   pagina: z.string().default("Custom"),
+  habilidadesAssimilacao: z.array(z.object({ name: z.string(), minimum: z.number().int().nonnegative(), cost: z.string().regex(/^[ABC]+$/), effect: z.string() })).optional(),
   efeitoNivelUm: z.string().optional(),
   isVisibleToPlayers: z.boolean().optional(),
   clonedFromId: z.string().optional(),

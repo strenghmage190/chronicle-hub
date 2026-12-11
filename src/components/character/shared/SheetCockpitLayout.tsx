@@ -91,6 +91,7 @@ export function SheetCockpitLayout({
           {onOpenTree ? (
             <button
               type="button"
+              aria-label="Árvore"
               onClick={onOpenTree}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >

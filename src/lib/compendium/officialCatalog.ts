@@ -305,7 +305,7 @@ export function getOfficialCompendiumItems(system: CampaignSystem): CompendiumIt
       ...ASSIMILACAO_MUTATIONS_CATALOG.map(m => CompendiumItemSchema.parse({
         id: `of-mut-${m.id}`, nome: m.name, sistema: "assimilacao", origem: "oficial",
         categoria: `Assimilação ${m.category[0].toUpperCase()}${m.category.slice(1)}`,
-        subcategoria: m.cardCode, descricao: m.description, efeitoNivelUm: m.levelOne,
+        subcategoria: m.cardCode, descricao: m.description, efeitoNivelUm: m.levelOne, habilidadesAssimilacao: m.levels,
         livro_fonte: "Assimilação RPG — Livro Base", pagina: "N/A",
       })),
     ];

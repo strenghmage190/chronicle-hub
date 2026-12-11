@@ -70,7 +70,7 @@ export function AssimilacaoCompendiumDrawer({
     const category = (Object.keys(MUTATION_CATEGORY_LABELS) as AssimilacaoMutationCategory[])
       .find(c => i.categoria.toLowerCase() === `assimilação ${c}`);
     return category ? [{ id: i.id, name: i.nome, cardCode: i.subcategoria, category,
-      description: i.descricao, levelOne: i.efeitoNivelUm ?? "", visible: i.isVisibleToPlayers !== false,
+      levels: i.habilidadesAssimilacao, description: i.descricao, levelOne: i.efeitoNivelUm ?? "", visible: i.isVisibleToPlayers !== false,
       isHomebrew: i.origem !== "oficial" }] : [];
   }), [catalog]);
   const activeTab = tab;
@@ -107,7 +107,8 @@ export function AssimilacaoCompendiumDrawer({
         m.name.toLowerCase().includes(q) ||
         m.cardCode.toLowerCase().includes(q) ||
         m.description.toLowerCase().includes(q) ||
-        m.levelOne.toLowerCase().includes(q)
+        m.levelOne.toLowerCase().includes(q) ||
+        m.levels?.some(level => (level.name + " " + level.effect).toLowerCase().includes(q))
       );
     });
   }, [catFilter, search, mutations]);
@@ -278,7 +279,7 @@ export function AssimilacaoCompendiumDrawer({
             filteredMutations.map((mut) => {
               const owned = ownedMutations.has(mut.name.trim().toLowerCase());
               return (
-                <MutationCard key={mut.id} mutation={mut} homebrew={mut.isHomebrew} actions={canEdit && mut.visible ? (
+                <MutationCard key={mut.id} mutation={mut} homebrew={mut.isHomebrew} actions={canEdit && mut.visible && mut.isHomebrew ? (
                       <button
                         type="button"
                         disabled={owned}

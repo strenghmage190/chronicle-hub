@@ -1,3 +1,4 @@
+import { mutationByCode } from "../compendium/assimilacao";
 export type AssimilacaoInstinctKey =
   | "influencia"
   | "percepcao"
@@ -148,12 +149,14 @@ export interface AssimilacaoMutationItem {
   name: string;
   category: AssimilacaoMutationCategory;
   cardCode: string;
+  acquiredLevels?: number[];
   rank: number; // 1..6 (A to AAAAAA)
   pressures: number; // Accumulated Pressões (especially for Inoportunas; 10 = permanent loss)
   description: string;
 }
 
 export interface AssimilacaoEquipmentItem {
+  perfilArsenal?: { tags?: string[] };
   id: string;
   name: string;
   quality: "Intacto" | "Desgastado" | "Danificado" | "Quebrado";
@@ -200,6 +203,9 @@ export interface AssimilacaoSheetData {
   healthDamage: number;
   purposes: AssimilacaoPurpose[];
   traits: AssimilacaoTraitItem[];
+  passedMutationCards: string[];
+  mutationHand: string[];
+  mutationBudget: { A: number; B: number; C: number };
   mutations: AssimilacaoMutationItem[];
   pendingAssimilationDraws: AssimilacaoPendingDraws;
   lostToAssimilation: boolean;
@@ -284,6 +290,9 @@ export function createDefaultAssimilacaoData(): AssimilacaoSheetData {
       { id: "c1", text: "", type: "coletivo", state: "ativo" },
     ],
     traits: [],
+    passedMutationCards: [],
+    mutationHand: [],
+    mutationBudget: { A: 0, B: 0, C: 0 },
     mutations: [],
     pendingAssimilationDraws: createEmptyPendingDraws(),
     lostToAssimilation: false,
@@ -346,6 +355,7 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
       : 0;
 
   const mutations = Array.isArray(r.mutations) ? (r.mutations as AssimilacaoMutationItem[]) : [];
+  const budget = (r.mutationBudget ?? {}) as Record<string, unknown>;
   const rawPending =
     r.pendingAssimilationDraws && typeof r.pendingAssimilationDraws === "object"
       ? (r.pendingAssimilationDraws as Record<string, unknown>)
@@ -379,7 +389,14 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
     healthDamage,
     purposes: Array.isArray(r.purposes) ? (r.purposes as AssimilacaoPurpose[]) : base.purposes,
     traits: Array.isArray(r.traits) ? (r.traits as AssimilacaoTraitItem[]) : [],
-    mutations,
+    passedMutationCards: Array.isArray(r.passedMutationCards) ? r.passedMutationCards.filter((v): v is string => typeof v === "string") : [],
+    mutationHand: Array.isArray(r.mutationHand) ? [...new Set(r.mutationHand.filter((code): code is string => typeof code === "string" && mutationByCode.has(code)))] : [],
+    mutationBudget: { A: toNonNegInt(budget.A), B: toNonNegInt(budget.B), C: toNonNegInt(budget.C) },
+    mutations: mutations.filter(m => m && typeof m.name === "string").map(m => {
+      const official = mutationByCode.get(m.cardCode);
+      const description = official?.name === m.name ? official.description : sanitizeMutationText(m.description);
+      return { ...m, description, acquiredLevels: m.acquiredLevels ?? Array.from({length: Math.min(official?.levels.length ?? 6, Math.max(1, m.rank || 1))}, (_, i) => i + 1) };
+    }),
     pendingAssimilationDraws,
     lostToAssimilation,
     equipment: Array.isArray(r.equipment) ? (r.equipment as AssimilacaoEquipmentItem[]) : [],
@@ -465,6 +482,11 @@ export interface AssimilacaoMutationCardInput {
 /**
  * Formats a mutation description without literal JSX tokens.
  */
+export function sanitizeMutationText(text: string) {
+  return (text || "").replace(/(?:liberado|licenciado) para[^\n]*?(?:[\w.+-]+@[\w.-]+|(?=PÁGINA|---|$))/gi, "")
+    .replace(/[\w.+-]+@[\w.-]+|PÁGINA\s+\d+|---+/gi, "").replace(/dO\(a\)/g, "do(a)").replace(/D\(a\)/g, "o(a)").replace(/\bDna\b/g, "DNA").trim();
+}
+
 export function formatMutationDescription(description: string, levelOne?: string): string {
   const trimmedLevelOne = levelOne?.trim();
   return trimmedLevelOne ? `${description} — Nível 1: ${trimmedLevelOne}` : description;
@@ -539,7 +561,7 @@ export function resolveAssimilationTestOutcome(
   };
 
   const currentPressures = getAccumulatedMutationPressures(data.mutations);
-  const projectedPressures = currentPressures + addedDraws.inoportuna;
+  const projectedPressures = currentPressures + data.pendingAssimilationDraws.inoportuna + data.mutationBudget.C + addedDraws.inoportuna;
   const lostToAssimilation = data.lostToAssimilation || projectedPressures >= 10;
 
   return {

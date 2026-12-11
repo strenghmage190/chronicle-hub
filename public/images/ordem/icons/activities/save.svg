@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <g style="fill: var(--icon-fill, #8a2025); touch-action: none;">
+    <path d="M12 22c-4.963 0-9-3.808-9-8.5V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v8.5c0 4.692-4.037 8.5-9 8.5zm0-18c-4.411 0-8 3.358-8 7.5v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3c0-4.142-3.589-7.5-8-7.5z"/>
+    <path d="M12 16a1 1 0 0 1-1-1v-2a1 1 0 0 1 2 0v2a1 1 0 0 1-1 1z"/>
+  </g>
+</svg>

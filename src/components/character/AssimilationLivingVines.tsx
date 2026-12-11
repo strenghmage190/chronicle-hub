@@ -38,8 +38,8 @@ function getActiveStage(level: number): number {
 function getVineHeightPercent(level: number): number {
   if (level <= 0) return 0;
   if (level <= 2) return 28;
-  if (level <= 5) return 58;
-  if (level <= 8) return 85;
+  if (level <= 5) return 100;
+  if (level <= 8) return 100;
   return 100;
 }
 
@@ -62,7 +62,7 @@ export function AssimilationLivingVines({
   return (
     <div
       aria-hidden="true"
-      className="assim-vines-layer no-print pointer-events-none fixed inset-0 z-[1] overflow-hidden bg-[#090e0b]"
+      className="assim-vines-layer no-print pointer-events-none absolute inset-0 z-[1] overflow-hidden bg-[#090e0b]"
     >
       {/* 4 Estágios de Fundo em Crossfade Suave */}
       {STAGES.map((stage) => {
@@ -87,7 +87,7 @@ export function AssimilationLivingVines({
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 42%, rgb(9 14 11 / 42%) 0%, rgb(9 14 11 / 78%) 100%)",
+            "radial-gradient(ellipse at 50% 42%, rgb(9 14 11 / 30%) 0%, rgb(9 14 11 / 56%) 100%)",
         }}
       />
 
@@ -99,9 +99,9 @@ export function AssimilationLivingVines({
             height: `${vineHeight}%`,
             opacity: Math.min(0.75, 0.24 + assimilationLevel * 0.05),
             maskImage:
-              "linear-gradient(to top, black 0%, black 52%, transparent 100%)",
+              activeStage >= 2 ? "linear-gradient(to right,black,transparent 22%,transparent 78%,black)" : "linear-gradient(to top,black,transparent)",
             WebkitMaskImage:
-              "linear-gradient(to top, black 0%, black 52%, transparent 100%)",
+              activeStage >= 2 ? "linear-gradient(to right,black,transparent 22%,transparent 78%,black)" : "linear-gradient(to top,black,transparent)",
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
