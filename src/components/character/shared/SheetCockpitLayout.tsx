@@ -25,6 +25,8 @@ interface SheetCockpitLayoutProps {
   leftColumn: ReactNode;
   centerColumn: ReactNode;
   rightColumn: ReactNode;
+  toolbar?: ReactNode;
+  mobileContent?: ReactNode;
   lockDesktopViewport?: boolean;
   mobileLabels?: {
     vitals?: string;
@@ -52,6 +54,8 @@ export function SheetCockpitLayout({
   leftColumn,
   centerColumn,
   rightColumn,
+  toolbar,
+  mobileContent,
   lockDesktopViewport = false,
   mobileLabels,
   dialogs,
@@ -97,7 +101,7 @@ export function SheetCockpitLayout({
           {headerStatus}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={cn("flex flex-wrap items-center gap-1.5", mobileContent && "hidden lg:flex")}>
           {onOpenTree ? (
             <button
               type="button"
@@ -154,8 +158,11 @@ export function SheetCockpitLayout({
         </div>
       </header>
 
+      {toolbar && <div className={cn("shrink-0 no-print", mobileContent && "hidden lg:block")}>{toolbar}</div>}
+      {mobileContent && <div className="lg:hidden no-print">{mobileContent}</div>}
+
       {/* Mobile (< lg): barra segmentada fixa no topo alternando as 3 colunas */}
-      <div className="no-print grid grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden">
+      <div className={cn("no-print grid-cols-3 gap-1 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] p-1 lg:hidden", mobileContent ? "hidden" : "grid")}>
         {(["vitals", "center", "skills"] as const).map((pane) => {
           const active = mobilePane === pane;
           return (
@@ -180,6 +187,7 @@ export function SheetCockpitLayout({
       <div
         className={cn(
           "sheet-cockpit-columns grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]",
+          mobileContent && "hidden lg:grid print:grid",
           lockDesktopViewport && "lg:min-h-0 lg:flex-1 lg:items-stretch"
         )}
       >

@@ -21,6 +21,8 @@ import {
   Plus,
   Sparkles,
   Sprout,
+  Smartphone,
+  Star,
   Target,
   Trash2,
   UserRound,
@@ -57,11 +59,13 @@ import {
   subscribeCharacter,
   updateCharacter,
   manifestAssimilation,
+  setAssimilacaoFavoriteRoll,
   updateAssimilacaoFields,
 } from "@/lib/firebase/characters";
 import {
 
   ASSIMILACAO_EQUIPMENT_PACKAGES,
+  ASSIMILACAO_FAVORITE_LIMIT,
   ASSIMILACAO_HEALTH_LEVELS,
   ASSIMILACAO_INSTINCTS,
   ASSIMILACAO_KNOWLEDGES,
@@ -79,6 +83,8 @@ import {
   getTotalHealthMax,
   getTotalPendingDraws,
   normalizeAssimilacaoData,
+  sameAssimilacaoRoll,
+  type AssimilacaoFavoriteRoll,
   type AssimilacaoInstinctKey,
   type AssimilacaoMutationCategory,
   type AssimilacaoMutationItem,
@@ -91,6 +97,7 @@ import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { readAptitude, type Aptitude } from "@/components/dice/AssimilacaoPoolSelector";
 import { AssimilationLivingVines } from "./AssimilationLivingVines";
 import { AssimilationTugOfWarCard } from "./AssimilationTugOfWarCard";
+import { AssimilacaoFavoriteRolls, AssimilacaoPocket } from "./AssimilacaoPocket";
 import { HealthBands } from "./shared/AssimilationTrackers";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { cn } from "@/lib/utils";
@@ -113,6 +120,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const [tab, setTab] = useState<AssimTab>("traits");
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [organicEffects, setOrganicEffects] = useState(true);
+  const [pocketMode, setPocketMode] = useState(false);
+  const [savingFavorite, setSavingFavorite] = useState(false);
 
 
   // Dice builder selection
@@ -282,19 +291,38 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const instDice = data.instincts[selInstinct] ?? 1;
   const { label: secondLabel, value: secondDice } = readAptitude(data, aptitude);
 
-  const handleRollSelectedPool = (useEmpenho = false, chosenAptitude = aptitude) => {
+  const handleRollSelectedPool = (useEmpenho = false, chosenAptitude = aptitude, chosenInstinct = selInstinct, autoRoll = false) => {
     const selected = readAptitude(data, chosenAptitude);
+    const label = ASSIMILACAO_INSTINCTS.find(({ key }) => key === chosenInstinct)?.label ?? chosenInstinct;
     requestDiceRoll({
-      label: `${instLabel} + ${selected.label}${useEmpenho ? " (+Empenho)" : ""}`,
+      label: `${label} + ${selected.label}${useEmpenho ? " (+Empenho)" : ""}`,
       characterId: character.id,
       characterName: character.name,
-      assimInstinct: selInstinct,
+      assimInstinct: chosenInstinct,
       assimAptitude: chosenAptitude,
-      assimD6: instDice,
+      assimD6: data.instincts[chosenInstinct] ?? 1,
       assimD10: selected.value,
       assimD12: 0,
       assimKeep: useEmpenho ? 2 : 1,
+      autoRoll,
     });
+  };
+
+  const rollFavorite = (roll: AssimilacaoFavoriteRoll) =>
+    handleRollSelectedPool(false, roll.aptitude, roll.instinct, true);
+  const selectedRoll = { instinct: selInstinct, aptitude };
+  const isFavorite = data.favoriteRolls.some((favorite) => sameAssimilacaoRoll(favorite, selectedRoll));
+  const favoritesFull = data.favoriteRolls.length >= ASSIMILACAO_FAVORITE_LIMIT;
+  const changeFavorite = async (roll: AssimilacaoFavoriteRoll, enabled: boolean) => {
+    if (!canEdit || savingFavorite) return;
+    setSavingFavorite(true);
+    try {
+      await setAssimilacaoFavoriteRoll(campaign.id, characterId, roll, enabled);
+    } catch (error) {
+      pushToast({ title: "Erro ao salvar favorita", description: formatFirebaseError(error), variant: "error" });
+    } finally {
+      setSavingFavorite(false);
+    }
   };
 
   const handleRollAssimilationTest = (overrideLevel?: number) => {
@@ -1468,6 +1496,19 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
               <span style={{ color: "var(--assim-moss)" }}>{secondLabel} ({secondDice}d10)</span>
             </p>
           </div>
+          {canEdit && (
+            <button
+              type="button"
+              className="btn-ghost-glass inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-control)]"
+              aria-label="Fixar parada selecionada nas favoritas"
+              aria-pressed={isFavorite}
+              title={isFavorite ? "Remover favorita" : favoritesFull ? "Limite de cinco favoritas" : "Fixar parada selecionada"}
+              disabled={savingFavorite || (!isFavorite && favoritesFull)}
+              onClick={() => void changeFavorite(selectedRoll, !isFavorite)}
+            >
+              <Star className={cn("size-4 text-amber-300", isFavorite && "fill-current")} aria-hidden="true" />
+            </button>
+          )}
         </div>
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           <button
@@ -1686,22 +1727,40 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
           arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
           saveStatusText={saving ? "Salvando..." : canEdit ? "Sincronizado" : "Somente leitura"}
+          toolbar={<AssimilacaoFavoriteRolls
+            data={data}
+            onRoll={rollFavorite}
+            onRemove={canEdit ? (roll) => void changeFavorite(roll, false) : undefined}
+            saving={savingFavorite}
+          />}
+          mobileContent={pocketMode ? <AssimilacaoPocket name={character.name} data={data} onRoll={rollFavorite} /> : undefined}
           headerStatus={
-            <button
-              type="button"
-              aria-pressed={organicEffects}
-              onClick={() => setOrganicEffects((v) => !v)}
-              title="Ativar ou desativar vinhas e esporos orgânicos"
-              className={cn(
-                "inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition",
-                organicEffects
-                  ? "border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/15 text-[var(--text-primary)]"
-                  : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)]"
-              )}
-            >
-              <Sprout className="h-3.5 w-3.5 text-[#84cc16]" />
-              <span className="hidden md:inline">Efeitos orgânicos</span>
-            </button>
+            <>
+              <button
+                type="button"
+                aria-pressed={organicEffects}
+                onClick={() => setOrganicEffects((v) => !v)}
+                title="Ativar ou desativar vinhas e esporos orgânicos"
+                className={cn(
+                  "inline-flex min-h-[30px] items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-medium transition",
+                  pocketMode && "hidden lg:inline-flex",
+                  organicEffects
+                    ? "border-[var(--assim-moss)]/50 bg-[var(--assim-moss)]/15 text-[var(--text-primary)]"
+                    : "border-[var(--border)] bg-[var(--bg-base)]/60 text-[var(--text-muted)]"
+                )}
+              >
+                <Sprout className="h-3.5 w-3.5 text-[#84cc16]" />
+                <span className="hidden md:inline">Efeitos orgânicos</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPocketMode((open) => !open)}
+                className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-semibold lg:hidden"
+              >
+                <Smartphone className="size-4" aria-hidden="true" />
+                {pocketMode ? "Ficha completa" : "Ficha de Bolso"}
+              </button>
+            </>
           }
           mobileLabels={{ vitals: "Identidade", center: "Diário", skills: "Parada" }}
           onOpenDice={() => handleRollSelectedPool(false)}

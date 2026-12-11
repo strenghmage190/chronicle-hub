@@ -430,6 +430,14 @@ function StandardDiceDrawer({
     [v5Mode,resistancePool,currentSheet?.humanityImpaired,specialty,campaign.id,planWillpower,willpowerAvailable,characterId,sheetId,isStoryteller,secretRoll,bloodSurgeBonus, pushToast, rollerName, user, v5BloodSurge, v5Diff, v5Hunger, v5Label, v5Pool]
   );
 
+  const presentAssimilacaoRoll = useCallback((result: Extract<TrayResult, { kind: "assimilacao" }>) => {
+    setTrayResult(result);
+    const { dice, keepCount } = result.res;
+    setAssimKeptIndices(dice.length <= keepCount ? dice.map((_, index) => index) : []);
+    setRollAnimKey((key) => key + 1);
+    setMobileTab("tray");
+  }, []);
+
   useEffect(() => {
     if (!rollRequest) return;
     const { detail, seq } = rollRequest;
@@ -495,6 +503,33 @@ function StandardDiceDrawer({
       lastAutoRollSeqRef.current = seq;
       void executeOrdemRoll(detail.ordemAttr ?? 1, detail.ordemBonus ?? 0, detail.label, detail.characterName || rollerName);
     }
+    if (
+      detail.autoRoll &&
+      system === "assimilacao" &&
+      user &&
+      !assimBusy.current &&
+      detail.assimInstinct &&
+      detail.assimAptitude &&
+      detail.characterId &&
+      (detail.assimD6 ?? 0) + (detail.assimD10 ?? 0) > 0
+    ) {
+      const res = rollAssimilacaoPool({
+        d6Count: detail.assimD6 ?? 0,
+        d10Count: detail.assimD10 ?? 0,
+        d12Count: 0,
+        keepCount: 1,
+      });
+      presentAssimilacaoRoll({
+        kind: "assimilacao",
+        label: detail.label,
+        res,
+        confirmed: false,
+        owner: detail.characterName || rollerName,
+        secret: isStoryteller && secretRoll,
+        sheetId: detail.characterId,
+        keepAll: false,
+      });
+    }
     if (detail.autoRoll && system === "vtm_v5" && (!detail.skillKey || detail.attributeKey) && lastAutoRollSeqRef.current !== seq) {
       lastAutoRollSeqRef.current = seq;
       void executeV5Roll({
@@ -507,7 +542,7 @@ function StandardDiceDrawer({
         surge: detail.v5Mode === "Remorso" || detail.npcRoll ? false : undefined,
       });
     }
-  }, [rollRequest, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger]);
+  }, [rollRequest, system, executeV5Roll, executeOrdemRoll, rollerName, v5Pool, v5Hunger, user, isStoryteller, secretRoll, presentAssimilacaoRoll]);
 
   const combinedLogs = useMemo(() => {
     if (secretLogs.length === 0) return logs;
@@ -771,7 +806,7 @@ function StandardDiceDrawer({
       }
       const instinctName = ASSIMILACAO_INSTINCTS.find(i => i.key === secondInstinct)?.label;
       const label = byInstinct ? `Agir por Instinto · ${linked ? firstLabel : `${assimD6}d6`} + ${instinctName}` : assimLabel.trim() || "Teste de Assimilação";
-      setTrayResult({
+      presentAssimilacaoRoll({
         kind: "assimilacao",
         label,
         res,
@@ -782,9 +817,6 @@ function StandardDiceDrawer({
         keepAll,
         isAssimilationTest,
       });
-      setAssimKeptIndices(res.dice.length <= res.keepCount ? res.dice.map((_, i) => i) : []);
-      setRollAnimKey(k => k + 1);
-      setMobileTab("tray");
     } catch (err) {
       pushToast({ title: "Erro ao rolar dados", description: formatFirebaseError(err), variant: "error" });
     } finally {

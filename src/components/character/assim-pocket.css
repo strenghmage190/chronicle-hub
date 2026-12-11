@@ -1,0 +1,127 @@
+.assim-pocket-view {
+  display: grid;
+  gap: .65rem;
+}
+
+.assim-pocket-favorites,
+.assim-pocket-condition,
+.assim-pocket-vital {
+  min-width: 0;
+  padding: .65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.assim-pocket-favorites {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding-block: .45rem;
+}
+
+.assim-pocket-favorite-label {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  color: var(--accent-muted);
+}
+
+.assim-pocket-rolls {
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: .45rem;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+}
+
+.assim-pocket-roll {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  gap: .2rem;
+}
+
+.assim-pocket-roll-button,
+.assim-pocket-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  gap: .35rem;
+  border-radius: var(--radius-control);
+  padding: .35rem .55rem;
+  font-size: .75rem;
+  text-align: start;
+}
+
+.assim-pocket-remove {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+}
+
+.assim-pocket-vitals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4rem;
+}
+
+.assim-pocket-vital {
+  --pocket-tone: #e7a894;
+  display: grid;
+  gap: .2rem;
+  padding: .55rem .45rem;
+}
+
+.assim-pocket-vital[data-resource="determination"] {
+  --pocket-tone: var(--assim-amber, #d99b26);
+}
+
+.assim-pocket-vital[data-resource="assimilation"] {
+  --pocket-tone: var(--assim-moss, #91b880);
+}
+
+.assim-pocket-vital strong {
+  color: var(--pocket-tone);
+}
+
+.assim-pocket-vital .chronicle-progress {
+  display: flex;
+  height: 4px;
+  background: var(--bg-base);
+}
+
+.assim-pocket-vital .chronicle-progress span {
+  border-radius: inherit;
+  background: var(--pocket-tone);
+}
+
+.assim-pocket-condition {
+  display: grid;
+  gap: .3rem;
+}
+
+.assim-pocket-pressure[data-critical="true"] {
+  color: #ffa58b;
+}
+
+.assim-pocket-favorites[data-pocket="true"] {
+  display: grid;
+}
+
+.assim-pocket-favorites[data-pocket="true"] .assim-pocket-rolls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: visible;
+}
+
+@media (max-width: 639px) {
+  .assim-pocket-favorites {
+    display: grid;
+  }
+}

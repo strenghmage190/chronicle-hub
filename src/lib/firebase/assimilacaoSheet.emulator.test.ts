@@ -2,10 +2,10 @@ import { safeUuid } from "@/lib/utils";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, terminate, updateDoc, type Firestore } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { adjustAssimilacaoPressureInSession, createCharacter, manifestAssimilation, recordAssimilationTestResult, spendAssimilacaoRollPoints, updateAssimilacaoFields, updateCharacter } from "./characters";
+import { adjustAssimilacaoPressureInSession, createCharacter, manifestAssimilation, recordAssimilationTestResult, setAssimilacaoFavoriteRoll, spendAssimilacaoRollPoints, updateAssimilacaoFields, updateCharacter } from "./characters";
 import { saveHomebrewItem, subscribeHomebrewItems, type StoredHomebrewItem } from "./homebrew";
 import { createEmptyHomebrewItem } from "../compendium/schema";
-import { normalizeAssimilacaoData } from "../systems/assimilacao";
+import { normalizeAssimilacaoData, type AssimilacaoFavoriteRoll } from "../systems/assimilacao";
 import { diffAssimilacaoFields } from "../systems/assimilacaoPatch";
 
 let db: Firestore;
@@ -95,6 +95,30 @@ it.skipIf(!host)("preserva os dados da ficha durante rolagem, manifestação e a
       testFixture: "preservado",
       lostToAssimilation: true,
       mutations: [{ id: mutationId, appearanceNote, pressures: 9 }],
+    });
+
+    const rolls: AssimilacaoFavoriteRoll[] = [
+      { instinct: "potencia", aptitude: "armas" },
+      { instinct: "percepcao", aptitude: "sobrevivencia" },
+      { instinct: "reacao", aptitude: "atletismo" },
+      { instinct: "resolucao", aptitude: "medicina" },
+      { instinct: "sagacidade", aptitude: "biologia" },
+      { instinct: "influencia", aptitude: "expressao" },
+    ];
+    await setAssimilacaoFavoriteRoll(campaignId, id, rolls[0], true);
+    await Promise.all([
+      setAssimilacaoFavoriteRoll(campaignId, id, rolls[0], true),
+      ...rolls.slice(1).map((roll) => setAssimilacaoFavoriteRoll(campaignId, id, roll, true)),
+    ]);
+    const favorites = (await read()).favoriteRolls;
+    expect(favorites).toHaveLength(5);
+    expect(new Set(favorites.map((roll) => roll.instinct)).size).toBe(5);
+    await setAssimilacaoFavoriteRoll(campaignId, id, rolls[0], false);
+    expect(await read()).toMatchObject({
+      favoriteRolls: favorites.slice(1),
+      notes: "Repouso",
+      anatomyBody: "b",
+      mutations: [{ appearanceNote, pressures: 9 }],
     });
   } finally {
     await Promise.all([terminate(player), terminate(gm)]);

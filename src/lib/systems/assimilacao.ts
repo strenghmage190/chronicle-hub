@@ -23,6 +23,10 @@ export type AssimilacaoPracticeKey =
   | "manufaturas"
   | "sobrevivencia";
 
+export type AssimilacaoAptitude = AssimilacaoKnowledgeKey | AssimilacaoPracticeKey;
+export type AssimilacaoFavoriteRoll = { instinct: AssimilacaoInstinctKey; aptitude: AssimilacaoAptitude };
+export const ASSIMILACAO_FAVORITE_LIMIT = 5;
+
 export type AssimilacaoMutationCategory =
   | "evolutiva"
   | "adaptativa"
@@ -76,6 +80,26 @@ export const ASSIMILACAO_HEALTH_LEVELS: {
     penalty: "Inconsciente. Ações com teste exigem 2 Adaptações. Exige tratamento médico.",
   },
 ];
+
+export function sameAssimilacaoRoll(a: AssimilacaoFavoriteRoll, b: AssimilacaoFavoriteRoll): boolean {
+  return a.instinct === b.instinct && a.aptitude === b.aptitude;
+}
+
+export function normalizeAssimilacaoFavoriteRolls(raw: unknown): AssimilacaoFavoriteRoll[] {
+  const favorites: AssimilacaoFavoriteRoll[] = [];
+  if (!Array.isArray(raw)) return favorites;
+  for (const candidate of raw) {
+    const instinct = ASSIMILACAO_INSTINCTS.find(({ key }) => key === candidate?.instinct)?.key;
+    const aptitude = ASSIMILACAO_KNOWLEDGES.find(({ key }) => key === candidate?.aptitude)?.key
+      ?? ASSIMILACAO_PRACTICES.find(({ key }) => key === candidate?.aptitude)?.key;
+    if (!instinct || !aptitude) continue;
+    const favorite = { instinct, aptitude };
+    if (favorites.some((existing) => sameAssimilacaoRoll(existing, favorite))) continue;
+    favorites.push(favorite);
+    if (favorites.length === ASSIMILACAO_FAVORITE_LIMIT) break;
+  }
+  return favorites;
+}
 
 export const ASSIMILACAO_EQUIPMENT_PACKAGES: {
   id: string;
@@ -200,6 +224,7 @@ export function getTotalPendingDraws(draws: AssimilacaoPendingDraws): number {
 export interface AssimilacaoSheetData {
   geracao: string;
   anatomyBody: AssimilacaoAnatomyBody;
+  favoriteRolls: AssimilacaoFavoriteRoll[];
   refugio: string;
   eventoMarcante: string;
   eventoMarcanteUsado: boolean;
@@ -265,6 +290,7 @@ export function createDefaultAssimilacaoData(): AssimilacaoSheetData {
   return {
     geracao: "Pós-Colapso",
     anatomyBody: "a",
+    favoriteRolls: [],
     refugio: "",
     eventoMarcante: "",
     eventoMarcanteUsado: false,
@@ -390,6 +416,7 @@ export function normalizeAssimilacaoData(raw: unknown): AssimilacaoSheetData {
   return {
     geracao: typeof r.geracao === "string" ? r.geracao : base.geracao,
     anatomyBody: r.anatomyBody === "b" ? "b" : base.anatomyBody,
+    favoriteRolls: normalizeAssimilacaoFavoriteRolls(r.favoriteRolls),
     refugio: typeof r.refugio === "string" ? r.refugio : "",
     eventoMarcante: typeof r.eventoMarcante === "string" ? r.eventoMarcante : "",
     eventoMarcanteUsado: Boolean(r.eventoMarcanteUsado),

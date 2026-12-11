@@ -26,15 +26,53 @@ import {
   TugOfWar,
 } from "@/components/character/shared/AssimilationTrackers";
 import {
+  ASSIMILACAO_INSTINCTS,
   applyAssimilacaoMutationPressure,
   clampTugOfWar,
   createDefaultAssimilacaoData,
   getHealthPerLevel,
   type AssimilacaoAnatomyBody,
+  type AssimilacaoFavoriteRoll,
   type AssimilacaoMutationItem,
 } from "@/lib/systems/assimilacao";
 import { ASSIMILACAO_MUTATIONS_CATALOG } from "@/lib/compendium/assimilacao";
 import { MutationMap } from "@/components/rpg/MutationSpecimen";
+import { AssimilacaoPocket } from "@/components/character/AssimilacaoPocket";
+import { readAptitude } from "@/components/dice/AssimilacaoPoolSelector";
+
+function PocketPreview() {
+  const stress = useStress();
+  const [lastRoll, setLastRoll] = useState("");
+  const critical = stress === "Alerta Crítico";
+  const favorites: AssimilacaoFavoriteRoll[] = stress === "Vazio" ? [] : [
+    { instinct: "potencia", aptitude: "armas" },
+    { instinct: "percepcao", aptitude: "sobrevivencia" },
+    { instinct: "influencia", aptitude: "expressao" },
+    { instinct: "sagacidade", aptitude: "biologia" },
+    { instinct: "reacao", aptitude: "furtividade" },
+  ];
+  const data = {
+    ...createDefaultAssimilacaoData(),
+    healthDamage: critical ? 17 : 2,
+    determinationPoints: critical ? 0 : 6,
+    favoriteRolls: favorites,
+    mutations: critical ? [{
+      ...ASSIMILACAO_MUTATIONS_CATALOG[0],
+      rank: 1,
+      pressures: 8,
+    }] : [],
+  };
+  return (
+    <>
+      <AssimilacaoPocket
+        name={stress === "Texto Longo" ? longName : "Íris da Várzea"}
+        data={data}
+        onRoll={(roll) => setLastRoll(`${ASSIMILACAO_INSTINCTS.find(({ key }) => key === roll.instinct)?.label} + ${readAptitude(data, roll.aptitude).label}`)}
+      />
+      {lastRoll && <output className="text-xs" aria-live="polite">{lastRoll}</output>}
+    </>
+  );
+}
 
 const previewRegions = ["head", "arms", "head", "torso", "head", "skin", "head"] as const;
 
@@ -154,7 +192,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
     return (
       <>
         <p className="dk-empty">Nenhum recurso registrado.</p>
-        {system === "assimilacao" && <AnatomyPreview assimilationLevel={1} />}
+        {system === "assimilacao" && <><AnatomyPreview assimilationLevel={1} /><PocketPreview /></>}
       </>
     );
   if (system === "vtm_v5")
@@ -267,6 +305,7 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
           onDamage={setDamage}
         />
         <AnatomyPreview assimilationLevel={10 - balance} />
+        <PocketPreview />
       </div>
     );
   if (system === "ordem_paranormal")

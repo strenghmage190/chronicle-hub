@@ -29,11 +29,28 @@ import {
   getTotalHealthMax,
   getTotalPendingDraws,
   normalizeAssimilacaoData,
+  normalizeAssimilacaoFavoriteRolls,
   resolveAssimilationTestOutcome,
 } from "@/lib/systems/assimilacao";
 import { CAMPAIGN_SYSTEMS } from "@/lib/systems/catalog";
 
 describe("Assimilação RPG system & dice", () => {
+  it("carrega até cinco favoritas válidas, em ordem e sem duplicatas", () => {
+    const first = { instinct: "potencia", aptitude: "armas" };
+    const second = { instinct: "percepcao", aptitude: "sobrevivencia" };
+    const loaded = normalizeAssimilacaoFavoriteRolls([
+      first, null, first, { instinct: "potencia", aptitude: "inválida" }, second,
+      { instinct: "reacao", aptitude: "armas" },
+      { instinct: "influencia", aptitude: "expressao" },
+      { instinct: "resolucao", aptitude: "atletismo" },
+      { instinct: "sagacidade", aptitude: "biologia" },
+    ]);
+    expect(loaded).toHaveLength(5);
+    expect(loaded.slice(0, 2)).toEqual([first, second]);
+    expect(normalizeAssimilacaoData({}).favoriteRolls).toEqual([]);
+    expect(normalizeAssimilacaoData({ favoriteRolls: loaded }).favoriteRolls).toEqual(loaded);
+  });
+
   it.each([
     // Potência 2 e Resolução 1 dão quatro pontos por nível e três por recuperação.
     [0, 0, 0], [1, 1, 0], [4, 3, 0], [7, 3, 0],
