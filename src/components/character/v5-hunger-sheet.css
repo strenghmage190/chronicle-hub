@@ -264,6 +264,19 @@
 .v5-power-editorial dl, .v5-power-editorial dl > div { display: flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; }
 .v5-power-editorial dl { gap: 1.25rem; margin: .4rem 0; font-size: .84rem; }
 
+.v5-ritual-btn {
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: var(--radius-control, 4px);
+  background: linear-gradient(180deg, rgba(159, 18, 57, 0.48), rgba(74, 10, 28, 0.72));
+  color: #fdf2e9;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.14), 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.v5-ritual-btn:hover:not(:disabled) {
+  border-color: #d4af37;
+  box-shadow: 0 0 12px rgba(159, 18, 57, 0.45);
+}
+
 @media print {
   .v5-hunger-sheet {
     background: #fff !important;

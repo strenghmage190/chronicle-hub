@@ -359,7 +359,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:border-zinc-500 hover:text-[var(--text-primary)]"
+            className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
             title="Imprimir ou salvar ficha como PDF"
           >
             <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
@@ -368,7 +368,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             <button
               type="button"
               onClick={handleSaveAsPreset}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-950/35 px-2.5 py-1.5 text-xs font-medium text-sky-200 hover:border-sky-400"
+              className="btn-ghost-glass inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-muted)]"
               title="Salvar estrutura de barras, atributos e perícias como Molde da Mesa"
             >
               <Sparkles className="h-3.5 w-3.5" /> Salvar como Molde da Mesa
@@ -378,7 +378,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             <button
               type="button"
               onClick={handleDelete}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:border-red-800 hover:text-red-300"
+              className="btn-danger inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
             >
               <Trash2 className="h-3.5 w-3.5" /> Excluir
             </button>
@@ -388,7 +388,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
 
       <div
         className={cn(
-          "space-y-6 rounded-2xl border border-[var(--border)] generic-sheet-card p-4 shadow-2xl sm:p-6",
+          "space-y-6 rounded-[var(--radius-card)] border border-[var(--border)] generic-sheet-card p-4 shadow-2xl sm:p-6",
           flash === "damage" && "animate-damage-flash",
           flash === "xp" && "animate-xp-glow"
         )}

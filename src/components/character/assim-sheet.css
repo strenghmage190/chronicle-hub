@@ -31,8 +31,24 @@
 }
 
 .assim-sheet section {
-  border-radius: 4px 12px 6px 10px;
+  border-radius: var(--radius-card, 4px 12px 6px 10px);
   background-image: linear-gradient(140deg, rgb(132 204 22 / 4%), transparent 48%);
+}
+
+.assim-field-tape {
+  position: relative;
+}
+.assim-field-tape::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  width: 38px;
+  height: 11px;
+  background: rgba(217, 155, 38, 0.38);
+  border: 1px solid rgba(243, 200, 116, 0.35);
+  pointer-events: none;
 }
 
 .assim-sheet :is(h2, h3) {

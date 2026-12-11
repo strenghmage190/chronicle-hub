@@ -969,7 +969,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 v5WillpowerAvailable: willpowerAvailable,
               })
             }
-            className="inline-flex h-6 items-center gap-1 rounded-md border border-red-800/60 bg-red-950/50 px-2 text-[10px] font-semibold text-red-200 hover:bg-red-900/60"
+            className="v5-ritual-btn inline-flex h-6 items-center gap-1 px-2 text-[10px] font-semibold"
           >
             <Droplet className="h-3 w-3" /> Tecelão
           </button>

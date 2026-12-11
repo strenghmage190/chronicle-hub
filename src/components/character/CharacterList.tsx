@@ -210,11 +210,17 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
   return (
     <Link
       href={`/c/${campaignId}/characters/${char.id}`}
+      data-interactive="true"
+      data-system={charSystem}
       className={cn(
-        "cv-card surface-glass-interactive group flex min-w-0 flex-col justify-between rounded-2xl p-4",
+        "cv-card rpg-panel group flex min-w-0 flex-col justify-between p-4",
         charSystem === "vtm_v5" && char.hunger >= 5 && "animate-hunger-pulse border-red-600/80"
       )}
     >
+      <span className="rpg-corner" data-pos="tl" aria-hidden="true" />
+      <span className="rpg-corner" data-pos="tr" aria-hidden="true" />
+      <span className="rpg-corner" data-pos="bl" aria-hidden="true" />
+      <span className="rpg-corner" data-pos="br" aria-hidden="true" />
       <div>
         <div className="flex items-start gap-3.5">
           {charSystem === "beyonders" && symbol &&
@@ -223,11 +229,11 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
             <img
               src={char.avatarUrl}
               alt={char.name}
-              className="h-16 w-16 shrink-0 rounded-xl border border-white/[0.1] object-cover"
+              className="rpg-portrait h-16 w-16 shrink-0 object-cover"
             />
           ) : (
             <div
-              className="font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] text-xl font-semibold text-white"
+              className="rpg-portrait font-display flex h-16 w-16 shrink-0 items-center justify-center text-xl font-semibold text-[var(--text-primary)]"
               style={{
                 backgroundImage:
                   "radial-gradient(circle at 30% 25%, var(--accent-soft), rgba(10,10,14,0.95))",
@@ -292,7 +298,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
       <div className="mt-4 space-y-2.5 border-t border-white/[0.08] pt-3">
         {charSystem === "vtm_v5" ? (
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Heart className="h-3 w-3 text-rose-400" />
                 Vital.
@@ -301,7 +307,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
                 {healthLeft}/{char.healthMax}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Shield className="h-3 w-3 text-violet-400" />
                 FdV
@@ -310,7 +316,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
                 {wpLeft}/{char.willpowerMax}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Droplet className="h-3 w-3 text-rose-500" />
                 Fome
@@ -327,7 +333,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
           </div>
         ) : charSystem === "vtm_v20" && v20Data ? (
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Droplet className="h-3 w-3 text-rose-500" />
                 Sangue
@@ -336,7 +342,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
                 {v20Data.bloodPoolCurrent}/{v20Data.bloodPoolMax}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Shield className="h-3 w-3 text-violet-400" />
                 FdV
@@ -345,7 +351,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
                 {v20Data.willpowerTemp}/{v20Data.willpowerPerm}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Heart className="h-3 w-3 text-amber-400" />
                 Trilha
@@ -357,7 +363,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
           </div>
         ) : charSystem === "ordem_paranormal" && ordemData ? (
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Heart className="h-3 w-3 text-rose-400" />
                 PV
@@ -366,7 +372,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
                 {ordemData.pvCurrent}/{ordemData.pvMax}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Brain className="h-3 w-3 text-cyan-400" />
                 SAN
@@ -375,7 +381,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
                 {ordemData.sanCurrent}/{ordemData.sanMax}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Zap className="h-3 w-3 text-amber-400" />
                 PE
@@ -387,7 +393,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
           </div>
         ) : charSystem === "assimilacao" && assimData ? (
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="flex items-center justify-center gap-1 text-[10px] text-[var(--text-muted)]">
                 <Heart className="h-3 w-3 text-rose-400" />
                 Saúde
@@ -407,13 +413,13 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
                 )}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="text-[10px] text-cyan-300">Determinação</p>
               <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                 {assimData.determinationPoints}/{assimData.determinationLevel}
               </p>
             </div>
-            <div className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5">
               <p className="text-[10px] text-amber-300">Assimilação</p>
               <p className="font-mono-num text-xs font-semibold text-[var(--text-primary)]">
                 {assimData.assimilationPoints}/{assimData.assimilationLevel}
@@ -425,7 +431,7 @@ export function CharacterListCard({ char, campaignId, campaignSystem, isMine, be
             {(genericData?.resources ?? []).slice(0, 3).map((res) => (
               <div
                 key={res.id}
-                className="rounded-xl border border-white/[0.06] bg-black/45 px-2 py-1.5"
+                className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/65 px-2 py-1.5"
               >
                 <p className="truncate text-[10px] text-[var(--text-muted)]">
                   {res.label}

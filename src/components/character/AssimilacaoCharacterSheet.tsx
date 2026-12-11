@@ -399,7 +399,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
   const identity = (
     <>
       {/* Identidade: Compacta no Modo Jogo, Completa no Modo Edição */}
-      <section className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3">
+      <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-3">
         {isEditMode && canEdit ? (
           <div className="flex flex-col gap-3">
             <div className="assim-portrait w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2">
@@ -612,7 +612,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
       />
 
       {/* Instintos (d6) */}
-      <section className="assim-paper-surface rounded-2xl border border-[var(--border)] p-3">
+      <section className="assim-paper-surface rounded-[var(--radius-card)] border border-[var(--border)] p-3">
         <div className="mb-2.5 flex items-center justify-between">
           <h3 className="text-xs font-bold tracking-wider text-amber-300 uppercase">
             Instintos (d6)

@@ -425,11 +425,17 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
 
       <div
         className={cn(
-          "space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-4 shadow-2xl sm:p-6",
+          "v20-panel relative space-y-6 overflow-hidden rounded-[var(--radius-card)] bg-[var(--bg-surface)]/95 p-4 shadow-2xl sm:p-6",
           flash === "damage" && "animate-damage-flash",
           flash === "xp" && "animate-xp-glow"
         )}
       >
+        <img
+          src="/images/wod/logos/vtm-ankh-white.webp"
+          alt=""
+          aria-hidden="true"
+          className="no-print pointer-events-none absolute -top-6 right-4 h-44 w-auto opacity-[0.045]"
+        />
         {/* Header */}
         <section className="grid gap-5 lg:grid-cols-[200px_1fr]">
           <div className="space-y-2.5">
@@ -614,18 +620,14 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     key={idx}
                     type="button"
                     disabled={!canEdit}
+                    data-filled={filled ? "true" : "false"}
                     onClick={() =>
                       updateV20(
                         { bloodPoolCurrent: idx + 1 === v20.bloodPoolCurrent ? idx : idx + 1 },
                         true
                       )
                     }
-                    className={cn(
-                      "h-4 w-4 rounded-sm border transition",
-                      filled
-                        ? "border-red-400 bg-[#8a0303]"
-                        : "border-[var(--border)] bg-[var(--bg-surface)]"
-                    )}
+                    className="v20-blood-pip"
                     title={`Ponto ${idx + 1}`}
                   />
                 );
