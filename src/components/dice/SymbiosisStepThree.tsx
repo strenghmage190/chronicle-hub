@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Check, RotateCcw, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, RotateCcw, Sparkles } from "lucide-react";
 import { AssimilationGlyph, AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { Specimen } from "@/components/rpg/MutationSpecimen";
 import type { AssimilacaoMutationCatalogEntry } from "@/lib/compendium/assimilacao";
@@ -52,6 +52,7 @@ export function SymbiosisStepThree({
     drawSymbiosisCards(initialBudget, pendingSingular, ownedMutations)
   );
   const [picks, setPicks] = useState<SymbiosisPick[]>([]);
+  const [expandedCodes, setExpandedCodes] = useState<Record<string, boolean>>({});
 
   const { budget: remaining } = useMemo(
     () => computeWalletAfterPicks(initialBudget, picks),
@@ -174,88 +175,124 @@ export function SymbiosisStepThree({
               (m) => m.cardCode === card.cardCode && m.name === card.name
             );
             const ownedLevels = new Set(owned?.acquiredLevels ?? []);
+            const cardPicks = picks.filter((p) => p.code === card.cardCode);
+            const isExpanded = Boolean(expandedCodes[card.cardCode]);
+            const levelsList = card.levels ?? [];
 
             return (
               <article
                 key={card.cardCode}
-                className={cn("flex min-w-0 flex-col rounded-xl border p-3 space-y-2.5", meta.tone)}
+                className={cn("flex min-w-0 flex-col rounded-xl border transition", meta.tone)}
               >
-                <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-2">
-                  <div className="min-w-0">
-                    <span className="font-mono-num text-[10px] font-bold text-[var(--text-muted)]">
-                      {card.cardCode} · {meta.label}
-                    </span>
-                    <h4 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                      {card.name}
-                    </h4>
-                  </div>
-                  <div className="h-10 w-10 shrink-0 opacity-85">
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() =>
+                    setExpandedCodes((prev) => ({
+                      ...prev,
+                      [card.cardCode]: !prev[card.cardCode],
+                    }))
+                  }
+                  className="flex w-full items-start justify-between gap-2.5 p-3 text-left transition hover:bg-white/5"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-black/35 text-[var(--text-primary)] [&_svg]:h-6 [&_svg]:w-6">
                     <Specimen code={card.cardCode} />
                   </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  {(card.levels ?? []).map((lvl, idx) => {
-                    const levelNum = idx + 1;
-                    const isOwned = ownedLevels.has(levelNum);
-                    const isPicked = picks.some((p) => p.code === card.cardCode && p.level === levelNum);
-                    const meetsAssim = assimilationLevel >= lvl.minimum;
-                    const canAfford = remainingSymbols(remaining, lvl.cost) !== null;
-
-                    return (
-                      <div
-                        key={levelNum}
-                        className={cn(
-                          "rounded-lg border p-2 transition",
-                          isPicked
-                            ? "border-amber-400 bg-amber-500/20"
-                            : isOwned
-                              ? "border-[var(--assim-moss)]/40 bg-[var(--assim-moss)]/10 opacity-70"
-                              : "border-white/10 bg-black/35"
-                        )}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <span className="font-semibold text-[var(--text-primary)]">
-                            Nv. {levelNum} · {lvl.name}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="font-mono-num text-[10px] font-bold text-[var(--text-muted)]">
+                        {card.cardCode} · {meta.label}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                        {isExpanded ? "Ocultar" : `Ver ${levelsList.length} níveis`}
+                        <ChevronDown className={cn("h-3 w-3 transition-transform", isExpanded && "rotate-180")} />
+                      </span>
+                    </div>
+                    <h4 className="font-display text-sm font-bold leading-tight text-[var(--text-primary)]">
+                      {card.name}
+                    </h4>
+                    <p className="line-clamp-2 text-[11px] leading-snug text-[var(--text-muted)]">
+                      <AssimilationRuleText text={card.description} />
+                    </p>
+                    {cardPicks.length > 0 ? (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {cardPicks.map((p) => (
+                          <span
+                            key={p.level}
+                            className="inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200"
+                          >
+                            <Check className="h-2.5 w-2.5" /> Nv. {p.level}
                           </span>
-                          <span className="inline-flex items-center gap-1 font-mono-num text-[10px] text-[var(--text-secondary)]">
-                            {renderCostGlyphs(lvl.cost)} · Assim. {lvl.minimum}+
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] leading-snug text-[var(--text-muted)]">
-                          <AssimilationRuleText text={lvl.effect} />
-                        </p>
-                        <div className="mt-1.5 flex justify-end">
-                          {isOwned ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-lime-300">
-                              <Check className="h-3 w-3" /> Já adquirida
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busy || (!isPicked && (!meetsAssim || !canAfford))}
-                              onClick={() => togglePick(card.cardCode, levelNum)}
-                              className={cn(
-                                "rounded-md border px-2.5 py-1 text-[10px] font-bold transition disabled:opacity-45",
-                                isPicked
-                                  ? "border-amber-300 bg-amber-400/25 text-amber-100"
-                                  : "border-[var(--assim-moss)]/60 bg-[var(--assim-moss)]/20 text-[var(--text-primary)] hover:bg-[var(--assim-moss)]/35"
-                              )}
-                            >
-                              {isPicked
-                                ? "✓ Selecionado (Desfazer)"
-                                : !meetsAssim
-                                  ? `Requer Assimilação ${lvl.minimum}`
-                                  : !canAfford
-                                    ? "Saldo insuficiente"
-                                    : `Selecionar Nv. ${levelNum}`}
-                            </button>
-                          )}
-                        </div>
+                        ))}
                       </div>
-                    );
-                  })}
-                </div>
+                    ) : null}
+                  </div>
+                </button>
+
+                {isExpanded ? (
+                  <div className="space-y-1.5 border-t border-white/10 px-3 pb-3 pt-2.5">
+                    {levelsList.map((lvl, idx) => {
+                      const levelNum = idx + 1;
+                      const isOwned = ownedLevels.has(levelNum);
+                      const isPicked = picks.some((p) => p.code === card.cardCode && p.level === levelNum);
+                      const meetsAssim = assimilationLevel >= lvl.minimum;
+                      const canAfford = remainingSymbols(remaining, lvl.cost) !== null;
+
+                      return (
+                        <div
+                          key={levelNum}
+                          className={cn(
+                            "rounded-lg border p-2 transition",
+                            isPicked
+                              ? "border-amber-400 bg-amber-500/20"
+                              : isOwned
+                                ? "border-[var(--assim-moss)]/40 bg-[var(--assim-moss)]/10 opacity-70"
+                                : "border-white/10 bg-black/35"
+                          )}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              Nv. {levelNum} · {lvl.name}
+                            </span>
+                            <span className="inline-flex items-center gap-1 font-mono-num text-[10px] text-[var(--text-secondary)]">
+                              {renderCostGlyphs(lvl.cost)} · Assim. {lvl.minimum}+
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[11px] leading-snug text-[var(--text-muted)]">
+                            <AssimilationRuleText text={lvl.effect} />
+                          </p>
+                          <div className="mt-1.5 flex justify-end">
+                            {isOwned ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-lime-300">
+                                <Check className="h-3 w-3" /> Já adquirida
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busy || (!isPicked && (!meetsAssim || !canAfford))}
+                                onClick={() => togglePick(card.cardCode, levelNum)}
+                                className={cn(
+                                  "rounded-md border px-2.5 py-1 text-[10px] font-bold transition disabled:opacity-45",
+                                  isPicked
+                                    ? "border-amber-300 bg-amber-400/25 text-amber-100"
+                                    : "border-[var(--assim-moss)]/60 bg-[var(--assim-moss)]/20 text-[var(--text-primary)] hover:bg-[var(--assim-moss)]/35"
+                                )}
+                              >
+                                {isPicked
+                                  ? "✓ Selecionado (Desfazer)"
+                                  : !meetsAssim
+                                    ? `Requer Assimilação ${lvl.minimum}`
+                                    : !canAfford
+                                      ? "Saldo insuficiente"
+                                      : `Selecionar Nv. ${levelNum}`}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
               </article>
             );
           })}
