@@ -1,4 +1,10 @@
-import { resolveManifestation } from "./assimilacaoManifestation";
+import {
+  applySymbiosisCommit,
+  computeWalletAfterPicks,
+  drawSymbiosisCards,
+  hasAffordableOption,
+  resolveManifestation,
+} from "./assimilacaoManifestation";
 import { describe, expect, it } from "vitest";
 import {
   ASSIMILACAO_MUTATIONS_CATALOG,
@@ -290,5 +296,72 @@ describe("manifestação por habilidade", () => {
       expect(card.levels).toHaveLength(card.category === "singular" ? 3 : 6);
       expect(JSON.stringify(card)).not.toMatch(/@|(?:liberado|licenciado) para|PÁGINA\s*\d|---|dO\(a\)/);
     }
+  });
+});
+
+describe("carteira de símbolos do Ritual da Simbiose", () => {
+  it("gasta exatamente os símbolos ao selecionar e devolve ao desmarcar", () => {
+    const initial = { A: 3, B: 1, C: 0 };
+    const afterOne = computeWalletAfterPicks(initial, [{ code: "A♥", level: 1 }]);
+    expect(afterOne.valid).toBe(true);
+    expect(afterOne.budget).toEqual({ A: 2, B: 1, C: 0 });
+
+    const afterTwo = computeWalletAfterPicks(initial, [
+      { code: "A♥", level: 1 },
+      { code: "A♥", level: 2 },
+    ]);
+    expect(afterTwo.valid).toBe(true);
+    expect(afterTwo.budget).toEqual({ A: 0, B: 1, C: 0 });
+
+    // Desmarcar o nível 1 devolve 1 Joaninha
+    const afterUndo = computeWalletAfterPicks(initial, [{ code: "A♥", level: 2 }]);
+    expect(afterUndo.valid).toBe(true);
+    expect(afterUndo.budget).toEqual({ A: 1, B: 1, C: 0 });
+  });
+
+  it("bloqueia enquanto há opção comprável e libera automaticamente no anti-deadlock", () => {
+    const cards = drawSymbiosisCards({ A: 1, B: 0, C: 0 }, 0, [], () => 0);
+    expect(cards.length).toBe(1);
+    const card = cards[0];
+
+    // Com A: 1 disponível e Nv. 1 livre (custo A, mínimo 1), deve exigir gastar
+    expect(hasAffordableOption(cards, { A: 1, B: 0, C: 0 }, 1, [], [])).toBe(true);
+
+    // Se Nv. 1 já foi selecionado/adquirido e o resto custa >= AA ou exige Assimilação maior,
+    // sobrar A: 1 sem opção compatível libera o anti-deadlock (false)
+    const afterNv1 = hasAffordableOption(
+      cards,
+      { A: 1, B: 0, C: 0 },
+      1,
+      [],
+      [{ code: card.cardCode, level: 1 }]
+    );
+    expect(afterNv1).toBe(false);
+  });
+
+  it("aplica todas as mutações selecionadas ao concluir a Simbiose", () => {
+    const sheet = {
+      ...createDefaultAssimilacaoData(),
+      assimilationLevel: 3,
+      purposes: [
+        { id: "p1", text: "Sobreviver", type: "pessoal" as const, state: "ativo" as const },
+      ],
+    };
+    const next = applySymbiosisCommit(
+      sheet,
+      { A: 2, B: 0, C: 0 },
+      [{ code: "A♥", level: 2 }],
+      { useClarity: true }
+    );
+    expect(next.mutations).toHaveLength(1);
+    expect(next.mutations[0].cardCode).toBe("A♥");
+    expect(next.mutations[0].acquiredLevels).toEqual([2]);
+    expect(next.purposes[0].state).toBe("clareza");
+    expect(next.pendingAssimilationDraws).toEqual({
+      evolutiva: 0,
+      adaptativa: 0,
+      inoportuna: 0,
+      singular: 0,
+    });
   });
 });

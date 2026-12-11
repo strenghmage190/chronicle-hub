@@ -96,24 +96,32 @@ export function MutationAbilities({
   levels: NonNullable<AssimilacaoMutationCatalogEntry["levels"]>;
   action?: (level: number) => ReactNode;
 }) {
-  return levels.map((ability, i) => (
-    <div key={i} className="assim-ability">
-      <strong>
-        Nv. {i + 1} · {ability.name}
-      </strong>
-      <small>
-        {ability.minimum ? `Assimilação ${ability.minimum}+ · ` : ""}Custo{" "}
-        <AssimilationRuleText
-          text={Array.from(
-            ability.cost,
-            (s) => ({ A: "[Sucesso]", B: "[Adaptação]", C: "[Pressão]" })[s],
-          ).join(" ")}
-        />
-      </small>
-      <p>
-        <AssimilationRuleText text={ability.effect} />
-      </p>
-      {action?.(i + 1)}
-    </div>
-  ));
+  return levels.map((ability, i) => {
+    const actionNode = action?.(i + 1);
+    const requiresOwl = ability.cost.includes("C");
+    return (
+      <div key={i} className="assim-ability">
+        <strong>
+          Nv. {i + 1} · {ability.name}
+        </strong>
+        <small>
+          {ability.minimum ? `Assimilação ${ability.minimum}+ · ` : ""}Custo{" "}
+          <AssimilationRuleText
+            text={Array.from(
+              ability.cost,
+              (s) => ({ A: "[Sucesso]", B: "[Adaptação]", C: "[Pressão]" })[s],
+            ).join(" ")}
+          />
+        </small>
+        <p>
+          <AssimilationRuleText text={ability.effect} />
+        </p>
+        {actionNode ?? (requiresOwl ? (
+          <span className="mt-1 inline-block text-[10px] font-semibold text-rose-300/90">
+            Requer 🦉 do Teste
+          </span>
+        ) : null)}
+      </div>
+    );
+  });
 }

@@ -1099,13 +1099,17 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
             {data.passedMutationCards.map(code => <button key={code} className="btn-ghost-glass" disabled={!canEdit || manifesting} onClick={() => manifest({type:"restore",code})}>Retomar {code}</button>)}
           </>}
           <h3>Mutações adquiridas</h3>
-          {data.mutations.length === 0 ? (
+          {(() => {
+            const activeMutations = data.mutations.filter(
+              (m) => (m.acquiredLevels?.length ?? (m.rank ? 1 : 0)) > 0
+            );
+            return activeMutations.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-center text-xs text-[var(--text-muted)]">
               Nenhuma Assimilação manifestada ainda.
             </p>
           ) : (
             <div className="arcana-grid">
-              {data.mutations.map((m) => (
+              {activeMutations.map((m) => (
                 <MutationCard key={m.id} mutation={m} levelAction={n => levelAction(m.cardCode,n)} actions={<>
                     {canEdit ? (
                       <button
@@ -1150,7 +1154,8 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
                 </>}/>
               ))}
             </div>
-          )}
+          );
+          })()}
         </section>
 
       {/* Equipamentos e notas */}

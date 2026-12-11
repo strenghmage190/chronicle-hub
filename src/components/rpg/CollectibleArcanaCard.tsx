@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { RotateCw } from "lucide-react";
 import "./arcana.css";
 
@@ -33,6 +33,7 @@ export function CollectibleArcanaCard({
   initiallyRevealed = false,
 }: CardProps) {
   const [revealed, setRevealed] = useState(initiallyRevealed);
+  const rulesRef = useRef<HTMLDivElement>(null);
   const id = useId();
   return (
     <article
@@ -50,7 +51,13 @@ export function CollectibleArcanaCard({
         aria-expanded={revealed}
         aria-controls={id}
         aria-label={`${revealed ? "Fechar" : "Ler"} ${title}`}
-        onClick={() => setRevealed(!revealed)}
+        onClick={() => {
+          const next = !revealed;
+          setRevealed(next);
+          if (next && rulesRef.current) {
+            rulesRef.current.scrollTop = 0;
+          }
+        }}
       >
         <span className="arcana-index">
           {inscription}
@@ -63,7 +70,11 @@ export function CollectibleArcanaCard({
         {subtitle && <em>{subtitle}</em>}
         {cost && <span className="arcana-cost">{cost}</span>}
       </button>
-      <div id={id} hidden={!revealed} className="arcana-rules">
+      <div ref={rulesRef} id={id} hidden={!revealed} className="arcana-rules">
+        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 border-b border-white/10 pb-1 text-[11px] font-bold text-[var(--ink)]">
+          <span>{title}</span>
+          {inscription ? <span className="font-mono-num">{inscription}</span> : null}
+        </div>
         {children}
       </div>
       {actions && <div className="arcana-actions">{actions}</div>}

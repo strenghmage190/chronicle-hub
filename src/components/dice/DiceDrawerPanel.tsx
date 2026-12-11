@@ -59,12 +59,14 @@ import { formatFirebaseError } from "@/lib/firebase/auth";
 import {
   adjustCharacterTracker,
   adjustOrdemResource,
+  commitSymbiosisRitual,
   spendRerollWillpower,
   recordAssimilationTestResult,
   spendAssimilacaoRollPoints,
   subscribeCharacter,
   updateCharacter,
 } from "@/lib/firebase/characters";
+import { SymbiosisStepThree } from "./SymbiosisStepThree";
 import {
   deleteDiceLog,
   deleteSecretDiceLog,
@@ -129,6 +131,8 @@ type TrayResult =
       keepAll: boolean;
       isAssimilationTest?: boolean;
       clarity?: boolean;
+      symbiosisStage?: "cards" | "done";
+      symbiosisBudget?: { A: number; B: number; C: number };
       testOutcome?: {
         addedDraws: { evolutiva: number; adaptativa: number; inoportuna: number };
         projectedPressures: number;
@@ -805,6 +809,15 @@ function StandardDiceDrawer({
         setTrayResult({ ...trayResult, res: { ...res, keepCount: res.keepCount + 1 } });
       } else {
         const pressure = trayResult.clarity ? 0 : kept.pressao;
+        if (trayResult.isAssimilationTest && trayResult.sheetId) {
+          setTrayResult({
+            ...trayResult,
+            confirmed: true,
+            symbiosisStage: "cards",
+            symbiosisBudget: { A: kept.sucesso, B: kept.adaptacao, C: pressure },
+          });
+          return;
+        }
         let testOutcome = trayResult.testOutcome;
         if (trayResult.isAssimilationTest && trayResult.sheetId && !testOutcome) {
           testOutcome = await recordAssimilationTestResult(campaign.id, trayResult.sheetId, {
@@ -2036,11 +2049,64 @@ function StandardDiceDrawer({
                                 </button>
                               )}
                               <button type="button" disabled={rolling || !assimKeptIndices.length} onClick={() => void handleAssimSelection()} className="btn-accent rounded-lg px-3 py-2 text-xs disabled:opacity-40">
-                                Confirmar Seleção
+                                {trayResult.isAssimilationTest ? "Confirmar Símbolos & Ir para Cartas →" : "Confirmar Seleção"}
                               </button>
                             </div>
                           )}
-                          {trayResult.isAssimilationTest && (
+                          {trayResult.isAssimilationTest && trayResult.symbiosisStage === "cards" && trayResult.symbiosisBudget && trayResult.sheetId ? (
+                            <SymbiosisStepThree
+                              initialBudget={trayResult.symbiosisBudget}
+                              pendingSingular={sheet?.data.pendingAssimilationDraws.singular ?? 0}
+                              assimilationLevel={sheet?.data.assimilationLevel ?? 1}
+                              ownedMutations={sheet?.data.mutations ?? []}
+                              busy={rolling}
+                              onCommit={async (picks, saveRemainingForRest) => {
+                                if (!user || !trayResult.sheetId || !trayResult.symbiosisBudget) return;
+                                setRolling(true);
+                                try {
+                                  const nextSheet = await commitSymbiosisRitual(
+                                    campaign.id,
+                                    trayResult.sheetId,
+                                    trayResult.symbiosisBudget,
+                                    picks,
+                                    { saveRemainingForRest, useClarity: !!trayResult.clarity }
+                                  );
+                                  const kept = summarizeKeptDice(trayResult.res, assimKeptIndices);
+                                  const log = trayResult.secret ? logSecretDiceRoll : logDiceRoll;
+                                  await log(campaign.id, {
+                                    rollerUid: user.uid,
+                                    rollerName: trayResult.owner,
+                                    system: "assimilacao",
+                                    rollType: "assimilacao_pool",
+                                    label: `${trayResult.label} · Simbiose`,
+                                    summary: `${picks.length} mutaç${picks.length === 1 ? "ão" : "ões"} selecionada(s)${saveRemainingForRest ? " · Sobra guardada p/ Repouso" : ""}`,
+                                    details: {
+                                      picks,
+                                      sucesso: trayResult.symbiosisBudget.A,
+                                      adaptacao: trayResult.symbiosisBudget.B,
+                                      pressao: trayResult.symbiosisBudget.C,
+                                      keptCount: kept.dice.length,
+                                      lostToAssimilation: nextSheet.lostToAssimilation,
+                                    },
+                                    outcome: trayResult.symbiosisBudget.A ? "success" : trayResult.symbiosisBudget.C ? "pressure" : "neutral",
+                                  });
+                                  setTrayResult({ ...trayResult, symbiosisStage: "done" });
+                                  pushToast({
+                                    title: saveRemainingForRest ? "Cartas guardadas para Repouso" : "Simbiose concluída e aplicada na ficha!",
+                                    variant: "success",
+                                  });
+                                } catch (err) {
+                                  pushToast({
+                                    title: "Erro ao concluir Simbiose",
+                                    description: formatFirebaseError(err),
+                                    variant: "error",
+                                  });
+                                } finally {
+                                  setRolling(false);
+                                }
+                              }}
+                            />
+                          ) : trayResult.isAssimilationTest && (
                             <div className="rounded-xl border border-amber-500/40 bg-amber-950/25 p-3 text-xs space-y-2">
                               {rolledPressure > 0 && !trayResult.confirmed && (() => {
                                 const hasActivePurpose = !sheet || sheet.data.purposes.some((p) => p.state === "ativo");

@@ -1,5 +1,11 @@
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
-import { resolveManifestation, type ManifestationAction } from "../systems/assimilacaoManifestation";
+import {
+  applySymbiosisCommit,
+  resolveManifestation,
+  type ManifestationAction,
+  type SymbolBudget,
+  type SymbiosisPick,
+} from "../systems/assimilacaoManifestation";
 import { acquireBloodNode, type BloodNode } from "@/lib/v5/bloodTree";
 import type { ShieldResource, ShieldAgent } from "@/lib/systems/beyondersShield";
 import { beyonderProfile, initialBeyondersSheet } from "@/lib/systems/beyonders";
@@ -469,6 +475,34 @@ export async function spendAssimilacaoRollPoints(
       "systemData.assimilationPoints": sheet.assimilationPoints - assimilation,
       updatedAt: serverTimestamp(),
     });
+  });
+}
+
+export async function commitSymbiosisRitual(
+  campaignId: string,
+  characterId: string,
+  initialBudget: SymbolBudget,
+  picks: SymbiosisPick[],
+  options?: { saveRemainingForRest?: boolean; useClarity?: boolean }
+) {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "characters", characterId);
+  return runTransaction(db, async (tx) => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists()) throw new Error("Ficha não encontrada.");
+    const sheet = normalizeAssimilacaoData(snapshot.data().systemData);
+    const next = applySymbiosisCommit(sheet, initialBudget, picks, options);
+    tx.update(ref, {
+      "systemData.mutations": next.mutations,
+      "systemData.purposes": next.purposes,
+      "systemData.pendingAssimilationDraws": next.pendingAssimilationDraws,
+      "systemData.mutationBudget": next.mutationBudget,
+      "systemData.mutationHand": next.mutationHand,
+      "systemData.passedMutationCards": next.passedMutationCards,
+      "systemData.lostToAssimilation": next.lostToAssimilation,
+      updatedAt: serverTimestamp(),
+    });
+    return next;
   });
 }
 

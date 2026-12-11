@@ -1,10 +1,13 @@
 import {
   ASSIMILACAO_MUTATIONS_CATALOG,
   mutationByCode,
+  type AssimilacaoMutationCatalogEntry,
 } from "../compendium/assimilacao";
-import type {
-  AssimilacaoMutationCategory,
-  AssimilacaoSheetData,
+import {
+  getAccumulatedMutationPressures,
+  type AssimilacaoMutationCategory,
+  type AssimilacaoMutationItem,
+  type AssimilacaoSheetData,
 } from "./assimilacao";
 
 const categories = [
@@ -113,5 +116,185 @@ export function resolveManifestation(
     mutations: owned
       ? sheet.mutations.map((m) => (m === owned ? mutation : m))
       : [...sheet.mutations, mutation],
+  };
+}
+
+export interface SymbiosisPick {
+  code: string;
+  level: number;
+}
+
+export type SymbolBudget = AssimilacaoSheetData["mutationBudget"];
+
+/**
+ * Computes the remaining symbol wallet after applying a list of selected picks.
+ */
+export function computeWalletAfterPicks(
+  initialBudget: SymbolBudget,
+  picks: SymbiosisPick[],
+): { budget: SymbolBudget; valid: boolean } {
+  let budget: SymbolBudget = { ...initialBudget };
+  for (const pick of picks) {
+    const card = mutationByCode.get(pick.code);
+    const ability = card?.levels?.[pick.level - 1];
+    if (!ability) return { budget, valid: false };
+    const next = remainingSymbols(budget, ability.cost);
+    if (!next) return { budget, valid: false };
+    budget = next;
+  }
+  return { budget, valid: true };
+}
+
+/**
+ * Draws non-completed botanical cards for each positive suit in the wallet.
+ */
+export function drawSymbiosisCards(
+  budget: SymbolBudget,
+  pendingSingular: number,
+  ownedMutations: AssimilacaoMutationItem[],
+  random = Math.random,
+): AssimilacaoMutationCatalogEntry[] {
+  const counts: Record<AssimilacaoMutationCategory, number> = {
+    evolutiva: budget.A,
+    adaptativa: budget.B,
+    inoportuna: budget.C,
+    singular: pendingSingular,
+  };
+  const drawnCodes = new Set<string>();
+  const result: AssimilacaoMutationCatalogEntry[] = [];
+
+  for (const category of categories) {
+    const count = counts[category];
+    if (count <= 0) continue;
+    const pool = ASSIMILACAO_MUTATIONS_CATALOG.filter((card) => {
+      if (card.category !== category || drawnCodes.has(card.cardCode)) return false;
+      const owned = ownedMutations.find(
+        (m) => m.cardCode === card.cardCode && m.name === card.name,
+      );
+      const ownedCount = owned?.acquiredLevels?.length ?? 0;
+      return ownedCount < card.levels.length;
+    });
+    for (let i = 0; i < count && pool.length > 0; i++) {
+      const [picked] = pool.splice(Math.floor(random() * pool.length), 1);
+      drawnCodes.add(picked.cardCode);
+      result.push(picked);
+    }
+  }
+  return result;
+}
+
+/**
+ * Returns true if at least one unowned, unselected level on the table cards
+ * can still be bought with the remaining symbol budget and assimilationLevel.
+ */
+export function hasAffordableOption(
+  cardsOnTable: AssimilacaoMutationCatalogEntry[],
+  remainingBudget: SymbolBudget,
+  assimilationLevel: number,
+  ownedMutations: AssimilacaoMutationItem[],
+  selectedPicks: SymbiosisPick[],
+): boolean {
+  if (remainingBudget.A <= 0 && remainingBudget.B <= 0 && remainingBudget.C <= 0) {
+    return false;
+  }
+  const pickedSet = new Set(selectedPicks.map((p) => `${p.code}:${p.level}`));
+
+  for (const card of cardsOnTable) {
+    const owned = ownedMutations.find(
+      (m) => m.cardCode === card.cardCode && m.name === card.name,
+    );
+    const ownedLevels = new Set(owned?.acquiredLevels ?? []);
+    const levels = card.levels ?? [];
+    for (let i = 0; i < levels.length; i++) {
+      const levelNum = i + 1;
+      if (ownedLevels.has(levelNum) || pickedSet.has(`${card.cardCode}:${levelNum}`)) {
+        continue;
+      }
+      const ability = levels[i];
+      if (assimilationLevel < ability.minimum) continue;
+      if (remainingSymbols(remainingBudget, ability.cost) !== null) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Applies all selected Symbiosis picks atomically to the sheet data.
+ */
+export function applySymbiosisCommit(
+  sheet: AssimilacaoSheetData,
+  initialBudget: SymbolBudget,
+  picks: SymbiosisPick[],
+  options?: { saveRemainingForRest?: boolean; useClarity?: boolean },
+): AssimilacaoSheetData {
+  let nextMutations = [...sheet.mutations];
+
+  for (const pick of picks) {
+    const card = mutationByCode.get(pick.code);
+    const ability = card?.levels?.[pick.level - 1];
+    if (!card || !ability) continue;
+
+    const existingIdx = nextMutations.findIndex(
+      (m) => m.cardCode === card.cardCode && m.name === card.name,
+    );
+    const existing = existingIdx >= 0 ? nextMutations[existingIdx] : undefined;
+    if (existing?.acquiredLevels?.includes(pick.level)) continue;
+
+    const acquiredLevels = [...(existing?.acquiredLevels ?? []), pick.level].sort(
+      (a, b) => a - b,
+    );
+    const updated: AssimilacaoMutationItem = {
+      id: existing?.id ?? card.id,
+      name: card.name,
+      cardCode: card.cardCode,
+      category: card.category,
+      description: card.description,
+      acquiredLevels,
+      rank: Math.max(...acquiredLevels),
+      pressures:
+        (existing?.pressures ?? 0) +
+        (card.category === "inoportuna" ? ability.cost.length : 0),
+    };
+    if (existingIdx >= 0) {
+      nextMutations = nextMutations.map((m, idx) => (idx === existingIdx ? updated : m));
+    } else {
+      nextMutations.push(updated);
+    }
+  }
+
+  const { budget: remaining } = computeWalletAfterPicks(initialBudget, picks);
+  let nextPurposes = sheet.purposes;
+  if (options?.useClarity) {
+    let marked = false;
+    nextPurposes = sheet.purposes.map((p) => {
+      if (!marked && p.state === "ativo") {
+        marked = true;
+        return { ...p, state: "clareza" as const };
+      }
+      return p;
+    });
+  }
+
+  const pendingDraws = options?.saveRemainingForRest
+    ? {
+        evolutiva: (sheet.pendingAssimilationDraws?.evolutiva ?? 0) + remaining.A,
+        adaptativa: (sheet.pendingAssimilationDraws?.adaptativa ?? 0) + remaining.B,
+        inoportuna: (sheet.pendingAssimilationDraws?.inoportuna ?? 0) + remaining.C,
+        singular: sheet.pendingAssimilationDraws?.singular ?? 0,
+      }
+    : { evolutiva: 0, adaptativa: 0, inoportuna: 0, singular: 0 };
+
+  return {
+    ...sheet,
+    mutations: nextMutations,
+    purposes: nextPurposes,
+    pendingAssimilationDraws: pendingDraws,
+    mutationBudget: { A: 0, B: 0, C: 0 },
+    mutationHand: [],
+    passedMutationCards: [],
+    lostToAssimilation:
+      sheet.lostToAssimilation || getAccumulatedMutationPressures(nextMutations) >= 10,
   };
 }
