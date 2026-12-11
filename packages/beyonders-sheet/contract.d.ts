@@ -26,7 +26,6 @@ export type WorkshopChange =
 export interface SheetProps {
   agent: Record<string, any>;
   campaignId: string;
-  inventoryArsenal?: ReactNode;
   catalogAction?: ReactNode;
   openCombat?: boolean;
   openDiceRequested?: boolean;
