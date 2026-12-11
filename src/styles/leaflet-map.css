@@ -210,14 +210,114 @@
 }
 
 .refuge-map-panel {
-  background: color-mix(in srgb, var(--bg-surface, #141617) 84%, #090b0a 16%);
-  border: 1px solid color-mix(in srgb, var(--border-strong, var(--border)) 82%, rgba(255, 255, 255, 0.08));
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M0 64L64 0M-16 16L16 -16M48 80L80 48' stroke='%23ffffff' stroke-opacity='0.028' stroke-width='1'/%3E%3Ccircle cx='12' cy='20' r='0.7' fill='%23ffffff' fill-opacity='0.05'/%3E%3Ccircle cx='46' cy='48' r='0.7' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E"),
+    color-mix(in srgb, var(--bg-surface, #141617) 86%, #090b0a 14%);
+  border: 1px solid color-mix(in srgb, var(--border-strong, var(--border)) 85%, rgba(255, 255, 255, 0.1));
   border-radius: var(--radius-card);
   backdrop-filter: blur(16px) saturate(1.15);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 34px -10px rgba(0, 0, 0, 0.72);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 14px 34px -10px rgba(0, 0, 0, 0.78);
   padding: .375rem;
+}
+
+/* Botões táteis com textura SVG e cantoneiras gravadas */
+.refuge-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: 0 .85rem;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--border-strong, var(--border)) 90%, rgba(255, 255, 255, 0.12));
+  color: var(--text-primary);
+  font-size: .875rem;
+  font-weight: 500;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M0 24L24 0M-6 6L6 -6M18 30L30 18' stroke='%23ffffff' stroke-opacity='0.035' stroke-width='1'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 48%, rgba(0, 0, 0, 0.22) 100%),
+    color-mix(in srgb, var(--bg-surface, #181b19) 92%, #0c0e0d 8%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease, border-color 160ms ease, box-shadow 160ms ease, filter 160ms ease, color 160ms ease;
+}
+
+.refuge-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cpath d='M1 6V1H6Mcalc(100%25 - 6px) 1' fill='none'/%3E%3C/svg%3E");
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  opacity: .85;
+}
+
+.refuge-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent, #d99b26) 55%, var(--border));
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 4px 12px -2px rgba(0, 0, 0, 0.55);
+}
+
+.refuge-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.refuge-btn:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+.refuge-btn--active {
+  border-color: color-mix(in srgb, var(--accent, #d99b26) 85%, #ffffff 15%);
+  color: var(--accent-foreground, #14120e);
+  font-weight: 600;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M0 20L20 0M-5 5L5 -5M15 25L25 15' stroke='%23000000' stroke-opacity='0.08' stroke-width='1'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent, #d99b26) 92%, #ffffff 14%) 0%, var(--accent, #d99b26) 55%, color-mix(in srgb, var(--accent, #d99b26) 82%, #000000 22%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 0 16px -3px color-mix(in srgb, var(--accent, #d99b26) 55%, transparent);
+}
+
+.refuge-btn--active::before {
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+.refuge-btn--active:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent, #d99b26) 95%, #ffffff 25%);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 20px -2px color-mix(in srgb, var(--accent, #d99b26) 68%, transparent);
+}
+
+.refuge-btn-corners {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .55;
+  transition: opacity 160ms ease;
+}
+
+.refuge-btn:hover:not(:disabled) .refuge-btn-corners,
+.refuge-btn--active .refuge-btn-corners {
+  opacity: .95;
 }
 
 .refuge-map-nav, .refuge-map-top-actions, .refuge-map-quickbar, .refuge-map-popover,

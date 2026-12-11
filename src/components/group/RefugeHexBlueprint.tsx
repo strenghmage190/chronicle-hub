@@ -29,6 +29,7 @@ import {
 } from "@/lib/systems/groupSheet";
 import { REFUGE_TERRAINS, refugeRoadAccess, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
 import { REFUGE_HEX_SIZE as HEX_SIZE, RefugeSectorArt } from "./RefugeSectorArt";
+import { RefugeBtnCorners } from "./RefugeBtnCorners";
 import { refugeAdjacency } from "@/lib/systems/refugeCycle";
 import { REFUGE_ROLES } from "@/lib/systems/refugeWorkers";
 import { cn } from "@/lib/utils";
@@ -542,10 +543,11 @@ export function RefugeHexBlueprint({
           <button
             key={delta}
             type="button"
-            className="btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)]"
+            className="refuge-btn min-w-11 px-0"
             aria-label={delta > 0 ? "Aproximar mapa" : "Afastar mapa"}
             onClick={() => setZoomCommand((last) => ({ delta, seq: (last?.seq ?? 0) + 1 }))}
           >
+            <RefugeBtnCorners />
             {delta > 0 ? <Plus size={16} aria-hidden /> : <Minus size={16} aria-hidden />}
           </button>
         ))}
@@ -558,10 +560,11 @@ export function RefugeHexBlueprint({
             </strong>
             <button
               type="button"
-              className="btn-ghost-glass inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] px-2.5 text-xs"
+              className="refuge-btn min-w-11 px-0"
               aria-label="Fechar"
               onClick={() => { setInspecting(false); onCloseBuildings(); }}
             >
+              <RefugeBtnCorners />
               <X size={15} aria-hidden />
             </button>
           </div>

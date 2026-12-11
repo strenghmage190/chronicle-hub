@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Clock3, Eye, EyeOff, Maximize, Minimize, Trash2, Undo2, Users } from "lucide-react";
 import { RefugeHexBlueprint } from "@/components/group/RefugeHexBlueprint";
 import { RefugeBuildDock, type RefugeTool } from "@/components/group/RefugeBuildDock";
+import { RefugeBtnCorners } from "@/components/group/RefugeBtnCorners";
 import { RefugeCyclePanel } from "@/components/group/RefugeCyclePanel";
 import { RefugeWorkerDialog, RefugeWorkersPanel, type RefugeWorkerRequest } from "@/components/group/RefugeWorkersPanel";
 import { RefugeShopModal } from "@/components/group/RefugeShopModal";
@@ -27,8 +28,8 @@ import { refugeMapId, type RefugeFortification, type RefugeSector, type RefugeSe
 import type { GroupSheetData } from "@/lib/systems/groupSheet";
 import type { CampaignMapHex, CampaignMapLabel, CampaignMapPin, CampaignMapPoint, CampaignMapRoute, CampaignMapSketch, NpcPublic } from "@/lib/v5/types";
 
-const actionClass = "btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium";
-const activeActionClass = "btn-accent inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-semibold";
+const actionClass = "refuge-btn";
+const activeActionClass = "refuge-btn refuge-btn--active";
 
 export function RefugeMapView({ sheetId }: { sheetId: string }) {
   const { campaign, isStoryteller } = useCampaign();
@@ -145,6 +146,7 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
     <main className={`refuge-map-shell isolate overflow-hidden bg-[var(--bg-base)] ${fullscreen ? "fixed inset-0 z-40 h-dvh" : "relative h-full w-full"}`}>
         <nav aria-label="Caminho do mapa" className="refuge-map-nav refuge-map-panel">
           <Link className={actionClass} href={`/c/${campaignId}/map${hasPlayerMap ? "?map=player_map" : ""}`}>
+            <RefugeBtnCorners />
             {hasPlayerMap ? "Mapa dos Jogadores" : "Mapa de Territórios"}
           </Link>
           <ChevronRight size={15} className="shrink-0 text-[var(--text-muted)]" aria-hidden />
@@ -161,10 +163,12 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                 aria-controls="refuge-production"
                 onClick={() => setPanel(panel === "production" ? null : "production")}
               >
+                <RefugeBtnCorners active={panel === "production"} />
                 <Clock3 size={15} aria-hidden />
                 <span className="font-mono-num">Produção · Dia {(sheet.assimilacao.refugeDay ?? 0) + 1}</span>
               </button>
-              <button type="button" className={actionClass} aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} aria-pressed={fullscreen} onClick={() => setFullscreen(!fullscreen)}>
+              <button type="button" className={`${actionClass} px-2.5`} aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"} aria-pressed={fullscreen} onClick={() => setFullscreen(!fullscreen)}>
+                <RefugeBtnCorners />
                 {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
               </button>
             </div>
@@ -191,6 +195,7 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                 aria-controls="refuge-workers"
                 onClick={() => setPanel(panel === "workers" ? null : "workers")}
               >
+                <RefugeBtnCorners active={panel === "workers"} />
                 <Users size={15} aria-hidden />
                 <span>Moradores (<span className="font-mono-num">{sheet.assimilacao.workers?.length ?? 0}</span>)</span>
               </button>
@@ -201,6 +206,7 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                   aria-pressed={showAnnotations}
                   onClick={() => setShowAnnotations((visible) => !visible)}
                 >
+                  <RefugeBtnCorners active={showAnnotations} />
                   {showAnnotations ? <Eye size={15} aria-hidden /> : <EyeOff size={15} aria-hidden />}
                   <span>Anotações</span>
                 </button>

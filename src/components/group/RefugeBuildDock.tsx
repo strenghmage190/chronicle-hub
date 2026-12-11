@@ -1,6 +1,7 @@
 "use client";
 
 import { Fence, Hammer, Mountain, Pencil, Route, Waves, MousePointer2 } from "lucide-react";
+import { RefugeBtnCorners } from "@/components/group/RefugeBtnCorners";
 import { REFUGE_FORTIFICATIONS, REFUGE_TERRAINS, type RefugeFortification, type RefugeTerrain } from "@/lib/map/refugeMap";
 
 export type RefugeTool = "inspect" | "terrain" | "road" | "river" | "fortification" | "buildings" | "drawing";
@@ -25,19 +26,24 @@ export function RefugeBuildDock({
 }) {
   return (
     <div className="refuge-map-dock refuge-map-panel flex flex-col-reverse gap-2">
-      <div role="group" aria-label="Construção do Refúgio" className="chronicle-scroll flex items-center gap-1 overflow-x-auto">
-        {TOOLS.map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            type="button"
-            className={`${tool === id ? "btn-accent font-semibold" : "btn-ghost-glass font-medium"} inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-sm`}
-            aria-pressed={tool === id}
-            disabled={!canEdit && id !== "inspect" && id !== "drawing"}
-            onClick={() => onTool(id)}
-          >
-            <Icon size={15} aria-hidden />{label}
-          </button>
-        ))}
+      <div role="group" aria-label="Construção do Refúgio" className="chronicle-scroll flex items-center gap-1.5 overflow-x-auto">
+        {TOOLS.map(({ id, label, Icon }) => {
+          const active = tool === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`refuge-btn shrink-0 px-3 ${active ? "refuge-btn--active" : ""}`}
+              aria-pressed={active}
+              disabled={!canEdit && id !== "inspect" && id !== "drawing"}
+              onClick={() => onTool(id)}
+            >
+              <RefugeBtnCorners active={active} />
+              <Icon size={15} aria-hidden />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>
       {canEdit && tool === "terrain" && (
         <label className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-1 pb-2 text-xs font-medium text-[var(--text-secondary)]">
@@ -58,7 +64,8 @@ export function RefugeBuildDock({
       )}
       {canEdit && (tool === "road" || tool === "river") && (
         <div className="flex items-center border-b border-[var(--border)] px-1 pb-2">
-          <button className={`${erase ? "btn-accent font-semibold" : "btn-ghost-glass"} min-h-11 rounded-[var(--radius-control)] px-3 text-sm`} type="button" aria-pressed={erase} onClick={() => setErase(!erase)}>
+          <button className={`refuge-btn ${erase ? "refuge-btn--active" : ""}`} type="button" aria-pressed={erase} onClick={() => setErase(!erase)}>
+            <RefugeBtnCorners active={erase} />
             {erase ? "Apagando trechos" : "Apagar trechos"}
           </button>
         </div>
