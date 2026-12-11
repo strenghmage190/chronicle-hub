@@ -726,7 +726,7 @@ export function LeafletMapCanvas({
             [1600, 2400],
           ];
           map.fitBounds(blankBounds);
-          map.setView([800, 1200], 0);
+          map.setView([800, 1200], 0, { animate: false });
         }
       } else if (useImage && config.imageUrl) {
         const bounds: LType.LatLngBoundsExpression = [
