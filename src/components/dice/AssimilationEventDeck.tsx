@@ -114,8 +114,9 @@ const deck = eventSuits.flatMap((group) =>
   })),
 );
 
-export function AssimilationEventDeck({ onChoose }: {
+export function AssimilationEventDeck({ onChoose, disabled = false }: {
   onChoose?: (event: (typeof deck)[number]) => Promise<void>;
+  disabled?: boolean;
 } = {}) {
   const [hand, setHand] = useState<typeof deck>([]);
   const [chosen, setChosen] = useState("");
@@ -151,7 +152,7 @@ export function AssimilationEventDeck({ onChoose }: {
   }
   return (
     <section className="space-y-2">
-      <button type="button" className="btn-ghost-glass min-h-11 rounded-lg px-3 text-sm" disabled={busy} onClick={draw}>
+      <button type="button" className="btn-ghost-glass min-h-11 rounded-lg px-3 text-sm" disabled={busy || disabled} onClick={draw}>
         Sacar três cartas de evento
       </button>
       {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
@@ -173,7 +174,7 @@ export function AssimilationEventDeck({ onChoose }: {
                   <button
                     type="button"
                     className="codex-filter min-h-11"
-                    disabled={busy}
+                    disabled={busy || disabled}
                     onClick={() => void choose(card)}
                   >
                     Escolher evento
