@@ -208,7 +208,7 @@ export function AssimilacaoCharacterSheet({ characterId }: { characterId: string
 
   const handleDelete = async () => {
     if (!character || !canEdit) return;
-    if (!window.confirm(`Excluir permanentemente a ficha de "${character.name}"?`)) return;
+    if (window.prompt(`Digite o nome da ficha para excluir “${character.name}”.`) !== character.name) return;
     try {
       await deleteCharacter(campaign.id, character.id);
       pushToast({ title: "Ficha excluída", variant: "success" });

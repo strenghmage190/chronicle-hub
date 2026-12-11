@@ -4,6 +4,8 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
+  limit,
+  orderBy,
   query,
   serverTimestamp,
   updateDoc,
@@ -89,7 +91,8 @@ export function subscribeTimelineEvents(
   campaignId: string,
   isStoryteller: boolean,
   onData: (events: TimelineEvent[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  pageSize = 40
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -98,10 +101,10 @@ export function subscribeTimelineEvents(
   }
 
   return subscribeCached<TimelineEvent[]>(
-    `timeline:${campaignId}:${isStoryteller ? "gm" : "player"}`,
+    `timeline:${campaignId}:${isStoryteller ? "gm" : "player"}:${pageSize}`,
     (emitData, emitError) => {
       const col = collection(db, "campaigns", campaignId, "timelineEvents");
-      const q = isStoryteller ? col : query(col, where("isVisible", "==", true));
+      const q = query(col, ...(isStoryteller ? [] : [where("isVisible", "==", true)]), orderBy("orderIndex", "desc"), limit(pageSize));
 
       return onSnapshot(
         q,

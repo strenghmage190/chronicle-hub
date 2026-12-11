@@ -18,7 +18,7 @@ import type {
 
 export interface CampaignExportPayload {
   exportedAt: string;
-  campaign: Campaign;
+  campaign: Omit<Campaign, "inviteCode"> & {inviteCode?: string};
   characters: CharacterData[];
   npcs: NpcPublic[];
   factions: CampaignFaction[];

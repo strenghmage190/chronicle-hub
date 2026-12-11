@@ -332,7 +332,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
   const handleDeleteCharacter = async () => {
     if (!character || !canEdit) return;
-    if (!window.confirm(`Excluir permanentemente a ficha de "${character.name}"?`)) {
+    if (window.prompt(`Digite o nome da ficha para excluir “${character.name}”.`) !== character.name) {
       return;
     }
     try {

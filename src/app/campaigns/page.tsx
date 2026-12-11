@@ -634,7 +634,7 @@ function CampaignsLobbyContent() {
                       <div className="flex flex-1 flex-col gap-3 p-5">
                         <div>
                           <h3 className="landing-heading text-balance text-xl leading-tight font-semibold text-white">
-                            {camp.name}
+                            {camp.name}{camp.archived ? " · Arquivada" : ""}
                           </h3>
                           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-400">
                             {camp.description || sys.tagline}

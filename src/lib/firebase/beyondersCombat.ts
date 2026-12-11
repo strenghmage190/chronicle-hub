@@ -12,7 +12,7 @@ import {
   type Query,
 } from "firebase/firestore";
 import { requireFirebaseDb } from "./config";
-import { publicRollData } from "./dice";
+import { markRoll, publicRollData } from "./dice";
 import {
   collectNewChaosFromDiceLogs,
   rollCorruption,
@@ -244,6 +244,7 @@ export async function resolvePendingChallenge(
         " · " +
         roll.summary
       : "";
+    if (roll) markRoll(tx, roll.rollerUid, log);
     if (roll)
       tx.set(
         log,

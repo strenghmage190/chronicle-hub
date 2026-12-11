@@ -111,7 +111,6 @@ export async function createCampaign(
   batch.set(memberRef, {
     uid: user.uid,
     displayName: getDisplayNameFromUser(user),
-    email: user.email ?? "",
     role: "storyteller",
     joinedAt: serverTimestamp(),
   });
@@ -179,7 +178,6 @@ export async function joinCampaignByCode(
   batch.set(doc(db, "campaigns", campaignId, "members", user.uid), {
     uid: user.uid,
     displayName: getDisplayNameFromUser(user),
-    email: user.email ?? "",
     role: "player",
     inviteCodeUsed: normalizedCode,
     joinedAt: serverTimestamp(),
@@ -494,9 +492,10 @@ export async function exportCampaignSnapshot(
     getDocs(collection(db, "campaigns", cId, "homebrewItems")),
   ]);
 
+  const { inviteCode: _inviteCode, ...publicCampaign } = campaign;
   const json: CampaignExportPayload = {
     exportedAt: new Date().toISOString(),
-    campaign,
+    campaign: publicCampaign,
     characters: charsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CharacterData, "id">) })),
     npcs: npcsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<NpcPublic, "id">) })),
     factions: facsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignFaction, "id">) })),

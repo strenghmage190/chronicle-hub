@@ -94,6 +94,7 @@ export function DiaryHub() {
   const themeId = useThemeId();
 
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
+  const [eventLimit, setEventLimit] = useState(40);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [npcs, setNpcs] = useState<NpcComposite[]>([]);
   const [factions, setFactions] = useState<CampaignFaction[]>([]);
@@ -161,18 +162,22 @@ export function DiaryHub() {
         });
       }
     );
-    const u2 = subscribeTimelineEvents(campaign.id, isStoryteller, setEvents);
+
     const u3 = subscribeCampaignNpcs(campaign.id, isStoryteller, setNpcs);
     const u4 = subscribeCampaignFactions(campaign.id, isStoryteller, setFactions);
     const u5 = subscribeCampaignLocations(campaign.id, isStoryteller, setLocations);
     return () => {
       u1();
-      u2();
+
       u3();
       u4();
       u5();
     };
   }, [campaign.id, isStoryteller, pushToast]);
+
+  useEffect(() => subscribeTimelineEvents(campaign.id, isStoryteller, setEvents,
+    err => pushToast({title:"Erro ao carregar eventos", description:formatFirebaseError(err), variant:"error"}), eventLimit),
+    [campaign.id, isStoryteller, pushToast, eventLimit]);
 
   const mentionTargets = useMemo(
     () => buildCampaignMentionTargets(campaign.id, npcs, factions, locations),
@@ -429,6 +434,7 @@ export function DiaryHub() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+      {events.length === eventLimit && <button type="button" className="btn-ghost-glass" onClick={() => setEventLimit(n => n + 40)}>Carregar eventos anteriores</button>}
       <CampaignHero
         title="Timeline & Sessões"
         epigraph="Cronologia in-game por eras, eventos marcantes, resumos e pistas da campanha."

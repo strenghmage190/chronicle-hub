@@ -1,3 +1,4 @@
+import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import { acquireBloodNode, type BloodNode } from "@/lib/v5/bloodTree";
 import type { ShieldResource, ShieldAgent } from "@/lib/systems/beyondersShield";
 import { beyonderProfile, initialBeyondersSheet } from "@/lib/systems/beyonders";
@@ -389,6 +390,7 @@ export function subscribeCampaignCharacters(
           const items: CharacterData[] = snap.docs.map((d) => ({
             id: d.id,
             ...(d.data() as Omit<CharacterData, "id">),
+            avatarUrl: sanitizeImageUrl(d.get("avatarUrl")),
           }));
           characterCountCache.set(campaignId, { count: items.length, at: Date.now() });
           emitData(items);
@@ -426,6 +428,7 @@ export function subscribeCharacter(
           emitData({
             id: snap.id,
             ...(snap.data() as Omit<CharacterData, "id">),
+            avatarUrl: sanitizeImageUrl(snap.get("avatarUrl")),
           });
         },
         (err) => emitError(err)

@@ -29,7 +29,7 @@ export function isValidEcdiseUrl(raw: string | null | undefined): boolean {
   if (!trimmed) return false;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password;
   } catch {
     return false;
   }
@@ -38,10 +38,11 @@ export function isValidEcdiseUrl(raw: string | null | undefined): boolean {
 export function sanitizeImageUrl(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
-  if (!trimmed) return null;
+  if (!trimmed || trimmed.length > 1500 || trimmed.includes("\\")) return null;
+  if (trimmed.startsWith("/images/") && new URL(trimmed, "https://local.invalid").pathname.startsWith("/images/")) return trimmed;
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+    if (parsed.protocol === "https:" && !parsed.username && !parsed.password) {
       return trimmed.slice(0, 1500);
     }
     return null;

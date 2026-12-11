@@ -12,7 +12,7 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/avif",
 ]);
 
-const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
+const MAX_BYTES = 4 * 1024 * 1024;
 
 export async function uploadImageToCloudinary(file: File): Promise<string> {
   if (!isCloudinaryConfigured) {
@@ -26,7 +26,7 @@ export async function uploadImageToCloudinary(file: File): Promise<string> {
   }
 
   if (file.size > MAX_BYTES) {
-    throw new Error("Imagem muito grande (máximo 8 MB).");
+    throw new Error("Imagem muito grande (máximo 4 MB).");
   }
 
   const auth = getFirebaseAuth();

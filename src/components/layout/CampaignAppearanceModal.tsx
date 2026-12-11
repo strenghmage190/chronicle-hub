@@ -587,9 +587,6 @@ export function CampaignAppearanceModal({
                             </span>
                           ) : null}
                         </p>
-                        {m.email ? (
-                          <p className="truncate text-[11px] text-[var(--text-muted)]">{m.email}</p>
-                        ) : null}
                       </div>
 
                       {isOwner && !isPrimaryOwner ? (

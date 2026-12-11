@@ -1,3 +1,4 @@
+import { consumeApiQuota } from "@/lib/server/apiQuota";
 import { NextResponse } from "next/server";
 
 export interface GeocodeResult {
@@ -19,21 +20,6 @@ interface NominatimItem {
   boundingbox?: [string, string, string, string];
   addresstype?: string;
   type?: string;
-}
-
-const RATE_WINDOW_MS = 60_000;
-const RATE_MAX_REQUESTS = 15;
-const rateBuckets = new Map<string, { count: number; resetAt: number }>();
-
-function isRateLimited(uid: string): boolean {
-  const now = Date.now();
-  const bucket = rateBuckets.get(uid);
-  if (!bucket || now > bucket.resetAt) {
-    rateBuckets.set(uid, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return false;
-  }
-  bucket.count += 1;
-  return bucket.count > RATE_MAX_REQUESTS;
 }
 
 async function verifyFirebaseIdToken(
@@ -74,7 +60,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Sessão inválida ou expirada." }, { status: 401 });
   }
 
-  if (isRateLimited(uid)) {
+  if (!(await consumeApiQuota(idToken, uid, "geocode"))) {
     return NextResponse.json({ error: "Muitas buscas em sequência. Aguarde um momento." }, { status: 429 });
   }
 

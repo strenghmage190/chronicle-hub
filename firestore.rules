@@ -451,6 +451,12 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
+    function validImage(data, field, maxLen) {
+      return !(field in data) || data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen &&
+          data[field].matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'));
+    }
+
     function isValidString(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
@@ -526,7 +532,7 @@ service cloud.firestore {
         hasRequiredFields(data, required) &&
         isValidString(data.displayName, 1, 80) &&
         isValidString(data.email, 3, 254) &&
-        isValidOptionalNullableString(data, 'avatarUrl', 1000) &&
+        validImage(data, 'avatarUrl', 1000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -586,7 +592,7 @@ service cloud.firestore {
         data.chronicleTenets.size() <= 20 &&
         isValidSystemChoice(data) &&
         isValidThemeChoice(data) &&
-        isValidOptionalNullableString(data, 'wallpaperUrl', 1500) &&
+        validImage(data, 'wallpaperUrl', 1500) &&
         (!('wallpaperOpacity' in data) || isValidIntRange(data.wallpaperOpacity, 0, 100)) &&
         (!('wallpaperBlur' in data) || isValidIntRange(data.wallpaperBlur, 0, 24)) &&
         isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
@@ -611,13 +617,13 @@ service cloud.firestore {
 
     function isValidMember(data, uid) {
       let allowed = ['uid', 'displayName', 'email', 'role', 'inviteCodeUsed', 'joinedAt', 'beyondersPermissions'];
-      let required = ['uid', 'displayName', 'email', 'role', 'joinedAt'];
+      let required = ['uid', 'displayName', 'role', 'joinedAt'];
       return hasOnlyAllowedFields(data, allowed) &&
         hasRequiredFields(data, required) &&
         data.uid is string &&
         data.uid == uid &&
         isValidString(data.displayName, 1, 80) &&
-        isValidString(data.email, 3, 254) &&
+        (!('email' in data) || isValidString(data.email, 3, 254)) &&
         data.role in ['storyteller', 'player'] &&
         isValidOptionalNullableString(data, 'inviteCodeUsed', 24) &&
         data.joinedAt is timestamp;
@@ -713,7 +719,7 @@ service cloud.firestore {
         isValidString(data.predatorType, 0, 80) &&
         isValidString(data.ambition, 0, 300) &&
         isValidString(data.desire, 0, 300) &&
-        isValidOptionalNullableString(data, 'avatarUrl', 1000) &&
+        validImage(data, 'avatarUrl', 1000) &&
         isValidIntRange(data.generation, 4, 16) &&
         isValidIntRange(data.bloodPotency, 0, 10) &&
         isValidIntRange(data.healthMax, 1, 20) &&
@@ -803,7 +809,7 @@ service cloud.firestore {
         data.campaignId == expectedCampaignId &&
         isValidString(data.title, 1, 160) &&
         isValidString(data.description, 0, 10000) &&
-        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        validImage(data, 'imageUrl', 1500) &&
         data.tags is list &&
         data.tags.size() <= 20 &&
         data.source is string &&
@@ -841,7 +847,7 @@ service cloud.firestore {
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.name, 1, 120) &&
-        isValidOptionalNullableString(data, 'avatarUrl', 1500) &&
+        validImage(data, 'avatarUrl', 1500) &&
         data.visibilityState is string &&
         data.visibilityState in ['hidden', 'partial', 'revealed'] &&
         data.status is string &&
@@ -893,7 +899,7 @@ service cloud.firestore {
         isValidOptionalNullableString(data, 'factionId', 128) &&
         isValidOptionalNullableString(data, 'locationId', 128) &&
         isValidString(data.publicBio, 0, 25000) &&
-        isValidOptionalNullableString(data, 'coverUrl', 1500) &&
+        validImage(data, 'coverUrl', 1500) &&
         (!('quote' in data) || isValidString(data.quote, 0, 400)) &&
         (!('appearance' in data) || isValidString(data.appearance, 0, 5000)) &&
         (!('personality' in data) || isValidString(data.personality, 0, 5000)) &&
@@ -943,8 +949,8 @@ service cloud.firestore {
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.name, 1, 120) &&
-        isValidOptionalNullableString(data, 'crestUrl', 1500) &&
-        isValidOptionalNullableString(data, 'coverUrl', 1500) &&
+        validImage(data, 'crestUrl', 1500) &&
+        validImage(data, 'coverUrl', 1500) &&
         (!('motto' in data) || isValidString(data.motto, 0, 300)) &&
         isValidString(data.philosophy, 0, 25000) &&
         isValidString(data.leaderName, 0, 120) &&
@@ -1001,8 +1007,8 @@ service cloud.firestore {
         isValidString(data.district, 0, 120) &&
         isValidOptionalNullableString(data, 'parentLocationId', 128) &&
         (!('locationType' in data) || (data.locationType is string && data.locationType in ['world', 'region', 'city', 'district', 'building', 'room', 'landmark'])) &&
-        isValidOptionalNullableString(data, 'coverUrl', 1500) &&
-        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        validImage(data, 'coverUrl', 1500) &&
+        validImage(data, 'imageUrl', 1500) &&
         isValidOptionalNullableString(data, 'factionId', 128) &&
         isValidOptionalNullableString(data, 'controllerNpcId', 128) &&
         isValidString(data.rules, 0, 3000) &&
@@ -1180,7 +1186,7 @@ service cloud.firestore {
         data.details is map &&
         data.details.keys().size() <= 20 &&
         isValidString(data.outcome, 1, 40) &&
-        data.createdAt is timestamp;
+        data.createdAt == request.time;
     }
 
     function isTarotCard(card) {
@@ -1211,7 +1217,7 @@ service cloud.firestore {
         data.kind in ['npc', 'location', 'faction', 'document', 'custom'] &&
         isValidString(data.title, 0, 160) &&
         isValidString(data.subtitle, 0, 200) &&
-        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        validImage(data, 'imageUrl', 1500) &&
         isValidString(data.body, 0, 5000) &&
         data.active is bool &&
         isValidString(data.triggeredBy, 1, 128) &&
@@ -1324,7 +1330,7 @@ service cloud.firestore {
         hasRequiredFields(data, required) &&
         data.mode is string &&
         data.mode in ['geo', 'image'] &&
-        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        validImage(data, 'imageUrl', 1500) &&
         isValidIntRange(data.imageWidth, 100, 20000) &&
         isValidIntRange(data.imageHeight, 100, 20000) &&
         data.centerLat is number &&
@@ -1712,6 +1718,27 @@ service cloud.firestore {
     // ===============================================================
 
     // 1. User profiles (owner-only read and write due to PII)
+    match /accountDeletionRequests/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && request.auth.token.auth_time >= request.time.toMillis() / 1000 - 300 &&
+        request.resource.data.keys().hasOnly(['requestedAt','status']) &&
+        request.resource.data.requestedAt == request.time && request.resource.data.status == 'pending';
+    }
+
+    match /users/{uid}/apiQuotas/{action} {
+      function validQuota() {
+        let d = request.resource.data;
+        return isOwner(uid) && action in ['upload', 'geocode'] && d.keys().hasOnly(['count','window']) &&
+          d.window is int && d.window * 60000 <= request.time.toMillis() &&
+          (d.window + 1) * 60000 > request.time.toMillis() && d.count is int &&
+          d.count >= 1 && d.count <= (action == 'upload' ? 5 : 15);
+      }
+      allow create: if validQuota() && request.resource.data.count == 1;
+      allow update: if validQuota() &&
+        ((request.resource.data.window == resource.data.window && request.resource.data.count == resource.data.count + 1) ||
+         (request.resource.data.window > resource.data.window && request.resource.data.count == 1));
+    }
+
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid) && isValidUser(request.resource.data);
@@ -1841,13 +1868,18 @@ service cloud.firestore {
 
       allow delete: if false;
 
+      function canWriteCampaign() {
+        return getAfter(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('archived', false) == false;
+      }
+
       // 4. Campaign Members
       match /members/{uid} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create: if isAuthenticated() &&
+        allow create: if canWriteCampaign() && (isAuthenticated() &&
           isValidMember(request.resource.data, uid) &&
           !('beyondersPermissions' in request.resource.data) &&
+          !('email' in request.resource.data) &&
           (
             // Storyteller can create/repair any valid member document in their campaign
             isPrimaryStoryteller(campaignId) ||
@@ -1871,48 +1903,48 @@ service cloud.firestore {
                 )
               )
             )
-          );
+          ));
 
-        allow update: if (isStoryteller(campaignId) || (isOwner(uid) && isCampaignMember(campaignId))) &&
+        allow update: if canWriteCampaign() && ((isStoryteller(campaignId) || (isOwner(uid) && isCampaignMember(campaignId))) &&
           isValidMember(request.resource.data, uid) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']) &&
-          areImmutableFieldsUnchanged(['uid', 'email', 'role', 'inviteCodeUsed', 'joinedAt']);
+          areImmutableFieldsUnchanged(['uid', 'email', 'role', 'inviteCodeUsed', 'joinedAt']));
 
-        allow update: if isAuthenticated() &&
+        allow update: if canWriteCampaign() && (isAuthenticated() &&
           get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId == request.auth.uid &&
           get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'beyonders' &&
           resource.data.role == 'player' &&
           isValidMember(request.resource.data, uid) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['beyondersPermissions']) &&
-          validBeyondersPermissions(request.resource.data.beyondersPermissions);
+          validBeyondersPermissions(request.resource.data.beyondersPermissions));
 
         // Primary campaign owner updating another member's role
-        allow update: if isPrimaryStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isPrimaryStoryteller(campaignId) &&
           uid != request.auth.uid &&
           isValidMember(request.resource.data, uid) &&
           request.resource.data.role in ['player', 'storyteller'] &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']) &&
-          areImmutableFieldsUnchanged(['uid', 'email', 'displayName', 'inviteCodeUsed', 'joinedAt']);
+          areImmutableFieldsUnchanged(['uid', 'email', 'displayName', 'inviteCodeUsed', 'joinedAt']));
 
-        allow delete: if (
+        allow delete: if canWriteCampaign() && ((
             isPrimaryStoryteller(campaignId) &&
             uid != request.auth.uid &&
             uid != get(/databases/$(database)/documents/campaigns/$(campaignId)).data.storytellerId
           ) ||
-          (isOwner(uid) && resource.data.role != 'storyteller');
+          (isOwner(uid) && resource.data.role != 'storyteller'));
       }
 
       // 5. Campaign Characters
       match /characters/{characterId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create: if (
+        allow create: if canWriteCampaign() && ((
             isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && request.resource.data.userId == request.auth.uid)
           ) &&
-          isValidCharacter(request.resource.data, campaignId);
+          isValidCharacter(request.resource.data, campaignId));
 
-        allow update: if (
+        allow update: if canWriteCampaign() && ((
             (
               isStoryteller(campaignId) &&
               areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
@@ -1921,13 +1953,15 @@ service cloud.firestore {
             (
               isCampaignMember(campaignId) &&
               resource.data.userId == request.auth.uid &&
+              request.resource.data.xpCurrent <= resource.data.xpCurrent &&
+              request.resource.data.xpTotal == resource.data.xpTotal &&
               areImmutableFieldsUnchanged(['campaignId', 'userId', 'createdAt'])
             )
           ) &&
-          isValidCharacter(request.resource.data, campaignId);
+          isValidCharacter(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid));
       }
 
       // The campaign directory is shared. Full Beyonders sheets contain private notes.
@@ -1938,19 +1972,20 @@ service cloud.firestore {
         function canUseSheet() {
           return isSheetStoryteller() || (isCampaignMember(campaignId) && ownsCharacter(campaignId, characterId));
         }
-        allow read, delete: if canUseSheet();
-        allow create, update: if isCampaignMember(campaignId) &&
+        allow read: if canUseSheet();
+        allow delete: if canWriteCampaign() && (canUseSheet());
+        allow create, update: if canWriteCampaign() && (isCampaignMember(campaignId) &&
           getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data.system == "beyonders" &&
           (isSheetStoryteller() || getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)).data.userId == request.auth.uid) &&
-          request.resource.data.keys().hasOnly(["agent"]) && request.resource.data.agent is map;
+          request.resource.data.keys().hasOnly(["agent"]) && request.resource.data.agent is map);
       }
 
       // 6. Storyteller-only Secrets (zero player access)
       match /secrets/{secretKey} {
         allow read: if isStoryteller(campaignId);
-        allow create: if isStoryteller(campaignId) && isValidSecret(request.resource.data);
-        allow update: if isStoryteller(campaignId) && isValidSecret(request.resource.data);
-        allow delete: if isStoryteller(campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) && isValidSecret(request.resource.data));
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) && isValidSecret(request.resource.data));
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 7. Discovered Documents & Evidence (shared clues + player/storyteller submissions)
@@ -1959,13 +1994,13 @@ service cloud.firestore {
           (isCampaignMember(campaignId) &&
             (resource.data.isVisible == true || resource.data.submittedBy == request.auth.uid));
 
-        allow create: if (
+        allow create: if canWriteCampaign() && ((
             isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && request.resource.data.submittedBy == request.auth.uid)
           ) &&
-          isValidDocument(request.resource.data, campaignId);
+          isValidDocument(request.resource.data, campaignId));
 
-        allow update: if (
+        allow update: if canWriteCampaign() && ((
             (
               isStoryteller(campaignId) &&
               areImmutableFieldsUnchanged(['campaignId', 'createdAt'])
@@ -1976,10 +2011,10 @@ service cloud.firestore {
               areImmutableFieldsUnchanged(['campaignId', 'submittedBy', 'createdAt'])
             )
           ) &&
-          isValidDocument(request.resource.data, campaignId);
+          isValidDocument(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && resource.data.submittedBy == request.auth.uid);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.submittedBy == request.auth.uid));
       }
 
       // 8. Campaign NPCs (Public/Partial Metadata - 3-state Fog of War)
@@ -1988,15 +2023,15 @@ service cloud.firestore {
           (isCampaignMember(campaignId) &&
             resource.data.visibilityState in ['partial', 'revealed']);
 
-        allow create: if isStoryteller(campaignId) &&
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
           request.resource.data.campaignId == campaignId &&
-          isValidNpc(request.resource.data, campaignId);
+          isValidNpc(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidNpc(request.resource.data, campaignId);
+          isValidNpc(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       match /beyondersCreatures/{creatureId} {
@@ -2031,11 +2066,12 @@ service cloud.firestore {
             d.get('vulnerabilities',[]) is list && d.get('vulnerabilities',[]).size() <= 40 &&
             d.createdAt is timestamp && d.updatedAt == request.time;
         }
-        allow read, delete: if isStoryteller(campaignId);
-        allow create: if isStoryteller(campaignId) && request.resource.data.createdAt == request.time &&
-          isValidBeyondersCreature(request.resource.data,campaignId);
-        allow update: if isStoryteller(campaignId) && request.resource.data.createdAt == resource.data.createdAt &&
-          isValidBeyondersCreature(request.resource.data,campaignId);
+        allow read: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) && request.resource.data.createdAt == request.time &&
+          isValidBeyondersCreature(request.resource.data,campaignId));
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) && request.resource.data.createdAt == resource.data.createdAt &&
+          isValidBeyondersCreature(request.resource.data,campaignId));
       }
 
       match /npcStatblocks/{npcId} {
@@ -2058,9 +2094,10 @@ service cloud.firestore {
             isValidIntRange(data.standardPools.physical,1,99) &&
             isValidIntRange(data.standardPools.social,1,99) && isValidIntRange(data.standardPools.mental,1,99);
         }
-        allow read, delete: if isStoryteller(campaignId);
-        allow create, update: if isStoryteller(campaignId) && validEnemy(request.resource.data) &&
-          existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId));
+        allow read: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
+        allow create, update: if canWriteCampaign() && (isStoryteller(campaignId) && validEnemy(request.resource.data) &&
+          existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)));
       }
 
       // 9. Campaign NPC Details (Database-enforced 3-state Fog of War)
@@ -2072,17 +2109,17 @@ service cloud.firestore {
             exists(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)) &&
             get(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npcId)).data.visibilityState == 'revealed');
 
-        allow create: if isStoryteller(campaignId) &&
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
           request.resource.data.get('quickStats', '') == '' &&
-          isValidNpcDetail(request.resource.data, campaignId, npcId);
+          isValidNpcDetail(request.resource.data, campaignId, npcId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'npcId']) &&
           (request.resource.data.get('quickStats', '') == '' ||
             request.resource.data.get('quickStats', '') == resource.data.get('quickStats', '')) &&
-          isValidNpcDetail(request.resource.data, campaignId, npcId);
+          isValidNpcDetail(request.resource.data, campaignId, npcId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 10. Campaign Factions
@@ -2090,14 +2127,14 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidFaction(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidFaction(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidFaction(request.resource.data, campaignId);
+          isValidFaction(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 11. Campaign Locations
@@ -2105,14 +2142,14 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidLocation(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidLocation(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidLocation(request.resource.data, campaignId);
+          isValidLocation(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 12. Campaign Session Diary
@@ -2120,28 +2157,41 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isPublished == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidSessionEntry(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidSessionEntry(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidSessionEntry(request.resource.data, campaignId);
+          isValidSessionEntry(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 13. Realtime Dice Logs (append-only for storyteller & campaign members; storyteller can delete)
+      match /rollLimits/{uid} {
+        function validRollWindow() {
+          let d = request.resource.data;
+          return isOwner(uid) && isCampaignMember(campaignId) && d.keys().hasOnly(['at','rolls']) &&
+            d.at == request.time && d.rolls is list && d.rolls.size() >= 1 && d.rolls.size() <= 2;
+        }
+        allow create: if canWriteCampaign() && (validRollWindow());
+        allow update: if canWriteCampaign() && (validRollWindow() && request.time >= resource.data.at + duration.value(250, 'ms'));
+      }
+      function authorizedRoll(id) {
+        let window = getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/rollLimits/$(request.auth.uid)).data;
+        return window.at == request.time && id in window.rolls;
+      }
       match /diceLogs/{rollId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
+        allow create: if canWriteCampaign() && ((isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
           request.resource.data.campaignId == campaignId &&
-          request.resource.data.rollerUid == request.auth.uid &&
-          isValidDiceLog(request.resource.data, campaignId);
+          request.resource.data.rollerUid == request.auth.uid && authorizedRoll(rollId) &&
+          isValidDiceLog(request.resource.data, campaignId));
 
         allow update: if false;
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 14. Interactive Relations Graph Nodes
@@ -2149,14 +2199,14 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidRelationNode(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidRelationNode(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId']) &&
-          isValidRelationNode(request.resource.data, campaignId);
+          isValidRelationNode(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 15. Interactive Relations Graph Edges
@@ -2164,14 +2214,14 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidRelationEdge(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidRelationEdge(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidRelationEdge(request.resource.data, campaignId);
+          isValidRelationEdge(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 16. Unified Campaign Timeline Events
@@ -2179,22 +2229,22 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidTimelineEvent(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidTimelineEvent(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidTimelineEvent(request.resource.data, campaignId);
+          isValidTimelineEvent(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 17. Live State (Spotlight, Initiative Tracker, Map Camera & Map Ping)
       match /whispers/{recipient} {
         allow get: if isStoryteller(campaignId) || (isOwner(recipient) && isCampaignMember(campaignId));
-        allow create, update: if isStoryteller(campaignId) &&
+        allow create, update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           exists(/databases/$(database)/documents/campaigns/$(campaignId)/members/$(recipient)) &&
-          request.resource.data.triggeredBy == request.auth.uid && isValidLiveSpotlight(request.resource.data);
+          request.resource.data.triggeredBy == request.auth.uid && isValidLiveSpotlight(request.resource.data));
       }
 
       function beyArenaCampaign() {
@@ -2213,29 +2263,30 @@ service cloud.firestore {
       }
       match /encounterTemplates/{templateId} {
         allow read: if isStoryteller(campaignId);
-        allow create: if isStoryteller(campaignId) && request.resource.data.keys().hasOnly(['name','entries','createdAt'])
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) && request.resource.data.keys().hasOnly(['name','entries','createdAt'])
           && boundedText(request.resource.data.name,120) && request.resource.data.entries is list
           && request.resource.data.entries.size() > 0 && request.resource.data.entries.size() <= 60
-          && request.resource.data.createdAt == request.time;
+          && request.resource.data.createdAt == request.time);
       }
       match /actingMarks/{markId} {
         allow read: if isStoryteller(campaignId) && beyArenaCampaign();
-        allow create: if isStoryteller(campaignId) && beyArenaCampaign()
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) && beyArenaCampaign()
           && request.resource.data.keys().hasOnly(['characterId','characterName','principle','moment','roll','status','points','createdAt','updatedAt'])
           && boundedText(request.resource.data.characterId,128) && boundedText(request.resource.data.characterName,160)
           && boundedText(request.resource.data.principle,160) && boundedText(request.resource.data.moment,2000)
           && boundedText(request.resource.data.roll,128) && request.resource.data.status == 'pending' && request.resource.data.points == 0
-          && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
-        allow update: if isStoryteller(campaignId) && beyArenaCampaign() && resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time);
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) && beyArenaCampaign() && resource.data.status == 'pending'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','points','updatedAt'])
           && request.resource.data.status == 'reviewed' && isValidIntRange(request.resource.data.points,0,50)
-          && request.resource.data.updatedAt == request.time;
+          && request.resource.data.updatedAt == request.time);
       }
       match /combatSessions/{sessionId} {
-        allow read, delete: if isStoryteller(campaignId) && beyArenaCampaign();
-        allow create, update: if isStoryteller(campaignId) && beyArenaCampaign() && request.resource.data.id == sessionId
+        allow read: if isStoryteller(campaignId) && beyArenaCampaign();
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) && beyArenaCampaign());
+        allow create, update: if canWriteCampaign() && (isStoryteller(campaignId) && beyArenaCampaign() && request.resource.data.id == sessionId
           && isValidBeyondersCombatSession(request.resource.data, campaignId)
-          && request.resource.data.createdAt == (resource == null ? request.time : resource.data.createdAt);
+          && request.resource.data.createdAt == (resource == null ? request.time : resource.data.createdAt));
       }
       function isValidChaosPool(d) {
         return d.keys().hasOnly(['points','processedRollIds','history','updatedAt','autoEnabled','autoAfter']) && d.points is int && d.points >= 0
@@ -2246,8 +2297,8 @@ service cloud.firestore {
       }
       match /liveState/chaosPool/rollReceipts/{rollId} {
         allow get: if isStoryteller(campaignId) && beyArenaCampaign();
-        allow create: if isStoryteller(campaignId) && beyArenaCampaign()
-          && request.resource.data.keys().hasOnly(['processed']) && request.resource.data.processed == true;
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) && beyArenaCampaign()
+          && request.resource.data.keys().hasOnly(['processed']) && request.resource.data.processed == true);
       }
       function validDecree(d, id) {
         return d.keys().hasOnly(['id','campaignId','characterId','characterName','targetUid','createdBy','label','narrative','attributeKey','skillKey','modifier','difficulty','status','resultSummary','createdAt','updatedAt'])
@@ -2260,21 +2311,21 @@ service cloud.firestore {
       match /pendingChallenges/{challengeId} {
         allow read: if beyArenaCampaign() && (isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.targetUid == request.auth.uid));
-        allow create: if beyArenaCampaign() && isStoryteller(campaignId) && validDecree(request.resource.data, challengeId)
+        allow create: if canWriteCampaign() && (beyArenaCampaign() && isStoryteller(campaignId) && validDecree(request.resource.data, challengeId)
           && request.resource.data.status == 'pending' && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time
-          && get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(request.resource.data.characterId)).data.userId == request.resource.data.targetUid;
-        allow delete: if beyArenaCampaign() && isStoryteller(campaignId);
-        allow update: if beyArenaCampaign() && validDecree(request.resource.data,challengeId)
+          && get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(request.resource.data.characterId)).data.userId == request.resource.data.targetUid);
+        allow delete: if canWriteCampaign() && (beyArenaCampaign() && isStoryteller(campaignId));
+        allow update: if canWriteCampaign() && (beyArenaCampaign() && validDecree(request.resource.data,challengeId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','resultSummary','updatedAt'])
           && (isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.targetUid == request.auth.uid
-            && resource.data.status == 'pending' && request.resource.data.status in ['resolved','postponed']));
+            && resource.data.status == 'pending' && request.resource.data.status in ['resolved','postponed'])));
       }
 
       match /liveState/{docId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create, update: if (isStoryteller(campaignId) &&
+        allow create, update: if canWriteCampaign() && ((isStoryteller(campaignId) &&
             (
               (docId == 'masquerade' &&
                 get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') == 'vtm_v5' &&
@@ -2296,31 +2347,31 @@ service cloud.firestore {
             )) ||
           (isCampaignMember(campaignId) &&
             docId == 'mapPing' &&
-            isValidMapPing(request.resource.data));
+            isValidMapPing(request.resource.data)));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 18. Campaign Tactical Map Config
       match /mapConfig/{configId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create, update: if isStoryteller(campaignId) &&
+        allow create, update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           configId.matches('^(main|sub_[a-zA-Z0-9_-]+)$') &&
-          isValidMapConfig(request.resource.data);
+          isValidMapConfig(request.resource.data));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 18b. Campaign Tactical Map Fog of War
       match /mapFog/{fogId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create, update: if isStoryteller(campaignId) &&
+        allow create, update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           fogId.matches('^(main|sub_[a-zA-Z0-9_-]+)$') &&
-          isValidMapFog(request.resource.data);
+          isValidMapFog(request.resource.data));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 19. Campaign Tactical Map Pins
@@ -2330,16 +2381,16 @@ service cloud.firestore {
             resource.data.isVisible == true &&
             (!('isSecret' in resource.data) || resource.data.isSecret == false));
 
-        allow create: if (isStoryteller(campaignId) && isValidMapPin(request.resource.data, campaignId)) ||
+        allow create: if canWriteCampaign() && ((isStoryteller(campaignId) && isValidMapPin(request.resource.data, campaignId)) ||
           (isCampaignMember(campaignId) &&
             isValidMapPin(request.resource.data, campaignId) &&
             request.resource.data.createdBy == request.auth.uid &&
             request.resource.data.isVisible == true &&
             (!('isSecret' in request.resource.data) || request.resource.data.isSecret == false) &&
             (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent') &&
-            (!('subMapId' in request.resource.data) || request.resource.data.subMapId == null));
+            (!('subMapId' in request.resource.data) || request.resource.data.subMapId == null)));
 
-        allow update: if (isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && ((isStoryteller(campaignId) &&
             areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
             isValidMapPin(request.resource.data, campaignId)) ||
           (isCampaignMember(campaignId) &&
@@ -2348,10 +2399,10 @@ service cloud.firestore {
             isValidMapPin(request.resource.data, campaignId) &&
             request.resource.data.isVisible == true &&
             (!('isSecret' in request.resource.data) || request.resource.data.isSecret == false) &&
-            (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent'));
+            (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent')));
 
-        allow delete: if isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid));
       }
 
       // 20. Campaign Tactical Map Territory Zones
@@ -2359,14 +2410,14 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidMapZone(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidMapZone(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidMapZone(request.resource.data, campaignId);
+          isValidMapZone(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 20b. Campaign Tactical Map Territories
@@ -2374,14 +2425,14 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidMapZone(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidMapZone(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidMapZone(request.resource.data, campaignId);
+          isValidMapZone(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 20c. Campaign Tactical Map Routes
@@ -2389,14 +2440,14 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidMapRoute(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidMapRoute(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidMapRoute(request.resource.data, campaignId);
+          isValidMapRoute(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 20d. Campaign Tactical Map Labels
@@ -2404,24 +2455,25 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.isVisible == true);
 
-        allow create: if isStoryteller(campaignId) &&
-          isValidMapLabel(request.resource.data, campaignId);
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidMapLabel(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
-          isValidMapLabel(request.resource.data, campaignId);
+          isValidMapLabel(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       // 21. Storyteller-only Secret Dice Logs (zero player access)
       match /secretDiceLogs/{rollId} {
-        allow read, delete: if isStoryteller(campaignId);
+        allow read: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
 
-        allow create: if isStoryteller(campaignId) &&
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
           request.resource.data.campaignId == campaignId &&
-          request.resource.data.rollerUid == request.auth.uid &&
-          isValidDiceLog(request.resource.data, campaignId);
+          request.resource.data.rollerUid == request.auth.uid && authorizedRoll(rollId) &&
+          isValidDiceLog(request.resource.data, campaignId));
 
         allow update: if false;
       }
@@ -2432,7 +2484,7 @@ service cloud.firestore {
           (isCampaignMember(campaignId) &&
             (resource.data.isVisible == true || resource.data.createdBy == request.auth.uid));
 
-        allow create: if isValidFamilyTree(request.resource.data, campaignId) &&
+        allow create: if canWriteCampaign() && (isValidFamilyTree(request.resource.data, campaignId) &&
           (
             isStoryteller(campaignId) ||
             (
@@ -2442,9 +2494,9 @@ service cloud.firestore {
               (request.resource.data.ownerCharacterId == null ||
                 ownsCharacter(campaignId, request.resource.data.ownerCharacterId))
             )
-          );
+          ));
 
-        allow update: if isValidFamilyTree(request.resource.data, campaignId) &&
+        allow update: if canWriteCampaign() && (isValidFamilyTree(request.resource.data, campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'scope', 'ownerCharacterId', 'createdAt']) &&
           (
             isStoryteller(campaignId) ||
@@ -2453,60 +2505,61 @@ service cloud.firestore {
               resource.data.scope == 'character' &&
               resource.data.createdBy == request.auth.uid
             )
-          );
+          ));
 
-        allow delete: if isStoryteller(campaignId) ||
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
           (
             isCampaignMember(campaignId) &&
             resource.data.scope == 'character' &&
             resource.data.createdBy == request.auth.uid
-          );
+          ));
       }
 
       // 23. Storyteller-only Family Tree Secrets (zero player access)
       match /familyTreeSecrets/{treeId} {
         allow read: if isStoryteller(campaignId);
 
-        allow create, update: if isStoryteller(campaignId) &&
-          isValidFamilyTreeSecret(request.resource.data, campaignId, treeId);
+        allow create, update: if canWriteCampaign() && (isStoryteller(campaignId) &&
+          isValidFamilyTreeSecret(request.resource.data, campaignId, treeId));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
 
       match /privateHomebrewItems/{itemId} {
-        allow read, delete: if isStoryteller(campaignId);
-        allow create: if isStoryteller(campaignId) &&
+        allow read: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
+        allow create: if canWriteCampaign() && (isStoryteller(campaignId) &&
           !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/homebrewItems/$(itemId)) &&
           request.resource.data.isVisibleToPlayers == false &&
-          isValidHomebrewItem(request.resource.data, campaignId);
+          isValidHomebrewItem(request.resource.data, campaignId));
 
-        allow update: if isStoryteller(campaignId) &&
+        allow update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
           request.resource.data.isVisibleToPlayers == false &&
-          isValidHomebrewItem(request.resource.data, campaignId);
+          isValidHomebrewItem(request.resource.data, campaignId));
       }
 
       // 24. Campaign Homebrew Items (shared library for campaign members)
       match /homebrewItems/{itemId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create: if (isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
+        allow create: if canWriteCampaign() && ((isStoryteller(campaignId) || isCampaignMember(campaignId)) &&
           !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/privateHomebrewItems/$(itemId)) &&
           request.resource.data.campaignId == campaignId &&
           (request.resource.data.createdBy == request.auth.uid ||
             (isStoryteller(campaignId) &&
               get(/databases/$(database)/documents/campaigns/$(campaignId)/privateHomebrewItems/$(itemId)).data.createdBy == request.resource.data.createdBy)) &&
           request.resource.data.get('isVisibleToPlayers', true) == true &&
-          isValidHomebrewItem(request.resource.data, campaignId);
+          isValidHomebrewItem(request.resource.data, campaignId));
 
-        allow update: if (isStoryteller(campaignId) ||
+        allow update: if canWriteCampaign() && ((isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid)) &&
           areImmutableFieldsUnchanged(['campaignId', 'createdBy', 'createdAt']) &&
           request.resource.data.get('isVisibleToPlayers', true) == true &&
-          isValidHomebrewItem(request.resource.data, campaignId);
+          isValidHomebrewItem(request.resource.data, campaignId));
 
-        allow delete: if isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
+          (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid));
       }
 
       // 25. Shared Group Sheet (Coterie / Refúgio / Base)
@@ -2521,26 +2574,26 @@ service cloud.firestore {
             getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/groupSheets/$(sheetId)).data.allowPlayerEdit == true);
         }
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
-        allow create: if canManageTrip() && request.resource.data.keys().hasOnly(['title','party','carried','status','updatedAt'])
+        allow create: if canWriteCampaign() && (canManageTrip() && request.resource.data.keys().hasOnly(['title','party','carried','status','updatedAt'])
           && boundedText(request.resource.data.title,120) && request.resource.data.party is list
           && request.resource.data.party.size() > 0 && request.resource.data.party.size() <= 100
-          && validCargo(request.resource.data.carried) && request.resource.data.status == 'away' && request.resource.data.updatedAt == request.time;
-        allow update: if canManageTrip() && resource.data.status == 'away' && request.resource.data.status == 'returned'
+          && validCargo(request.resource.data.carried) && request.resource.data.status == 'away' && request.resource.data.updatedAt == request.time);
+        allow update: if canWriteCampaign() && (canManageTrip() && resource.data.status == 'away' && request.resource.data.status == 'returned'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','consumed','found','wounds','updatedAt'])
           && validCargo(request.resource.data.consumed) && validCargo(request.resource.data.found)
-          && boundedText(request.resource.data.wounds,2000) && request.resource.data.updatedAt == request.time;
+          && boundedText(request.resource.data.wounds,2000) && request.resource.data.updatedAt == request.time);
       }
       match /groupSheets/{sheetId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create: if isValidGroupSheet(request.resource.data, campaignId) && (
+        allow create: if canWriteCampaign() && (isValidGroupSheet(request.resource.data, campaignId) && (
           isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && sheetId == 'main' && request.resource.data.allowPlayerEdit == true &&
            request.resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) == 12 &&
            request.resource.data.get('assimilacao', {}).get('grants', 0) == 0)
-        );
+        ));
 
-        allow update: if isValidGroupSheet(request.resource.data, campaignId) &&
+        allow update: if canWriteCampaign() && (isValidGroupSheet(request.resource.data, campaignId) &&
           areImmutableFieldsUnchanged(['campaignId']) && (
             isStoryteller(campaignId) ||
             (
@@ -2550,9 +2603,9 @@ service cloud.firestore {
               request.resource.data.get('assimilacao', {}).get('grants', 0) == resource.data.get('assimilacao', {}).get('grants', 0) &&
               request.resource.data.allowPlayerEdit == true
             )
-          );
+          ));
 
-        allow delete: if isStoryteller(campaignId);
+        allow delete: if canWriteCampaign() && (isStoryteller(campaignId));
       }
     }
 

@@ -2,7 +2,9 @@ import { normalizeV20Data } from "@/lib/systems/v20";
 import { rollV5RouseCheck } from "@/lib/dice/engine";
 import { runTransaction } from "firebase/firestore";
 import {
-  addDoc,
+  writeBatch,
+  type DocumentData,
+  type DocumentReference,
   collection,
   deleteDoc,
   doc,
@@ -55,9 +57,26 @@ export function publicRollData(campaignId: string, input: PublicRoll) {
   };
 }
 
-export async function logDiceRoll(campaignId: string, input: PublicRoll): Promise<string> {
-  const ref = await addDoc(collection(requireFirebaseDb(), "campaigns", campaignId, "diceLogs"), publicRollData(campaignId, input));
+export function markRoll(batch: { set(ref: DocumentReference, data: DocumentData): unknown }, uid: string, first: DocumentReference, second?: DocumentReference) {
+  const campaign = first.parent.parent!;
+  batch.set(doc(campaign, "rollLimits", uid), {
+    rolls: second ? [first.id, second.id] : [first.id],
+    at: serverTimestamp(),
+  });
+}
+
+async function appendRoll(campaignId: string, input: PublicRoll, secret: boolean) {
+  const db = requireFirebaseDb();
+  const ref = doc(collection(db, "campaigns", campaignId, secret ? "secretDiceLogs" : "diceLogs"));
+  const batch = writeBatch(db);
+  markRoll(batch, input.rollerUid, ref);
+  batch.set(ref, publicRollData(campaignId, input));
+  await batch.commit();
   return ref.id;
+}
+
+export function logDiceRoll(campaignId: string, input: PublicRoll) {
+  return appendRoll(campaignId, input, false);
 }
 
 export async function logV20WillpowerRoll(campaignId: string, characterId: string, secret: boolean, input: PublicRoll) {
@@ -76,6 +95,7 @@ export async function logV20WillpowerRoll(campaignId: string, characterId: strin
       "systemData.willpowerTemp": v20.willpowerTemp - 1,
       updatedAt: serverTimestamp(),
     });
+    markRoll(transaction, input.rollerUid, roll);
     transaction.set(roll, publicRollData(campaignId, input));
   });
   return roll.id;
@@ -120,10 +140,7 @@ export async function logSecretDiceRoll(
   campaignId: string,
   input: PublicRoll
 ): Promise<string> {
-  const db = requireFirebaseDb();
-  const ref = await addDoc(collection(db, "campaigns", campaignId, "secretDiceLogs"),
-    publicRollData(campaignId, {...input, rollerName:input.rollerName.trim() || "Mestre"}));
-  return ref.id;
+  return appendRoll(campaignId, input, true);
 }
 
 export function subscribeSecretDiceLogs(
@@ -172,6 +189,7 @@ export async function forceRouseCheck(campaignId:string,characterId:string,uid:s
     if(!snapshot.exists()) throw Error("Ficha indisponível.");
     const current=snapshot.data();
     if(!result.passed) tx.update(sheet,{hunger:Math.min(5,(current.hunger ?? 0)+1),updatedAt:serverTimestamp()});
+    markRoll(tx, uid, log);
     tx.set(log,publicRollData(campaignId,{rollerUid:uid,rollerName:current.name,system:"vtm_v5",rollType:"v5_rouse",label:"Despertar o Sangue · Narrador",summary:result.summary,details:{die:result.die,passed:result.passed,characterId},outcome:result.passed?"success":"failure"}));
   });
 }
@@ -193,6 +211,7 @@ export async function confirmV5Judgment(campaignId:string,secret:boolean,input:P
         : resolveV5Remorse(data, effect === "remorsePass");
       if (Object.keys(updates).length) tx.update(ref, { ...updates, updatedAt: serverTimestamp() });
     }
+    markRoll(tx, input.rollerUid, log);
     tx.set(log,publicRollData(campaignId,input));
   });
 }
@@ -223,6 +242,7 @@ export async function triggerNightThreat(campaignId:string,uid:string,index:numb
   if(sheet&&!data)throw Error("A ficha saiu da crônica.");
   if(rouse&&!rouse.passed&&sheet)tx.update(sheet,{hunger:Math.min(5,(data?.hunger??0)+1),updatedAt:serverTimestamp()});
   const title=threat.name+(data?" · "+data.name:"");
+  markRoll(tx, uid, log);
   tx.set(tension,{points:points-threat.cost,last:title.slice(0,80),updatedAt:serverTimestamp()});
   tx.set(log,publicRollData(campaignId,{rollerUid:uid,rollerName:"Narrador",system:"vtm_v5",rollType:rouse?"v5_rouse":"v5_threat",label:title,summary:rouse?.summary??(targeted&&threat.target==="compulsion"?"Compulsão de "+data?.clan:title),details:{cost:threat.cost,...(sheet&&{characterId:targetId}),...(rouse&&{die:rouse.die,passed:rouse.passed})},outcome:rouse?(rouse.passed?"success":"failure"):"event"}));
  });

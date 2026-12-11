@@ -4,7 +4,8 @@ import { isPortraitSrc } from "@/lib/systems/beyondersAssets";
 import { BeyondersGallery } from "@/components/ui/BeyondersGallery";
 import { ImagePlus, Images, Loader2, Trash2, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRef, useState, type ChangeEvent } from "react";
+import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useOptionalCampaign } from "@/components/providers/CampaignProvider";
 import type { CropAspect } from "@/components/ui/ImageCropModal";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -47,6 +48,8 @@ export function ImageUpload({
   initialLibraryOpen = false,
   onUploadingChange,
 }: ImageUploadProps) {
+  const [draft, setDraft] = useState(value ?? "");
+  useEffect(() => setDraft(value ?? ""), [value]);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const campaignCtx = useOptionalCampaign();
   const [uploading, setUploading] = useState(false);
@@ -102,7 +105,7 @@ export function ImageUpload({
       ) : null}
 
       <div className={squarePreview ? "flex items-center gap-3" : "space-y-2"}>
-        {showPreview && value && (!bey || isPortraitSrc(value)) ? (
+        {showPreview && value && sanitizeImageUrl(value) && (!bey || isPortraitSrc(value)) ? (
           <div className={cn("relative overflow-hidden rounded-xl bg-[var(--bg-base)]", squarePreview ? "size-20 shrink-0 outline outline-amber-300/45" : "h-28 w-full border border-[var(--border)]")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -119,8 +122,18 @@ export function ImageUpload({
             inputMode="url"
             aria-label={label || placeholder || "URL da imagem"}
             disabled={disabled || uploading}
-            value={value ?? ""}
-            onChange={(e) => onChange(e.target.value.trim() || null)}
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              const url = sanitizeImageUrl(e.target.value);
+              if (url || !e.target.value.trim()) onChange(url);
+            }}
+            onBlur={() => {
+              if (draft.trim() && !sanitizeImageUrl(draft)) {
+                setDraft(value ?? "");
+                pushToast({title:"Use uma imagem HTTPS ou da galeria.", variant:"error"});
+              }
+            }}
             placeholder={placeholder}
             className="min-w-[min(180px,100%)] flex-1 rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
           />

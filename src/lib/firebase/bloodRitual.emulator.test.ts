@@ -87,6 +87,8 @@ it.skipIf(!host)(
     );
     const ref = doc(db, "campaigns", id, "liveState", "masquerade");
     await setDoc(ref, { points: 2, last: "", updatedAt: serverTimestamp() });
+    // Separate independent game actions by the server-enforced roll cooldown.
+    await new Promise(resolve => setTimeout(resolve, 300));
     const attempts = await Promise.allSettled([
       triggerNightThreat(id, master.uid, 1, sheetId),
       triggerNightThreat(id, master.uid, 1, sheetId),
@@ -106,10 +108,14 @@ it.skipIf(!host)(
       details: {},
       outcome: "messy_critical",
     };
+    await new Promise(resolve => setTimeout(resolve, 300));
     await Promise.all([1,2].map(()=>confirmV5Judgment(id, false, input, sheetId, "stains","destino-teste")));
     expect((await getDoc(sheet)).get("stains")).toBe(1);
+    await new Promise(resolve => setTimeout(resolve, 300));
     await confirmV5Judgment(id, false, input, sheetId, "stains");
+    await new Promise(resolve => setTimeout(resolve, 300));
     await confirmV5Judgment(id, false, input, sheetId, "stains");
+    await new Promise(resolve => setTimeout(resolve, 300));
     await confirmV5Judgment(id, false, input, sheetId, "stains");
     expect((await getDoc(sheet)).data()).toMatchObject({
       humanity: 7,

@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, FileSearch, Link2, Maximize2, Minimize2 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -16,6 +16,8 @@ export function EcdiseBoardBridge() {
   const { user } = useAuth();
   const { pushToast } = useToast();
 
+  const frame = useRef<HTMLIFrameElement>(null);
+  const nextImport = useRef(0);
   const hasValidUrl = isValidEcdiseUrl(campaign.ecdiseCaseUrl);
 
   const [urlInput, setUrlInput] = useState(campaign.ecdiseCaseUrl ?? "");
@@ -37,7 +39,7 @@ export function EcdiseBoardBridge() {
     }
 
     const onMessage = async (event: MessageEvent) => {
-      if (event.origin !== allowedOrigin) return;
+      if (event.origin !== allowedOrigin || event.source !== frame.current?.contentWindow || Date.now() < nextImport.current) return;
       if (
         typeof event.data !== "object" ||
         event.data === null ||
@@ -47,7 +49,12 @@ export function EcdiseBoardBridge() {
       }
 
       try {
+        nextImport.current = Date.now() + 3000;
+        const payload = event.data.payload;
+        const cards = Array.isArray(payload) ? payload : payload?.cards;
+        if ((Array.isArray(cards) && cards.length > 20) || (typeof payload === "string" && payload.length > 200_000)) throw new Error("Envie até 20 documentos por vez.");
         const docs = parseEcdiseImportPayload(event.data.payload ?? {});
+        if (docs.length > 20) throw new Error("Envie até 20 documentos por vez.");
         if (docs.length === 0) return;
         for (const item of docs) {
           await createCampaignDocument(campaign.id, {
@@ -86,7 +93,7 @@ export function EcdiseBoardBridge() {
     if (trimmed && !isValidEcdiseUrl(trimmed)) {
       pushToast({
         title: "URL inválida",
-        description: "Informe um link http:// ou https:// válido para o caso do Arquivo-Ecdise.",
+        description: "Informe um link https:// válido para o caso do Arquivo-Ecdise.",
         variant: "error",
       });
       return;
@@ -205,10 +212,10 @@ export function EcdiseBoardBridge() {
       </div>
 
       <iframe
+        ref={frame}
         src={campaign.ecdiseCaseUrl ?? undefined}
         title="Quadro Investigativo Arquivo-Ecdise"
         className="w-full flex-1 border-0 bg-[#0d0d0d]"
-        allow="clipboard-read; clipboard-write"
       />
     </div>
   );

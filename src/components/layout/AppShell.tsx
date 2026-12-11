@@ -331,7 +331,7 @@ function CampaignShell({ campaign, member, children }: AppShellProps) {
   };
 
   const displayName = user?.displayName || member.displayName || "Membro da Mesa";
-  const userEmail = member.email || user?.email || "";
+  const userEmail = user?.email || "";
   const userInitial = displayName.trim().slice(0, 1).toUpperCase() || "U";
 
   const renderSidebarBody = (isMobileDrawer = false) => (

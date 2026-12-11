@@ -22,7 +22,7 @@ import Sheet from "../../../packages/beyonders-sheet";
 import type { SheetProps } from "../../../packages/beyonders-sheet";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { requireFirebaseDb } from "@/lib/firebase/config";
-import { publicRollData, logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
+import { markRoll, publicRollData, logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
 import { uploadImageToCloudinary } from "@/lib/upload/cloudinary";
 import { beyonderProfile, decodeAgent, cleanSheetValue } from "@/lib/systems/beyonders";
 
@@ -219,6 +219,7 @@ export function BeyondersCharacterSheet({ characterId }: { characterId: string }
       tx.update(sheetRef, { agent: cleanSheetValue(next) });
       const directory = sheetRef.parent.parent!;
       tx.update(directory, { "systemData.pathway": next.character.pathway, updatedAt: serverTimestamp() });
+      markRoll(tx, member.uid, event, stability ? test : undefined);
       tx.set(event, publicRollData(campaign.id, { ...author, label, summary: source.character.name + " · " + summary,
         rollType: "ritual", outcome: "concluído", details: { characterId, sequence: next.character.sequence, pathway: beyonderProfile(next).pathway } }));
       if (stability) tx.set(test, publicRollData(campaign.id, { ...author, label: "Teste de Estabilidade",

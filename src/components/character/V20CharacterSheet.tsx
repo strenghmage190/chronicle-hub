@@ -298,7 +298,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
   };
 
   const handleDelete = async () => {
-    if (!canEdit || !window.confirm(`Excluir permanentemente "${character.name}"?`)) return;
+    if (!canEdit || window.prompt(`Digite o nome da ficha para excluir “${character.name}”.`) !== character.name) return;
     try {
       await deleteCharacter(campaign.id, character.id);
       pushToast({ title: "Ficha excluída", variant: "info" });

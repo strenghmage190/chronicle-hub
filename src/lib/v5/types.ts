@@ -183,6 +183,7 @@ export interface CampaignGenericPreset {
 }
 
 export interface Campaign {
+  archived?: boolean;
   id: string;
   name: string;
   description: string;
@@ -222,7 +223,7 @@ export interface CampaignMember {
   beyondersPermissions?: BeyondersPermissions;
   uid: string;
   displayName: string;
-  email: string;
+  email?: string;
   role: CampaignRole;
   inviteCodeUsed?: string;
   joinedAt?: unknown;

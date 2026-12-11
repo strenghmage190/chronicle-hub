@@ -1,5 +1,5 @@
 import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { publicRollData } from "./dice";
+import { markRoll, publicRollData } from "./dice";
 import { requireFirebaseDb } from "./config";
 import { beyondersSheetOptions, type BeyondersAgent } from "../dice/sheetOptions";
 import type { DiceLogEntry } from "../v5/types";
@@ -66,6 +66,7 @@ export async function recordBeyondersClue(
         ),
       });
     }
+    markRoll(tx, roller.rollerUid, log);
     tx.set(log, {
       ...roller,
       campaignId,
@@ -133,6 +134,7 @@ export async function confirmWovenRoll(
       tx.update(sheet, charge.patch);
       cost = charge.cost;
     }
+    markRoll(tx, entry.rollerUid, log);
     tx.set(log, publicRollData(campaignId, {
       ...entry, system:"beyonders", details:{...entry.details,cost}
     }));

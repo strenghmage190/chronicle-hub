@@ -131,7 +131,7 @@ export function FinalCtaFooter() {
             className="h-8 w-auto shrink-0 opacity-75"
           />
           <p className="max-w-2xl leading-relaxed">
-            Portions of the materials are the copyrights and trademarks of Paradox Interactive AB, and are used with permission. All rights reserved. For more information please visit worldofdarkness.com.
+            Chronicle Hub é uma ferramenta independente feita por fãs. Este material não é oficial nem afiliado às editoras dos sistemas apresentados. Portions of the materials are the copyrights and trademarks of Paradox Interactive AB, and are used with permission. All rights reserved. For more information please visit worldofdarkness.com.
           </p>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { consumeApiQuota } from "@/lib/server/apiQuota";
+import sharp from "sharp";
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 
@@ -9,7 +11,7 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/avif",
 ]);
 
-const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
+const MAX_BYTES = 4 * 1024 * 1024;
 
 async function verifyFirebaseIdToken(
   idToken: string,
@@ -69,9 +71,26 @@ export async function POST(request: Request) {
     );
   }
 
+  if (!(await consumeApiQuota(idToken, uid, "upload"))) return NextResponse.json({error:"Limite de envios atingido. Aguarde um minuto."}, {status:429});
+  const bodyLimit = MAX_BYTES + 64 * 1024;
+  if (Number(request.headers.get("content-length")) > bodyLimit) return new Response(null, {status:413});
+  const reader = request.body?.getReader();
+  if (!reader) return new Response(null, {status:400});
+  let size = 0;
+  const chunks: ArrayBuffer[] = [];
   let formData: FormData;
   try {
-    formData = await request.formData();
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > bodyLimit) {
+        await reader.cancel();
+        return new Response(null, {status:413});
+      }
+      chunks.push(new Uint8Array(value).buffer);
+    }
+    formData = await new Response(new Blob(chunks), {headers: {"content-type": request.headers.get("content-type") ?? ""}}).formData();
   } catch {
     return NextResponse.json(
       { error: "Corpo da requisição inválido." },
@@ -96,18 +115,28 @@ export async function POST(request: Request) {
 
   if (file.size > MAX_BYTES) {
     return NextResponse.json(
-      { error: "Imagem muito grande (máximo 8 MB)." },
+      { error: "Imagem muito grande (máximo 4 MB)." },
       { status: 400 }
     );
   }
 
+  let image: Blob;
+  try {
+    const decoder = sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 24_000_000 });
+    const metadata = await decoder.metadata();
+    if (!metadata.format || !["jpeg", "png", "webp", "gif", "heif"].includes(metadata.format)) throw new Error("Formato");
+    const encoded = await decoder.rotate().webp({quality: 86}).toBuffer();
+    image = new Blob([new Uint8Array(encoded).buffer], {type:"image/webp"});
+  } catch {
+    return NextResponse.json({error:"O arquivo precisa ser uma imagem válida."}, {status:400});
+  }
   const folder = "chronicle-hub";
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const stringToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
   const signature = createHash("sha1").update(stringToSign).digest("hex");
 
   const cloudinaryBody = new FormData();
-  cloudinaryBody.append("file", file);
+  cloudinaryBody.append("file", image, "imagem.webp");
   cloudinaryBody.append("api_key", apiKey);
   cloudinaryBody.append("timestamp", timestamp);
   cloudinaryBody.append("folder", folder);
@@ -122,9 +151,9 @@ export async function POST(request: Request) {
   );
 
   if (!uploadRes.ok) {
-    const errText = await uploadRes.text().catch(() => "");
+    console.error("Falha de upload no provedor", uploadRes.status);
     return NextResponse.json(
-      { error: `Erro no Cloudinary (${uploadRes.status}): ${errText.slice(0, 140)}` },
+      { error: "Não foi possível salvar a imagem." },
       { status: 502 }
     );
   }
