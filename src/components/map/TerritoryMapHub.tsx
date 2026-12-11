@@ -4,10 +4,12 @@ import { BEYONDERS_MAPS } from "@/lib/systems/beyondersAssets";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowUpRight,
   Building2,
   Check,
   ChevronLeft,
   ChevronRight,
+  Circle,
   CloudFog,
   Compass,
   Crosshair,
@@ -43,6 +45,7 @@ import {
   Settings2,
   Sparkles,
   Spline,
+  Square,
   Tent,
   Trash2,
   Type,
@@ -401,6 +404,9 @@ export function TerritoryMapHub() {
   const [sketchColor, setSketchColor] = useState("#d4a359");
   const [sketchWeight, setSketchWeight] = useState(3);
   const [sketchStyle, setSketchStyle] = useState<"solid" | "dashed">("solid");
+  const [sketchShape, setSketchShape] = useState<"free" | "line" | "rect" | "circle" | "arrow">(
+    "free"
+  );
   const [showBlankGrid, setShowBlankGrid] = useState(true);
   const [togglingCartography, setTogglingCartography] = useState(false);
   const [playerMapAttachOpen, setPlayerMapAttachOpen] = useState(false);
@@ -1725,6 +1731,7 @@ export function TerritoryMapHub() {
             sketchColor={sketchColor}
             sketchWeight={sketchWeight}
             sketchStyle={sketchStyle}
+            sketchShape={sketchShape}
             selectedPinId={selectedPinId}
             selectedRouteId={selectedRouteId}
             selectedLabelId={selectedLabelId}
@@ -2854,9 +2861,37 @@ export function TerritoryMapHub() {
 
         {isPlayerMapView && placingMode === "sketch" ? (
           <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-16">
-            <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-              Traço
-            </span>
+            <div className="flex items-center gap-0.5">
+              {(
+                [
+                  { id: "free", label: "Livre", icon: Pencil },
+                  { id: "line", label: "Linha reta", icon: Minus },
+                  { id: "rect", label: "Retângulo", icon: Square },
+                  { id: "circle", label: "Círculo", icon: Circle },
+                  { id: "arrow", label: "Seta", icon: ArrowUpRight },
+                ] as const
+              ).map((sh) => {
+                const ShIcon = sh.icon;
+                return (
+                  <button
+                    key={sh.id}
+                    type="button"
+                    onClick={() => setSketchShape(sh.id)}
+                    className={cn(
+                      "grid h-6 w-6 shrink-0 place-items-center rounded-md transition",
+                      sketchShape === sh.id
+                        ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
+                        : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"
+                    )}
+                    title={sh.label}
+                    aria-label={sh.label}
+                  >
+                    <ShIcon className="h-3.5 w-3.5" />
+                  </button>
+                );
+              })}
+            </div>
+            <span className="h-4 w-px shrink-0 bg-[var(--border)]" />
             <div className="flex items-center gap-1">
               {[
                 { color: "#d4a359", label: "Tinta / Caminho" },

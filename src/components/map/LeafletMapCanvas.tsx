@@ -140,6 +140,7 @@ interface LeafletMapCanvasProps {
   sketchColor?: string;
   sketchWeight?: number;
   sketchStyle?: "solid" | "dashed";
+  sketchShape?: "free" | "line" | "rect" | "circle" | "arrow";
   selectedPinId: string | null;
   selectedRouteId?: string | null;
   selectedLabelId?: string | null;
@@ -347,6 +348,56 @@ function distancePointToSegmentPx(
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
+function buildShapeSketchPoints(
+  shape: "line" | "rect" | "circle" | "arrow",
+  start: CampaignMapPoint,
+  end: CampaignMapPoint
+): CampaignMapPoint[] {
+  if (shape === "line") {
+    return [start, end];
+  }
+  if (shape === "rect") {
+    return [
+      { lat: start.lat, lng: start.lng },
+      { lat: start.lat, lng: end.lng },
+      { lat: end.lat, lng: end.lng },
+      { lat: end.lat, lng: start.lng },
+      { lat: start.lat, lng: start.lng },
+    ];
+  }
+  if (shape === "circle") {
+    const r = Math.hypot(end.lat - start.lat, end.lng - start.lng);
+    if (r <= 0.0001) return [start, end];
+    const steps = 28;
+    const pts: CampaignMapPoint[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      pts.push({
+        lat: start.lat + Math.sin(a) * r,
+        lng: start.lng + Math.cos(a) * r,
+      });
+    }
+    return pts;
+  }
+  // arrow
+  const dLat = end.lat - start.lat;
+  const dLng = end.lng - start.lng;
+  const len = Math.hypot(dLat, dLng);
+  if (len <= 0.0001) return [start, end];
+  const headLen = Math.min(len * 0.28, Math.max(len * 0.14, 18));
+  const angle = Math.atan2(dLat, dLng);
+  const spread = Math.PI / 6;
+  const h1: CampaignMapPoint = {
+    lat: end.lat - Math.sin(angle - spread) * headLen,
+    lng: end.lng - Math.cos(angle - spread) * headLen,
+  };
+  const h2: CampaignMapPoint = {
+    lat: end.lat - Math.sin(angle + spread) * headLen,
+    lng: end.lng - Math.cos(angle + spread) * headLen,
+  };
+  return [start, end, h1, end, h2];
+}
+
 export function LeafletMapCanvas({
   config,
   fog,
@@ -361,6 +412,7 @@ export function LeafletMapCanvas({
   sketchColor = "#d4a359",
   sketchWeight = 3,
   sketchStyle = "solid",
+  sketchShape = "free",
   selectedPinId,
   selectedRouteId = null,
   selectedLabelId = null,
@@ -407,6 +459,7 @@ export function LeafletMapCanvas({
   const lastPaintLatLngRef = useRef<{ lat: number; lng: number } | null>(null);
   const isSketchingRef = useRef(false);
   const sketchPointsRef = useRef<CampaignMapPoint[]>([]);
+  const sketchOriginRef = useRef<CampaignMapPoint | null>(null);
   const sketchPreviewRef = useRef<LType.Polyline | null>(null);
   const lastSketchClientPtRef = useRef<{ x: number; y: number } | null>(null);
   const isErasingSketchRef = useRef(false);
@@ -466,6 +519,7 @@ export function LeafletMapCanvas({
     sketchColor,
     sketchWeight,
     sketchStyle,
+    sketchShape,
     isImageMode: blankCanvas || (config.mode === "image" && Boolean(config.imageUrl)),
   });
   callbacksRef.current = {
@@ -496,6 +550,7 @@ export function LeafletMapCanvas({
     sketchColor,
     sketchWeight,
     sketchStyle,
+    sketchShape,
     isImageMode: blankCanvas || (config.mode === "image" && Boolean(config.imageUrl)),
   };
 
@@ -1692,8 +1747,22 @@ export function LeafletMapCanvas({
     lastSketchClientPtRef.current = { x, y };
 
     const latlng = map.containerPointToLatLng([x, y]);
-    const nextPts = [...sketchPointsRef.current, { lat: latlng.lat, lng: latlng.lng }];
-    if (nextPts.length > 290) return;
+    const currentShape = callbacksRef.current.sketchShape || "free";
+    let nextPts: CampaignMapPoint[];
+    if (currentShape === "free") {
+      nextPts = [...sketchPointsRef.current, { lat: latlng.lat, lng: latlng.lng }];
+      if (nextPts.length > 290) return;
+    } else {
+      if (force || !sketchOriginRef.current) {
+        sketchOriginRef.current = { lat: latlng.lat, lng: latlng.lng };
+        nextPts = [sketchOriginRef.current];
+      } else {
+        nextPts = buildShapeSketchPoints(currentShape, sketchOriginRef.current, {
+          lat: latlng.lat,
+          lng: latlng.lng,
+        });
+      }
+    }
     sketchPointsRef.current = nextPts;
 
     const latLngTuples = nextPts.map((p) => [p.lat, p.lng] as LType.LatLngTuple);
@@ -1720,6 +1789,7 @@ export function LeafletMapCanvas({
     if (!isSketchingRef.current) return;
     isSketchingRef.current = false;
     lastSketchClientPtRef.current = null;
+    sketchOriginRef.current = null;
     const pts = sketchPointsRef.current;
     sketchPointsRef.current = [];
     if (sketchPreviewRef.current) {
