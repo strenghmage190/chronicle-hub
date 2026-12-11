@@ -400,6 +400,7 @@ export function TerritoryMapHub() {
   const [sketches, setSketches] = useState<CampaignMapSketch[]>([]);
   const [sketchColor, setSketchColor] = useState("#d4a359");
   const [sketchWeight, setSketchWeight] = useState(3);
+  const [sketchStyle, setSketchStyle] = useState<"solid" | "dashed">("solid");
   const [showBlankGrid, setShowBlankGrid] = useState(true);
   const [togglingCartography, setTogglingCartography] = useState(false);
   const [playerMapAttachOpen, setPlayerMapAttachOpen] = useState(false);
@@ -1529,7 +1530,7 @@ export function TerritoryMapHub() {
         points,
         color: sketchColor,
         weight: sketchWeight,
-        style: "solid",
+        style: sketchStyle,
         createdBy: user?.uid ?? null,
         createdByName: authorName,
       });
@@ -1544,6 +1545,15 @@ export function TerritoryMapHub() {
     } catch (err) {
       reportWriteError("Erro ao apagar traço livre", err);
     }
+  };
+
+  const handleUndoLastSketch = async () => {
+    const candidates = sketches.filter(
+      (s) => isStoryteller || (Boolean(user?.uid) && s.createdBy === user?.uid)
+    );
+    const last = candidates[candidates.length - 1];
+    if (!last) return;
+    await handleDeleteSketch(last.id);
   };
 
   const handleTogglePlayerCartographyMode = async (nextValue: boolean) => {
@@ -1714,6 +1724,7 @@ export function TerritoryMapHub() {
             isCollaborativePlayerMap={isPlayerMapView}
             sketchColor={sketchColor}
             sketchWeight={sketchWeight}
+            sketchStyle={sketchStyle}
             selectedPinId={selectedPinId}
             selectedRouteId={selectedRouteId}
             selectedLabelId={selectedLabelId}
@@ -2842,26 +2853,34 @@ export function TerritoryMapHub() {
         ) : null}
 
         {isPlayerMapView && placingMode === "sketch" ? (
-          <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-[var(--border)] bg-[#141617]/95 px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-16">
+          <div className="pointer-events-auto absolute bottom-32 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 px-3 py-1.5 shadow-xl backdrop-blur-md md:bottom-16">
             <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
               Traço
             </span>
             <div className="flex items-center gap-1">
-              {["#d4a359", "#38bdf8", "#a8a29e", "#cf5268", "#65a30d", "#f4f4f5"].map((c) => (
+              {[
+                { color: "#d4a359", label: "Tinta / Caminho" },
+                { color: "#38bdf8", label: "Rio / Água" },
+                { color: "#65a30d", label: "Mata / Floresta" },
+                { color: "#a8a29e", label: "Montanha / Pedra" },
+                { color: "#cf5268", label: "Perigo / Fronteira" },
+                { color: "#f4f4f5", label: "Giz / Nota" },
+              ].map((item) => (
                 <button
-                  key={c}
+                  key={item.color}
                   type="button"
-                  onClick={() => setSketchColor(c)}
+                  onClick={() => setSketchColor(item.color)}
                   className={cn(
-                    "h-4 w-4 rounded-full border transition",
-                    sketchColor === c ? "scale-110 border-white" : "border-white/25"
+                    "h-4 w-4 shrink-0 rounded-full border transition",
+                    sketchColor === item.color ? "scale-110 border-white" : "border-white/25"
                   )}
-                  style={{ backgroundColor: c }}
-                  aria-label={`Cor ${c}`}
+                  style={{ backgroundColor: item.color }}
+                  title={item.label}
+                  aria-label={item.label}
                 />
               ))}
             </div>
-            <span className="h-4 w-px bg-[var(--border)]" />
+            <span className="h-4 w-px shrink-0 bg-[var(--border)]" />
             <div className="flex items-center gap-1">
               {[2, 4, 7].map((w) => (
                 <button
@@ -2879,6 +2898,44 @@ export function TerritoryMapHub() {
                 </button>
               ))}
             </div>
+            <span className="h-4 w-px shrink-0 bg-[var(--border)]" />
+            <div className="flex items-center gap-1">
+              {(
+                [
+                  { id: "solid", label: "Sólido" },
+                  { id: "dashed", label: "Tracejado" },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setSketchStyle(st.id)}
+                  className={cn(
+                    "rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition",
+                    sketchStyle === st.id
+                      ? "bg-[var(--accent)] text-[var(--accent-foreground)]"
+                      : "text-[var(--text-secondary)] hover:bg-white/5"
+                  )}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+            <span className="h-4 w-px shrink-0 bg-[var(--border)]" />
+            <button
+              type="button"
+              onClick={() => void handleUndoLastSketch()}
+              disabled={
+                !sketches.some(
+                  (s) => isStoryteller || (Boolean(user?.uid) && s.createdBy === user?.uid)
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-white disabled:opacity-35"
+              title="Desfazer meu último traço"
+            >
+              <Undo2 className="h-3 w-3" />
+              <span className="hidden sm:inline">Desfazer</span>
+            </button>
           </div>
         ) : null}
 

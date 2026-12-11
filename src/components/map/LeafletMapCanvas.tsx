@@ -139,6 +139,7 @@ interface LeafletMapCanvasProps {
   isCollaborativePlayerMap?: boolean;
   sketchColor?: string;
   sketchWeight?: number;
+  sketchStyle?: "solid" | "dashed";
   selectedPinId: string | null;
   selectedRouteId?: string | null;
   selectedLabelId?: string | null;
@@ -330,6 +331,22 @@ function formatRulerTooltipHtml(
   `;
 }
 
+function distancePointToSegmentPx(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 0.0001) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
 export function LeafletMapCanvas({
   config,
   fog,
@@ -343,6 +360,7 @@ export function LeafletMapCanvas({
   isCollaborativePlayerMap = false,
   sketchColor = "#d4a359",
   sketchWeight = 3,
+  sketchStyle = "solid",
   selectedPinId,
   selectedRouteId = null,
   selectedLabelId = null,
@@ -392,6 +410,8 @@ export function LeafletMapCanvas({
   const sketchPreviewRef = useRef<LType.Polyline | null>(null);
   const lastSketchClientPtRef = useRef<{ x: number; y: number } | null>(null);
   const isErasingSketchRef = useRef(false);
+  const erasedSketchIdsRef = useRef<Set<string>>(new Set());
+  const [eraserCursor, setEraserCursor] = useState<{ x: number; y: number } | null>(null);
   const isRulerDraggingRef = useRef(false);
   const [brushCursor, setBrushCursor] = useState<{ x: number; y: number; pxRadius: number } | null>(
     null
@@ -406,7 +426,7 @@ export function LeafletMapCanvas({
   const [currentZoom, setCurrentZoom] = useState<number>(config.zoom ?? 13);
   const [mapReadySeq, setMapReadySeq] = useState(0);
   const [pendingSketches, setPendingSketches] = useState<
-    { id: string; points: CampaignMapPoint[]; color: string; weight: number }[]
+    { id: string; points: CampaignMapPoint[]; color: string; weight: number; style: "solid" | "dashed" }[]
   >([]);
   const [offscreenPing, setOffscreenPing] = useState<{
     angleDeg: number;
@@ -439,10 +459,13 @@ export function LeafletMapCanvas({
     brushRadius,
     fog,
     pins,
+    sketches,
     isStoryteller,
+    currentUserId,
     isCollaborativePlayerMap,
     sketchColor,
     sketchWeight,
+    sketchStyle,
     isImageMode: blankCanvas || (config.mode === "image" && Boolean(config.imageUrl)),
   });
   callbacksRef.current = {
@@ -466,10 +489,13 @@ export function LeafletMapCanvas({
     brushRadius,
     fog,
     pins,
+    sketches,
     isStoryteller,
+    currentUserId,
     isCollaborativePlayerMap,
     sketchColor,
     sketchWeight,
+    sketchStyle,
     isImageMode: blankCanvas || (config.mode === "image" && Boolean(config.imageUrl)),
   };
 
@@ -922,6 +948,8 @@ export function LeafletMapCanvas({
     }
     if (placingMode !== "sketch-erase") {
       isErasingSketchRef.current = false;
+      erasedSketchIdsRef.current.clear();
+      setEraserCursor(null);
     }
     if (placingMode !== "polygon" && placingMode !== "route") setDraftCursor(null);
     if (placingMode !== "ruler") {
@@ -1375,6 +1403,7 @@ export function LeafletMapCanvas({
         color: pending.color || "#d4a359",
         weight: Math.max(1, Math.min(20, pending.weight || 3)),
         opacity: 0.75,
+        dashArray: pending.style === "dashed" ? "8 6" : undefined,
         lineCap: "round",
         lineJoin: "round",
         interactive: false,
@@ -1673,6 +1702,7 @@ export function LeafletMapCanvas({
         color: callbacksRef.current.sketchColor || "#d4a359",
         weight: callbacksRef.current.sketchWeight || 3,
         opacity: 0.9,
+        dashArray: callbacksRef.current.sketchStyle === "dashed" ? "8 6" : undefined,
         lineCap: "round",
         lineJoin: "round",
         interactive: false,
@@ -1705,9 +1735,46 @@ export function LeafletMapCanvas({
           points: pts,
           color: callbacksRef.current.sketchColor || "#d4a359",
           weight: callbacksRef.current.sketchWeight || 3,
+          style: callbacksRef.current.sketchStyle || "solid",
         },
       ]);
       callbacksRef.current.onCreateSketch?.(pts);
+    }
+  };
+
+  const eraseSketchesNearClientPoint = (clientX: number, clientY: number, performErase: boolean) => {
+    const map = mapRef.current;
+    const el = containerRef.current;
+    if (!map || !el) return;
+
+    const rect = el.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    setEraserCursor({ x, y });
+
+    if (!performErase) return;
+
+    const gm = callbacksRef.current.isStoryteller;
+    const uid = callbacksRef.current.currentUserId;
+    for (const sketch of callbacksRef.current.sketches) {
+      if (erasedSketchIdsRef.current.has(sketch.id)) continue;
+      const canErase = gm || (Boolean(uid) && sketch.createdBy === uid);
+      if (!canErase || sketch.points.length < 2) continue;
+
+      const hitRadius = 16 + (sketch.weight || 3) / 2;
+      let hit = false;
+      for (let i = 1; i < sketch.points.length; i++) {
+        const a = map.latLngToContainerPoint([sketch.points[i - 1].lat, sketch.points[i - 1].lng]);
+        const b = map.latLngToContainerPoint([sketch.points[i].lat, sketch.points[i].lng]);
+        if (distancePointToSegmentPx(x, y, a.x, a.y, b.x, b.y) <= hitRadius) {
+          hit = true;
+          break;
+        }
+      }
+      if (hit) {
+        erasedSketchIdsRef.current.add(sketch.id);
+        callbacksRef.current.onDeleteSketch?.(sketch.id);
+      }
     }
   };
 
@@ -1754,7 +1821,14 @@ export function LeafletMapCanvas({
       className="relative h-full w-full overflow-hidden bg-[#09090d]"
       onPointerDown={(e) => {
         if (isSketchEraseMode && e.button === 0) {
+          e.preventDefault();
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
           isErasingSketchRef.current = true;
+          eraseSketchesNearClientPoint(e.clientX, e.clientY, true);
           return;
         }
         if (isSketchMode && e.button === 0) {
@@ -1776,6 +1850,10 @@ export function LeafletMapCanvas({
         emitBrushAtClientPoint(e.clientX, e.clientY, true);
       }}
       onPointerMove={(e) => {
+        if (isSketchEraseMode) {
+          eraseSketchesNearClientPoint(e.clientX, e.clientY, isErasingSketchRef.current);
+          return;
+        }
         if (isSketchMode && isSketchingRef.current) {
           appendSketchPoint(e.clientX, e.clientY, false);
           return;
@@ -1785,12 +1863,15 @@ export function LeafletMapCanvas({
       }}
       onPointerUp={() => {
         isErasingSketchRef.current = false;
+        erasedSketchIdsRef.current.clear();
         finishSketchStroke();
         isPaintingRef.current = false;
         lastPaintLatLngRef.current = null;
       }}
       onPointerLeave={() => {
         isErasingSketchRef.current = false;
+        erasedSketchIdsRef.current.clear();
+        setEraserCursor(null);
         finishSketchStroke();
         isPaintingRef.current = false;
         lastPaintLatLngRef.current = null;
@@ -1880,6 +1961,15 @@ export function LeafletMapCanvas({
           </span>
           <span>{offscreenPing.userName}</span>
         </button>
+      )}
+      {isSketchEraseMode && eraserCursor && (
+        <div
+          className="pointer-events-none absolute z-[1000] h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-rose-400 bg-rose-500/15"
+          style={{
+            left: eraserCursor.x,
+            top: eraserCursor.y,
+          }}
+        />
       )}
       {isBrushMode && brushCursor && (
         <div
