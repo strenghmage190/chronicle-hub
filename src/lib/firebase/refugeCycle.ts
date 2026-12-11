@@ -70,6 +70,25 @@ export async function saveRefugeWorker(campaignId: string, sheetId: string, uid:
   });
 }
 
+export async function removeRefugeWorker(campaignId: string, sheetId: string, uid: string, workerId: string) {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, "groupSheets", sheetId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const sheet = normalizeGroupSheet(snap.data(), campaignId, "assimilacao", sheetId);
+    const workers = sheet.assimilacao.workers ?? [];
+    const target = workers.find((item) => item.id === workerId);
+    if (!target) return;
+    if (target.expeditionId) throw new Error("O morador ainda está em expedição.");
+    tx.update(ref, {
+      "assimilacao.workers": workers.filter((item) => item.id !== workerId),
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
 export function refugeForecastKey(result: ReturnType<typeof simulateRefugeCycle>) {
   return JSON.stringify([
     result.production, result.consumed, result.adjustments, result.reserves,

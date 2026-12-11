@@ -476,7 +476,7 @@ export function advanceRefugeProject(data: AssimilacaoGroupData, id: string, del
 }
 
 export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, action: "remove" | "upgrade" | "downgrade") {
-  const building = data.buildings.find(b => b.id === id && b.built);
+  const building = data.buildings.find(b => b.id === id && (action === "remove" || b.built));
   if (!building) throw new Error("A construção já foi removida.");
   if (action !== "remove") {
     const level = applyNumericDelta(building.level, action === "upgrade" ? 1 : -1, 1, 10);
@@ -490,8 +490,19 @@ export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, actio
   const stats = bonus && terms?.stat ? applyRefugioStatDelta(data.stats, terms.stat, "max", -bonus) : data.stats;
   const infrastructure = {...data.infrastructure};
   if (bonus && terms?.facility) infrastructure[terms.facility] = applyNumericDelta(infrastructure[terms.facility], -bonus, 0, 10);
-  return {...data, stats, population: stats.population.current, morale: stats.morale.current,
-    infrastructure, buildings: data.buildings.filter(b => b.id !== id)};
+  const workers = (data.workers ?? []).map((w) =>
+    w.buildingId === id ? { ...w, buildingId: null, role: "idle" as const, sourceHexKey: null } : w
+  );
+  return {
+    ...data,
+    stats,
+    population: stats.population.current,
+    morale: stats.morale.current,
+    infrastructure,
+    buildings: data.buildings.filter(b => b.id !== id),
+    projects: data.projects.filter(p => p.id !== id),
+    workers,
+  };
 }
 
 export function refugeRingRadius(populationCurrent: number, buildings: AssimilacaoBuilding[]): number {

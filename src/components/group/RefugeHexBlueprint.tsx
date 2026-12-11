@@ -11,6 +11,7 @@ import {
   Shield,
   Sparkles,
   Sprout,
+  Trash2,
   Users,
   Wrench,
   X,
@@ -33,7 +34,7 @@ import { REFUGE_TERRAINS, refugeRoadAccess, type RefugeSectors, type RefugeTerra
 import { REFUGE_HEX_SIZE as HEX_SIZE, RefugeSectorArt } from "./RefugeSectorArt";
 import { RefugeOrganicDivider, RefugeReserveIcon, RESERVE_VISUAL } from "./RefugeReserveIcon";
 import { refugeAdjacency } from "@/lib/systems/refugeCycle";
-import { REFUGE_ROLES } from "@/lib/systems/refugeWorkers";
+import { REFUGE_ROLES, type RefugeWorker } from "@/lib/systems/refugeWorkers";
 import { cn } from "@/lib/utils";
 
 interface RefugeHexBlueprintProps {
@@ -51,6 +52,8 @@ interface RefugeHexBlueprintProps {
   onCloseBuildings: () => void;
   residentAvatars: ReadonlyMap<string, string>;
   onAllocate: (building: AssimilacaoBuilding) => void;
+  onUnassignWorker?: (worker: RefugeWorker) => Promise<boolean>;
+  onRemoveBuilding?: (buildingId: string) => Promise<boolean>;
   onTerrainChange: (q: number, r: number, terrain: RefugeTerrain) => void;
   drawLayer?: (bounds: { x: number; y: number; width: number; height: number }) => ReactNode;
   drawing: boolean;
@@ -128,6 +131,8 @@ export function RefugeHexBlueprint({
   onCloseBuildings,
   residentAvatars,
   onAllocate,
+  onUnassignWorker,
+  onRemoveBuilding,
   onTerrainChange,
   drawLayer,
   drawing,
@@ -157,6 +162,8 @@ export function RefugeHexBlueprint({
   const [zoomCommand, setZoomCommand] = useState<{ delta: number; seq: number } | null>(null);
   const [movingBuildingId, setMovingBuildingId] = useState<string | null>(null);
   const [savingMove, setSavingMove] = useState(false);
+  const [confirmDemolishId, setConfirmDemolishId] = useState<string | null>(null);
+  const [demolishing, setDemolishing] = useState(false);
   const strokeRef = useRef<{ keys: Set<string>; x: number; y: number } | null>(null);
   const [painted, setPainted] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -626,8 +633,25 @@ export function RefugeHexBlueprint({
               {getAdjacentTags(selectedBuilding).length > 0 && <ul className="flex flex-wrap gap-1">
                 {getAdjacentTags(selectedBuilding).map((tag) => <li key={tag} className="rounded-[var(--radius-badge)] border border-[var(--border)] px-2 py-1 text-xs text-amber-200">{tag}</li>)}
               </ul>}
-              {selectedWorkers.length > 0 && <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
-                {selectedWorkers.map((worker) => <li key={worker.id}>{worker.name} · {worker.expeditionId ? "Em expedição" : REFUGE_ROLES[worker.role]}</li>)}
+              {selectedWorkers.length > 0 && <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
+                {selectedWorkers.map((worker) => (
+                  <li key={worker.id} className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 px-2.5 py-1.5">
+                    <span className="min-w-0 truncate">
+                      <strong className="text-[var(--text-primary)]">{worker.name}</strong> · {worker.expeditionId ? "Em expedição" : REFUGE_ROLES[worker.role]}
+                    </span>
+                    {canEdit && !worker.expeditionId && onUnassignWorker && (
+                      <button
+                        type="button"
+                        aria-label={`Desalocar ${worker.name}`}
+                        title="Desalocar desta construção"
+                        onClick={() => void onUnassignWorker(worker)}
+                        className="grid h-6 w-6 shrink-0 place-items-center rounded border border-[var(--border)] text-[var(--text-muted)] transition hover:border-rose-500/50 hover:text-rose-300"
+                      >
+                        <X size={12} aria-hidden />
+                      </button>
+                    )}
+                  </li>
+                ))}
               </ul>}
               {canEdit && <button type="button" className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-sm"
                 onClick={() => onAllocate(selectedBuilding)}>+ Alocar morador</button>}
@@ -690,9 +714,41 @@ export function RefugeHexBlueprint({
                     className="btn-ghost-glass inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
                   >
                     <Move className="h-3.5 w-3.5 text-amber-300" />
-                    Mover construção
+                    Mover
                   </button>
-
+                  {onRemoveBuilding && (
+                    <button
+                      type="button"
+                      disabled={demolishing}
+                      onClick={async () => {
+                        if (confirmDemolishId !== selectedBuilding.id) {
+                          setConfirmDemolishId(selectedBuilding.id);
+                          return;
+                        }
+                        setDemolishing(true);
+                        try {
+                          if (await onRemoveBuilding(selectedBuilding.id)) {
+                            setConfirmDemolishId(null);
+                          }
+                        } finally {
+                          setDemolishing(false);
+                        }
+                      }}
+                      className={cn(
+                        "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-semibold transition",
+                        confirmDemolishId === selectedBuilding.id
+                          ? "btn-danger"
+                          : "border-[var(--border)] text-rose-300 hover:border-rose-500/50 hover:bg-rose-950/30"
+                      )}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                      {demolishing
+                        ? "…"
+                        : confirmDemolishId === selectedBuilding.id
+                          ? "Confirmar"
+                          : selectedBuilding.built ? "Demolir" : "Cancelar obra"}
+                    </button>
+                  )}
                 </div>
               ) : null}
             </div>

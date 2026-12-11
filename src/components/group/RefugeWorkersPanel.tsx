@@ -11,6 +11,7 @@ import {
   Pencil,
   Shield,
   Sprout,
+  Trash2,
   Trees,
   UserCheck,
   UserPlus,
@@ -50,10 +51,13 @@ const QUICK_NAMES = ["Equipe de Obra", "Grupo de Coleta", "Patrulha", "Vigias"];
 
 export type RefugeWorkerRequest = { building?: AssimilacaoBuilding; worker?: RefugeWorker };
 
-export function RefugeWorkersPanel({ sheet, canEdit, onOpen }: {
+export function RefugeWorkersPanel({ sheet, canEdit, onOpen, onRemove }: {
   sheet: GroupSheetData; canEdit: boolean; onOpen: (request: RefugeWorkerRequest) => void;
+  onRemove?: (workerId: string) => Promise<boolean>;
 }) {
   const workers = sheet.assimilacao.workers ?? [];
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   return (
     <section aria-label="Moradores e equipes" className="space-y-3 p-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,14 +113,46 @@ export function RefugeWorkersPanel({ sheet, canEdit, onOpen }: {
                   </div>
                 </div>
                 {canEdit && !worker.expeditionId && (
-                  <button
-                    type="button"
-                    aria-label={`Editar ${worker.name}`}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                    onClick={() => onOpen({ worker })}
-                  >
-                    <Pencil size={13} aria-hidden />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {confirmId === worker.id && onRemove ? (
+                      <button
+                        type="button"
+                        disabled={removingId === worker.id}
+                        className="btn-danger min-h-8 rounded-[var(--radius-control)] px-2 text-[11px] font-semibold"
+                        onClick={async () => {
+                          setRemovingId(worker.id);
+                          try {
+                            if (await onRemove(worker.id)) setConfirmId(null);
+                          } finally {
+                            setRemovingId(null);
+                          }
+                        }}
+                      >
+                        {removingId === worker.id ? "…" : "Confirmar"}
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={`Editar ${worker.name}`}
+                          className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                          onClick={() => onOpen({ worker })}
+                        >
+                          <Pencil size={13} aria-hidden />
+                        </button>
+                        {onRemove && (
+                          <button
+                            type="button"
+                            aria-label={`Remover ${worker.name}`}
+                            className="grid h-8 w-8 place-items-center rounded-[var(--radius-control)] border border-[var(--border)] text-[var(--text-muted)] transition hover:border-rose-500/50 hover:text-rose-300"
+                            onClick={() => setConfirmId(worker.id)}
+                          >
+                            <Trash2 size={13} aria-hidden />
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 )}
               </li>
             );
@@ -127,7 +163,7 @@ export function RefugeWorkersPanel({ sheet, canEdit, onOpen }: {
   );
 }
 
-export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, close, save }: {
+export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, close, save, remove }: {
   sheet: GroupSheetData;
   request: RefugeWorkerRequest;
   npcs: NpcPublic[];
@@ -135,6 +171,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
   macroHexes: CampaignMapHex[];
   close: () => void;
   save: (worker: RefugeWorker) => Promise<boolean>;
+  remove?: (workerId: string) => Promise<boolean>;
 }) {
   const workers = sheet.assimilacao.workers ?? [];
   const makeWorker = (): RefugeWorker => ({
@@ -144,6 +181,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
   const [draft, setDraft] = useState<RefugeWorker>(() =>
     request.building ? assign(request.worker ?? makeWorker(), request.building) : request.worker ?? makeWorker());
   const [pending, setPending] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const inFlight = useRef(false);
   const [sourceFilter, setSourceFilter] = useState("");
   const buildings = sheet.assimilacao.buildings.filter((building) => refugeBuildingKey(building));
@@ -405,14 +443,43 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
             Impacto diário: {allocationEffects.join(" · ")}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--assim-moss,#52b788)]/70 bg-[var(--assim-moss,#52b788)]/20 px-4 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--assim-moss,#52b788)]/30 disabled:opacity-50"
-        >
-          <UserCheck size={16} className="text-[var(--assim-moss,#52b788)]" aria-hidden />
-          {pending ? "Salvando…" : "Salvar alocação"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isExisting && !draft.expeditionId && remove && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={async () => {
+                if (!confirmRemove) {
+                  setConfirmRemove(true);
+                  return;
+                }
+                setPending(true);
+                try {
+                  if (await remove(draft.id)) close();
+                } finally {
+                  setPending(false);
+                }
+              }}
+              className={cn(
+                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-3 text-xs font-semibold transition",
+                confirmRemove
+                  ? "btn-danger"
+                  : "border-[var(--border)] text-rose-300 hover:border-rose-500/50 hover:bg-rose-950/30"
+              )}
+            >
+              <Trash2 size={14} aria-hidden />
+              {confirmRemove ? "Confirmar remoção" : "Remover"}
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--assim-moss,#52b788)]/70 bg-[var(--assim-moss,#52b788)]/20 px-4 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--assim-moss,#52b788)]/30 disabled:opacity-50"
+          >
+            <UserCheck size={16} className="text-[var(--assim-moss,#52b788)]" aria-hidden />
+            {pending ? "Salvando…" : "Salvar alocação"}
+          </button>
+        </div>
       </form>
     </Modal>
   );

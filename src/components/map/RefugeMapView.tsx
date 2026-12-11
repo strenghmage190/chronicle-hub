@@ -14,13 +14,13 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { adjustGroupProjectStep, moveRefugeBuildingHex, purchaseRefugeBuilding, subscribeGroupSheet } from "@/lib/firebase/groupSheet";
+import { adjustGroupProjectStep, moveRefugeBuildingHex, purchaseRefugeBuilding, subscribeGroupSheet, updateRefugeBuilding } from "@/lib/firebase/groupSheet";
 import {
   createMapLabel, createMapPin, createMapRoute, createMapSketch,
   deleteMapLabel, deleteMapPin, deleteMapRoute, deleteMapSketch,
   subscribeMapHexes, subscribeMapLabels, subscribeMapPins, subscribeMapRoutes, subscribeMapSketches,
 } from "@/lib/firebase/map";
-import { advanceRefugeCycle, refugeForecastKey, saveRefugeWorker, subscribeRefugeCycleLog } from "@/lib/firebase/refugeCycle";
+import { advanceRefugeCycle, refugeForecastKey, removeRefugeWorker, saveRefugeWorker, subscribeRefugeCycleLog } from "@/lib/firebase/refugeCycle";
 import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
 import { paintRefugeSectors, saveRefugeTerrain, subscribeRefugeSectors } from "@/lib/firebase/refugeMap";
 import { refugeMapId, type RefugeFortification, type RefugeSector, type RefugeSectors, type RefugeTerrain } from "@/lib/map/refugeMap";
@@ -212,7 +212,14 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
               )}
             </div>
             <div hidden={panel !== "workers"} id="refuge-workers" className="refuge-map-popover refuge-workers refuge-map-panel chronicle-scroll">
-              <RefugeWorkersPanel sheet={sheet} canEdit={canEdit} onOpen={setWorkerRequest} />
+              <RefugeWorkersPanel
+                sheet={sheet}
+                canEdit={canEdit}
+                onOpen={setWorkerRequest}
+                onRemove={(workerId) => user
+                  ? save("Falha ao remover morador", () => removeRefugeWorker(campaignId, sheetId, user.uid, workerId))
+                  : Promise.resolve(false)}
+              />
             </div>
 
             {drawing && (
@@ -261,6 +268,12 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
               onOpenBuildings={() => setMode("buildings")}
               residentAvatars={residentAvatars}
               onAllocate={(building) => setWorkerRequest({ building })}
+              onUnassignWorker={(worker) => user
+                ? save("Falha ao desalocar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, { ...worker, buildingId: null, role: "idle", sourceHexKey: null }))
+                : Promise.resolve(false)}
+              onRemoveBuilding={(id) => user
+                ? save("Falha ao demolir construção", () => updateRefugeBuilding(campaignId, user.uid, sheetId, id, "remove"))
+                : Promise.resolve(false)}
               drawing={drawing && canEdit}
               onAdjustProject={(id, delta) => {
                 if (user) void save("Falha ao atualizar obra", () => adjustGroupProjectStep(campaignId, user.uid, id, delta, "assimilacao", sheetId));
@@ -332,6 +345,9 @@ export function RefugeMapView({ sheetId }: { sheetId: string }) {
                   close={() => setWorkerRequest(null)}
                   save={(worker) => user
                     ? save("Falha ao salvar morador", () => saveRefugeWorker(campaignId, sheetId, user.uid, worker))
+                    : Promise.resolve(false)}
+                  remove={(workerId) => user
+                    ? save("Falha ao remover morador", () => removeRefugeWorker(campaignId, sheetId, user.uid, workerId))
                     : Promise.resolve(false)}
                 />
               )}
