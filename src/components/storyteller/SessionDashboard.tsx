@@ -80,7 +80,7 @@ import {
   type V20HealthDamage,
   type V20ResourceField,
 } from "@/lib/systems/v20";
-import { subscribeCampaignNpcs } from "@/lib/firebase/wiki";
+import { subscribeCampaignNpcs, transformLostInfected } from "@/lib/firebase/wiki";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { applyGenericResourceDelta, normalizeGenericData } from "@/lib/systems/generic";
 import { applyOrdemResourceDelta, normalizeOrdemData, type OrdemResourceField } from "@/lib/systems/ordem";
@@ -192,6 +192,29 @@ export function SessionDashboard() {
 
   // Quick Create Character Modal
   const [decreeTarget, setDecreeTarget] = useState<CharacterData | null>(null);
+  const [memorialTarget, setMemorialTarget] = useState<CharacterData | null>(null);
+  const [memorialBusy, setMemorialBusy] = useState(false);
+  const [memorialError, setMemorialError] = useState("");
+  const memorialLock = useRef(false);
+
+  async function confirmMemorial() {
+    if (!memorialTarget || memorialLock.current) return;
+    memorialLock.current = true;
+    setMemorialBusy(true);
+    setMemorialError("");
+    try {
+      const npcId = await transformLostInfected(campaign.id, memorialTarget.id);
+      setMemorialTarget(null);
+      pushToast({ title: "Infectado criado e ficha arquivada", variant: "success" });
+      router.push(`/c/${campaign.id}/npcs?selected=${encodeURIComponent(npcId)}`);
+    } catch (error) {
+      setMemorialError(formatFirebaseError(error));
+    } finally {
+      memorialLock.current = false;
+      setMemorialBusy(false);
+    }
+  }
+
   const [forgedInitiativeId, setForgedInitiativeId] = useState<string>();
   const [forgeOpen, setForgeOpen] = useState<boolean | ForgeSeed>(false);
   const [selectedEnemy, setSelectedEnemy] = useState("");
@@ -674,6 +697,24 @@ export function SessionDashboard() {
           }}
         />
       </Modal>}
+      {memorialTarget && (
+        <Modal open title="Transformar em Infectado na Wiki"
+          onClose={() => { if (!memorialLock.current) setMemorialTarget(null); }}
+          footer={<div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className="btn-ghost-glass min-h-11 rounded-[var(--radius-control)] px-3 text-sm"
+              disabled={memorialBusy} onClick={() => setMemorialTarget(null)}>Cancelar</button>
+            <button type="button" className="btn-danger min-h-11 rounded-[var(--radius-control)] px-3 text-sm font-semibold"
+              disabled={memorialBusy} onClick={() => void confirmMemorial()}>
+              {memorialBusy ? "Arquivando…" : "Transformar e arquivar"}
+            </button>
+          </div>}>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Nome, retrato, histórico e mutações de <strong className="break-words">{memorialTarget.name}</strong> serão copiados
+            para uma ameaça oculta. A ficha original ficará no Memorial para consulta e sairá da Iniciativa.
+          </p>
+          {memorialError && <p role="alert" className="mt-3 text-sm text-rose-300">{memorialError}</p>}
+        </Modal>
+      )}
       {forgeOpen && (
         <EnemyForgeWizard
           seed={typeof forgeOpen === "object" ? forgeOpen : undefined}
@@ -876,6 +917,10 @@ export function SessionDashboard() {
                         char={char}
                         campaignId={campaign.id}
                         assim={normalizeAssimilacaoData(char.systemData)}
+                        onTransformLost={campaignSystem === "assimilacao" ? () => {
+                          setMemorialError("");
+                          setMemorialTarget(char);
+                        } : undefined}
                         onAdjustAssimilacao={(field, delta) => handleAdjustAssimilacao(char.id, field, delta)}
                         onAdjustPressure={(mutationId, delta) =>
                           handleAdjustAssimilacaoPressure(char.id, mutationId, delta)

@@ -133,6 +133,7 @@ export type TrackerField =
   | "xp";
 
 export interface CharacterData {
+  assimilationMemorialAt?: unknown;
   id: string;
   campaignId: string;
   userId: string;
@@ -820,6 +821,7 @@ export interface EnemyAttack {
 }
 export interface NpcEnemyStatblock {
   assimilationMutationCodes?: string[];
+  assimilationMutations?: import("@/lib/systems/assimilacao").AssimilacaoMutationItem[];
   sequence?: number;
   enabled: boolean;
   tier: EnemyTier;

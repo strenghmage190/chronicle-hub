@@ -1,5 +1,6 @@
 "use client";
 
+import { AssimilationThreatMutations } from "./AssimilationThreatMutations";
 import { safeUuid } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
@@ -691,7 +692,8 @@ export function EnemyCard({
             <strong>{label}</strong> · {value}
           </p>
         ))}
-      {b.disciplinesOrPowers.map((p) => (
+      {b.assimilationMutations && <AssimilationThreatMutations mutations={b.assimilationMutations} />}
+      {b.disciplinesOrPowers.filter((power) => !b.assimilationMutations?.some((mutation) => mutation.name === power)).map((p) => (
         <span className="mr-2 inline-flex items-center gap-1" key={p}>
           {vampire && (
             <WodSymbol src={getDisciplineSymbolSrc(p)} className="size-5" />

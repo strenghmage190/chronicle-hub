@@ -1,9 +1,11 @@
 import {
   addDoc,
+  arrayRemove,
   collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   onSnapshot,
   query,
   runTransaction,
@@ -12,9 +14,14 @@ import {
   where,
   writeBatch,
   type Unsubscribe,
+  type DocumentReference,
+  type DocumentData,
+  type Transaction,
 } from "firebase/firestore";
 import type {
   CampaignFaction,
+  CampaignInitiativeState,
+  CharacterData,
   CampaignLocation,
   EntityGalleryImage,
   LocationType,
@@ -28,6 +35,8 @@ import type {
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { appendEnemies, enemyEntry, statblockRef } from "./npcStatblocks";
+import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
+import { enemyPreset } from "@/lib/wiki/enemies";
 import { subscribeCached } from "./liveStore";
 
 function sanitizeTags(tags?: string[]): string[] {
@@ -94,16 +103,13 @@ export interface CreateNpcInput {
   gallery?: EntityGalleryImage[];
 }
 
-export async function createNpc(
+function prepareNpcWrite(
+  npcRef: DocumentReference,
   campaignId: string,
   input: CreateNpcInput,
   enemy?: NpcEnemyStatblock,
-  initiative = false,
-): Promise<string> {
-  const db = requireFirebaseDb();
-  const npcRef = doc(collection(db, "campaigns", campaignId, "npcs"));
-  const detailRef = doc(db, "campaigns", campaignId, "npcDetails", npcRef.id);
-
+) {
+  const detailRef = doc(npcRef.firestore, "campaigns", campaignId, "npcDetails", npcRef.id);
   const identity = {
     campaignId,
     name: input.name.trim().slice(0, 120),
@@ -145,11 +151,22 @@ export async function createNpc(
   if (input.tags !== undefined) detailPayload.tags = sanitizeTags(input.tags);
   if (input.gallery !== undefined) detailPayload.gallery = sanitizeGallery(input.gallery);
 
-  const writeNpc = (writer: { set(ref: typeof npcRef, data: object): unknown }) => {
+  return (writer: { set(ref: DocumentReference, data: DocumentData): unknown }) => {
     writer.set(npcRef, identity);
     writer.set(detailRef, detailPayload);
-    if (enemy) writer.set(statblockRef(campaignId,npcRef.id),enemy);
+    if (enemy) writer.set(statblockRef(campaignId, npcRef.id), enemy);
   };
+}
+
+export async function createNpc(
+  campaignId: string,
+  input: CreateNpcInput,
+  enemy?: NpcEnemyStatblock,
+  initiative = false,
+): Promise<string> {
+  const db = requireFirebaseDb();
+  const npcRef = doc(collection(db, "campaigns", campaignId, "npcs"));
+  const writeNpc = prepareNpcWrite(npcRef, campaignId, input, enemy);
   if (initiative) {
     await runTransaction(db, async tx => {
       await appendEnemies(tx,campaignId,[enemyEntry(npcRef.id,input.visibilityState==="hidden" ? "Ameaça desconhecida" : input.name)]);
@@ -161,6 +178,101 @@ export async function createNpc(
     await batch.commit();
   }
   return npcRef.id;
+}
+
+function archiveInitiativeEntry(tx: Transaction, ref: DocumentReference, state: CampaignInitiativeState, characterId: string) {
+  const removed = new Set(state.entries.filter((entry) => entry.characterId === characterId).map((entry) => entry.id));
+  if (!removed.size) return;
+  const entries = state.entries.filter((entry) => !removed.has(entry.id)).map((entry) =>
+    entry.deadlines?.some((deadline) => removed.has(deadline.anchor))
+      ? { ...entry, deadlines: entry.deadlines.map((deadline) => removed.has(deadline.anchor) ? { ...deadline, due: true } : deadline) }
+      : entry,
+  );
+  const current = state.entries[state.turnIndex]?.id;
+  const turnIndex = entries.findIndex((entry) => entry.id === current);
+  const removedBefore = state.entries.slice(0, state.turnIndex).filter((entry) => removed.has(entry.id)).length;
+  tx.update(ref, {
+    entries,
+    active: state.active && entries.length > 0,
+    turnIndex: turnIndex < 0 ? Math.min(state.turnIndex - removedBefore, Math.max(0, entries.length - 1)) : turnIndex,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function transformLostInfected(campaignId: string, characterId: string): Promise<string> {
+  const db = requireFirebaseDb();
+  const campaign = doc(db, "campaigns", campaignId);
+  const characterRef = doc(campaign, "characters", characterId);
+  const initiativeRef = doc(campaign, "liveState", "initiative");
+  const slotsRef = doc(campaign, "limits", "characters");
+  const npcRef = doc(campaign, "npcs", `memorial-${characterId}`);
+
+  return runTransaction(db, async (tx) => {
+    const snapshot = await tx.get(characterRef);
+    if (!snapshot.exists()) throw new Error("Ficha indisponível.");
+    const character = snapshot.data() as CharacterData;
+    if (character.assimilationMemorialAt) {
+      if (!(await tx.get(npcRef)).exists()) throw new Error("A ficha está no Memorial. A ameaça vinculada foi removida.");
+      return npcRef.id;
+    }
+    const [campaignSnapshot, initiative, slots, npc] = await Promise.all([
+      tx.get(campaign), tx.get(initiativeRef), tx.get(slotsRef), tx.get(npcRef),
+    ]);
+    const system = campaignSnapshot.data()?.system;
+    const data = normalizeAssimilacaoData(character.systemData);
+    if (system !== "assimilacao" || (character.system ?? system) !== "assimilacao" || !data.lostToAssimilation) {
+      throw new Error("Apenas personagens perdidos para a Assimilação podem ser transformados.");
+    }
+    if (npc.exists()) throw new Error("Já existe um NPC vinculado a esta ficha.");
+
+    const history = [
+      character.concept,
+      data.eventoMarcante && `Evento Marcante\n${data.eventoMarcante}`,
+      data.notes,
+      character.personalNotes,
+    ].map((part) => part?.trim()).filter(Boolean);
+    prepareNpcWrite(npcRef, campaignId, {
+      name: character.name,
+      avatarUrl: character.avatarUrl,
+      visibilityState: "hidden",
+      status: "alive",
+      relationship: "hostile",
+      roleTitle: "Infectado",
+      affiliation: data.refugio,
+      factionId: null,
+      locationId: null,
+      publicBio: [...new Set(history)].join("\n\n"),
+    }, {
+      ...enemyPreset("assimilacao", "standard", "Infectado instável"),
+      archetype: "Perdido para a Assimilação",
+      disciplinesOrPowers: data.mutations.map((mutation) => mutation.name),
+      assimilationMutations: data.mutations,
+    })(tx);
+
+    const scene = initiative.data() as CampaignInitiativeState | undefined;
+    if (scene) archiveInitiativeEntry(tx, initiativeRef, scene, characterId);
+    if (slots.data()?.ids?.includes(characterId)) {
+      tx.update(slotsRef, { ids: arrayRemove(characterId), lastId: characterId });
+    }
+    tx.update(characterRef, {
+      assimilationMemorialAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return npcRef.id;
+  }).catch(async (error: unknown) => {
+    if (typeof error !== "object" || error === null || !("code" in error) || error.code !== "permission-denied") {
+      throw error;
+    }
+    // Rules can reject a stale transaction after another tab commits, before the SDK retries.
+    const committed = await getDocFromServer(characterRef);
+    if (!committed.get("assimilationMemorialAt")) throw error;
+    const [identity, stats] = await Promise.all([
+      getDocFromServer(npcRef),
+      getDocFromServer(statblockRef(campaignId, npcRef.id)),
+    ]);
+    if (!identity.exists() || !stats.exists()) throw error;
+    return npcRef.id;
+  });
 }
 
 export async function updateNpc(
