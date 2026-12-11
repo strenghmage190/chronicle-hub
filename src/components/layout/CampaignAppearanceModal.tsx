@@ -165,7 +165,7 @@ export function CampaignAppearanceModal({
   const handleExport = async (format: "json" | "md") => {
     setExporting(true);
     try {
-      const { json, markdown } = await exportCampaignSnapshot(campaign);
+      const { json, markdown } = await exportCampaignSnapshot(campaign, isOwner && format === "json");
       const slug = campaign.name.toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "cronica";
       if (format === "json") {
         downloadTextFile(`${slug}-backup.json`, JSON.stringify(json, null, 2), "application/json");
@@ -642,7 +642,7 @@ export function CampaignAppearanceModal({
                   Exportar & Backup da Crônica
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  Salve fichas, NPCs, locais, sessões, timeline, documentos e marcadores do mapa.
+                  {isOwner ? "O JSON inclui notas e rolagens secretas do mestre. Guarde o arquivo em local privado." : "Exporte os registros compartilhados da crônica."}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

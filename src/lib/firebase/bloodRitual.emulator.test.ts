@@ -123,6 +123,7 @@ it.skipIf(!host)(
       humanityImpaired: true,
       willpowerAggravated: 1,
     });
+    await new Promise(resolve => setTimeout(resolve, 300));
     await confirmV5Judgment(id, true, input, sheetId, "remorseFail");
     expect((await getDoc(sheet)).data()).toMatchObject({
       humanity: 6,

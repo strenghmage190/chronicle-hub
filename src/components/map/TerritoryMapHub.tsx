@@ -483,7 +483,7 @@ export function TerritoryMapHub() {
   };
 
   useEffect(() => {
-    const u1 = subscribeMapConfig(campaign.id, setConfig, undefined, activeMapId);
+    const u1 = subscribeMapConfig(campaign.id, setConfig, undefined, activeMapId, isStoryteller);
     const u2 = subscribeMapFog(
       campaign.id,
       (nextFog) => {
@@ -499,7 +499,7 @@ export function TerritoryMapHub() {
       u1();
       u2();
     };
-  }, [campaign.id, activeMapId]);
+  }, [campaign.id, activeMapId, isStoryteller]);
 
   useEffect(() => {
     const u3 = subscribeMapPins(campaign.id, isStoryteller, setAllPins);

@@ -91,6 +91,7 @@ export async function createCampaign(
 
   const batch = writeBatch(db);
   batch.set(doc(db, "campaignIds", campaignRef.id), { reservedAt: serverTimestamp() });
+  batch.set(doc(db, "users", user.uid, "limits", "campaigns"), { ids: arrayUnion(campaignRef.id), lastId: campaignRef.id }, { merge: true });
   batch.set(campaignRef, {
     name: cleanName,
     description: (options.description ?? "").trim(),
@@ -453,7 +454,7 @@ export async function removeCampaignMember(
 }
 
 export async function exportCampaignSnapshot(
-  campaign: Campaign
+  campaign: Campaign, includeOwnerArchive = false
 ): Promise<{ json: CampaignExportPayload; markdown: string }> {
   const db = requireFirebaseDb();
   const cId = campaign.id;
@@ -492,7 +493,8 @@ export async function exportCampaignSnapshot(
     getDocs(collection(db, "campaigns", cId, "homebrewItems")),
   ]);
 
-  const { inviteCode: _inviteCode, ...publicCampaign } = campaign;
+  const publicCampaign: Omit<Campaign, "inviteCode"> & { inviteCode?: string } = {...campaign};
+  delete publicCampaign.inviteCode;
   const json: CampaignExportPayload = {
     exportedAt: new Date().toISOString(),
     campaign: publicCampaign,
@@ -527,6 +529,32 @@ export async function exportCampaignSnapshot(
       ...(d.data() as Omit<CompendiumItem, "id">),
     })),
   };
+
+  if (includeOwnerArchive) {
+    const privateCollections = ["secrets","secretDiceLogs","diceLogs","npcDetails","npcStatblocks","relations","relationNodes","familyTreeSecrets","privateHomebrewItems","groupSheets","mapFog","liveState","encounterTemplates"];
+    const archive: Record<string, unknown> = {};
+    for (const name of privateCollections) {
+      const rows = await getDocs(collection(db, "campaigns", cId, name));
+      archive[name] = rows.docs.map(d => ({...d.data(), id:d.id}));
+      if (name === "groupSheets") {
+        for (const sheet of rows.docs) {
+          const trips = await getDocs(collection(sheet.ref, "expeditions"));
+          archive[`groupSheets/${sheet.id}/expeditions`] = trips.docs.map(d => ({...d.data(), id:d.id}));
+        }
+      }
+    }
+    for (const sheet of charsSnap.docs.filter(d => d.get("system") === "beyonders")) {
+      const privateSheet = await getDoc(doc(sheet.ref, "beyonders", "sheet"));
+      if (privateSheet.exists()) archive[`characters/${sheet.id}/beyonders/sheet`] = privateSheet.data();
+    }
+    if (campaign.system === "beyonders") {
+      for (const name of ["actingMarks","combatSessions","pendingChallenges","beyondersCreatures"]) {
+        const rows = await getDocs(collection(db, "campaigns", cId, name));
+        archive[name] = rows.docs.map(d => ({...d.data(), id:d.id}));
+      }
+    }
+    json.storytellerArchive = archive;
+  }
 
   return {
     json,

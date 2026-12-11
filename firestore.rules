@@ -708,31 +708,31 @@ service cloud.firestore {
         hasRequiredFields(data, required) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
-        isValidString(data.userId, 1, 128) &&
+        (data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128) &&
         isValidSystemChoice(data) &&
         (!('systemData' in data) || (data.systemData is map && data.systemData.keys().size() <= 60)) &&
-        isValidString(data.name, 1, 120) &&
-        isValidString(data.playerName, 0, 120) &&
-        isValidString(data.clan, 1, 80) &&
-        isValidString(data.concept, 0, 200) &&
-        isValidString(data.sire, 0, 120) &&
-        isValidString(data.predatorType, 0, 80) &&
-        isValidString(data.ambition, 0, 300) &&
-        isValidString(data.desire, 0, 300) &&
+        (data.name is string && data.name.size() >= 1 && data.name.size() <= 120) &&
+        (data.playerName is string && data.playerName.size() <= 120) &&
+        (data.clan is string && data.clan.size() >= 1 && data.clan.size() <= 80) &&
+        (data.concept is string && data.concept.size() <= 200) &&
+        (data.sire is string && data.sire.size() <= 120) &&
+        (data.predatorType is string && data.predatorType.size() <= 80) &&
+        (data.ambition is string && data.ambition.size() <= 300) &&
+        (data.desire is string && data.desire.size() <= 300) &&
         validImage(data, 'avatarUrl', 1000) &&
-        isValidIntRange(data.generation, 4, 16) &&
-        isValidIntRange(data.bloodPotency, 0, 10) &&
-        isValidIntRange(data.healthMax, 1, 20) &&
-        isValidIntRange(data.healthSuperficial, 0, 20) &&
-        isValidIntRange(data.healthAggravated, 0, 20) &&
+        (data.generation is int && data.generation >= 4 && data.generation <= 16) &&
+        (data.bloodPotency is int && data.bloodPotency >= 0 && data.bloodPotency <= 10) &&
+        (data.healthMax is int && data.healthMax >= 1 && data.healthMax <= 20) &&
+        (data.healthSuperficial is int && data.healthSuperficial >= 0 && data.healthSuperficial <= 20) &&
+        (data.healthAggravated is int && data.healthAggravated >= 0 && data.healthAggravated <= 20) &&
         (data.healthSuperficial + data.healthAggravated <= data.healthMax) &&
-        isValidIntRange(data.willpowerMax, 1, 15) &&
-        isValidIntRange(data.willpowerSuperficial, 0, 15) &&
-        isValidIntRange(data.willpowerAggravated, 0, 15) &&
+        (data.willpowerMax is int && data.willpowerMax >= 1 && data.willpowerMax <= 15) &&
+        (data.willpowerSuperficial is int && data.willpowerSuperficial >= 0 && data.willpowerSuperficial <= 15) &&
+        (data.willpowerAggravated is int && data.willpowerAggravated >= 0 && data.willpowerAggravated <= 15) &&
         (data.willpowerSuperficial + data.willpowerAggravated <= data.willpowerMax) &&
-        isValidIntRange(data.hunger, 0, 5) &&
-        isValidIntRange(data.humanity, 0, 10) &&
-        isValidIntRange(data.stains, 0, 10) &&
+        (data.hunger is int && data.hunger >= 0 && data.hunger <= 5) &&
+        (data.humanity is int && data.humanity >= 0 && data.humanity <= 10) &&
+        (data.stains is int && data.stains >= 0 && data.stains <= 10) &&
         (data.humanity + data.stains <= 10) &&
         (!("humanityImpaired" in data) ||
           (data.get("system", "vtm_v5") == "vtm_v5" && data.humanityImpaired is bool)) &&
@@ -745,7 +745,7 @@ service cloud.firestore {
         data.advantages is list && data.advantages.size() <= 100 &&
         data.inventory is list && data.inventory.size() <= 200 &&
         data.touchstones is list && data.touchstones.size() <= 30 &&
-        isValidString(data.personalNotes, 0, 20000) &&
+        (data.personalNotes is string && data.personalNotes.size() <= 20000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1718,6 +1718,18 @@ service cloud.firestore {
     // ===============================================================
 
     // 1. User profiles (owner-only read and write due to PII)
+    function validAllocation(maximum) {
+      let entries = request.resource.data;
+      let old = resource == null ? [] : resource.data.ids;
+      return entries.keys().hasOnly(['ids', 'lastId']) && entries.lastId is string &&
+        entries.ids is list && entries.ids.size() <= maximum && entries.ids == old.concat([entries.lastId]);
+    }
+    match /users/{uid}/limits/campaigns {
+      allow create, update: if isOwner(uid) && validAllocation(10) &&
+        !exists(/databases/$(database)/documents/campaigns/$(request.resource.data.lastId)) &&
+        getAfter(/databases/$(database)/documents/campaigns/$(request.resource.data.lastId)).data.storytellerId == uid;
+    }
+
     match /accountDeletionRequests/{uid} {
       allow get: if isOwner(uid);
       allow create: if isOwner(uid) && request.auth.token.auth_time >= request.time.toMillis() / 1000 - 300 &&
@@ -1803,6 +1815,7 @@ service cloud.firestore {
       allow create: if isAuthenticated() &&
         request.resource.data.storytellerId == request.auth.uid &&
         request.resource.data.memberIds == [request.auth.uid] &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/limits/campaigns).data.lastId == campaignId &&
         campaignId.matches('^c2_[A-Za-z0-9]{20}$') &&
         !exists(/databases/$(database)/documents/campaignIds/$(campaignId)) &&
         existsAfter(/databases/$(database)/documents/campaignIds/$(campaignId)) &&
@@ -1935,10 +1948,27 @@ service cloud.firestore {
       }
 
       // 5. Campaign Characters
+      match /limits/characters {
+        function adding() {
+          let id = request.resource.data.lastId;
+          return validAllocation(30) && !exists(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(id)) &&
+            existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(id));
+        }
+        function removing() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['ids','lastId']) && resource != null && d.lastId in resource.data.ids &&
+            d.ids == resource.data.ids.removeAll([d.lastId]) &&
+            !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(d.lastId));
+        }
+        allow create, update: if canWriteCampaign() && isCampaignMember(campaignId) && (adding() || removing());
+      }
+
       match /characters/{characterId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
-        allow create: if canWriteCampaign() && ((
+        allow create: if canWriteCampaign() &&
+          characterId in getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.ids &&
+          getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.lastId == characterId && ((
             isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && request.resource.data.userId == request.auth.uid)
           ) &&
@@ -1960,8 +1990,10 @@ service cloud.firestore {
           ) &&
           isValidCharacter(request.resource.data, campaignId));
 
-        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
-          (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid));
+        allow delete: if canWriteCampaign() &&
+          !(characterId in getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.ids) &&
+          !existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(characterId)/beyonders/sheet) &&
+          (isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.userId == request.auth.uid));
       }
 
       // The campaign directory is shared. Full Beyonders sheets contain private notes.
@@ -2353,8 +2385,14 @@ service cloud.firestore {
       }
 
       // 18. Campaign Tactical Map Config
-      match /mapConfig/{configId} {
+      match /playerMaps/{mapId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          (request.resource.data.imageUrl == null || (request.resource.data.imageUrl is string &&
+            request.resource.data.imageUrl.size() < 800000 && request.resource.data.imageUrl.matches('^data:image/webp;base64,[A-Za-z0-9+/=]+$')));
+      }
+      match /mapConfig/{configId} {
+        allow read: if isStoryteller(campaignId);
 
         allow create, update: if canWriteCampaign() && (isStoryteller(campaignId) &&
           configId.matches('^(main|sub_[a-zA-Z0-9_-]+)$') &&

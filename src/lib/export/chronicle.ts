@@ -18,6 +18,7 @@ import type {
 
 export interface CampaignExportPayload {
   exportedAt: string;
+  storytellerArchive?: Record<string, unknown>;
   campaign: Omit<Campaign, "inviteCode"> & {inviteCode?: string};
   characters: CharacterData[];
   npcs: NpcPublic[];

@@ -1,6 +1,7 @@
 "use client";
 
 import { ActingReview } from "@/components/session/ActingReview";
+import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { Fragment, useEffect, useState } from "react";
 import { Award, ChevronRight, Trash2 } from "lucide-react";
 import { narrativeFaceSymbols } from "../../../packages/beyonders-sheet/utils/narrativeDice";
@@ -114,6 +115,8 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
   const [error, setError] = useState("");
   const { campaign, member } = useCampaign();
   const [acting,setActing]=useState<DiceLogEntry|null>(null);
+  const [authors, setAuthors] = useState<Record<string, string>>({});
+  useEffect(() => subscribeCampaignMembers(campaignId, members => setAuthors(Object.fromEntries(members.map(m => [m.uid, m.displayName])))), [campaignId]);
   const isBeyonders = campaign.system === "beyonders";
   const [credits, setCredits] = useState<{ campaignId: string; rollIds: Set<string> }>();
   useEffect(() => {
@@ -151,7 +154,7 @@ export function SessionRollFeed({ campaignId, characters }: { campaignId: string
       project={project}
       characters={characters}
       title="Rolagens da Mesa em Tempo Real"
-      entries={[...shared, ...secret]}
+      entries={[...shared, ...secret].map(entry => ({...entry, rollerName: authors[entry.rollerUid] ?? "Ex-membro"}))}
       error={error}
       creditedRollIds={isBeyonders && credits?.campaignId === campaignId ? credits.rollIds : undefined}
     /></>

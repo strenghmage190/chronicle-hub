@@ -1,9 +1,11 @@
+import { renderPlayerMap } from "./mapProjection";
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
   onSnapshot,
+  runTransaction,
   query,
   serverTimestamp,
   setDoc,
@@ -502,9 +504,7 @@ export async function saveMapConfig(
   config: Partial<CampaignMapConfig>,
   mapId = "main"
 ): Promise<void> {
-  const db = requireFirebaseDb();
-  const safeMapId = normalizeMapId(mapId);
-  await setDoc(doc(db, "campaigns", campaignId, "mapConfig", safeMapId), buildMapConfigData(config));
+  await publishMap(campaignId, mapId, config, undefined);
 }
 
 function normalizePinDocument(
@@ -644,7 +644,8 @@ export function subscribeMapConfig(
   campaignId: string,
   onData: (config: CampaignMapConfig) => void,
   onError?: (err: Error) => void,
-  mapId = "main"
+  mapId = "main",
+  storyteller = false
 ): Unsubscribe {
   const safeMapId = normalizeMapId(mapId);
   const fallbackConfig: CampaignMapConfig =
@@ -666,10 +667,10 @@ export function subscribeMapConfig(
   }
 
   return subscribeCached<CampaignMapConfig>(
-    `mapConfig:${campaignId}:${safeMapId}`,
+    `mapConfig:${campaignId}:${safeMapId}:${storyteller}`,
     (emitData, emitError) =>
       onSnapshot(
-        doc(db, "campaigns", campaignId, "mapConfig", safeMapId),
+        doc(db, "campaigns", campaignId, storyteller ? "mapConfig" : "playerMaps", safeMapId),
         (snap) => {
           if (!snap.exists()) {
             emitData(fallbackConfig);
@@ -678,7 +679,7 @@ export function subscribeMapConfig(
           const data = snap.data();
           emitData({
             mode: data.mode === "image" ? "image" : "geo",
-            imageUrl: cleanNullableString(data.imageUrl, 1500),
+            imageUrl: cleanNullableString(data.imageUrl, storyteller ? 1500 : 800000),
             imageWidth: clampInt(finiteNumber(data.imageWidth, DEFAULT_MAP_CONFIG.imageWidth), 100, 20000),
             imageHeight: clampInt(finiteNumber(data.imageHeight, DEFAULT_MAP_CONFIG.imageHeight), 100, 20000),
             centerLat: finiteNumber(data.centerLat, fallbackConfig.centerLat),
@@ -823,9 +824,26 @@ export async function saveMapFog(
   fog: Partial<CampaignMapFog>,
   mapId = "main"
 ): Promise<void> {
+  await publishMap(campaignId, mapId, undefined, fog);
+}
+
+async function publishMap(campaignId: string, mapId: string, config?: Partial<CampaignMapConfig>, fog?: Partial<CampaignMapFog>) {
   const db = requireFirebaseDb();
-  const safeMapId = normalizeMapId(mapId);
-  await setDoc(doc(db, "campaigns", campaignId, "mapFog", safeMapId), buildMapFogData(fog));
+  const map = normalizeMapId(mapId);
+  const campaign = doc(db, "campaigns", campaignId);
+  const source = doc(campaign, "mapConfig", map);
+  const mask = doc(campaign, "mapFog", map);
+  const shared = doc(campaign, "playerMaps", map);
+  await runTransaction(db, async tx => {
+    const [current, currentFog] = await Promise.all([tx.get(source), tx.get(mask)]);
+    const next = buildMapConfigData(config ?? current.data() ?? DEFAULT_MAP_CONFIG);
+    const nextFog = normalizeMapFogData(fog ?? currentFog.data() ?? DEFAULT_MAP_FOG);
+    const raster = next.mode === "image" && typeof next.imageUrl === "string"
+      ? await renderPlayerMap(next.imageUrl, Number(next.imageWidth), Number(next.imageHeight), nextFog) : null;
+    if (config) tx.set(source, next);
+    if (fog) tx.set(mask, buildMapFogData(nextFog));
+    tx.set(shared, { ...next, imageUrl: raster });
+  });
 }
 
 export function subscribeMapFog(

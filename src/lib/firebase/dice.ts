@@ -7,6 +7,7 @@ import {
   type DocumentReference,
   collection,
   deleteDoc,
+  getDocFromServer,
   doc,
   limit,
   onSnapshot,
@@ -213,6 +214,12 @@ export async function confirmV5Judgment(campaignId:string,secret:boolean,input:P
     }
     markRoll(tx, input.rollerUid, log);
     tx.set(log,publicRollData(campaignId,input));
+  }).catch(async error => {
+    if (rollId && error?.code === "permission-denied") {
+      const committed = await getDocFromServer(log);
+      if (committed.exists() && committed.get("rollerUid") === input.rollerUid) return;
+    }
+    throw error;
   });
 }
 

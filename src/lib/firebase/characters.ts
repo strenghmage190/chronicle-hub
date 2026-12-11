@@ -3,7 +3,8 @@ import { acquireBloodNode, type BloodNode } from "@/lib/v5/bloodTree";
 import type { ShieldResource, ShieldAgent } from "@/lib/systems/beyondersShield";
 import { beyonderProfile, initialBeyondersSheet } from "@/lib/systems/beyonders";
 import {
-  addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   doc,
   getCountFromServer,
@@ -191,16 +192,19 @@ export async function createCharacter(params: {
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
+  const ref = doc(collectionRef);
+  const batch = writeBatch(db);
+  batch.set(doc(db, "campaigns", params.campaignId, "limits", "characters"),
+    { ids: arrayUnion(ref.id), lastId: ref.id }, { merge: true });
   if (system === "beyonders") {
-    const ref = doc(collectionRef);
-    const batch = writeBatch(db);
     const profile = beyonderProfile(params.initialSystemData);
     batch.set(ref, { ...character, systemData: { pathway: profile.pathway }, avatarUrl: profile.avatarUrl ?? character.avatarUrl ?? null });
     batch.set(doc(ref, "beyonders", "sheet"), initialBeyondersSheet(character.name, character.playerName, params.initialSystemData));
-    await batch.commit();
-    return ref.id;
+  } else {
+    batch.set(ref, character);
   }
-  return (await addDoc(collectionRef, character)).id;
+  await batch.commit();
+  return ref.id;
 }
 
 function clampInt(value: number, min: number, max: number): number {
@@ -361,6 +365,8 @@ export async function deleteCharacter(
     if (snapshot.data()?.system === "beyonders") {
       transaction.delete(doc(ref, "beyonders", "sheet"));
     }
+    transaction.set(doc(db, "campaigns", campaignId, "limits", "characters"),
+      { ids: arrayRemove(characterId), lastId: characterId }, { merge: true });
     transaction.delete(ref);
   });
 }

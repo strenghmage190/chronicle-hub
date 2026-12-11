@@ -1,3 +1,4 @@
+import { verifyFirebaseIdToken } from "@/lib/server/firebaseIdentity";
 import { consumeApiQuota } from "@/lib/server/apiQuota";
 import { NextResponse } from "next/server";
 
@@ -22,32 +23,7 @@ interface NominatimItem {
   type?: string;
 }
 
-async function verifyFirebaseIdToken(
-  idToken: string,
-  firebaseApiKey: string
-): Promise<string | null> {
-  try {
-    const res = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      }
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as { users?: Array<{ localId?: string }> };
-    return data.users?.[0]?.localId ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export async function GET(req: Request) {
-  const firebaseApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-  if (!firebaseApiKey) {
-    return NextResponse.json({ error: "Configuração do Firebase ausente." }, { status: 500 });
-  }
 
   const authHeader = req.headers.get("authorization") ?? "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -55,7 +31,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Autenticação necessária." }, { status: 401 });
   }
 
-  const uid = await verifyFirebaseIdToken(idToken, firebaseApiKey);
+  const uid = await verifyFirebaseIdToken(idToken);
   if (!uid) {
     return NextResponse.json({ error: "Sessão inválida ou expirada." }, { status: 401 });
   }

@@ -1,3 +1,4 @@
+import { verifyFirebaseIdToken } from "@/lib/server/firebaseIdentity";
 import { consumeApiQuota } from "@/lib/server/apiQuota";
 import sharp from "sharp";
 import { createHash } from "crypto";
@@ -13,32 +14,10 @@ const ALLOWED_MIME_TYPES = new Set([
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
-async function verifyFirebaseIdToken(
-  idToken: string,
-  firebaseApiKey: string
-): Promise<string | null> {
-  try {
-    const res = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      }
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as { users?: Array<{ localId?: string }> };
-    return data.users?.[0]?.localId ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(request: Request) {
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
-  const firebaseApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 
   if (!cloudName || !apiKey || !apiSecret) {
     return NextResponse.json(
@@ -47,12 +26,6 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!firebaseApiKey) {
-    return NextResponse.json(
-      { error: "Firebase API Key ausente no servidor." },
-      { status: 503 }
-    );
-  }
 
   const authHeader = request.headers.get("authorization") ?? "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -63,7 +36,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const uid = await verifyFirebaseIdToken(idToken, firebaseApiKey);
+  const uid = await verifyFirebaseIdToken(idToken);
   if (!uid) {
     return NextResponse.json(
       { error: "Sessão expirada ou token inválido." },
@@ -158,13 +131,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = (await uploadRes.json()) as { secure_url?: string };
-  if (!result.secure_url) {
+  const result = (await uploadRes.json()) as { secure_url?: string; public_id?: string };
+  if (!result.secure_url || !result.public_id) {
     return NextResponse.json(
       { error: "Cloudinary não retornou a URL da imagem." },
       { status: 502 }
     );
   }
 
-  return NextResponse.json({ url: result.secure_url }, { status: 200 });
+  return NextResponse.json({ url: result.secure_url, publicId:result.public_id }, { status: 200 });
 }
