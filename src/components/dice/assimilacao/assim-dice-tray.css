@@ -1,0 +1,703 @@
+/* ==========================================================================
+   ASSIMILAÇÃO RPG — Bandeja de Dados (escopo data-edition="assimilacao")
+   ========================================================================== */
+
+.edition-dice[data-edition="assimilacao"] {
+  --tray-bg: color-mix(in srgb, var(--bg-base) 88%, #0e100c);
+  --tray-well: color-mix(in srgb, var(--bg-base) 74%, #060806);
+  --tray-raised: color-mix(in srgb, var(--bg-surface-elevated) 90%, #141712);
+  --tray-surface: color-mix(in srgb, var(--bg-surface) 92%, #181c15);
+  --tray-cream: #e2d49b;
+  --tray-amber: #d99b26;
+  --tray-line: rgb(255 255 255 / 0.08);
+  --tray-line-strong: rgb(255 255 255 / 0.14);
+
+  background: var(--tray-bg);
+  border-color: var(--tray-line-strong);
+}
+
+/* Cabeçalho compartilhado com escopo Assimilação */
+.edition-dice[data-edition="assimilacao"] > header {
+  background: var(--tray-raised);
+  border-bottom-color: var(--tray-line);
+  padding-block: 0.75rem;
+}
+
+.edition-dice[data-edition="assimilacao"] > header h2 {
+  color: var(--tray-cream);
+  letter-spacing: 0.015em;
+}
+
+.edition-dice[data-edition="assimilacao"] > header label:has(input:checked) {
+  border-color: color-mix(in srgb, var(--tray-amber) 65%, transparent);
+  background: color-mix(in srgb, var(--tray-amber) 18%, var(--tray-well));
+  color: var(--tray-cream);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tray-amber) 20%, transparent);
+}
+
+/* Abas Bandeja / Histórico com escopo Assimilação */
+.edition-dice[data-edition="assimilacao"] .edition-dice-tabs {
+  background: var(--tray-raised);
+  border-bottom: 1px solid var(--tray-line);
+  display: flex;
+  gap: 0.25rem;
+  padding: 0 1rem;
+}
+
+.edition-dice[data-edition="assimilacao"] .edition-dice-tabs button {
+  position: relative;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: color 150ms ease;
+}
+
+.edition-dice[data-edition="assimilacao"] .edition-dice-tabs button:hover {
+  color: var(--text-primary);
+}
+
+.edition-dice[data-edition="assimilacao"] .edition-dice-tabs button[aria-current="page"] {
+  color: var(--tray-cream);
+}
+
+.edition-dice[data-edition="assimilacao"] .edition-dice-tabs button[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.5rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--tray-amber);
+}
+
+/* Shell interno da Bandeja */
+.assim-tray-shell {
+  background: var(--tray-bg);
+}
+
+.assim-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+/* Barra de Modo: Segmented Control + Switch */
+.assim-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.assim-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 0.625rem;
+  background: var(--tray-well);
+  border: 1px solid var(--tray-line);
+}
+
+.assim-segmented__btn {
+  min-height: 30px;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  cursor: pointer;
+}
+
+.assim-segmented__btn:hover {
+  color: var(--text-primary);
+}
+
+.assim-segmented__btn[aria-pressed="true"] {
+  background: var(--tray-raised);
+  color: var(--tray-cream);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--tray-line-strong);
+}
+
+.assim-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 30px;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  transition: color 150ms ease;
+}
+
+.assim-switch:hover {
+  color: var(--text-primary);
+}
+
+.assim-switch__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 2rem;
+  height: 1.125rem;
+  border-radius: 9999px;
+  background: var(--tray-well);
+  border: 1px solid var(--tray-line-strong);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.assim-switch__thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: var(--text-muted);
+  transform: translateX(2px);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.assim-switch[aria-checked="true"] {
+  color: var(--tray-cream);
+}
+
+.assim-switch[aria-checked="true"] .assim-switch__track {
+  background: color-mix(in srgb, var(--tray-amber) 30%, var(--tray-well));
+  border-color: color-mix(in srgb, var(--tray-amber) 65%, transparent);
+}
+
+.assim-switch[aria-checked="true"] .assim-switch__thumb {
+  transform: translateX(0.95rem);
+  background: var(--tray-cream);
+}
+
+/* Colunas d6 / d10 */
+.assim-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+@media (min-width: 768px) {
+  .assim-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  }
+}
+
+.assim-well {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 0.75rem;
+  background: var(--tray-well);
+  border: 1px solid var(--tray-line);
+  overflow: hidden;
+}
+
+.assim-well__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, var(--tray-raised) 65%, transparent);
+  border-bottom: 1px solid var(--tray-line);
+  flex-shrink: 0;
+}
+
+.assim-well__title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.assim-well__badge {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.125rem 0.45rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--tray-cream) 10%, transparent);
+  color: var(--tray-cream);
+}
+
+.assim-well__scroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem;
+}
+
+.assim-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.assim-aptitude-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.assim-group__label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+  padding-inline: 0.125rem;
+}
+
+.assim-aptitude-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+/* Itens compactos e escaneáveis */
+.assim-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  min-height: 36px;
+  width: 100%;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--tray-surface) 75%, transparent);
+  border: 1px solid transparent;
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.assim-item:hover {
+  background: var(--tray-raised);
+  border-color: var(--tray-line-strong);
+}
+
+.assim-item[data-zero="true"] {
+  opacity: 0.5;
+}
+
+.assim-item[data-zero="true"]:hover,
+.assim-item[data-zero="true"]:focus-visible,
+.assim-item[data-zero="true"][aria-pressed="true"] {
+  opacity: 1;
+}
+
+.assim-item__name {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.assim-item__die {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 0.1rem 0.375rem;
+  border-radius: 0.375rem;
+  background: rgb(0 0 0 / 0.28);
+  color: var(--text-secondary);
+}
+
+.assim-item__dot {
+  width: 0.425rem;
+  height: 0.425rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: var(--tray-amber);
+  box-shadow: 0 0 8px var(--tray-amber);
+}
+
+.assim-item__check {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex-shrink: 0;
+  color: var(--tray-cream);
+}
+
+.assim-item__tag {
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0.125rem 0.275rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--assim-teal, #38bdf8) 22%, transparent);
+  color: var(--assim-teal, #38bdf8);
+  flex-shrink: 0;
+}
+
+.assim-item__tag--muted {
+  background: color-mix(in srgb, var(--tray-amber) 18%, transparent);
+  color: var(--tray-cream);
+}
+
+/* Seleção Principal */
+.assim-item[data-role="primary"] {
+  background: color-mix(in srgb, var(--tray-amber) 16%, var(--tray-raised));
+  border-color: color-mix(in srgb, var(--tray-amber) 72%, var(--tray-cream));
+  color: var(--tray-cream);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tray-amber) 35%, transparent), 0 4px 12px rgb(0 0 0 / 0.3);
+}
+
+.assim-item[data-role="primary"] .assim-item__die {
+  background: color-mix(in srgb, var(--tray-amber) 28%, #000);
+  color: var(--tray-cream);
+}
+
+/* Seleção Segundo Instinto */
+.assim-item[data-role="second"] {
+  background: color-mix(in srgb, var(--assim-teal, #38bdf8) 14%, var(--tray-raised));
+  border-color: color-mix(in srgb, var(--assim-teal, #38bdf8) 65%, transparent);
+  border-style: dashed;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.assim-item[data-role="second"] .assim-item__die {
+  background: color-mix(in srgb, var(--assim-teal, #38bdf8) 22%, #000);
+  color: var(--assim-teal, #38bdf8);
+}
+
+.assim-item[data-role="primary-muted"] {
+  border-color: color-mix(in srgb, var(--tray-amber) 30%, transparent);
+}
+
+.assim-item[data-role="second-muted"] {
+  border-color: color-mix(in srgb, var(--assim-teal, #38bdf8) 32%, transparent);
+  border-style: dashed;
+}
+
+/* Nota quando sem ficha ou keepAll */
+.assim-empty-note {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--tray-well);
+  border: 1px solid var(--tray-line);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Rodapé fixo */
+.assim-tray-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--tray-raised);
+  border-top: 1px solid var(--tray-line-strong);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.25);
+}
+
+@media (min-width: 640px) {
+  .assim-tray-footer {
+    padding: 0.75rem 1rem;
+  }
+}
+
+/* Barra de Fórmula */
+.assim-formula-bar {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.assim-formula-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+}
+
+.assim-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.225rem 0.6rem;
+  border-radius: 9999px;
+  background: var(--tray-well);
+  border: 1px solid var(--tray-line);
+  color: var(--text-primary);
+}
+
+.assim-chip--d6 strong {
+  color: var(--tray-cream);
+}
+
+.assim-chip--d10 strong {
+  color: var(--assim-moss, #52b788);
+}
+
+.assim-chip__sep {
+  color: var(--text-muted);
+}
+
+.assim-formula-plus {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.assim-formula-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--tray-well);
+  border: 1px solid var(--tray-line);
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  transition: border-color 150ms ease;
+}
+
+.assim-formula-input:focus {
+  outline: none;
+  border-color: var(--tray-amber);
+}
+
+/* Steppers customizados */
+.assim-steppers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 480px) {
+  .assim-steppers-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.assim-stepper {
+  --step-accent: var(--tray-cream);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.625rem;
+  background: var(--tray-well);
+  border: 1px solid var(--tray-line);
+}
+
+.assim-stepper[data-die="d6"] {
+  --step-accent: var(--tray-cream);
+}
+
+.assim-stepper[data-die="d10"] {
+  --step-accent: var(--assim-moss, #52b788);
+}
+
+.assim-stepper[data-die="d12"] {
+  --step-accent: var(--tray-amber);
+  border-color: color-mix(in srgb, var(--tray-amber) 24%, var(--tray-line));
+}
+
+.assim-stepper[data-die="keep"] {
+  --step-accent: var(--text-secondary);
+}
+
+.assim-stepper[data-disabled="true"] {
+  opacity: 0.55;
+}
+
+.assim-stepper__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.assim-stepper__label {
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--step-accent);
+}
+
+.assim-stepper__sub {
+  font-size: 0.6rem;
+  color: var(--tray-amber);
+}
+
+.assim-stepper__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.assim-stepper__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 0.375rem;
+  background: var(--tray-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.assim-stepper__btn:hover:not(:disabled) {
+  background: var(--tray-raised);
+  color: var(--step-accent);
+}
+
+.assim-stepper__btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.assim-stepper__value {
+  min-width: 1.5rem;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--step-accent);
+}
+
+/* Botões de Ação (CTA) */
+.assim-cta-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.assim-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-height: 42px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.625rem;
+  background: linear-gradient(180deg, var(--tray-cream), color-mix(in srgb, var(--tray-amber) 45%, var(--tray-cream)));
+  color: #141712;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+
+.assim-cta-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--tray-amber) 32%, transparent);
+}
+
+.assim-cta-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.assim-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--tray-amber) 50%, transparent);
+  background: color-mix(in srgb, var(--tray-amber) 14%, var(--tray-well));
+  color: var(--tray-cream);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.assim-cta-secondary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tray-amber) 24%, var(--tray-well));
+  border-color: var(--tray-amber);
+}
+
+.assim-cta-secondary:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* Botão Nova rolagem no palco de resultado */
+.assim-new-roll-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 36px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--tray-raised);
+  border: 1px solid var(--tray-line-strong);
+  color: var(--tray-cream);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.assim-new-roll-btn:hover {
+  border-color: var(--tray-amber);
+  background: color-mix(in srgb, var(--tray-amber) 14%, var(--tray-raised));
+}
+
+/* Foco visível */
+.edition-dice[data-edition="assimilacao"] :is(button, input):focus-visible {
+  outline: 2px solid var(--tray-amber);
+  outline-offset: 2px;
+}
+
+/* Alvos táteis mínimos no mobile (< 640px) */
+@media (max-width: 639px) {
+  .assim-item,
+  .assim-segmented__btn,
+  .assim-switch,
+  .assim-new-roll-btn {
+    min-height: 44px;
+  }
+  .assim-stepper__btn {
+    width: 36px;
+    min-height: 44px;
+  }
+  .assim-cta-primary,
+  .assim-cta-secondary {
+    min-height: 44px;
+  }
+}
+
+/* Redução de movimento e Modo Foco */
+@media (prefers-reduced-motion: reduce) {
+  .edition-dice[data-edition="assimilacao"] *,
+  .edition-dice[data-edition="assimilacao"] *::before,
+  .edition-dice[data-edition="assimilacao"] *::after {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}
+
+[data-fx="off"] .assim-item[data-role="primary"] .assim-item__dot,
+[data-fx="off"] .assim-cta-primary:hover:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}

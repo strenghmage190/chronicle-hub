@@ -1,11 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
 import { NpcEnemyStatblockPanel } from "./NpcEnemyStatblockPanel";
-import { EnemyForgeWizard, type ForgeSeed } from "./EnemyForgeWizard";
-import { WorldCreateModal } from "./WorldCreateModal";
+import type { ForgeSeed } from "./EnemyForgeWizard";
+
+const EnemyForgeWizard = dynamic(
+  () => import("./EnemyForgeWizard").then((m) => m.EnemyForgeWizard),
+  { ssr: false }
+);
+const WorldCreateModal = dynamic(
+  () => import("./WorldCreateModal").then((m) => m.WorldCreateModal),
+  { ssr: false }
+);
 import { categories, templatesFor, type WorldTemplate } from "./worldTemplates";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";

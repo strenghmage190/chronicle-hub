@@ -116,6 +116,12 @@ export function subscribeCached<T>(
   };
 }
 
+/** Returns the latest cached snapshot for `key` if one is currently warm. */
+export function getCachedSnapshot<T>(key: string): T | undefined {
+  const entry = entries.get(key) as CachedEntry<T> | undefined;
+  return entry?.hasValue ? (entry.value as T) : undefined;
+}
+
 /** Immediately terminates all active and idle cached subscriptions. */
 export function clearLiveStore(): void {
   for (const entry of entries.values()) {

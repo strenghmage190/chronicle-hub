@@ -1819,7 +1819,7 @@ export function TerritoryMapHub() {
 
         {/* Top Floating HUD Bar — 1 clean row */}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] flex items-center justify-between gap-2">
-          <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[#111314]/92 px-2.5 py-1.5 shadow-xl backdrop-blur-md">
+          <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border)] bg-[#111314]/95 px-2.5 py-1.5 shadow-xl">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-950/60 text-rose-400">
               <Compass className="h-4 w-4" />
             </div>
@@ -1874,7 +1874,7 @@ export function TerritoryMapHub() {
             )}
           </div>
 
-          <div className="pointer-events-auto relative flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[#111314]/92 p-1 shadow-xl backdrop-blur-md">
+          <div className="pointer-events-auto relative flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[#111314]/95 p-1 shadow-xl">
             {isStoryteller ? (
               <div
                 className="flex items-center rounded-lg border border-[var(--border)] bg-black/40 p-0.5"
@@ -1992,7 +1992,7 @@ export function TerritoryMapHub() {
 
             {/* City Navigation & Terrain Limit Popover */}
             {cityPopoverOpen && config.mode === "geo" ? (
-              <div className="absolute top-12 right-0 z-[520] w-[340px] max-w-[calc(100vw-24px)] space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3.5 shadow-2xl backdrop-blur-xl">
+              <div className="absolute top-12 right-0 z-[520] w-[340px] max-w-[calc(100vw-24px)] space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/98 p-3.5 shadow-2xl">
                 <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                   <span className="font-display text-xs font-semibold text-[var(--text-primary)]">
                     {isStoryteller ? "Escolher Cidade do Mapa" : "Ir para Cidade / Região"}
@@ -2191,7 +2191,7 @@ export function TerritoryMapHub() {
             ) : null}
             {/* Fog of War & Party Token Popover (GM only) */}
             {fogPanelOpen && isStoryteller ? (
-              <div className="absolute top-12 right-0 z-[520] w-[330px] max-w-[calc(100vw-24px)] space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/95 p-3.5 shadow-2xl backdrop-blur-xl">
+              <div className="absolute top-12 right-0 z-[520] w-[330px] max-w-[calc(100vw-24px)] space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-surface)]/98 p-3.5 shadow-2xl">
                 <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
                   <span className="font-display inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                     <CloudFog className="h-3.5 w-3.5 text-[var(--accent-muted)]" />
@@ -2447,7 +2447,7 @@ export function TerritoryMapHub() {
         {/* Collapsible Left Panel (Legend / List / Wiki Dossier + Filters + Manage Layers) */}
         <section
           className={cn(
-            "pointer-events-auto absolute z-[500] flex flex-col rounded-xl border border-[var(--border)] bg-[#141617]/95 shadow-2xl backdrop-blur-md transition-all duration-200",
+            "pointer-events-auto absolute z-[500] flex flex-col rounded-xl border border-[var(--border)] bg-[#141617]/96 shadow-2xl transition-[width,height] duration-200",
             listOpen
               ? "top-16 bottom-24 left-3 w-[264px] max-w-[calc(100vw-24px)]"
               : "top-16 left-3 h-[42px] w-[42px] items-center justify-center p-1"
@@ -2976,7 +2976,7 @@ export function TerritoryMapHub() {
 
         <nav
           aria-label="Ferramentas do mapa"
-          className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/95 p-1 shadow-2xl backdrop-blur-md md:bottom-5"
+          className="pointer-events-auto absolute bottom-20 left-1/2 z-[500] flex max-w-[calc(100vw-130px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-2xl md:bottom-5"
         >
           <button
             type="button"
@@ -3168,7 +3168,7 @@ export function TerritoryMapHub() {
         </nav>
 
         {/* Bottom-Left Custom Zoom Pill */}
-        <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center rounded-xl border border-[var(--border)] bg-[#141617]/95 p-1 shadow-xl backdrop-blur-md sm:flex md:bottom-5">
+        <div className="pointer-events-auto absolute bottom-20 left-3 z-[500] hidden items-center rounded-xl border border-[var(--border)] bg-[#141617]/96 p-1 shadow-xl sm:flex md:bottom-5">
           <div className="flex items-center gap-2 px-2.5 text-[10px] font-medium text-[var(--text-muted)]">
             <span className="font-mono-num">
               {Math.round(currentViewport?.zoom ?? config.zoom)}z
@@ -3296,7 +3296,7 @@ export function TerritoryMapHub() {
 
         {/* Placing / Polygon Drawing / Fog Brush Banner */}
         {placingMode !== "none" ? (
-          <div className="pointer-events-auto absolute top-28 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/50 bg-amber-950/95 px-4 py-2 text-xs text-amber-100 shadow-2xl backdrop-blur-md">
+          <div className="pointer-events-auto absolute top-28 left-1/2 z-[500] flex max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/50 bg-amber-950/96 px-4 py-2 text-xs text-amber-100 shadow-2xl">
             {placingMode === "ruler" ? (
               <>
                 <span>
@@ -3511,7 +3511,7 @@ export function TerritoryMapHub() {
 
         {/* Floating Right Contextual Inspector (Felt + LegendKeeper style) */}
         {(selectedPin || selectedZone || selectedRoute || selectedLabel) ? (
-          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[304px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-3.5 shadow-2xl backdrop-blur-md">
+          <aside className="pointer-events-auto absolute top-16 right-3 z-[510] max-h-[calc(100%-9.5rem)] w-[304px] max-w-[calc(100vw-24px)] space-y-3 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#141617]/96 p-3.5 shadow-2xl">
             {selectedPin ? (
               <>
                 <div className="flex items-center justify-between">

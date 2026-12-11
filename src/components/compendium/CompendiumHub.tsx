@@ -31,7 +31,7 @@ import { getThemeMeta } from "@/lib/systems/catalog";
 import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
-import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { Arsenal } from "./Arsenal";
 import { gearKind } from "@/lib/compendium/arsenal";
 import { WeaponActions } from "./WeaponActions";
@@ -124,10 +124,7 @@ function CampaignCompendium() {
     return () => unsub();
   }, [campaign.id, campaignSystem, isStoryteller, pushToast]);
 
-  const officialItems = useMemo(
-    () => getOfficialCompendiumItems(campaignSystem),
-    [campaignSystem]
-  );
+  const officialItems = useOfficialCompendiumItems(campaignSystem, true);
 
   const allItems = useMemo(
     () => mergeCompendiumItems(officialItems, homebrewItems),

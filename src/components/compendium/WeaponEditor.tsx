@@ -16,7 +16,7 @@ import {
   SYSTEM_PRESETS,
   type CompendiumItem,
 } from "@/lib/compendium/schema";
-import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { createWeapon } from "@/lib/compendium/weapons";
 import {
   forgeItem,
@@ -308,12 +308,14 @@ export function WeaponEditor({
   const rollPatch = (p: Partial<typeof roll>) =>
     patch({ rolagem: { ...roll, ...p } });
 
+  const officialItems = useOfficialCompendiumItems(sys, true);
+
   const molds = useMemo(
     () =>
-      gearTemplates(sys, getOfficialCompendiumItems(sys)).filter(
+      gearTemplates(sys, officialItems).filter(
         (i) => gearKind(i) === kind,
       ),
-    [sys, kind],
+    [sys, officialItems, kind],
   );
 
   const improvementsCount =

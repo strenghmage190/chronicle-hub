@@ -1,7 +1,7 @@
 "use client";
 
 import { CrystalMeter } from "./beyonders/BeyondersShieldOrnaments";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   addDoc,
   collection,
@@ -39,6 +39,7 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const adjustQueueRef = useRef<Promise<void>>(Promise.resolve());
   useEffect(
     () =>
       onSnapshot(
@@ -76,24 +77,30 @@ export function BeyondersMissions({ campaignId }: { campaignId: string }) {
     }
   }
 
-  async function adjust(id: string, index: number | "complete", delta = 0) {
-    try {
-      const ref = doc(secrets, id);
-      await runTransaction(db, async (tx) => {
-        const snapshot = await tx.get(ref);
-        if (!snapshot.exists()) return;
-        const objective: Objective = JSON.parse(snapshot.get("content"));
-        const updated = advanceMission(objective, index, delta);
-        if (updated === objective) return;
-        tx.update(ref, {
-          content: JSON.stringify(updated),
-          updatedAt: serverTimestamp(),
-          updatedBy: member.uid,
+  function adjust(id: string, index: number | "complete", delta = 0) {
+    setError("");
+    setRows((prev) =>
+      prev.map((row) => (row.id === id ? advanceMission(row, index, delta) : row))
+    );
+    adjustQueueRef.current = adjustQueueRef.current.then(async () => {
+      try {
+        const ref = doc(secrets, id);
+        await runTransaction(db, async (tx) => {
+          const snapshot = await tx.get(ref);
+          if (!snapshot.exists()) return;
+          const objective: Objective = JSON.parse(snapshot.get("content"));
+          const updated = advanceMission(objective, index, delta);
+          if (updated === objective) return;
+          tx.update(ref, {
+            content: JSON.stringify(updated),
+            updatedAt: serverTimestamp(),
+            updatedBy: member.uid,
+          });
         });
-      });
-    } catch (err) {
-      setError(formatFirebaseError(err));
-    }
+      } catch (err) {
+        setError(formatFirebaseError(err));
+      }
+    });
   }
 
   return <BeyondersMissionBoard rows={rows} error={error} saving={saving} onCreate={create} onAdjust={adjust}

@@ -20,7 +20,7 @@ import {
   subscribeHomebrewItems,
   type StoredHomebrewItem,
 } from "@/lib/firebase/homebrew";
-import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 
 type Editor = {
   block: NpcEnemyStatblock;
@@ -286,9 +286,10 @@ export function EnemyActions({
     [campaign],
   );
   const set = (patch: Partial<NpcEnemyStatblock>) => change({ ...b, ...patch });
+  const officialItems = useOfficialCompendiumItems(b.system, true);
   const powers = [
     ...new Set(
-      [...getOfficialCompendiumItems(b.system), ...homebrew]
+      [...officialItems, ...homebrew]
         .filter(
           (i) =>
             i.sistema === b.system &&

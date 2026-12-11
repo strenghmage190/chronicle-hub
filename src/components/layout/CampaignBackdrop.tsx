@@ -42,6 +42,8 @@ export const CampaignBackdrop = memo(function CampaignBackdrop({
         style={{
           opacity: imgOpacity,
           filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
+          transform: "translateZ(0)",
+          willChange: "transform",
         }}
       />
 

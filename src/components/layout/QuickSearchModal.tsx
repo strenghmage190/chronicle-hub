@@ -32,7 +32,7 @@ import {
   subscribeCampaignNpcs,
 } from "@/lib/firebase/wiki";
 import { mergeCompendiumItems } from "@/lib/compendium/merge";
-import { getOfficialCompendiumItems } from "@/lib/compendium/officialCatalog";
+import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { isCampaignStoryteller } from "@/lib/systems/permissions";
 import { cn } from "@/lib/utils";
@@ -93,6 +93,7 @@ export function QuickSearchModal({
 
   const isStoryteller = isCampaignStoryteller(campaign, member, user?.uid);
   const campaignSystem = campaign.system ?? "vtm_v5";
+  const officialItems = useOfficialCompendiumItems(campaignSystem, open);
   const sysMeta = getSystemMeta(campaignSystem);
   const base = `/c/${campaign.id}`;
 
@@ -326,7 +327,7 @@ export function QuickSearchModal({
         onSelect: () => go(`${base}/relations`),
       })),
       ...mergeCompendiumItems(
-        getOfficialCompendiumItems(campaignSystem),
+        officialItems,
         homebrewItems.filter((item) => item.sistema === campaignSystem)
       ).map((item) => ({
         id: `comp-${item.id}`,
@@ -363,6 +364,7 @@ export function QuickSearchModal({
     isStoryteller,
     locations,
     npcs,
+    officialItems,
     onClose,
     onOpenAppearance,
     onOpenDice,

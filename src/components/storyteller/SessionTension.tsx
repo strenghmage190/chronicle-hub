@@ -160,20 +160,24 @@ export function SessionTension({ campaignId, system, uid }: {
 }) {
   const [value, setValue] = useState(0);
   const [ready, setReady] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [complicationsOpen, setComplicationsOpen] = useState(false);
   const [clocks, setClocks] = useState<AssimilationObjectiveClock[]>([]);
   const [newClockTitle, setNewClockTitle] = useState("");
   const [newClockTarget, setNewClockTarget] = useState(6);
-  const pending = useRef(false);
+  const valueRef = useRef(0);
+  const clocksRef = useRef<AssimilationObjectiveClock[]>([]);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const clockQueueRef = useRef<Promise<void>>(Promise.resolve());
   const key = stateKeys[system];
   const max = system === "ordem_paranormal" ? membrane.length - 1 : 10;
 
   useEffect(() => onSnapshot(
     doc(requireFirebaseDb(), "campaigns", campaignId, "liveState", key),
     snap => {
-      setValue(snap.data()?.value ?? 0);
+      const next = snap.data()?.value ?? 0;
+      valueRef.current = next;
+      setValue(next);
       setReady(true);
     },
     err => setError(formatFirebaseError(err)),
@@ -185,54 +189,64 @@ export function SessionTension({ campaignId, system, uid }: {
       doc(requireFirebaseDb(), "campaigns", campaignId, "liveState", "assimilationClocks"),
       snap => {
         const raw = snap.data()?.items;
-        setClocks(Array.isArray(raw) ? raw : []);
+        const next = Array.isArray(raw) ? raw : [];
+        clocksRef.current = next;
+        setClocks(next);
       },
       err => setError(formatFirebaseError(err)),
     );
   }, [campaignId, system]);
 
-  async function write(change: (current: number) => number) {
-    if (!ready || pending.current) return;
-    pending.current = true;
-    setBusy(true);
+  function write(change: (current: number) => number) {
+    if (!ready) return;
     setError("");
-    try {
-      const db = requireFirebaseDb();
-      const ref = doc(db, "campaigns", campaignId, "liveState", key);
-      await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(ref);
-        const next = Math.max(0, Math.min(max, change(snapshot.data()?.value ?? 0)));
-        transaction.set(ref, { value: next, updatedAt: serverTimestamp() });
-      });
-    } catch (err) {
-      setError(formatFirebaseError(err));
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
+    const prevValue = valueRef.current;
+    const optimistic = Math.max(0, Math.min(max, change(prevValue)));
+    valueRef.current = optimistic;
+    setValue(optimistic);
+
+    writeQueueRef.current = writeQueueRef.current.then(async () => {
+      try {
+        const db = requireFirebaseDb();
+        const ref = doc(db, "campaigns", campaignId, "liveState", key);
+        await runTransaction(db, async transaction => {
+          const snapshot = await transaction.get(ref);
+          const next = Math.max(0, Math.min(max, change(snapshot.data()?.value ?? 0)));
+          transaction.set(ref, { value: next, updatedAt: serverTimestamp() });
+        });
+      } catch (err) {
+        setError(formatFirebaseError(err));
+      }
+    });
   }
 
-  async function writeClocks(update: (current: AssimilationObjectiveClock[]) => AssimilationObjectiveClock[]) {
+  function writeClocks(update: (current: AssimilationObjectiveClock[]) => AssimilationObjectiveClock[]) {
     setError("");
-    try {
-      const db = requireFirebaseDb();
-      const ref = doc(db, "campaigns", campaignId, "liveState", "assimilationClocks");
-      await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(ref);
-        const current = Array.isArray(snapshot.data()?.items) ? snapshot.data()!.items as AssimilationObjectiveClock[] : [];
-        transaction.set(ref, { items: update(current), updatedAt: serverTimestamp() });
-      });
-    } catch (err) {
-      setError(formatFirebaseError(err));
-    }
+    const nextClocks = update(clocksRef.current);
+    clocksRef.current = nextClocks;
+    setClocks(nextClocks);
+
+    clockQueueRef.current = clockQueueRef.current.then(async () => {
+      try {
+        const db = requireFirebaseDb();
+        const ref = doc(db, "campaigns", campaignId, "liveState", "assimilationClocks");
+        await runTransaction(db, async transaction => {
+          const snapshot = await transaction.get(ref);
+          const current = Array.isArray(snapshot.data()?.items) ? snapshot.data()!.items as AssimilationObjectiveClock[] : [];
+          transaction.set(ref, { items: update(current), updatedAt: serverTimestamp() });
+        });
+      } catch (err) {
+        setError(formatFirebaseError(err));
+      }
+    });
   }
 
-  const handleAddClock = async (e: React.FormEvent) => {
+  const handleAddClock = (e: React.FormEvent) => {
     e.preventDefault();
     const title = newClockTitle.trim();
     if (!title) return;
     setNewClockTitle("");
-    await writeClocks((curr) => [
+    writeClocks((curr) => [
       ...curr,
       { id: safeUuid(), title, successes: 0, target: newClockTarget, pressures: 0 },
     ]);
@@ -243,9 +257,9 @@ export function SessionTension({ campaignId, system, uid }: {
       <SessionTensionView
         system={system}
         value={value}
-        busy={!ready || busy}
-        setValue={next => void write(() => next)}
-        adjust={delta => void write(current => current + delta)}
+        busy={!ready}
+        setValue={next => write(() => next)}
+        adjust={delta => write(current => current + delta)}
         onOpenComplications={system === "assimilacao" ? () => setComplicationsOpen(true) : undefined}
       >
         {system === "assimilacao" && (
@@ -434,9 +448,9 @@ export function SessionTension({ campaignId, system, uid }: {
                 </div>
                 <button
                   type="button"
-                  disabled={busy || value < item.cost}
+                  disabled={!ready || value < item.cost}
                   onClick={() => {
-                    void write((curr) => curr - item.cost);
+                    write((curr) => curr - item.cost);
                     setComplicationsOpen(false);
                   }}
                   className="btn-danger rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40"

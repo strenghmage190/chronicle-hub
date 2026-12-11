@@ -72,7 +72,7 @@ export function SheetCockpitLayout({
       )}
     >
       {/* Topbar única de 48px */}
-      <header className="no-print sticky top-0 z-[var(--z-sticky)] flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/95 px-3 py-1.5 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-[var(--z-sticky)] flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/98 px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={backHref}

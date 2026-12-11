@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   doc,
   onSnapshot,
@@ -26,6 +26,8 @@ export function MasqueradeTension({
   const [target, setTarget] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const pointsRef = useRef(0);
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
   useEffect(
     () =>
       onSnapshot(
@@ -37,33 +39,37 @@ export function MasqueradeTension({
           "masquerade",
         ),
         (snap) => {
-          setPoints(snap.data()?.points ?? 0);
+          const next = snap.data()?.points ?? 0;
+          pointsRef.current = next;
+          setPoints(next);
           setLast(snap.data()?.last ?? "");
         },
         (err) => setError(formatFirebaseError(err)),
       ),
     [campaignId],
   );
-  async function adjust(delta: number) {
-    setBusy(true);
+  function adjust(delta: number) {
     setError("");
-    try {
-      const db = requireFirebaseDb();
-      const ref = doc(db, "campaigns", campaignId, "liveState", "masquerade");
-      await runTransaction(db, async (tx) => {
-        const snap = await tx.get(ref);
-        const current = snap.data()?.points ?? 0;
-        tx.set(ref, {
-          points: Math.max(0, Math.min(10, current + delta)),
-          last: snap.data()?.last ?? "",
-          updatedAt: serverTimestamp(),
+    const optimistic = Math.max(0, Math.min(10, pointsRef.current + delta));
+    pointsRef.current = optimistic;
+    setPoints(optimistic);
+    queueRef.current = queueRef.current.then(async () => {
+      try {
+        const db = requireFirebaseDb();
+        const ref = doc(db, "campaigns", campaignId, "liveState", "masquerade");
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          const current = snap.data()?.points ?? 0;
+          tx.set(ref, {
+            points: Math.max(0, Math.min(10, current + delta)),
+            last: snap.data()?.last ?? "",
+            updatedAt: serverTimestamp(),
+          });
         });
-      });
-    } catch (err) {
-      setError(formatFirebaseError(err));
-    } finally {
-      setBusy(false);
-    }
+      } catch (err) {
+        setError(formatFirebaseError(err));
+      }
+    });
   }
   const stage = points >= 9 ? "Caçada Aberta" : points >= 6 ? "Rastreio FIRSTLIGHT"
     : points >= 3 ? "Atenção Policial" : "Máscara Intacta";

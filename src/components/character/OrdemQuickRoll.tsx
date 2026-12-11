@@ -79,7 +79,7 @@ export function OrdemDirectRollToast({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
-        "no-print fixed right-4 bottom-4 z-[var(--z-toast)] w-[min(365px,calc(100vw-2rem))] rounded-xl border bg-[#141418]/95 p-3 shadow-2xl backdrop-blur-md transition-all",
+        "no-print fixed right-4 bottom-4 z-[var(--z-toast)] w-[min(365px,calc(100vw-2rem))] rounded-xl border bg-[#141418]/98 p-3 shadow-2xl transition-[transform,opacity,border-color]",
         ritualCast?.damageOnly
           ? "border-[#b08d57]/70"
           : isNat20
@@ -312,7 +312,7 @@ export function OrdemModifierPopover({
     <div
       role="dialog"
       aria-label={`Modificadores de ${target.label}`}
-      className="no-print fixed right-4 bottom-20 z-[var(--z-popover)] w-[256px] rounded-xl border border-[#b08d57]/75 bg-[#141418]/98 p-3 shadow-2xl backdrop-blur-md"
+      className="no-print fixed right-4 bottom-20 z-[var(--z-popover)] w-[256px] rounded-xl border border-[#b08d57]/75 bg-[#141418]/98 p-3 shadow-2xl"
     >
       <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
         <div className="min-w-0">

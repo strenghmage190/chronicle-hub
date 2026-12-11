@@ -1,4 +1,4 @@
-import { caminhosData } from "../data/beyonders-data";
+import { PATHWAY_DERIVED_STATS } from "../data/pathwayStats";
 import { computeDerivedFromPrimary } from "../utils/calculations";
 import { getPrimaryPathway } from "../styles/css/novo/app/utils/characterMapping";
 import { characterData as fallbackData } from "../styles/css/novo/app/data/characterData";
@@ -9,7 +9,7 @@ export function combatResources(agent: Record<string, any>, activePrimary = getP
     const normActivePrimary = (activePrimary || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     const isBoon = normActivePrimary === 'CAMINHO DO DEVORADOR' || normActivePrimary === 'CAMINHO DO PATRIARCA';
     const sequence = isBoon ? (ch.boonSequence ?? 9) : (ch.sequence ?? 9);
-    const pathwayData = caminhosData.find((p) => p.pathway === activePrimary);
+    const pathwayData = PATHWAY_DERIVED_STATS[activePrimary];
     let maxVitality = ch.maxVitality ?? fallbackData.vitality.max;
     let maxSpirituality = ch.maxSpirituality ?? fallbackData.spirituality.max;
     const manualMaxVitality = typeof (ch as any).customMaxVitality === 'number' ? (ch as any).customMaxVitality : null;
