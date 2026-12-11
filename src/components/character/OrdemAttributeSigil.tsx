@@ -8,7 +8,6 @@ import {
   type OrdemElement,
 } from "@/lib/systems/ordem";
 import {
-  ORDEM_BRAND_ASSETS,
   getOrdemElementCutoutSrc,
 } from "@/lib/systems/ordemAssets";
 import { cn } from "@/lib/utils";
@@ -67,8 +66,7 @@ export function OrdemAttributeSigil({
     return polarPoint(v.angleDeg, (clamped / 5) * MAX_R).join(",");
   }).join(" ");
 
-  const affinityLogo = affinity ? getOrdemElementCutoutSrc(affinity, "dark") : null;
-  const centerSrc = affinityLogo ?? ORDEM_BRAND_ASSETS.ordoLogo;
+  const affinityLogo = affinity ? getOrdemElementCutoutSrc(affinity, "light") : null;
 
   return (
     <div className="relative mx-auto w-full max-w-[280px] select-none py-1">
@@ -150,16 +148,33 @@ export function OrdemAttributeSigil({
         />
       </svg>
 
-      {/* Central Logo Overlay */}
+      {/* Central Logo / Sigil Overlay */}
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
         aria-hidden="true"
       >
-        <img
-          src={centerSrc}
-          alt=""
-          className="h-7 w-7 object-contain opacity-75 drop-shadow-[0_0_6px_rgba(197,160,89,0.28)]"
-        />
+        {affinityLogo ? (
+          <img
+            src={affinityLogo}
+            alt=""
+            className="h-7 w-7 object-contain opacity-90 drop-shadow-[0_0_6px_rgba(197,160,89,0.28)]"
+          />
+        ) : (
+          <svg
+            viewBox="0 0 32 32"
+            className="h-6 w-6 text-[var(--accent,#c5a059)] opacity-85 drop-shadow-[0_0_6px_rgba(197,160,89,0.3)]"
+            fill="none"
+          >
+            <polygon
+              points="16,4 27,24 5,24"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <circle cx="16" cy="17.5" r="4.5" stroke="currentColor" strokeWidth="1.4" />
+            <circle cx="16" cy="17.5" r="1.6" fill="currentColor" />
+          </svg>
+        )}
       </div>
 
       {/* 5 Circular Double-Ring Brass Medallions */}

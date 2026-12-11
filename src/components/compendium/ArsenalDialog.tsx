@@ -4,7 +4,9 @@ import { createPortal } from "react-dom";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   Anvil,
+  Backpack,
   BookOpen,
+  Check,
   Copy,
   Pencil,
   Plus,
@@ -17,9 +19,11 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useSheetCompendium } from "@/components/character/useSheetCompendium";
 import {
-  gearKind,
-  gearTemplates,
   forgeItem,
+  gearKind,
+  gearStats,
+  gearTemplates,
+  prestige,
   wear,
 } from "@/lib/compendium/arsenal";
 import { filterCompendiumItems } from "@/lib/compendium/merge";
@@ -31,27 +35,91 @@ import { observeGear, saveSheetGear } from "@/lib/firebase/arsenal";
 import { saveHomebrewItem } from "@/lib/firebase/homebrew";
 import { logDiceRoll } from "@/lib/firebase/dice";
 import { WeaponActions } from "./WeaponActions";
-import { GearCard, WeaponEditor } from "./WeaponEditor";
-import { safeUuid } from "@/lib/utils";
+import { WeaponEditor } from "./WeaponEditor";
+import {
+  ArsenalCard,
+  getWeaponSubtypeBucket,
+  isFirearmOrRanged,
+} from "./ArsenalCard";
+import { cn, safeUuid } from "@/lib/utils";
+
+type ArsenalTab = "compendio" | "ficha";
+type TypeFilter = "Todos" | "Branca" | "Fogo" | "Proteção" | "Item";
+type CollectionFilter =
+  | "Todas"
+  | "Livro Base"
+  | "Sobrevivendo ao Horror"
+  | "Suplementos"
+  | "Homebrew"
+  | "Moldes";
+
+const BASE_BOOK_SOURCES = new Set([
+  "Livro de Regras",
+  "Livro Básico",
+  "V20 · Livro Básico",
+  "V20 Core Rulebook",
+  "Assimilação RPG — Livro Base",
+  "Paradox VTM Wiki",
+  "Beyonders 0.982S · Arsenal",
+  "Sistema Livre",
+]);
+
+function matchesCollection(
+  item: CompendiumItem,
+  collection: CollectionFilter,
+): boolean {
+  if (collection === "Todas") return true;
+  if (collection === "Homebrew") return item.origem === "homebrew" && item.livro_fonte !== "Modelo da forja";
+  if (collection === "Moldes") return item.livro_fonte === "Modelo da forja";
+  if (collection === "Sobrevivendo ao Horror") {
+    return item.livro_fonte.toLowerCase().includes("sobrevivendo ao horror");
+  }
+  if (collection === "Livro Base") {
+    return (
+      item.origem === "oficial" &&
+      (BASE_BOOK_SOURCES.has(item.livro_fonte) ||
+        item.livro_fonte.toLowerCase().includes("livro básico") ||
+        item.livro_fonte.toLowerCase().includes("livro base") ||
+        item.livro_fonte.toLowerCase().includes("livro de regras"))
+    );
+  }
+  if (collection === "Suplementos") {
+    return (
+      item.origem === "oficial" &&
+      !matchesCollection(item, "Livro Base") &&
+      !matchesCollection(item, "Sobrevivendo ao Horror")
+    );
+  }
+  return true;
+}
 
 export default function ArsenalDialog({
   characterId,
   canEdit,
   close,
+  initialTab,
 }: {
   characterId?: string;
   canEdit: boolean;
   close?: () => void;
+  initialTab?: ArsenalTab;
 }) {
   const { campaign, member, isStoryteller } = useCampaign();
-  const sys = campaign.system ?? "vtm_v5",
-    { pushToast } = useToast();
+  const sys = campaign.system ?? "vtm_v5";
+  const { pushToast } = useToast();
+
+  const isModal = Boolean(close);
+  const [tab, setTab] = useState<ArsenalTab>(
+    initialTab ?? (isModal || !characterId ? "compendio" : "ficha"),
+  );
+  const [modalOpen, setModalOpen] = useState(false);
   const [owned, setOwned] = useState<CompendiumItem[]>([]);
-  const [source, setSource] = useState(characterId ? "Ficha" : "Todas");
-  const entries = useSheetCompendium(sys, source !== "Ficha");
-  const [kind, setKind] = useState("Todos");
-  const [showFacets, setShowFacets] = useState(false);
-  const [facet, setFacet] = useState("");
+  const entries = useSheetCompendium(sys, isModal || modalOpen || tab === "compendio");
+
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("Todos");
+  const [collectionFilter, setCollectionFilter] =
+    useState<CollectionFilter>("Todas");
+  const [tierFilter, setTierFilter] = useState<string>("");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(24);
   const [draft, setDraft] = useState<CompendiumItem>();
@@ -59,20 +127,24 @@ export default function ArsenalDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
-    if (characterId)
+    if (characterId) {
       return observeGear(campaign.id, characterId, sys, setOwned, (err) =>
         setError(err.message),
       );
+    }
   }, [campaign.id, characterId, sys]);
+
   useEffect(() => {
     function focus(e: KeyboardEvent) {
       if (
-        (!close && document.querySelector('[role="dialog"]')) ||
-        (!close && !searchInput.current?.getClientRects().length)
-      )
+        (!close && !modalOpen) ||
+        draft
+      ) {
         return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !draft) {
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         e.stopImmediatePropagation();
         searchInput.current?.focus();
@@ -80,8 +152,10 @@ export default function ArsenalDialog({
     }
     window.addEventListener("keydown", focus, true);
     return () => window.removeEventListener("keydown", focus, true);
-  }, [draft, close]);
-  const isOwned = source === "Ficha";
+  }, [draft, close, modalOpen]);
+
+  const isOwnedView = tab === "ficha";
+
   const molds = useMemo(
     () =>
       gearTemplates(
@@ -90,35 +164,75 @@ export default function ArsenalDialog({
       ),
     [sys, entries],
   );
-  const templates = source === "Todas" || source === "Moldes" ? molds : [];
-  const pool = (
-    isOwned ? owned : [...templates, ...(source === "Moldes" ? [] : entries)]
-  ).filter(
-    (item) => gearKind(item) && (kind === "Todos" || kind === gearKind(item)),
+
+  const hasSobrevivendo = useMemo(
+    () =>
+      entries.some((i) =>
+        i.livro_fonte.toLowerCase().includes("sobrevivendo ao horror"),
+      ),
+    [entries],
   );
-  const items = filterCompendiumItems(pool, {
-    search,
-    origin:
-      source === "Oficial"
-        ? "oficial"
-        : source === "Homebrew"
-          ? "homebrew"
-          : "todos",
-  });
-  const facets = (i: CompendiumItem) =>
-    [
-      i.subcategoria,
-      i.raridade,
-      ...i.tags,
-      ...[
-        "Categoria",
-        "Qualidade",
-        "Nível de acesso",
-        "Proficiência",
-        "Classe",
-      ].map((k) => i.equipamento?.campos[k]),
-    ].filter((x): x is string => Boolean(x));
-  const visible = items.filter((i) => !facet || facets(i).includes(facet));
+
+  const hasSupplements = useMemo(
+    () => entries.some((i) => matchesCollection(i, "Suplementos")),
+    [entries],
+  );
+
+  const collectionChoices = useMemo<CollectionFilter[]>(() => {
+    const list: CollectionFilter[] = ["Todas", "Livro Base"];
+    if (hasSobrevivendo) list.push("Sobrevivendo ao Horror");
+    if (hasSupplements) list.push("Suplementos");
+    list.push("Homebrew", "Moldes");
+    return list;
+  }, [hasSobrevivendo, hasSupplements]);
+
+  const pool = useMemo(() => {
+    const base = isOwnedView
+      ? owned
+      : collectionFilter === "Moldes"
+        ? molds
+        : collectionFilter === "Todas"
+          ? [...entries, ...molds]
+          : entries;
+    return base.filter((item) => {
+      if (!gearKind(item)) return false;
+      if (typeFilter !== "Todos" && getWeaponSubtypeBucket(item) !== typeFilter) {
+        return false;
+      }
+      if (!isOwnedView && !matchesCollection(item, collectionFilter)) {
+        return false;
+      }
+      if (tierFilter && sys === "ordem_paranormal") {
+        const tierLabel = prestige[gearStats(item).tier] ?? String(gearStats(item).tier);
+        if (tierLabel !== tierFilter) return false;
+      }
+      return true;
+    });
+  }, [
+    isOwnedView,
+    owned,
+    collectionFilter,
+    molds,
+    entries,
+    typeFilter,
+    tierFilter,
+    sys,
+  ]);
+
+  const visible = useMemo(
+    () =>
+      filterCompendiumItems(pool, {
+        search,
+        origin: "todos",
+      }),
+    [pool, search],
+  );
+
+  const ownedNames = useMemo(
+    () => new Set(owned.map((i) => i.nome.trim().toLowerCase())),
+    [owned],
+  );
+
   const start = (item: CompendiumItem, edit?: string) => {
     setError("");
     setEditing(edit);
@@ -127,8 +241,9 @@ export default function ArsenalDialog({
       : { ...cloneItemAsHomebrew(item), id: safeUuid("hb"), nome: item.nome };
     setDraft(copy);
   };
+
   async function save(item: CompendiumItem, share: boolean, editId?: string) {
-    if (characterId)
+    if (characterId) {
       await saveSheetGear(
         campaign.id,
         characterId,
@@ -139,13 +254,16 @@ export default function ArsenalDialog({
         undefined,
         editId ? draft : undefined,
       );
-    else await saveHomebrewItem(campaign.id, member.uid, item);
+    } else {
+      await saveHomebrewItem(campaign.id, member.uid, item);
+    }
     pushToast({
       title: characterId ? "Inventário atualizado" : "Homebrew salvo",
       description: item.nome,
       variant: "success",
     });
   }
+
   async function action(fn: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
@@ -158,6 +276,7 @@ export default function ArsenalDialog({
       setBusy(false);
     }
   }
+
   function adjust(
     item: CompendiumItem,
     key: string,
@@ -188,14 +307,16 @@ export default function ArsenalDialog({
       ),
     );
   }
-  const overlay = (content: ReactNode) =>
+
+  const overlay = (node: ReactNode) =>
     typeof document === "undefined"
       ? null
       : createPortal(
-          content,
+          node,
           document.getElementById("campaign-modal-root") ?? document.body,
         );
-  if (draft)
+
+  if (draft) {
     return overlay(
       <WeaponEditor
         initial={draft}
@@ -206,247 +327,389 @@ export default function ArsenalDialog({
         onClose={() => setDraft(undefined)}
       />,
     );
-  const content = (
-    <div className="grid min-w-0 gap-4">
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="codex-filter min-h-11"
-          aria-pressed={!isOwned}
-          onClick={() => {
-            setSource("Todas");
-            setFacet("");
-          }}
-        >
-          <BookOpen size={16} />
-          Compêndio de armas e itens
-        </button>
-        {canEdit && (
-          <button
-            type="button"
-            className="codex-filter min-h-11"
-            onClick={() => start(forgeItem(sys, "Arma"))}
-          >
-            <Anvil size={16} />
-            Forja
-          </button>
+  }
+
+  const renderCard = (item: CompendiumItem) => {
+    const f = item.equipamento?.campos ?? {};
+    const alreadyOwned = ownedNames.has(item.nome.trim().toLowerCase());
+    const showAmmo =
+      isOwnedView && canEdit && isFirearmOrRanged(item) && Number(f.Pente) > 0;
+
+    return (
+      <ArsenalCard
+        key={item.id}
+        item={item}
+        owned={isOwnedView || alreadyOwned}
+        extra={
+          <>
+            {isOwnedView && item.arma && (
+              <WeaponActions
+                item={item}
+                characterId={characterId}
+                onDamage={async (result, critical) => {
+                  await logDiceRoll(campaign.id, {
+                    rollerUid: member.uid,
+                    rollerName: member.displayName,
+                    system: sys,
+                    rollType: "compendium",
+                    label: item.nome,
+                    summary: result.summary,
+                    details: {
+                      characterId: characterId!,
+                      total: result.total,
+                    },
+                    outcome: critical ? "critical" : "effect",
+                  });
+                  pushToast({
+                    title: item.nome,
+                    description: result.summary,
+                    variant: "success",
+                  });
+                }}
+              />
+            )}
+            {showAmmo && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  className="btn-ghost-glass min-h-8 rounded-md px-2 text-[11px]"
+                  disabled={
+                    busy || Number(f["Munição atual"] ?? f.Pente) <= 0
+                  }
+                  onClick={() =>
+                    adjust(item, "Munição atual", (v) =>
+                      String(
+                        Math.max(
+                          0,
+                          Number(v["Munição atual"] ?? v.Pente) - 1,
+                        ),
+                      ),
+                    )
+                  }
+                >
+                  −1 munição ({f["Munição atual"] ?? f.Pente}/{f.Pente})
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost-glass min-h-8 rounded-md px-2 text-[11px]"
+                  disabled={busy}
+                  onClick={() =>
+                    adjust(item, "Munição atual", (v) => v.Pente)
+                  }
+                >
+                  Recarregar
+                </button>
+              </div>
+            )}
+            {isOwnedView && canEdit && sys === "assimilacao" && (
+              <ChoiceChips
+                label="Durabilidade"
+                value={f.Durabilidade ?? wear[0]}
+                choices={wear.map((value) => ({ label: value, value }))}
+                onChange={(value) =>
+                  void adjust(item, "Durabilidade", () => value)
+                }
+              />
+            )}
+          </>
+        }
+        footer={
+          <>
+            {canEdit ? (
+              <button
+                type="button"
+                className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                onClick={() => start(item, isOwnedView ? item.id : undefined)}
+              >
+                {isOwnedView ? <Pencil size={13} /> : <Copy size={13} />}
+                {isOwnedView ? "Modificar" : "Clonar na forja"}
+              </button>
+            ) : (
+              <span />
+            )}
+
+            {!isOwnedView && characterId && canEdit && (
+              <button
+                type="button"
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors",
+                  alreadyOwned
+                    ? "border border-[var(--accent)]/40 bg-[var(--accent)]/15 text-[var(--accent)] hover:bg-[var(--accent)]/25"
+                    : "btn-accent",
+                )}
+                disabled={busy}
+                onClick={() =>
+                  f.Classe === "Artefato Selado" &&
+                  ["Poder contido", "Selamento", "Preço vivo"].some(
+                    (k) => !f[k]?.trim(),
+                  )
+                    ? start(item)
+                    : action(() => save(item, false))
+                }
+              >
+                {alreadyOwned ? <Check size={13} /> : <Plus size={13} />}
+                {alreadyOwned ? "Na ficha (+1)" : "Equipar"}
+              </button>
+            )}
+          </>
+        }
+      />
+    );
+  };
+
+  // Inline sheet Inventory view (narrow column inside sheet): shows equipped gear + launcher buttons for wide modal
+  if (!isModal) {
+    return (
+      <section aria-label="Arsenal da ficha" className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Backpack size={16} className="text-[var(--accent)]" />
+            <h3 className="font-display text-sm font-semibold tracking-wide text-[var(--text-primary)]">
+              Arsenal equipado ({owned.length})
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              className="btn-ghost-glass inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs"
+              onClick={() => {
+                setTab("compendio");
+                setModalOpen(true);
+              }}
+            >
+              <BookOpen size={14} />
+              Compêndio
+            </button>
+            {canEdit && (
+              <button
+                type="button"
+                className="btn-accent inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs"
+                onClick={() => start(forgeItem(sys, "Arma"))}
+              >
+                <Anvil size={14} />
+                Forjar
+              </button>
+            )}
+          </div>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-xs text-rose-400">
+            {error}
+          </p>
         )}
-      </div>
-      <label className="flex min-w-0 items-center gap-2">
-        <Search size={18} />
-        <input
-          className="input-dark min-w-0 flex-1"
-          ref={searchInput}
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setLimit(24);
-          }}
-          aria-label="Buscar no arsenal"
-          placeholder="Buscar por nome ou tag (Ctrl+K)"
-        />
-      </label>
-      <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-        <ChoiceChips
-          label="Origem"
-          value={source}
-          choices={[
-            ...(characterId ? ["Ficha"] : []),
-            "Todas",
-            "Oficial",
-            "Homebrew",
-            "Moldes",
-          ].map((value) => ({ label: value, value }))}
-          onChange={(v) => {
-            setSource(v);
-            setFacet("");
-            setLimit(24);
-          }}
-        />
-        <ChoiceChips
-          label="Tipo"
-          value={kind}
-          choices={["Todos", "Arma", "Proteção", "Item"].map((value) => ({
-            label: value,
-            value,
-          }))}
-          onChange={(v) => {
-            setKind(v);
-            setFacet("");
-            setLimit(24);
-          }}
-        />
-      </div>
-      {items.length > 0 && (
-        <div>
-          <button
-            type="button"
-            aria-expanded={showFacets}
-            className="codex-filter min-h-11"
-            onClick={() => setShowFacets(!showFacets)}
-          >
-            Categoria, qualidade e tags{facet && " · " + facet}
-          </button>
-          {showFacets && (
-            <ChoiceChips
-              label="Filtros do sistema"
-              scroll
-              value={facet}
-              choices={[
-                { value: "", label: "Todos" },
-                ...[...new Set(items.flatMap(facets))]
-                  .sort()
-                  .map((value) => ({ value, label: value })),
-              ]}
-              onChange={(v) => {
-                setFacet(v);
+
+        {owned.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)]/40 p-4 text-center text-xs text-[var(--text-secondary)]">
+            Nenhum equipamento na ficha. Abra o <strong>Compêndio</strong> ou a{" "}
+            <strong>Forja</strong> para adicionar armas e itens.
+          </div>
+        ) : (
+          <div className="grid min-w-0 gap-2.5">
+            {owned.map(renderCard)}
+          </div>
+        )}
+
+        {modalOpen && (
+          <ArsenalDialog
+            characterId={characterId}
+            canEdit={canEdit}
+            initialTab={tab}
+            close={() => setModalOpen(false)}
+          />
+        )}
+      </section>
+    );
+  }
+
+  // Wide Modal view (max-w-5xl, h-[86dvh], fixed header + scrollable grid)
+  return overlay(
+    <Modal
+      open
+      title="Arsenal e Forja"
+      onClose={close!}
+      maxWidthClass="max-w-5xl"
+      frameClassName="h-[86dvh]"
+      bodyClassName="flex flex-col overflow-hidden p-0"
+      emblem={<Swords aria-hidden />}
+    >
+      {/* Cabeçalho Fixo */}
+      <div
+        data-system={sys}
+        className="arsenal-header shrink-0 space-y-2.5 px-5 py-3 sm:px-6"
+      >
+        {/* 3 Abas Principais */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="arsenal-tabs">
+            <button
+              type="button"
+              aria-pressed={tab === "compendio"}
+              onClick={() => setTab("compendio")}
+              className="arsenal-tab"
+            >
+              <BookOpen size={14} />
+              Compêndio de Arsenal
+            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => start(forgeItem(sys, "Arma"))}
+                className="arsenal-tab"
+              >
+                <Anvil size={14} />
+                Forjar Arma / Item
+              </button>
+            )}
+            {characterId && (
+              <button
+                type="button"
+                aria-pressed={tab === "ficha"}
+                onClick={() => setTab("ficha")}
+                className="arsenal-tab"
+              >
+                <Backpack size={14} />
+                Na Ficha ({owned.length})
+              </button>
+            )}
+          </div>
+
+          <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+            {visible.length} {visible.length === 1 ? "item" : "itens"}
+          </span>
+        </div>
+
+        {/* Busca + Filtros de 1 linha */}
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+          <label className="relative flex min-w-0 flex-1 items-center">
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3 text-[var(--text-muted)]"
+            />
+            <input
+              className="input-dark h-9 w-full min-w-0 pl-9 pr-3 text-xs"
+              ref={searchInput}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
                 setLimit(24);
               }}
+              aria-label="Buscar no arsenal"
+              placeholder="Buscar por nome, tag ou efeito (Ctrl+K)"
             />
-          )}
+          </label>
+
+          {/* Filtro rápido de Tipo */}
+          <div className="flex flex-wrap items-center gap-1">
+            {(
+              [
+                ["Todos", "Todos"],
+                ["Branca", "Armas Brancas"],
+                ["Fogo", "Armas de Fogo"],
+                ["Proteção", "Proteções"],
+                ["Item", "Itens"],
+              ] as const
+            ).map(([val, lbl]) => (
+              <button
+                key={val}
+                type="button"
+                aria-pressed={typeFilter === val}
+                onClick={() => {
+                  setTypeFilter(val);
+                  setLimit(24);
+                }}
+                className="arsenal-chip"
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
         </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {!visible.length && (
-        <p role="status">
-          {isOwned
-            ? "Nenhum item da ficha corresponde à busca."
-            : "Nenhum item encontrado."}
-        </p>
-      )}
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        {visible.slice(0, limit).map((item) => {
-          const f = item.equipamento?.campos ?? {};
-          return (
-            <article key={item.id} className="rpg-panel min-w-0 space-y-3 p-4">
-              <GearCard item={item} />
-              <p className="text-xs text-[var(--text-muted)]">
-                {item.livro_fonte}
-              </p>
-              {isOwned && item.arma && (
-                <WeaponActions
-                  item={item}
-                  characterId={characterId}
-                  onDamage={async (result, critical) => {
-                    await logDiceRoll(campaign.id, {
-                      rollerUid: member.uid,
-                      rollerName: member.displayName,
-                      system: sys,
-                      rollType: "compendium",
-                      label: item.nome,
-                      summary: result.summary,
-                      details: {
-                        characterId: characterId!,
-                        total: result.total,
-                      },
-                      outcome: critical ? "critical" : "effect",
-                    });
-                    pushToast({
-                      title: item.nome,
-                      description: result.summary,
-                      variant: "success",
-                    });
+
+        {/* Coleção / Fonte + Categoria (Ordem) em 1 linha */}
+        {!isOwnedView && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Fonte:
+              </span>
+              {collectionChoices.map((col) => (
+                <button
+                  key={col}
+                  type="button"
+                  aria-pressed={collectionFilter === col}
+                  onClick={() => {
+                    setCollectionFilter(col);
+                    setLimit(24);
                   }}
-                />
-              )}
-              <div className="flex flex-wrap gap-2">
-                {!isOwned && characterId && canEdit && (
+                  className="arsenal-chip"
+                >
+                  {col}
+                </button>
+              ))}
+            </div>
+
+            {sys === "ordem_paranormal" && (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Cat.:
+                </span>
+                {["", ...prestige].map((cat) => (
                   <button
-                    className="codex-filter min-h-11"
-                    disabled={busy}
-                    onClick={() =>
-                      f.Classe === "Artefato Selado" &&
-                      ["Poder contido", "Selamento", "Preço vivo"].some(
-                        (k) => !f[k]?.trim(),
-                      )
-                        ? start(item)
-                        : action(() => save(item, false))
-                    }
+                    key={cat || "all"}
+                    type="button"
+                    aria-pressed={tierFilter === cat}
+                    onClick={() => {
+                      setTierFilter(cat);
+                      setLimit(24);
+                    }}
+                    className="arsenal-chip font-mono-num"
                   >
-                    <Plus size={16} />
-                    Adicionar à ficha
+                    {cat ? cat : "Todas"}
                   </button>
-                )}
-                {canEdit && (
-                  <button
-                    className="codex-filter min-h-11"
-                    onClick={() => start(item, isOwned ? item.id : undefined)}
-                  >
-                    {isOwned ? <Pencil size={16} /> : <Copy size={16} />}
-                    {isOwned ? "Modificar" : "Clonar na forja"}
-                  </button>
-                )}
-                {isOwned && canEdit && Number(f.Pente) > 0 && (
-                  <>
-                    <button
-                      className="codex-filter"
-                      disabled={
-                        busy || Number(f["Munição atual"] ?? f.Pente) <= 0
-                      }
-                      onClick={() =>
-                        adjust(item, "Munição atual", (v) =>
-                          String(
-                            Math.max(
-                              0,
-                              Number(v["Munição atual"] ?? v.Pente) - 1,
-                            ),
-                          ),
-                        )
-                      }
-                    >
-                      −1 munição ({f["Munição atual"] ?? f.Pente}/{f.Pente})
-                    </button>
-                    <button
-                      className="codex-filter"
-                      disabled={busy}
-                      onClick={() =>
-                        adjust(item, "Munição atual", (v) => v.Pente)
-                      }
-                    >
-                      Recarregar
-                    </button>
-                  </>
-                )}
+                ))}
               </div>
-              {isOwned && canEdit && sys === "assimilacao" && (
-                <ChoiceChips
-                  label="Durabilidade"
-                  value={f.Durabilidade ?? wear[0]}
-                  choices={wear.map((value) => ({ label: value, value }))}
-                  onChange={(value) =>
-                    void adjust(item, "Durabilidade", () => value)
-                  }
-                />
-              )}
-            </article>
-          );
-        })}
+            )}
+          </div>
+        )}
       </div>
-      {visible.length > limit && (
-        <button
-          className="btn-ghost-glass"
-          onClick={() => setLimit(limit + 24)}
-        >
-          Carregar mais
-        </button>
-      )}
-    </div>
-  );
-  return close ? (
-    overlay(
-      <Modal
-        open
-        title="Arsenal e forja"
-        onClose={close}
-        maxWidthClass="max-w-5xl"
-        emblem={<Swords aria-hidden />}
+
+      {/* Corpo Rolável */}
+      <div
+        data-system={sys}
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6"
       >
-        {content}
-      </Modal>,
-    )
-  ) : (
-    <section aria-label="Arsenal da ficha" className="rpg-panel min-w-0 p-4">
-      {content}
-    </section>
+        {error && (
+          <p role="alert" className="mb-3 text-xs text-rose-400">
+            {error}
+          </p>
+        )}
+        {!visible.length ? (
+          <p
+            role="status"
+            className="rounded-xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--text-secondary)]"
+          >
+            {isOwnedView
+              ? "Nenhum item da ficha corresponde à busca."
+              : "Nenhum item encontrado com esses filtros."}
+          </p>
+        ) : (
+          <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {visible.slice(0, limit).map(renderCard)}
+          </div>
+        )}
+
+        {visible.length > limit && (
+          <div className="mt-4 flex justify-center">
+            <button
+              type="button"
+              className="btn-ghost-glass min-h-10 rounded-lg px-4 text-xs"
+              onClick={() => setLimit(limit + 24)}
+            >
+              Carregar mais ({visible.length - limit} restantes)
+            </button>
+          </div>
+        )}
+      </div>
+    </Modal>,
   );
 }

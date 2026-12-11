@@ -14,6 +14,8 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   maxWidthClass?: string;
+  frameClassName?: string;
+  bodyClassName?: string;
 }
 
 export function Modal({
@@ -26,6 +28,8 @@ export function Modal({
   children,
   footer,
   maxWidthClass = "max-w-lg",
+  frameClassName,
+  bodyClassName,
 }: ModalProps) {
   const titleId = useId();
   const frame = useRef<HTMLDivElement>(null);
@@ -72,6 +76,7 @@ export function Modal({
         className={cn(
           "rpg-modal-frame flex max-h-[90vh] w-full flex-col overflow-hidden",
           maxWidthClass,
+          frameClassName,
         )}
       >
         {(["tl", "tr", "bl", "br"] as const).map((pos) => (
@@ -113,7 +118,7 @@ export function Modal({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+        <div className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6", bodyClassName)}>
           {children}
         </div>
 

@@ -32,12 +32,14 @@ export function Arsenal({
         <ArsenalDialog
           characterId={characterId}
           canEdit={canEdit}
+          initialTab="compendio"
           close={() => setOpen(false)}
         />
       )}
     </>
   );
 }
+
 export function InventoryArsenal({
   characterId,
   canEdit = true,
