@@ -81,7 +81,7 @@ export function ImageUpload({
       onChange(url);
       pushToast({
         title: "Imagem enviada!",
-        description: "Hospedada no Cloudinary e pronta para uso.",
+        description: "Imagem pronta para uso.",
         variant: "success",
       });
     } catch (err) {
@@ -153,8 +153,8 @@ export function ImageUpload({
                 onClick={() => inputRef.current?.click()}
                 title={
                   isCloudinaryConfigured
-                    ? "Enviar arquivo via Cloudinary (upload assinado)"
-                    : "Configure o Cloudinary no .env.local para upload direto"
+                    ? "Enviar arquivo de imagem"
+                    : "Use o campo de URL para adicionar a imagem"
                 }
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-45"
               >
@@ -272,8 +272,7 @@ export function ImageUpload({
 
       {!disabled && !isCloudinaryConfigured && !hasAssimilacaoLibrary && !bey ? (
         <p className="text-[11px] text-[var(--text-muted)]">
-          Upload direto desativado (cole uma URL de imagem ou configure Cloudinary em{" "}
-          <code>.env.local</code>).
+          Cole a URL da imagem.
         </p>
       ) : null}
 

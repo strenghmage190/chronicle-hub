@@ -303,18 +303,18 @@ export function ArsenalCard({
         className,
       )}
     >
-      {/* Faixa 1 — Cabeçalho (1 linha) */}
-      <div className="flex min-w-0 items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
+      {/* Faixa 1 — Cabeçalho */}
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-2.5">
           <span aria-hidden="true" className="arsenal-card-emblem shrink-0">
             <Icon size={16} />
           </span>
           <div className="min-w-0">
-            <h3 className="truncate font-display text-[15px] font-semibold leading-tight text-[var(--text-primary)]">
+            <h3 className="[overflow-wrap:anywhere] font-display text-[15px] font-semibold leading-tight text-[var(--text-primary)]">
               {item.nome || "Sem nome"}
             </h3>
             {subtitleParts.length > 0 && (
-              <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
+              <p className="mt-0.5 [overflow-wrap:anywhere] text-[11px] text-[var(--text-muted)]">
                 {subtitleParts.join(" · ")}
               </p>
             )}
@@ -323,7 +323,7 @@ export function ArsenalCard({
         {badge && (
           <span
             className={cn(
-              "font-mono-num shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-xs",
+              "font-mono-num max-w-full [overflow-wrap:anywhere] rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-xs",
               badge.toneClass,
             )}
           >
@@ -333,21 +333,21 @@ export function ArsenalCard({
       </div>
 
       {/* Faixa 2 — Grade de 4 Micro-Métricas */}
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1.5">
         {metrics.map((m, idx) => (
           <div
             key={idx}
             data-primary={idx === 0 ? "true" : undefined}
             className="arsenal-metric min-w-0"
           >
-            <div className="truncate text-[9px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="[overflow-wrap:anywhere] text-[9px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {m.label}
             </div>
-            <div className="font-mono-num truncate text-xs font-bold text-[var(--text-primary)]">
+            <div className="font-mono-num [overflow-wrap:anywhere] text-xs font-bold text-[var(--text-primary)]">
               {m.value}
             </div>
             {m.sub && (
-              <div className="truncate text-[10px] text-[var(--text-secondary)]">
+              <div className="[overflow-wrap:anywhere] text-[10px] text-[var(--text-secondary)]">
                 {m.sub}
               </div>
             )}

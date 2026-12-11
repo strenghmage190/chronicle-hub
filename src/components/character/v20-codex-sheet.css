@@ -36,9 +36,14 @@
     transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
   }
   .v20-blood-pip[data-filled="true"] {
-    border-color: #fda4af;
-    background: radial-gradient(circle at 35% 30%, #dc2626, #7f1d1d 70%, #450a0a);
-    box-shadow: 0 0 6px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    border-color: color-mix(in srgb, var(--v20-crimson), var(--v20-gold) 45%);
+    background: var(--v20-crimson);
+  }
+
+  .v20-willpower [aria-pressed="true"] {
+    background: var(--v20-gold);
+    border-color: var(--v20-gold);
+    box-shadow: none;
   }
   .v20-blood-pip:not(:disabled):hover {
     transform: scale(1.1);
@@ -55,6 +60,8 @@
 }
 
 @media print {
+  .v20-codex-sheet .sheet-cockpit-columns > * { display: block; }
+
   @page {
     size: A4 portrait;
     margin: 12mm;

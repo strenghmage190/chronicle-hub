@@ -409,7 +409,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
         )}
       >
         {/* Header */}
-        <section className="grid gap-5 lg:grid-cols-[200px_1fr]">
+        <section className="grid items-start gap-3 sm:grid-cols-[minmax(8rem,10rem)_minmax(0,1fr)]">
           <div className="space-y-2.5">
             {character.avatarUrl ? (
               <img
@@ -418,7 +418,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
                 className="aspect-square w-full max-w-[200px] rounded-[var(--radius-card)] border border-[var(--border)] object-cover"
               />
             ) : (
-              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-[var(--radius-card)] border border-zinc-700 bg-zinc-900 p-4 text-center">
+              <div className="flex aspect-square w-full max-w-[200px] flex-col items-center justify-center rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
                 <span className="font-display text-5xl font-bold text-[var(--text-primary)]">
                   {character.name.slice(0, 1).toUpperCase()}
                 </span>
@@ -438,7 +438,7 @@ export function GenericCharacterSheet({ characterId }: { characterId: string }) 
             ) : null}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid content-start gap-x-3 gap-y-2 sm:grid-cols-2">
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase">
                 Personagem

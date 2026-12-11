@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
 import "./v20-codex-sheet.css";
 
@@ -10,16 +11,13 @@ import {
   Backpack,
   BookMarked,
   BookOpen,
-  Check,
   Dices,
   Droplet,
   Flame,
   Heart,
-  Loader2,
   Lock,
   Minus,
   Plus,
-  Printer,
   Shield,
   Sparkles,
   Trash2,
@@ -347,18 +345,16 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
       data-edition="vtm_v20"
       data-blood-low={v20.bloodPoolCurrent <= 3 ? "true" : "false"}
       data-wound-penalty={woundPenalty === null ? "torpor" : String(Math.abs(woundPenalty))}
-      className="system-surface edition-sheet v20-codex-sheet mx-auto max-w-6xl space-y-5 overflow-x-hidden px-4 py-5 pb-24 sm:px-6"
+      className={cn("system-surface edition-sheet v20-codex-sheet", flash === "damage" && "animate-damage-flash", flash === "xp" && "animate-xp-glow")}
     >
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/c/${campaign.id}/characters`}
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          <ArrowLeft className="h-4 w-4" /> Voltar para Fichas
-        </Link>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Arsenal characterId={characterId} canEdit={canEdit}/>
+      <SheetCockpitLayout
+        backHref={`/c/${campaign.id}/characters`}
+        saveStatusText={saveState === "saving" ? "Salvando..." : "Salvo"}
+        arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit} />}
+        onPrint={() => window.print()}
+        onOpenDice={() => requestDiceRoll({ label: "Teste V20", characterId, characterName: character.name })}
+        mobileLabels={{ vitals: "Identidade", center: "Ficha", skills: "Vitais" }}
+        headerStatus={<>
           {isStoryteller && members.length > 0 ? (
             <label className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)]">
               <span>Dono:</span>
@@ -385,26 +381,6 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               </select>
             </label>
           ) : null}
-
-          {saveState === "saving" ? (
-            <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-muted)]" /> Salvando...
-            </span>
-          ) : saveState === "saved" ? (
-            <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
-              <Check className="h-3.5 w-3.5" /> Salvo
-            </span>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="btn-ghost-glass inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-medium"
-            title="Imprimir ou salvar ficha como PDF"
-          >
-            <Printer className="h-3.5 w-3.5" /> Imprimir / PDF
-          </button>
-
           {canEdit ? (
             <button
               type="button"
@@ -414,33 +390,18 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               <Trash2 className="h-3.5 w-3.5" /> Excluir
             </button>
           ) : null}
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          "v20-panel relative space-y-6 overflow-hidden rounded-[var(--radius-card)] bg-[var(--bg-surface)]/95 p-4 shadow-2xl sm:p-6",
-          flash === "damage" && "animate-damage-flash",
-          flash === "xp" && "animate-xp-glow"
-        )}
-      >
-        <img
-          src="/images/wod/logos/vtm-ankh-white.webp"
-          alt=""
-          aria-hidden="true"
-          className="no-print pointer-events-none absolute -top-6 right-4 h-44 w-auto opacity-[0.045]"
-        />
-        {/* Header */}
-        <section className="grid gap-5 lg:grid-cols-[200px_1fr]">
+        </>}
+        leftColumn={
+        <section className="v20-panel grid min-w-0 content-start gap-3 rounded-lg bg-[var(--bg-surface)] p-3">
           <div className="space-y-2.5">
             {character.avatarUrl ? (
               <img
                 src={character.avatarUrl}
                 alt={character.name}
-                className="aspect-square w-full max-w-[200px] rounded-[var(--radius-card)] border border-[var(--border)] object-cover"
+                className="aspect-square w-full max-w-[144px] mx-auto rounded-[var(--radius-card)] border border-[var(--border)] object-cover"
               />
             ) : (
-              <div className="relative flex aspect-square w-full max-w-[200px] flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
+              <div className="relative flex aspect-square w-full max-w-[144px] mx-auto flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-base)] p-4 text-center">
                 <WodSymbol
                   src={getClanSymbolSrc(character.clan)}
                   alt={character.clan}
@@ -465,7 +426,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             ) : null}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-2 gap-2 [&_input]:min-w-0 [&_select]:w-full">
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
                 Personagem (V20)
@@ -538,7 +499,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="col-span-2 grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
                   Geração
@@ -567,11 +528,11 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               </div>
             </div>
 
-            <div className="space-y-1 sm:col-span-2 lg:col-span-3">
+            <div className="space-y-1 col-span-2">
               <label className="text-[11px] font-semibold text-[var(--text-muted)] uppercase">
                 Conceito & Fraqueza do Clã
               </label>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2">
                 <input
                   type="text"
                   disabled={!canEdit}
@@ -592,9 +553,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </div>
           </div>
         </section>
-
-        {/* Core V20 Trackers */}
-        <section className="grid gap-4 lg:grid-cols-3">
+        }
+        rightColumn={
+        <section className="grid gap-3">
           {/* Blood Pool */}
           <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
             <div className="flex items-center justify-between">
@@ -683,14 +644,14 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
           <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/80 p-4">
             <div>
               <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5 font-semibold text-violet-300">
+                <span className="flex items-center gap-1.5 font-semibold text-[var(--v20-gold)]">
                   <Shield className="h-3.5 w-3.5" /> Força de Vontade
                 </span>
                 <span className="font-mono-num text-[11px] text-[var(--text-secondary)]">
                   Temp {v20.willpowerTemp} / Perm {v20.willpowerPerm}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="v20-willpower flex flex-wrap items-center justify-between gap-2">
                 <DotRating
                   label="Permanente"
                   value={v20.willpowerPerm}
@@ -718,7 +679,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                     <button
                       type="button"
                       onClick={() => void handleAdjustV20("willpowerTemp", 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-violet-700/60 bg-violet-950/60 text-xs text-violet-200"
+                      className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] border border-[var(--v20-gold)]/60 bg-[var(--v20-gold)]/10 text-xs text-[var(--v20-gold)]"
                     >
                       +
                     </button>
@@ -780,7 +741,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </div>
           </div>
         </section>
-
+        }
+        centerColumn={
+          <div className="@container space-y-3">
         {/* Tabs */}
         <div className="flex flex-wrap gap-1.5 border-b border-[var(--border)] pb-2">
           <V20TabBtn
@@ -814,7 +777,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         {/* Tab: Attributes, 30 Abilities & Virtues */}
         {activeTab === "traits" ? (
           <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
               {(["physical", "social", "mental"] as const).map((cat) => (
                 <div
                   key={cat}
@@ -851,7 +814,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
               ))}
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
               {(
                 [
                   { cat: "talents", title: "Talentos (10)" },
@@ -911,7 +874,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             </div>
 
             {/* Virtues */}
-            <div className="grid gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4 sm:grid-cols-3">
+            <div className="grid gap-4 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4 @xl:grid-cols-3">
               <div className="space-y-1.5">
                 <select
                   disabled={!canEdit}
@@ -994,7 +957,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
 
         {/* Tab: Disciplines & Backgrounds */}
         {activeTab === "disciplines" ? (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 @2xl:grid-cols-2">
             {/* Disciplines */}
             <div className="space-y-3 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/60 p-4">
               <div className="flex items-center justify-between">
@@ -1166,7 +1129,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
 
         {/* Tab: Merits, Flaws & Notes */}
         {activeTab === "merits" ? (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 @2xl:grid-cols-2">
             <div className="space-y-4">
               <V20TraitListBox
                 title="Qualidades"
@@ -1216,7 +1179,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             entityTitle={character.name}
           />
         ) : null}
-      </div>
+          </div>
+        }
+      />
 
       <CompendiumDrawer
         open={compendium.open}
