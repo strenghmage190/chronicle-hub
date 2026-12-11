@@ -1,14 +1,159 @@
 /* ==========================================================================
-   Landing Page — Slate-Blue Dot Grid & Utilities
+   Landing Page — Editorial Tabletop Atmosphere & Hero Utilities
    ========================================================================== */
 
 .landing-dot-grid {
   background-color: #09090d;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(212, 163, 89, 0.06), transparent 60%),
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
 }
 
 .landing-heading {
   font-family: var(--font-space-grotesk), var(--font-inter), sans-serif;
+}
+
+.landing-hero-spotlight {
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 24%, rgba(212, 163, 89, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 40% at 22% 72%, rgba(159, 18, 57, 0.11) 0%, transparent 62%),
+    radial-gradient(ellipse 75% 58% at 50% 36%, rgba(9, 9, 13, 0.22) 0%, rgba(9, 9, 13, 0.82) 72%, #09090d 100%);
+}
+
+.landing-hero-grid-overlay {
+  background-image:
+    linear-gradient(to right, rgba(212, 163, 89, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 163, 89, 0.04) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, #000 15%, transparent 78%);
+}
+
+.landing-gold-text {
+  color: #e4b96d;
+  text-shadow: 0 0 28px rgba(212, 163, 89, 0.28);
+}
+
+.landing-hero-badge {
+  border: 1px solid rgba(212, 163, 89, 0.28);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+}
+
+.landing-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f1e6d0 100%);
+  color: #09090d;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 12px 36px rgba(212, 163, 89, 0.2),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.landing-cta-primary:hover {
+  background: linear-gradient(180deg, #e7bf7d 0%, #d4a359 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 220, 0.65),
+    0 14px 42px rgba(212, 163, 89, 0.32),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  transform: translateY(-1px);
+}
+
+.landing-cta-primary:active {
+  transform: translateY(0);
+}
+
+.landing-cta-primary:focus-visible,
+.landing-cta-secondary:focus-visible,
+.landing-nav-link:focus-visible {
+  outline: 2px solid #d4a359;
+  outline-offset: 3px;
+}
+
+.landing-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e4e4e7;
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.landing-cta-secondary:hover {
+  border-color: rgba(212, 163, 89, 0.48);
+  background: rgba(212, 163, 89, 0.09);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.landing-nav-link {
+  position: relative;
+  border-radius: 6px;
+  padding: 6px 2px;
+  transition: color 180ms ease;
+}
+
+.landing-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d4a359, transparent);
+  transform: scaleX(0);
+  transition: transform 200ms ease;
+}
+
+.landing-nav-link:hover::after,
+.landing-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.landing-system-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  color: rgba(228, 228, 231, 0.78);
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+
+.landing-system-pill:hover {
+  border-color: rgba(212, 163, 89, 0.32);
+  background: rgba(212, 163, 89, 0.06);
+  color: #f4f4f5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-cta-primary,
+  .landing-cta-secondary,
+  .landing-nav-link::after,
+  .landing-system-pill {
+    transition: none;
+  }
+
+  .landing-cta-primary:hover,
+  .landing-cta-secondary:hover {
+    transform: none;
+  }
 }
 
