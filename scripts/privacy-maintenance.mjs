@@ -1,5 +1,7 @@
 // Run with a short-lived operator access token on stdin. Default mode is a read-only inventory.
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import sharp from "sharp";
 const [project, mode = "inventory"] = process.argv.slice(2);
 if (!/^[a-z][a-z0-9-]{4,29}$/.test(project ?? "") || !["inventory", "migrate"].includes(mode)) throw Error("Uso: privacy-maintenance.mjs PROJECT inventory|migrate");
 const token = readFileSync(0, "utf8").trim();
@@ -53,7 +55,28 @@ for (const c of await list(root+"/campaigns")) {
     const existing = await api(root + ":batchGet",{documents:[dest]});
     if (existing[0].found) continue;
     const fields = {...config.fields, imageUrl:{nullValue:null}};
-    if (config.fields?.mode?.stringValue === "image" && config.fields?.imageUrl?.stringValue) privateMaps++;
+    if (config.fields?.mode?.stringValue === "image" && config.fields?.imageUrl?.stringValue) {
+      privateMaps++;
+      const url = config.fields.imageUrl.stringValue;
+      const fogPath = config.name.replace("/mapConfig/", "/mapFog/");
+      const fog = (await api(root + ":batchGet", {documents:[fogPath]}))[0].found;
+      // Only seed an exposed raster when the source and visibility still match the inventory.
+      if (!fog?.fields?.enabled?.booleanValue && url.startsWith("/") && !url.startsWith("//")) {
+        const publicDir = realpathSync("public");
+        const file = realpathSync(resolve(publicDir, "." + decodeURIComponent(url)));
+        if (!file.startsWith(publicDir + sep)) throw Error("Imagem fora da pasta pública.");
+        for (const quality of [80, 60, 40, 20]) {
+          const raster = await sharp(file).resize({width:1400,height:1400,fit:"inside",withoutEnlargement:true}).webp({quality}).toBuffer();
+          const dataUrl = "data:image/webp;base64," + raster.toString("base64");
+          if (dataUrl.length < 800000) {
+            fields.imageUrl = {stringValue:dataUrl};
+            break;
+          }
+        }
+        writes.push({verify:config.name,currentDocument:{updateTime:config.updateTime}},
+          {verify:fogPath,currentDocument:fog ? {updateTime:fog.updateTime} : {exists:false}});
+      }
+    }
     writes.push({update:{name:dest,fields},currentDocument:{exists:false}});
   }
   const characters = await list(c.name+"/characters");
@@ -63,5 +86,6 @@ for (const c of await list(root+"/campaigns")) {
 for (const [uid,ids] of owners) await seed(root+"/users/"+uid+"/limits/campaigns",ids);
 console.log({ membersWithEmail, totalCharacters, privateMaps, pendingWrites:writes.length, mode });
 if (mode === "migrate") {
-  for (let i=0;i<writes.length;i+=100) await api(root+":commit",{writes:writes.slice(i,i+100)});
+  if (writes.length > 500) throw Error("Divida a migração antes de ultrapassar o limite do commit.");
+  if (writes.length) await api(root+":commit",{writes});
 }
