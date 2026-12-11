@@ -66,6 +66,21 @@ describe('Poderes do Livro II', () => {
       .toContain('Adulterar Memória - Seq. 3');
   });
 
+  it('mantém o resumo de Bônus e Fardo do Sábio disponível junto à descrição do Livro II', () => {
+    const savant = PATHWAYS_DATA['CAMINHO DO PARAGON'].poderesInatos?.find(power => power.seq === '9');
+    expect(savant).toMatchObject({
+      nome: 'Sábio (Savant)',
+      bookPage: 1290,
+      sheetSummary: {
+        bonus: expect.stringContaining('Leitura de Estrutura'),
+        burden: expect.stringContaining('Paralisia Analítica'),
+      },
+    });
+    expect(savant?.desc).toBe(BOOK_PATHS.paragon?.innates['9'][2]);
+    expect(savant?.bonus).toBeUndefined();
+    expect(savant?.burden).toBeUndefined();
+  });
+
   it('resolve as 90 correspondências manuais sem duplicar compras nem perder o recibo de PA', () => {
     const recovered = bookPaths.flatMap(path => [
       ...BOOK_PATHS[path.id]!.powers.flatMap(power => power.legacyIds ?? []),

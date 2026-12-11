@@ -1,3 +1,4 @@
+import { refugeSheetId } from "@/lib/map/refugeMap";
 import { renderPlayerMap } from "./mapProjection";
 import {
   addDoc,
@@ -8,6 +9,7 @@ import {
   runTransaction,
   query,
   serverTimestamp,
+  Timestamp,
   setDoc,
   updateDoc,
   where,
@@ -181,7 +183,7 @@ export function normalizeMapLayer(value: unknown, fallback: MapLayerId = "genera
 export function normalizeMapId(value: unknown): string {
   if (typeof value !== "string") return "main";
   const trimmed = value.trim().slice(0, 80);
-  if (/^(main|player_map|sub_[a-zA-Z0-9_-]+)$/.test(trimmed)) return trimmed;
+  if (/^(main|player_map|sub_[a-zA-Z0-9_-]+)$/.test(trimmed) || refugeSheetId(trimmed)) return trimmed;
   return "main";
 }
 
@@ -635,10 +637,16 @@ function normalizeZoneDocument(
 
 export async function createMapPin(campaignId: string, input: MapPinCreateInput): Promise<string> {
   const db = requireFirebaseDb();
-  const ref = await addDoc(
-    collection(db, "campaigns", campaignId, "mapPins"),
-    buildMapPinCreateData(campaignId, input)
-  );
+  const data = buildMapPinCreateData(campaignId, input);
+  const payload = refugeSheetId(normalizeMapId(input.mapId))
+    ? {
+        campaignId, mapId: data.mapId, label: data.label, color: data.color,
+        lat: data.lat, lng: data.lng, isVisible: data.isVisible, isSecret: data.isSecret,
+        createdBy: data.createdBy, createdByName: data.createdByName,
+        createdAt: data.createdAt, updatedAt: data.updatedAt,
+      }
+    : data;
+  const ref = await addDoc(collection(db, "campaigns", campaignId, "mapPins"), payload);
   return ref.id;
 }
 
@@ -783,7 +791,13 @@ export function subscribeMapPins(
     (emitData, emitError) => {
       const col = collection(db, "campaigns", campaignId, "mapPins");
       const q = scopedMapId
-        ? query(col, where("mapId", "==", scopedMapId))
+        ? query(
+            col,
+            where("mapId", "==", scopedMapId),
+            ...(!isStoryteller && refugeSheetId(scopedMapId)
+              ? [where("isVisible", "==", true), where("isSecret", "==", false)]
+              : [])
+          )
         : isStoryteller
           ? query(col)
           : query(col, where("isVisible", "==", true));
@@ -1142,7 +1156,13 @@ export function subscribeMapRoutes(
     (emitData, emitError) => {
       const col = collection(db, "campaigns", campaignId, "mapRoutes");
       const q = scopedMapId
-        ? query(col, where("mapId", "==", scopedMapId))
+        ? query(
+            col,
+            where("mapId", "==", scopedMapId),
+            ...(!isStoryteller && refugeSheetId(scopedMapId)
+              ? [where("isVisible", "==", true)]
+              : [])
+          )
         : isStoryteller
           ? query(col)
           : query(col, where("isVisible", "==", true));
@@ -1234,13 +1254,26 @@ function normalizeLabelDocument(
   };
 }
 
+// The draft shares the notebook's coordinate system, but uses private collections.
+type MapDraftScope = "master";
+
+function drawingCollection(kind: "mapLabels" | "mapSketches" | "mapHexes", scope?: MapDraftScope) {
+  const privateCollections = {
+    mapLabels: "masterMapLabels",
+    mapSketches: "masterMapSketches",
+    mapHexes: "masterMapHexes",
+  };
+  return scope === "master" ? privateCollections[kind] : kind;
+}
+
 export async function createMapLabel(
   campaignId: string,
-  input: MapLabelCreateInput
+  input: MapLabelCreateInput,
+  scope?: MapDraftScope
 ): Promise<string> {
   const db = requireFirebaseDb();
   const ref = await addDoc(
-    collection(db, "campaigns", campaignId, "mapLabels"),
+    collection(db, "campaigns", campaignId, drawingCollection("mapLabels", scope)),
     buildMapLabelCreateData(campaignId, input)
   );
   return ref.id;
@@ -1249,7 +1282,8 @@ export async function createMapLabel(
 export async function updateMapLabel(
   campaignId: string,
   labelId: string,
-  patch: Partial<Omit<CampaignMapLabel, "id" | "campaignId" | "createdAt">>
+  patch: Partial<Omit<CampaignMapLabel, "id" | "campaignId" | "createdAt">>,
+  scope?: MapDraftScope
 ): Promise<void> {
   const db = requireFirebaseDb();
   const sanitized: Record<string, unknown> = {};
@@ -1271,12 +1305,12 @@ export async function updateMapLabel(
   sanitized.updatedAt = serverTimestamp();
 
   assertNoUndefinedPayload(sanitized, "rótulo do mapa");
-  await updateDoc(doc(db, "campaigns", campaignId, "mapLabels", labelId), sanitized);
+  await updateDoc(doc(db, "campaigns", campaignId, drawingCollection("mapLabels", scope), labelId), sanitized);
 }
 
-export async function deleteMapLabel(campaignId: string, labelId: string): Promise<void> {
+export async function deleteMapLabel(campaignId: string, labelId: string, scope?: MapDraftScope): Promise<void> {
   const db = requireFirebaseDb();
-  await deleteDoc(doc(db, "campaigns", campaignId, "mapLabels", labelId));
+  await deleteDoc(doc(db, "campaigns", campaignId, drawingCollection("mapLabels", scope), labelId));
 }
 
 export function subscribeMapLabels(
@@ -1284,7 +1318,8 @@ export function subscribeMapLabels(
   isStoryteller: boolean,
   onData: (labels: CampaignMapLabel[]) => void,
   onError?: (err: Error) => void,
-  onlyMapId?: string
+  onlyMapId?: string,
+  scope?: MapDraftScope
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -1294,11 +1329,17 @@ export function subscribeMapLabels(
 
   const scopedMapId = onlyMapId ? normalizeMapId(onlyMapId) : null;
   return subscribeCached<CampaignMapLabel[]>(
-    `mapLabels:${campaignId}:${isStoryteller ? "gm" : "player"}:${scopedMapId ?? "all"}`,
+    `${drawingCollection("mapLabels", scope)}:${campaignId}:${isStoryteller ? "gm" : "player"}:${scopedMapId ?? "all"}`,
     (emitData, emitError) => {
-      const col = collection(db, "campaigns", campaignId, "mapLabels");
+      const col = collection(db, "campaigns", campaignId, drawingCollection("mapLabels", scope));
       const q = scopedMapId
-        ? query(col, where("mapId", "==", scopedMapId))
+        ? query(
+            col,
+            where("mapId", "==", scopedMapId),
+            ...(!isStoryteller && refugeSheetId(scopedMapId)
+              ? [where("isVisible", "==", true)]
+              : [])
+          )
         : isStoryteller
           ? query(col)
           : query(col, where("isVisible", "==", true));
@@ -1376,25 +1417,28 @@ function normalizeSketchDocument(
 
 export async function createMapSketch(
   campaignId: string,
-  input: MapSketchCreateInput
+  input: MapSketchCreateInput,
+  scope?: MapDraftScope
 ): Promise<string> {
   const db = requireFirebaseDb();
   const ref = await addDoc(
-    collection(db, "campaigns", campaignId, "mapSketches"),
+    collection(db, "campaigns", campaignId, drawingCollection("mapSketches", scope)),
     buildMapSketchCreateData(campaignId, input)
   );
   return ref.id;
 }
 
-export async function deleteMapSketch(campaignId: string, sketchId: string): Promise<void> {
+export async function deleteMapSketch(campaignId: string, sketchId: string, scope?: MapDraftScope): Promise<void> {
   const db = requireFirebaseDb();
-  await deleteDoc(doc(db, "campaigns", campaignId, "mapSketches", sketchId));
+  await deleteDoc(doc(db, "campaigns", campaignId, drawingCollection("mapSketches", scope), sketchId));
 }
 
 export function subscribeMapSketches(
   campaignId: string,
   onData: (sketches: CampaignMapSketch[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  mapId = "player_map",
+  scope?: MapDraftScope
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -1403,15 +1447,19 @@ export function subscribeMapSketches(
   }
 
   return subscribeCached<CampaignMapSketch[]>(
-    `mapSketches:${campaignId}`,
+    `${drawingCollection("mapSketches", scope)}:${campaignId}:${mapId}`,
     (emitData, emitError) => {
-      const col = collection(db, "campaigns", campaignId, "mapSketches");
+      const col = collection(db, "campaigns", campaignId, drawingCollection("mapSketches", scope));
       return onSnapshot(
-        query(col),
+        query(col, where("mapId", "==", mapId)),
         (snap) => {
           const items = snap.docs
             .map((d) => normalizeSketchDocument(campaignId, d.id, d.data()))
-            .filter((s) => s.points.length >= 2);
+            .filter((s) => s.points.length >= 2)
+            .sort((a, b) =>
+              (a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : Infinity) -
+              (b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : Infinity)
+            );
           emitData(items);
         },
         (err) => emitError(err)
@@ -1536,7 +1584,7 @@ export function buildMapHexUpdateData(
   return sanitized;
 }
 
-function normalizeMapHexDocument(
+export function normalizeMapHexDocument(
   campaignId: string,
   id: string,
   data: DocumentData
@@ -1566,13 +1614,26 @@ function normalizeMapHexDocument(
 export async function upsertMapHex(
   campaignId: string,
   input: MapHexUpsertInput,
-  exists: boolean
+  exists: boolean,
+  scope?: MapDraftScope
 ): Promise<string> {
   const db = requireFirebaseDb();
   const q = clampInt(finiteNumber(input.q, 0), -50, 50);
   const r = clampInt(finiteNumber(input.r, 0), -50, 50);
   const hexId = `${q === 0 ? 0 : q}_${r === 0 ? 0 : r}`;
-  const ref = doc(db, "campaigns", campaignId, "mapHexes", hexId);
+  const ref = doc(db, "campaigns", campaignId, drawingCollection("mapHexes", scope), hexId);
+
+  if (scope === "master") {
+    await runTransaction(db, async (tx) => {
+      const current = await tx.get(ref);
+      if (current.exists()) {
+        tx.update(ref, buildMapHexUpdateData(input));
+      } else {
+        tx.set(ref, buildMapHexCreateData(campaignId, input));
+      }
+    });
+    return hexId;
+  }
 
   if (exists) {
     await updateDoc(
@@ -1593,15 +1654,16 @@ export async function upsertMapHex(
   return hexId;
 }
 
-export async function deleteMapHex(campaignId: string, hexId: string): Promise<void> {
+export async function deleteMapHex(campaignId: string, hexId: string, scope?: MapDraftScope): Promise<void> {
   const db = requireFirebaseDb();
-  await deleteDoc(doc(db, "campaigns", campaignId, "mapHexes", hexId));
+  await deleteDoc(doc(db, "campaigns", campaignId, drawingCollection("mapHexes", scope), hexId));
 }
 
 export function subscribeMapHexes(
   campaignId: string,
   onData: (hexes: CampaignMapHex[]) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  scope?: MapDraftScope
 ): Unsubscribe {
   const db = getFirebaseDb();
   if (!db) {
@@ -1610,11 +1672,11 @@ export function subscribeMapHexes(
   }
 
   return subscribeCached<CampaignMapHex[]>(
-    `mapHexes:${campaignId}`,
+    `${drawingCollection("mapHexes", scope)}:${campaignId}`,
     (emitData, emitError) => {
-      const col = collection(db, "campaigns", campaignId, "mapHexes");
+      const col = collection(db, "campaigns", campaignId, drawingCollection("mapHexes", scope));
       return onSnapshot(
-        query(col),
+        query(col, where("mapId", "==", "player_map")),
         (snap) => {
           emitData(snap.docs.map((d) => normalizeMapHexDocument(campaignId, d.id, d.data())));
         },
@@ -1624,4 +1686,48 @@ export function subscribeMapHexes(
     onData,
     onError
   );
+}
+
+export async function saveMapHexBiome(
+  campaignId: string,
+  terrain: Pick<CampaignMapHex, "q" | "r" | "biome">,
+  scope?: MapDraftScope
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const ref = doc(db, "campaigns", campaignId, drawingCollection("mapHexes", scope), `${terrain.q}_${terrain.r}`);
+
+  await runTransaction(db, async (tx) => {
+    const current = await tx.get(ref);
+    if (current.exists()) {
+      tx.update(ref, buildMapHexUpdateData({ biome: terrain.biome }));
+    } else {
+      tx.set(ref, buildMapHexCreateData(campaignId, { q: terrain.q, r: terrain.r, biome: terrain.biome }));
+    }
+  });
+}
+
+export async function publishMasterMapDrawing(
+  campaignId: string,
+  drawing: CampaignMapSketch | CampaignMapLabel
+): Promise<void> {
+  const db = requireFirebaseDb();
+  const ref = doc(
+    db, "campaigns", campaignId,
+    "points" in drawing ? "mapSketches" : "mapLabels",
+    `master_${drawing.id}`
+  );
+
+  await runTransaction(db, async (tx) => {
+    const current = await tx.get(ref);
+    if (current.exists() && "points" in drawing) return;
+    const shared = { ...drawing, mapId: "player_map", isVisible: true };
+    const payload = "points" in shared
+      ? buildMapSketchCreateData(campaignId, shared)
+      : buildMapLabelCreateData(campaignId, shared);
+    if (current.exists()) {
+      tx.set(ref, { ...payload, createdAt: current.get("createdAt") });
+    } else {
+      tx.set(ref, payload);
+    }
+  });
 }

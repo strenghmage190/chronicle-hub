@@ -356,6 +356,7 @@ export function parseOrdemRitual(ritual: OrdemRitual): ParsedOrdemRitual {
   const { summary: baseSummary, hasMore: hasMoreBase } = buildBaseSummary(cleanBase);
   const baseDamage = extractDamageInfo(cleanBase, ritual.element, ritual.damageFormula, ritual.damageType);
 
+  const baseCost = ritual.costPe ?? [1, 3, 6, 10][ritual.circle - 1] ?? 1;
   const normalOverride = ritual.versions?.Normal;
   const normalDamage = normalOverride?.damageFormula
     ? extractDamageInfo(cleanBase, ritual.element, normalOverride.damageFormula, normalOverride.damageType)
@@ -365,7 +366,7 @@ export function parseOrdemRitual(ritual: OrdemRitual): ParsedOrdemRitual {
     key: "Normal",
     label: "Padrão",
     shortLabel: "Padrão",
-    costPe: normalOverride?.costPe ?? ritual.costPe,
+    costPe: normalOverride?.costPe ?? baseCost,
     execution: normalOverride?.execution ? formatOrdemExecution(normalOverride.execution) : meta.execution,
     range: normalOverride?.range ?? meta.range,
     target: normalOverride?.target ?? (meta.target || "—"),
@@ -395,8 +396,8 @@ export function parseOrdemRitual(ritual: OrdemRitual): ParsedOrdemRitual {
     if (!spec.raw && !override) continue;
 
     const rawText = (spec.raw ?? "").trim();
-    const parsedCost = parseVersionCost(spec.header, rawText, ritual.costPe);
-    const costPe = override?.costPe ?? parsedCost ?? ritual.costPe;
+    const parsedCost = parseVersionCost(spec.header, rawText, baseCost);
+    const costPe = override?.costPe ?? parsedCost ?? baseCost;
 
     // Remove prefixo tipo "3 PE no total, " se veio dentro do corpo
     const withoutTotalPrefix = rawText.replace(/^\d+\s*PE\s+no\s+total[,:\s-]*/i, "").trim();

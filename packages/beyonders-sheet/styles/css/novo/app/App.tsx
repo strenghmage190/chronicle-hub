@@ -184,7 +184,7 @@ function SheetTabs({ activeTabs, renderTabContent, openCombat }: {
   );
 }
 
-export default function App({ inventoryArsenal, catalogAction, openCombat, openWorkshopRoll, saveWorkshop, openDiceRequested, commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
+export default function App({ catalogAction, openCombat, openWorkshopRoll, saveWorkshop, openDiceRequested, commitPotion, payForSync, agent, campaignId: propCampaignId, saveStatus, saveNow, updateCharacter, updateAgent, permissions: rawPermissions, goBackToAgents, handleFinalizeRoll, uploadAvatar, secretRoll, onSecretRollChange, frameDiceRoller = roller => roller }: SheetProps) {
   const permissions: Permissions = {
     max_pathways: rawPermissions.max_pathways ?? 1,
     can_see_pathway_aeon: rawPermissions.can_see_pathway_aeon ?? false,
@@ -1536,7 +1536,7 @@ export default function App({ inventoryArsenal, catalogAction, openCombat, openW
         } : undefined; // se não há partículas salvas, passa undefined → Modo Livre como padrão
 
         return (
-          <>{inventoryArsenal}<InventoryTabContent
+          <InventoryTabContent
             items={invItems}
             diagrams={invDiagrams}
             artifacts={invArtifacts}
@@ -1556,7 +1556,7 @@ export default function App({ inventoryArsenal, catalogAction, openCombat, openW
               intelligence={inteligenciaVal} occultism={ocultismoPts} roll={openWorkshopRoll} save={saveWorkshop} />}
             saveWorkshop={saveWorkshop}
             characterId={agent.id}
-          /></>
+          />
         );
       }
       case "skilltree":

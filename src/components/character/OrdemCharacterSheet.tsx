@@ -1897,6 +1897,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           return (
             <div
               key={skill}
+              data-training={bonus}
               className={cn(
                 "group flex items-center justify-between gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-base)]/75 px-2 py-1.5 transition",
                 bonus === 0 && "opacity-75 hover:opacity-100"
@@ -1981,7 +1982,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     }}
                     title={canEdit ? "Clique para alternar treinamento (0 → +5 → +10 → +15)" : undefined}
                     className={cn(
-                      "font-mono-num inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold transition",
+                      "ordem-training-badge font-mono-num inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-badge)] border px-1.5 py-0.5 text-[10px] font-bold transition",
                       bonus >= 15
                         ? "border-rose-500/60 bg-rose-600/20 text-rose-200"
                         : bonus >= 10

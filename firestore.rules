@@ -777,10 +777,20 @@ service cloud.firestore {
         data.updatedBy == request.auth.uid;
     }
 
+    function refugeDay(data) {
+      return data.get('assimilacao', {}).get('refugeDay', 0);
+    }
+
+    function validRefugeRoster(data) {
+      let workers = data.get('assimilacao', {}).get('workers', []);
+      return workers is list && workers.size() <= 40 && isValidIntRange(refugeDay(data), 0, 9999);
+    }
+
     function isValidGroupSheet(data, campaignId) {
       return hasOnlyAllowedFields(data, ['id','campaignId','memberIds','allowPlayerEdit','name','subtitle','imageUrl','locationId','pinId','notes','vampire','assimilacao','team','updatedAt','updatedBy']) &&
         data.campaignId == campaignId &&
         data.allowPlayerEdit is bool &&
+        validRefugeRoster(data) &&
         data.name is string &&
         data.name.size() <= 160 &&
         (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240)) &&
@@ -1411,6 +1421,62 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isRefugeMap(mapId) {
+      return mapId is string && mapId.matches('^refuge_[a-zA-Z0-9_-]{1,73}$');
+    }
+
+    function isRefugeMapDocument(data) {
+      return isRefugeMap(data.get('mapId', 'main'));
+    }
+
+    function canEditRefugeMap(campaignId, mapId) {
+      let sheetId = mapId.replace('^refuge_', '');
+      let sheet = /databases/$(database)/documents/campaigns/$(campaignId)/groupSheets/$(sheetId);
+      return get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'assimilacao' &&
+        (
+          (existsAfter(sheet) &&
+            ((isCampaignMember(campaignId) && getAfter(sheet).data.allowPlayerEdit == true) ||
+              isStoryteller(campaignId))) ||
+          (sheetId == 'main' && !existsAfter(sheet) &&
+            (isStoryteller(campaignId) || isCampaignMember(campaignId)))
+        );
+    }
+
+    // Refuge terrain has its own coordinate namespace in mapHexes. Building placement
+    // is transacted with the group sheet, which owns the building inventory.
+    function isValidRefugeTerrain(data, campaignId, hexId) {
+      let required = ['campaignId', 'mapId', 'q', 'r', 'refugeTerrain', 'updatedAt'];
+      return data.keys().hasOnly(['campaignId', 'mapId', 'q', 'r', 'refugeTerrain', 'updatedAt',
+        'hasRoad', 'hasRiver', 'fortification', 'notes']) && data.keys().hasAll(required) &&
+        data.campaignId == campaignId &&
+        isRefugeMapDocument(data) &&
+        isValidIntRange(data.q, -8, 8) &&
+        isValidIntRange(data.r, -8, 8) &&
+        isValidIntRange(data.q + data.r, -8, 8) &&
+        (data.q != 0 || data.r != 0) &&
+        hexId == data.mapId + '_' + string(data.q) + '_' + string(data.r) &&
+        data.refugeTerrain in ['clear', 'grass', 'fertile', 'water', 'woods', 'mud', 'stone', 'ruin', 'wall'] &&
+        data.get('hasRoad', false) is bool &&
+        data.get('hasRiver', false) is bool &&
+        data.get('fortification', 'none') in ['none', 'fence', 'wall', 'gate'] &&
+        isValidString(data.get('notes', ''), 0, 500) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidRefugePin(data, campaignId) {
+      let fields = ['campaignId', 'mapId', 'label', 'lat', 'lng', 'color', 'isVisible',
+        'isSecret', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields) &&
+        data.campaignId == campaignId && isRefugeMapDocument(data) &&
+        data.isVisible == true && data.isSecret == false &&
+        isValidString(data.label, 1, 120) && isValidString(data.color, 1, 32) &&
+        data.lat is number && data.lat >= -1500 && data.lat <= 1500 &&
+        data.lng is number && data.lng >= -1500 && data.lng <= 1500 &&
+        isValidString(data.createdBy, 1, 128) &&
+        isValidString(data.createdByName, 0, 80) &&
+        data.createdAt is timestamp && data.updatedAt == request.time;
+    }
+
     function isValidMapPin(data, expectedCampaignId) {
       let allowed = [
         'campaignId',
@@ -1603,13 +1669,14 @@ service cloud.firestore {
         data.isVisible is bool &&
         isValidOptionalNullableString(data, 'createdBy', 128) &&
         (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
-        (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$'))) &&
+        (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && (data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$') || isRefugeMap(data.mapId)))) &&
         (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
         (!('directional' in data) || data.directional is bool) &&
         (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
         (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
         (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
+        (!isRefugeMapDocument(data) || (data.isVisible == true)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1663,10 +1730,11 @@ service cloud.firestore {
         data.isVisible is bool &&
         isValidOptionalNullableString(data, 'createdBy', 128) &&
         (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
-        (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$'))) &&
+        (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && (data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$') || isRefugeMap(data.mapId)))) &&
         (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
         (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
         (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
+        (!isRefugeMapDocument(data) || (data.isVisible == true)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1696,7 +1764,7 @@ service cloud.firestore {
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         data.mapId is string &&
-        data.mapId == 'player_map' &&
+        (data.mapId == 'player_map' || isRefugeMap(data.mapId)) &&
         data.points is list &&
         data.points.size() >= 2 &&
         data.points.size() <= 300 &&
@@ -2677,6 +2745,7 @@ service cloud.firestore {
           (isCampaignMember(campaignId) &&
             (
               ('mapId' in resource.data && resource.data.mapId == 'player_map') ||
+              (isRefugeMapDocument(resource.data) && resource.data.isVisible == true && resource.data.isSecret == false) ||
               (
                 !isPlayerCartographyOnly(campaignId) &&
                 resource.data.isVisible == true &&
@@ -2684,7 +2753,19 @@ service cloud.firestore {
               )
             ));
 
-        allow create: if canWriteCampaign() && (
+        allow create: if canWriteCampaign() &&
+          isValidRefugePin(request.resource.data, campaignId) &&
+          canEditRefugeMap(campaignId, request.resource.data.mapId) &&
+          request.resource.data.createdBy == request.auth.uid &&
+          request.resource.data.createdAt == request.time;
+
+        allow update: if canWriteCampaign() &&
+          isValidRefugePin(request.resource.data, campaignId) &&
+          areImmutableFieldsUnchanged(['mapId', 'createdAt', 'createdBy']) &&
+          canEditRefugeMap(campaignId, resource.data.mapId);
+
+        allow create: if canWriteCampaign() &&
+          !isRefugeMapDocument(request.resource.data) && (
           (isStoryteller(campaignId) && isValidMapPin(request.resource.data, campaignId)) ||
           (isCampaignMember(campaignId) &&
             isValidMapPin(request.resource.data, campaignId) &&
@@ -2701,7 +2782,8 @@ service cloud.firestore {
             (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent') &&
             (!('subMapId' in request.resource.data) || request.resource.data.subMapId == null)));
 
-        allow update: if canWriteCampaign() && (
+        allow update: if canWriteCampaign() &&
+          !isRefugeMapDocument(resource.data) && (
           (isStoryteller(campaignId) &&
             areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
             isValidMapPin(request.resource.data, campaignId)) ||
@@ -2722,7 +2804,8 @@ service cloud.firestore {
             (!('isSecret' in request.resource.data) || request.resource.data.isSecret == false) &&
             (!('visibilityMode' in request.resource.data) || request.resource.data.visibilityMode == 'fog_dependent')));
 
-        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
+        allow delete: if canWriteCampaign() &&
+          (!isRefugeMapDocument(resource.data) || canEditRefugeMap(campaignId, resource.data.mapId)) && (isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid));
       }
 
@@ -2789,35 +2872,42 @@ service cloud.firestore {
           (isCampaignMember(campaignId) &&
             (
               ('mapId' in resource.data && resource.data.mapId == 'player_map') ||
+              (isRefugeMapDocument(resource.data) && resource.data.isVisible == true) ||
               (!isPlayerCartographyOnly(campaignId) && resource.data.isVisible == true)
             ));
 
-        allow create: if canWriteCampaign() && (
+        allow create: if canWriteCampaign() &&
+          (!isRefugeMapDocument(request.resource.data) ||
+            canEditRefugeMap(campaignId, request.resource.data.mapId)) && (
           (isStoryteller(campaignId) && isValidMapRoute(request.resource.data, campaignId)) ||
           (isCampaignMember(campaignId) &&
             isValidMapRoute(request.resource.data, campaignId) &&
             'mapId' in request.resource.data &&
-            request.resource.data.mapId == 'player_map' &&
+            (request.resource.data.mapId == 'player_map' || isRefugeMapDocument(request.resource.data)) &&
             request.resource.data.createdBy == request.auth.uid &&
             request.resource.data.isVisible == true));
 
-        allow update: if canWriteCampaign() && (
+        allow update: if canWriteCampaign() &&
+          (!(isRefugeMapDocument(resource.data) || isRefugeMapDocument(request.resource.data)) ||
+            (areImmutableFieldsUnchanged(['mapId', 'createdBy']) &&
+              canEditRefugeMap(campaignId, resource.data.mapId))) && (
           (isStoryteller(campaignId) &&
             areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
             isValidMapRoute(request.resource.data, campaignId)) ||
           (isCampaignMember(campaignId) &&
             'mapId' in resource.data &&
-            resource.data.mapId == 'player_map' &&
+            (resource.data.mapId == 'player_map' || isRefugeMapDocument(resource.data)) &&
             'mapId' in request.resource.data &&
-            request.resource.data.mapId == 'player_map' &&
+            (request.resource.data.mapId == 'player_map' || isRefugeMapDocument(request.resource.data)) &&
             areImmutableFieldsUnchanged(['campaignId', 'mapId', 'createdAt', 'createdBy']) &&
             isValidMapRoute(request.resource.data, campaignId) &&
             request.resource.data.isVisible == true));
 
-        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
+        allow delete: if canWriteCampaign() &&
+          (!isRefugeMapDocument(resource.data) || canEditRefugeMap(campaignId, resource.data.mapId)) && (isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) &&
             'mapId' in resource.data &&
-            resource.data.mapId == 'player_map' &&
+            (resource.data.mapId == 'player_map' || isRefugeMapDocument(resource.data)) &&
             resource.data.createdBy == request.auth.uid));
       }
 
@@ -2827,35 +2917,42 @@ service cloud.firestore {
           (isCampaignMember(campaignId) &&
             (
               ('mapId' in resource.data && resource.data.mapId == 'player_map') ||
+              (isRefugeMapDocument(resource.data) && resource.data.isVisible == true) ||
               (!isPlayerCartographyOnly(campaignId) && resource.data.isVisible == true)
             ));
 
-        allow create: if canWriteCampaign() && (
+        allow create: if canWriteCampaign() &&
+          (!isRefugeMapDocument(request.resource.data) ||
+            canEditRefugeMap(campaignId, request.resource.data.mapId)) && (
           (isStoryteller(campaignId) && isValidMapLabel(request.resource.data, campaignId)) ||
           (isCampaignMember(campaignId) &&
             isValidMapLabel(request.resource.data, campaignId) &&
             'mapId' in request.resource.data &&
-            request.resource.data.mapId == 'player_map' &&
+            (request.resource.data.mapId == 'player_map' || isRefugeMapDocument(request.resource.data)) &&
             request.resource.data.createdBy == request.auth.uid &&
             request.resource.data.isVisible == true));
 
-        allow update: if canWriteCampaign() && (
+        allow update: if canWriteCampaign() &&
+          (!(isRefugeMapDocument(resource.data) || isRefugeMapDocument(request.resource.data)) ||
+            (areImmutableFieldsUnchanged(['mapId', 'createdBy']) &&
+              canEditRefugeMap(campaignId, resource.data.mapId))) && (
           (isStoryteller(campaignId) &&
             areImmutableFieldsUnchanged(['campaignId', 'createdAt']) &&
             isValidMapLabel(request.resource.data, campaignId)) ||
           (isCampaignMember(campaignId) &&
             'mapId' in resource.data &&
-            resource.data.mapId == 'player_map' &&
+            (resource.data.mapId == 'player_map' || isRefugeMapDocument(resource.data)) &&
             'mapId' in request.resource.data &&
-            request.resource.data.mapId == 'player_map' &&
+            (request.resource.data.mapId == 'player_map' || isRefugeMapDocument(request.resource.data)) &&
             areImmutableFieldsUnchanged(['campaignId', 'mapId', 'createdAt', 'createdBy']) &&
             isValidMapLabel(request.resource.data, campaignId) &&
             request.resource.data.isVisible == true));
 
-        allow delete: if canWriteCampaign() && (isStoryteller(campaignId) ||
+        allow delete: if canWriteCampaign() &&
+          (!isRefugeMapDocument(resource.data) || canEditRefugeMap(campaignId, resource.data.mapId)) && (isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) &&
             'mapId' in resource.data &&
-            resource.data.mapId == 'player_map' &&
+            (resource.data.mapId == 'player_map' || isRefugeMapDocument(resource.data)) &&
             resource.data.createdBy == request.auth.uid));
       }
 
@@ -2864,6 +2961,10 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create: if canWriteCampaign() &&
+          (!isRefugeMapDocument(request.resource.data) ||
+            (canEditRefugeMap(campaignId, request.resource.data.mapId) &&
+              request.resource.data.createdBy == request.auth.uid &&
+              request.resource.data.createdAt == request.time)) &&
           isValidMapSketch(request.resource.data, campaignId) &&
           (
             isStoryteller(campaignId) ||
@@ -2873,6 +2974,7 @@ service cloud.firestore {
         allow update: if false;
 
         allow delete: if canWriteCampaign() &&
+          (!isRefugeMapDocument(resource.data) || canEditRefugeMap(campaignId, resource.data.mapId)) &&
           (
             isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid)
@@ -2882,6 +2984,15 @@ service cloud.firestore {
       // 20f. Campaign Player Cartography Hexes
       match /mapHexes/{hexId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+
+        allow create: if canWriteCampaign() &&
+          isValidRefugeTerrain(request.resource.data, campaignId, hexId) &&
+          canEditRefugeMap(campaignId, request.resource.data.mapId);
+
+        allow update: if canWriteCampaign() &&
+          areImmutableFieldsUnchanged(['campaignId', 'mapId', 'q', 'r']) &&
+          isValidRefugeTerrain(request.resource.data, campaignId, hexId) &&
+          canEditRefugeMap(campaignId, resource.data.mapId);
 
         allow create: if canWriteCampaign() &&
           isValidMapHex(request.resource.data, campaignId, hexId) &&
@@ -2895,11 +3006,35 @@ service cloud.firestore {
           areImmutableFieldsUnchanged(['campaignId', 'mapId', 'q', 'r', 'createdAt']) &&
           isValidMapHex(request.resource.data, campaignId, hexId);
 
-        allow delete: if canWriteCampaign() &&
+        allow delete: if canWriteCampaign() && !isRefugeMapDocument(resource.data) &&
           (
             isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && resource.data.createdBy == request.auth.uid)
           );
+      }
+
+      // The master draft is stored away from the shared map and its projections.
+      match /masterMapLabels/{labelId} {
+        allow read: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.mapId == 'player_map' &&
+          isValidMapLabel(request.resource.data, campaignId);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
+      match /masterMapSketches/{sketchId} {
+        allow read: if isStoryteller(campaignId);
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          request.resource.data.mapId == 'player_map' &&
+          isValidMapSketch(request.resource.data, campaignId);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
+      }
+
+      match /masterMapHexes/{hexId} {
+        allow read: if isStoryteller(campaignId);
+        allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
+          isValidMapHex(request.resource.data, campaignId, hexId);
+        allow delete: if canWriteCampaign() && isStoryteller(campaignId);
       }
 
       // 21. Storyteller-only Secret Dice Logs (zero player access)
@@ -3021,12 +3156,26 @@ service cloud.firestore {
           && validCargo(request.resource.data.consumed) && validCargo(request.resource.data.found)
           && boundedText(request.resource.data.wounds,2000) && request.resource.data.updatedAt == request.time);
       }
+      match /groupSheets/{sheetId}/refugeCycles/{dayId} {
+        allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'assimilacao' &&
+          request.resource.data.keys().hasOnly(['day', 'report', 'updatedAt', 'updatedBy']) &&
+          isValidIntRange(request.resource.data.day, 1, 9999) &&
+          dayId == string(request.resource.data.day) &&
+          isValidString(request.resource.data.report, 1, 18000) &&
+          request.resource.data.updatedBy == request.auth.uid &&
+          request.resource.data.updatedAt == request.time &&
+          refugeDay(getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/groupSheets/$(sheetId)).data) == request.resource.data.day;
+      }
+
       match /groupSheets/{sheetId} {
         allow read: if isStoryteller(campaignId) || isCampaignMember(campaignId);
 
         allow create: if canWriteCampaign() && (isValidGroupSheet(request.resource.data, campaignId) && (
           isStoryteller(campaignId) ||
           (isCampaignMember(campaignId) && sheetId == 'main' && request.resource.data.allowPlayerEdit == true &&
+           refugeDay(request.resource.data) == 0 &&
            request.resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) == 12 &&
            request.resource.data.get('assimilacao', {}).get('grants', 0) == 0)
         ));
@@ -3037,6 +3186,7 @@ service cloud.firestore {
             (
               isCampaignMember(campaignId) &&
               resource.data.allowPlayerEdit == true &&
+              refugeDay(request.resource.data) == refugeDay(resource.data) &&
               request.resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) == resource.data.get('assimilacao', {}).get('creationPointsTotal', 12) &&
               request.resource.data.get('assimilacao', {}).get('grants', 0) == resource.data.get('assimilacao', {}).get('grants', 0) &&
               request.resource.data.allowPlayerEdit == true

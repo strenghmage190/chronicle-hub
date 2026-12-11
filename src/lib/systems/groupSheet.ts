@@ -1,3 +1,4 @@
+import { normalizeRefugeWorkers, type RefugeWorker } from "./refugeWorkers";
 import type { CampaignSystem } from "@/lib/systems/types";
 
 export type BoonType = "trivial" | "minor" | "major" | "blood";
@@ -118,6 +119,7 @@ export interface AssimilacaoBuilding {
 }
 
 export interface AssimilacaoGroupData {
+  mapPosition?: { q: number; r: number };
   grants?: number;
   creationPointsTotal: number;
   stats: RefugioStatsMap;
@@ -134,6 +136,8 @@ export interface AssimilacaoGroupData {
   };
   projects: GroupProjectItem[];
   residentNpcIds: string[];
+  workers?: RefugeWorker[];
+  refugeDay?: number;
   threats: string[];
   stockpile: GroupInventoryItem[];
 }
@@ -368,6 +372,10 @@ export const ASSIMILACAO_BUILDING_CATALOG: Omit<AssimilacaoBuilding, "id" | "bui
     level: 1,
     effect: "Antecipa ameaças externas e melhora reação a cercos.",
   },
+  { name: "Posto de Caça / Armadilhas", category: "recursos", cost: 2, level: 1, effect: "Produz Animais com caçadores alocados." },
+  { name: "Serraria / Lenheiro", category: "recursos", cost: 2, level: 1, effect: "Produz Madeira com coletores alocados." },
+  { name: "Garimpo / Posto de Sucata", category: "recursos", cost: 2, level: 1, effect: "Produz Minerais com coletores alocados." },
+  { name: "Compostagem / Laboratório", category: "especial", cost: 2, level: 1, effect: "Converte sobras de alimentos em Biomassa." },
   {
     name: "Gerador / Rede de Energia",
     category: "especial",
@@ -396,6 +404,10 @@ export const BUILDING_TERMS: Record<string, {
   "Fonte de Água / Cisterna": { stat: "population", benefit: "+1 teto de População", materials: {wood: 1, minerals: 2} },
   "Celeiro & Despensa": { stat: "reserves", benefit: "+1 teto de Reservas", materials: {wood: 2, minerals: 1} },
   "Horta / Estufa Protegida": { stat: "reserves", benefit: "+1 teto de Reservas", materials: {plants: 2, biomass: 1} },
+  "Posto de Caça / Armadilhas": { benefit: "Produção de Animais", materials: { wood: 2, plants: 1 } },
+  "Serraria / Lenheiro": { benefit: "Produção de Madeira", materials: { wood: 1, minerals: 2 } },
+  "Garimpo / Posto de Sucata": { benefit: "Produção de Minerais", materials: { wood: 2, minerals: 1 } },
+  "Compostagem / Laboratório": { benefit: "Produção de Biomassa", materials: { wood: 1, minerals: 1, biomass: 1 } },
   "Oficina de Manufaturas": { facility: "workshop", benefit: "Oficina de itens", materials: {wood: 2, minerals: 1} },
   "Enfermaria": { facility: "infirmary", benefit: "Tratamento de ferimentos", materials: {plants: 2, minerals: 1} },
   "Dormitórios Estruturados": { stat: "morale", benefit: "+1 teto de Moral", materials: {wood: 2} },
@@ -482,10 +494,14 @@ export function editRefugeBuilding(data: AssimilacaoGroupData, id: string, actio
     infrastructure, buildings: data.buildings.filter(b => b.id !== id)};
 }
 
-export function refugeRingRadius(populationCurrent: number, buildingsCount: number): number {
-  if (populationCurrent >= 9 || buildingsCount >= 18) return 3;
-  if (populationCurrent >= 5 || buildingsCount >= 6) return 2;
-  return 1;
+export function refugeRingRadius(populationCurrent: number, buildings: AssimilacaoBuilding[]): number {
+  let growth = 2;
+  if (populationCurrent >= 15 || buildings.length >= 36) growth = 4;
+  else if (populationCurrent >= 9 || buildings.length >= 18) growth = 3;
+  return buildings.reduce((radius, { hexQ, hexR }) => {
+    if (hexQ == null || hexR == null) return radius;
+    return Math.max(radius, Math.min(8, Math.max(Math.abs(hexQ), Math.abs(hexR), Math.abs(hexQ + hexR))));
+  }, growth);
 }
 
 export function generateRefugeHexCoords(
@@ -512,7 +528,6 @@ export function resolveRefugeHexAssignments(
 ): Map<string, AssimilacaoBuilding> {
   const result = new Map<string, AssimilacaoBuilding>();
   const validKeys = new Set(coords.map((c) => c.key));
-  const unplaced: AssimilacaoBuilding[] = [];
 
   for (const b of buildings) {
     if (
@@ -524,16 +539,10 @@ export function resolveRefugeHexAssignments(
       const k = `${b.hexQ}_${b.hexR}`;
       if (k !== "0_0" && validKeys.has(k) && !result.has(k)) {
         result.set(k, b);
-        continue;
       }
     }
-    unplaced.push(b);
   }
 
-  const freeSlots = coords.filter((c) => c.key !== "0_0" && !result.has(c.key));
-  for (let i = 0; i < unplaced.length && i < freeSlots.length; i++) {
-    result.set(freeSlots[i].key, unplaced[i]);
-  }
   return result;
 }
 
@@ -543,30 +552,22 @@ export function placeRefugeBuilding(
   q: number,
   r: number
 ): AssimilacaoGroupData {
-  const safeQ = Math.max(-4, Math.min(4, Math.trunc(q))) || 0;
-  const safeR = Math.max(-4, Math.min(4, Math.trunc(r))) || 0;
-  if (safeQ === 0 && safeR === 0) {
+  if (q === 0 && r === 0) {
     throw new Error("O hexágono central pertence ao Núcleo do Refúgio.");
   }
-  const target = data.buildings.find((b) => b.id === buildingId);
-  if (!target) {
+  const radius = refugeRingRadius(data.stats.population.current, data.buildings);
+  if (!Number.isInteger(q) || !Number.isInteger(r) || Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > radius) {
+    throw new Error("Setor fora da planta do Refúgio.");
+  }
+  if (!data.buildings.some((building) => building.id === buildingId)) {
     throw new Error("Construção não encontrada.");
   }
-  const occupant = data.buildings.find(
-    (b) => b.id !== buildingId && b.hexQ === safeQ && b.hexR === safeR
+  if (data.buildings.some((building) => building.id !== buildingId && building.hexQ === q && building.hexR === r)) {
+    throw new Error("Já existe uma construção neste setor.");
+  }
+  const buildings = data.buildings.map((building) =>
+    building.id === buildingId ? { ...building, hexQ: q, hexR: r } : building
   );
-  const buildings = data.buildings.map((b) => {
-    if (b.id === buildingId) return { ...b, hexQ: safeQ, hexR: safeR };
-    if (occupant && b.id === occupant.id) {
-      return {
-        ...b,
-        ...(typeof target.hexQ === "number" && typeof target.hexR === "number"
-          ? { hexQ: target.hexQ, hexR: target.hexR }
-          : {}),
-      };
-    }
-    return b;
-  });
   return { ...data, buildings };
 }
 
@@ -838,6 +839,8 @@ export function normalizeGroupSheet(
       };
       const rawRes = (rawAssim.reserveBreakdown ?? {}) as Partial<RefugioReserveBreakdown>;
       return {
+        ...(rawAssim.mapPosition && Number.isSafeInteger(rawAssim.mapPosition.q) && Number.isSafeInteger(rawAssim.mapPosition.r)
+          ? { mapPosition: { q: rawAssim.mapPosition.q, r: rawAssim.mapPosition.r } } : {}),
         grants: clampGroupMetric(Number(rawAssim.grants ?? 0), 0, Number.MAX_SAFE_INTEGER),
         creationPointsTotal: clampGroupMetric(Number(rawAssim.creationPointsTotal ?? base.assimilacao.creationPointsTotal), 0, 200),
         stats: {
@@ -868,10 +871,10 @@ export function normalizeGroupSheet(
               ...(b.appliedBonus ? {appliedBonus: b.appliedBonus} : {}),
               ...(typeof b.notes === "string" ? { notes: b.notes } : {}),
               ...(typeof b.hexQ === "number" && Number.isFinite(b.hexQ)
-                ? { hexQ: clampGroupMetric(b.hexQ, -4, 4) }
+                ? { hexQ: clampGroupMetric(b.hexQ, -8, 8) }
                 : {}),
               ...(typeof b.hexR === "number" && Number.isFinite(b.hexR)
-                ? { hexR: clampGroupMetric(b.hexR, -4, 4) }
+                ? { hexR: clampGroupMetric(b.hexR, -8, 8) }
                 : {}),
             }))
           : [],
@@ -900,6 +903,8 @@ export function normalizeGroupSheet(
           : []), ...(Array.isArray(rawAssim.buildings) ? rawAssim.buildings : [])
             .filter(b => !b.built && !rawAssim.projects?.some(p => p.id === b.id))
             .map(b => ({id: b.id, title: b.name, current: 0, max: 3}))],
+        workers: normalizeRefugeWorkers(rawAssim.workers),
+        refugeDay: clampGroupMetric(Number(rawAssim.refugeDay ?? 0), 0, 9999),
         residentNpcIds: Array.isArray(rawAssim.residentNpcIds)
           ? rawAssim.residentNpcIds.map(String)
           : [],

@@ -1,6 +1,7 @@
 "use client";
 
-import { RefugeHexBlueprint } from "./RefugeHexBlueprint";
+import Link from "next/link";
+import { refugeMapId } from "@/lib/map/refugeMap";
 import { RefugeShopModal, RefugeBalance, type BuyRefugeBuilding } from "./RefugeShopModal";
 import { RpgPanel } from "@/components/rpg";
 import { GroupEmblem } from "@/components/rpg/GroupEmblems";
@@ -43,7 +44,6 @@ interface AssimilacaoGroupSheetProps {
   onAdjustProject: (projectId: string, delta: number) => void;
   buy: BuyRefugeBuilding;
   onEditBuilding: (id: string, action: "remove" | "upgrade" | "downgrade") => void;
-  onMoveBuildingHex: (buildingId: string, q: number, r: number) => Promise<void>;
   isStoryteller: boolean;
   onBudget: (delta: number) => void;
 }
@@ -58,7 +58,7 @@ export function AssimilacaoGroupSheet({
   onAdjustStat,
   onAdjustReserveType,
   onAdjustProject,
-  buy, isStoryteller, onBudget, onEditBuilding, onMoveBuildingHex,
+  buy, isStoryteller, onBudget, onEditBuilding,
 }: AssimilacaoGroupSheetProps) {
   const [newThreat, setNewThreat] = useState("");
   const [newProjectMax, setNewProjectMax] = useState(5);
@@ -312,17 +312,13 @@ export function AssimilacaoGroupSheet({
         </div>
       </RpgPanel>
 
-      {/* Planta Modular Hexagonal do Refúgio */}
       <RpgPanel className="p-5">
-        <RefugeHexBlueprint
-          sheet={sheet}
-          canEdit={canEdit}
-          editMode={editMode}
-          onAdjustProject={onAdjustProject}
-          onEditBuilding={onEditBuilding}
-          onMoveBuildingHex={onMoveBuildingHex}
-          onOpenCatalog={() => setShowCatalog(true)}
-        />
+        <Link
+          href={`/c/${sheet.campaignId}/map?map=${refugeMapId(sheet.id)}`}
+          className="btn-ghost-glass inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-4 font-semibold"
+        >
+          Planta Hexagonal
+        </Link>
       </RpgPanel>
 
       {/* Construções do Refúgio (Catálogo + Criador Customizado) */}

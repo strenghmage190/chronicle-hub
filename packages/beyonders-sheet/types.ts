@@ -655,6 +655,7 @@ export interface PoderInato {
     desc?: string; // Mantido para compatibilidade, mas preferivelmente use bonus/burden
     bonus?: string;
     burden?: string; // Pode ser "Fardo", "Revés" ou "Reverso" dependendo do caminho
+    sheetSummary?: { bonus?: string; burden?: string };
 }
 
 export interface PoderFormaMitica {

@@ -30,7 +30,6 @@ import {
   adjustAssimilacaoStat,
   adjustRefugeBudget,
   purchaseRefugeBuilding,
-  moveRefugeBuildingHex,
   updateRefugeBuilding,
   adjustGroupNumericField,
   adjustGroupProjectStep,
@@ -540,19 +539,6 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
               await updateRefugeBuilding(campaign.id, user.uid, sheetId, id, action);
             } catch (error) {
               pushToast({title: "Falha ao atualizar construção", description: formatFirebaseError(error), variant: "error"});
-            }
-          }}
-          onMoveBuildingHex={async (buildingId, q, r) => {
-            if (!user || !canEdit) return;
-            try {
-              await moveRefugeBuildingHex(campaign.id, user.uid, sheetId, buildingId, q, r);
-              pushToast({ title: "Posição no Refúgio atualizada", variant: "success" });
-            } catch (error) {
-              pushToast({
-                title: "Falha ao mover construção",
-                description: formatFirebaseError(error),
-                variant: "error",
-              });
             }
           }}
           buy={async (plan, payment, completed, steps) => {

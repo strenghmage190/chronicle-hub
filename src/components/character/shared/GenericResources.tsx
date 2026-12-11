@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { GenericGauge } from "./GenericGauge";
 import { safeUuid } from "@/lib/utils";
@@ -19,6 +20,9 @@ export function GenericResources({ resources, canEdit, onChange, onAdjust }: {
   onChange: (resources: GenericResourceBar[], immediate?: boolean) => void;
   onAdjust: (id: string, delta: number) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const configuring = canEdit && editing;
+
   function patch(id: string, changes: Partial<GenericResourceBar>, immediate?: boolean) {
     onChange(resources.map((res) => res.id === id ? { ...res, ...changes } : res), immediate);
   }
@@ -28,6 +32,12 @@ export function GenericResources({ resources, canEdit, onChange, onAdjust }: {
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">Barras de Status</h3>
         {canEdit && (
+          <button type="button" className="btn-ghost-glass ml-auto min-h-11 rounded-lg px-3 text-xs" aria-pressed={configuring}
+            onClick={() => setEditing(!editing)}>
+            {configuring ? "Concluir edição" : "Editar barras"}
+          </button>
+        )}
+        {configuring && (
           <button type="button" className="btn-ghost-glass inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs"
             onClick={() => onChange([...resources, { id: safeUuid(), label: "Novo Recurso", current: 10, max: 10, color: "emerald" }], true)}>
             <Plus className="size-4" /> Barra
@@ -39,10 +49,10 @@ export function GenericResources({ resources, canEdit, onChange, onAdjust }: {
         {resources.map((res) => (
           <div key={res.id} className="min-w-0 space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-3.5">
             <div className="flex flex-wrap items-center gap-2">
-              <input type="text" aria-label="Nome do recurso" disabled={!canEdit} value={res.label}
+              {configuring ? <input type="text" aria-label="Nome do recurso" value={res.label}
                 onChange={(event) => patch(res.id, { label: event.target.value })}
-                className="input-dark min-h-11 min-w-0 flex-1 rounded-md px-2 text-xs font-semibold" />
-              {canEdit && (
+                className="input-dark min-h-11 min-w-0 flex-1 rounded-md px-2 text-xs font-semibold" /> : <strong className="break-words text-sm">{res.label}</strong>}
+              {configuring && (
                 <div className="flex items-center gap-1.5" role="group" aria-label={`Cor de ${res.label}`}>
                   {(Object.entries(colors) as [GenericResourceColor, { label: string; dot: string }][]).map(([value, meta]) => {
                     const active = res.color === value;
@@ -72,9 +82,9 @@ export function GenericResources({ resources, canEdit, onChange, onAdjust }: {
               <div className="flex items-center gap-1 text-xs">
                 <span className="font-mono-num font-bold text-[var(--text-primary)]">{res.current}</span>
                 <span className="text-[var(--text-muted)]">/</span>
-                <input type="number" min={1} value={res.max} aria-label={`Máximo de ${res.label}`} disabled={!canEdit}
+                {configuring ? <input type="number" min={1} value={res.max} aria-label={`Máximo de ${res.label}`} disabled={!canEdit}
                   onChange={(event) => patch(res.id, { max: Math.max(1, Number(event.target.value) || 1) })}
-                  className="input-dark font-mono-num min-h-11 w-14 rounded-md px-1 text-center text-xs" />
+                  className="input-dark font-mono-num min-h-11 w-14 rounded-md px-1 text-center text-xs" /> : <span className="font-mono-num">{res.max}</span>}
               </div>
               {canEdit && (
                 <div className="flex items-center gap-1">
@@ -86,7 +96,7 @@ export function GenericResources({ resources, canEdit, onChange, onAdjust }: {
                     aria-label={`Aumentar ${res.label}`} onClick={() => onAdjust(res.id, 1)}>
                     <Plus className="size-4" />
                   </button>
-                  {resources.length > 1 && (
+                  {configuring && resources.length > 1 && (
                     <button type="button" className="btn-danger grid size-11 place-items-center rounded-md"
                       aria-label={`Remover ${res.label}`} onClick={() => onChange(resources.filter((row) => row.id !== res.id), true)}>
                       <Trash2 className="size-4" />

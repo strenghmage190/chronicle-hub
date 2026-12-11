@@ -13,6 +13,7 @@ import {
   createGroupSheet,
   saveGroupSheetSection,
   subscribeGroupSheetOptions,
+  subscribeRefugeLocations,
   type GroupSheetOption,
 } from "./groupSheet";
 
@@ -37,7 +38,7 @@ it.skipIf(!host).each(systems)("mantém membros e recursos independentes em %s",
   expect((await list()).map((option) => option.id)).toEqual(["main"]);
   if (system === "assimilacao") {
     const wall = ASSIMILACAO_BUILDING_CATALOG.find(b => b.category === "defesa")!;
-    const purchases = await Promise.allSettled([1, 2].map(() => purchaseRefugeBuilding(id, master.uid, "main", wall, "points", false, 3)));
+    const purchases = await Promise.allSettled([1, 2].map(() => purchaseRefugeBuilding(id, master.uid, "main", wall, "grant", false, 3, { q: 1, r: -1 })));
     const success = purchases.find(p => p.status === "fulfilled");
     expect(success).toBeDefined();
     expect(purchases.filter(p => p.status === "rejected")).toHaveLength(1);
@@ -45,6 +46,7 @@ it.skipIf(!host).each(systems)("mantém membros e recursos independentes em %s",
       await adjustGroupProjectStep(id, master.uid, success.value, 3, system);
       const main = await getDoc(doc(db, "campaigns", id, "groupSheets", "main"));
       expect(main.get("assimilacao.projects")).toEqual([]);
+      expect(main.get("assimilacao.buildings")).toEqual([expect.objectContaining({ id: success.value, hexQ: 1, hexR: -1, built: true })]);
       expect(main.get("assimilacao.stats.defense.max")).toBe(3);
     }
     await adjustAssimilacaoReserveType(id, master.uid, "wood", 1, system);
@@ -113,6 +115,25 @@ it.skipIf(!host)("permite a primeira escrita do jogador e reserva o orçamento e
   await expect(adjustRefugeBudget(id, player.uid, 1)).rejects.toMatchObject({code: "permission-denied"});
   await expect(purchaseRefugeBuilding(id, player.uid, "main", ASSIMILACAO_BUILDING_CATALOG[0], "grant", false, 3)).rejects.toMatchObject({code: "permission-denied"});
   await purchaseRefugeBuilding(id, player.uid, "main", ASSIMILACAO_BUILDING_CATALOG[0], "points", false, 3);
+  db = masterDb;
+  const outpost = await createGroupSheet(id, "assimilacao", gm.uid, "Farol", { q: 6, r: -3 });
+  db = playerDb;
+  const position = { "assimilacao.mapPosition": { q: -2, r: 4 } };
+  await expect(saveGroupSheetSection(id, player.uid, position, "assimilacao", outpost)).rejects.toMatchObject({ code: "permission-denied" });
+  await saveGroupSheetSection(id, player.uid, position, "assimilacao");
+  await new Promise<void>((resolve, reject) => {
+    const stop = subscribeRefugeLocations(id, (locations) => {
+      if (locations.length !== 2) return;
+      stop();
+      try {
+        expect(locations).toEqual(expect.arrayContaining([
+          expect.objectContaining({ id: "main", position: { q: -2, r: 4 } }),
+          expect.objectContaining({ id: outpost, position: { q: 6, r: -3 }, allowPlayerEdit: false }),
+        ]));
+        resolve();
+      } catch (error) { reject(error); }
+    }, reject);
+  });
   db = masterDb;
   await saveGroupSheetSection(id, gm.uid, {allowPlayerEdit: false}, "assimilacao");
   db = playerDb;

@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import {
   Compass,
   Dices,
-  DoorOpen,
   GitBranch,
   PackageCheck,
   ShieldAlert,
@@ -33,13 +31,15 @@ import type {
 } from "@/lib/v5/types";
 
 interface HexInspectorPanelProps {
-  campaignId: string;
-  campaignSystem: string;
+  onPublishTerrain?: () => void;
+  refugeControls?: ReactNode;
+  isRefuge: boolean;
+  origin?: { q: number; r: number };
   hex: CampaignMapHex | null;
   isFrontier: boolean;
   coords: { q: number; r: number };
   refugeName: string;
-  hoursPerHex: number;
+  hoursPerHex?: number;
   canDelete: boolean;
   canExpedition: boolean;
   saving: boolean;
@@ -56,9 +56,9 @@ interface HexInspectorPanelProps {
   }) => Promise<void>;
   onDelete: () => Promise<void>;
   onClose: () => void;
-  onExpandPointcrawl: (origin: { label: string; lat: number; lng: number }) => void;
-  onOpenExpedition: (destinationTitle: string, hexId: string) => void;
-  onRollExplore: (kind: "map" | "track", title: string) => void;
+  onExpandPointcrawl?: (origin: { label: string; lat: number; lng: number }) => void;
+  onOpenExpedition?: (destinationTitle: string, hexId: string) => void;
+  onRollExplore?: (kind: "map" | "track", title: string) => void;
 }
 
 const NEXT_STATUS: Record<MapHexResourceStatus, MapHexResourceStatus> = {
@@ -68,8 +68,10 @@ const NEXT_STATUS: Record<MapHexResourceStatus, MapHexResourceStatus> = {
 };
 
 export function HexInspectorPanel({
-  campaignId,
-  campaignSystem,
+  onPublishTerrain,
+  refugeControls,
+  isRefuge,
+  origin = { q: 0, r: 0 },
   hex,
   isFrontier,
   coords,
@@ -85,12 +87,11 @@ export function HexInspectorPanel({
   onOpenExpedition,
   onRollExplore,
 }: HexInspectorPanelProps) {
-  const isOriginRefuge = coords.q === 0 && coords.r === 0;
-  const dist = hexDistance({ q: 0, r: 0 }, coords);
+  const dist = hexDistance(origin, coords);
 
   const [name, setName] = useState("");
-  const [biome, setBiome] = useState<MapHexBiome>(isOriginRefuge ? "refuge" : "forest");
-  const [danger, setDanger] = useState<MapHexDanger>(isOriginRefuge ? "safe" : "caution");
+  const [biome, setBiome] = useState<MapHexBiome>("forest");
+  const [danger, setDanger] = useState<MapHexDanger>("caution");
   const [certainty, setCertainty] = useState<MapCertainty>("confirmed");
   const [looted, setLooted] = useState(false);
   const [resources, setResources] = useState<MapHexResources>({});
@@ -106,19 +107,19 @@ export function HexInspectorPanel({
       setResources({ ...hex.resources });
       setNotes(hex.notes);
     } else {
-      setName(isOriginRefuge ? refugeName || "Refúgio" : "");
-      setBiome(isOriginRefuge ? "refuge" : "forest");
-      setDanger(isOriginRefuge ? "safe" : "caution");
+      setName("");
+      setBiome("forest");
+      setDanger("caution");
       setCertainty("confirmed");
       setLooted(false);
       setResources({});
       setNotes("");
     }
-  }, [hex, coords.q, coords.r, isOriginRefuge, refugeName]);
+  }, [hex, coords.q, coords.r]);
 
   const effectiveTitle =
     name.trim() ||
-    (isOriginRefuge ? refugeName || "Refúgio" : `Setor (${coords.q}, ${coords.r})`);
+    (isRefuge ? refugeName || "Refúgio" : `Setor (${coords.q}, ${coords.r})`);
 
   const handleToggleResource = (key: MapHexResourceKey) => {
     setResources((prev) => {
@@ -152,7 +153,7 @@ export function HexInspectorPanel({
     });
   };
 
-  const availableBiomes = isOriginRefuge
+  const availableBiomes = isRefuge
     ? HEX_BIOMES
     : HEX_BIOMES.filter((b) => b.id !== "refuge");
 
@@ -168,13 +169,13 @@ export function HexInspectorPanel({
               ({coords.q}, {coords.r})
             </span>
             <span className="text-[10px] font-medium text-[var(--text-muted)]">
-              {isOriginRefuge
-                ? "Refúgio Central"
-                : `A ${dist} hex${dist > 1 ? "es" : ""} · ~${dist * hoursPerHex}h`}
+              {isRefuge
+                ? refugeName
+                : `A ${dist} hex${dist > 1 ? "es" : ""}${hoursPerHex === undefined ? "" : ` · ~${dist * hoursPerHex}h`}`}
             </span>
           </div>
           <h2 className="font-display mt-1 truncate text-sm font-semibold text-[var(--text-primary)]">
-            {isFrontier ? "Explorar Novo Setor" : effectiveTitle}
+            {isFrontier && onRollExplore ? "Explorar Novo Setor" : effectiveTitle}
           </h2>
         </div>
         <button
@@ -187,6 +188,8 @@ export function HexInspectorPanel({
         </button>
       </div>
 
+      {refugeControls}
+
       <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 flex flex-1 flex-col gap-3">
         <div className="space-y-1">
           <label className="text-[11px] font-medium text-[var(--text-secondary)]">
@@ -197,7 +200,7 @@ export function HexInspectorPanel({
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
-            placeholder={isOriginRefuge ? refugeName || "Refúgio" : "Ex.: Supermercado Alagado"}
+            placeholder={isRefuge ? refugeName || "Refúgio" : "Ex.: Supermercado Alagado"}
             className="input-dark w-full rounded-lg px-2.5 py-1.5 text-xs"
           />
         </div>
@@ -374,67 +377,72 @@ export function HexInspectorPanel({
           />
         </div>
 
-        <div className="space-y-1.5 border-t border-[var(--border)] pt-2.5">
-          <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
-            Ações de Mesa
-          </span>
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={() => onRollExplore("map", effectiveTitle)}
-              className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
-              title="Rolar Percepção + Geografia"
-            >
-              <Dices className="h-3.5 w-3.5 text-amber-300" />
-              <span className="truncate">Mapear</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onRollExplore("track", effectiveTitle)}
-              className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
-              title="Rolar Sagacidade + Sobrevivência"
-            >
-              <Compass className="h-3.5 w-3.5 text-amber-300" />
-              <span className="truncate">Rastrear</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const center = axialToLatLng(coords.q, coords.r);
-                onExpandPointcrawl({
-                  label: effectiveTitle,
-                  lat: center.lat,
-                  lng: center.lng,
-                });
-              }}
-              className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
-            >
-              <GitBranch className="h-3.5 w-3.5 text-amber-300" />
-              <span className="truncate">+ Expandir</span>
-            </button>
-            {canExpedition && !isOriginRefuge ? (
+        {onRollExplore && onExpandPointcrawl && onOpenExpedition ? (
+          <div className="space-y-1.5 border-t border-[var(--border)] pt-2.5">
+            <span className="text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              Ações de Mesa
+            </span>
+            <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
-                onClick={() => onOpenExpedition(effectiveTitle, `${coords.q}_${coords.r}`)}
+                onClick={() => onRollExplore("map", effectiveTitle)}
                 className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
+                title="Rolar Percepção + Geografia"
               >
-                <Compass className="h-3.5 w-3.5 text-rose-300" />
-                <span className="truncate">Expedição</span>
+                <Dices className="h-3.5 w-3.5 text-amber-300" />
+                <span className="truncate">Mapear</span>
               </button>
-            ) : isOriginRefuge && campaignSystem === "assimilacao" ? (
-              <Link
-                href={`/c/${campaignId}/group`}
+              <button
+                type="button"
+                onClick={() => onRollExplore("track", effectiveTitle)}
+                className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
+                title="Rolar Sagacidade + Sobrevivência"
+              >
+                <Compass className="h-3.5 w-3.5 text-amber-300" />
+                <span className="truncate">Rastrear</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const center = axialToLatLng(coords.q, coords.r);
+                  onExpandPointcrawl({
+                    label: effectiveTitle,
+                    lat: center.lat,
+                    lng: center.lng,
+                  });
+                }}
                 className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
               >
-                <DoorOpen className="h-3.5 w-3.5 text-amber-300" />
-                <span className="truncate">Entrar Refúgio</span>
-              </Link>
-            ) : null}
+                <GitBranch className="h-3.5 w-3.5 text-amber-300" />
+                <span className="truncate">+ Expandir</span>
+              </button>
+              {canExpedition && !isRefuge ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenExpedition(effectiveTitle, `${coords.q}_${coords.r}`)}
+                  className="btn-ghost-glass inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium"
+                >
+                  <Compass className="h-3.5 w-3.5 text-rose-300" />
+                  <span className="truncate">Expedição</span>
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
+        ) : null}
+
+        {onPublishTerrain && hex ? (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onPublishTerrain}
+            className="btn-ghost-glass rounded-[var(--radius-control)] px-3 py-2 text-xs font-semibold"
+          >
+            Revelar terreno aos jogadores
+          </button>
+        ) : null}
 
         <div className="mt-auto flex items-center gap-2 border-t border-[var(--border)] pt-2.5">
-          {!isFrontier && !isOriginRefuge && canDelete ? (
+          {!isFrontier && !isRefuge && canDelete ? (
             <button
               type="button"
               disabled={saving}
@@ -452,7 +460,7 @@ export function HexInspectorPanel({
             className="btn-accent flex-1 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
           >
             {saving
-              ? "Salvando..."
+              ? "Processando..."
               : isFrontier
                 ? "Registrar Hexágono"
                 : "Salvar Alterações"}

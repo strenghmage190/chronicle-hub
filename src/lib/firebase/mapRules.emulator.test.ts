@@ -1,24 +1,39 @@
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import {
+  collection,
   connectFirestoreEmulator,
   doc,
   getDocFromServer,
+  getDocsFromServer,
   getFirestore,
+  query,
+  serverTimestamp,
   setDoc,
+  updateDoc,
+  where,
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
-import { createCampaign, joinCampaignByCode } from "./campaigns";
+import { createCampaign, joinCampaignByCode, updateCampaignSettings } from "./campaigns";
 import {
   buildMapConfigData,
   buildMapHexCreateData,
   buildMapRouteCreateData,
+  createMapLabel,
+  createMapPin,
   createMapRoute,
+  createMapSketch,
+  deleteMapSketch,
   deleteMapHex,
+  deleteMapLabel,
+  publishMasterMapDrawing,
+  saveMapHexBiome,
   savePlayerMapAttachment,
   updateMapRoute,
   upsertMapHex,
 } from "./map";
+import { createGroupSheet, setGroupSheetAllowPlayerEdit } from "./groupSheet";
+import { saveRefugeTerrain } from "./refugeMap";
 
 let db: ReturnType<typeof getFirestore>;
 vi.mock("./config", () => ({ requireFirebaseDb: () => db, getFirebaseDb: () => db }));
@@ -261,3 +276,187 @@ it.skipIf(!host)(
   },
   30000
 );
+
+it.skipIf(!host)("isola a planta por ficha e aplica allowPlayerEdit às cinco coleções", async () => {
+  const owner = client("gm-refuge-map");
+  const member = client("player-refuge-map");
+  const outsider = client("outsider-refuge-map");
+
+  db = owner.connection;
+  const { id: campaignId, inviteCode } = await createCampaign(owner.user, {
+    system: "assimilacao",
+    name: "Farol de Pedra",
+  });
+  const sheet = await createGroupSheet(campaignId, "assimilacao", owner.user.uid, "Torre");
+  await setGroupSheetAllowPlayerEdit(campaignId, owner.user.uid, true, "assimilacao", sheet);
+  await updateCampaignSettings(campaignId, { playerCartographyMode: true });
+  await setGroupSheetAllowPlayerEdit(campaignId, owner.user.uid, false, "assimilacao");
+
+  db = member.connection;
+  await joinCampaignByCode(member.user, inviteCode);
+  const mapId = `refuge_${sheet}`;
+  const author = { mapId, createdBy: member.user.uid };
+  const point = SAMPLE_POINTS[0];
+  const writes = (id: string) => {
+    const entry = { ...author, mapId: id };
+    return [
+      saveRefugeTerrain(campaignId, id, 1, -1, "fertile"),
+      createMapSketch(campaignId, { ...entry, points: SAMPLE_POINTS }),
+      createMapPin(campaignId, { ...entry, ...point, label: "Portão" }),
+      createMapLabel(campaignId, { ...entry, ...point, text: "Depósito" }),
+      createMapRoute(campaignId, { ...entry, points: SAMPLE_POINTS, name: "Córrego" }),
+    ] as const;
+  };
+
+  const [, sketchId, pinId] = await Promise.all(writes(mapId));
+  await Promise.all(writes("refuge_main").map((write) =>
+    expect(write).rejects.toMatchObject({ code: "permission-denied" })
+  ));
+
+  for (const name of ["mapHexes", "mapSketches", "mapPins", "mapLabels", "mapRoutes"]) {
+    const filters = [where("mapId", "==", mapId)];
+    if (["mapPins", "mapLabels", "mapRoutes"].includes(name)) filters.push(where("isVisible", "==", true));
+    if (name === "mapPins") filters.push(where("isSecret", "==", false));
+    const forClient = (connection: typeof db) => query(collection(connection, "campaigns", campaignId, name), ...filters);
+    expect((await getDocsFromServer(forClient(member.connection))).size).toBe(1);
+    await expect(getDocsFromServer(forClient(outsider.connection))).rejects.toMatchObject({ code: "permission-denied" });
+  }
+
+  const pin = doc(db, "campaigns", campaignId, "mapPins", pinId);
+  await updateDoc(pin, { label: "Portão Norte", updatedAt: serverTimestamp() });
+  await expect(updateDoc(pin, { mapId: "player_map" })).rejects.toMatchObject({ code: "permission-denied" });
+  const hex = doc(db, "campaigns", campaignId, "mapHexes", `${mapId}_1_-1`);
+  await expect(updateDoc(hex, { refugeTerrain: "unknown", updatedAt: serverTimestamp() }))
+    .rejects.toMatchObject({ code: "permission-denied" });
+
+  db = owner.connection;
+  await setGroupSheetAllowPlayerEdit(campaignId, owner.user.uid, false, "assimilacao", sheet);
+  db = member.connection;
+  await expect(deleteMapSketch(campaignId, sketchId)).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(saveRefugeTerrain(campaignId, mapId, 1, -1, "stone")).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(updateDoc(pin, { label: "Portão Sul", updatedAt: serverTimestamp() }))
+    .rejects.toMatchObject({ code: "permission-denied" });
+
+  db = owner.connection;
+  await saveRefugeTerrain(campaignId, mapId, 1, -1, "stone");
+  expect((await getDocFromServer(doc(db, "campaigns", campaignId, "mapHexes", `${mapId}_1_-1`))).get("refugeTerrain"))
+    .toBe("stone");
+}, 30000);
+
+it.skipIf(!host)("mantém o rascunho do mestre privado e publica apenas o item escolhido", async () => {
+  const gm = client("draft-map-owner");
+  const player = client("draft-map-player");
+  db = gm.connection;
+  const { id, inviteCode } = await createCampaign(gm.user, {
+    name: "Mapa privado",
+    system: "assimilacao",
+    theme: "obsidian",
+  });
+
+  db = player.connection;
+  await joinCampaignByCode(player.user, inviteCode);
+
+  db = gm.connection;
+  const author = { createdBy: gm.user.uid, createdByName: "Mestre" };
+  const sketchId = await createMapSketch(id, { points: SAMPLE_POINTS, ...author }, "master");
+  const labelId = await createMapLabel(id, {
+    mapId: "player_map",
+    lat: 800,
+    lng: 1200,
+    text: "Ruína desconhecida",
+    ...author,
+  }, "master");
+  const hexId = await upsertMapHex(id, {
+    ...author,
+    q: 1,
+    r: 0,
+    biome: "ruins",
+    notes: "Entrada secreta",
+  }, false, "master");
+
+  for (const [path, docId] of [
+    ["masterMapSketches", sketchId],
+    ["masterMapLabels", labelId],
+    ["masterMapHexes", hexId],
+  ]) {
+    await expect(getDocFromServer(doc(gm.connection, "campaigns", id, path, docId))).resolves.toBeDefined();
+    await expect(getDocFromServer(doc(player.connection, "campaigns", id, path, docId))).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(getDocsFromServer(query(
+      collection(player.connection, "campaigns", id, path), where("mapId", "==", "player_map")
+    ))).rejects.toMatchObject({ code: "permission-denied" });
+  }
+
+  db = player.connection;
+  for (const write of [
+    () => createMapSketch(id, { points: SAMPLE_POINTS, createdBy: player.user.uid }, "master"),
+    () => createMapLabel(id, {
+      mapId: "player_map", text: "Teste", lat: 800, lng: 1200, createdBy: player.user.uid,
+    }, "master"),
+    () => upsertMapHex(id, { q: 0, r: 1, createdBy: player.user.uid }, false, "master"),
+    () => deleteMapSketch(id, sketchId, "master"),
+    () => deleteMapLabel(id, labelId, "master"),
+    () => deleteMapHex(id, hexId, "master"),
+  ]) {
+    await expect(write()).rejects.toMatchObject({ code: "permission-denied" });
+  }
+
+  db = gm.connection;
+  await saveMapHexBiome(id, { q: 1, r: 0, biome: "forest" }, "master");
+  expect((await getDocFromServer(doc(db, "campaigns", id, "masterMapHexes", hexId))).data()).toMatchObject({
+    biome: "forest", notes: "Entrada secreta",
+  });
+
+  db = player.connection;
+  const sharedHex = doc(player.connection, "campaigns", id, "mapHexes", hexId);
+  expect((await getDocFromServer(sharedHex)).exists()).toBe(false);
+  await upsertMapHex(id, { q: 1, r: 0, notes: "Nota dos jogadores", looted: true, createdBy: player.user.uid }, false);
+
+  db = gm.connection;
+  await saveMapHexBiome(id, { q: 1, r: 0, biome: "ruins" });
+  expect((await getDocFromServer(sharedHex)).data()).toMatchObject({
+    biome: "ruins",
+    notes: "Nota dos jogadores",
+    looted: true,
+    createdBy: player.user.uid,
+  });
+  await saveMapHexBiome(id, { q: 2, r: 0, biome: "water" });
+  expect((await getDocFromServer(doc(player.connection, "campaigns", id, "mapHexes", "2_0"))).data()).toMatchObject({
+    biome: "water", notes: "",
+  });
+
+  const sketch = {
+    ...author, id: sketchId, campaignId: id, mapId: "player_map",
+    points: SAMPLE_POINTS, color: "#d4a359", weight: 3, style: "solid" as const,
+  };
+  await publishMasterMapDrawing(id, sketch);
+  await publishMasterMapDrawing(id, sketch);
+  const sharedSketches = await getDocsFromServer(collection(player.connection, "campaigns", id, "mapSketches"));
+  expect(sharedSketches.docs.map((entry) => entry.id)).toEqual([`master_${sketchId}`]);
+  expect((await getDocsFromServer(query(
+    collection(player.connection, "campaigns", id, "mapLabels"), where("mapId", "==", "player_map")
+  ))).empty).toBe(true);
+
+  const labelRef = doc(player.connection, "campaigns", id, "mapLabels", `master_${labelId}`);
+  const label = {
+    ...author,
+    id: labelId,
+    campaignId: id,
+    mapId: "player_map",
+    layer: "general" as const,
+    text: "Ruína conhecida",
+    lat: 800,
+    lng: 1200,
+    size: "md" as const,
+    font: "serif" as const,
+    color: "#eee9e2",
+    outline: true,
+    isVisible: true,
+  };
+  await publishMasterMapDrawing(id, label);
+  const firstCopy = await getDocFromServer(labelRef);
+  expect(firstCopy.get("text")).toBe("Ruína conhecida");
+  await publishMasterMapDrawing(id, { ...label, text: "Ruína mapeada" });
+  const updatedCopy = await getDocFromServer(labelRef);
+  expect(updatedCopy.get("text")).toBe("Ruína mapeada");
+  expect(updatedCopy.get("createdAt")).toEqual(firstCopy.get("createdAt"));
+}, 30_000);

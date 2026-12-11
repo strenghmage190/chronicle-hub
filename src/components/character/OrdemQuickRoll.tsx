@@ -312,7 +312,7 @@ export function OrdemModifierPopover({
     <div
       role="dialog"
       aria-label={`Modificadores de ${target.label}`}
-      className="no-print fixed right-4 bottom-20 z-[var(--z-popover)] w-[256px] rounded-xl border border-[#b08d57]/75 bg-[#141418]/98 p-3 shadow-2xl"
+      className="ordem-modifier-popover no-print fixed right-4 bottom-20 z-[var(--z-popover)] w-[256px] rounded-xl border border-[#b08d57]/75 bg-[#141418]/98 p-3 shadow-2xl"
     >
       <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
         <div className="min-w-0">
@@ -343,6 +343,7 @@ export function OrdemModifierPopover({
               <button
                 key={opt.val}
                 type="button"
+                aria-pressed={extraDice === opt.val}
                 onClick={() => setExtraDice(opt.val)}
                 className={cn(
                   "h-8 rounded-lg border text-[11px] font-semibold transition",
