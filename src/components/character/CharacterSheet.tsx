@@ -216,6 +216,23 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   const [flashEffect, setFlashEffect] = useState<"none" | "damage" | "xp">("none");
   const prevSnapshotRef = useRef<CharacterData | null>(null);
 
+  const canEdit = Boolean(
+    character && (isStoryteller || (user && character.userId === user.uid))
+  );
+
+  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
+    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
+
+  const { saveState, queuePatch, flushPending, overlay } = useCharacterAutoSave({
+    campaignId: campaign.id,
+    characterId,
+    canEdit: canEdit && character?.id === characterId,
+    currentSystemData: character?.systemData,
+    onOptimisticPatch: handleOptimisticPatch,
+    pushToast,
+  });
+
   useEffect(() => {
     setLoading(true);
     const unsub = subscribeCharacter(
@@ -258,7 +275,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
         }
 
         prevSnapshotRef.current = incoming;
-        setCharacter(incoming);
+        setCharacter(overlay(incoming));
       },
       (err) => {
         setLoading(false);
@@ -278,7 +295,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       unsub();
       unsubMembers();
     };
-  }, [campaign.id, characterId, isStoryteller, pushToast]);
+  }, [campaign.id, characterId, isStoryteller, pushToast, overlay]);
 
   const [arrivalFor, setArrivalFor] = useState<string>();
   const hasCharacter = character?.id === characterId;
@@ -290,10 +307,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
     url.searchParams.delete("despertar");
     window.history.replaceState(window.history.state, "", url);
   }, [characterId, hasCharacter, loading]);
-
-  const canEdit = Boolean(
-    character && (isStoryteller || (user && character.userId === user.uid))
-  );
 
   useEffect(() => {
     if (!character) return;
@@ -316,19 +329,6 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       clearActiveCharacter(characterId);
     };
   }, [characterId]);
-
-  const handleOptimisticPatch = useCallback((patch: Partial<CharacterData>) => {
-    setCharacter((prev) => (prev ? { ...prev, ...patch } : prev));
-  }, []);
-
-  const { saveState, queuePatch, pendingRef } = useCharacterAutoSave({
-    campaignId: campaign.id,
-    characterId: character?.id,
-    canEdit,
-    currentSystemData: character?.systemData,
-    onOptimisticPatch: handleOptimisticPatch,
-    pushToast,
-  });
 
   const handleDeleteCharacter = async () => {
     if (!character || !canEdit) return;
@@ -403,10 +403,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
   );
 
   // Use the latest optimistic values so rapid +/- clicks never overwrite each other.
-  const currentCharacter = {
-    ...character,
-    ...pendingRef.current,
-  } as CharacterData;
+  const currentCharacter = overlay(character);
 
   const patchSystemData = (fields: Record<string, unknown>, immediate = true) => {
     queuePatch(
@@ -1164,12 +1161,12 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
       <div className="vtm-scroll sticky top-0 z-30 -mx-4 -mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t-xl border-b border-[var(--border)] bg-[#101015] px-4 pt-3 shadow-[0_6px_14px_rgba(0,0,0,0.45)]">
         {(
           [
-            { id: "disciplines", label: `Disciplinas (${character.disciplines.length})` },
-            { id: "blood_web", label: "Teia de Sangue" },
-            { id: "advantages", label: "Vantagens & Pilares" },
+            { id: "disciplines", label: "Disciplinas" },
+            { id: "blood_web", label: "Teia" },
+            { id: "advantages", label: "Vantagens" },
             { id: "haven", label: havenDots > 0 ? `Refúgio (${havenDots}•)` : "Refúgio" },
-            { id: "clan_predator", label: "Clã & Perdição" },
-            { id: "inventory", label: "Inventário & Notas" },
+            { id: "clan_predator", label: "Clã" },
+            { id: "inventory", label: "Inventário" },
             ...(isStoryteller ? [{ id: "secrets", label: "Segredos" }] : []),
           ] as { id: SheetTab; label: string }[]
         ).map((t) => {
@@ -1178,9 +1175,10 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
             <button
               key={t.id}
               type="button"
+              aria-pressed={active}
               onClick={() => setActiveTab(t.id)}
               className={cn(
-                "shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-xs font-semibold transition",
+                "min-h-11 shrink-0 whitespace-nowrap border-b-2 text-xs font-semibold transition",
                 active
                   ? "border-amber-400/85 text-amber-100"
                   : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
@@ -1595,7 +1593,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                     aria-pressed={active}
                     onClick={() => setSelectedAttr(active ? null : attr.key)}
                     className={cn(
-                      "flex min-h-9 items-center justify-between gap-1 rounded-lg border px-2 text-[11px] transition",
+                      "flex min-h-11 items-center justify-between gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] transition",
                       active
                         ? "border-[var(--accent)] bg-[var(--accent)]/20 font-semibold text-[var(--text-primary)]"
                         : "border-[var(--border)] bg-[var(--bg-base)] text-[var(--text-secondary)]"
@@ -1624,7 +1622,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                 type="button"
                 onClick={() => setSkillCatFilter(f.id)}
                 className={cn(
-                  "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition",
+                  "min-h-11 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition",
                   skillCatFilter === f.id
                     ? "border-[var(--accent)] bg-[var(--accent)]/20 text-[var(--text-primary)]"
                     : "border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -1637,8 +1635,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
 
           <p className="text-xs text-[var(--text-secondary)]" aria-live="polite">
             {selectedAttrDef
-              ? `Atributo escolhido: ${selectedAttrDef.label}. Clique na perícia para preparar a parada ou no dado para rolar.`
-              : "Clique na perícia para escolher o atributo no rolador. O dado rola com o atributo sugerido."}
+              ? `Atributo escolhido: ${selectedAttrDef.label}. Toque no nome para preparar a parada ou em Rolar para lançar os dados.`
+              : "Toque no nome para escolher o atributo no rolador. Rolar usa o atributo sugerido."}
           </p>
           <div className="vtm-scroll space-y-0.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
             {SKILLS.filter(
@@ -1686,7 +1684,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                   <button
                     type="button"
                     onClick={() => roll(false)}
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                    aria-label={`Preparar ${rollLabel}`}
+                    className="min-h-11 flex min-w-0 flex-1 items-center gap-1.5 text-left"
                     title={`Preparar ${rollLabel} (${totalPool}d10)`}
                   >
                     <span
@@ -1711,6 +1710,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
+                          aria-label={`Diminuir ${skill.label}`}
                           onClick={() =>
                             queuePatch({
                               skills: {
@@ -1719,7 +1719,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                               },
                             })
                           }
-                          className="h-5 w-5 rounded border border-[var(--border)] text-[10px] text-[var(--text-muted)] hover:text-white"
+                          className="h-11 w-11 rounded border border-[var(--border)] text-[10px] text-[var(--text-muted)] hover:text-white"
                         >
                           -
                         </button>
@@ -1728,6 +1728,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         </span>
                         <button
                           type="button"
+                          aria-label={`Aumentar ${skill.label}`}
                           onClick={() =>
                             queuePatch({
                               skills: {
@@ -1736,7 +1737,7 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                               },
                             })
                           }
-                          className="h-5 w-5 rounded border border-[var(--border)] text-[10px] text-[var(--text-muted)] hover:text-white"
+                          className="h-11 w-11 rounded border border-[var(--border)] text-[10px] text-[var(--text-muted)] hover:text-white"
                         >
                           +
                         </button>
@@ -1746,11 +1747,11 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
                         <button
                           type="button"
                           onClick={() => roll(true)}
-                          className="flex h-9 w-9 items-center justify-center rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
+                          className="flex min-h-11 min-w-11 items-center justify-center gap-1 px-1 text-xs rounded text-[var(--accent-muted)] hover:bg-[var(--accent)]/15"
                           aria-label={`Rolar ${rollLabel} (${totalPool}d10)`}
                           title={`Rolar agora · ${rollLabel} (${totalPool}d10)`}
                         >
-                          <Dices className="h-3.5 w-3.5" />
+                          <Dices className="h-3.5 w-3.5" /> Rolar
                         </button>
                         <span
                           className={cn(
@@ -1884,7 +1885,8 @@ export function CharacterSheet({ characterId }: { characterId: string }) {
           arsenalAction={<Arsenal characterId={characterId} canEdit={canEdit}/>}
           backHref={`/c/${campaign.id}/characters`}
           backLabel="Fichas"
-          saveStatusText={saveState === "saving" ? "Salvando..." : "Salvo"}
+          saveStatusText={saveState === "error" ? "Falha ao salvar" : saveState === "saving" ? "Salvando…" : "Salvo"}
+          onRetrySave={canEdit && saveState === "error" ? flushPending : undefined}
           headerStatus={
             <div className="flex items-center gap-1.5">
               <span className="v5-hunger-status" role="status">
@@ -2412,7 +2414,6 @@ function DisciplinesTab({
           <BookOpen className="h-4 w-4 text-[var(--accent)]" />
           Compêndio de Poderes
         </button>
-
 
         {canEdit ? (
           <div className="space-y-2">

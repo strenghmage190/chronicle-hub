@@ -119,6 +119,9 @@ function SystemTrackers({ system }: { system: CampaignSystem }) {
             setHuman({ ...human, ...resolveV5Remorse(human, successes > 0) });
           }}
         />
+        <h4>Disciplinas</h4>
+        <PowerAccordionRow editorial name={stress === "Texto Longo" ? longName : "Sentidos Aguçados"}
+          level={1} cost="Grátis" description="Aguce os sentidos para perceber detalhes da cena." />
       </div>
     );
   if (system === "vtm_v20")

@@ -45,7 +45,6 @@ export function useCharacterAutoSave({
   }), [campaignId, characterId, pushToast]);
   const saveState = useSyncExternalStore(queue.subscribe, queue.getState, queue.getState);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRef = useRef<Partial<CharacterData>>({});
   const latestSystemDataRef = useRef<Record<string, unknown> | undefined>(currentSystemData);
   latestSystemDataRef.current = currentSystemData;
 
@@ -98,5 +97,5 @@ export function useCharacterAutoSave({
     [canEdit, characterId, debounceMs, flushPending, onOptimisticPatch, queue]
   );
 
-  return { saveState, queuePatch, flushPending, overlay: queue.overlay, pendingRef };
+  return { saveState, queuePatch, flushPending, overlay: queue.overlay };
 }

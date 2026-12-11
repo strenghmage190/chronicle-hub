@@ -12,6 +12,7 @@ interface SheetCockpitLayoutProps {
   arsenalAction?: ReactNode;
   weaponsHref?: string;
   backLabel?: string;
+  onRetrySave?: () => void;
   saveStatusText?: string;
   headerStatus?: ReactNode;
   canEdit?: boolean;
@@ -38,6 +39,7 @@ export function SheetCockpitLayout({
   weaponsHref,
   arsenalAction,
   backLabel = "Fichas",
+  onRetrySave,
   saveStatusText = "Salvo",
   headerStatus,
   canEdit = false,
@@ -71,7 +73,7 @@ export function SheetCockpitLayout({
     >
       {/* Topbar única de 48px */}
       <header className="no-print sticky top-0 z-[var(--z-sticky)] flex min-h-[48px] shrink-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)]/95 px-3 py-1.5 backdrop-blur-md">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href={backHref}
             className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs font-medium text-[var(--text-secondary)] transition hover:bg-white/5 hover:text-[var(--text-primary)]"
@@ -80,17 +82,18 @@ export function SheetCockpitLayout({
             <span>{backLabel}</span>
           </Link>
           <span className="h-3.5 w-px bg-[var(--border)]" aria-hidden="true" />
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <span role="status" className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
             <span
               className={cn(
                 "h-1.5 w-1.5 rounded-full",
-                /salvando|pendente/i.test(saveStatusText)
+                onRetrySave ? "bg-red-400" : /salvando|pendente/i.test(saveStatusText)
                   ? "animate-pulse bg-[var(--accent)]"
                   : "bg-[var(--accent-muted)]"
               )}
             />
             {saveStatusText}
           </span>
+          {onRetrySave && <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs" onClick={onRetrySave}>Tentar novamente</button>}
           {headerStatus}
         </div>
 
@@ -98,12 +101,12 @@ export function SheetCockpitLayout({
           {onOpenTree ? (
             <button
               type="button"
-              aria-label="Árvore"
+              aria-label="Relações da campanha"
               onClick={onOpenTree}
               className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
             >
               <GitBranch className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Árvore</span>
+              <span className="hidden sm:inline">Relações da campanha</span>
             </button>
           ) : null}
 
@@ -134,6 +137,7 @@ export function SheetCockpitLayout({
             <button
               type="button"
               onClick={onOpenCompendium}
+              aria-label="Compêndio"
               className="btn-ghost-glass inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs font-medium"
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -189,7 +193,7 @@ export function SheetCockpitLayout({
       {/* Cockpit Desktop 3 Colunas / Mobile Alternado */}
       <div
         className={cn(
-          "grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]",
+          "sheet-cockpit-columns grid grid-cols-1 items-start gap-4 lg:grid-cols-[296px_minmax(0,1fr)_316px] xl:grid-cols-[310px_minmax(0,1fr)_336px]",
           lockDesktopViewport && "lg:min-h-0 lg:flex-1 lg:items-stretch"
         )}
       >

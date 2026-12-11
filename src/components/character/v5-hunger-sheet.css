@@ -249,7 +249,6 @@
 }
 
 .v5-power-editorial {
-  padding: .85rem 1rem;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
   background: var(--bg-surface);
@@ -259,10 +258,6 @@
   border-color: rgba(212, 175, 55, 0.42);
   box-shadow: 0 0 18px rgba(220, 20, 60, 0.14);
 }
-.v5-power-editorial header { display: flex; align-items: baseline; gap: .6rem; }
-.v5-power-editorial header small, .v5-power-editorial dt { font-size: .72rem; color: var(--text-secondary); }
-.v5-power-editorial dl, .v5-power-editorial dl > div { display: flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; }
-.v5-power-editorial dl { gap: 1.25rem; margin: .4rem 0; font-size: .84rem; }
 
 .v5-ritual-btn {
   border: 1px solid rgba(212, 175, 55, 0.45);
@@ -286,5 +281,11 @@
   .v5-film-grain,
   .no-print {
     display: none !important;
+  }
+}
+
+@media screen and (min-width: 64rem) and (max-width: 90rem) {
+  .v5-hunger-sheet .sheet-cockpit-columns {
+    grid-template-columns: clamp(15rem, 21vw, 18rem) minmax(0, 1fr) clamp(16rem, 22vw, 19rem);
   }
 }
