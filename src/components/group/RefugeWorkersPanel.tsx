@@ -233,7 +233,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
   return (
     <Modal open onClose={close} title={request.building ? `Alocar em ${request.building.name}` : request.worker ? "Editar morador" : "Novo morador ou equipe"}
       bodyClassName="chronicle-scroll" frameClassName="assim-paper-surface">
-      <form className="grid gap-3.5 p-4 text-sm" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <form className="grid gap-3.5 px-5 pt-4 pb-6 text-sm" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         {request.building && availableWorkers.length > 0 && (
           <div className="space-y-1.5">
             <span className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
@@ -314,7 +314,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
             Nome do morador ou equipe
             <input
               autoFocus
-              className="input-dark mt-1 block min-h-11 w-full"
+              className="input-dark mt-1 block min-h-11 w-full px-3"
               placeholder="Ex: Clara, Equipe Alfa, Vigias…"
               required
               maxLength={100}
@@ -340,7 +340,7 @@ export function RefugeWorkerDialog({ sheet, request, npcs, sectors, macroHexes, 
 
         <label className="block text-xs font-medium text-[var(--text-secondary)]">
           Construção alocada
-          <select className="input-dark mt-1 block min-h-11 w-full" value={draft.buildingId ?? ""}
+          <select className="input-dark mt-1 block min-h-11 w-full px-3" value={draft.buildingId ?? ""}
             onChange={(event) => setDraft(assign(draft, buildings.find(({ id }) => id === event.target.value)))}>
             <option value="">Sem alocação (reserva do pátio)</option>
             {buildings.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.hexQ}, {item.hexR})</option>)}
